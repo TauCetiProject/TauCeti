@@ -249,6 +249,9 @@ theorem residueCoefficients_unique (v : ℕ → V) {m a q : ℕ} (ha : a < m)
 /-- The disk coordinate centered at `τ₀`, written on the ambient complex plane. -/
 noncomputable def diskCoordinate (τ₀ z : ℂ) : ℂ :=
   (z - τ₀) / (z - star τ₀)
+/-- The ambient disk coordinate's formula, available without exposing its implementation. -/
+theorem diskCoordinate_def (τ₀ z : ℂ) :
+    diskCoordinate τ₀ z = (z - τ₀) / (z - star τ₀) := (rfl)
 /-- The inverse fractional-linear disk coordinate. -/
 noncomputable def inverseDiskCoordinate (τ₀ t : ℂ) : ℂ :=
   (τ₀ - t * star τ₀) / (1 - t)
@@ -285,6 +288,9 @@ noncomputable def localEllipticGauge (τ₀ : ℂ) (k : ℤ) (F : ℂ → V) (t 
 /-- Reconstruction from the disk gauge; integer powers include all negative weights. -/
 noncomputable def inverseLocalEllipticGauge (τ₀ : ℂ) (k : ℤ) (H : ℂ → V) (z : ℂ) : V :=
   (z - star τ₀) ^ (-k) • H (diskCoordinate τ₀ z)
+/-- Evaluation of reconstruction, available to external callers at every integer weight. -/
+theorem inverseLocalEllipticGauge_apply (τ₀ : ℂ) (k : ℤ) (H : ℂ → V) (z : ℂ) :
+    inverseLocalEllipticGauge τ₀ k H z = (z - star τ₀) ^ (-k) • H (diskCoordinate τ₀ z) := (rfl)
 /-- Reconstruction is a left inverse to the local gauge for every integer weight. -/
 theorem inverseLocalEllipticGauge_localEllipticGauge {τ₀ z : ℂ} {k : ℤ} (F : ℂ → V)
     (hz : z ≠ star τ₀) (hτ₀ : τ₀ ≠ star τ₀) :

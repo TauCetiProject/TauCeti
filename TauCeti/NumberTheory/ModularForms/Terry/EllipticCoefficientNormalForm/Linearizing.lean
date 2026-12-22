@@ -33,10 +33,11 @@ variable {Γ : Subgroup PSL(2, ℝ)} {z : ℍ} {ε : ℝ} [Finite (stabilizer Γ
 coordinate. The coefficient germ is composed with its existing reparametrization. -/
 theorem inverseLocalEllipticGauge_linearizingCoordinate
     (ψ : Γ.LinearizingCoordinate z ε) (k : ℤ) (H : ℂ → V)
-    (τ : Subgroup.stabilizerBall Γ z ε) :
+    (τ : MulAction.stabilizerBall Γ z ε) :
     inverseLocalEllipticGauge (z : ℂ) k (fun t ↦ H (ψ.toEquiv t)) (τ : ℍ) =
       (((τ : ℍ) : ℂ) - star (z : ℂ)) ^ (-k) • H (ψ.coordinate τ) := by
-  rfl
+  simp only [inverseLocalEllipticGauge_apply, Subgroup.LinearizingCoordinate.coordinate_def,
+    diskCoordinate_def, UpperHalfPlane.discCoordinate_def, starRingEnd_apply]
 
 /-- Pulling a holomorphic equivariant vector germ through the inverse of any existing
 linearizing coordinate gives its forced Taylor eigenspaces and normal convergence on a positive
@@ -45,10 +46,10 @@ theorem exists_localCoefficientNormalForm_linearizingCoordinate [CompleteSpace V
     (ψ : Γ.LinearizingCoordinate z ε)
     (ζ : rootsOfUnity (Nat.card (stabilizer Γ z)) ℂ) (A : V →L[ℂ] V) (H : ℂ → V)
     (hH : DifferentiableOn ℂ H (Metric.ball 0 (Real.tanh (ε / 2))))
-    (hEquiv : Set.EqOn (fun t ↦ H ((ζ : ℂ) * t)) (fun t ↦ A (H t))
+    (hEquiv : Set.EqOn (fun t ↦ H (((ζ : ℂˣ) : ℂ) * t)) (fun t ↦ A (H t))
       (Metric.ball 0 (Real.tanh (ε / 2)))) :
     ∃ r : ℝ, 0 < r ∧ Metric.ball 0 r ⊆ ψ.toEquiv.target ∧
-      CoefficientRelation A (ζ : ℂ)
+      CoefficientRelation A ((ζ : ℂˣ) : ℂ)
         (taylorCoefficient (fun u ↦ H (ψ.toEquiv.invFun u))) ∧
       ∃ R : ENNReal,
         HasFPowerSeriesOnBall (fun u ↦ H (ψ.toEquiv.invFun u))
@@ -60,18 +61,18 @@ theorem exists_localCoefficientNormalForm_linearizingCoordinate [CompleteSpace V
   let G : ℂ → V := fun u ↦ H (ψ.toEquiv.invFun u)
   have hd : DifferentiableOn ℂ G ψ.toEquiv.target :=
     hH.comp ψ.differentiableOn_invFun (fun u hu ↦ ψ.mem_ball_invFun hu)
-  have he : Set.EqOn (fun u ↦ G ((ζ : ℂ) * u)) (fun u ↦ A (G u))
+  have he : Set.EqOn (fun u ↦ G (((ζ : ℂˣ) : ℂ) * u)) (fun u ↦ A (G u))
       ψ.toEquiv.target := by
     intro u hu
-    change H (ψ.toEquiv.invFun ((ζ : ℂ) * u)) = A (H (ψ.toEquiv.invFun u))
-    rw [show ψ.toEquiv.invFun ((ζ : ℂ) * u) = (ζ : ℂ) * ψ.toEquiv.invFun u by
-      simpa only [smul_eq_mul] using ψ.invFun_smul hu ζ]
+    change H (ψ.toEquiv.invFun (((ζ : ℂˣ) : ℂ) * u)) = A (H (ψ.toEquiv.invFun u))
+    rw [show ψ.toEquiv.invFun (((ζ : ℂˣ) : ℂ) * u) = ((ζ : ℂˣ) : ℂ) * ψ.toEquiv.invFun u by
+      simpa only [rootsOfUnity.smul_eq_mul] using ψ.invFun_smul hu ζ]
     exact hEquiv (ψ.mem_ball_invFun hu)
   rcases Metric.mem_nhds_iff.mp (ψ.isOpen_target.mem_nhds ψ.zero_mem_target) with
     ⟨r, hr, hrt⟩
-  letI : NeZero (Nat.card (stabilizer Γ z)) := ⟨Nat.card_pos.ne'⟩
-  have hn : ‖(ζ : ℂ)‖ = 1 := Complex.norm_eq_one_of_mem_rootsOfUnity ζ.prop
-  exact ⟨r, hr, hrt, localCoefficientNormalForm A ζ G r hr hn (hd.mono hrt)
+  have : NeZero (Nat.card (stabilizer Γ z)) := ⟨Nat.card_pos.ne'⟩
+  have hn : ‖((ζ : ℂˣ) : ℂ)‖ = 1 := Complex.norm_eq_one_of_mem_rootsOfUnity ζ.prop
+  exact ⟨r, hr, hrt, localCoefficientNormalForm A ((ζ : ℂˣ) : ℂ) G r hr hn (hd.mono hrt)
     (fun u hu ↦ he (hrt hu))⟩
 
 end TauCeti.EllipticCoefficientNormalForm
