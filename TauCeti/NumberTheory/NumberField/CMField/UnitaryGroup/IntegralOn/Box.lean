@@ -45,6 +45,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Finty
 
 /-- An element `g ∈ G_f` with `g_w ∈ GL_n(𝒪_w)` at every place `w ∈ S` preserves the box `B_S` of
 the vectors integral at the places of `S`: `g x ∈ B_S ↔ x ∈ B_S`. -/
+@[simp]
 theorem smul_mem_integralBox_iff_of_mem_integralOn {S : Set (HeightOneSpectrum (𝓞 E))}
     {g : finiteAdelicUnitaryGroup E ι} (hg : g ∈ integralOn E ι S) {x : ι → 𝔸ᶠ[E]} :
     g • x ∈ integralBox S ↔ x ∈ integralBox S := by
