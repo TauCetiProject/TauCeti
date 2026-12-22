@@ -31,13 +31,10 @@ function `F ∈ L²`, that is `f ∈ \dot H^1 ∩ L² = H¹`, then `exp(itω(D))
 function `exp(itω(D)) F` (`TauCeti.HomogeneousH1.sobolevEmbeddingL_phasePropagator_ae_eq`). So in
 these dimensions the groups below extend the free propagators from `H¹` to the energy space.
 
-The free dispersive groups are the special cases:
-
-* `TauCeti.HomogeneousH1.schrodingerPropagator`: the Schrödinger group `exp(itΔ)`, the multiplier
-  `exp(-4π² i t ‖ξ‖²)`, extending `TauCeti.schrodingerPropagator` for `d ≥ 3`;
-* `TauCeti.HomogeneousH1.halfWavePropagator`: the half-wave group `exp(itD)`, the multiplier
-  `exp(2π i t ‖ξ‖)`, extending `TauCeti.halfWavePropagator` for `d ≥ 3`; the group `exp(-itD)` is
-  its value at `-t`.
+The free dispersive groups are the special cases with the phases `TauCeti.laplacianSymbol` (the
+Schrödinger group `exp(itΔ)`) and `TauCeti.sqrtNegLaplacianSymbol` (the half-wave group `exp(itD)`);
+they are named in `TauCeti.Analysis.PDE.Schrodinger.HomogeneousSobolev` and
+`TauCeti.Analysis.PDE.Wave.Sobolev.EnergyGroup`.
 
 ## Main declarations
 
@@ -217,28 +214,5 @@ theorem sobolevEmbeddingL_phasePropagator_ae_eq (hq : q ≠ ∞)
   filter_upwards [fourierRep_phasePropagator ω t f, h,
     coeFn_fourier_phasePropagator ω t F] with ξ h₁ h₂ h₃
   rw [h₁, h₂, h₃]
-
-/-! ### The Schrödinger and half-wave groups -/
-
-/-- The **Schrödinger group** `exp(itΔ)` on `\dot H^1(E)`: the Fourier multiplier with symbol
-`exp(-4π² i t ‖ξ‖²)`. For `dim E ≥ 3` it extends `TauCeti.schrodingerPropagator` from
-`\dot H^1 ∩ L²` (`TauCeti.HomogeneousH1.sobolevEmbeddingL_phasePropagator_ae_eq`). -/
-abbrev schrodingerPropagator (t : ℝ) : HomogeneousH1 E →L[ℂ] HomogeneousH1 E :=
-  phasePropagator laplacianSymbol t
-
-theorem schrodingerPropagator_def (t : ℝ) :
-    schrodingerPropagator (E := E) t = phasePropagator laplacianSymbol t :=
-  (rfl)
-
-/-- The **half-wave group** `exp(itD)` on `\dot H^1(E)`, `D = √(-Δ)`: the Fourier multiplier with
-symbol `exp(2π i t ‖ξ‖)`. For `dim E ≥ 3` it extends `TauCeti.halfWavePropagator` from
-`\dot H^1 ∩ L²` (`TauCeti.HomogeneousH1.sobolevEmbeddingL_phasePropagator_ae_eq`), and `exp(-itD)`
-is its value at `-t`. -/
-abbrev halfWavePropagator (t : ℝ) : HomogeneousH1 E →L[ℂ] HomogeneousH1 E :=
-  phasePropagator sqrtNegLaplacianSymbol t
-
-theorem halfWavePropagator_def (t : ℝ) :
-    halfWavePropagator (E := E) t = phasePropagator sqrtNegLaplacianSymbol t :=
-  (rfl)
 
 end TauCeti.HomogeneousH1
