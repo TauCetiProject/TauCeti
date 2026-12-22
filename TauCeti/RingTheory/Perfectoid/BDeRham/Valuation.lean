@@ -44,8 +44,9 @@ cyclotomic roots is needed.
 
 The plus carrier also has a rational-algebra structure and is complete for its extended
 Fontaine kernel when the localized kernel is finitely generated, in particular over a
-complete perfectoid field. For a characteristic-zero perfectoid field, the plus carrier
-is a discrete valuation domain with maximal ideal equal to the Fontaine kernel.
+complete perfectoid field and over an integral perfectoid ring. For a characteristic-zero
+perfectoid field, the plus carrier is a discrete valuation domain with maximal ideal equal to
+the Fontaine kernel.
 
 These are algebraic statements. The canonical period topologies, Galois actions and the
 logarithmic uniformizer are separate constructions.
@@ -384,6 +385,14 @@ Fontaine map `fontaineThetaInvertP A p` is finitely generated. -/
 theorem Perfectoid.IsIntegralPerfectoid.fg_ker_fontaineThetaInvertP :
     (RingHom.ker (fontaineThetaInvertP A p)).FG :=
   TauCeti.fg_ker_fontaineThetaInvertP A p isPrincipal_ker_fontaineTheta.fg
+
+/-- The native plus carrier of an integral perfectoid ring is complete and separated for its
+Fontaine kernel. -/
+instance Perfectoid.IsIntegralPerfectoid.isAdicComplete_bDeRhamPlus
+    [IsAdicComplete (span {(p : A)}) A] :
+    IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus A p)) (BDeRhamPlus A p) :=
+  isAdicComplete_bDeRhamPlus_of_fg A p
+    (Perfectoid.IsIntegralPerfectoid.fg_ker_fontaineThetaInvertP p A)
 
 end IntegralPerfectoid
 
