@@ -9,6 +9,7 @@ import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Connected
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.FundamentalGroup
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Homomorphism
+public import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Section
 
 /-!
 # The arithmetic fundamental group sequence of a scheme over a field
@@ -32,7 +33,8 @@ descended to finite extensions of `k`:
   the image of `X_K`, so it is connected;
 * a `k`-rational point `a : Spec k ⟶ X` gives a continuous section of the second homomorphism.
 
-The section depends on an étale path. The point `a` has a canonical lift `a_K : Spec K ⟶ X_K`, and
+The section depends on an étale path. The point `a` has a canonical lift `a_K : Spec K ⟶ X_K`, the
+section `CategoryTheory.Limits.pullbackSection` of `X_K ⟶ Spec K` with first projection `g ≫ a`, and
 an étale path `γ` from `a_K` to `x` in `X_K` moves the homomorphism `π₁(Spec k) → π₁(X)`
 induced by `a` to the base point `x`. The image of `γ` in `Spec k` does not depend on `γ`, because
 étale paths in `Spec K` are unique. Hence for a second path `γ'` the section changes by conjugation
@@ -170,23 +172,6 @@ variable {k K : Type u} [Field k] [Field K] {X : Scheme.{u}}
   (p : X ⟶ Spec (.of k)) (g : Spec (.of K) ⟶ Spec (.of k)) (a : Spec (.of k) ⟶ X)
   (ha : a ≫ p = 𝟙 _)
 
-/-- The geometric point `a_K : Spec K ⟶ X ×_k K` over a `k`-rational point `a` of `X`. -/
-noncomputable def rationalGeometricPoint : Spec (.of K) ⟶ Limits.pullback p g :=
-  Limits.pullback.lift (g ≫ a) (𝟙 _)
-    (by rw [Category.assoc, ha, Category.comp_id, Category.id_comp])
-
-/-- The geometric point `a_K` lies over the rational point `a`. -/
-@[reassoc (attr := simp)]
-theorem rationalGeometricPoint_fst :
-    rationalGeometricPoint p g a ha ≫ Limits.pullback.fst p g = g ≫ a :=
-  Limits.pullback.lift_fst _ _ _
-
-/-- The geometric point `a_K` is a point over the identity of `Spec K`. -/
-@[reassoc (attr := simp)]
-theorem rationalGeometricPoint_snd :
-    rationalGeometricPoint p g a ha ≫ Limits.pullback.snd p g = 𝟙 _ :=
-  Limits.pullback.lift_snd _ _ _
-
 variable [IsSepClosed K] {x : Spec (.of Ω) ⟶ Limits.pullback p g} {x' : Spec (.of Ω) ⟶ X}
   {y : Spec (.of Ω) ⟶ Spec (.of k)} (hx : x ≫ Limits.pullback.fst p g = x') (hy : x' ≫ p = y)
 
@@ -194,23 +179,28 @@ variable [IsSepClosed K] {x : Spec (.of Ω) ⟶ Limits.pullback p g} {x' : Spec 
 `γ` in `X_K` from the geometric point `a_K` over `a` to `x` give a continuous homomorphism
 `s_a : π₁(Spec k, x) → π₁(X, x)`, which is a section of the homomorphism induced by
 `X ⟶ Spec k` (`mapAutFiber_rationalPointSection`). -/
-noncomputable def rationalPointSection (γ : fiber (rationalGeometricPoint p g a ha) ≅ fiber x) :
+noncomputable def rationalPointSection
+    (γ : fiber (Limits.pullbackSection p g (g ≫ a)
+      (by rw [Category.assoc, ha, Category.comp_id])) ≅ fiber x) :
     Aut (fiber y) →ₜ* Aut (fiber x') :=
   mapAutFiberSection p a (y₀ := g) rfl (by rw [Category.assoc, ha, Category.comp_id]) hy
-    (mapFiberIso (Limits.pullback.fst p g) (rationalGeometricPoint_fst p g a ha) hx γ)
+    (mapFiberIso (Limits.pullback.fst p g) (Limits.pullbackSection_fst p g _ _) hx γ)
 
 /-- `rationalPointSection` is `mapAutFiberSection` for the image in `X` of the path in `X_K`. -/
-theorem rationalPointSection_def (γ : fiber (rationalGeometricPoint p g a ha) ≅ fiber x) :
+theorem rationalPointSection_def
+    (γ : fiber (Limits.pullbackSection p g (g ≫ a)
+      (by rw [Category.assoc, ha, Category.comp_id])) ≅ fiber x) :
     rationalPointSection p g a ha hx hy γ =
       mapAutFiberSection p a (y₀ := g) rfl (by rw [Category.assoc, ha, Category.comp_id]) hy
-        (mapFiberIso (Limits.pullback.fst p g) (rationalGeometricPoint_fst p g a ha) hx γ) :=
+        (mapFiberIso (Limits.pullback.fst p g) (Limits.pullbackSection_fst p g _ _) hx γ) :=
   (rfl)
 
 /-- **The homomorphism `s_a` of a rational point is a section** of
 `π₁(X, x) → π₁(Spec k, x)`. -/
 @[simp]
 theorem mapAutFiber_rationalPointSection
-    (γ : fiber (rationalGeometricPoint p g a ha) ≅ fiber x) (σ : Aut (fiber y)) :
+    (γ : fiber (Limits.pullbackSection p g (g ≫ a)
+      (by rw [Category.assoc, ha, Category.comp_id])) ≅ fiber x) (σ : Aut (fiber y)) :
     mapAutFiber p hy (rationalPointSection p g a ha hx hy γ σ) = σ :=
   mapAutFiber_mapAutFiberSection p a _ _ hy ha _ σ
 
@@ -218,19 +208,20 @@ theorem mapAutFiber_rationalPointSection
 group.** For a fixed rational point `a`, replacing the étale path `γ` in `X_K` by `γ'` changes the
 section `s_a` by conjugation by the image of an element of `π₁(X_K, x)`. -/
 theorem exists_rationalPointSection_eq_conj
-    (γ γ' : fiber (rationalGeometricPoint p g a ha) ≅ fiber x) :
+    (γ γ' : fiber (Limits.pullbackSection p g (g ≫ a)
+      (by rw [Category.assoc, ha, Category.comp_id])) ≅ fiber x) :
     ∃ δ : Aut (fiber x), ∀ σ : Aut (fiber y),
       rationalPointSection p g a ha hx hy γ' σ =
         mapAutFiber (Limits.pullback.fst p g) hx δ * rationalPointSection p g a ha hx hy γ σ *
           (mapAutFiber (Limits.pullback.fst p g) hx δ)⁻¹ := by
   refine ⟨.of (γ.symm ≪≫ γ'), fun σ ↦ ?_⟩
   have hδ : mapAutFiber (Limits.pullback.fst p g) hx (.of (γ.symm ≪≫ γ')) =
-      .of ((mapFiberIso (Limits.pullback.fst p g) (rationalGeometricPoint_fst p g a ha) hx γ).symm
-        ≪≫ mapFiberIso (Limits.pullback.fst p g) (rationalGeometricPoint_fst p g a ha) hx γ') := by
+      .of ((mapFiberIso (Limits.pullback.fst p g) (Limits.pullbackSection_fst p g _ _) hx γ).symm
+        ≪≫ mapFiberIso (Limits.pullback.fst p g) (Limits.pullbackSection_fst p g _ _) hx γ') := by
     ext1
     rw [mapAutFiber_apply_asIso]
     simp only [← mapFiberIso_symm]
-    exact mapFiberIso_trans _ hx (rationalGeometricPoint_fst p g a ha) hx _ _
+    exact mapFiberIso_trans _ hx (Limits.pullbackSection_fst p g _ _) hx _ _
   rw [hδ]
   exact mapAutFiberSection_eq_conj p a _ _ hy (mapFiberIso_mapFiberIso_fst_eq p g hx hy _ _ γ γ') σ
 
