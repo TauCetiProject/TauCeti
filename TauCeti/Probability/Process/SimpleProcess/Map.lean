@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Process.SimpleProcess.Basic
+import TauCeti.Data.Finsupp.Single
 
 /-!
 # Images of simple processes and associativity of the elementary integral
@@ -96,12 +97,6 @@ def map (L : E →L[ℝ] E') (V : SimpleProcess E 𝓕) : SimpleProcess E' 𝓕 
     rw [Finsupp.mapRange_apply]
     exact (L.le_opNorm _).trans (by gcongr; exact hC p ω)
 
-/-- The process of a simple process, with the sum over its intervals written as `Finsupp.sum`. -/
-private theorem coe_apply_eq_finsuppSum (V : SimpleProcess E 𝓕) (t : ι) (ω : Ω) :
-    V t ω = ({⊥} : Set ι).indicator (fun _ ↦ V.valueBot ω) t
-      + V.value.sum fun p v ↦ (Set.Ioc p.1 p.2).indicator (fun _ ↦ v ω) t :=
-  coe_apply V t ω
-
 variable (L : E →L[ℝ] E') (V : SimpleProcess E 𝓕)
 
 @[simp] theorem valueBot_map : (V.map L).valueBot = fun ω ↦ L (V.valueBot ω) := (rfl)
@@ -112,24 +107,16 @@ variable (L : E →L[ℝ] E') (V : SimpleProcess E 𝓕)
 @[simp]
 theorem coe_map : ⇑(V.map L) = fun t ω ↦ L (V t ω) := by
   ext t ω
-  have hind (s : Set ι) (x : E) :
-      s.indicator (fun _ ↦ L x) t = L (s.indicator (fun _ ↦ x) t) :=
-    by by_cases h : t ∈ s <;> simp [h]
-  rw [coe_apply_eq_finsuppSum, coe_apply_eq_finsuppSum, map_add, map,
-    Finsupp.sum_mapRange_index (fun _ ↦ by simp), Finsupp.sum, Finsupp.sum, map_sum]
-  simp only [hind]
+  simp only [coe_apply, map_add, map_sum, map_indicator, Function.comp_def]
+  congr 1
+  change (V.map L).value.sum (fun p v ↦ (Set.Ioc p.1 p.2).indicator (fun _ ↦ v ω) t) = _
+  rw [map, Finsupp.sum_mapRange_index fun _ ↦ by simp, Finsupp.sum]
 
 end Map
 
 section LinearOrder
 
 variable [LinearOrder ι] [OrderBot ι] {𝓕 : Filtration ι mΩ}
-
-/-- The elementary integral, with the sum over the intervals written as `Finsupp.sum`. -/
-private theorem integral_apply_eq_finsuppSum {B : E →L[ℝ] F →L[ℝ] G} (V : SimpleProcess E 𝓕)
-    (X : ι → Ω → F) (t : ι) (ω : Ω) :
-    (V ●[B] X) t ω = V.value.sum fun p v ↦ B (v ω) (X (min p.2 t) ω - X (min p.1 t) ω) :=
-  integral_apply V X t ω
 
 /-! ### Pointwise image by a continuous bilinear map -/
 
@@ -179,8 +166,7 @@ def map₂ (B : E →L[ℝ] F →L[ℝ] G) (V : SimpleProcess E 𝓕) (W : Simpl
     refine ⟨∑ _p ∈ V.value.support, ∑ _q ∈ W.value.support, ‖B‖ * max C 0 * max D 0,
       fun r _ ω ↦ ?_⟩
     simp only [Finsupp.sum, FunLike.coe_sum, Finset.sum_apply]
-    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun p _ ↦ ?_)
-    refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun q _ ↦ ?_)
+    refine norm_sum_le_of_le _ fun p _ ↦ norm_sum_le_of_le _ fun q _ ↦ ?_
     rw [Finsupp.single_apply]
     have hBCD : 0 ≤ ‖B‖ * max C 0 * max D 0 := by positivity
     split_ifs
@@ -210,9 +196,7 @@ theorem sum_value_map₂ {M : Type*} [AddCommMonoid M] {g : ι × ι → (Ω →
         (if q.1 ≤ p.2 ∧ p.1 ≤ q.2 then fun ω ↦ B (V.value p ω) (W.value q ω) else 0) := by
   rw [value_map₂, Finsupp.sum_sum_index h_zero h_add]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
-  dsimp only
-  rw [Finsupp.sum_sum_index h_zero h_add]
-  exact Finset.sum_congr rfl fun q _ ↦ Finsupp.sum_single_index (h_zero _)
+  exact Finsupp.sum_finsetSum_single_index h_zero h_add
 
 omit [OrderBot ι] in
 /-- The product of the indicators of two intervals `(a, b]` and `(c, d]` is the indicator of their
@@ -230,10 +214,10 @@ theorem coe_map₂ : ⇑(map₂ B V W) = fun t ω ↦ B (V t ω) (W t ω) := by
   ext t ω
   rcases eq_or_ne t ⊥ with rfl | ht
   · simp
-  rw [coe_apply_eq_finsuppSum, Set.indicator_of_notMem ht, zero_add,
-    sum_value_map₂ _ _ _ (fun _ ↦ by simp) fun _ _ _ ↦ by
-      simp only [Pi.add_apply]; exact congrFun (Set.indicator_add _ _ _) _,
-    apply_of_ne_bot _ ht, apply_of_ne_bot _ ht, map_sum B, FunLike.coe_sum, Finset.sum_apply]
+  rw [apply_of_ne_bot _ ht, apply_of_ne_bot _ ht, apply_of_ne_bot _ ht, map_sum B,
+    FunLike.coe_sum, Finset.sum_apply]
+  refine (sum_value_map₂ B V W (g := fun r u ↦ (Set.Ioc r.1 r.2).indicator (fun _ ↦ u ω) t)
+    (fun _ ↦ by simp) fun _ _ _ ↦ congrFun (Set.indicator_add _ _ _) _).trans ?_
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [map_sum]
   refine Finset.sum_congr rfl fun q _ ↦ ?_
@@ -284,10 +268,11 @@ theorem integral_assoc {H I J : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H
     (V : SimpleProcess E 𝓕) (W : SimpleProcess F 𝓕) (X : ι → Ω → G) :
     (V ●[B₁] (W ●[B₂] X)) = (map₂ B₃ V W ●[B₄] X) := by
   ext t ω
-  rw [integral_apply_eq_finsuppSum, integral_apply_eq_finsuppSum]
   simp only [integral_apply]
-  rw [sum_value_map₂ _ _ _ (fun _ ↦ by simp) fun _ _ _ ↦ by simp]
-  simp only [Finsupp.sum, map_sum, ← Finset.sum_sub_distrib, ← map_sub, hB]
+  refine .trans ?_ (sum_value_map₂ B₃ V W
+    (g := fun r u ↦ B₄ (u ω) (X (min r.2 t) ω - X (min r.1 t) ω))
+    (fun _ ↦ by simp) fun _ _ _ ↦ by simp).symm
+  simp only [map_sum, ← Finset.sum_sub_distrib, ← map_sub, hB]
   refine Finset.sum_congr rfl fun p hp ↦ Finset.sum_congr rfl fun q hq ↦ ?_
   have h := sub_min_sub_sub_min_sub (fun u ↦ X (min u t) ω)
     (V.le_of_mem_support_value p hp) (W.le_of_mem_support_value q hq)
@@ -329,9 +314,9 @@ pairing `B ∘ L`. -/
 theorem integral_map (B : E' →L[ℝ] F →L[ℝ] G) (L : E →L[ℝ] E') (V : SimpleProcess E 𝓕)
     (X : ι → Ω → F) : (V.map L ●[B] X) = (V ●[B.comp L] X) := by
   ext t ω
-  rw [integral_apply_eq_finsuppSum, integral_apply_eq_finsuppSum, map,
-    Finsupp.sum_mapRange_index (fun _ ↦ by simp)]
-  simp only [ContinuousLinearMap.comp_apply]
+  simp only [integral_apply, ContinuousLinearMap.comp_apply]
+  change (V.map L).value.sum (fun p v ↦ B (v ω) (X (min p.2 t) ω - X (min p.1 t) ω)) = _
+  rw [map, Finsupp.sum_mapRange_index fun _ ↦ by simp, Finsupp.sum]
 
 end IntegralMap
 
