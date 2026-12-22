@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.MumfordTate.Kernel
+public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.ComplexPoints
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Centralizer.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.InverseTranspose
@@ -13,22 +13,20 @@ public import TauCeti.Geometry.Hodge.Dual.Rational
 public import TauCeti.Geometry.Hodge.Morphism
 public import TauCeti.Geometry.Hodge.MumfordTate.Basic
 import Mathlib.Algebra.Algebra.Hom.Rat
-import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Dual
 
 /-!
 # The Mumford–Tate group through complex points
 
 The complex points of the Deligne torus `S` are Zariski dense: a function on `S` vanishing at every
-complex point is zero. So a closed `ℚ`-subgroup of `GL(V)` contains the Mumford–Tate group `MT(V)`
-of a rational Hodge structure `V` exactly when it contains `h_ℂ(g)` for every `g ∈ S(ℂ)`. This form
-of the minimality of `MT(V)` serves to compare Mumford–Tate groups of different Hodge structures, or
-in different bases, because `h_ℂ(g)` is an explicit linear map,
-`TauCeti.Hodge.HodgeStructureOn.complexDeligneAction`.
+complex point is zero (`TauCeti.DeligneTorus.eq_zero_of_forall_complexPoint_eq_zero`). So a closed
+`ℚ`-subgroup of `GL(V)` contains the Mumford–Tate group `MT(V)` of a rational Hodge structure `V`
+exactly when it contains `h_ℂ(g)` for every `g ∈ S(ℂ)`. This form of the minimality of `MT(V)`
+serves to compare Mumford–Tate groups of different Hodge structures, or in different bases, because
+`h_ℂ(g)` is an explicit linear map, `TauCeti.Hodge.HodgeStructureOn.complexDeligneAction`.
 
 ## Main declarations
 
-* `TauCeti.DeligneTorus.eq_zero_of_forall_complexPoint_eq_zero`: density of the complex points.
 * `TauCeti.Hodge.HodgeStructureOn.complexDelignePoint`: the complex point `h_ℂ(g)` of `GL_V`.
 * `TauCeti.Hodge.HodgeStructureOn.le_mumfordTateHopfIdeal_iff_forall_complexDelignePoint`: the
   minimality of `MT(V)` in terms of the points `h_ℂ(g)`.
@@ -53,137 +51,7 @@ open scoped TensorProduct Matrix
 
 namespace TauCeti
 
-namespace DeligneTorus
-
-/-! ### Density of the complex points -/
-
-/-- **The complex points of the Deligne torus are dense**: an element of `O(S)` vanishing at every
-complex point is zero. -/
-theorem eq_zero_of_forall_complexPoint_eq_zero {x : S}
-    (h : ∀ g : WithConv (S →ₐ[ℝ] ℂ), g.ofConv x = 0) : x = 0 := by
-  set f := splittingBialgEquiv ((1 : ℂ) ⊗ₜ[ℝ] x) with hf
-  -- the characters of `S(ℂ)` are linearly independent, and `f` gives the combination of them
-  -- whose value at `g` is `g x`
-  have hind : LinearIndependent ℂ fun pq : Multiplicative (ℤ × ℤ) ↦
-      (fun g : WithConv (S →ₐ[ℝ] ℂ) ↦ (characterGroup ℂ pq g : ℂ)) := by
-    refine (linearIndependent_monoidHom (WithConv (S →ₐ[ℝ] ℂ)) ℂ).comp
-      (fun pq ↦ (Units.coeHom ℂ).comp (characterGroup ℂ pq)) fun pq pq' heq ↦ ?_
-    exact characterGroup_injective (MonoidHom.ext fun g ↦ Units.ext (DFunLike.congr_fun heq g))
-  have hval (f : MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) (g : WithConv (S →ₐ[ℝ] ℂ)) :
-      Finsupp.linearCombination ℂ (fun pq : Multiplicative (ℤ × ℤ) ↦
-        (fun g : WithConv (S →ₐ[ℝ] ℂ) ↦ (characterGroup ℂ pq g : ℂ))) f.coeff g =
-      AlgHom.liftEquiv ℝ ℂ S ℂ g.ofConv (splittingBialgEquiv.symm f) := by
-    induction f using MonoidAlgebra.induction_linear with
-    | zero => simp
-    | add f f' hf hf' => simp only [MonoidAlgebra.coeff_add, map_add, Pi.add_apply, hf, hf']
-    | single pq c =>
-      rw [← mul_one c, ← MonoidAlgebra.smul_single', map_smul, map_smul,
-        liftEquiv_splittingBialgEquiv_symm_single]
-      simp
-  have hf0 : f = 0 := by
-    rw [← MonoidAlgebra.coeff_eq_zero]
-    refine (linearIndependent_iff.mp hind) _ (funext fun g ↦ ?_)
-    rw [hval, hf, BialgEquiv.symm_apply_apply]
-    simpa using h g
-  refine Algebra.TensorProduct.includeRight_injective (R := ℝ) (A := ℂ) (B := S)
-    (algebraMap ℝ ℂ).injective (splittingBialgEquiv.injective ?_)
-  simpa [← hf] using hf0
-
-/-- Two elements of `O(S)` with the same value at every complex point are equal. -/
-theorem ext_complexPoint {x y : S} (h : ∀ g : WithConv (S →ₐ[ℝ] ℂ), g.ofConv x = g.ofConv y) :
-    x = y :=
-  sub_eq_zero.mp (eq_zero_of_forall_complexPoint_eq_zero fun g ↦ by rw [map_sub, h, sub_self])
-
-/-- Two homomorphisms `S → G_ℝ`, for an affine group `G` over `ℚ`, are equal when every rational
-coordinate function on `G` has the same value along both at every complex point of `S`. -/
-theorem hom_ext_complexPoint {H : _root_.CommHopfAlgCat.{0} ℚ}
-    {h h' : CommHopfAlgCat.baseChange (K := ℝ) H ⟶ _root_.CommHopfAlgCat.of ℝ S}
-    (hh : ∀ (g : WithConv (S →ₐ[ℝ] ℂ)) (x : H),
-      g.ofConv (h.hom ((1 : ℝ) ⊗ₜ[ℚ] x)) = g.ofConv (h'.hom ((1 : ℝ) ⊗ₜ[ℚ] x))) :
-    h = h' := by
-  refine _root_.CommHopfAlgCat.hom_ext (BialgHom.ext fun y ↦ ?_)
-  induction y using TensorProduct.inductionOn with
-  | add y y' hy hy' => rw [map_add, map_add, hy, hy']
-  | tmul r x =>
-    rw [← mul_one r, ← smul_eq_mul, ← TensorProduct.smul_tmul', map_smul, map_smul,
-      ext_complexPoint fun g ↦ hh g x]
-
-/-- Algebra maps out of `O(GL_d)` with the same value on the generic matrix are equal. -/
-private theorem algHom_ext_of_map_genericMatrix {A : Type*} [CommRing A] [Algebra ℚ A] {d : ℕ}
-    {φ ψ : coordinateHopfAlgebra ℚ d →ₐ[ℚ] A}
-    (h : (genericMatrix ℚ d).map φ = (genericMatrix ℚ d).map ψ) : φ = ψ :=
-  coordinateHopfAlgebra_algHom_ext ℚ d fun i j ↦ by
-    simpa [genericMatrix_apply] using congrFun₂ h i j
-
-/-- Two homomorphisms `S → GL_{d,ℝ}` are equal when they have the same matrix at every complex point
-of `S`. -/
-theorem hom_ext_complexPoint_of_genericMatrix {d : ℕ}
-    {h h' : CommHopfAlgCat.baseChange (K := ℝ) (coordinateHopfAlgebra ℚ d) ⟶
-      _root_.CommHopfAlgCat.of ℝ S}
-    (hh : ∀ (g : WithConv (S →ₐ[ℝ] ℂ)) (i j : Fin d),
-      g.ofConv (rationalCoordinateMap h (genericMatrix ℚ d i j)) =
-        g.ofConv (rationalCoordinateMap h' (genericMatrix ℚ d i j))) :
-    h = h' := by
-  refine hom_ext_complexPoint fun g x ↦ ?_
-  have key : ((g.ofConv : S →+* ℂ).comp (rationalCoordinateMap h)).toRatAlgHom =
-      ((g.ofConv : S →+* ℂ).comp (rationalCoordinateMap h')).toRatAlgHom :=
-    algHom_ext_of_map_genericMatrix (Matrix.ext fun i j ↦ hh g i j)
-  rw [← rationalCoordinateMap_apply, ← rationalCoordinateMap_apply]
-  exact DFunLike.congr_fun key x
-
-end DeligneTorus
-
-
-namespace Hodge
-
-/-! ### Bases of the complexification induced by rational bases -/
-
-section RationalBasis
-
-variable {Vℤ Vℚ Vℂ : Type*} [AddCommGroup Vℤ] [AddCommGroup Vℚ] [Module ℚ Vℚ]
-  [AddCommGroup Vℂ] [Module ℂ Vℂ] {ιℚ : Vℤ →ₗ[ℤ] Vℚ} {ιℂ : Vℤ →ₗ[ℤ] Vℂ} {d : ℕ}
-variable (hℚ : IsBaseChange ℚ ιℚ) {hℂ : IsBaseChange ℂ ιℂ} (b : Module.Basis (Fin d) ℚ Vℚ)
-
-/-- The matrix of the complexification of a rational linear map, in the bases induced by rational
-bases, is the image of its rational matrix. -/
-theorem toMatrix_rationalMapToComplex {V'ℤ V'ℚ V'ℂ : Type*} [AddCommGroup V'ℤ]
-    [AddCommGroup V'ℚ] [Module ℚ V'ℚ] [AddCommGroup V'ℂ] [Module ℂ V'ℂ] {ι'ℚ : V'ℤ →ₗ[ℤ] V'ℚ}
-    {ι'ℂ : V'ℤ →ₗ[ℤ] V'ℂ} {d' : ℕ} (h'ℚ : IsBaseChange ℚ ι'ℚ) {h'ℂ : IsBaseChange ℂ ι'ℂ}
-    (b' : Module.Basis (Fin d') ℚ V'ℚ) (f : Vℚ →ₗ[ℚ] V'ℚ) :
-    LinearMap.toMatrix (rationalBasis hℚ hℂ b) (rationalBasis h'ℚ h'ℂ b')
-        (rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f) =
-      (LinearMap.toMatrix b b' f).map (algebraMap ℚ ℂ) := by
-  ext i j
-  have h : f (b j) = ∑ k, LinearMap.toMatrix b b' f k j • b' k := by
-    simp only [LinearMap.toMatrix_apply, b'.sum_repr]
-  have h2 : rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f (rationalBasis hℚ hℂ b j) =
-      ∑ k, (algebraMap ℚ ℂ (LinearMap.toMatrix b b' f k j)) • rationalBasis h'ℚ h'ℂ b' k := by
-    simp only [rationalBasis_apply, rationalMapToComplex_rationalToComplexMap,
-      ← rationalToComplexLinearEquiv_one_tmul h'ℚ h'ℂ]
-    rw [h, TensorProduct.tmul_sum, map_sum]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [TensorProduct.tmul_smul, ← algebraMap_smul ℂ, map_smul]
-  rw [LinearMap.toMatrix_apply, h2, Module.Basis.repr_sum_self, Matrix.map_apply]
-
-end RationalBasis
-
-end Hodge
-
 namespace Hodge.HodgeStructureOn
-
-/-! ### Morphisms and the action of the Deligne torus -/
-
-/-- A morphism of pure Hodge structures commutes with the action `h_ℂ` of the Deligne torus. -/
-theorem IsMorphism.map_complexDeligneAction {W₁ W₂ : Type*} [AddCommGroup W₁] [Module ℂ W₁]
-    [AddCommGroup W₂] [Module ℂ W₂] {ω₁ : Conjugation W₁} {ω₂ : Conjugation W₂} {n : ℤ}
-    {hs₁ : HodgeStructureOn W₁ ω₁ n} {hs₂ : HodgeStructureOn W₂ ω₂ n} {f : W₁ →ₗ[ℂ] W₂}
-    (hf : IsMorphism hs₁ hs₂ f) (g : WithConv (S →ₐ[ℝ] ℂ)) (x : W₁) :
-    f (hs₁.complexDeligneAction g x) = hs₂.complexDeligneAction g (f x) := by
-  suffices h : f ∘ₗ hs₁.complexDeligneAction g = hs₂.complexDeligneAction g ∘ₗ f from
-    LinearMap.congr_fun h x
-  refine hs₁.addHom_ext_of_piece fun p x hx ↦ ?_
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, hs₁.complexDeligneAction_apply_of_mem g hx,
-    hs₂.complexDeligneAction_apply_of_mem g (hf.map_piece_le p ⟨x, hx, rfl⟩), map_smul]
 
 /-! ### The Mumford–Tate group through complex points -/
 
@@ -263,8 +131,8 @@ theorem mumfordTateHopfIdeal_eq_comapOfSurjective
   congr 1
   refine hom_ext_complexPoint fun g x ↦ ?_
   rw [← complexDelignePoint_apply, h, _root_.CommHopfAlgCat.hom_comp, BialgHom.comp_apply,
-    CommHopfAlgCat.baseChangeMap_apply_tmul, ← complexDelignePoint_apply]
-  rfl
+    CommHopfAlgCat.baseChangeMap_apply_tmul, ← complexDelignePoint_apply, AlgHom.comp_apply,
+    BialgHom.coe_toAlgHom]
 
 /-- **Mumford–Tate groups of isomorphic rational Hodge structures.** Let `f : V ≃ V'` be a rational
 isomorphism whose complexification is a morphism of Hodge structures, with matrix `P` in rational
@@ -278,7 +146,7 @@ theorem mumfordTateHopfIdeal_eq_conjugate
       (hs.mumfordTateHopfIdeal hℚ b).conjugate ((pointsMulEquiv (R := ℚ) (A := ℚ) d).symm P) := by
   rw [← comapOfSurjective_conjCoordinateIso_eq_conjugate]
   refine mumfordTateHopfIdeal_eq_comapOfSurjective hℚ b h'ℚ b' (conjCoordinateIso P) fun g ↦ ?_
-  refine algHom_ext_of_map_genericMatrix ?_
+  refine coordinateHopfAlgebra_algHom_ext_of_map_genericMatrix ℚ d ?_
   have hconj := congrArg Units.val (pointsMulEquiv_toConv_comp_conjCoordinateIso P ℂ
     (toConv (hs.complexDelignePoint hℚ b g)))
   rw [pointsMulEquiv_apply, ← map_genericMatrix_eq_coe_pointToGeneralLinear, pointsMulEquiv_apply,
@@ -289,7 +157,7 @@ theorem mumfordTateHopfIdeal_eq_conjugate
       LinearMap.toMatrix (rationalBasis hℚ hℂ b) (rationalBasis h'ℚ h'ℂ b')
         (rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f.toLinearMap) := by
     rw [toMatrix_rationalMapToComplex, ← hP]
-    rfl
+    exact Matrix.ext fun i j ↦ Matrix.GeneralLinearGroup.map_apply _ i j P
   rw [hP', ← LinearMap.toMatrix_comp, ← LinearMap.toMatrix_comp]
   exact congrArg _ (LinearMap.ext fun x ↦ (hf.map_complexDeligneAction g x).symm)
 
@@ -325,7 +193,7 @@ theorem mumfordTateHopfIdeal_dual (hs : HodgeStructure hℂ n) :
         (ConcreteCategory.bijective_of_isIso (inverseTransposeCoordinateIso ℚ d).hom).2 := by
   refine mumfordTateHopfIdeal_eq_comapOfSurjective hℚ b
     (isBaseChange_rationalDualLatticeMap hℚ) b.dualBasis _ fun g ↦ ?_
-  refine algHom_ext_of_map_genericMatrix ?_
+  refine coordinateHopfAlgebra_algHom_ext_of_map_genericMatrix ℚ d ?_
   have hinv := congrArg Units.val (pointsMulEquiv_toConv_comp_inverseTransposeCoordinateIso ℂ
     (toConv (hs.complexDelignePoint hℚ b g)))
   rw [pointsMulEquiv_apply, ← map_genericMatrix_eq_coe_pointToGeneralLinear, ofConv_toConv,

@@ -54,14 +54,6 @@ theorem isBaseChange_rationalDualLatticeMap [Module.Free ℤ Vℤ] [Module.Finit
     IsBaseChange ℚ (rationalDualLatticeMap hℚ) :=
   hℚ.dual
 
-/-- The rational-to-complex map is compatible with rational scalars. -/
-theorem rationalToComplexMap_smul {V V₀ V₁ : Type*} [AddCommGroup V] [AddCommGroup V₀]
-    [Module ℚ V₀] [AddCommGroup V₁] [Module ℂ V₁] {ι₀ : V →ₗ[ℤ] V₀} {ι₁ : V →ₗ[ℤ] V₁}
-    (h₀ : IsBaseChange ℚ ι₀) (h₁ : IsBaseChange ℂ ι₁) (q : ℚ) (x : V₀) :
-    rationalToComplexMap h₀ ι₁ (q • x) = algebraMap ℚ ℂ q • rationalToComplexMap h₀ ι₁ x := by
-  rw [← rationalToComplexLinearEquiv_one_tmul h₀ h₁, ← rationalToComplexLinearEquiv_one_tmul h₀ h₁,
-    TensorProduct.tmul_smul, ← algebraMap_smul ℂ, map_smul]
-
 variable [Module.Free ℤ Vℤ] [Module.Finite ℤ Vℤ]
 
 /-- The rational-to-complex map of the dual lattice extends a rational functional complex-linearly:

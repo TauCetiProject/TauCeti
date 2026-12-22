@@ -83,15 +83,21 @@ private theorem complexPeriodEquiv_latticeComplexification (hℂ : IsBaseChange 
   induction y using TensorProduct.inductionOn with
   | add y y' hy hy' => simp only [map_add, mul_add, hy, hy']
   | tmul a v =>
-    simp [hΦ]
-    constructor <;> ring
+    refine Prod.ext ?_ ?_ <;> simp [hΦ] <;> ring
 
-/-- The splitting `ℂ ⊗ ℂ ≃ ℂ × ℂ` is complex linear for the first factor. -/
-private theorem tautologicalSplitting_smul (c : ℂ) (v : ℂ ⊗[ℝ] ℂ) :
-    tautologicalSplitting (c • v) = c • tautologicalSplitting v := by
-  induction v using TensorProduct.inductionOn with
-  | add v v' hv hv' => simp only [smul_add, map_add, hv, hv']
-  | tmul a v => simp [TensorProduct.smul_tmul', mul_assoc]
+/-- The two components of an eigenvector of `J` with eigenvalue `c`: the first vanishes unless
+`c = i`, and the second unless `c = -i`. -/
+private theorem mul_tautologicalSplitting_eq_zero (hℂ : IsBaseChange ℂ ιℂ)
+    {Φ : Realification Vℤ ≃ₗ[ℝ] ℂ} (hΦ : ∀ x, Φ (J x) = Complex.I * Φ x) {c : ℂ} {x : Vℂ}
+    (hx : J.latticeComplexification hℂ x = c • x) :
+    (c - Complex.I) * (tautologicalSplitting (complexPeriodEquiv hℂ Φ x)).1 = 0 ∧
+      (c + Complex.I) * (tautologicalSplitting (complexPeriodEquiv hℂ Φ x)).2 = 0 := by
+  have hJ := complexPeriodEquiv_latticeComplexification hℂ hΦ x
+  rw [hx, map_smul, tautologicalSplitting_smul] at hJ
+  have h1 := congrArg Prod.fst hJ
+  have h2 := congrArg Prod.snd hJ
+  simp only [Prod.smul_fst, Prod.fst_mul, Prod.smul_snd, Prod.snd_mul, smul_eq_mul] at h1 h2
+  exact ⟨by linear_combination h1, by linear_combination h2⟩
 
 /-- The comparison carries the action of the Deligne torus on the homological Hodge structure to
 its action on the tautological representation. -/
@@ -118,27 +124,15 @@ private theorem complexPeriodEquiv_complexDeligneAction (hℂ : IsBaseChange ℂ
   by_cases hp : p = -1
   · subst hp
     rw [homological_piece_neg_one, Module.End.mem_eigenspace_iff] at hx
-    have hJ := complexPeriodEquiv_latticeComplexification hℂ hΦ x
-    rw [hx, map_smul, tautologicalSplitting_smul] at hJ
-    have h0 : (tautologicalSplitting (complexPeriodEquiv hℂ Φ x)).2 = 0 := by
-      have h := congrArg Prod.snd hJ
-      simp only [Prod.smul_snd, Prod.snd_mul, smul_eq_mul] at h
-      have h2 : 2 * Complex.I * (tautologicalSplitting (complexPeriodEquiv hℂ Φ x)).2 = 0 := by
-        linear_combination (1 : ℂ) * h
-      exact (mul_eq_zero.mp h2).resolve_left (by simp)
+    have h0 := (mul_eq_zero.mp (mul_tautologicalSplitting_eq_zero hℂ hΦ hx).2).resolve_left
+      (by simp [← two_mul])
     exact (key (p := -1) (q := 0) (mem_hodgeComponent_tautologicalComodule_iff.mpr
       ⟨fun h ↦ absurd rfl h, fun _ ↦ h0⟩)).symm
   by_cases hp0 : p = 0
   · subst hp0
     rw [homological_piece_zero, Module.End.mem_eigenspace_iff] at hx
-    have hJ := complexPeriodEquiv_latticeComplexification hℂ hΦ x
-    rw [hx, map_smul, tautologicalSplitting_smul] at hJ
-    have h0 : (tautologicalSplitting (complexPeriodEquiv hℂ Φ x)).1 = 0 := by
-      have h := congrArg Prod.fst hJ
-      simp only [Prod.smul_fst, Prod.fst_mul, smul_eq_mul] at h
-      have h2 : 2 * Complex.I * (tautologicalSplitting (complexPeriodEquiv hℂ Φ x)).1 = 0 := by
-        linear_combination (-1 : ℂ) * h
-      exact (mul_eq_zero.mp h2).resolve_left (by simp)
+    have h0 := (mul_eq_zero.mp (mul_tautologicalSplitting_eq_zero hℂ hΦ hx).1).resolve_left
+      (by simp [← neg_add', ← two_mul])
     exact (key (p := 0) (q := -1) (mem_hodgeComponent_tautologicalComodule_iff.mpr
       ⟨fun _ ↦ h0, fun h ↦ absurd rfl h⟩)).symm
   · rw [homological_piece_eq_bot J hℂ hp hp0, Submodule.mem_bot] at hx
@@ -237,15 +231,15 @@ theorem isHodgeGeneric_cohomological_siegelUpperHalfSpaceOneEquiv_iff (τ : ℍ)
   have hperiod (v : StandardWeightOne.Lattice (Fin 1)) :
       ellipticPeriodEquiv τ (1 ⊗ₜ v) = τ * v (.inl 0) + v (.inr 0) := by
     simp [ellipticPeriodEquiv, siegelPeriodMatrix_def, Matrix.mulVec, dotProduct]
+  have hb₀ (i : Fin 1 ⊕ Fin 1) : b₀ (finSumFinEquiv i) = Pi.single i.swap 1 := by
+    simp [b₀, Module.Basis.reindex_apply]
   have h0 : ellipticPeriodEquiv τ (1 ⊗ₜ b₀ 0) = 1 := by
     have : b₀ 0 = Pi.single (.inr 0) 1 := by
-      rw [Module.Basis.reindex_apply, Pi.basisFun_apply]
-      rfl
+      rw [show (0 : Fin 2) = finSumFinEquiv (.inl 0 : Fin 1 ⊕ Fin 1) by decide, hb₀, Sum.swap_inl]
     simp [hperiod, this]
   have h1 : ellipticPeriodEquiv τ (1 ⊗ₜ b₀ 1) = τ := by
     have : b₀ 1 = Pi.single (.inl 0) 1 := by
-      rw [Module.Basis.reindex_apply, Pi.basisFun_apply]
-      rfl
+      rw [show (1 : Fin 2) = finSumFinEquiv (.inr 0 : Fin 1 ⊕ Fin 1) by decide, hb₀, Sum.swap_inr]
     simp [hperiod, this]
   rw [isHodgeGeneric_cohomological_iff hℚ P (Φ := ellipticPeriodEquiv τ)
     (fun x ↦ by simp [ellipticPeriodEquiv]) b₀ h0 h1]

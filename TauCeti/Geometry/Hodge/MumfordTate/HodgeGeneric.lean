@@ -20,8 +20,11 @@ polarization. The polarized Hodge structure is *Hodge generic* when the two are 
 groups over `ℚ`. In weight one, for `V = H¹(A, ℚ)`, this is the notion of a Hodge-generic polarized
 complex abelian variety `A`: `MT(H¹(A, ℚ))` is the full group of symplectic similitudes.
 
-The predicate is defined for polarized Hodge structures of any weight. The results below that use
-that the polarization is alternating assume the weight to be odd.
+The notion belongs to odd weight, where the polarization is alternating and its group of similitudes
+is connected, and `TauCeti.Hodge.Polarization.IsHodgeGeneric` includes the condition that the weight
+is odd. In even weight the group of similitudes of the symmetric form is too large to be a
+Mumford–Tate group in general: in weight zero, for instance, `MT(V)` preserves the polarization, so
+it contains no nontrivial scalars.
 
 ## Main declarations
 
@@ -33,8 +36,8 @@ that the polarization is alternating assume the weight to be odd.
 * `TauCeti.Hodge.Polarization.isHodgeGeneric_iff` and
   `TauCeti.Hodge.Polarization.isHodgeGeneric_iff_of_Qint_eq_smul`: independence of the rational
   basis and of the scaling of the polarization.
-* `TauCeti.Hodge.Polarization.isHodgeGeneric_iff_of_linearEquiv`: in odd weight, invariance under
-  every rational Hodge isomorphism, whatever the two polarizations.
+* `TauCeti.Hodge.Polarization.isHodgeGeneric_iff_of_linearEquiv`: invariance under every rational
+  Hodge isomorphism, whatever the two polarizations.
 * `TauCeti.Hodge.Polarization.IsHodgeGeneric.exists_eq_smul_id`: rational Hodge endomorphisms of a
   Hodge-generic structure of odd weight are scalars.
 * `TauCeti.Hodge.Polarization.not_isHodgeGeneric_prod`: direct sums of nonzero structures of odd
@@ -112,8 +115,7 @@ theorem map_gramMatrix : (P.gramMatrix hℚ b).map (algebraMap ℚ ℂ) =
   rw [Matrix.map_apply, gramMatrix_apply, LinearMap.BilinForm.toMatrix_apply, rationalBasis_apply,
     rationalBasis_apply, ← rationalToComplexLinearEquiv_one_tmul hℚ hℂ,
     ← rationalToComplexLinearEquiv_one_tmul hℚ hℂ, P.Q_def,
-    bilinForm_rationalToComplexLinearEquiv_one_tmul]
-  rfl
+    bilinForm_rationalToComplexLinearEquiv_one_tmul, eq_ratCast]
 
 /-- **The Deligne torus acts by similitudes of a polarization**: a complex point `g` scales the
 form by the character `(-n, -n)`, the `n`-th power of the inverse norm. -/
@@ -149,19 +151,21 @@ variable {V'ℤ V'ℚ V'ℂ : Type*} [AddCommGroup V'ℤ] [AddCommGroup V'ℚ] [
 
 /-! ### Hodge-generic polarized Hodge structures -/
 
-/-- **Hodge-generic polarized Hodge structures.** A polarized rational Hodge structure `V` is Hodge
-generic when its Mumford–Tate group is the full group of similitudes of the rational polarization:
-in some rational basis of `V`, equivalently in every one
+/-- **Hodge-generic polarized Hodge structures.** A polarized rational Hodge structure `V` of odd
+weight is Hodge generic when its Mumford–Tate group is the full group of similitudes of the rational
+polarization: in some rational basis of `V`, equivalently in every one
 (`TauCeti.Hodge.Polarization.isHodgeGeneric_iff`), the Mumford–Tate ideal is the ideal of the group
 of similitudes of the Gram matrix. This is an equality of algebraic subgroups of `GL_V` over `ℚ`,
 and it implies that every rational Hodge endomorphism of `V` is a scalar
 (`TauCeti.Hodge.Polarization.IsHodgeGeneric.exists_eq_smul_id`).
 
-The notion is used in weight one, where the polarization is alternating and the group is that of
-symplectic similitudes: a polarized complex abelian variety `A` is Hodge generic when `H¹(A)` is.
-The zero Hodge structure is Hodge generic; for abelian varieties one asks for positive dimension. -/
+In odd weight the polarization is alternating, and the group is that of symplectic similitudes. In
+even weight the predicate is false by definition; the group of similitudes of a symmetric form is
+not the right one to compare with there. In weight one, a polarized complex abelian variety `A` is
+Hodge generic when `H¹(A)` is. The zero Hodge structure of odd weight is Hodge generic; for abelian
+varieties one asks for positive dimension. -/
 def IsHodgeGeneric : Prop :=
-  ∃ (d : ℕ) (b : Module.Basis (Fin d) ℚ Vℚ),
+  Odd n ∧ ∃ (d : ℕ) (b : Module.Basis (Fin d) ℚ Vℚ),
     hs.mumfordTateHopfIdeal hℚ b = similitudeHopfIdeal (P.gramMatrix hℚ b)
 
 variable {P hℚ}
@@ -171,13 +175,17 @@ theorem transpose_toMatrix_mul_gramMatrix_mul_toMatrix {d' : ℕ}
     (b' : Module.Basis (Fin d') ℚ Vℚ) :
     (LinearMap.toMatrix b b' LinearMap.id)ᵀ * P.gramMatrix hℚ b' *
       LinearMap.toMatrix b b' LinearMap.id = P.gramMatrix hℚ b := by
-  rw [gramMatrix_def, gramMatrix_def, ← LinearMap.BilinForm.toMatrix_comp]
-  rfl
+  rw [gramMatrix_def, gramMatrix_def, ← LinearMap.BilinForm.toMatrix_comp,
+    LinearMap.BilinForm.comp_id_id]
 
-/-- **Hodge genericity does not depend on the rational basis.** -/
+/-- A Hodge-generic structure has odd weight. -/
+theorem IsHodgeGeneric.odd (h : P.IsHodgeGeneric hℚ) : Odd n :=
+  h.1
+
+/-- **Hodge genericity does not depend on the rational basis**: it can be tested in any one. -/
 theorem isHodgeGeneric_iff : P.IsHodgeGeneric hℚ ↔
-    hs.mumfordTateHopfIdeal hℚ b = similitudeHopfIdeal (P.gramMatrix hℚ b) := by
-  refine ⟨fun ⟨d', b', h⟩ ↦ ?_, fun h ↦ ⟨d, b, h⟩⟩
+    Odd n ∧ hs.mumfordTateHopfIdeal hℚ b = similitudeHopfIdeal (P.gramMatrix hℚ b) := by
+  refine ⟨fun ⟨hn, d', b', h⟩ ↦ ⟨hn, ?_⟩, fun ⟨hn, h⟩ ↦ ⟨hn, d, b, h⟩⟩
   obtain rfl : d' = d := by
     rw [← Module.finrank_eq_card_basis b' |>.trans (Fintype.card_fin d'),
       Module.finrank_eq_card_basis b, Fintype.card_fin]
@@ -200,8 +208,8 @@ theorem isHodgeGeneric_iff : P.IsHodgeGeneric hℚ ↔
 theorem IsHodgeGeneric.of_bilinForm_eq_smul {P' : Polarization hℂ hs} (h : P.IsHodgeGeneric hℚ)
     {c : ℚ} (hc : c ≠ 0) (hP : hℚ.bilinForm P'.Qint = c • hℚ.bilinForm P.Qint) :
     P'.IsHodgeGeneric hℚ := by
-  obtain ⟨d, b, h⟩ := h
-  refine ⟨d, b, ?_⟩
+  obtain ⟨hn, d, b, h⟩ := h
+  refine ⟨hn, d, b, ?_⟩
   rw [h, gramMatrix_def P', hP, map_smul, ← gramMatrix_def,
     similitudeHopfIdeal_smul (P.isUnit_det_gramMatrix hℚ b) hc]
 
@@ -210,34 +218,31 @@ theorem isHodgeGeneric_iff_of_Qint_eq_smul {P' : Polarization hℂ hs} {a : ℤ}
     (hP : P'.Qint = a • P.Qint) : P'.IsHodgeGeneric hℚ ↔ P.IsHodgeGeneric hℚ := by
   have ha' : (a : ℚ) ≠ 0 := Int.cast_ne_zero.mpr ha
   have h : hℚ.bilinForm P'.Qint = (a : ℚ) • hℚ.bilinForm P.Qint := by
-    rw [hP, IsBaseChange.bilinForm_smul]
-    rfl
+    rw [hP, IsBaseChange.bilinForm_smul, eq_intCast]
   exact ⟨fun hg ↦ hg.of_bilinForm_eq_smul (inv_ne_zero ha') (by rw [h, inv_smul_smul₀ ha']),
     fun hg ↦ hg.of_bilinForm_eq_smul ha' h⟩
 
 /-- One direction of `TauCeti.Hodge.Polarization.isHodgeGeneric_iff_of_linearEquiv`, for bases with
 the same Mumford–Tate ideal: a polarization whose similitudes contain the full group of symplectic
 similitudes of another one is proportional to it. -/
-private theorem IsHodgeGeneric.of_mumfordTateHopfIdeal_eq (hn : Odd n) (h : P.IsHodgeGeneric hℚ)
+private theorem IsHodgeGeneric.of_mumfordTateHopfIdeal_eq (h : P.IsHodgeGeneric hℚ)
     {P' : Polarization h'ℂ hs'} {h'ℚ : IsBaseChange ℚ ι'ℚ} (b' : Module.Basis (Fin d) ℚ V'ℚ)
     (hMT : hs'.mumfordTateHopfIdeal h'ℚ b' = hs.mumfordTateHopfIdeal hℚ b) :
     P'.IsHodgeGeneric h'ℚ := by
-  have h := (isHodgeGeneric_iff b).mp h
+  obtain ⟨hn, h⟩ := (isHodgeGeneric_iff b).mp h
   have hle := P'.similitudeHopfIdeal_le_mumfordTateHopfIdeal h'ℚ b'
   rw [hMT, h] at hle
   obtain ⟨c, hc, hcG⟩ := exists_eq_smul_of_similitudeHopfIdeal_le (P.isUnit_det_gramMatrix hℚ b)
     (P.isAlt_toBilin'_gramMatrix hℚ b hn) (P'.isUnit_det_gramMatrix h'ℚ b') hle
-  exact ⟨d, b', by rw [hMT, h, hcG, similitudeHopfIdeal_smul (P.isUnit_det_gramMatrix hℚ b) hc]⟩
+  exact ⟨hn, d, b', by rw [hMT, h, hcG, similitudeHopfIdeal_smul (P.isUnit_det_gramMatrix hℚ b) hc]⟩
 
-/-- **Hodge genericity is invariant under rational Hodge isomorphisms**, for odd weight and with no
-compatibility between the two polarizations. In weight one this is the invariance of Hodge
-genericity of polarized abelian varieties under isogeny, including a change of polarization: an
-isogeny induces a rational Hodge isomorphism on `H¹`. The full group of symplectic similitudes has a
-single invariant line of similitude forms, so the two polarizations are automatically
-proportional. -/
-theorem isHodgeGeneric_iff_of_linearEquiv (hn : Odd n)
-    (P : Polarization hℂ hs) (P' : Polarization h'ℂ hs') (hℚ : IsBaseChange ℚ ιℚ)
-    (h'ℚ : IsBaseChange ℚ ι'ℚ) (f : Vℚ ≃ₗ[ℚ] V'ℚ)
+/-- **Hodge genericity is invariant under rational Hodge isomorphisms**, with no compatibility
+between the two polarizations. In weight one this is the invariance of Hodge genericity of polarized
+abelian varieties under isogeny, including a change of polarization: an isogeny induces a rational
+Hodge isomorphism on `H¹`. The full group of symplectic similitudes has a single invariant line of
+similitude forms, so the two polarizations are automatically proportional. -/
+theorem isHodgeGeneric_iff_of_linearEquiv (P : Polarization hℂ hs) (P' : Polarization h'ℂ hs')
+    (hℚ : IsBaseChange ℚ ιℚ) (h'ℚ : IsBaseChange ℚ ι'ℚ) (f : Vℚ ≃ₗ[ℚ] V'ℚ)
     (hf : HodgeStructureOn.IsMorphism hs hs' (rationalMapToComplex hℚ hℂ h'ℚ h'ℂ f.toLinearMap)) :
     P.IsHodgeGeneric hℚ ↔ P'.IsHodgeGeneric h'ℚ := by
   have hMT {d : ℕ} (b : Module.Basis (Fin d) ℚ Vℚ) :
@@ -246,27 +251,25 @@ theorem isHodgeGeneric_iff_of_linearEquiv (hn : Odd n)
       ext i j
       simp [LinearMap.toMatrix_apply, Matrix.one_apply, Finsupp.single_apply]), map_one,
       HopfIdeal.conjugate_one]
-  refine ⟨fun ⟨d, b, h⟩ ↦ ?_, fun ⟨d, b', h⟩ ↦ ?_⟩
-  · exact IsHodgeGeneric.of_mumfordTateHopfIdeal_eq b hn ⟨d, b, h⟩ _ (hMT b)
+  refine ⟨fun ⟨hn, d, b, h⟩ ↦ ?_, fun ⟨hn, d, b', h⟩ ↦ ?_⟩
+  · exact IsHodgeGeneric.of_mumfordTateHopfIdeal_eq b ⟨hn, d, b, h⟩ _ (hMT b)
   · have hb' : (b'.map f.symm).map f = b' := Module.Basis.eq_of_apply_eq fun i ↦ by simp
-    exact IsHodgeGeneric.of_mumfordTateHopfIdeal_eq b' hn ⟨d, b', h⟩ (b'.map f.symm)
+    exact IsHodgeGeneric.of_mumfordTateHopfIdeal_eq b' ⟨hn, d, b', h⟩ (b'.map f.symm)
       (by rw [← hMT, hb'])
 
-/-- **Hodge genericity does not depend on the polarization**, for odd weight: it is a property of
-the underlying polarizable rational Hodge structure. -/
-theorem isHodgeGeneric_iff_isHodgeGeneric (hn : Odd n)
-    (P P' : Polarization hℂ hs) (hℚ : IsBaseChange ℚ ιℚ) :
+/-- **Hodge genericity does not depend on the polarization**: it is a property of the underlying
+polarizable rational Hodge structure. -/
+theorem isHodgeGeneric_iff_isHodgeGeneric (P P' : Polarization hℂ hs) (hℚ : IsBaseChange ℚ ιℚ) :
     P.IsHodgeGeneric hℚ ↔ P'.IsHodgeGeneric hℚ :=
-  isHodgeGeneric_iff_of_linearEquiv hn P P' hℚ hℚ (LinearEquiv.refl ℚ Vℚ) (by
+  isHodgeGeneric_iff_of_linearEquiv P P' hℚ hℚ (LinearEquiv.refl ℚ Vℚ) (by
     rw [LinearEquiv.refl_toLinearMap, rationalMapToComplex_id]
     exact HodgeStructureOn.IsMorphism.id hs)
 
-/-- **A Hodge-generic structure of odd weight has only scalar rational Hodge endomorphisms.** -/
-theorem IsHodgeGeneric.exists_eq_smul_id (h : P.IsHodgeGeneric hℚ) (hn : Odd n)
-    (f : Vℚ →ₗ[ℚ] Vℚ)
+/-- **A Hodge-generic structure has only scalar rational Hodge endomorphisms.** -/
+theorem IsHodgeGeneric.exists_eq_smul_id (h : P.IsHodgeGeneric hℚ) (f : Vℚ →ₗ[ℚ] Vℚ)
     (hf : HodgeStructureOn.IsMorphism hs hs (rationalMapToComplex hℚ hℂ hℚ hℂ f)) :
     ∃ c : ℚ, f = c • LinearMap.id := by
-  obtain ⟨d, b, h⟩ := h
+  obtain ⟨hn, d, b, h⟩ := h
   have hle := HodgeStructureOn.centralizerHopfIdeal_le_mumfordTateHopfIdeal hℚ b hs f hf
   rw [h] at hle
   obtain ⟨c, hc⟩ := mem_range_scalar_of_centralizerHopfIdeal_le (P.isUnit_det_gramMatrix hℚ b)
@@ -274,15 +277,15 @@ theorem IsHodgeGeneric.exists_eq_smul_id (h : P.IsHodgeGeneric hℚ) (hn : Odd n
   refine ⟨c, (LinearMap.toMatrix b b).injective ?_⟩
   rw [← hc, map_smul, LinearMap.toMatrix_id, Matrix.scalar_apply, Matrix.smul_one_eq_diagonal]
 
-/-- **A direct sum of two nonzero polarized Hodge structures of odd weight is never Hodge
-generic**: the projection onto a summand is a rational Hodge endomorphism which is not scalar. In
-weight one, a product of two nonzero polarized abelian varieties is not Hodge generic. -/
-theorem not_isHodgeGeneric_prod [Nontrivial Vℚ] [Nontrivial V'ℚ] (hn : Odd n)
+/-- **A direct sum of two nonzero polarized Hodge structures is never Hodge generic**: the
+projection onto a summand is a rational Hodge endomorphism which is not scalar. In weight one, a
+product of two nonzero polarized abelian varieties is not Hodge generic. -/
+theorem not_isHodgeGeneric_prod [Nontrivial Vℚ] [Nontrivial V'ℚ]
     (P : Polarization hℂ hs) (P' : Polarization h'ℂ hs') (hℚ : IsBaseChange ℚ ιℚ)
     (h'ℚ : IsBaseChange ℚ ι'ℚ) :
     ¬ (P.prod P').IsHodgeGeneric (IsBaseChange.prodMap ιℚ ι'ℚ hℚ h'ℚ) := by
   intro h
-  obtain ⟨c, hc⟩ := h.exists_eq_smul_id hn (LinearMap.inl ℚ Vℚ V'ℚ ∘ₗ LinearMap.fst ℚ Vℚ V'ℚ) (by
+  obtain ⟨c, hc⟩ := h.exists_eq_smul_id (LinearMap.inl ℚ Vℚ V'ℚ ∘ₗ LinearMap.fst ℚ Vℚ V'ℚ) (by
     rw [rationalMapToComplex_comp _ _ hℚ hℂ _ _, rationalMapToComplex_fst hℚ hℂ h'ℚ h'ℂ,
       rationalMapToComplex_inl hℚ hℂ h'ℚ h'ℂ]
     refine ⟨fun x ↦ ?_, fun p ↦ ?_⟩
@@ -307,7 +310,7 @@ theorem isHodgeGeneric_iff_mumfordTateHopfIdeal_eq_bot (hn : Odd n)
     (b : Module.Basis (Fin 2) ℚ Vℚ) :
     P.IsHodgeGeneric hℚ ↔ hs.mumfordTateHopfIdeal hℚ b = ⊥ := by
   have hskew := P.transpose_gramMatrix_of_odd hℚ b hn
-  rw [isHodgeGeneric_iff b, similitudeHopfIdeal_eq_bot_of_transpose_eq_neg
+  rw [isHodgeGeneric_iff b, and_iff_right hn, similitudeHopfIdeal_eq_bot_of_transpose_eq_neg
     (P.isUnit_det_gramMatrix hℚ b) (fun i ↦ self_eq_neg.mp (congrFun₂ hskew i i)) hskew]
 
 end Polarization

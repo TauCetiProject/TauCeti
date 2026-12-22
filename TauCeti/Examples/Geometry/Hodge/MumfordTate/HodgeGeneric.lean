@@ -71,7 +71,7 @@ is a proper subgroup of the group of symplectic similitudes `GSp₄`. -/
 theorem not_isHodgeGeneric_prod (τ τ' : ℍ) :
     ¬ ((P τ).prod (P τ')).IsHodgeGeneric
       (IsBaseChange.prodMap (rationalDualLatticeMap hℚ) (rationalDualLatticeMap hℚ) h'ℚ h'ℚ) :=
-  Polarization.not_isHodgeGeneric_prod odd_one (P τ) (P τ') h'ℚ h'ℚ
+  Polarization.not_isHodgeGeneric_prod (P τ) (P τ') h'ℚ h'ℚ
 
 /-- **`H¹(E_i × E_i)` with the product polarization is not Hodge generic.** -/
 theorem not_isHodgeGeneric_prod_I :

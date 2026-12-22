@@ -9,7 +9,10 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.Algebra.AlgebraicGroup.ConstantForm.Similitude.GeneralLinear
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Centralizer.Basic
 import Mathlib.Algebra.CharP.Frobenius
+import TauCeti.LinearAlgebra.BilinearForm.Isometry
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.InvariantForm
+import TauCeti.LinearAlgebra.Matrix.IsometryMatrices.Basic
+import TauCeti.LinearAlgebra.Transvection
 
 /-!
 # What the group of symplectic similitudes determines
@@ -19,8 +22,7 @@ group of similitudes (`TauCeti.GeneralLinear.similitudeHopfIdeal`). This file pr
 rigidity statements for the standard representation of `GSp(G)`, both from the action of the
 symplectic transvections `x ↦ x + G(v, x) v`.
 
-* `GSp(G)` has exactly one invariant line of nondegenerate
-  bilinear similitude forms: if `GSp(G) ⊆ GSim(G')`, then `G'` is a multiple of `G`
+* `GSp(G)` has exactly one invariant line of nondegenerate bilinear similitude forms: if `GSp(G) ⊆ GSim(G')`, then `G'` is a multiple of `G`
   (`TauCeti.GeneralLinear.exists_eq_smul_of_similitudeHopfIdeal_le`).
 * A matrix commuting with `GSp(G)` is scalar
   (`TauCeti.GeneralLinear.mem_range_scalar_of_forall_commute`,
@@ -42,29 +44,12 @@ universe u
 
 variable {k : Type u} [Field k] {n : ℕ} {G : Matrix (Fin n) (Fin n) k}
 
-/-- A rational matrix `M` with `Mᵀ G M = r G` is a rational point of `GSim(G)`. -/
-theorem similitudeHopfIdeal_toIdeal_le_ker_generalLinearToPoint (hG : IsUnit G.det)
-    (M : GL (Fin n) k) (r : kˣ) (h : M.valᵀ * G * M.val = (r : k) • G) :
-    (similitudeHopfIdeal G).toIdeal ≤
-      RingHom.ker ((generalLinearToPoint (R := k) n M).ofConv : coordinateHopfAlgebra k n →+* k) :=
-  (similitudeHopfIdeal_toIdeal_le_ker_iff hG _).mpr ⟨r, by
-    simpa only [map_genericMatrix_generalLinearToPoint, Algebra.algebraMap_self, RingHom.coe_id,
-      Matrix.map_id] using h⟩
-
-/-- A matrix preserving a nondegenerate form is invertible. -/
-private theorem isUnit_det_of_preserves (hG : IsUnit G.det) {M : Matrix (Fin n) (Fin n) k}
-    (h : Mᵀ * G * M = G) : IsUnit M.det := by
-  have h1 : (Mᵀ * G * M).det = G.det := by rw [h]
-  rw [Matrix.det_mul] at h1
-  exact isUnit_of_mul_isUnit_right (h1 ▸ hG)
-
-/-- An isometry of the form with Gram matrix `G`, read as a matrix. -/
-private theorem transpose_mul_mul_toMatrix'_eq {f : (Fin n → k) →ₗ[k] (Fin n → k)}
+/-- An isometry of the form with Gram matrix `G`, read as a matrix, preserves `G`. -/
+private theorem toMatrix'_mem_isometryMatrices {f : (Fin n → k) →ₗ[k] (Fin n → k)}
     (hf : BilinForm.IsIsometry (Matrix.toBilin' G) f) :
-    (LinearMap.toMatrix' f)ᵀ * G * LinearMap.toMatrix' f = G := by
-  apply Matrix.toBilin'.injective
-  rw [← Matrix.toBilin'_comp, LinearMap.mulVecLin_toMatrix']
-  exact BilinForm.isIsometry_iff_comp.mp hf
+    LinearMap.toMatrix' f ∈ isometryMatrices G := by
+  simpa [LinearMap.BilinForm.toMatrix_basisFun] using
+    (BilinForm.isIsometry_iff_toMatrix (Pi.basisFun k (Fin n))).mp hf
 
 /-- If `GSp(G) ⊆ GSim(G')`, an isometry of the form of `G` scales that of `G'` by an `n`-th root of
 unity. -/
@@ -73,8 +58,10 @@ private theorem exists_pow_eq_one_of_isIsometry {G' : Matrix (Fin n) (Fin n) k}
     (hle : similitudeHopfIdeal G' ≤ similitudeHopfIdeal G) {f : (Fin n → k) →ₗ[k] (Fin n → k)}
     (hf : BilinForm.IsIsometry (Matrix.toBilin' G) f) :
     ∃ r : k, r ^ n = 1 ∧ ∀ x y, Matrix.toBilin' G' (f x) (f y) = r * Matrix.toBilin' G' x y := by
-  have hM := transpose_mul_mul_toMatrix'_eq hf
-  let M : GL (Fin n) k := Matrix.GeneralLinearGroup.mk'' _ (isUnit_det_of_preserves hG hM)
+  have hmem := toMatrix'_mem_isometryMatrices hf
+  have hM := mem_isometryMatrices.mp hmem
+  let M : GL (Fin n) k := Matrix.GeneralLinearGroup.mk'' _
+    (isUnit_det_of_mem_isometryMatrices hG.isRegular hmem)
   have hker := similitudeHopfIdeal_toIdeal_le_ker_generalLinearToPoint hG M 1
     (by rw [Units.val_one, one_smul]; exact hM)
   obtain ⟨r, hr⟩ := (similitudeHopfIdeal_toIdeal_le_ker_iff hG' _).mp
@@ -95,20 +82,6 @@ private theorem exists_pow_eq_one_of_isIsometry {G' : Matrix (Fin n) (Fin n) k}
     rw [← Matrix.toBilin'_comp, LinearMap.mulVecLin_toMatrix', map_smul] at h1
     simpa using LinearMap.congr_fun₂ h1 x y
 
-/-- The powers of a symplectic transvection: `(x ↦ x + a ω(v, x) v) ^ m` is
-`x ↦ x + m a ω(v, x) v`. -/
-private theorem transvection_smul_pow_apply {ω : LinearMap.BilinForm k (Fin n → k)}
-    (hω : ω.IsAlt) (v : Fin n → k) (a : k) (m : ℕ) (x : Fin n → k) :
-    (LinearMap.transvection (a • ω v) v ^ m) x = x + ((m : k) * a * ω v x) • v := by
-  induction m with
-  | zero => simp
-  | succ m ih =>
-    rw [pow_succ', mul_apply_eq_comp, ih, LinearMap.transvection.apply]
-    simp only [LinearMap.smul_apply, map_add, map_smul, hω.self_eq_zero, smul_eq_mul,
-      mul_zero, add_zero]
-    push_cast
-    module
-
 /-- If `GSp(G) ⊆ GSim(G')`, the symplectic transvections preserve the form of `G'`: the multiplier
 `r` of a transvection `t` is an `n`-th root of unity. If `n` is invertible in `k`, then `t` is the
 `n`-th power of a transvection, so `r = 1`. Otherwise `k` has characteristic `p > 0`, and
@@ -127,6 +100,10 @@ private theorem isIsometry_transvection_of_similitudeHopfIdeal_le {G' : Matrix (
     | succ m ih =>
       rw [pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, hf, ih]
       ring
+  have hpowT (a : k) (m : ℕ) : LinearMap.transvection (a • Matrix.toBilin' G v) v ^ m =
+      LinearMap.transvection (((m : k) * a) • Matrix.toBilin' G v) v := by
+    rw [LinearMap.transvection.pow_of_apply_eq_zero (by simp [halt.self_eq_zero]),
+      ← Nat.cast_smul_eq_nsmul k, smul_smul]
   refine BilinForm.isIsometry_iff.mpr fun x y ↦ ?_
   by_cases hn : (n : k) = 0
   · obtain ⟨r, -, hr⟩ :=
@@ -143,17 +120,15 @@ private theorem isIsometry_transvection_of_similitudeHopfIdeal_le {G' : Matrix (
       exact hn0 (zero_dvd_iff.mp ((CharP.cast_eq_zero_iff k 0 n).mp hn))
     have : Fact p.Prime := ⟨(CharP.char_is_prime_or_zero k p).resolve_right hp0⟩
     have h := hpow hr p x y
-    rw [transvection_smul_pow_apply halt, transvection_smul_pow_apply halt, CharP.cast_eq_zero,
-      zero_mul, zero_mul, zero_mul, zero_smul, add_zero, add_zero] at h
+    rw [hpowT, CharP.cast_eq_zero, zero_mul, zero_smul, LinearMap.transvection.of_left_eq_zero,
+      LinearMap.id_apply, LinearMap.id_apply] at h
     have hr1 : r ^ p = 1 := mul_right_cancel₀ hxy (by rw [← h, one_mul])
     have : r = 1 := frobenius_inj k p (by rw [frobenius_def, frobenius_def, hr1, one_pow])
     simpa [this] using hr x y
   · obtain ⟨r, hrn, hr⟩ :=
       exists_pow_eq_one_of_isIsometry hG hG' hle (halt.isIsometry_transvection v ((n : k)⁻¹))
     have h := hpow hr n x y
-    rw [transvection_smul_pow_apply halt, transvection_smul_pow_apply halt, mul_inv_cancel₀ hn,
-      hrn, one_mul, one_mul, one_mul] at h
-    simpa only [LinearMap.transvection.apply] using h
+    rwa [hpowT, mul_inv_cancel₀ hn, one_smul, hrn, one_mul] at h
 
 /-- **`GSp(G)` determines its form up to a scalar.** Let `G` be the Gram matrix of a nondegenerate
 alternating form and `G'` that of a nondegenerate bilinear form. If `GSp(G) ⊆ GSim(G')`, then `G'`
@@ -187,7 +162,7 @@ theorem mem_range_scalar_of_forall_commute (hG : IsUnit G.det)
   obtain ⟨c, hc⟩ := LinearMap.BilinForm.exists_eq_smul_of_forall_isIsometry_transvection
     (B := ω.compLeft (Matrix.mulVecLin A)) hnd.1 fun v ↦ by
     have hf := by simpa using halt.isIsometry_transvection v 1
-    have hcomm := hA _ (transpose_mul_mul_toMatrix'_eq hf)
+    have hcomm := hA _ (mem_isometryMatrices.mp (toMatrix'_mem_isometryMatrices hf))
     refine BilinForm.isIsometry_iff.mpr fun x y ↦ ?_
     set f := LinearMap.transvection (ω v) v
     have hAf : Matrix.mulVecLin A (f x) = f (Matrix.mulVecLin A x) := by
@@ -216,7 +191,8 @@ theorem mem_range_scalar_of_centralizerHopfIdeal_le (hG : IsUnit G.det)
       similitudeHopfIdeal G) :
     A ∈ Set.range (Matrix.scalar (Fin n)) := by
   refine mem_range_scalar_of_forall_commute hG halt fun M hM ↦ ?_
-  let M' : GL (Fin n) k := Matrix.GeneralLinearGroup.mk'' M (isUnit_det_of_preserves hG hM)
+  let M' : GL (Fin n) k := Matrix.GeneralLinearGroup.mk'' M
+    (isUnit_det_of_mem_isometryMatrices hG.isRegular (mem_isometryMatrices.mpr hM))
   have h := (centralizerHopfIdeal_le_ker_iff_commute_map_genericMatrix A
     (generalLinearToPoint (R := k) n M').ofConv).mp (le_trans hA
       (similitudeHopfIdeal_toIdeal_le_ker_generalLinearToPoint hG M' 1 (by simpa [M'] using hM)))

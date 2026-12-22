@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.DeligneTorus.Splitting
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Weight.Points
 public import TauCeti.Geometry.Hodge.Dual.Basic
+public import TauCeti.Geometry.Hodge.Morphism
 public import TauCeti.Geometry.Hodge.Tate.Twist
 public import TauCeti.Geometry.Hodge.TensorProduct.Basic
 public import TauCeti.Geometry.Hodge.WeilOperator
@@ -41,6 +42,8 @@ tensor product structure carries the tensor product action).
 
 * `TauCeti.Hodge.HodgeStructureOn.complexDeligneAction_apply_of_mem`: `h_ℂ` acts on `H^{p,n-p}`
   through the character `(-p, p - n)`.
+* `TauCeti.Hodge.HodgeStructureOn.IsMorphism.map_complexDeligneAction`: morphisms of Hodge
+  structures commute with `h_ℂ`.
 * `TauCeti.Hodge.HodgeStructureOn.conj_complexDeligneAction`: conjugating `h_ℂ(f)` by `ω` gives
   `h_ℂ` of the complex conjugate point, and
   `TauCeti.Hodge.HodgeStructureOn.conj_deligneAction`: the real action commutes with `ω`.
@@ -109,6 +112,18 @@ theorem complexDeligneAction_apply_of_mem (hs : HodgeStructureOn W ω n)
     (f : WithConv (DeligneTorus.S →ₐ[ℝ] ℂ)) {p : ℤ} {x : W} (hx : x ∈ hs.piece p) :
     hs.complexDeligneAction f x = (characterGroup ℂ (.ofAdd (-p, p - n)) f : ℂ) • x := by
   rw [complexDeligneAction_apply, hs.pieceSMul_apply_of_mem _ hx]
+
+/-- A morphism of pure Hodge structures commutes with the action `h_ℂ` of the Deligne torus. -/
+theorem IsMorphism.map_complexDeligneAction {W₁ W₂ : Type*} [AddCommGroup W₁] [Module ℂ W₁]
+    [AddCommGroup W₂] [Module ℂ W₂] {ω₁ : Conjugation W₁} {ω₂ : Conjugation W₂} {n : ℤ}
+    {hs₁ : HodgeStructureOn W₁ ω₁ n} {hs₂ : HodgeStructureOn W₂ ω₂ n} {f : W₁ →ₗ[ℂ] W₂}
+    (hf : IsMorphism hs₁ hs₂ f) (g : WithConv (S →ₐ[ℝ] ℂ)) (x : W₁) :
+    f (hs₁.complexDeligneAction g x) = hs₂.complexDeligneAction g (f x) := by
+  suffices h : f ∘ₗ hs₁.complexDeligneAction g = hs₂.complexDeligneAction g ∘ₗ f from
+    LinearMap.congr_fun h x
+  refine hs₁.addHom_ext_of_piece fun p x hx ↦ ?_
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, hs₁.complexDeligneAction_apply_of_mem g hx,
+    hs₂.complexDeligneAction_apply_of_mem g (hf.map_piece_le p ⟨x, hx, rfl⟩), map_smul]
 
 /-- **The Hodge cocharacter** `μ(z) = (z, 1)` acts on the Hodge component `H^{p,n-p}` by
 `z^{-p}`. -/

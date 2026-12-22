@@ -84,6 +84,21 @@ theorem smulRight_mul_self_of_apply_eq_zero {R M : Type*} [CommSemiring R] [AddC
 
 namespace transvection
 
+section Semiring
+
+variable {R V : Type*} [Semiring R] [AddCommMonoid V] [Module R V]
+
+/-- **Powers of a transvection.** If `f v = 0`, the `m`-th power of `x ↦ x + f x • v` is
+`x ↦ x + m f x • v`. -/
+theorem pow_of_apply_eq_zero {f : Dual R V} {v : V} (hf : f v = 0) (m : ℕ) :
+    transvection f v ^ m = transvection (m • f) v := by
+  induction m with
+  | zero => rw [pow_zero, zero_smul, of_left_eq_zero, Module.End.one_eq_id]
+  | succ m ih =>
+    rw [pow_succ, ih, Module.End.mul_eq_comp, comp_of_right_eq (by simp [hf]), succ_nsmul]
+
+end Semiring
+
 section Ring
 
 variable {R V : Type*} [Ring R] [AddCommGroup V] [Module R V]
