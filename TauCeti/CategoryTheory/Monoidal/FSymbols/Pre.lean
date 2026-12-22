@@ -267,6 +267,13 @@ theorem ext {P Q : PreFSymbols R N} (h : P.F = Q.F) : P = Q := by
   cases hinv
   rfl
 
+/-- Pre-F-symbols are determined by their inverse F-matrices. -/
+theorem ext_Finv {P Q : PreFSymbols R N} (h : P.Finv = Q.Finv) : P = Q := by
+  refine PreFSymbols.ext ?_
+  funext a b c d
+  rw [← Matrix.mul_one (P.F a b c d), ← Q.Finv_mul_F, ← h, ← Matrix.mul_assoc, P.F_mul_Finv,
+    Matrix.one_mul]
+
 end PreFSymbols
 
 end TauCeti
