@@ -57,9 +57,10 @@ theorem Module.exists_linearEquiv_pi_pos (R : Type*) [Semiring R] (N : ℕ → T
   refine ⟨Fintype.card s, fun j ↦ e (σ j), fun j ↦ (σ j).property, ?_,
     ⟨(LinearEquiv.piEquivPiSubtypeProd R (0 < e ·) fun i ↦ N (e i)).trans <|
       LinearEquiv.prodUnique.trans (LinearEquiv.piCongrLeft R (fun i : s ↦ N (e i)) σ).symm⟩⟩
+  -- Both sides list `e i` over the `i` with `0 < e i`, the left one through the bijection `σ`.
   rw [Multiset.filter_map, ← Finset.filter_val, ← Finset.univ_val_map_subtypeVal,
-    Multiset.map_map, ← Multiset.map_univ_val_equiv σ, Multiset.map_map, Function.comp_assoc]
-  rfl
+    ← Multiset.map_univ_val_equiv σ]
+  simp only [Multiset.map_map, Function.comp_def]
 
 /-- **Structure theorem for finitely generated modules over a discrete valuation ring.** A
 finitely generated module over a discrete valuation ring `R` with uniformizer `ϖ` is isomorphic
@@ -78,8 +79,7 @@ theorem Module.equiv_pi_prod_pi_quotient_span_pow (R : Type u) (M : Type v) [Com
     exact Ideal.span_singleton_eq_span_singleton.mpr
       ((IsDiscreteValuationRing.associated_of_irreducible (R := R) (hq i) hϖ).pow_pow)
   -- The summand with exponent `0` is trivial; discard it.
-  have : Subsingleton (R ⧸ R ∙ ϖ ^ 0) := Submodule.Quotient.subsingleton_iff.mpr (by
-    rw [pow_zero, Ideal.submodule_span_eq, Ideal.span_singleton_one])
+  have : Subsingleton (R ⧸ R ∙ ϖ ^ 0) := by simp [Ideal.submodule_span_eq]
   obtain ⟨m, e', he', -, ⟨g⟩⟩ := Module.exists_linearEquiv_pi_pos R (fun k ↦ R ⧸ R ∙ ϖ ^ k) e
   exact ⟨n, m, e', he', ⟨f.trans ((Finsupp.linearEquivFunOnFinite R R (Fin n)).prodCongr <|
     (DirectSum.linearEquivFunOnFintype R ι fun i ↦ R ⧸ R ∙ q i ^ e i).trans <|

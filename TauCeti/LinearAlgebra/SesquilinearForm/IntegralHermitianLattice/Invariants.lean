@@ -163,6 +163,8 @@ theorem fundamentalInvariants_map {W : Type*} [AddCommGroup W] [Module K W]
   -- `e` maps `L^∨` onto the dual of the transported lattice and `L` onto its carrier.
   let g : L.dual ≃ₗ[R] (L.map e he).dual := ((e.restrictScalars R).submoduleMap L.dual).trans
     (LinearEquiv.ofEq _ _ (L.dual_map e he).symm)
+  -- Definitional: `LinearEquiv.ofEq` and `LinearEquiv.submoduleMap` act as the identity and as `e`
+  -- on underlying vectors (`simp` does not see through the `restrictScalars` coercion here).
   have hg (y : (L.map e he).dual) : (g.symm y : V) = e.symm y := rfl
   have hmap : (L.carrier.submoduleOf L.dual).map (g : L.dual →ₗ[R] (L.map e he).dual) =
       (L.map e he).carrier.submoduleOf (L.map e he).dual := by
@@ -208,16 +210,8 @@ theorem fundamentalInvariants_eq_of_linearEquiv {ι : Type*} [Fintype ι]
     (hι : Fintype.card ι = finrank K V) {a : ι → ℕ}
     (f : L.DiscriminantModule ≃ₗ[R] ∀ i, R ⧸ maximalIdeal R ^ a i) :
     L.fundamentalInvariants = univ.val.map a := by
-  rw [fundamentalInvariants_def, elementaryDivisors_eq_of_linearEquiv f, ← hι]
-  -- The exponents `0` of `a` are the `n - #{i | 0 < aᵢ}` padding zeros.
-  set m := univ.val.map a
-  have h := Multiset.filter_add_not (0 < ·) m
-  have hz : m.filter (fun b ↦ ¬0 < b) =
-      Multiset.replicate (Multiset.card (m.filter fun b ↦ ¬0 < b)) 0 :=
-    Multiset.eq_replicate_card.2 fun b hb ↦ by simpa using (Multiset.mem_filter.1 hb).2
-  have hc := congrArg Multiset.card h
-  rw [Multiset.card_add] at hc
-  rw [show Fintype.card ι = Multiset.card m by simp [m], ← hc, Nat.add_sub_cancel_left, ← hz, h]
+  rw [fundamentalInvariants_def, ← hι]
+  exact elementaryDivisors_add_replicate_eq_of_linearEquiv f
 
 /-- **Lattices of rank one.** If `L = R e` and `H e e = u π ^ a` for a uniformizer `π` and a unit
 `u` of `R`, then `L` has the single fundamental invariant `a`: its dual is `π ^ (-a) R e` and
@@ -241,12 +235,13 @@ theorem fundamentalInvariants_eq_singleton {e : V} (hL : L.carrier = R ∙ e) {�
     hdual ▸ Submodule.smul_mem _ r (Submodule.mem_span_singleton_self e')
   -- The map `r ↦ r e'` from `R` onto `L^∨ = R e'`, followed by the quotient map to `L^∨ / L`.
   let φ : R →ₗ[R] L.dual := (LinearMap.toSpanSingleton R V e').codRestrict L.dual hmem
+  -- Definitional: `codRestrict` keeps the value `toSpanSingleton e' r = r • e'`.
   have hφ (r : R) : (φ r : V) = r • e' := rfl
   let ψ : R →ₗ[R] L.DiscriminantModule := (Submodule.mkQ _).comp φ
   have hψ : Function.Surjective ψ := by
     refine (Submodule.mkQ_surjective _).comp fun ⟨x, hx⟩ ↦ ?_
     obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 (hdual ▸ hx)
-    exact ⟨r, rfl⟩
+    exact ⟨r, Subtype.ext (hφ r)⟩
   -- Its kernel is `(u π ^ a) = 𝔪 ^ a`, since `e = H e e • e'`.
   have hψ0 (r : R) : ψ r = 0 ↔ r • e' ∈ R ∙ e := by
     rw [LinearMap.comp_apply, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero,
@@ -354,23 +349,11 @@ theorem isSelfDual_iff_fundamentalInvariants_eq_replicate (hH : H.SeparatingLeft
     Multiset.eq_replicate, card_fundamentalInvariants hH]
   simp
 
-
 /-- **Vertex lattices.** `L` is a vertex lattice exactly when `𝔪` kills `L^∨ / L`. -/
 theorem isVertex_iff_maximalIdeal_le_annihilator (hH : H.SeparatingLeft) :
     L.IsVertex ↔ maximalIdeal R ≤ Module.annihilator R L.DiscriminantModule := by
-  obtain ⟨a, -, ha, ⟨f⟩⟩ := exists_monotone_linearEquiv_pi (L := L) hH
-  have hann : Module.annihilator R L.DiscriminantModule = ⨅ i, maximalIdeal R ^ a i := by
-    rw [f.annihilator_eq, Module.annihilator_pi]
-    simp only [Ideal.annihilator_quotient]
-  rw [IsVertex, ← ha, hann, le_iInf_iff]
-  simp only [Multiset.mem_map, Finset.mem_val, Finset.mem_univ, true_and, forall_exists_index,
-    forall_apply_eq_imp_iff]
-  refine forall_congr' fun i ↦ ?_
-  have h := (Ideal.pow_right_strictAnti (maximalIdeal R)
-    (_root_.IsDiscreteValuationRing.not_a_field R) (maximalIdeal.isMaximal R).ne_top).le_iff_ge
-      (a := 1) (b := a i)
-  rw [pow_one] at h
-  exact h.symm
+  rw [isVertex_iff_forall_mem_elementaryDivisors,
+    forall_mem_elementaryDivisors_le_one_iff (L.isFiniteLength_discriminantModule hH)]
 
 /-- **Vertex lattices.** For a uniformizer `π`, `L` is a vertex lattice exactly when `π L^∨ ⊆ L`,
 that is `L ⊆ L^∨ ⊆ π⁻¹ L`. -/
