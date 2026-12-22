@@ -30,6 +30,8 @@ geometric Frobenius to `λ`.
 ## Main definitions
 
 * `TauCeti.unramifiedCharacter K a`: the continuous character `x ↦ a ^ v_K(x)` of `Kˣ`.
+* `TauCeti.unramifiedTorusCharacter K a`: for a finite family `a`, the character
+  `t ↦ ∏ j, a_j ^ v_K(t_j)` of the diagonal torus.
 
 ## Main results
 
@@ -160,5 +162,24 @@ theorem isSmoothCharacter_unramifiedCharacter {A : Type*} [Monoid A] [Topologica
     (t : Aˣ) : IsSmoothCharacter (unramifiedCharacter K t : Kˣ →* Aˣ) :=
   isSmoothCharacter_iff.2 (Subgroup.isOpen_mono
     (unitFiltration_zero_le_ker_unramifiedCharacter K t) (isOpen_unitFiltration 0))
+
+section Torus
+
+variable {ι : Type*} [Fintype ι] {G : Type*} [CommGroup G] [TopologicalSpace G]
+
+variable (K) in
+/-- The **unramified character of a diagonal torus** attached to a finite family `a` of elements of
+a commutative group: the character `t ↦ ∏ j, a j ^ v_K(t j)` of `ι → Kˣ`. -/
+def unramifiedTorusCharacter (a : ι → G) : (ι → Kˣ) →* G :=
+  ∏ j, (unramifiedCharacter K (a j)).toMonoidHom.comp (Pi.evalMonoidHom _ j)
+
+/-- The unramified character of a diagonal torus is the product of the unramified characters
+`μ_{a j}` of the entries. -/
+@[simp]
+theorem unramifiedTorusCharacter_apply (a : ι → G) (t : ι → Kˣ) :
+    unramifiedTorusCharacter K a t = ∏ j, unramifiedCharacter K (a j) (t j) := by
+  simp [unramifiedTorusCharacter, -unramifiedCharacter_apply]
+
+end Torus
 
 end TauCeti

@@ -128,9 +128,11 @@ theorem charpoly_doubleCosetOperator_klingenLevel {A V : Type*} [CommRing A] [Ad
   choose w₀ hw₀ u hu₀ using
     GLSymplectic.exists_mulVec_single_eq_single_and_swap (R := 𝒪) (Sum.inl i)
   let w (j : l ⊕ l) : GSp l 𝒪 := Subgroup.inclusion (GLSymplectic_le_GSp l 𝒪) (w₀ j)
-  have hw (j) : (w j : GL (l ⊕ l) 𝒪).val *ᵥ Pi.single (Sum.inl i) 1 = Pi.single j 1 := hw₀ j
-  have hu (j) : (w j : GL (l ⊕ l) 𝒪).val *ᵥ Pi.single (Sum.inr i) 1 = Pi.single j.swap (u j : 𝒪) :=
-    hu₀ j
+  have hw (j) : (w j : GL (l ⊕ l) 𝒪).val *ᵥ Pi.single (Sum.inl i) 1 = Pi.single j 1 := by
+    simpa only [w, Subgroup.coe_inclusion] using hw₀ j
+  have hu (j) : (w j : GL (l ⊕ l) 𝒪).val *ᵥ Pi.single (Sum.inr i) 1 =
+      Pi.single j.swap (u j : 𝒪) := by
+    simpa only [w, Subgroup.coe_inclusion, Sum.swap_inl] using hu₀ j
   have hbij := bijective_mk_borel_map_klingenLevel (K := K) f hw
   have := isFiniteRelIndex_conjAct_klingenCocharacter (K := K) (f := f) i hinj hπ
   -- Evaluation at the representatives of the double cosets identifies the invariants with the
@@ -188,15 +190,8 @@ theorem bijOn_isolatedRootProjection_klingenLevel {k V : Type*} [Field k] [AddCo
   have hle : (klingenLevel l f i).map (map l (algebraMap 𝒪 K)) ≤ (map l (algebraMap 𝒪 K)).range :=
     Subgroup.map_le_range _ _
   have hbij := IntertwiningMap.bijOn_invariants hΦ hΦ'
-  -- The invariants are finite-dimensional, because those of the coinduced representation are.
-  have : FiniteDimensional k (invariants (((ofLinearCharacter χ).coind (borel l K).subtype).comp
-      ((klingenLevel l f i).map (map l (algebraMap 𝒪 K))).subtype)) := .of_finrank_pos <| by
-    rw [finrank_invariants_coind_borel_klingenLevel f i _ fun b hb ↦
-      (ofLinearCharacter_apply_eq_one_iff χ).2 (hχ b hb), finrank_self, mul_one]
-    exact Nat.mul_pos two_pos (Fintype.card_pos_iff.2 ⟨i⟩)
-  have : FiniteDimensional k (invariants (ρ.comp
-      ((klingenLevel l f i).map (map l (algebraMap 𝒪 K))).subtype)) :=
-    .equiv (LinearEquiv.ofBijective (Φ.toLinearMap.restrict hbij.mapsTo) hbij.bijective).symm
+  have := finite_invariants_klingenLevel (fun b hb ↦ (ofLinearCharacter_apply_eq_one_iff χ).2
+    (hχ b hb)) hbij
   have hUa : U.charpoly = (X - C (a (Sum.inl i))) *
       ∏ j ∈ Finset.univ.erase (Sum.inl i), (X - C (a j)) := by
     rw [charpoly_doubleCosetOperator_klingenLevel hχ hbij hπ hU,
@@ -262,13 +257,9 @@ theorem charpoly_doubleCosetOperator_klingenLevel_toZMod {A V : Type*} [CommRing
       (∑ d with flagRank l d < flagRank l j.swap, klingenWeight j d) *
         (χ fun b ↦ padicPrimeUnit p ^ klingenWeight j b : A))) := by
   have := PadicInt.finite_quotient_span (p := p) (x := p) (NeZero.ne _)
-  have hΦ : Function.Injective (((ofLinearCharacter (χ.comp (borelDiag l ℚ_[p]))).coind
-      (borel l ℚ_[p]).subtype).smoothVectors.subtype.comp e.toIntertwiningMap) :=
-    fun v w h ↦ EquivLike.injective e (Subtype.ext (by simpa using h))
   rw [charpoly_doubleCosetOperator_klingenLevel (χ := χ.comp (borelDiag l ℚ_[p]))
     (fun b hb ↦ map_borelDiag_eq_one_of_mem_range (IsFractionRing.injective _ _) hχ hb)
-    (IntertwiningMap.bijOn_invariants hΦ fun w hw ↦ ⟨e.symm ⟨w,
-      invariants_le_toSubmodule_smoothVectors (isOpen_map_klingenLevel_toZMod i) hw⟩, by simp⟩)
+    (e.bijOn_invariants_of_isOpen (isOpen_map_klingenLevel_toZMod i))
     (ϖ := (p : ℤ_[p])) (by simp) hU]
   simp [PadicInt.natCard_quotient_span (p := p) (x := p) (NeZero.ne _), PadicInt.valuation_p]
 

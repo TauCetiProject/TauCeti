@@ -86,9 +86,12 @@ theorem IntertwiningMap.charpoly_doubleCosetOperator {A G V ι α : Type*} [Comm
   -- A linear extension of the partial order has the same properties.
   let r' : ι → LinearExtension α := toLinearExtension ∘ r
   have hr' : Function.Injective r' := fun _ _ h ↦ hr h
-  let e : invariants (ρ.comp K.subtype) ≃ₗ[A] (ι → A) := LinearEquiv.ofBijective
-    (LinearMap.pi fun j ↦ l.toLinearMap ∘ₗ ρ (x j) ∘ₗ Submodule.subtype _) hl
-  have he (v j) : e v j = l (ρ (x j) v) := rfl
+  let L : invariants (ρ.comp K.subtype) →ₗ[A] (ι → A) :=
+    LinearMap.pi fun j ↦ l.toLinearMap ∘ₗ ρ (x j) ∘ₗ Submodule.subtype _
+  have hL (v j) : L v j = l (ρ (x j) v) := by simp [L]
+  let e : invariants (ρ.comp K.subtype) ≃ₗ[A] (ι → A) :=
+    LinearEquiv.ofBijective L (by simpa only [← hL] using hl)
+  have he (v j) : e v j = l (ρ (x j) v) := by simp [e, hL]
   -- `w m` is the invariant vector with `l (ρ(x j) (w m)) = 1` for `j = m` and `0` otherwise.
   let w (m : ι) : invariants (ρ.comp K.subtype) := e.symm (Pi.single m 1)
   have hw (m) : ∀ k ∈ K, ρ k (w m : V) = w m :=

@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Basic
--- Non-public, used only in the proofs: the entries of `J`.
-import TauCeti.LinearAlgebra.SymplecticGroup
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Torus
 
 /-!
 # The Klingen cocharacters of the symplectic similitude group
@@ -109,6 +107,14 @@ theorem klingenWeight_swap_left (a b : l ⊕ l) :
     klingenWeight a.swap b = klingenWeight a b.swap := by
   rcases a with a | a <;> rcases b with b | b <;> simp [klingenWeight]
 
+/-- The tuple `b ↦ c ^ w_b`, for the weights `w_b` of `μ_a`, lies in the diagonal torus: the weights
+at paired indices add up to `2`. -/
+theorem pow_klingenWeight_mem_torus {G : Type*} [CommGroup G] (a : l ⊕ l) (c : G) :
+    (fun b ↦ c ^ klingenWeight a b) ∈ torus l G := by
+  have h (i : l) : klingenWeight a (Sum.inl i) + klingenWeight a (Sum.inr i) = 2 :=
+    klingenWeight_add_swap a (Sum.inl i)
+  exact mem_torus_iff.2 fun i j ↦ by rw [← pow_add, ← pow_add, h, h]
+
 variable [Fintype l]
 
 /-- The weights of `μ_a` add up to `2g`, where `g` is the number of elements of `l`. -/
@@ -124,28 +130,32 @@ variable {R : Type*} [CommRing R]
 variable (l R) in
 /-- The **Klingen cocharacter** `μ_a : Rˣ →* GSp(l ⊕ l, R)`: the similitude `μ_a(c)` is diagonal
 with entry `c²` at `a`, `1` at `a.swap` and `c` at the other indices. -/
-noncomputable def klingenCocharacter (a : l ⊕ l) : Rˣ →* GSp l R where
-  toFun c := ofMatrix (diagonal fun b ↦ (c : R) ^ klingenWeight a b) (c ^ 2) <| by
-    ext b d
-    rw [diagonal_transpose, mul_diagonal, diagonal_mul, Matrix.smul_apply, smul_eq_mul]
-    obtain rfl | h := eq_or_ne d b.swap
-    · rw [mul_right_comm, ← pow_add, klingenWeight_add_swap, Units.val_pow_eq_pow_val]
-    · rw [J_apply_eq_zero_of_ne_swap l R h, mul_zero, zero_mul, mul_zero]
-  map_one' := Subtype.ext <| Units.ext <| by simp
-  map_mul' c d := Subtype.ext <| Units.ext <| by simp [mul_pow]
+noncomputable def klingenCocharacter (a : l ⊕ l) : Rˣ →* GSp l R :=
+  (diagonalHom l R).comp <|
+    (MonoidHom.pi fun b ↦ powMonoidHom (klingenWeight a b)).codRestrict (torus l Rˣ)
+      (pow_klingenWeight_mem_torus a)
+
+/-- The similitude `μ_a(c)` is the diagonal similitude of the tuple `b ↦ c ^ w_b`, for the weights
+`w_b` of `μ_a`. -/
+theorem klingenCocharacter_eq_diagonalHom (a : l ⊕ l) (c : Rˣ) :
+    klingenCocharacter l R a c =
+      diagonalHom l R ⟨fun b ↦ c ^ klingenWeight a b, pow_klingenWeight_mem_torus a c⟩ := by
+  rw [klingenCocharacter, MonoidHom.comp_apply]
+  exact congrArg _ (Subtype.ext rfl)
 
 /-- The matrix of `μ_a(c)`. -/
 @[simp]
 theorem coe_klingenCocharacter (a : l ⊕ l) (c : Rˣ) :
     ((klingenCocharacter l R a c : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) =
-      diagonal fun b ↦ (c : R) ^ klingenWeight a b :=
-  coe_ofMatrix _ _ _
+      diagonal fun b ↦ (c : R) ^ klingenWeight a b := by
+  simp [klingenCocharacter_eq_diagonalHom]
 
 /-- The multiplier of `μ_a(c)` is `c²`. -/
 @[simp]
 theorem multiplier_klingenCocharacter [Nonempty l] (a : l ⊕ l) (c : Rˣ) :
-    multiplier l R (klingenCocharacter l R a c) = c ^ 2 :=
-  multiplier_ofMatrix _ _ _
+    multiplier l R (klingenCocharacter l R a c) = c ^ 2 := by
+  rw [klingenCocharacter_eq_diagonalHom, multiplier_diagonalHom _ (Classical.arbitrary l),
+    ← pow_add, ← Sum.swap_inl, klingenWeight_add_swap]
 
 /-- The product of `μ_a(c)` and `μ_{a.swap}(c)` is the scalar matrix `c²`. -/
 theorem klingenCocharacter_mul_klingenCocharacter_swap (a : l ⊕ l) (c : Rˣ) :

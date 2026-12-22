@@ -39,14 +39,13 @@ example {c : ℂˣ} (hc : (c : ℂ) = 9) (hp : p = 3)
     (e : ρ.Equiv ((ofLinearCharacter ((heckeParameterCharacter (p := p) 1 c c).comp
       (borelDiag (Fin 2) ℚ_[p]))).coind
         (borel (Fin 2) ℚ_[p]).subtype).smoothVectors.toRepresentation)
-    [FiniteDimensional ℂ (invariants (ρ.comp
-      ((klingenLevel (Fin 2) (PadicInt.toZMod (p := p)) 0).map
-        (map (Fin 2) (algebraMap ℤ_[p] ℚ_[p]))).subtype))]
     (hU : ∀ v, (U v : V) = ρ.doubleCosetOperator
       ((klingenLevel (Fin 2) (PadicInt.toZMod (p := p)) 0).map
         (map (Fin 2) (algebraMap ℤ_[p] ℚ_[p])))
           (klingenCocharacter (Fin 2) ℚ_[p] (Sum.inl 0) (padicPrimeUnit p)) v) :
+    haveI := finite_invariants_klingenLevel_toZMod (heckeParameterCharacter_unitsMap 1 c c) e 0
     U.charpoly = (X - C (1 / 3)) * (X - C 3) ^ 2 * (X - C 27) := by
+  have := finite_invariants_klingenLevel_toZMod (heckeParameterCharacter_unitsMap 1 c c) e 0
   have h₁ : (9 : ℂ) / 3 = 3 := by norm_num
   have h₂ : (9 : ℂ) * 9 / 3 = 27 := by norm_num
   rw [charpoly_doubleCosetOperator_klingenLevel_heckeParameterCharacter (α := 1) rfl e hU, hc, hp]

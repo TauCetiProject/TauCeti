@@ -10,10 +10,12 @@ public import Mathlib.GroupTheory.Index
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Borel.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Cocharacter
 -- Non-public, used only in the proofs: counting cosets through a function, membership in a
--- conjugate subgroup, and the finiteness of the quotients by the powers of an ideal.
-import Mathlib.RingTheory.Ideal.Quotient.Index
+-- conjugate subgroup, the elements of the conjugates of the Klingen level, and the index of a line
+-- congruence subgroup in the Borel subgroup.
 import TauCeti.GroupTheory.GroupAction.ConjAct
 import TauCeti.GroupTheory.Index.NatCard
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Borel.LineCongruence
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.KlingenLevel.Cocharacter
 
 /-!
 # Indices of the conjugates of the Klingen level by the cocharacters
@@ -21,28 +23,26 @@ import TauCeti.GroupTheory.Index.NatCard
 Let `R` be a commutative ring that embeds into a commutative ring `K`, let `ϖ : R` have invertible
 image `π` in `K`, and let `f` be a homomorphism from `R` to a field. Let `Π` be the image in
 `GSp(l ⊕ l, K)` of the Klingen level at `i : l`, and let `t = μ_{inl i}(π)` for the Klingen
-cocharacter `μ_{inl i}`. If `R ⧸ (ϖ)` is finite, then `Π ∩ t Π t⁻¹` has finite index in `Π`.
+cocharacter `μ_{inl i}`.
 
 Let `x` be a similitude over `R` that maps `e_i` to `e_j` and `f_i` to a multiple of `e_{j.swap}`,
 and let `B` be the Borel subgroup. With `N` the number of elements of `R ⧸ (ϖ)`, this file computes
 ```
 [B ∩ x Π x⁻¹ : B ∩ x Π x⁻¹ ∩ (x t) Π (x t)⁻¹] = N ^ (sum of the weights of μ_j before j.swap),
 ```
-where "before" refers to the flag order `e_1 < … < e_g < f_g < … < f_1`. The exponent is `2g - a`
-for the `a`-th basis vector `e_j` among the `e`'s and `a` for the `a`-th one among the `f`'s,
-counting from `0`. For `GSp₄` and `j = e_0, e_1, f_1, f_0` it is `4, 3, 1, 0`.
+where "before" refers to the flag order `e_0 < … < e_{g-1} < f_{g-1} < … < f_0`. The exponent is
+`2g - a` for the basis vector `e_a` and `a` for the basis vector `f_a`. For `GSp₄` and the basis
+vectors `e_0, e_1, f_1, f_0` it is `4, 3, 1, 0`.
 
 The elements of the smaller group are the `b` in the larger one for which the column of `b` with
 index `j.swap` is divisible by `ϖ²` at `j` and by `ϖ` at the other indices different from `j.swap`.
-Modulo `ϖ`, this column is arbitrary before `j.swap`. Suppose that it vanishes modulo `ϖ` outside
-`j.swap`. If `j` comes before `j.swap`, then the entry at `j`, divided by `ϖ`, is arbitrary modulo
-`ϖ`. If `j` comes after `j.swap`, then the entry at `j` is `0`, because `b` lies in `B`.
+Modulo `ϖ`, this column is arbitrary before `j.swap`, which gives the index of a line congruence
+subgroup (`TauCeti.GSp.relIndex_lineCongruenceSubgroup`). Suppose that it vanishes modulo `ϖ`
+outside `j.swap`. If `j` comes before `j.swap`, then the entry at `j`, divided by `ϖ`, is arbitrary
+modulo `ϖ`. If `j` comes after `j.swap`, then the entry at `j` is `0`, because `b` lies in `B`.
 
 ## Main results
 
-* `TauCeti.GSp.relIndex_lineCongruenceSubgroup`: the index of a line congruence subgroup in a
-  subgroup of the Borel subgroup.
-* `TauCeti.GSp.isFiniteRelIndex_conjAct_klingenCocharacter`: `Π ∩ t Π t⁻¹` has finite index in `Π`.
 * `TauCeti.GSp.relIndex_conjAct_klingenCocharacter`: the index above.
 * `TauCeti.GSp.sum_klingenWeight_inl`, `TauCeti.GSp.sum_klingenWeight_inr`: its exponent.
 
@@ -61,137 +61,8 @@ namespace TauCeti
 
 namespace GSp
 
-/-! ### Conjugates of the Klingen level -/
-
-section Conj
-
-variable {l R K F : Type*} [Fintype l] [DecidableEq l] [CommRing R] [CommRing K] [Algebra R K]
-  [Field F] {f : R →+* F} {ϖ : R} {π : Kˣ} {i : l} {j : l ⊕ l}
-
-/-- Let `x` be a similitude over `R` that maps `e_i` to `e_j` and `f_i` to a multiple of
-`e_{j.swap}`, and let `t = μ_{inl i}(π)`. An element `h` of `x Π x⁻¹`, for the Klingen level `Π`,
-lies in `(x t) Π (x t)⁻¹` exactly when the column of `h` with index `j.swap` is divisible by `ϖ²` at
-`j` and by `ϖ` at the other indices different from `j.swap`. -/
-theorem map_mem_conjAct_smul_map_klingenLevel_iff (hinj : Function.Injective (algebraMap R K))
-    (hπ : algebraMap R K ϖ = π) {x h : GSp l R}
-    (hx : ((x : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inl i) 1 =
-      Pi.single j 1) {u : R}
-    (hx' : ((x : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inr i) 1 =
-      Pi.single j.swap u)
-    (hh : h ∈ ConjAct.toConjAct x • klingenLevel l f i) :
-    map l (algebraMap R K) h ∈ ConjAct.toConjAct
-        (map l (algebraMap R K) x * klingenCocharacter l K (Sum.inl i) π) •
-          (klingenLevel l f i).map (map l (algebraMap R K)) ↔
-      ∀ d, ϖ ^ klingenWeight j d ∣
-        ((h : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) d j.swap := by
-  rw [← exists_klingenCocharacter_mul_map_eq_iff hinj hπ, Subgroup.mem_conjAct_smul_iff,
-    map_mul_klingenCocharacter_eq (algebraMap R K) (a := Sum.inl i) hx hx' π]
-  constructor
-  · rintro ⟨p, -, hp⟩
-    refine ⟨x * p * x⁻¹, ?_⟩
-    rw [map_mul, map_mul, hp, map_inv]
-    group
-  · rintro ⟨g, hg⟩
-    rw [Subgroup.mem_conjAct_smul_iff, inv_mul_mul_mem_klingenLevel_iff hx] at hh
-    refine ⟨x⁻¹ * g * x, (inv_mul_mul_mem_klingenLevel_iff hx).2 fun d hd ↦ by
-      rw [apply_eq_mul_pow_klingenWeight hinj hπ hg, map_mul, hh d hd, zero_mul], ?_⟩
-    rw [map_mul, map_mul, map_inv, eq_inv_mul_of_mul_eq hg]
-    group
-
-variable (i) in
-/-- For the Klingen level `Π` and `t = μ_{inl i}(π)`, the subgroup `Π ∩ t Π t⁻¹` has finite index in
-`Π` if `R ⧸ (ϖ)` is finite: it contains the elements of `Π` that are congruent to `1` modulo
-`ϖ²`. -/
-theorem isFiniteRelIndex_conjAct_klingenCocharacter [Finite (R ⧸ Ideal.span {ϖ})]
-    (hinj : Function.Injective (algebraMap R K)) (hπ : algebraMap R K ϖ = π) :
-    (ConjAct.toConjAct (klingenCocharacter l K (Sum.inl i) π) •
-      (klingenLevel l f i).map (map l (algebraMap R K))).IsFiniteRelIndex
-        ((klingenLevel l f i).map (map l (algebraMap R K))) := by
-  have := Ideal.finite_quotient_pow (Submodule.fg_span_singleton ϖ) 2
-  have := Subgroup.isFiniteRelIndex_of_finiteIndex
-    (H := (map l (Ideal.Quotient.mk (Ideal.span {ϖ} ^ 2))).ker) (K := klingenLevel l f i)
-  have := this.inf (inferInstance : (klingenLevel l f i).IsFiniteRelIndex (klingenLevel l f i))
-  rw [← Subgroup.isFiniteRelIndex_comap_iff]
-  refine Subgroup.isFiniteRelIndex_of_le_left (H := (map l (Ideal.Quotient.mk
-    (Ideal.span {ϖ} ^ 2))).ker ⊓ klingenLevel l f i) _ fun h ⟨hh, hhk⟩ ↦ ?_
-  have h1 (a : l ⊕ l) : ((1 : GSp l R) : GL (l ⊕ l) R).val *ᵥ Pi.single a 1 = Pi.single a 1 := by
-    rw [OneMemClass.coe_one, Units.val_one, one_mulVec]
-  have h₁ := (map_mem_conjAct_smul_map_klingenLevel_iff (f := f) (i := i) (j := Sum.inl i) hinj hπ
-    (h1 _) (h1 _) (h := h) (by simpa using hhk)).2 fun d ↦ ?_
-  · simpa using h₁
-  · have h₂ := congrArg (fun M : GSp l (R ⧸ Ideal.span {ϖ} ^ 2) ↦
-      (M : GL (l ⊕ l) (R ⧸ Ideal.span {ϖ} ^ 2)).val d (Sum.inr i)) (MonoidHom.mem_ker.1 hh)
-    by_cases hd : d = Sum.inr i
-    · simp [hd, klingenWeight_def]
-    · refine (pow_dvd_pow ϖ (klingenWeight_le_two _ d)).trans ?_
-      rw [← Ideal.mem_span_singleton, ← Ideal.span_singleton_pow, ← Ideal.Quotient.eq_zero_iff_mem]
-      simpa [hd] using h₂
-
-end Conj
-
 variable {l R : Type*} [Fintype l] [LinearOrder l] [CommRing R] {j : l ⊕ l}
   {J L : Subgroup (GSp l R)}
-
-/-! ### The index of a line congruence subgroup -/
-
-/-- Suppose that `J` contains the elements of the Borel subgroup that stabilise the line of `e_j`.
-Every vector with coordinate `1` at `j.swap` and coordinates `0` after `j.swap` in flag order is the
-column with index `j.swap` of an element of `J`. -/
-private theorem exists_mem_apply_swap_eq
-    (hJ : borel l R ⊓ (lineCongruenceSubgroup j ⊥).comap (GSp l R).subtype ≤ J) {x : l ⊕ l → R}
-    (hx : x j.swap = 1) (hx' : ∀ d, flagRank l j.swap < flagRank l d → x d = 0) :
-    ∃ b ∈ J, ∀ d, (b : GL (l ⊕ l) R).val d j.swap = x d := by
-  obtain ⟨b, hb, h₁, h₂⟩ := exists_mem_borel_mulVec_single_eq 1 hx hx'
-  rw [mulVec_single_one] at h₁ h₂
-  exact ⟨b, hJ ⟨hb, mem_lineCongruenceSubgroup_iff.2 fun d hd ↦ by
-    simpa [hd] using congrFun h₂ d⟩, congrFun h₁⟩
-
-/-- **The index of a line congruence subgroup in the Borel subgroup.** Let `J` be a subgroup of the
-Borel subgroup over `R` that contains the elements stabilising the line of `e_j`. The elements of
-`J` whose column with index `j.swap` vanishes outside `j.swap` modulo an ideal `I` form a subgroup
-of index `|R ⧸ I| ^ n`, where `n` is the number of indices before `j.swap` in flag order. -/
-theorem relIndex_lineCongruenceSubgroup (hJB : J ≤ borel l R)
-    (hJ : borel l R ⊓ (lineCongruenceSubgroup j ⊥).comap (GSp l R).subtype ≤ J) (I : Ideal R) :
-    ((lineCongruenceSubgroup j.swap I).comap (GSp l R).subtype).relIndex J =
-      Nat.card (R ⧸ I) ^
-        (Finset.univ.filter fun d ↦ flagRank l d < flagRank l j.swap).card := by
-  classical
-  -- The coset of `b` is determined by the column of `b` with index `j.swap`, scaled to have entry
-  -- `1` at `j.swap`, modulo `I`.
-  let u (b : J) : Rˣ := borelDiag l R ⟨b, hJB b.property⟩ j.swap
-  have hu (b : J) : ((b : GSp l R) : GL (l ⊕ l) R).val j.swap j.swap = u b := by simp [u]
-  rw [Subgroup.relIndex_eq_natCard_of_surjective
-    (f := fun (b : J) (d : {d // flagRank l d < flagRank l j.swap}) ↦
-      Ideal.Quotient.mk I (↑(u b)⁻¹ * ((b : GSp l R) : GL (l ⊕ l) R).val d j.swap)), Nat.card_fun,
-    Nat.card_eq_fintype_card (α := {d // _}), Fintype.card_subtype]
-  · intro q
-    obtain ⟨b, hb, h⟩ := exists_mem_apply_swap_eq hJ
-      (x := fun d ↦ if h : flagRank l d < flagRank l j.swap then (q ⟨d, h⟩).out else
-        if d = j.swap then 1 else 0) (by simp) fun d hd ↦ by
-          simp [hd.not_gt, show d ≠ j.swap by rintro rfl; exact lt_irrefl _ hd]
-    have hu₁ : u ⟨b, hb⟩ = 1 := Units.ext <| (hu ⟨b, hb⟩).symm.trans (by simp [h])
-    exact ⟨⟨b, hb⟩, funext fun d ↦ by simp [hu₁, h, d.property]⟩
-  · intro b b'
-    rw [Subgroup.mem_comap, Subgroup.coe_subtype, Subgroup.coe_mul, Subgroup.coe_inv,
-      inv_mul_mem_lineCongruenceSubgroup_iff]
-    refine ⟨fun h ↦ ⟨u b' * ↑(u b)⁻¹, fun d ↦ ?_⟩, fun ⟨r, hr⟩ ↦ funext fun d ↦ ?_⟩
-    · obtain hd | hd | hd := lt_trichotomy (flagRank l d) (flagRank l j.swap)
-      · convert I.mul_mem_left (u b' : R) (Ideal.Quotient.eq.1 (congrFun h ⟨d, hd⟩).symm) using 1
-        linear_combination -(((b' : GSp l R) : GL (l ⊕ l) R).val d j.swap) * (u b').mul_inv
-      · obtain rfl := flagRank_injective l hd
-        simp [hu]
-      · have hlast (b : J) : ((b : GSp l R) : GL (l ⊕ l) R).val d j.swap = 0 :=
-          mem_borel_iff_blockTriangular.1 (hJB b.property) hd
-        simp [hlast]
-    · -- The two columns are proportional modulo `I`, and the entries at `j.swap` give the factor.
-      have h₁ := I.sub_mem (I.mul_mem_left (u b : R) (hr d))
-        (I.mul_mem_left (((b : GSp l R) : GL (l ⊕ l) R).val d j.swap) (hr j.swap))
-      rw [hu, hu] at h₁
-      refine (Ideal.Quotient.eq.2 ?_).symm
-      convert I.mul_mem_left (↑(u b')⁻¹ * ↑(u b)⁻¹ : R) h₁ using 1
-      linear_combination
-        (-(↑(u b')⁻¹ * ((b' : GSp l R) : GL (l ⊕ l) R).val d j.swap)) * (u b).inv_mul +
-          (↑(u b)⁻¹ * ((b : GSp l R) : GL (l ⊕ l) R).val d j.swap) * (u b').inv_mul
 
 /-! ### The index of a conjugate of the Klingen level -/
 
@@ -252,7 +123,7 @@ private theorem relIndex_inf_lineCongruenceSubgroup (hϖ : ϖ ∈ nonZeroDivisor
     (f := fun b : Γ ↦ Ideal.Quotient.mk (Ideal.span {ϖ}) (↑(u b)⁻¹ * z b))]
   · intro r
     obtain ⟨r, rfl⟩ := Ideal.Quotient.mk_surjective r
-    obtain ⟨b, hb, h⟩ := exists_mem_apply_swap_eq hJ
+    obtain ⟨b, hb, h⟩ := exists_mem_apply_swap_eq_of_borel_inf_le hJ
       (x := Pi.single j.swap 1 + Pi.single j (ϖ * r)) (by simp [hjj.symm]) fun d hd ↦ by
         simp [show d ≠ j.swap by rintro rfl; exact lt_irrefl _ hd,
           show d ≠ j by rintro rfl; exact lt_asymm hj hd]

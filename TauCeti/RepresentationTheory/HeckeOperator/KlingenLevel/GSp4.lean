@@ -5,26 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Basic
-public import TauCeti.NumberTheory.Padics.UnitsCharacter
 public import TauCeti.RepresentationTheory.HeckeOperator.KlingenLevel
+public import TauCeti.RepresentationTheory.Smooth.Induction.GSp4
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Borel.Cocharacter.Index
 
 /-!
 # The Klingen Hecke operator on unramified principal series of `GSp₄(ℚ_p)`
 
-Let `α`, `β`, `γ` and `δ` be nonzero complex numbers with `α δ = β γ`. The unramified principal
-series of `GSp₄(ℚ_p)` with these Hecke parameters is the normalized induction of the unramified
-character
-```
-diag(t₀, t₁, s / t₁, s / t₀) ↦ (β / δ) ^ v(t₀) * (γ / δ) ^ v(t₁) * (p ^ (-3/2) * δ) ^ v(s)
-```
-of the Borel subgroup. The product of this character with the square root `|t₀² t₁ s ^ (-3/2)|` of
-the modulus character is
-```
-diag(t₀, t₁, s / t₁, s / t₀) ↦ (p⁻² β) ^ v(t₀) * (p⁻¹ γ / δ) ^ v(t₁) * δ ^ v(s / t₀),
-```
-so the principal series is the unnormalized smooth induction of the latter character.
+Let `α`, `β`, `γ` and `δ` be nonzero complex numbers with `α δ = β γ`, and consider the unramified
+principal series of `GSp₄(ℚ_p)` with these Hecke parameters, the unnormalized smooth induction of
+the character `TauCeti.GSp.heckeParameterCharacter β γ δ` of the diagonal torus.
 
 Let `U` be the double coset operator of `diag(p², p, p, 1)` on the invariants under the Klingen
 parahoric subgroup.
@@ -36,11 +26,6 @@ parahoric subgroup.
 
 The case `p = 3` and `(α, β, γ, δ) = (1, 1, 9, 9)`, with a repeated root, is in
 `TauCeti.Examples.RepresentationTheory.HeckeOperator.KlingenLevel`.
-
-## Main definitions
-
-* `TauCeti.GSp.heckeParameterCharacter`: the character of the diagonal torus whose unnormalized
-  smooth induction is the principal series with given Hecke parameters.
 
 ## Main results
 
@@ -64,33 +49,6 @@ namespace TauCeti
 namespace GSp
 
 variable {p : ℕ} [Fact p.Prime]
-
-/-- The unramified character of the diagonal torus of `GSp₄(ℚ_p)` whose unnormalized smooth
-induction is the principal series with Hecke parameters `β γ / δ`, `β`, `γ` and `δ`. -/
-noncomputable def heckeParameterCharacter (β γ δ : ℂˣ) : (Fin 2 ⊕ Fin 2 → ℚ_[p]ˣ) →* ℂˣ :=
-  letI q : ℂˣ := Units.mk0 (p : ℂ) (NeZero.ne _)
-  (unramifiedCharacter ℚ_[p] (q⁻¹ ^ 2 * β)).toMonoidHom.comp (Pi.evalMonoidHom _ (Sum.inl 0)) *
-    (unramifiedCharacter ℚ_[p] (q⁻¹ * γ * δ⁻¹)).toMonoidHom.comp
-      (Pi.evalMonoidHom _ (Sum.inl 1)) *
-    (unramifiedCharacter ℚ_[p] δ).toMonoidHom.comp (Pi.evalMonoidHom _ (Sum.inr 0))
-
-/-- **The character with Hecke parameters `β γ / δ`, `β`, `γ` and `δ`** at a diagonal matrix with
-entries `t`, as a product of values of unramified characters. -/
-@[simp]
-theorem heckeParameterCharacter_apply (β γ δ : ℂˣ) (t : Fin 2 ⊕ Fin 2 → ℚ_[p]ˣ) :
-    heckeParameterCharacter β γ δ t =
-      unramifiedCharacter ℚ_[p] ((Units.mk0 (p : ℂ) (NeZero.ne _))⁻¹ ^ 2 * β) (t (Sum.inl 0)) *
-        unramifiedCharacter ℚ_[p] ((Units.mk0 (p : ℂ) (NeZero.ne _))⁻¹ * γ * δ⁻¹) (t (Sum.inl 1)) *
-        unramifiedCharacter ℚ_[p] δ (t (Sum.inr 0)) :=
-  (rfl)
-
-/-- The character is trivial on the diagonal matrices with entries in `ℤ_pˣ`. -/
-theorem heckeParameterCharacter_unitsMap (β γ δ : ℂˣ) (u : Fin 2 ⊕ Fin 2 → ℤ_[p]ˣ) :
-    heckeParameterCharacter (p := p) β γ δ
-      (fun j ↦ Units.map (algebraMap ℤ_[p] ℚ_[p]) (u j)) = 1 := by
-  have h (v : ℤ_[p]ˣ) : Units.map (algebraMap ℤ_[p] ℚ_[p]) v = padicIntUnitsInclusion p v :=
-    Units.ext (by simp)
-  simp [h, -unramifiedCharacter_apply, unramifiedCharacter_padicIntUnitsInclusion]
 
 /-- The roots of the characteristic polynomial in terms of the Hecke parameters. -/
 theorem pow_mul_heckeParameterCharacter {α β γ δ : ℂˣ} (h : α * δ = β * γ) (j : Fin 2 ⊕ Fin 2) :
@@ -168,8 +126,13 @@ theorem bijOn_isolatedRootProjection_klingenLevel_heckeParameterCharacter
     (heckeParameterCharacter_unitsMap β γ δ) e (fun j ↦ Fin.zero_le j) hU
     (pow_mul_heckeParameterCharacter h) fun j hj ↦ by
       rcases j with j | j <;> fin_cases j
-      exacts [absurd rfl hj, hne h₁, hne h₃, hne h₂]
-  simpa [hq, mul_assoc] using H
+      · exact absurd rfl hj
+      · simpa using hne h₁
+      · simpa using hne h₃
+      · simpa using hne h₂
+  rw [hq, Finset.prod_insert (by simp), Finset.prod_insert (by simp), Finset.prod_singleton,
+    ← mul_assoc] at H
+  simpa only [Sum.elim_inl, Sum.elim_inr, Matrix.cons_val_zero, Matrix.cons_val_one] using H
 
 end GSp
 

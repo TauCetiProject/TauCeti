@@ -42,8 +42,6 @@ representation (`Representation.eq_bot_of_forall_mem_coindEvalOne_eq_zero`).
   nonzero subrepresentation, `l` is injective on the `K₀`-invariants.
 * `Representation.IntertwiningMap.eq_bot_of_forall_mem_eq_zero`: if `ρ` is irreducible and `l ≠ 0`,
   the kernel of `l` contains no nonzero subrepresentation.
-* `Representation.IntertwiningMap.bijOn_invariants`: an injective `G`-map whose image contains the
-  `K`-invariants restricts to a bijection between the `K`-invariants.
 -/
 
 public section
@@ -93,19 +91,6 @@ theorem injOn_invariants (l : IntertwiningMap (ρ.comp H.subtype) σ)
     have hhv : l (ρ h v) = σ ⟨h, hh⟩ (l v) := l.isIntertwining_comp_subtype ⟨h, hh⟩ v
     simpa [hkv, hhv] using congr(σ ⟨h, hh⟩ $hlv)
   simpa [hbot] using mem_cyclicSubrepresentation_self (ρ := ρ) v
-
-/-- An injective `G`-map whose image contains the `K`-invariants restricts to a bijection between
-the `K`-invariants. -/
-theorem bijOn_invariants {τ : Representation A G W} {Φ : IntertwiningMap ρ τ}
-    (hΦ : Function.Injective Φ) {K : Subgroup G}
-    (h : ∀ w ∈ invariants (τ.comp K.subtype), ∃ v, Φ v = w) :
-    Set.BijOn Φ (invariants (ρ.comp K.subtype)) (invariants (τ.comp K.subtype)) := by
-  have hK (v : V) : Φ v ∈ invariants (τ.comp K.subtype) ↔ v ∈ invariants (ρ.comp K.subtype) := by
-    rw [mem_invariants_comp_subtype_iff, mem_invariants_comp_subtype_iff,
-      Φ.stabilizer_apply_of_injective hΦ]
-  refine ⟨fun v hv ↦ (hK v).2 hv, hΦ.injOn, fun w hw ↦ ?_⟩
-  obtain ⟨v, rfl⟩ := h w hw
-  exact ⟨v, (hK v).1 hw, rfl⟩
 
 end Ring
 

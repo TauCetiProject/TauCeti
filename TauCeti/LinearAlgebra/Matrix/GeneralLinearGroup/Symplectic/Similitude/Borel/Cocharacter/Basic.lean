@@ -7,7 +7,8 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Borel.KlingenLevel
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Cocharacter
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Borel.Torus
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.KlingenLevel.Cocharacter
 -- Non-public, used only in the proofs: membership in a conjugate subgroup, and products of
 -- similitudes acting on vectors.
 import TauCeti.GroupTheory.GroupAction.ConjAct
@@ -28,7 +29,7 @@ parabolic subgroup of `GSp(l ⊕ l, K)`
 (`TauCeti.GSp.exists_mem_klingenLevel_map_mul_klingenCocharacter_eq`). If `i` is the least index,
 then `n` can be taken in `B`, so
 ```
-Π = (B ∩ Π) · (Π ∩ t Π t⁻¹).
+Π ⊆ (B ∩ Π) · t Π t⁻¹.
 ```
 
 The double cosets `B x_j Π` of similitudes `x_j` over `R` with `x_j e_i = e_j` are different for
@@ -64,43 +65,6 @@ namespace TauCeti
 
 namespace GSp
 
-/-! ### The Klingen parabolic subgroup -/
-
-section KlingenParabolic
-
-variable {l R K F : Type*} [Fintype l] [DecidableEq l] [CommRing R] [Field K] [Algebra R K]
-  [Field F] {f : R →+* F} {ϖ : R} {π : Kˣ} {i : l}
-
-/-- `μ_{inl i}(c)` stabilises the line of `e_i`. -/
-theorem klingenCocharacter_mem_klingenParabolic (i : l) (c : Kˣ) :
-    klingenCocharacter l K (Sum.inl i) c ∈ klingenParabolic l K i :=
-  mem_klingenParabolic_iff.2 fun k hk ↦ by simp [hk]
-
-/-- If a similitude `q` over `R` stabilises the line of `e_i` over `K`, then `t q t⁻¹` lies in the
-Klingen level for `t = μ_{inl i}(π)`. -/
-theorem exists_mem_klingenLevel_map_mul_klingenCocharacter_eq_of_mem_klingenParabolic
-    (hinj : Function.Injective (algebraMap R K)) (hπ : algebraMap R K ϖ = π) {q : GSp l R}
-    (hq : map l (algebraMap R K) q ∈ klingenParabolic l K i) :
-    ∃ g ∈ klingenLevel l f i, map l (algebraMap R K) g * klingenCocharacter l K (Sum.inl i) π =
-      klingenCocharacter l K (Sum.inl i) π * map l (algebraMap R K) q := by
-  have hq₀ (d : l ⊕ l) (hd : d ≠ Sum.inl i) : (q : GL (l ⊕ l) R).val d (Sum.inl i) = 0 :=
-    hinj (by simpa using mem_klingenParabolic_iff.1 hq d hd)
-  obtain ⟨g, hg⟩ := (exists_map_mul_klingenCocharacter_eq_iff (a := Sum.inl i) (h := q)
-    hinj hπ).2 fun d ↦ by
-      by_cases hd : d = Sum.inl i
-      · simp [hd, klingenWeight_def]
-      · simp [hq₀ d hd]
-  -- `t q t⁻¹` stabilises the line of `e_i`, because `t` and `q` do.
-  have hgP : map l (algebraMap R K) g ∈ klingenParabolic l K i := by
-    rw [eq_mul_inv_of_mul_eq hg]
-    have ht := klingenCocharacter_mem_klingenParabolic i π
-    exact mul_mem (mul_mem ht hq) (inv_mem ht)
-  refine ⟨g, mem_klingenLevel_iff.2 fun d hd ↦ ?_, hg⟩
-  rw [hinj (a₁ := (g : GL (l ⊕ l) R).val d (Sum.inl i)) (a₂ := 0)
-    (by simpa using mem_klingenParabolic_iff.1 hgP d hd), map_zero]
-
-end KlingenParabolic
-
 /-! ### The Borel subgroup -/
 
 variable {l : Type*} [Fintype l] [LinearOrder l] {R : Type*} [CommRing R]
@@ -108,16 +72,18 @@ variable {l : Type*} [Fintype l] [LinearOrder l] {R : Type*} [CommRing R]
 /-- The Klingen cocharacters take values in the Borel subgroup. -/
 theorem klingenCocharacter_mem_borel (a : l ⊕ l) (c : Rˣ) :
     klingenCocharacter l R a c ∈ borel l R := by
-  rw [mem_borel_iff_blockTriangular, coe_klingenCocharacter]
-  exact blockTriangular_diagonal _
+  rw [klingenCocharacter_eq_diagonalHom, ← coe_ofTorus_eq_diagonalHom]
+  exact SetLike.coe_mem _
 
 /-- The diagonal of `μ_a(c)`, as an element of the Borel subgroup. -/
 @[simp]
 theorem borelDiag_klingenCocharacter (a : l ⊕ l) (c : Rˣ) :
     borelDiag l R ⟨klingenCocharacter l R a c, klingenCocharacter_mem_borel a c⟩ =
       fun b ↦ c ^ klingenWeight a b := by
-  ext b
-  simp
+  have h : (⟨klingenCocharacter l R a c, klingenCocharacter_mem_borel a c⟩ : borel l R) =
+      ofTorus l R ⟨_, pow_klingenWeight_mem_torus a c⟩ :=
+    Subtype.ext <| (klingenCocharacter_eq_diagonalHom a c).trans (coe_ofTorus_eq_diagonalHom _).symm
+  rw [h, borelDiag_ofTorus]
 
 variable {K F : Type*} [Field K] [Algebra R K] [Field F] {f : R →+* F} {ϖ : R} {π : Kˣ} {i : l}
 
@@ -167,7 +133,7 @@ theorem exists_mem_klingenLevel_map_mul_klingenCocharacter_eq [IsLocalHom f]
     · exact absurd (flagRank_inr_lt_inr_iff.1 hd) (hi d).not_gt
   · rw [mul_assoc, hg, map_mul, map_inv, ← mul_assoc, mul_inv_cancel_left]
 
-/-- **The factorization `Π = (B ∩ Π) · (Π ∩ t Π t⁻¹)` of the Klingen level.** Let `R` be a
+/-- **The factorization `Π ⊆ (B ∩ Π) · t Π t⁻¹` of the Klingen level.** Let `R` be a
 commutative ring that embeds into a field `K`, let `ϖ : R` have nonzero image `π` in `K`, and let
 `f` be a local homomorphism from `R` to a field. If `i` is the least index, `Π` is the image in
 `GSp(l ⊕ l, K)` of the Klingen level at `i`, `B` is the Borel subgroup and `t = μ_{inl i}(π)`, then
