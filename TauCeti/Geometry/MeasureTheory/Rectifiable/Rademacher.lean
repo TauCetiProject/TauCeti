@@ -127,12 +127,14 @@ private lemma ae_patch_tangential {V W : Type*} [NormedAddCommGroup V] [InnerPro
   have himg := (hf_lip.lipschitzOnWith (s := B)).ae_euclideanHausdorffMeasure_exists_of_addHaar
     volume (ae_hasFDerivWithinAt_comp_and_density_on_patch hEm hgExt_lip hgExt_eq hBm hf_lip
       hf_anti)
-  rw [finrank_euclideanSpace_fin] at himg
-  filter_upwards [himg] with x hx hxB
+  have hμ : ae (μHE[k] : Measure V) ≤ ae μHE[finrank ℝ (Euc[k])] := by
+    rw [finrank_euclideanSpace_fin]
+  filter_upwards [himg.filter_mono hμ] with x hx hxB
   obtain ⟨u, huB, rfl, hf_diff, hinj, hgf_w, hdens, hdiff⟩ := hx hxB
   have hf_w := hf_diff.hasFDerivAt.hasFDerivWithinAt (s := B)
-  exact ⟨u, huB, rfl, hinj, hf_w, hgf_w, by simpa only [finrank_euclideanSpace_fin] using
-    hf_w.hasTangentialFDerivAt_of_comp hinj hf_anti huB hsub hdens hdiff hgf_w, hdens, hdiff⟩
+  have htan := hf_w.hasTangentialFDerivAt_of_comp hinj hf_anti huB hsub hdens hdiff hgf_w
+  rw [finrank_euclideanSpace_fin] at htan
+  exact ⟨u, huB, rfl, hinj, hf_w, hgf_w, htan, hdens, hdiff⟩
 end TauCeti
 section RectifiableRademacher
 open TauCeti

@@ -144,7 +144,7 @@ theorem exists_continuousLinearEquiv_withLp_prod_ker (B : U →ₗ[ℝ] F) (hB :
   rw [ContinuousLinearEquiv.symm_apply_eq, he, mem_ker.1 v.property,
     Submodule.orthogonalProjectionOnto_mem_subspace_eq_self]
 
-omit [FiniteDimensional ℝ V] in
+omit [FiniteDimensional ℝ U] [FiniteDimensional ℝ V] in
 /-- Restricting the codomain of `A` to its range does not change the Jacobian of `A ∘ f`. -/
 private lemma normDet_comp_eq_of_coe_eq {X : Type*} [NormedAddCommGroup X] [InnerProductSpace ℝ X]
     [FiniteDimensional ℝ X] {A : U →ₗ[ℝ] V} {A' : U →ₗ[ℝ] range A} (hA' : ∀ u, (A' u : V) = A u)
