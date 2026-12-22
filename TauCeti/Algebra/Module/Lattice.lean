@@ -149,6 +149,13 @@ of `L`.
 ## References
 
 * See N. Bourbaki, *Commutative Algebra*, Chapter VII, §4 for lattice theory over Dedekind domains.
+
+## Provenance
+
+`LinearMap.det_one_sub_two_smul_ne_zero` is adapted from the private lemma
+`det_ne_zero_of_eq_one_add_neg_two_smul` in `src/Lib/Shimura/Transfer/Lefschetz.lean` of
+leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (lineage: grh-lean,
+https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section

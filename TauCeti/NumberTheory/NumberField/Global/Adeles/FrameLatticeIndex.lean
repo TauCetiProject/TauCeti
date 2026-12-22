@@ -51,7 +51,8 @@ https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 202
 The source computes the index on the real points `(K ⊗ ℝ)ⁿ` through real determinants and the
 product of the `σ (det B)` over the complex embeddings of a CM field; here the index is computed
 in `Kⁿ` over `ℚ`, for any number field and any `B` preserving `Λ`, as the absolute value of the
-norm.
+norm. The adaptation of `det_ne_zero_of_eq_one_add_neg_two_smul` is
+`LinearMap.det_one_sub_two_smul_ne_zero` in `TauCeti/Algebra/Module/Lattice.lean`.
 -/
 
 public section
