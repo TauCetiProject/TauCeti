@@ -24,10 +24,10 @@ moves the constant term of a theta value at `T₀` with the characters of Bessel
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_onHom_inv_smul_stringMap`: the unipotent
-  character of the source.
-* `TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_onHom_one_smul_stringMap`: the unipotent
-  character of the target.
+* `TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_stringMap_eq_besselUnipotentChar_source`:
+  the unipotent character of the source.
+* `TauCeti.FramedHermitianSpace.adelicHeisenbergDatum_stringMap_eq_besselUnipotentChar_target`:
+  the unipotent character of the target.
 
 ## References
 
@@ -54,7 +54,7 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E]
 /-- **The unipotent character of the source as an adelic datum**: for the string map `T₀ : S → T` of
 two gradings with the same self-adjoint constants and `N ≠ 0`, the datum of `T₀ g` and `T₀` is
 `ψ_U(g)` for the character `ψ(t ·)`, because `T₀†T₀` is the shift of the source. -/
-theorem adelicHeisenbergDatum_onHom_inv_smul_stringMap [Fintype X] (hN : N ≠ 0)
+theorem adelicHeisenbergDatum_stringMap_eq_besselUnipotentChar_source [Fintype X] (hN : N ≠ 0)
     (hN' : star N = N) (hc : star c = c) (g : adelicUnitaryGroup E s) :
     adelicHeisenbergDatum (n' × n) t ht (pairSigns s' s)
         (adelicUnitaryGroup.onHom E s s' (g⁻¹, 1) •
@@ -71,7 +71,7 @@ theorem adelicHeisenbergDatum_onHom_inv_smul_stringMap [Fintype X] (hN : N ≠ 0
 /-- **The unipotent character of the target as an adelic datum**: for the string map `T₀ : S → T` of
 two gradings with the same self-adjoint constants and `N ≠ 0`, the datum of `h T₀` and `T₀` is
 `ψ_U(h)` for the character `ψ(t ·)`, because `T₀T₀†` is the shift of the target. -/
-theorem adelicHeisenbergDatum_onHom_one_smul_stringMap [Fintype X'] (hN : N ≠ 0)
+theorem adelicHeisenbergDatum_stringMap_eq_besselUnipotentChar_target [Fintype X'] (hN : N ≠ 0)
     (hN' : star N = N) (hc : star c = c) (h : adelicUnitaryGroup E s') :
     adelicHeisenbergDatum (n' × n) t ht (pairSigns s' s)
         (adelicUnitaryGroup.onHom E s s' (1, h) •
