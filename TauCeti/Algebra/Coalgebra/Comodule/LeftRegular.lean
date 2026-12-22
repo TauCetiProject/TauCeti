@@ -52,6 +52,8 @@ a subrepresentation. It is the natural target of the pullback of functions along
   `a ⊗ f ↦ a • ∑ g(S f₍₁₎) ⊗ f₍₂₎`.
 * `TauCeti.Comodule.lid_endOfPoint_leftRegular`: a base-valued point acts as left translation
   by its inverse.
+* `TauCeti.Comodule.lid_endOfPoint_regular`: on the regular comodule, a base-valued point acts
+  as right translation.
 
 ## References
 
@@ -371,6 +373,17 @@ end Points
 section BasePoints
 
 variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
+
+/-- **Base-valued points act on the regular comodule by right translation.** Under
+`R ⊗[R] H ≃ H`, the action of a rational point `g` on `f` for the regular coaction `Δ` is the
+pullback of `f` along right translation by `g`, that is, the function `x ↦ f(x g)`. -/
+theorem lid_endOfPoint_regular (g : WithConv (H →ₐ[R] R)) (f : H) :
+    TensorProduct.lid R H (endOfPoint H g.ofConv (1 ⊗ₜ f)) =
+      HopfAlgebra.rightTranslationAlgHom g f := by
+  rw [endOfPoint_tmul, one_smul, instSelf_coact, HopfAlgebra.rightTranslationAlgHom_apply]
+  induction Coalgebra.comul (R := R) f using TensorProduct.inductionOn with
+  | tmul x y => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- **Base-valued points act on the left regular comodule by left translation by the
 inverse.** Under `R ⊗[R] H ≃ H`, the action of a rational point `g` on `f` is the pullback of

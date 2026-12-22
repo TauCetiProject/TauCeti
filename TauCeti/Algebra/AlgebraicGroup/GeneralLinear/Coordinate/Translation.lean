@@ -57,4 +57,15 @@ theorem leftTranslationAlgEquiv_coordinateRingMap
   apply congrArg (fun f : Fin n × Fin n → coordinateHopfAlgebra R n ↦ aeval f p)
   exact funext fun ij ↦ leftTranslationAlgEquiv_genericMatrix g ij.1 ij.2
 
+/-- Right translation by a rational point multiplies the generic matrix on the right by that
+point's matrix. -/
+theorem rightTranslationAlgHom_genericMatrix
+    (a : WithConv (coordinateHopfAlgebra R n →ₐ[R] R)) (i j : Fin n) :
+    HopfAlgebra.rightTranslationAlgHom a (genericMatrix R n i j) =
+      (genericMatrix R n *
+        (pointToGeneralLinear n a).val.map (algebraMap R (coordinateHopfAlgebra R n))) i j := by
+  rw [genericMatrix_apply, HopfAlgebra.rightTranslationAlgHom_apply,
+    coordinateHopfAlgebra_comul_X]
+  simp [Matrix.mul_apply, pointToGeneralLinear_apply, Algebra.smul_def, mul_comm]
+
 end TauCeti.GeneralLinear
