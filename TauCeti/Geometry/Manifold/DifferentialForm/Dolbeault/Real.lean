@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Dolbeault.DC
 public import TauCeti.Geometry.Manifold.DeRham.Basic
 import TauCeti.Analysis.Normed.Module.Alternating.WeilOperator
 import TauCeti.Geometry.Manifold.DifferentialForm.Complexification
-import TauCeti.Geometry.Manifold.DifferentialForm.TangentEndomorphism
 
 /-!
 # The operator `i∂∂bar` on real forms
@@ -18,7 +17,8 @@ Let `J` be a smooth almost complex structure on a manifold `M`. The operator `i�
 smooth `k`-forms to real smooth `(k + 2)`-forms: it is the real part of `i∂∂bar` applied to the
 complexification of the form (`TauCeti.SmoothAlmostComplexStructure.iDelDelBar`). On a complex
 manifold no information is lost by taking the real part, since `i∂∂bar = (1/2) d dᶜ` commutes with
-complex conjugation (`TauCeti.SmoothAlmostComplexStructure.ofReal_iDelDelBar_ofComplexManifold`).
+complex conjugation (in the namespace `TauCeti.SmoothAlmostComplexStructure`,
+`mapCoeff_ofRealCLM_iDelDelBar_ofComplexManifold`).
 
 A real `2p`-form has type `(p,p)` when its complexification does. On a real form `Θ` of type
 `(p,p)`, the operator `i∂∂bar` is given by the real formula
@@ -36,8 +36,9 @@ where `((-J)^* β)(x) = β(x)(-J x ·, …, -J x ·)`: the components `∂Θ` an
 
 ## Main results
 
-* `TauCeti.SmoothAlmostComplexStructure.ofReal_iDelDelBar_ofComplexManifold`: on a complex
-  manifold, the complexification of `i∂∂bar Θ` is `i∂∂bar` of the complexification of `Θ`.
+* `TauCeti.SmoothAlmostComplexStructure.mapCoeff_ofRealCLM_iDelDelBar_ofComplexManifold`: on
+  a complex manifold, the complexification of `i∂∂bar Θ` is `i∂∂bar` of the complexification of
+  `Θ`.
 * `TauCeti.SmoothAlmostComplexStructure.iDelDelBar_mem_exactForms_ofComplexManifold`,
   `TauCeti.SmoothAlmostComplexStructure.iDelDelBar_eq_zero_of_mem_closedForms_ofComplexManifold`:
   on a complex manifold, `i∂∂bar Θ` is exact, and it vanishes when `Θ` is closed.
@@ -80,14 +81,14 @@ theorem SmoothAlmostComplexStructure.iDelDelBar_apply (J : SmoothAlmostComplexSt
       (Complex.I • J.del (J.delBar (SmoothForm.mapCoeff ofRealCLM Θ))) :=
   (rfl)
 
-namespace SmoothForm
+namespace SmoothForm.IsOfType
 
 variable {J : SmoothAlmostComplexStructure I M}
 
 /-- On the exterior derivative of a real form `Θ` of type `(p,p)`, precomposition with `-J` is
 `dᶜ` of the complexification of `Θ`, as soon as `d = ∂ + ∂bar` on it. -/
-theorem IsOfType.ofReal_compContinuousLinearMap_neg_mextDerivₗ_eq_dC {p : ℕ}
-    {Θ : SmoothForm I M ℝ k}
+theorem ofRealCLM_compContinuousAlternatingMap_compContinuousLinearMap_neg_mextDerivₗ_eq_dC
+    {p : ℕ} {Θ : SmoothForm I M ℝ k}
     (hΘ : (SmoothForm.mapCoeff ofRealCLM Θ).IsOfType J p p)
     (hd : mextDerivₗ I k (SmoothForm.mapCoeff ofRealCLM Θ) =
       J.del (SmoothForm.mapCoeff ofRealCLM Θ) + J.delBar (SmoothForm.mapCoeff ofRealCLM Θ))
@@ -110,7 +111,7 @@ theorem IsOfType.ofReal_compContinuousLinearMap_neg_mextDerivₗ_eq_dC {p : ℕ}
   exact congrArg (fun η : E [⋀^Fin (k + 1)]→L[ℝ] ℂ ↦
     η.compContinuousLinearMap (-J.toEndomorphism x)) hx
 
-end SmoothForm
+end SmoothForm.IsOfType
 
 end AlmostComplex
 
@@ -119,11 +120,11 @@ section ComplexManifold
 variable {E M : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [TopologicalSpace M]
   [ChartedSpace E M] [IsManifold 𝓘(ℂ, E) ∞ M] {k : ℕ}
 
-open SmoothAlmostComplexStructure
+namespace SmoothAlmostComplexStructure
 
 /-- On a complex manifold, `i∂∂bar Θ` is half the exterior derivative of the real form
 underlying `dᶜ Θ`. -/
-theorem SmoothAlmostComplexStructure.iDelDelBar_eq_inv_two_smul_mextDerivₗ_re_dC_ofComplexManifold
+theorem iDelDelBar_eq_inv_two_smul_mextDerivₗ_mapCoeff_reCLM_dC_ofComplexManifold
     (Θ : SmoothForm 𝓘(ℝ, E) M ℝ k) :
     (ofComplexManifold E M).iDelDelBar Θ = (2⁻¹ : ℝ) • mextDerivₗ 𝓘(ℝ, E) (k + 1)
       (SmoothForm.mapCoeff reCLM
@@ -135,15 +136,15 @@ theorem SmoothAlmostComplexStructure.iDelDelBar_eq_inv_two_smul_mextDerivₗ_re_
   simp
 
 /-- On a complex manifold, `i∂∂bar` of a real form is exact. -/
-theorem SmoothAlmostComplexStructure.iDelDelBar_mem_exactForms_ofComplexManifold
+theorem iDelDelBar_mem_exactForms_ofComplexManifold
     (Θ : SmoothForm 𝓘(ℝ, E) M ℝ k) :
     (ofComplexManifold E M).iDelDelBar Θ ∈ exactForms 𝓘(ℝ, E) M (k + 2) := by
-  rw [iDelDelBar_eq_inv_two_smul_mextDerivₗ_re_dC_ofComplexManifold, exactForms_succ]
+  rw [iDelDelBar_eq_inv_two_smul_mextDerivₗ_mapCoeff_reCLM_dC_ofComplexManifold, exactForms_succ]
   exact Submodule.smul_mem _ _ (LinearMap.mem_range_self _ _)
 
 /-- On a complex manifold, the complexification of `i∂∂bar Θ` is `i∂∂bar` of the complexification
 of the real form `Θ`: the latter is already real. -/
-theorem SmoothAlmostComplexStructure.ofReal_iDelDelBar_ofComplexManifold
+theorem mapCoeff_ofRealCLM_iDelDelBar_ofComplexManifold
     (Θ : SmoothForm 𝓘(ℝ, E) M ℝ k) :
     SmoothForm.mapCoeff ofRealCLM ((ofComplexManifold E M).iDelDelBar Θ) =
       Complex.I • (ofComplexManifold E M).del
@@ -159,22 +160,26 @@ theorem SmoothAlmostComplexStructure.ofReal_iDelDelBar_ofComplexManifold
     simp only [SmoothForm.mapCoeff_val_apply,
       ContinuousLinearMap.compContinuousAlternatingMap_coe, Function.comp_apply] at h ⊢
     exact conj_eq_iff_re.1 h
-  rw [iDelDelBar_eq_inv_two_smul_mextDerivₗ_re_dC_ofComplexManifold, map_smul,
+  rw [iDelDelBar_eq_inv_two_smul_mextDerivₗ_mapCoeff_reCLM_dC_ofComplexManifold, map_smul,
     ← SmoothForm.mextDerivₗ_mapCoeff, hre, mextDerivₗ_dC_ofComplexManifold, mul_smul,
     ← algebraMap_smul ℂ (2⁻¹ : ℝ), smul_smul]
   simp [J]
 
 /-- On a complex manifold, `i∂∂bar Θ` vanishes for closed `Θ`. -/
-theorem SmoothAlmostComplexStructure.iDelDelBar_eq_zero_of_mem_closedForms_ofComplexManifold
+theorem iDelDelBar_eq_zero_of_mem_closedForms_ofComplexManifold
     {Θ : SmoothForm 𝓘(ℝ, E) M ℝ k} (hΘ : Θ ∈ closedForms 𝓘(ℝ, E) M k) :
     (ofComplexManifold E M).iDelDelBar Θ = 0 := by
   have h : mextDerivₗ 𝓘(ℝ, E) k Θ = 0 :=
     (mem_closedForms_iff_mextDerivₗ_eq_zero _ Θ).1 hΘ
   have hd := dC_mextDerivₗ_ofComplexManifold (SmoothForm.mapCoeff ofRealCLM Θ)
   rw [SmoothForm.mextDerivₗ_mapCoeff, h, map_zero, map_zero, eq_comm, neg_eq_zero] at hd
-  rw [iDelDelBar_eq_inv_two_smul_mextDerivₗ_re_dC_ofComplexManifold,
+  rw [iDelDelBar_eq_inv_two_smul_mextDerivₗ_mapCoeff_reCLM_dC_ofComplexManifold,
     SmoothForm.mextDerivₗ_mapCoeff, hd,
     map_zero, smul_zero]
+
+end SmoothAlmostComplexStructure
+
+open SmoothAlmostComplexStructure
 
 namespace SmoothForm.IsOfType
 
@@ -191,12 +196,12 @@ theorem mextDeriv_compContinuousLinearMap_neg_mextDerivₗ_eq_two_smul_iDelDelBa
       (-J.toEndomorphism x)) =
         (SmoothForm.mapCoeff reCLM (J.dC (SmoothForm.mapCoeff ofRealCLM Θ))).val := by
     funext x
-    have h := hΘ.ofReal_compContinuousLinearMap_neg_mextDerivₗ_eq_dC
+    have h := hΘ.ofRealCLM_compContinuousAlternatingMap_compContinuousLinearMap_neg_mextDerivₗ_eq_dC
       (mextDerivₗ_eq_del_add_delBar_ofComplexManifold _) x
     refine ContinuousAlternatingMap.ext fun v ↦ ?_
     rw [SmoothForm.mapCoeff_val_apply, ← h]
     simp
-  rw [hβ, iDelDelBar_eq_inv_two_smul_mextDerivₗ_re_dC_ofComplexManifold]
+  rw [hβ, iDelDelBar_eq_inv_two_smul_mextDerivₗ_mapCoeff_reCLM_dC_ofComplexManifold]
   refine Eq.trans ?_ (smul_inv_smul₀ (two_ne_zero' ℝ) _).symm
   exact (mextDerivₗ_apply _ _ _).symm
 
