@@ -20,8 +20,8 @@ matrices with the exponents `m τ` for both signs (`TauCeti.Fock.tateVector_eq_d
 `ε` is bijective (a hyperbolic plane, taking each sign `±1` once), for a family `g : T → U(ε)` of
 sign-preserving matrices the pair `(g, 1)`, acting in the determinant-twisted Weil representation
 `TauCeti.Fock.piPairWeil` with weights `1 - m` and `0`, fixes `tateVector ε T m`
-(`TauCeti.Fock.piPairWeil_tateVector`): the polynomial scales by `∏ τ, det(g τ) ^ m τ` while the
-determinant character and vacuum multiplier contribute the inverse.
+(`TauCeti.Fock.piPairWeil_tateVector_eq_self`): the polynomial scales by `∏ τ, det(g τ) ^ m τ`
+while the determinant character and vacuum multiplier contribute the inverse.
 
 ## Main definitions
 
@@ -34,8 +34,8 @@ determinant character and vacuum multiplier contribute the inverse.
 * `TauCeti.Fock.hasFiniteMoments_tateVector`: the Tate test vector has finite moments of all orders.
 * `TauCeti.Fock.tateVector_eq_detVector`: the Tate test vector is a determinant vector when `ε` is
   injective.
-* `TauCeti.Fock.piPairWeil_tateVector`: invariance of the Tate test vector under sign-preserving
-  unitary families when `ε` is bijective.
+* `TauCeti.Fock.piPairWeil_tateVector_eq_self`: invariance of the Tate test vector under
+  sign-preserving unitary families when `ε` is bijective.
 
 ## Provenance
 
@@ -102,7 +102,7 @@ theorem tateVector_eq_detVector (hε : Function.Injective ε) (m : T → ℕ) :
 each sign `±1` once (`Function.Bijective ε`). For any family `g : T → U(ε)` whose components do
 not mix the signs, the pair `(g, 1)` acting in `piPairWeil` with weights `1 - m` and `0` fixes
 `tateVector ε T m`. -/
-theorem piPairWeil_tateVector (hε : Function.Bijective ε) (m : T → ℕ)
+theorem piPairWeil_tateVector_eq_self (hε : Function.Bijective ε) (m : T → ℕ)
     (g : T → unitaryGroup ε)
     (hg : ∀ τ i j, ε i ≠ ε j → ((g τ : GL R ℂ) : Matrix R R ℂ) i j = 0) :
     piPairWeil ε ε T (fun τ ↦ 1 - (m τ : ℤ)) 0 (g, 1) (tateVector ε T m) =
