@@ -49,6 +49,10 @@ theorem Base.ext {P : RootPairing ι R M N} {b b' : P.Base} (h : b.support = b'.
   subst h
   rfl
 
+/-- A root pairing with finitely many roots has only finitely many bases. -/
+instance {P : RootPairing ι R M N} [Finite ι] : Finite P.Base :=
+  Finite.of_injective Base.support fun _ _ ↦ Base.ext
+
 /-- **A weight killed by the simple coroots is killed by every coroot**, since every coroot is an
 integer combination of the simple coroots. -/
 theorem coroot'_eq_zero_of_forall_mem_support (P : RootPairing ι R M N) (b : P.Base) {x : M}

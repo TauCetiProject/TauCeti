@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Scalar.Basic
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Evaluation
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Action
 
 /-!
 # Compression of the cyclotomic resolution scalar
@@ -35,6 +36,8 @@ noncomputable section
 namespace TauCeti.KLR.BlockCyclotomicModule
 
 open Polynomial QuiverHeckeAlgebra
+open CyclotomicQuiverHeckeAlgebra
+  (isIdempotentElem_mkAlgHom_contentIdempotent isMulCentral_mkAlgHom_contentIdempotent)
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ)
@@ -61,5 +64,24 @@ theorem resolutionIntertwinerMap_resolutionDifferential_mk_mul_firstColor_mul_co
   simpa only [mul_assoc, hc.eq] using
     resolutionIntertwinerMap_resolutionDifferential_mk_mul_firstColor P Λ ν.degree
       (x * blockMap P 1 ν.degree (ν.degree + 1) (by omega) (contentIdempotent ν)) c
+
+/-- Compression of the strand-count resolution scalar is the coefficientwise opposite
+of the regular content-corner resolution polynomial. -/
+theorem map_resolutionPolynomialScalar (β : I →₀ ℕ) (c : I) :
+    (resolutionPolynomialScalar P Λ β.degree
+      (X ^ Λ c * resolutionParameterPolynomial P β.degree c)).map
+        (((isIdempotentElem_mkAlgHom_contentIdempotent β).compressAlgHom k
+          (isMulCentral_mkAlgHom_contentIdempotent β)).toRingHom.op) =
+      Polynomial.opRingEquiv _
+        (MulOpposite.op (CyclotomicQuiverHeckeAlgebra.contentResolutionPolynomial P β Λ c)) := by
+  ext d
+  simp only [coeff_map, coeff_resolutionPolynomialScalar, RingHom.op_apply_apply,
+    MulOpposite.unop_op, coeff_opRingEquiv]
+  apply congrArg MulOpposite.op
+  apply Subtype.ext
+  simp only [AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+  rw [IsIdempotentElem.val_compressAlgHom,
+    CyclotomicQuiverHeckeAlgebra.val_coeff_contentResolutionPolynomial,
+    coeff_C_mul, map_mul]
 
 end TauCeti.KLR.BlockCyclotomicModule

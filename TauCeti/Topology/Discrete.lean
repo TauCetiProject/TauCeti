@@ -8,6 +8,11 @@ module
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.Order
 public import Mathlib.Topology.MetricSpace.Pseudo.Real
+public import Mathlib.Topology.Connected.Basic
+import Mathlib.Topology.Connected.TotallyDisconnected
+import Mathlib.Topology.Instances.Int
+import Mathlib.Topology.Algebra.GroupWithZero
+import Mathlib.Topology.Algebra.Ring.Real
 
 /-!
 # Maps and convergence in discrete spaces
@@ -41,7 +46,8 @@ near it in a discrete subgroup, such as a lattice, this says the map is constant
 Similarly, a real family converging along a filter and eventually in the lattice `c ℤ` is
 eventually constant
 (`Filter.Tendsto.exists_eventually_eq_mul_intCast`); this is how convergent integer-valued
-charges stabilize.
+charges stabilize. A real function continuous on a preconnected set and with values there in
+`a ℤ`, `a ≠ 0`, is constant on it (`IsPreconnected.eq_of_forall_exists_eq_mul_intCast`).
 
 For a map `ℓ` into a discrete space continuous on a closed set `s`, the set
 `{x | x ∈ s → ℓ x = y}`, of the points that are not points of `s` with value other than `y`, is
@@ -155,7 +161,34 @@ theorem Tendsto.exists_eventually_eq_mul_intCast {X : Type*} {f : X → ℝ} {l 
   have h2 : |n - n₀| < 1 := by exact_mod_cast h1
   rw [hn, sub_eq_zero.1 (Int.abs_lt_one_iff.1 h2)]
 
+/-- A real family converging along `l` to `c m`, `c ≠ 0`, is eventually indexed by `m`: if
+eventually some integer `n` with `P x n` has `f x = c n`, then eventually `P x m`. -/
+theorem Tendsto.eventually_of_exists_eq_mul_intCast {X : Type*} {f : X → ℝ} {l : Filter X}
+    {P : X → ℤ → Prop} {c : ℝ} {m : ℤ} (hc : c ≠ 0) (hf : Tendsto f l (𝓝 (c * m)))
+    (h : ∀ᶠ x in l, ∃ n : ℤ, P x n ∧ f x = c * n) : ∀ᶠ x in l, P x m := by
+  rcases l.eq_or_neBot with rfl | _
+  · exact eventually_bot
+  -- The family is eventually one multiple `c n₀`, and its limit forces `n₀ = m`.
+  obtain ⟨n₀, hn₀⟩ := hf.exists_eventually_eq_mul_intCast (h.mono fun _ ⟨n, _, hn⟩ ↦ ⟨n, hn⟩)
+  have hm : c * m = c * n₀ :=
+    tendsto_nhds_unique hf (tendsto_const_nhds.congr' (hn₀.mono fun _ h ↦ h.symm))
+  filter_upwards [h, hn₀] with x ⟨n, hPn, hfn⟩ hfx
+  rwa [← Int.cast_inj.1 (mul_left_cancel₀ hc (hfn.symm.trans (hfx.trans hm.symm)))]
+
 end Filter
+
+/-- A real function, continuous on a preconnected set `S` and with values there in the lattice
+`a ℤ` for some `a ≠ 0`, is constant on `S`. -/
+theorem IsPreconnected.eq_of_forall_exists_eq_mul_intCast {X : Type*} [TopologicalSpace X]
+    {S : Set X} (hS : IsPreconnected S) {f : X → ℝ} (hf : ContinuousOn f S) {a : ℝ} (ha : a ≠ 0)
+    (hint : ∀ t ∈ S, ∃ n : ℤ, f t = a * n) {t s : X} (ht : t ∈ S) (hs : s ∈ S) : f t = f s := by
+  have h := hS.constant_of_mapsTo Int.isClosedEmbedding_coe_real.isInducing.isDiscrete_range
+    (hf.div_const a) (fun x hx ↦ ?_) ht hs
+  · exact (div_left_inj₀ ha).1 h
+  · obtain ⟨n, hn⟩ := hint x hx
+    refine ⟨n, ?_⟩
+    dsimp only
+    rw [hn, mul_div_cancel_left₀ _ ha]
 
 namespace ContinuousOn
 

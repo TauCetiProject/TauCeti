@@ -57,9 +57,13 @@ Moore loop acts on the homology of `C_*(F')` as the map induced by its action
 (`TauCeti.op_cubicalChainPoint_smul_cubicalChainModuleCohomologyEquiv`). So the identification
 intertwines the action of `π₁(B, b)` on `C_*(F')` with the monodromy of the local system of fibre
 homology (`TauCeti.fiberLocalSystemCohomologyEquiv_map`,
-`TauCeti.fiberLocalSystemCohomologyRepresentationEquiv`). These are the coefficients `H_q(𝓕)` of
-the index spectral sequence and `H_q(F)` of the Serre spectral sequence; the latter is identified
-with `TauCeti.fiberLocalSystem` by `TauCeti.TopCat.serreFiberLocalSystemIsoFiberLocalSystem`.
+`TauCeti.fiberLocalSystemCohomologyRepresentationEquiv`). It is natural in maps `h : E → E''` over
+`B`: the map induced by `h` on fibre homology corresponds to the map induced on cohomology by the
+morphism of DG local systems `TauCeti.fibrationLocalSystemMap`
+(`TauCeti.fiberLocalSystemCohomologyEquiv_fiberLocalSystemMap_app`). These are the coefficients
+`H_q(𝓕)` of the index spectral sequence and `H_q(F)` of the Serre spectral sequence; the latter is
+identified with `TauCeti.fiberLocalSystem` by
+`TauCeti.TopCat.serreFiberLocalSystemIsoFiberLocalSystem`.
 
 ## Main definitions
 
@@ -78,6 +82,8 @@ with `TauCeti.fiberLocalSystem` by `TauCeti.TopCat.serreFiberLocalSystemIsoFiber
   inclusion of the fibre of `p` into `F'` induces a quasi-isomorphism of normalized cubical chains.
 * `TauCeti.fibrationLocalSystemCohomologyEquiv_apply`: it is the map induced by the inclusion of the
   fibre of `p` into `F'`.
+* `TauCeti.fiberLocalSystemCohomologyEquiv_fiberLocalSystemMap_app`: the identification is natural
+  in maps over the base, which act on the DG local systems by `TauCeti.fibrationLocalSystemMap`.
 * `TauCeti.fibrationLocalSystem_cohomologyGrading_eq_bot_of_isZero`: the DG local system of a
   Hurewicz fibration has no cohomology in degree `-n` when the fibre has no homology in degree `n`.
 * `TauCeti.fiberLocalSystemCohomologyEquiv_map`: the action of `π₁(B, b)` on the homology of the DG
@@ -313,6 +319,70 @@ theorem coe_fiberLocalSystemCohomologyRepresentationEquivOfEq_apply (b : B) (n :
       fiberLocalSystemCohomologyEquiv R Λ b n x := by
   subst hk
   rfl
+
+/-- **The identification of fibre homology with the cohomology of the DG local system is natural
+in maps over the base.** Let `h : E → E''` be a map over `B` from `p` to `p''`, given as a
+commutative square over the identity of `B`, and `Λ''` a lifting function of `p''`. Under the
+identifications `TauCeti.fiberLocalSystemCohomologyEquiv` of `H_n(p⁻¹(b))` and `H_n(p''⁻¹(b))` with
+the cohomology of degree `-n` of the DG local systems `C_*(F'_b)` and `C_*(F''_b)`, the map induced
+by `h` on fibre homology (`CategoryTheory.CommSq.fiberLocalSystemMap`) is the map induced on
+cohomology by the morphism of DG local systems `TauCeti.fibrationLocalSystemMap` of `h`. -/
+theorem fiberLocalSystemCohomologyEquiv_fiberLocalSystemMap_app {E'' : TopCat.{u}}
+    {p'' : E'' ⟶ B} {h : E ⟶ E''} (sq : CommSq h p p'' (𝟙 B)) (Λ'' : LiftingFunction p''.hom)
+    (b : B) {n : ℕ} (x : (fiberLocalSystem Λ R n).obj (FundamentalGroupoid.mk b)) :
+    (fiberLocalSystemCohomologyEquiv R Λ'' b n ((sq.fiberLocalSystemMap Λ Λ'' R n).app (.mk b) x) :
+        (fibrationLocalSystem R p''.hom b).isDGRightModule.Cohomology) =
+      (fibrationLocalSystemMap R h.hom (by rw [sq.hom_comp_eq, TopCat.hom_id,
+          ContinuousMap.id_comp])).cohomologyMap
+        (fiberLocalSystemCohomologyEquiv R Λ b n x :
+          (fibrationLocalSystem R p.hom b).isDGRightModule.Cohomology) := by
+  have hh : p''.hom.comp h.hom = p.hom := by
+    rw [sq.hom_comp_eq, TopCat.hom_id, ContinuousMap.id_comp]
+  -- The morphism of DG local systems is the push-forward of chains along the map of fibres.
+  have hmap : fibrationLocalSystemMap R (b := b) h.hom hh =
+      cubicalChainModuleMap R (Fiber.map h.hom hh) fun ω y ↦ Fiber.map_act h.hom hh y ω := by
+    ext y
+    rw [fibrationLocalSystemMap_apply, cubicalChainModuleMap_apply]
+  -- Including the fibre of `p` into `F'` and then mapping by `h` is mapping by `h` and then
+  -- including the fibre of `p''`. The fibre of `p''` over `(𝟙 B) b` is the fibre over `b` by
+  -- definition, which the ascription records.
+  have hincl : HomologicalComplex.homologyMap
+        ((normalizedCubicalChainComplex R).map (sq.fiberMap b)) n ≫
+      HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map
+        (TopCat.ofHom (preimageFiberIncl p''.hom b) :
+          p''.fiber ((𝟙 B : B ⟶ B) b) ⟶ TopCat.of (Fiber p''.hom b))) n =
+      HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map
+          (TopCat.ofHom (preimageFiberIncl p.hom b))) n ≫
+        HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map
+          (TopCat.ofHom (Fiber.map h.hom hh))) n := by
+    rw [← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp,
+      ← Functor.map_comp, ← Functor.map_comp]
+    congr 2
+    refine TopCat.ext fun e ↦ Fiber.ext ?_
+    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply]
+    simp only [TopCat.hom_ofHom, val_preimageFiberIncl, Fiber.val_map]
+    -- On the left, the fibre of `p''` is the one over `(𝟙 B) b`, which is the fibre over `b`
+    -- only by definition, so `val_preimageFiberIncl` is applied there by unification rather than
+    -- by rewriting.
+    exact (val_preimageFiberIncl (p := p''.hom) b _).trans
+      ((congrArg (incl p''.hom) (sq.fiberMap_apply_coe b e)).trans
+        (DFunLike.congr_fun (mapOver_comp_incl h.hom hh) e.val).symm)
+  -- The identification at `b` for `p''`, on a class of the fibre of `p''` over `b`.
+  have key (y : ((normalizedCubicalChainComplex R).obj (p''.fiber b)).homology n) :
+      (fiberLocalSystemCohomologyEquiv R Λ'' b n ((fiberLocalSystemObjIso Λ'' R n (.mk b)).inv y) :
+        (fibrationLocalSystem R p''.hom b).isDGRightModule.Cohomology) =
+        cubicalChainModuleCohomologyEquiv (Fiber p''.hom b) (MooreLoopSpace B b) R n
+          (HomologicalComplex.homologyMap ((normalizedCubicalChainComplex R).map
+            (TopCat.ofHom (preimageFiberIncl p''.hom b))) n y) := by
+    rw [fiberLocalSystemCohomologyEquiv_apply, Iso.inv_hom_id_apply]
+  rw [hmap, CommSq.fiberLocalSystemMap_app, fiberLocalSystemCohomologyEquiv_apply,
+    cohomologyMap_cubicalChainModuleMap_cubicalChainModuleCohomologyEquiv]
+  -- The fibre of `p''` over `(𝟙 B) b` is the fibre over `b` by definition.
+  refine (key _).trans ?_
+  have := ConcreteCategory.congr_hom hincl ((fiberLocalSystemObjIso Λ R n (.mk b)).hom x)
+  simp only [ConcreteCategory.comp_apply] at this
+  exact congrArg (fun z ↦ (cubicalChainModuleCohomologyEquiv (Fiber p''.hom b) (MooreLoopSpace B b)
+    R n z : (fibrationLocalSystem R p''.hom b).isDGRightModule.Cohomology)) this
 
 end Monodromy
 

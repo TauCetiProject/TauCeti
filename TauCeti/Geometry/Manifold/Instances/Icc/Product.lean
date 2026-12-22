@@ -6,6 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.Instances.Icc
+public import TauCeti.Geometry.Manifold.Instances.Icc.Boundary
 public import TauCeti.Geometry.Manifold.PullbackGroupoid
 public import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.Height
 public import TauCeti.Topology.Homeomorph.Prod
@@ -24,7 +25,8 @@ In particular the inward coordinate is in slot zero, not the last slot.
 Compose with the identity diffeomorphism `J.prodIccBandDiffeomorph` or its inverse to
 check smoothness componentwise in the product model while working with the half-space
 atlas. `J.prodIccBandBoundaryDiffeomorph` identifies the boundary manifold with `Y ⊕ Y`,
-with the lower face on the left.
+with the lower face on the left, and `J.prodIccBandBoundaryDiffeomorphProd` identifies it with
+`Y` times the two endpoints of `[a, b]`.
 -/
 
 public section
@@ -235,5 +237,63 @@ theorem prodIccBandBoundaryDiffeomorph_symm_top (y : Y) :
   intro _
   simpa only [prodIccBandBoundaryDiffeomorph_inr] using
     (J.prodIccBandBoundaryDiffeomorph Y hn a b (k := k)).symm_apply_apply (.inr y)
+
+/-- The boundary of the cylinder `Y × [a, b]` is `Y` times the boundary `{⊥, ⊤}` of `[a, b]`:
+the point `(y, z)` of a face corresponds to the pair of `y` and the endpoint `z`. -/
+def prodIccBandBoundaryDiffeomorphProd :
+    letI := J.prodIccBandChartedSpace Y hn a b
+    ↥((𝓡∂ (n + 1)).boundary (Y × Icc a b)) ≃ₘ^k⟮𝓡 n, J.prod (𝓡 0)⟯
+      Y × ↥((𝓡∂ (0 + 1)).boundary (Icc a b)) :=
+  letI := J.prodIccBandChartedSpace Y hn a b
+  { toFun q := ((q : Y × Icc a b).1, ⟨(q : Y × Icc a b).2,
+      (mem_boundary_Icc_iff _).2 ((J.mem_boundary_prodIccBand Y hn a b _).1 q.property)⟩)
+    invFun p := ⟨(p.1, p.2),
+      (J.mem_boundary_prodIccBand Y hn a b _).2 ((mem_boundary_Icc_iff _).1 p.2.property)⟩
+    left_inv _ := rfl
+    right_inv _ := rfl
+    contMDiff_toFun := by
+      have hf : ContMDiff (𝓡∂ (n + 1)) J k (@Prod.fst Y (Icc a b)) := by
+        simpa only [coe_prodIccBandDiffeomorph, id_eq] using
+          (J.prodIccBandDiffeomorph Y hn a b (k := k)).contMDiff.fst
+      refine hf.comp_subtypeVal_boundary.prodMk ?_
+      -- On each face, the endpoint coordinate is constant.
+      let β := J.prodIccBandBoundaryDiffeomorph Y hn a b (k := k)
+      refine ((contMDiff_const (c := (⟨⊥, (mem_boundary_Icc_iff _).2 (.inl rfl)⟩ :
+          ↥((𝓡∂ (0 + 1)).boundary (Icc a b))))).sumElim
+        (contMDiff_const (c := ⟨⊤, (mem_boundary_Icc_iff _).2 (.inr rfl)⟩))).comp
+          β.symm.contMDiff |>.congr fun q ↦ ?_
+      obtain ⟨y | y, rfl⟩ := β.surjective q <;> simp [β]
+    contMDiff_invFun := by
+      refine contMDiff_iff_comp_subtypeVal_boundary.2 (ContMDiff.congr
+        ((J.prodIccBandDiffeomorph Y hn a b (k := k)).symm.contMDiff.comp
+          (contMDiff_fst.prodMk ((isSmoothEmbedding_subtypeVal_boundary (n := 0) (k := k)
+            (Icc a b)).contMDiff.comp contMDiff_snd))) fun _ ↦ ?_)
+      simp }
+
+/-- The boundary diffeomorphism `∂(Y × [a, b]) ≅ Y × ∂[a, b]` keeps the `Y` coordinate. -/
+@[simp]
+theorem fst_prodIccBandBoundaryDiffeomorphProd_apply :
+    letI := J.prodIccBandChartedSpace Y hn a b
+    ∀ q : (𝓡∂ (n + 1)).boundary (Y × Icc a b),
+      (J.prodIccBandBoundaryDiffeomorphProd Y hn a b (k := k) q).1 = (q : Y × Icc a b).1 :=
+  fun _ ↦ (rfl)
+
+/-- The boundary diffeomorphism `∂(Y × [a, b]) ≅ Y × ∂[a, b]` keeps the endpoint coordinate. -/
+@[simp]
+theorem coe_snd_prodIccBandBoundaryDiffeomorphProd_apply :
+    letI := J.prodIccBandChartedSpace Y hn a b
+    ∀ q : (𝓡∂ (n + 1)).boundary (Y × Icc a b),
+      ((J.prodIccBandBoundaryDiffeomorphProd Y hn a b (k := k) q).2 : Icc a b) =
+        (q : Y × Icc a b).2 :=
+  fun _ ↦ (rfl)
+
+/-- The inverse of `∂(Y × [a, b]) ≅ Y × ∂[a, b]` pairs a point of `Y` with an endpoint. -/
+@[simp]
+theorem coe_prodIccBandBoundaryDiffeomorphProd_symm_apply
+    (p : Y × ↥((𝓡∂ (0 + 1)).boundary (Icc a b))) :
+    letI := J.prodIccBandChartedSpace Y hn a b
+    ((J.prodIccBandBoundaryDiffeomorphProd Y hn a b (k := k)).symm p : Y × Icc a b) =
+      (p.1, (p.2 : Icc a b)) :=
+  (rfl)
 
 end ModelWithCorners

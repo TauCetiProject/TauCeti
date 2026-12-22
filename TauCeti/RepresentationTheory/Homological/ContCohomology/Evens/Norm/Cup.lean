@@ -89,11 +89,13 @@ theorem tensorNormCocycleClass_cupCochain (t : U.toSubgroup.LeftTransversal) {m 
   -- Apply the resolution identity as a term: its cocycle witnesses depend on the product,
   -- so rewriting that product inside the identity would leave an ill-typed motive.
   rw [tensorNormCocycleClass_def]
-  refine (congrArg (ContinuousCohomology.coeffMap e _) (Eq.trans ?_ h)).trans ?_
+  refine (congrArg ((continuousCohomologyFunctor _ _ _).map e) (Eq.trans ?_ h)).trans ?_
   · congr 1
     exact (P.gradedResolutionCupPairing_cochainToGradedResolution m n a b).symm
   -- Move coefficient normalization past the degree transport, then use cup naturality.
-  rw [ContinuousCohomology.degreeCast_naturality_apply (ContinuousCohomology.coeffMap e),
+  rw
+    [ContinuousCohomology.degreeCast_naturality_apply
+      (fun n ↦ (continuousCohomologyFunctor _ _ n).map e),
     (P.smoothTensorInduced U.toSubgroup U.isOpen' t).cup_coeffMap
       (trivialF2TopPairing G) e e e hpair]
   rw [tensorNormCocycleClass_def, tensorNormCocycleClass_def]

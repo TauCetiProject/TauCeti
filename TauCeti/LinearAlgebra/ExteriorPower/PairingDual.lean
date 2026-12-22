@@ -7,11 +7,16 @@ module
 
 public import Mathlib.LinearAlgebra.ExteriorPower.Basis
 public import Mathlib.LinearAlgebra.ExteriorPower.Pairing
+public import Mathlib.LinearAlgebra.BilinearForm.Hom
 public import Mathlib.RingTheory.Finiteness.Projective
+public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Logic.Function.Basic
+import TauCeti.LinearAlgebra.BilinearForm.Squares
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
-# Exterior powers of the dual of a finite projective module
+# Exterior powers of the dual of a projective module
 
 Mathlib's pairing `exteriorPower.pairingDual R M n : ⋀ⁿ (M^*) →ₗ[R] (⋀ⁿ M)^*` sends
 `φ₁ ∧ ⋯ ∧ φₙ` to the form `v₁ ∧ ⋯ ∧ vₙ ↦ det (φⱼ vᵢ)`, and Mathlib proves it bijective for finite
@@ -26,14 +31,25 @@ naturality the pairing of `M` is then a retract of the pairing of `F`, which is 
 In top degree `n = r` for a module of constant rank `r` this is the identification
 `det (M^*) ≃ (det M)^*` of the determinant of the dual with the dual of the determinant.
 
+Without finiteness, for any projective `M` and any module `P`, the pairings with wedges
+`f₁ ∧ ⋯ ∧ fₙ` of linear forms on `M` still detect zero in `P ⊗ ⋀ⁿ M`
+(`exteriorPower.tensor_eq_zero_of_forall_tensorComponent_pairingDual_ιMulti`). The proof passes
+to a free module `F` having `M` as a retract, where the coordinates of `⋀ⁿ F` in the basis of
+wedges of basis vectors are such pairings.
+
 ## Main declarations
 
 * `exteriorPower.pairingDual_comp_map_dualMap`: naturality of the pairing.
+* `exteriorPower.toDualBilin`: the alternating form on the dual induced by an exterior two-form.
 * `exteriorPower.bijective_pairingDual_of_projective`: the pairing is bijective for finite
   projective modules.
 * `exteriorPower.pairingDualEquiv`: the resulting isomorphism `⋀ⁿ (M^*) ≃ₗ[R] (⋀ⁿ M)^*`.
+* `exteriorPower.toDualAlternatingEquiv`: two-forms are equivalent to alternating forms on the
+  dual of a finite projective module.
 * `exteriorPower.pairingDual_zero`, `exteriorPower.pairingDual_one`: the pairing in degrees zero
   and one.
+* `exteriorPower.tensor_eq_zero_of_forall_tensorComponent_pairingDual_ιMulti`: for projective
+  `M`, the pairings with wedges of linear forms detect zero in `P ⊗ ⋀ⁿ M`.
 * `exteriorPower.subsingleton_linearMap_of_span_eq_top_of_card_lt`: linear maps out of, and in
   particular the dual of, an exterior power of degree above the size of a finite spanning family
   vanish.
@@ -49,6 +65,7 @@ public section
 noncomputable section
 
 open Module
+open scoped TensorProduct
 
 namespace exteriorPower
 
@@ -60,6 +77,44 @@ theorem pairingDual_comp_map_dualMap (n : ℕ) (f : M →ₗ[R] N) :
     pairingDual R M n ∘ₗ map n f.dualMap = (map n f).dualMap ∘ₗ pairingDual R N n := by
   refine linearMap_ext (AlternatingMap.ext fun φ ↦ linearMap_ext (AlternatingMap.ext fun v ↦ ?_))
   simp [Function.comp_def]
+
+/-- The alternating bilinear form on `Module.Dual R M` induced by an exterior two-form
+`ω : ⋀[R]^2 M` via the canonical pairing `pairingDual R M 2`: the form
+`TauCeti.BilinForm.ofExteriorSquareDual` of `ω` read as a functional on `⋀[R]^2 (Dual R M)`. -/
+def toDualBilin : ⋀[R]^2 M →ₗ[R] LinearMap.BilinForm R (Module.Dual R M) :=
+  TauCeti.BilinForm.ofExteriorSquareDual ∘ₗ (pairingDual R M 2).flip
+
+/-- Evaluation of the induced bilinear form by pairing with a wedge of dual vectors. -/
+theorem toDualBilin_apply (ω : ⋀[R]^2 M) (φ ψ : Module.Dual R M) :
+    toDualBilin ω φ ψ = pairingDual R M 2 (ιMulti R 2 ![φ, ψ]) ω := by
+  simp [toDualBilin]
+
+/-- Evaluating `toDualBilin` on a pure bivector `u ∧ v`. -/
+@[simp] theorem toDualBilin_ιMulti_two (u v : M) (φ ψ : Module.Dual R M) :
+    toDualBilin (ιMulti R 2 ![u, v]) φ ψ = φ u * ψ v - ψ u * φ v := by
+  simp [toDualBilin_apply, pairingDual_ιMulti_ιMulti, Matrix.det_fin_two, mul_comm]
+
+/-- `toDualBilin ω` is alternating (`IsAlt`). -/
+theorem isAlt_toDualBilin (ω : ⋀[R]^2 M) : (toDualBilin ω).IsAlt :=
+  TauCeti.BilinForm.isAlt_ofExteriorSquareDual _
+
+/-- `toDualBilin ω` vanishes on the diagonal. -/
+@[simp] theorem toDualBilin_self (ω : ⋀[R]^2 M) (φ : Module.Dual R M) :
+    toDualBilin ω φ φ = 0 := isAlt_toDualBilin ω φ
+
+/-- `toDualBilin ω` is skew-symmetric. -/
+theorem toDualBilin_swap (ω : ⋀[R]^2 M) (φ ψ : Module.Dual R M) :
+    toDualBilin ω ψ φ = -toDualBilin ω φ ψ :=
+  ((isAlt_toDualBilin ω).neg φ ψ).symm
+
+/-- Naturality of `toDualBilin` under `exteriorPower.map 2 f`. -/
+theorem toDualBilin_map (f : M →ₗ[R] N) (ω : ⋀[R]^2 M) :
+    toDualBilin (map 2 f ω) = (toDualBilin ω).comp f.dualMap f.dualMap := by
+  ext φ ψ
+  have h := LinearMap.congr_fun₂ (pairingDual_comp_map_dualMap 2 f) (ιMulti R 2 ![φ, ψ]) ω
+  have hcomp : f.dualMap ∘ ![φ, ψ] = ![f.dualMap φ, f.dualMap ψ] := (FinVec.map_eq _ _).symm
+  simpa only [LinearMap.comp_apply, LinearMap.dualMap_apply, toDualBilin_apply,
+    LinearMap.BilinForm.comp_apply, map_apply_ιMulti, hcomp] using h.symm
 
 /-- **The exterior power pairing of a finite projective module is perfect**: `⋀ⁿ (M^*)` is the
 dual of `⋀ⁿ M` through `φ₁ ∧ ⋯ ∧ φₙ ↦ (v₁ ∧ ⋯ ∧ vₙ ↦ det (φⱼ vᵢ))`. This extends Mathlib's
@@ -96,6 +151,28 @@ theorem toLinearMap_pairingDualEquiv [Module.Finite R M] [Module.Projective R M]
     (pairingDualEquiv R M n).toLinearMap = pairingDual R M n :=
   (rfl)
 
+/-- An exterior two-form on a finite projective module is equivalent to an alternating form
+on its dual. -/
+def toDualAlternatingEquiv [Module.Finite R M] [Module.Projective R M] :
+    (⋀[R]^2 M) ≃ₗ[R] (Module.Dual R M) [⋀^Fin 2]→ₗ[R] R :=
+  (Module.evalEquiv R (⋀[R]^2 M)).trans
+    ((pairingDualEquiv R M 2).dualMap.trans alternatingMapLinearEquiv.symm)
+
+/-- Evaluating the alternating form corresponding to a bivector on two dual vectors. -/
+@[simp] theorem toDualAlternatingEquiv_apply [Module.Finite R M] [Module.Projective R M]
+    (ω : ⋀[R]^2 M) (v : Fin 2 → Module.Dual R M) :
+    toDualAlternatingEquiv ω v = toDualBilin ω (v 0) (v 1) := by
+  have hv : v = ![v 0, v 1] := by ext i; fin_cases i <;> rfl
+  rw [hv]
+  simp [toDualAlternatingEquiv, toDualBilin_apply, LinearEquiv.dualMap_apply, pairingDualEquiv]
+
+/-- The inverse equivalence recovers the bilinear pairing on the two given covectors. -/
+@[simp] theorem toDualBilin_toDualAlternatingEquiv_symm [Module.Finite R M] [Module.Projective R M]
+    (A : (Module.Dual R M) [⋀^Fin 2]→ₗ[R] R) (φ ψ : Module.Dual R M) :
+    toDualBilin (toDualAlternatingEquiv.symm A) φ ψ = A ![φ, ψ] := by
+  simpa only [toDualAlternatingEquiv_apply, Matrix.cons_val_zero, Matrix.cons_val_one] using
+    congrArg (fun f ↦ f ![φ, ψ]) (toDualAlternatingEquiv.apply_symm_apply A)
+
 /-- `exteriorPower.pairingDualEquiv` pairs `φ₁ ∧ ⋯ ∧ φₙ` with `v₁ ∧ ⋯ ∧ vₙ` to `det (φⱼ vᵢ)`. -/
 theorem pairingDualEquiv_ιMulti_ιMulti [Module.Finite R M] [Module.Projective R M] {n : ℕ}
     (φ : Fin n → Dual R M) (v : Fin n → M) :
@@ -117,6 +194,36 @@ theorem pairingDual_zero (φ : ⋀[R]^0 (Dual R M)) (v : ⋀[R]^0 M) :
   obtain ⟨a, rfl⟩ := (zeroEquiv R (Dual R M)).symm.surjective φ
   obtain ⟨b, rfl⟩ := (zeroEquiv R M).symm.surjective v
   simp [zeroEquiv_symm_apply, pairingDual_ιMulti_ιMulti, mul_comm]
+
+/-- **Pairings with wedges of linear forms detect zero tensors.** For a projective module `M` and
+any module `P`, an element `y` of `P ⊗ ⋀ⁿ M` is zero as soon as its contraction against the pairing
+with every wedge `f₁ ∧ ⋯ ∧ fₙ` of linear forms on `M` is zero. No finiteness of `M` is needed. -/
+theorem tensor_eq_zero_of_forall_tensorComponent_pairingDual_ιMulti {P : Type*} [AddCommGroup P]
+    [Module R P] [Module.Projective R M] {n : ℕ} {y : P ⊗[R] ⋀[R]^n M}
+    (h : ∀ f : Fin n → Dual R M,
+      LinearMap.tensorComponent (pairingDual R M n (ιMulti R n f)) y = 0) :
+    y = 0 := by
+  classical
+  -- `M` is a retract `p ∘ₗ s = id` of the free module `F = M →₀ R`, so it suffices that the image
+  -- of `y` in `P ⊗ ⋀ⁿ F` vanishes.
+  obtain ⟨s, hs⟩ := Module.projective_def'.mp (inferInstance : Module.Projective R M)
+  suffices hy : (map n s).lTensor P y = 0 by
+    simpa [← LinearMap.lTensor_comp_apply, ← map_comp, hs] using
+      congrArg ((map n (Finsupp.linearCombination R id)).lTensor P) hy
+  -- The coordinates of `⋀ⁿ F` in the basis of wedges of basis vectors are pairings with wedges of
+  -- coordinate forms (`exteriorPower.basis_coord`), which pull back along `⋀ⁿ s` to pairings with
+  -- wedges of linear forms on `M`.
+  let b := Finsupp.basisSingleOne (R := R) (ι := M)
+  let : LinearOrder M := linearOrderOfSTO WellOrderingRel
+  apply (TensorProduct.equivFinsuppOfBasisRight (b.exteriorPower n)).injective
+  ext t
+  have hcoord : (b.exteriorPower n).coord t ∘ₗ map n s = pairingDual R M n
+      (ιMulti R n (s.dualMap ∘ b.coord ∘ Set.powersetCard.ofFinEmbEquiv.symm t)) := by
+    refine linearMap_ext (AlternatingMap.ext fun v ↦ ?_)
+    simp [basis_coord, ιMultiDual, ιMulti_family, Function.comp_def]
+  rw [TensorProduct.equivFinsuppOfBasisRight_apply_eq_tensorComponent,
+    LinearMap.tensorComponent_lTensor, hcoord, map_zero, zero_apply]
+  exact h _
 
 /-- **Linear maps out of a high exterior power vanish.** If `M` is spanned by a finite family `g`,
 then every linear map `⋀ⁿ M →ₗ[R] P` is zero once `n` exceeds the size of `g`; taking `P = R`, so

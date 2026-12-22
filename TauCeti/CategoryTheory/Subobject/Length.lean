@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Limits.Shapes.Images
 public import Mathlib.CategoryTheory.Subobject.Lattice
 public import Mathlib.Order.KrullDimension
 import Mathlib.Order.OrderIsoNat
+import TauCeti.CategoryTheory.Endomorphism.Power
 
 /-!
 # The length of an object
@@ -119,7 +120,7 @@ theorem _root_.Quiver.Hom.length_image_comp_le {X Y Z : C} (f : X ⟶ Y) (g : Y 
 theorem End.length_image_pow_asHom_antitone {X : C} (f : End X)
     [∀ n : ℕ, HasImage (f ^ n).asHom] : Antitone fun n : ℕ ↦ length (image (f ^ n).asHom) :=
   antitone_nat_of_succ_le fun n ↦ by
-    have h : (f ^ (n + 1)).asHom = f.asHom ≫ (f ^ n).asHom := by rw [pow_succ, End.mul_asHom]
+    have h := End.pow_succ_asHom f n
     have : HasImage (f.asHom ≫ (f ^ n).asHom) := h ▸ inferInstance
     exact (image.eqToIso h).length_eq.trans_le (f.asHom.length_image_comp_le _)
 
