@@ -172,8 +172,7 @@ theorem exists_serreDerivative_eq_and_apply (k : ℂ) (g : ℍ → ℂ) (hg : MD
   have hH : MDiff H := fun z ↦ UpperHalfPlane.mdifferentiableAt_iff.mpr
     (UpperHalfPlane.mdifferentiableAt_iff.mp (hu z)).cexp
   have hDu : D u = c • EisensteinSeries.E2 := by
-    have h := serreDerivative_smul (0 : ℂ) c he
-    simpa [u, serreDerivative, hDe] using h
+    simp [u, hDe]
   have hDH : D H = H * (c • EisensteinSeries.E2) := by
     simpa [H, hDu] using normalizedDerivOfComplex_cexp hu
   have hsk : serreDerivative k H = 0 := by
@@ -319,7 +318,7 @@ theorem serreFirstOrderFactor_eq_zero_iff_mem_solutionLine {k : ℂ} {F f : ℍ 
     simp only [Pi.mul_apply, Pi.smul_apply, smul_eq_mul]
     ring
   · rintro ⟨c, rfl⟩
-    rw [serreFirstOrderFactor_smul k c hF, serreFirstOrderFactor_self k hF0]
+    rw [serreFirstOrderFactor_smul k c _ F, serreFirstOrderFactor_self k hF0]
     exact smul_zero c
 
 /-- The fibers of the first-order arrow are exactly the cosets of the scalar solution line. -/
@@ -341,9 +340,9 @@ def MonicSerreOperator.solutionSpace {k : ℂ} {s : ℕ} (L : MonicSerreOperator
       rw [L.eval_add hf.mdifferentiable hg.mdifferentiable, hf.eval_eq_zero, hg.eval_eq_zero,
         add_zero])
   zero_mem' := MonicSerreOperator.isSolution_of mdifferentiable_const (by
-    simpa only [zero_smul] using L.eval_smul 0 (f := 0) mdifferentiable_const)
+    simpa only [zero_smul] using L.eval_smul 0 0)
   smul_mem' c f hf := MonicSerreOperator.isSolution_of (hf.mdifferentiable.const_smul c) (by
-    rw [L.eval_smul c hf.mdifferentiable, hf.eval_eq_zero, smul_zero])
+    rw [L.eval_smul c f, hf.eval_eq_zero, smul_zero])
 
 @[simp]
 theorem MonicSerreOperator.mem_solutionSpace {k : ℂ} {s : ℕ} {L : MonicSerreOperator k s}
@@ -407,7 +406,7 @@ def darbouxSolutionLinearMap {k : ℂ} {s : ℕ} (L : MonicSerreOperator k (s + 
   toFun f := ⟨_, hmap f f.property⟩
   map_add' f g := Subtype.ext
     (serreFirstOrderFactor_add k f.property.mdifferentiable g.property.mdifferentiable)
-  map_smul' c f := Subtype.ext (serreFirstOrderFactor_smul k c f.property.mdifferentiable)
+  map_smul' c f := Subtype.ext (serreFirstOrderFactor_smul k c _ f)
 
 @[simp]
 theorem darbouxSolutionLinearMap_apply {k : ℂ} {s : ℕ} (L : MonicSerreOperator k (s + 1))
@@ -441,7 +440,8 @@ private theorem exists_linearEquiv_of_ker {k : ℂ} {s : ℕ} {L : MonicSerreOpe
 `Sol(L) ⧸ ℂ F ≃ Sol(Q)`. -/
 theorem DarbouxSolutionSequenceExact.exists_linearEquiv {k : ℂ} {s : ℕ}
     {L : MonicSerreOperator k (s + 1)} {F : ℍ → ℂ} (h : DarbouxSolutionSequenceExact L F) :
-    ∃ e : (L.solutionSpace ⧸ ℂ ∙ (⟨F, L.mem_solutionSpace.mpr h.isSolution⟩ : L.solutionSpace)) ≃ₗ[ℂ]
+    ∃ e : (L.solutionSpace ⧸
+        ℂ ∙ (⟨F, L.mem_solutionSpace.mpr h.isSolution⟩ : L.solutionSpace)) ≃ₗ[ℂ]
         (darbouxQuotient L (serreLogDerivative k F)).solutionSpace,
       ∀ f : L.solutionSpace, (e (Submodule.Quotient.mk f) : ℍ → ℂ) =
         serreFirstOrderFactor k (serreLogDerivative k F) f := by
@@ -541,7 +541,8 @@ the weight-`k + 2` slash action on `Sol(Q)`. -/
 theorem DarbouxContinuationQuotientExact.exists_linearEquiv {Γ : Subgroup SL(2, ℤ)}
     {χ : SL(2, ℤ) → ℂ} {k : ℤ} {s : ℕ} {L : MonicSerreOperator (k : ℂ) (s + 1)} {F : ℍ → ℂ}
     (h : DarbouxContinuationQuotientExact Γ χ k L F) :
-    ∃ e : (L.solutionSpace ⧸ ℂ ∙ (⟨F, L.mem_solutionSpace.mpr h.isSolution⟩ : L.solutionSpace)) ≃ₗ[ℂ]
+    ∃ e : (L.solutionSpace ⧸
+        ℂ ∙ (⟨F, L.mem_solutionSpace.mpr h.isSolution⟩ : L.solutionSpace)) ≃ₗ[ℂ]
         (darbouxQuotient L (serreLogDerivative (k : ℂ) F)).solutionSpace,
       (∀ f : L.solutionSpace, (e (Submodule.Quotient.mk f) : ℍ → ℂ) =
         serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) f) ∧
@@ -551,8 +552,7 @@ theorem DarbouxContinuationQuotientExact.exists_linearEquiv {Γ : Subgroup SL(2,
   have hmap (f : ℍ → ℂ) (hf : L.IsSolution f) := (h.map_slash 1 Γ.one_mem f hf).1
   have h0 : serreFirstOrderFactor k (serreLogDerivative (k : ℂ) F) 0 = 0 := by
     simpa only [zero_smul] using
-      serreFirstOrderFactor_smul (k : ℂ) 0 (q := serreLogDerivative (k : ℂ) F) (f := 0)
-        mdifferentiable_const
+      serreFirstOrderFactor_smul (k : ℂ) 0 (serreLogDerivative (k : ℂ) F) 0
   obtain ⟨e, he⟩ := exists_linearEquiv_of_ker h.isSolution
     (darbouxSolutionLinearMap L F hmap)
     (fun f ↦ by
