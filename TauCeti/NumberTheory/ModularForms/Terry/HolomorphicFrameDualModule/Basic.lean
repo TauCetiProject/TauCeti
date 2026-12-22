@@ -20,7 +20,7 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.Analysis.Normed.Ring.InfiniteSum
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
-public import TauCeti.NumberTheory.ModularForms.WeakForm
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 
 /-!
 # Analytic dual frames and polynomial weak forms
@@ -47,40 +47,18 @@ abbrev CVector (d : ℕ) := Fin d → ℂ
 /-- The integral modular group. -/
 abbrev ModularGroup := Matrix.SpecialLinearGroup (Fin 2) ℤ
 
-private theorem mdifferentiable_finsetSum {ι : Type*} (s : Finset ι)
-    (f : ι → UpperHalfPlane → ℂ) (hf : ∀ i ∈ s, MDiff (f i)) :
-    MDiff fun τ ↦ ∑ i ∈ s, f i τ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using (mdifferentiable_const : MDiff fun _ : UpperHalfPlane ↦ (0 : ℂ))
-  | @insert a s ha ih =>
-    simp only [Finset.sum_insert ha]
-    exact (hf a (Finset.mem_insert_self a s)).add
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
-private theorem mdifferentiable_finsetProd {ι : Type*} (s : Finset ι)
-    (f : ι → UpperHalfPlane → ℂ) (hf : ∀ i ∈ s, MDiff (f i)) :
-    MDiff fun τ ↦ ∏ i ∈ s, f i τ := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simpa using (mdifferentiable_const : MDiff fun _ : UpperHalfPlane ↦ (1 : ℂ))
-  | @insert a s ha ih =>
-    simp only [Finset.prod_insert ha]
-    exact (hf a (Finset.mem_insert_self a s)).mul
-      (ih fun i hi ↦ hf i (Finset.mem_insert_of_mem hi))
-
 private theorem mdifferentiable_det {d : ℕ} (A : UpperHalfPlane → CMatrix d)
     (hA : ∀ i j, MDiff fun τ ↦ A τ i j) : MDiff fun τ ↦ (A τ).det := by
   rw [show (fun τ ↦ (A τ).det) = fun τ ↦
       ∑ σ : Equiv.Perm (Fin d), ((Equiv.Perm.sign σ : ℤ) : ℂ) * ∏ i, A τ (σ i) i by
     funext τ
     exact Matrix.det_apply' (A τ)]
-  apply mdifferentiable_finsetSum Finset.univ
-  intro σ _
-  exact (mdifferentiable_const : MDiff fun _ : UpperHalfPlane ↦
-      ((Equiv.Perm.sign σ : ℤ) : ℂ)).mul
-    (mdifferentiable_finsetProd Finset.univ (fun i τ ↦ A τ (σ i) i)
-      fun i _ ↦ hA (σ i) i)
+  have hprod (σ : Equiv.Perm (Fin d)) : MDiff fun τ ↦ ∏ i, A τ (σ i) i := by
+    simpa only [Finset.prod_fn] using
+      MDifferentiable.prod (t := Finset.univ) (f := fun i τ ↦ A τ (σ i) i) fun i _ ↦ hA (σ i) i
+  simpa only [Finset.sum_fn, Pi.mul_apply] using MDifferentiable.sum (t := Finset.univ)
+    fun σ _ ↦ (mdifferentiable_const : MDiff fun _ : UpperHalfPlane ↦
+      ((Equiv.Perm.sign σ : ℤ) : ℂ)).mul (hprod σ)
 
 private theorem pairing_contragredient {d : ℕ} (c : ℂ) (R A : CMatrix d) (v : CVector d)
     (hc : c ≠ 0) (hR : IsUnit R.det) :
@@ -216,30 +194,43 @@ theorem dual_transform_native (γ : ModularGroup) (τ : UpperHalfPlane) :
 
 end WeakFrame
 
-/-- An actual vector-valued weak form on the contragredient side of a frame. -/
-structure DualWeakForm {d : ℕ} {k : ℤ} (Φ : WeakFrame d k) where
+/-- A vector-valued weak form of weight `w` for the matrix action `σ`: a componentwise holomorphic
+function with `F (γ • τ) = denom γ τ ^ w • σ γ F τ` and slash-normalized exponential growth at
+every cusp. -/
+public structure VectorWeakForm (d : ℕ) (w : ℤ) (σ : ModularGroup → CMatrix d) where
   /-- The vector-valued function. -/
   toFun : UpperHalfPlane → CVector d
   /-- Componentwise holomorphy on the upper half-plane. -/
   mdifferentiable_entry : ∀ i, MDiff fun τ ↦ toFun τ i
-  /-- Actual weight `-k`, contragredient transformation law. -/
-  transform : ∀ (γ : ModularGroup) (τ : UpperHalfPlane), toFun (γ • τ) =
-    UpperHalfPlane.denom γ τ ^ (-k) • ((Φ.rho γ)⁻¹ᵀ *ᵥ toFun τ)
-  /-- Native weight-`-k` slash-normalized exponential growth at every cusp. -/
+  /-- The weight-`w` transformation law for the matrix action `σ`. -/
+  transform : ∀ (γ : ModularGroup) (τ : UpperHalfPlane),
+    toFun (γ • τ) = UpperHalfPlane.denom γ τ ^ w • (σ γ *ᵥ toFun τ)
+  /-- Slash-normalized exponential growth at every cusp. -/
   translated_growth : ∀ (g : ModularGroup) (i : Fin d), ∃ C : ℝ,
-    (fun τ ↦ ‖UpperHalfPlane.denom g τ ^ k * toFun (g • τ) i‖) =O[
+    (fun τ ↦ ‖UpperHalfPlane.denom g τ ^ (-w) * toFun (g • τ) i‖) =O[
       Filter.atTop.comap UpperHalfPlane.im] fun τ ↦ Real.exp (C * τ.im)
+
+@[ext]
+public theorem VectorWeakForm.ext {d : ℕ} {w : ℤ} {σ : ModularGroup → CMatrix d}
+    {F G : VectorWeakForm d w σ} (h : F.toFun = G.toFun) : F = G := by
+  cases F
+  cases G
+  cases h
+  rfl
+
+/-- An actual vector-valued weak form on the contragredient side of a frame: weight `-k` and the
+contragredient representation. -/
+public abbrev DualWeakForm {d : ℕ} {k : ℤ} (Φ : WeakFrame d k) :=
+  VectorWeakForm d (-k) fun γ ↦ (Φ.rho γ)⁻¹ᵀ
+
+/-- An actual vector-valued weak form on the original `ρ`-covariant side: weight `k` and the
+representation of the frame. -/
+public abbrev CovariantWeakForm {d : ℕ} {k : ℤ} (Φ : WeakFrame d k) :=
+  VectorWeakForm d k Φ.rho
 
 namespace DualWeakForm
 
 variable {d : ℕ} {k : ℤ} {Φ : WeakFrame d k} (G : DualWeakForm Φ)
-
-@[ext]
-public theorem ext {G H : DualWeakForm Φ} (h : G.toFun = H.toFun) : G = H := by
-  cases G
-  cases H
-  cases h
-  rfl
 
 /-- The scalar vector of bilinear frame pairings. -/
 @[expose] public def pairing (τ : UpperHalfPlane) : CVector d := (Φ.toFun τ)ᵀ *ᵥ G.toFun τ
@@ -249,9 +240,8 @@ theorem pairing_mdifferentiable (i : Fin d) : MDiff fun τ ↦ G.pairing τ i :=
   rw [show (fun τ ↦ G.pairing τ i) = fun τ ↦ ∑ a, Φ.toFun τ a i * G.toFun τ a by
     funext τ
     simp only [pairing, Matrix.mulVec, dotProduct, Matrix.transpose_apply]]
-  apply mdifferentiable_finsetSum Finset.univ
-  intro a _
-  exact (Φ.mdifferentiable_entry a i).mul (G.mdifferentiable_entry a)
+  simpa only [Finset.sum_fn, Pi.mul_apply] using MDifferentiable.sum fun a _ ↦
+    (Φ.mdifferentiable_entry a i).mul (G.mdifferentiable_entry a)
 
 /-- The frame representation and its contragredient cancel in every bilinear pairing. -/
 theorem pairing_transform (γ : ModularGroup) (τ : UpperHalfPlane) :
@@ -269,24 +259,14 @@ theorem pairing_growth (g : ModularGroup) (i : Fin d) : ∃ C : ℝ,
       fun τ ↦ Real.exp (C * τ.im) := by
   choose CΦ hΦ using fun a : Fin d ↦ Φ.translated_growth 1 a i
   choose CG hG using G.translated_growth 1
-  let C : ℝ := ∑ a : Fin d, |CΦ a + CG a|
-  refine ⟨C, ?_⟩
-  have hsum :
-      (∑ a : Fin d, fun τ ↦ Φ.toFun τ a i * G.toFun τ a) =O[
-        Filter.atTop.comap UpperHalfPlane.im] fun τ ↦ Real.exp (C * τ.im) := by
-    apply Asymptotics.IsBigO.sum
-    intro a _
-    have hnorm :
-        (fun τ ↦ ‖Φ.toFun τ a i * G.toFun τ a‖) =O[
-          Filter.atTop.comap UpperHalfPlane.im]
-          fun τ ↦ Real.exp ((CΦ a + CG a) * τ.im) := by
-      simpa only [map_one, one_smul, UpperHalfPlane.denom_one, _root_.one_zpow, one_mul, norm_mul,
-        ← Real.exp_add, add_mul] using (hΦ a).mul (hG a)
-    apply UpperHalfPlane.isBigO_exp_mul_im_of_le _ hnorm.of_norm_left
-    exact (le_abs_self (CΦ a + CG a)).trans
-      (Finset.single_le_sum (fun b _ ↦ abs_nonneg (CΦ b + CG b)) (Finset.mem_univ a))
-  apply hsum.congr' (Filter.Eventually.of_forall fun τ ↦ ?_) Filter.EventuallyEq.rfl
-  simp only [pairing, Matrix.mulVec, dotProduct, Matrix.transpose_apply, Finset.sum_apply]
+  have hterm (a : Fin d) : (fun τ ↦ Φ.toFun τ a i * G.toFun τ a) =O[
+      Filter.atTop.comap UpperHalfPlane.im] fun τ ↦ Real.exp ((CΦ a + CG a) * τ.im) :=
+    (by simpa only [map_one, one_smul, UpperHalfPlane.denom_one, _root_.one_zpow, one_mul,
+      norm_mul, ← Real.exp_add, add_mul] using (hΦ a).mul (hG a) :
+      (fun τ ↦ ‖Φ.toFun τ a i * G.toFun τ a‖) =O[_] _).of_norm_left
+  refine ⟨_, (UpperHalfPlane.isBigO_sum_exp_mul_im hterm).congr'
+    (Filter.Eventually.of_forall fun τ ↦ ?_) Filter.EventuallyEq.rfl⟩
+  simp only [pairing, Matrix.mulVec, dotProduct, Matrix.transpose_apply]
   exact (congrFun (G.pairing_transform g τ) i).symm
 
 /-- Each bilinear frame pairing of an actual contragredient weak vector is a native weight-zero
@@ -305,30 +285,9 @@ theorem pairing_isWeakForm (i : Fin d) : IsWeakForm ⊤ 0 (fun τ ↦ G.pairing 
 
 end DualWeakForm
 
-/-- An actual vector-valued weak form on the original `ρ`-covariant side. -/
-public structure CovariantWeakForm {d : ℕ} {k : ℤ} (Φ : WeakFrame d k) where
-  /-- The vector-valued function. -/
-  toFun : UpperHalfPlane → CVector d
-  /-- Componentwise holomorphy on the upper half-plane. -/
-  mdifferentiable_entry : ∀ i, MDiff fun τ ↦ toFun τ i
-  /-- Actual weight `k`, `ρ`-covariant transformation law. -/
-  transform : ∀ (γ : ModularGroup) (τ : UpperHalfPlane),
-    toFun (γ • τ) = UpperHalfPlane.denom γ τ ^ k • (Φ.rho γ *ᵥ toFun τ)
-  /-- Native weight-`k` slash-normalized exponential growth at every cusp. -/
-  translated_growth : ∀ (g : ModularGroup) (i : Fin d), ∃ C : ℝ,
-    (fun τ ↦ ‖UpperHalfPlane.denom g τ ^ (-k) * toFun (g • τ) i‖) =O[
-      Filter.atTop.comap UpperHalfPlane.im] fun τ ↦ Real.exp (C * τ.im)
-
 namespace CovariantWeakForm
 
 variable {d : ℕ} {k : ℤ} {Φ : WeakFrame d k} (F : CovariantWeakForm Φ)
-
-@[ext]
-public theorem ext {F G : CovariantWeakForm Φ} (h : F.toFun = G.toFun) : F = G := by
-  cases F
-  cases G
-  cases h
-  rfl
 
 /-- Scalar coordinates obtained by pairing with the actual inverse-transpose frame. -/
 @[expose] public def pairing (τ : UpperHalfPlane) : CVector d :=
@@ -340,10 +299,8 @@ public theorem pairing_mdifferentiable (i : Fin d) : MDiff fun τ ↦ F.pairing 
       ∑ a, Φ.toHolomorphicFrame.dual τ a i * F.toFun τ a by
     funext τ
     simp only [pairing, Matrix.mulVec, dotProduct, Matrix.transpose_apply]]
-  apply mdifferentiable_finsetSum Finset.univ
-  intro a _
-  exact (Φ.toHolomorphicFrame.dual_mdifferentiable_entry a i).mul
-    (F.mdifferentiable_entry a)
+  simpa only [Finset.sum_fn, Pi.mul_apply] using MDifferentiable.sum fun a _ ↦
+    (Φ.toHolomorphicFrame.dual_mdifferentiable_entry a i).mul (F.mdifferentiable_entry a)
 
 /-- The covariant representation cancels its inverse in every dual-frame pairing. -/
 public theorem pairing_transform (γ : ModularGroup) (τ : UpperHalfPlane) :
@@ -370,24 +327,6 @@ namespace CuspGauge
 
 variable {d : ℕ} (g : CuspGauge d)
 
-private theorem series_apply_const (p : FormalMultilinearSeries ℂ ℂ (CMatrix d))
-    (n : ℕ) (q : ℂ) : p n (fun _ ↦ q) = q ^ n • p n (fun _ ↦ 1) := by
-  simpa using (p n).map_smul_univ (fun _ ↦ q) (fun _ ↦ 1)
-
-private theorem series_zero_eq {f : ℂ → CMatrix d}
-    {p : FormalMultilinearSeries ℂ ℂ (CMatrix d)}
-    (h : HasFPowerSeriesAt f p 0) : p 0 (fun _ ↦ 1) = f 0 := by
-  obtain ⟨r, hr⟩ := h
-  have hzero : ∀ n, n ≠ 0 → p n (fun _ ↦ (0 : ℂ)) = 0 := by
-    intro n hn
-    have hnpos : 0 < n := pos_iff_ne_zero.2 hn
-    exact ContinuousMultilinearMap.map_coord_zero (p n) (⟨0, hnpos⟩ : Fin n) rfl
-  have hs := (hr.hasSum (by simp [hr.r_pos])).unique (hasSum_single 0 hzero)
-  calc
-    p 0 (fun _ ↦ 1) = p 0 (fun _ ↦ 0) :=
-      congrArg (p 0) (Subsingleton.elim _ _)
-    _ = f 0 := by simpa only [zero_add] using hs.symm
-
 /-- The Taylor series of the actual gauge, selected from its analytic germ. -/
 public def gaugeSeries : FormalMultilinearSeries ℂ ℂ (CMatrix d) :=
   Classical.choose g.analyticAt_gauge
@@ -403,7 +342,7 @@ public def A (n : ℕ) : CMatrix d := g.gaugeSeries n (fun _ ↦ 1)
 coefficient multiplied by the corresponding power. -/
 public theorem gaugeSeries_apply (n : ℕ) (q : ℂ) :
     g.gaugeSeries n (fun _ ↦ q) = q ^ n • g.A n :=
-  series_apply_const g.gaugeSeries n q
+  g.gaugeSeries.apply_eq_pow_smul_coeff
 
 /-- The analytic matrix inverse of the gauge. -/
 public def inverseGauge (q : ℂ) : CMatrix d := Ring.inverse (g.gauge q)
@@ -431,7 +370,7 @@ public def B (n : ℕ) : CMatrix d := g.inverseSeries n (fun _ ↦ 1)
 coefficient multiplied by the corresponding power. -/
 public theorem inverseSeries_apply (n : ℕ) (q : ℂ) :
     g.inverseSeries n (fun _ ↦ q) = q ^ n • g.B n :=
-  series_apply_const g.inverseSeries n q
+  g.inverseSeries.apply_eq_pow_smul_coeff
 
 /-- The analytic germs of `H` and `H⁻¹` have a common positive convergence ball. -/
 public theorem exists_common_ball :
@@ -475,10 +414,9 @@ public theorem exists_hasSum_inverseGauge :
 
 /-- The inverse expansion starts with the genuine inverse of the constant coefficient. -/
 @[simp]
-public theorem B_zero : g.B 0 = Ring.inverse (g.A 0) := by
-  rw [B, A, series_zero_eq g.hasFPowerSeriesAt_inverseGauge,
-    series_zero_eq g.hasFPowerSeriesAt_gauge]
-  rfl
+public theorem B_zero : g.B 0 = Ring.inverse (g.A 0) :=
+  (g.hasFPowerSeriesAt_inverseGauge.coeff_zero _).trans
+    (congrArg Ring.inverse (g.hasFPowerSeriesAt_gauge.coeff_zero _)).symm
 
 private theorem iteratedDeriv_gauge (n : ℕ) :
     iteratedDeriv n g.gauge 0 = n.factorial • g.A n := by
@@ -535,8 +473,8 @@ public theorem A_mul_B_convolution (n : ℕ) :
 
 /-- The constant Taylor coefficient is invertible because it is the value of the gauge at zero. -/
 public theorem A_zero_isUnit : IsUnit (g.A 0) := by
-  rw [A, series_zero_eq g.hasFPowerSeriesAt_gauge]
-  exact g.gauge_zero_isUnit
+  have h : g.A 0 = g.gauge 0 := g.hasFPowerSeriesAt_gauge.coeff_zero _
+  exact h ▸ g.gauge_zero_isUnit
 
 /-- In every positive degree the full convolution splits into its constant-left term and a finite
 tail. -/
@@ -614,10 +552,6 @@ end CuspGauge
 /-- The standard cusp coordinate `q(τ) = exp(2πiτ)`. -/
 public def cuspQ (τ : UpperHalfPlane) : ℂ :=
   Function.Periodic.qParam 1 (τ : ℂ)
-
-/-- The genuine cusp coordinate tends to zero at `i∞`. -/
-public theorem cuspQ_tendsto : Tendsto cuspQ UpperHalfPlane.atImInfty (𝓝 0) := by
-  exact (UpperHalfPlane.tendsto_qParam_atImInfty (w := (1 : ℝ)) one_pos).mono_right inf_le_left
 
 /-- The diagonal exponential determined by the exponent vector `λ`. -/
 public def diagonalExponential {d : ℕ} (lam : Fin d → ℝ) (τ : UpperHalfPlane) : CMatrix d :=
@@ -716,52 +650,18 @@ public theorem dual_entry_eventuallyEq (i j : Fin d) :
     (fun τ ↦ Φ.toHolomorphicFrame.dual τ i j) =ᶠ[UpperHalfPlane.atImInfty]
       fun τ ↦ Complex.exp (-2 * Real.pi * Complex.I * (c.lambda i : ℂ) * (τ : ℂ)) *
         c.gauge.inverseGauge (cuspQ τ) j i := by
-  obtain ⟨r, hr, -, -, -⟩ := c.gauge.exists_common_ball
-  have heball : Metric.eball (0 : ℂ) r ∈ 𝓝 0 := Metric.eball_mem_nhds 0 hr
-  filter_upwards [cuspQ_tendsto.eventually heball] with τ _
-  have hfac := congrFun (congrFun (c.dual_factorization τ) i) j
-  have hdiag (a : Fin d) : (diagonalExponential c.lambda τ)⁻¹ᵀ i a =
-      if i = a then Complex.exp (-2 * Real.pi * Complex.I * (c.lambda i : ℂ) * (τ : ℂ))
-      else 0 := by
-    by_cases hia : i = a
-    · subst a
-      simp only [Matrix.transpose_apply, diagonalExponential, Matrix.inv_diagonal,
-        Matrix.diagonal_apply]
-      let v : Fin d → ℂ := fun b ↦
-        Complex.exp (2 * Real.pi * Complex.I * (c.lambda b : ℂ) * (τ : ℂ))
-      change Ring.inverse v i = _
-      have hv : IsUnit v := Pi.isUnit_iff.mpr fun b ↦
-        isUnit_iff_ne_zero.mpr (Complex.exp_ne_zero _)
-      have hi := congrFun (Ring.inverse_mul_cancel v hv) i
-      calc
-        Ring.inverse v i = (Complex.exp
-            (2 * Real.pi * Complex.I * (c.lambda i : ℂ) * (τ : ℂ)))⁻¹ :=
-          eq_inv_of_mul_eq_one_left hi
-        _ = Complex.exp (-(2 * Real.pi * Complex.I * (c.lambda i : ℂ) * (τ : ℂ))) :=
-          (Complex.exp_neg _).symm
-        _ = Complex.exp (-2 * Real.pi * Complex.I * (c.lambda i : ℂ) * (τ : ℂ)) := by
-          congr 1
-          ring
-    · simp [diagonalExponential, Matrix.inv_diagonal, hia, Ne.symm hia]
-  rw [Matrix.mul_apply] at hfac
-  simp_rw [hdiag] at hfac
-  have hsum : (∑ a : Fin d,
-      (if i = a then
-        Complex.exp (-2 * Real.pi * Complex.I * (c.lambda i : ℂ) * (τ : ℂ)) else 0) *
-          (c.gauge.gauge (cuspQ τ))⁻¹ᵀ a j) =
-      Complex.exp (-2 * Real.pi * Complex.I * (c.lambda i : ℂ) * (τ : ℂ)) *
-        (c.gauge.gauge (cuspQ τ))⁻¹ᵀ i j := by
-    calc
-      _ = (if i = i then
-          Complex.exp (-2 * Real.pi * Complex.I * (c.lambda i : ℂ) * (τ : ℂ)) else 0) *
-            (c.gauge.gauge (cuspQ τ))⁻¹ᵀ i j := by
-        apply Fintype.sum_eq_single i
-        intro a hai
-        simp [Ne.symm hai]
-      _ = _ := by simp
-  rw [hsum] at hfac
-  simp only [Matrix.transpose_apply] at hfac
-  simpa only [CuspGauge.inverseGauge, Matrix.nonsing_inv_eq_ringInverse] using hfac
+  refine Filter.Eventually.of_forall fun τ ↦ ?_
+  let v : Fin d → ℂ := fun b ↦ Complex.exp (2 * Real.pi * Complex.I * (c.lambda b : ℂ) * (τ : ℂ))
+  have hv : IsUnit v := Pi.isUnit_iff.mpr fun b ↦ isUnit_iff_ne_zero.mpr (Complex.exp_ne_zero _)
+  have hvi : Ring.inverse v i =
+      Complex.exp (-2 * Real.pi * Complex.I * (c.lambda i : ℂ) * (τ : ℂ)) := by
+    rw [eq_inv_of_mul_eq_one_left (congrFun (Ring.inverse_mul_cancel v hv) i), ← Complex.exp_neg]
+    congr 1
+    ring
+  beta_reduce
+  rw [c.dual_factorization τ, diagonalExponential, Matrix.inv_diagonal, Matrix.diagonal_transpose,
+    Matrix.diagonal_mul, Matrix.transpose_apply, Matrix.nonsing_inv_eq_ringInverse]
+  exact congrArg (· * _) hvi
 
 /-- The identity-cusp growth of the inverse frame is a consequence of the real diagonal
 exponents and local boundedness of the analytic inverse gauge. -/
@@ -771,19 +671,11 @@ public theorem dual_growth (c : CuspFactorization Φ) (i j : Fin d) : ∃ C : �
   let C : ℝ := 2 * Real.pi * c.lambda i
   have hinv_tendsto : Tendsto (fun τ ↦ c.gauge.inverseGauge (cuspQ τ))
       UpperHalfPlane.atImInfty (𝓝 (c.gauge.inverseGauge 0)) :=
-    c.gauge.analyticAt_inverseGauge.continuousAt.tendsto.comp cuspQ_tendsto
-  have hnorm_tendsto : Tendsto (fun τ ↦ ‖c.gauge.inverseGauge (cuspQ τ)‖)
-      UpperHalfPlane.atImInfty (𝓝 ‖c.gauge.inverseGauge 0‖) :=
-    continuous_norm.tendsto _ |>.comp hinv_tendsto
-  have hlt : ∀ᶠ τ in UpperHalfPlane.atImInfty,
-      ‖c.gauge.inverseGauge (cuspQ τ)‖ < ‖c.gauge.inverseGauge 0‖ + 1 :=
-    hnorm_tendsto.eventually (Iio_mem_nhds (lt_add_one _))
+    c.gauge.analyticAt_inverseGauge.continuousAt.tendsto.comp
+      (UpperHalfPlane.qParam_tendsto_atImInfty one_pos)
   have hinv_entry : (fun τ ↦ c.gauge.inverseGauge (cuspQ τ) j i) =O[
-      UpperHalfPlane.atImInfty] fun _ ↦ (1 : ℝ) := by
-    apply Asymptotics.IsBigO.of_bound (‖c.gauge.inverseGauge 0‖ + 1)
-    filter_upwards [hlt] with τ hτ
-    rw [norm_one, mul_one]
-    exact (Matrix.norm_apply_le_linfty_opNorm _ j i).trans hτ.le
+      UpperHalfPlane.atImInfty] fun _ ↦ (1 : ℝ) :=
+    (((continuous_id.matrix_elem j i).tendsto _).comp hinv_tendsto).isBigO_one ℝ
   have hexp : (fun τ : UpperHalfPlane ↦
       Complex.exp (-2 * Real.pi * Complex.I * (c.lambda i : ℂ) * (τ : ℂ))) =O[
         UpperHalfPlane.atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
@@ -806,27 +698,16 @@ public theorem dual_translated_growth (c : CuspFactorization Φ)
       Φ.toHolomorphicFrame.dual (g • τ) i j‖) =O[UpperHalfPlane.atImInfty]
         fun τ ↦ Real.exp (C * τ.im) := by
   choose Ca ha using fun a : Fin d ↦ c.dual_growth a j
-  let C : ℝ := ∑ a : Fin d, |Ca a|
-  refine ⟨C, ?_⟩
-  have hsum :
-      (∑ a : Fin d, fun τ ↦ (Φ.rho g)⁻¹ᵀ i a * Φ.toHolomorphicFrame.dual τ a j) =O[
-        UpperHalfPlane.atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-    apply Asymptotics.IsBigO.sum
-    intro a _
-    have hterm : (fun τ ↦ ‖(Φ.rho g)⁻¹ᵀ i a *
-        Φ.toHolomorphicFrame.dual τ a j‖) =O[UpperHalfPlane.atImInfty]
-          fun τ ↦ Real.exp (Ca a * τ.im) := by
-      simpa only [norm_mul] using (ha a).norm_left.const_mul_left ‖(Φ.rho g)⁻¹ᵀ i a‖
-    apply UpperHalfPlane.isBigO_exp_mul_im_of_le _ hterm.of_norm_left
-    exact (le_abs_self (Ca a)).trans
-      (Finset.single_le_sum (fun b _ ↦ abs_nonneg (Ca b)) (Finset.mem_univ a))
-  apply hsum.norm_left.congr'
-  · filter_upwards [] with τ
-    rw [Φ.dual_transform_native g τ]
-    simp only [Matrix.smul_apply, Matrix.mul_apply, Matrix.transpose_apply, smul_eq_mul,
-      ← mul_assoc, ← _root_.zpow_add₀ (UpperHalfPlane.denom_ne_zero g τ),
-      add_neg_cancel, zpow_zero, one_mul, Finset.sum_apply]
-  · exact Filter.EventuallyEq.rfl
+  have hterm (a : Fin d) : (fun τ ↦ (Φ.rho g)⁻¹ᵀ i a * Φ.toHolomorphicFrame.dual τ a j) =O[
+      UpperHalfPlane.atImInfty] fun τ ↦ Real.exp (Ca a * τ.im) :=
+    (ha a).const_mul_left _
+  refine ⟨_, (UpperHalfPlane.isBigO_sum_exp_mul_im hterm).norm_left.congr'
+    (Filter.Eventually.of_forall fun τ ↦ ?_) Filter.EventuallyEq.rfl⟩
+  beta_reduce
+  rw [Φ.dual_transform_native g τ]
+  simp only [Matrix.smul_apply, Matrix.mul_apply, Matrix.transpose_apply, smul_eq_mul,
+    ← mul_assoc, ← _root_.zpow_add₀ (UpperHalfPlane.denom_ne_zero g τ),
+    add_neg_cancel, zpow_zero, one_mul]
 
 end CuspFactorization
 
@@ -889,10 +770,9 @@ variable {d : ℕ} {k : ℤ} (Φ : WeakFrame d k)
         fun τ ↦ ∑ a, Φ.toHolomorphicFrame.dual τ i a * aeval (ModularForm.j τ) (P a) by
       funext τ
       simp only [dualCombination, Matrix.mulVec, dotProduct, evalCoordinates]]
-    apply mdifferentiable_finsetSum Finset.univ
-    intro a _
-    exact (Φ.toHolomorphicFrame.dual_mdifferentiable_entry i a).mul
-      (polynomialJ_isWeakForm (P a)).mdifferentiable
+    simpa only [Finset.sum_fn, Pi.mul_apply] using MDifferentiable.sum fun a _ ↦
+      (Φ.toHolomorphicFrame.dual_mdifferentiable_entry i a).mul
+        (polynomialJ_isWeakForm (P a)).mdifferentiable
   transform γ τ := by
     have hcoords : evalCoordinates ModularForm.j P (γ • τ) =
         evalCoordinates ModularForm.j P τ := by
@@ -904,28 +784,16 @@ variable {d : ℕ} {k : ℤ} (Φ : WeakFrame d k)
     choose CΦ hΦ using fun a : Fin d ↦ c.dual_translated_growth g i a
     rw [UpperHalfPlane.atImInfty] at hΦ
     choose CP hP using fun a : Fin d ↦ polynomialJ_translated_growth (P a) g
-    let C : ℝ := ∑ a : Fin d, |CΦ a + CP a|
-    refine ⟨C, ?_⟩
-    have hsum :
-        (∑ a : Fin d, fun τ ↦ UpperHalfPlane.denom g τ ^ k *
+    have hterm (a : Fin d) : (fun τ : UpperHalfPlane ↦ UpperHalfPlane.denom g τ ^ k *
+        Φ.toHolomorphicFrame.dual (g • τ) i a * aeval (ModularForm.j (g • τ)) (P a)) =O[
+          Filter.atTop.comap UpperHalfPlane.im] fun τ ↦ Real.exp ((CΦ a + CP a) * τ.im) :=
+      (by simpa only [norm_mul, ← Real.exp_add, add_mul, mul_assoc] using (hΦ a).mul (hP a) :
+        (fun τ : UpperHalfPlane ↦ ‖UpperHalfPlane.denom g τ ^ k *
           Φ.toHolomorphicFrame.dual (g • τ) i a *
-          aeval (ModularForm.j (g • τ)) (P a)) =O[Filter.atTop.comap UpperHalfPlane.im]
-            fun τ ↦ Real.exp (C * τ.im) := by
-      apply Asymptotics.IsBigO.sum
-      intro a _
-      have hnorm :
-          (fun τ ↦ ‖UpperHalfPlane.denom g τ ^ k *
-            Φ.toHolomorphicFrame.dual (g • τ) i a *
-            aeval (ModularForm.j (g • τ)) (P a)‖) =O[
-              Filter.atTop.comap UpperHalfPlane.im]
-                fun τ ↦ Real.exp ((CΦ a + CP a) * τ.im) := by
-        simpa only [norm_mul, ← Real.exp_add, add_mul, mul_assoc] using (hΦ a).mul (hP a)
-      apply UpperHalfPlane.isBigO_exp_mul_im_of_le _ hnorm.of_norm_left
-      exact (le_abs_self (CΦ a + CP a)).trans
-        (Finset.single_le_sum (fun b _ ↦ abs_nonneg (CΦ b + CP b)) (Finset.mem_univ a))
-    simpa only [dualCombination, Matrix.mulVec, dotProduct, evalCoordinates, Finset.sum_apply,
-      Finset.mul_sum, mul_assoc, Real.norm_eq_abs,
-      abs_of_pos (Real.exp_pos _)] using hsum.norm_left
+          aeval (ModularForm.j (g • τ)) (P a)‖) =O[_] _).of_norm_left
+    refine ⟨∑ a, |CΦ a + CP a|, ?_⟩
+    simpa only [dualCombination, Matrix.mulVec, dotProduct, evalCoordinates, neg_neg,
+      Finset.mul_sum, mul_assoc] using (UpperHalfPlane.isBigO_sum_exp_mul_im hterm).norm_left
 
 /-- Every polynomial coordinate vector gives an actual rho-covariant weak vector. -/
 @[expose] public def covariantPolynomialWeakForm (P : Fin d → ℂ[X]) : CovariantWeakForm Φ where
@@ -935,9 +803,8 @@ variable {d : ℕ} {k : ℤ} (Φ : WeakFrame d k)
         fun τ ↦ ∑ a, Φ.toFun τ i a * aeval (ModularForm.j τ) (P a) by
       funext τ
       simp only [covariantCombination, Matrix.mulVec, dotProduct, evalCoordinates]]
-    apply mdifferentiable_finsetSum Finset.univ
-    intro a _
-    exact (Φ.mdifferentiable_entry i a).mul (polynomialJ_isWeakForm (P a)).mdifferentiable
+    simpa only [Finset.sum_fn, Pi.mul_apply] using MDifferentiable.sum fun a _ ↦
+      (Φ.mdifferentiable_entry i a).mul (polynomialJ_isWeakForm (P a)).mdifferentiable
   transform γ τ := by
     have hcoords : evalCoordinates ModularForm.j P (γ • τ) =
         evalCoordinates ModularForm.j P τ := by
@@ -948,27 +815,17 @@ variable {d : ℕ} {k : ℤ} (Φ : WeakFrame d k)
   translated_growth g i := by
     choose CΦ hΦ using fun a : Fin d ↦ Φ.translated_growth g i a
     choose CP hP using fun a : Fin d ↦ polynomialJ_translated_growth (P a) g
-    let C : ℝ := ∑ a : Fin d, |CΦ a + CP a|
-    refine ⟨C, ?_⟩
-    have hsum :
-        (∑ a : Fin d, fun τ ↦ UpperHalfPlane.denom g τ ^ (-k) *
+    have hterm (a : Fin d) : (fun τ : UpperHalfPlane ↦
+        UpperHalfPlane.denom g τ ^ (-k) * Φ.toFun (g • τ) i a *
+        aeval (ModularForm.j (g • τ)) (P a)) =O[Filter.atTop.comap UpperHalfPlane.im]
+          fun τ ↦ Real.exp ((CΦ a + CP a) * τ.im) :=
+      (by simpa only [norm_mul, ← Real.exp_add, add_mul, mul_assoc] using (hΦ a).mul (hP a) :
+        (fun τ : UpperHalfPlane ↦ ‖UpperHalfPlane.denom g τ ^ (-k) *
           Φ.toFun (g • τ) i a *
-          aeval (ModularForm.j (g • τ)) (P a)) =O[Filter.atTop.comap UpperHalfPlane.im]
-            fun τ ↦ Real.exp (C * τ.im) := by
-      apply Asymptotics.IsBigO.sum
-      intro a _
-      have hnorm :
-          (fun τ ↦ ‖UpperHalfPlane.denom g τ ^ (-k) * Φ.toFun (g • τ) i a *
-            aeval (ModularForm.j (g • τ)) (P a)‖) =O[
-            Filter.atTop.comap UpperHalfPlane.im]
-              fun τ ↦ Real.exp ((CΦ a + CP a) * τ.im) := by
-        simpa only [norm_mul, ← Real.exp_add, add_mul, mul_assoc] using (hΦ a).mul (hP a)
-      apply UpperHalfPlane.isBigO_exp_mul_im_of_le _ hnorm.of_norm_left
-      exact (le_abs_self (CΦ a + CP a)).trans
-        (Finset.single_le_sum (fun b _ ↦ abs_nonneg (CΦ b + CP b)) (Finset.mem_univ a))
+          aeval (ModularForm.j (g • τ)) (P a)‖) =O[_] _).of_norm_left
+    refine ⟨∑ a, |CΦ a + CP a|, ?_⟩
     simpa only [covariantCombination, Matrix.mulVec, dotProduct, evalCoordinates,
-      Finset.sum_apply, Finset.mul_sum, mul_assoc, Real.norm_eq_abs,
-      abs_of_pos (Real.exp_pos _)] using hsum.norm_left
+      Finset.mul_sum, mul_assoc] using (UpperHalfPlane.isBigO_sum_exp_mul_im hterm).norm_left
 
 end WeakFrame
 
@@ -983,23 +840,16 @@ public theorem pairing_growth (c : CuspFactorization Φ) (g : ModularGroup) (i :
       fun τ ↦ Real.exp (C * τ.im) := by
   choose CΦ hΦ using fun a : Fin d ↦ c.dual_growth a i
   choose CF hF using F.translated_growth 1
-  let C : ℝ := ∑ a : Fin d, |CΦ a + CF a|
-  refine ⟨C, ?_⟩
-  have hsum :
-      (∑ a : Fin d, fun τ ↦ Φ.toHolomorphicFrame.dual τ a i * F.toFun τ a) =O[
-        UpperHalfPlane.atImInfty] fun τ ↦ Real.exp (C * τ.im) := by
-    apply Asymptotics.IsBigO.sum
-    intro a _
-    have hnorm : (fun τ ↦ ‖Φ.toHolomorphicFrame.dual τ a i * F.toFun τ a‖) =O[
-        UpperHalfPlane.atImInfty] fun τ ↦ Real.exp ((CΦ a + CF a) * τ.im) := by
-      simpa only [map_one, one_smul, UpperHalfPlane.denom_one, _root_.one_zpow, one_mul, norm_mul,
-        ← Real.exp_add, add_mul] using (hΦ a).norm_left.mul (hF a)
-    apply UpperHalfPlane.isBigO_exp_mul_im_of_le _ hnorm.of_norm_left
-    exact (le_abs_self (CΦ a + CF a)).trans
-      (Finset.single_le_sum (fun b _ ↦ abs_nonneg (CΦ b + CF b)) (Finset.mem_univ a))
-  apply hsum.congr' (Filter.Eventually.of_forall fun τ ↦ ?_) Filter.EventuallyEq.rfl
+  have hterm (a : Fin d) : (fun τ ↦ Φ.toHolomorphicFrame.dual τ a i * F.toFun τ a) =O[
+      UpperHalfPlane.atImInfty] fun τ ↦ Real.exp ((CΦ a + CF a) * τ.im) :=
+    (by simpa only [map_one, one_smul, UpperHalfPlane.denom_one, _root_.one_zpow, one_mul,
+      norm_mul, ← Real.exp_add, add_mul] using (hΦ a).norm_left.mul (hF a) :
+      (fun τ ↦ ‖Φ.toHolomorphicFrame.dual τ a i * F.toFun τ a‖) =O[_] _).of_norm_left
+  refine ⟨_, (UpperHalfPlane.isBigO_sum_exp_mul_im hterm).congr'
+    (Filter.Eventually.of_forall fun τ ↦ ?_) Filter.EventuallyEq.rfl⟩
+  beta_reduce
   rw [show F.pairing (g • τ) i = F.pairing τ i from congrFun (F.pairing_transform g τ) i]
-  simp only [pairing, Matrix.mulVec, dotProduct, Matrix.transpose_apply, Finset.sum_apply]
+  simp only [pairing, Matrix.mulVec, dotProduct, Matrix.transpose_apply]
 
 /-- Each coordinate of an actual covariant vector is a native weight-zero weak form, with cusp
 growth supplied by the actual factorized inverse. -/
@@ -1015,6 +865,19 @@ public theorem pairing_isWeakForm (c : CuspFactorization Φ) (i : Fin d) :
     exact ⟨C, by simpa only [ModularForm.SL_slash_zero] using hC⟩
 
 end CovariantWeakForm
+
+/-- A weight-zero weak form on the full modular group is a polynomial in the modular invariant
+`j`. -/
+public theorem exists_aeval_j_eq_of_isWeakForm {f : UpperHalfPlane → ℂ}
+    (hf : IsWeakForm ⊤ 0 f) : ∃ P : ℂ[X], ∀ τ, aeval (ModularForm.j τ) P = f τ := by
+  have hinv : ∀ (γ : ModularGroup) (τ : UpperHalfPlane), f (γ • τ) = f τ := fun γ τ ↦ by
+    simpa only [ModularForm.SL_slash_zero] using
+      congrFun (hf.slash_eq γ (Subgroup.mem_top γ)) τ
+  have hmer : MeromorphicAt (UpperHalfPlane.cuspFunction 1 f) 0 := by
+    simpa [Subgroup.strictLevel_top] using hf.meromorphicAt_cuspFunction_slash 1
+  obtain ⟨P, hP⟩ := ModularForm.exists_aeval_j_eq (R := ℂ) hf.mdifferentiable hinv hmer
+    (fun n _ ↦ ⟨(UpperHalfPlane.laurentQExpansion 1 f).coeff n, by simp⟩)
+  exact ⟨P, fun τ ↦ by simpa [aeval_def] using hP τ⟩
 
 namespace HolomorphicFrame
 
@@ -1105,19 +968,7 @@ theorem existsUnique_polynomial_coordinates_of_isWeakForm
   apply Φ.existsUnique_polynomial_coordinates ModularForm.j
   · simpa [aeval_def] using
       (ModularForm.aeval_j_injective (R := ℂ) (RingHom.injective (algebraMap ℂ ℂ)))
-  · intro i
-    let f : UpperHalfPlane → ℂ := fun τ ↦ ((Φ.toFun τ)ᵀ *ᵥ G τ) i
-    have hf : IsWeakForm ⊤ 0 f := hpair i
-    have hinv : ∀ (γ : ModularGroup) (τ : UpperHalfPlane), f (γ • τ) = f τ := by
-      intro γ τ
-      have hslash := congrFun (hf.slash_eq γ (Subgroup.mem_top γ)) τ
-      simpa only [ModularForm.SL_slash_zero] using hslash
-    have hmer : MeromorphicAt (UpperHalfPlane.cuspFunction 1 f) 0 := by
-      simpa [Subgroup.strictLevel_top] using
-        hf.meromorphicAt_cuspFunction_slash 1
-    obtain ⟨P, hP⟩ := ModularForm.exists_aeval_j_eq (R := ℂ) hf.mdifferentiable hinv hmer
-      (fun n _ ↦ ⟨(UpperHalfPlane.laurentQExpansion 1 f).coeff n, by simp⟩)
-    exact ⟨P, fun τ ↦ by simpa [f, aeval_def] using hP τ⟩
+  · exact fun i ↦ exists_aeval_j_eq_of_isWeakForm (hpair i)
 
 /-- Native level-one endpoint on the original representation side. -/
 public theorem existsUnique_covariant_polynomial_coordinates_of_isWeakForm
@@ -1127,40 +978,16 @@ public theorem existsUnique_covariant_polynomial_coordinates_of_isWeakForm
   apply Φ.existsUnique_covariant_polynomial_coordinates ModularForm.j
   · simpa [aeval_def] using
       (ModularForm.aeval_j_injective (R := ℂ) (RingHom.injective (algebraMap ℂ ℂ)))
-  · intro i
-    let f : UpperHalfPlane → ℂ := fun τ ↦ ((Φ.dual τ)ᵀ *ᵥ F τ) i
-    have hf : IsWeakForm ⊤ 0 f := hpair i
-    have hinv : ∀ (γ : ModularGroup) (τ : UpperHalfPlane), f (γ • τ) = f τ := by
-      intro γ τ
-      have hslash := congrFun (hf.slash_eq γ (Subgroup.mem_top γ)) τ
-      simpa only [ModularForm.SL_slash_zero] using hslash
-    have hmer : MeromorphicAt (UpperHalfPlane.cuspFunction 1 f) 0 := by
-      simpa [Subgroup.strictLevel_top] using hf.meromorphicAt_cuspFunction_slash 1
-    obtain ⟨P, hP⟩ := ModularForm.exists_aeval_j_eq (R := ℂ) hf.mdifferentiable hinv hmer
-      (fun n _ ↦ ⟨(UpperHalfPlane.laurentQExpansion 1 f).coeff n, by simp⟩)
-    exact ⟨P, fun τ ↦ by simpa [f, aeval_def] using hP τ⟩
-
-/-- The dual module pairing is perfect in the concrete coordinate sense: both composites are
-identity maps. -/
-theorem perfect_pairing (τ : UpperHalfPlane) :
-    (Φ.toFun τ)ᵀ * Φ.dual τ = 1 ∧ Φ.dual τ * (Φ.toFun τ)ᵀ = 1 :=
-  ⟨Φ.transpose_mul_dual τ, Φ.dual_mul_transpose τ⟩
+  · exact fun i ↦ exists_aeval_j_eq_of_isWeakForm (hpair i)
 
 end HolomorphicFrame
-
-/-- Dimension zero is included: there is exactly one column-valued function. -/
-theorem subsingleton_zero_columns : Subsingleton (UpperHalfPlane → CVector 0) := inferInstance
 
 /-- A zero frame in positive dimension exhibits why the nowhere-zero determinant hypothesis is
 necessary; it cannot have a two-sided dual. -/
 theorem zero_frame_has_no_dual {d : ℕ} (hd : 0 < d) :
     ¬ ∃ Ψ : CMatrix d, (0 : CMatrix d) * Ψ = 1 := by
   rintro ⟨Ψ, hΨ⟩
-  have hzero : (0 : CMatrix d) = 1 := by simpa using hΨ
-  have hne : (0 : CMatrix d) ≠ 1 := by
-    intro h
-    have := congrFun (congrFun h ⟨0, hd⟩) ⟨0, hd⟩
-    simp at this
-  exact hne hzero
+  have : Nonempty (Fin d) := ⟨⟨0, hd⟩⟩
+  exact left_ne_zero_of_mul_eq_one hΨ rfl
 
 end TauCeti.Terry

@@ -17,7 +17,9 @@ import Mathlib.NumberTheory.Modular
 An exponential growth bound with real rate `k` on the upper half-plane (typically at `i∞`), in
 the form `exp (2 π k Im z / w)` or `exp (k Im z)`, remains valid after increasing `k`. This
 monotonicity feeds the independence of a cusp Laurent expansion from the chosen growth bound, and
-the closure properties of exponential growth conditions such as that defining weak forms. Every
+the closure properties of exponential growth conditions such as that defining weak forms; a finite
+sum of exponentially bounded functions is exponentially bounded
+(`TauCeti.UpperHalfPlane.isBigO_sum_exp_mul_im`). Every
 bound `O(exp (c Im z))` is also a bound `O(exp (2 π k Im z / w))` with an integer rate `k`, for
 any `w > 0` (`TauCeti.UpperHalfPlane.exists_isBigO_exp_div`): the form of the growth condition at
 a cusp of width `w`.
@@ -49,6 +51,16 @@ theorem isBigO_exp_mul_im_of_le {E : Type*} [Norm E] {l : Filter ℍ} {C C' : �
   hf.trans <| Asymptotics.isBigO_of_le _ fun z ↦ by
     simp only [Real.norm_eq_abs, Real.abs_exp, Real.exp_le_exp]
     exact mul_le_mul_of_nonneg_right hCC' z.im_pos.le
+
+/-- A finite sum of functions with exponential bounds `O(exp (C a * Im z))` has the exponential
+bound with rate `∑ a, |C a|`. -/
+theorem isBigO_sum_exp_mul_im {ι E : Type*} [Fintype ι] [SeminormedAddCommGroup E]
+    {l : Filter ℍ} {f : ι → ℍ → E} {C : ι → ℝ}
+    (hf : ∀ a, f a =O[l] fun z ↦ Real.exp (C a * z.im)) :
+    (fun z ↦ ∑ a, f a z) =O[l] fun z ↦ Real.exp ((∑ a, |C a|) * z.im) := by
+  simpa only [Finset.sum_fn] using IsBigO.sum (s := Finset.univ) fun a _ ↦
+    isBigO_exp_mul_im_of_le ((le_abs_self (C a)).trans
+      (Finset.single_le_sum (fun b _ ↦ abs_nonneg (C b)) (Finset.mem_univ a))) (hf a)
 
 /-- An exponential growth bound on `ℍ` remains valid after increasing its real rate. Since the
 comparison holds pointwise, this works along any filter, in particular `atImInfty`. -/
