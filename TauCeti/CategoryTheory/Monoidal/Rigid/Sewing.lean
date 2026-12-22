@@ -27,7 +27,9 @@ Every functional on `A ⊗ Y` is the functional `T ▷ Y ≫ ε` of a morphism `
 functional on `X ⊗ Z` is `X ◁ U ≫ ε` for a morphism `U : Z ⟶ Y`
 (`TauCeti.ExactPairing.exists_eq_whiskerRight_comp_evaluation`,
 `TauCeti.ExactPairing.exists_eq_whiskerLeft_comp_evaluation`): these are the transposes of
-`CategoryTheory.tensorRightHomEquiv` and `CategoryTheory.tensorLeftHomEquiv`.
+`CategoryTheory.tensorRightHomEquiv` and `CategoryTheory.tensorLeftHomEquiv`. Dually, every
+morphism `𝟙 ⟶ Y ⊗ Z` is `η ≫ Y ◁ W` for a morphism `W : X ⟶ Z`
+(`TauCeti.ExactPairing.exists_eq_coevaluation_comp_whiskerLeft`).
 
 **Sewing into an input.** A functional `F` on `(X ⊗ W) ⊗ Z` records an operation with the two
 inputs `X` and `W` and with `Z` in the place of the dual of its output, as the count of a pair of
@@ -66,6 +68,8 @@ functional `sewing G' G` into an input is sewing `G` and then `G'` into that inp
 * `TauCeti.ExactPairing.exists_eq_whiskerRight_comp_evaluation` and
   `TauCeti.ExactPairing.exists_eq_whiskerLeft_comp_evaluation`: every functional is the functional
   of a morphism.
+* `TauCeti.ExactPairing.exists_eq_coevaluation_comp_whiskerLeft`: every morphism `𝟙 ⟶ Y ⊗ Z` comes
+  from the coevaluation and a morphism out of `X`.
 * `TauCeti.ExactPairing.sewingFst_whiskerRight_comp_evaluation` and
   `TauCeti.ExactPairing.sewingSnd_whiskerRight_comp_evaluation`: sewing the functional of a
   morphism into an input composes with that morphism on that input.
@@ -202,6 +206,16 @@ theorem exists_eq_whiskerLeft_comp_evaluation (H : X ⊗ Z ⟶ 𝟙_ C) :
   conv_lhs => rw [← (tensorLeftHomEquiv Z Y X (𝟙_ C)).symm_apply_apply H]
   dsimp only [tensorLeftHomEquiv, Equiv.coe_fn_symm_mk]
   monoidal
+
+/-- **Every morphism from the unit is the copairing of a morphism.** A morphism `v : 𝟙 ⟶ Y ⊗ Z` is
+`η ≫ Y ◁ W` for a morphism `W : X ⟶ Z`, the transpose of `v` along the pairing
+(`CategoryTheory.tensorLeftHomEquiv`). -/
+theorem exists_eq_coevaluation_comp_whiskerLeft (v : 𝟙_ C ⟶ Y ⊗ Z) :
+    ∃ W : X ⟶ Z, v = η_ Y X ≫ Y ◁ W := by
+  have h (W : X ⊗ 𝟙_ C ⟶ Z) : tensorLeftHomEquiv (𝟙_ C) Y X Z W =
+      η_ Y X ≫ Y ◁ ((ρ_ X).inv ≫ W) := by
+    simp [tensorLeftHomEquiv, unitors_inv_equal]
+  exact ⟨_, ((Equiv.apply_symm_apply _ v).symm.trans (h _))⟩
 
 /-! ### Sewing into an input -/
 
