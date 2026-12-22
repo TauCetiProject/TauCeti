@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.EvenFunction
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.ContDiff.Operations
+import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.Analysis.Calculus.IteratedDeriv.FaaDiBruno
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 
@@ -17,9 +18,10 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 
 The derivative of a function that is odd near `x` takes the same value at `-x` and `x`, and the
 derivative of a function that is even near `x` takes opposite values there. Consequently the
-first derivative at `0` of an even function vanishes (in characteristic zero), and the second
-derivative at `0` of a map between normed spaces that is odd near `0` vanishes, provided the
-codomain has no additive torsion, and in particular so does that of a function of one variable.
+first derivative at `0` of an even function, or of an even map between normed spaces, vanishes (in
+characteristic other than `2`), and the second derivative at `0` of a map between normed spaces that
+is odd near `0` vanishes, provided the codomain has no additive torsion, and in particular so does
+that of a function of one variable.
 Along a curve that is odd near `0`, the third derivative of a composition at `0` reduces to the
 third derivative of the outer map in the direction of the velocity, once the first derivative of
 the outer map has been projected away. A family of maps that is odd near `(t, 0)`
@@ -29,7 +31,9 @@ vanishes at `0` for all parameters near `t`.
 
 * `TauCeti.deriv_neg_eq_of_eventually_odd`: `f'(-x) = f'(x)` for `f` odd near `x`.
 * `TauCeti.deriv_neg_eq_neg_of_eventually_even`: `f'(-x) = -f'(x)` for `f` even near `x`.
-* `Function.Even.deriv_zero`: `f'(0) = 0` for `f` even.
+* `Function.Even.deriv_zero`: `f'(0) = 0` for `f` even, in characteristic other than `2`.
+* `Function.Even.fderiv_zero`: `Df(0) = 0` for a map `f` between normed spaces that is even, in
+  characteristic other than `2`.
 * `TauCeti.fderiv_fderiv_apply_eq_zero_of_eventually_odd`: `D²g(0) (v, w) = 0` for a map `g`
   odd near `0`.
 * `TauCeti.iteratedDeriv_two_eq_zero_of_eventually_odd`: `f''(0) = 0` for `f` odd near `0`.
@@ -105,12 +109,23 @@ theorem eventually_apply_zero_eq_zero_of_eventually_odd {S V W : Type*} [Topolog
 
 end TauCeti
 
-/-- The derivative of an even function vanishes at `0` over a field of characteristic zero,
-with no differentiability assumption (by totalization of `deriv`). -/
-theorem Function.Even.deriv_zero {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [CharZero 𝕜]
+/-- The derivative at `0` of an even map between normed spaces vanishes over a field of
+characteristic other than `2`, with no differentiability assumption (by totalization of
+`fderiv`). -/
+theorem Function.Even.fderiv_zero {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NeZero (2 : 𝕜)]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {f : E → F} (hf : f.Even) : fderiv 𝕜 f 0 = 0 := by
+  have h := TauCeti.fderiv_comp_neg (𝕜 := 𝕜) f 0
+  simp only [hf _, neg_zero] at h
+  ext v
+  have hv : fderiv 𝕜 f 0 v = -fderiv 𝕜 f 0 v := DFunLike.congr_fun h v
+  have h2 : (2 : 𝕜) • fderiv 𝕜 f 0 v = 0 := by
+    rw [two_smul]
+    exact eq_neg_iff_add_eq_zero.1 hv
+  exact (smul_eq_zero.1 h2).resolve_left two_ne_zero
+
+/-- The derivative of an even function vanishes at `0` over a field of characteristic other than
+`2`, with no differentiability assumption (by totalization of `deriv`). -/
+theorem Function.Even.deriv_zero {𝕜 E : Type*} [NontriviallyNormedField 𝕜] [NeZero (2 : 𝕜)]
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] {f : 𝕜 → E} (hf : f.Even) : deriv f 0 = 0 := by
-  have hneg := TauCeti.deriv_neg_eq_neg_of_eventually_even (x := (0 : 𝕜))
-    (Filter.Eventually.of_forall hf)
-  rw [neg_zero] at hneg
-  have : HasUniqueDiv E := .of_isTorsionFree 𝕜 E
-  exact self_eq_neg.1 hneg
+  rw [← fderiv_apply_one_eq_deriv, hf.fderiv_zero, zero_apply]
