@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.FittingIdeal.Determinant
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.RingTheory.Length.Determinant
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.RingTheory.FittingIdeal.ExteriorPower
 import TauCeti.RingTheory.FittingIdeal.Span
 import TauCeti.RingTheory.FittingIdeal.ValuationRing
@@ -54,6 +55,8 @@ Let `O` be a discrete valuation ring with valuation `v` and uniformizer `ϖ`, an
   has `Fitt₀ = 𝔪 ^ n`.
 * `TauCeti.length_quotient_le_length_of_fittingIdeal_zero_le`: an ideal containing `Fitt₀(Y)` has
   colength at most the length of `Y`.
+* `TauCeti.fittingIdeal_zero_quotient_pow_maximalIdeal_smul_top`: for `M ≃ ∏ i, O ⧸ 𝔪 ^ e i`,
+  `Fitt₀(M ⧸ 𝔪 ^ k M) = 𝔪 ^ ∑ i, min k (e i)`.
 
 ## References
 
@@ -246,5 +249,18 @@ theorem length_quotient_le_length_of_fittingIdeal_zero_le {Y : Type*} [AddCommGr
   | coe n =>
     rw [fittingIdeal_zero_eq_maximalIdeal_pow_of_length_eq hY] at h
     exact (length_quotient_anti h).trans (length_quotient_pow_maximalIdeal O n).le
+
+/-- **The Fitting ideal of `M ⧸ 𝔪 ^ k M` for a module of type `e`.** Over a discrete valuation
+ring with maximal ideal `𝔪`, if `M ≃ ∏ i, O ⧸ 𝔪 ^ e i`, then
+`Fitt₀(M ⧸ 𝔪 ^ k M) = 𝔪 ^ ∑ i, min k (e i)`. So the zeroth Fitting ideals of the quotients
+`M ⧸ 𝔪 ^ k M` read off the numbers `∑ i, min k (e i)`, which determine the type `e` up to
+reordering and zero parts. -/
+theorem fittingIdeal_zero_quotient_pow_maximalIdeal_smul_top {M : Type*} [AddCommGroup M]
+    [Module O M] [Module.Finite O M] {ι : Type*} [Fintype ι] {e : ι → ℕ}
+    (f : M ≃ₗ[O] ∀ i, O ⧸ IsLocalRing.maximalIdeal O ^ e i) (k : ℕ) :
+    fittingIdeal O (M ⧸ (IsLocalRing.maximalIdeal O ^ k • ⊤ : Submodule O M)) 0 =
+      IsLocalRing.maximalIdeal O ^ ∑ i, min k (e i) :=
+  fittingIdeal_zero_eq_maximalIdeal_pow_of_length_eq
+    (IsDiscreteValuationRing.length_quotient_pow_maximalIdeal_smul_top f k)
 
 end TauCeti
