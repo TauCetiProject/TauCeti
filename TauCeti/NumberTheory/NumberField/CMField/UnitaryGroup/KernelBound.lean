@@ -36,8 +36,10 @@ adelic unitary group `G_f`. Write `‖y_∞‖` for the size `∏_w ‖y_w‖` o
   on `G_∞(s)` with `B > 4 n²`, there is `C'` with
   `∑_{γ ∈ Z} |(k ⊗ φ)(g⁻¹ γ x)| ≤ C' ht_V(x) ^ (4 f n²)` for all `g, x` and every set `Z` of
   rational points, the sum being convergent.
-* `TauCeti.FramedHermitianSpace.exists_tsum_norm_kernelTerm_le_mul_pow`: a smaller bound for the
-  sum over a set of points at which the archimedean component is large.
+* `TauCeti.FramedHermitianSpace.exists_tsum_norm_kernelTerm_le_mul_pow`: if `|k(z)| ‖z‖ ^ B` is
+  bounded on `G_∞(s)` with `B ≥ A + j` and `A > 4 n²`, there is `C` such that, for `ρ ≥ 0`, if
+  `ρ ‖(g⁻¹ γ x)_∞‖ ≥ 1` for all `γ ∈ Z` with `φ((g⁻¹ γ x)_f) ≠ 0`, then
+  `∑_{γ ∈ Z} |(k ⊗ φ)(g⁻¹ γ x)| ≤ C ρ ^ j ht_V(x) ^ (4 f n²)`, the sum being convergent.
 
 In particular the first two bounds hold for the exponents `A = 8 n² + 1` and `B > 8 n²`.
 

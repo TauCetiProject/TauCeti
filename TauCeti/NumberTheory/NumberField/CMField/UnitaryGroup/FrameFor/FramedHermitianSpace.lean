@@ -6,9 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ArchimedeanCoordinates
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Second
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.TorsionClass
 
 /-!
@@ -25,9 +23,8 @@ lattices (finite generation, spanning, the torsion-class description).
 
 * `TauCeti.FramedHermitianSpace.isFrameFor_gram`: `x_f` is a frame for `J`.
 * `TauCeti.FramedHermitianSpace.lattice_eq_frameLattice`: `Λ_V = Eⁿ ∩ x_f Ôⁿ`.
-* `TauCeti.FramedHermitianSpace.frameLattice_map_snd_adelicFrame`,
-  `TauCeti.FramedHermitianSpace.frameLength_adelicFrame`: the lattice and the lengths of rational
-  vectors, read from the frame as one matrix in `GL_n(𝔸)`.
+* `TauCeti.FramedHermitianSpace.frameLattice_map_snd_adelicFrame`: `Λ_V`, read from the frame as
+  one matrix in `GL_n(𝔸)`.
 -/
 
 public section
@@ -60,20 +57,6 @@ theorem frameLattice_map_snd_adelicFrame :
     (GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) V.adelicFrame).frameLattice =
       V.lattice := by
   rw [map_snd_adelicFrame, lattice_eq_frameLattice]
-
-/-- The length of a rational vector at the adelic frame, as one matrix in `GL_n(𝔸)`, is its length
-in `V`. -/
-@[simp]
-theorem frameLength_adelicFrame (ξ : n → E) :
-    GeneralLinearGroup.frameLength V.adelicFrame ξ = V.vectorLength ξ := by
-  have hfst (i : n) : (((↑V.adelicFrame⁻¹ : Matrix n n 𝔸[E]) *ᵥ (algebraMap E 𝔸[E] ∘ ξ)) i).1 =
-      ((↑V.frame.1⁻¹ : Matrix n n (InfiniteAdeleRing E)) *ᵥ
-        (algebraMap E (InfiniteAdeleRing E) ∘ ξ)) i := by
-    rw [← map_fst_adelicFrame, ← map_inv]
-    exact RingHom.map_mulVec (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) _ _ i
-  rw [GeneralLinearGroup.frameLength_def, vectorLength_def, EuclideanSpace.norm_eq,
-    Fintype.sum_prod_type]
-  simp only [archCoords_apply, InfinitePlace.Completion.norm_extensionEmbedding, hfst]
 
 end FramedHermitianSpace
 
