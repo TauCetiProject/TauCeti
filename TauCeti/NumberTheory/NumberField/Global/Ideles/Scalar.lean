@@ -23,6 +23,8 @@ elements take their arguments.
 
 * `TauCeti.GlobalNumberFields.ofInfiniteIdele_det_mul_ofFiniteIdele_det_ideleScalar`: its
   determinant, as an idele, is `x ^ |p|`.
+* `TauCeti.GlobalNumberFields.ideleScalar_mul_scalar_mul_ideleScalar`: the scalar matrix of an adele
+  `α` times those of the ideles `x` and `y` is the scalar matrix of `α x y`.
 -/
 
 public section
@@ -57,7 +59,20 @@ theorem coe_ideleScalar_snd (x : IdeleGroup (𝓞 K) K) :
     ((ideleScalar K p x).2 : Matrix p p _) = scalar p (x : AdeleRing (𝓞 K) K).2 :=
   congrArg (scalar p) (IdeleGroup.coe_toFiniteIdele (𝓞 K) K x)
 
+/-- The product of the scalar matrices of an idele `x`, an adele `α` and an idele `y` is the scalar
+matrix of `α x y`. -/
+theorem ideleScalar_mul_scalar_mul_ideleScalar (x y : IdeleGroup (𝓞 K) K) (α : AdeleRing (𝓞 K) K) :
+    (((ideleScalar K p x).1 : Matrix p p _) * scalar p α.1 *
+        ((ideleScalar K p y).1 : Matrix p p _),
+      ((ideleScalar K p x).2 : Matrix p p _) * scalar p α.2 *
+        ((ideleScalar K p y).2 : Matrix p p _)) =
+      (scalar p (α * (x * y : IdeleGroup (𝓞 K) K)).1,
+        scalar p (α * (x * y : IdeleGroup (𝓞 K) K)).2) := by
+  simp only [coe_ideleScalar_fst, coe_ideleScalar_snd, ← map_mul, Units.val_mul,
+    AdeleRing.fst_mul, AdeleRing.snd_mul, mul_left_comm, mul_assoc]
+
 /-- The determinant of the scalar matrix of `x` in `GL_p(𝔸)` is `x ^ |p|`. -/
+@[simp]
 theorem ofInfiniteIdele_det_mul_ofFiniteIdele_det_ideleScalar
     (x : IdeleGroup (𝓞 K) K) :
     IdeleGroup.ofInfiniteIdele (𝓞 K) K (GeneralLinearGroup.det (ideleScalar K p x).1) *

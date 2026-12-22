@@ -9,8 +9,8 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Scalar
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
-import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.GaloisAction
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Twist
+import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 
 /-!
@@ -49,11 +49,13 @@ If `ϑ₊` and `ϑ₋` vanish at `0`, both sums run over `Eˣ`. The integrand
   and over `Eˣ`.
 * `TauCeti.IsotropicSplitting.ofNormOneHom_mul_ideleNorm_rpow_mul_tsum_units_lineValue`: Tate's
   integrand on the two sides of the formula.
-* `TauCeti.IsotropicSplitting.ideleNorm_pow_mul_apply_lineTerm_adelicLevi`,
-  `TauCeti.IsotropicSplitting.ideleNorm_pow_mul_apply_dualLineTerm_adelicLevi`: on translates by
-  Levi elements `m_A(u, g)` and `m_X(x⁻¹, h)` the theta values at `α` are those at `α x u`,
-  respectively at `α` times the inverse of the conjugate of `x u`, times `ν_E(x u)` and a power of
-  `|x u|`.
+* `TauCeti.IsotropicSplitting.ideleNorm_pow_mul_apply_lineTerm_pairWeilRep_adelicLevi`,
+  `TauCeti.IsotropicSplitting.ideleNorm_pow_mul_apply_dualLineTerm_pairWeilRep_adelicLevi`: for
+  `|n|` even and `u = 1` or `|m| = |n|`, with `c = ν⁻¹ υ_1^{|n|/2}`, the number
+  `|x|^{|m| + 1} θ₀(λ₊(α)(ω_{c υ_1, c υ_1}(m_A(u, g), m_X(x⁻¹, h)) f))` is
+  `ν_E(x u) |x u|^{|m| - |n|/2 + 1}` times the theta value along the line, for the characters `c`,
+  `c`, at `α x u`. For `λ₋` it is `ν_E(x u) |x u|^{|m| - |n|/2}` times the dual theta value at
+  `α conj(x u)⁻¹`.
 
 ## References
 
@@ -230,74 +232,31 @@ theorem dualLineValue_def (f : W.spaceOfData (pairSigns t' s')) (g : adelicUnita
       (A.dualLineTerm X W μ₂ μ₂' θ θ₂ θ₀ (scalar Unit α.1, scalar Unit α.2) f) (g, h) :=
   (rfl)
 
-/-! #### The points of the line moved by scalars -/
-
-omit [IsCMField E] in
-/-- Multiplying a point of the line by the scalars of `y` and `x`. -/
-private theorem ideleScalar_mul_scalar_mul (x y : IdeleGroup (𝓞 E) E) (α : AdeleRing (𝓞 E) E) :
-    ((((ideleScalar E Unit x).1 : GL Unit _) : Matrix Unit Unit _) * scalar Unit α.1 *
-        ((ideleScalar E Unit y).1 : Matrix Unit Unit _),
-      (((ideleScalar E Unit x).2 : GL Unit _) : Matrix Unit Unit _) * scalar Unit α.2 *
-        ((ideleScalar E Unit y).2 : Matrix Unit Unit _)) =
-      (scalar Unit (α * (x * y : IdeleGroup (𝓞 E) E)).1,
-        scalar Unit (α * (x * y : IdeleGroup (𝓞 E) E)).2) := by
-  simp only [coe_ideleScalar_fst, coe_ideleScalar_snd, ← map_mul]
-  -- The components of a product of adeles are the products of the components, by definition.
-  refine Prod.ext (congrArg (scalar Unit) ?_) (congrArg (scalar Unit) ?_)
-  · change _ = α.1 * ((x : AdeleRing (𝓞 E) E).1 * (y : AdeleRing (𝓞 E) E).1)
-    ring
-  · change _ = α.2 * ((x : AdeleRing (𝓞 E) E).2 * (y : AdeleRing (𝓞 E) E).2)
-    ring
-
-/-- The conjugate transpose of the scalar matrix of `x` is the scalar matrix of `conj x`. -/
-private theorem conjTranspose_ideleScalar (x : IdeleGroup (𝓞 E) E) :
-    ((ideleScalar E Unit x).1 : Matrix Unit Unit (InfiniteAdeleRing E))ᴴ =
-        ((ideleScalar E Unit (complexConj E • x)).1 : Matrix Unit Unit (InfiniteAdeleRing E)) ∧
-      ((ideleScalar E Unit x).2 : Matrix Unit Unit 𝔸ᶠ[E])ᴴ =
-        ((ideleScalar E Unit (complexConj E • x)).2 : Matrix Unit Unit 𝔸ᶠ[E]) := by
-  simp only [coe_ideleScalar_fst, coe_ideleScalar_snd, coe_idele_smul, adeleGaloisAction_fst,
-    adeleGaloisAction_snd, infiniteAdeleGaloisAction_complexConj_apply,
-    finiteAdeleGaloisAction_complexConj_apply, scalar_apply, diagonal_conjTranspose]
-  exact ⟨rfl, rfl⟩
-
-/-- Multiplying a point of the line by the conjugate transposes of the scalars of `x` and `y`. -/
-private theorem conjTranspose_ideleScalar_mul_scalar_mul (x y : IdeleGroup (𝓞 E) E)
-    (α : AdeleRing (𝓞 E) E) :
-    ((((ideleScalar E Unit x).1 : GL Unit _) : Matrix Unit Unit _)ᴴ * scalar Unit α.1 *
-        ((ideleScalar E Unit y).1 : Matrix Unit Unit _)ᴴ,
-      (((ideleScalar E Unit x).2 : GL Unit _) : Matrix Unit Unit _)ᴴ * scalar Unit α.2 *
-        ((ideleScalar E Unit y).2 : Matrix Unit Unit _)ᴴ) =
-      (scalar Unit (α * (complexConj E • (x * y) : IdeleGroup (𝓞 E) E)).1,
-        scalar Unit (α * (complexConj E • (x * y) : IdeleGroup (𝓞 E) E)).2) := by
-  rw [(conjTranspose_ideleScalar x).1, (conjTranspose_ideleScalar x).2,
-    (conjTranspose_ideleScalar y).1, (conjTranspose_ideleScalar y).2,
-    ideleScalar_mul_scalar_mul, smul_mul']
-
 /-! #### Levi elements -/
-
-/-- For `n` even, the rank twist `(ν⁻¹ υ_1^{n/2})_n` is the inverse of the base change of `ν`. -/
-private theorem rankTwist_eq_inv_ofNormOneHom (ν : normOneAutomorphicCharacters E) {k : ℕ}
-    (hk : Even k) : ofNormOneHom (ν⁻¹ * normOneAutomorphicRestriction W.υ ^ (k / 2)) * W.υ⁻¹ ^ k =
-      (ofNormOneHom ν)⁻¹ := by
-  rw [ofNormOneHom_mul_normOneAutomorphicRestriction_pow_div_two_mul_inv_pow_eq_ite
-    W.isSplitting.apply_conj, ite_eq_left hk, map_inv]
 
 /-- The powers of the norms in the Levi equivariance on both sides of Poisson's formula, for
 `e = 1` and `e = 0`. -/
 private theorem pow_mul_sqrt_pow_mul_sqrt_inv_pow {x u : ℝ} (hx : 0 < x) (hu : 0 < u) {k r i j : ℕ}
     {e : ℝ} (hi : (i : ℝ) = r + 2 * e) (hj : (j : ℝ) = k + 2 * (1 - e)) (h : u = 1 ∨ r = k) :
     x ^ (r + 1) * (√u ^ i * √x⁻¹ ^ j) = (x * u) ^ ((r : ℝ) - k / 2 + e) := by
-  rw [Real.pow_sqrt_eq_rpow hu.le, Real.pow_sqrt_eq_rpow (inv_pos.2 hx).le, Real.inv_rpow hx.le,
-    ← Real.rpow_neg hx.le, ← Real.rpow_natCast x (r + 1), mul_left_comm, ← Real.rpow_add hx,
-    Real.mul_rpow hx.le hu.le, mul_comm, hi, hj]
-  congr 1
-  · congr 1
-    push_cast
+  have hx_exp : ((r + 1 : ℕ) : ℝ) + -((j : ℝ) / 2) = (r : ℝ) - k / 2 + e := by
+    push_cast [hj]
     ring
-  · rcases h with rfl | rfl
+  have hu_pow : u ^ ((i : ℝ) / 2) = u ^ ((r : ℝ) - k / 2 + e) := by
+    rcases h with rfl | rfl
     · simp only [Real.one_rpow]
-    · congr 1
+    · rw [hi]
+      congr 1
       ring
+  calc x ^ (r + 1) * (√u ^ i * √x⁻¹ ^ j)
+      = x ^ ((r + 1 : ℕ) : ℝ) * (u ^ ((i : ℝ) / 2) * x ^ (-((j : ℝ) / 2))) := by
+        rw [Real.pow_sqrt_eq_rpow hu.le, Real.pow_sqrt_eq_rpow (inv_pos.2 hx).le,
+          Real.inv_rpow hx.le, ← Real.rpow_neg hx.le, Real.rpow_natCast]
+    _ = x ^ (((r + 1 : ℕ) : ℝ) + -((j : ℝ) / 2)) * u ^ ((i : ℝ) / 2) := by
+        rw [Real.rpow_add hx]
+        ring
+    _ = (x * u) ^ ((r : ℝ) - k / 2 + e) := by
+        rw [hx_exp, hu_pow, Real.mul_rpow hx.le hu.le]
 
 /-- The scalars of the Levi equivariance on both sides of Poisson's formula, for `e = 1` and
 `e = 0`: with `c = ν⁻¹ υ_1^{k/2}` for `k` even, and `u = 1` or `r = k`, the product of
@@ -317,12 +276,14 @@ private theorem ideleNorm_pow_mul_levi_scalars (ν : normOneAutomorphicCharacter
       (QuotientGroup.mk u) = (ofNormOneHom ν (QuotientGroup.mk u))⁻¹ := by
     rcases hu with rfl | rfl
     · rw [QuotientGroup.mk_one, map_one, map_one, inv_one]
-    · rw [rankTwist_eq_inv_ofNormOneHom W ν hk, _root_.inv_apply]
+    · rw [ofNormOneHom_inv_mul_normOneAutomorphicRestriction_pow_div_two_mul_inv_pow_eq_inv
+        W.isSplitting.apply_conj ν hk, _root_.inv_apply]
   have h_norm := pow_mul_sqrt_pow_mul_sqrt_inv_pow (x := ((ideleNorm x : ℝ≥0) : ℝ))
     (u := ((ideleNorm u : ℝ≥0) : ℝ)) (coe_ideleNorm_pos x) (coe_ideleNorm_pos u) hi hj
     (hu.imp_left fun h ↦ by rw [h, map_one, Units.val_one, NNReal.coe_one])
-  rw [h_char, rankTwist_eq_inv_ofNormOneHom W ν hk, map_mul ideleNorm,
-    Units.val_mul (ideleNorm x), NNReal.coe_mul, ← h_norm]
+  rw [h_char, ofNormOneHom_inv_mul_normOneAutomorphicRestriction_pow_div_two_mul_inv_pow_eq_inv
+      W.isSplitting.apply_conj ν hk, map_mul ideleNorm, Units.val_mul (ideleNorm x), NNReal.coe_mul,
+    ← h_norm]
   simp only [QuotientGroup.mk_mul, QuotientGroup.mk_inv, map_mul, map_inv, _root_.inv_apply,
     inv_inv, Units.val_mul, Units.val_inv_eq_inv_val, NNReal.coe_inv]
   push_cast
@@ -352,7 +313,7 @@ include hθ hθ₁ hθ₀ in
 `ν_E(x u) |x u|^{|m| - |n|/2 + 1}` times the theta value of `f` along the line at `α x u`, for the
 characters `c`, `c`. Here `ν_E` is the base change of `ν` and `|x|` the idele norm. The conditions
 on `E`, on the forms and on the measures are those of `lineTerm_pairWeilRep_adelicLevi`. -/
-theorem ideleNorm_pow_mul_apply_lineTerm_adelicLevi (hn : Even (Fintype.card n))
+theorem ideleNorm_pow_mul_apply_lineTerm_pairWeilRep_adelicLevi (hn : Even (Fintype.card n))
     {x u : IdeleGroup (𝓞 E) E} (hu : u = 1 ∨ Fintype.card m = Fintype.card n)
     (f : W.spaceOfData (pairSigns t' s')) (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E t)
     (α : AdeleRing (𝓞 E) E) :
@@ -379,7 +340,7 @@ theorem ideleNorm_pow_mul_apply_lineTerm_adelicLevi (hn : Even (Fintype.card n))
   dsimp only at h_inv₁ h_inv₂
   simp only [Fintype.card_unit, pow_one, ← QuotientGroup.mk_mul,
     ofInfiniteIdele_det_mul_ofFiniteIdele_det_ideleScalar, h_inv₁, h_inv₂,
-    ideleScalar_mul_scalar_mul] at h_levi
+    ideleScalar_mul_scalar_mul_ideleScalar] at h_levi
   rw [h_levi, map_smul, smul_eq_mul, ← pairTheta_apply, ← lineValue_def, ← mul_assoc,
     ideleNorm_pow_mul_levi_scalars W ν hn hu (e := 1)
       (by rw [X.card_eq]; push_cast [Fintype.card_unit]; ring) (by ring)]
@@ -393,7 +354,7 @@ with `u = 1` or `|m| = |n|`. For the Levi elements `m_A(u, g)` and `m_X(x⁻¹, 
 for the characters `c`, `c`. Here `ν_E` is the base change of `ν` and `|x|` the idele norm. The
 conditions on `E`, on the forms and on the measures are those of
 `dualLineTerm_pairWeilRep_adelicLevi`. -/
-theorem ideleNorm_pow_mul_apply_dualLineTerm_adelicLevi (hn : Even (Fintype.card n))
+theorem ideleNorm_pow_mul_apply_dualLineTerm_pairWeilRep_adelicLevi (hn : Even (Fintype.card n))
     {x u : IdeleGroup (𝓞 E) E} (hu : u = 1 ∨ Fintype.card m = Fintype.card n)
     (f : W.spaceOfData (pairSigns t' s')) (g : adelicUnitaryGroup E s) (h : adelicUnitaryGroup E t)
     (α : AdeleRing (𝓞 E) E) :
@@ -419,7 +380,8 @@ theorem ideleNorm_pow_mul_apply_dualLineTerm_adelicLevi (hn : Even (Fintype.card
   rw [← Prod.fst_inv, ← Prod.snd_inv, ← map_inv] at h_levi
   simp only [Fintype.card_unit, pow_one, ← QuotientGroup.mk_mul,
     ofInfiniteIdele_det_mul_ofFiniteIdele_det_ideleScalar,
-    conjTranspose_ideleScalar_mul_scalar_mul, ← mul_inv, smul_inv'] at h_levi
+    conjTranspose_ideleScalar_mul_scalar_mul_conjTranspose_ideleScalar, ← mul_inv,
+    smul_inv'] at h_levi
   have h_scalars := ideleNorm_pow_mul_levi_scalars W ν (x := x) (i := Fintype.card m)
     (j := Fintype.card n') hn hu (e := 0) (by ring)
     (by rw [A.card_eq]; push_cast [Fintype.card_unit]; ring)
@@ -477,10 +439,11 @@ theorem ideleNorm_mul_tsum_lineValue (x : IdeleGroup (𝓞 E) E) :
     (map_one _).symm
   rw [← e.tsum_eq, ← e.tsum_eq, h_one] at hP
   simp only [← Prod.fst_inv, ← Prod.snd_inv, ← map_inv, he₁, he₂, inv_one] at hP
-  simp only [ofInfiniteIdele_det_mul_ofFiniteIdele_det_ideleScalar, ideleScalar_mul_scalar_mul,
-    conjTranspose_ideleScalar_mul_scalar_mul, one_mul, smul_inv', Fintype.card_unit, pow_one,
-    map_one ideleNorm, Units.val_one, NNReal.coe_one, Complex.ofReal_one, ← lineValue_def,
-    ← dualLineValue_def] at hP
+  simp only [ofInfiniteIdele_det_mul_ofFiniteIdele_det_ideleScalar,
+    ideleScalar_mul_scalar_mul_ideleScalar,
+    conjTranspose_ideleScalar_mul_scalar_mul_conjTranspose_ideleScalar, one_mul, smul_inv',
+    Fintype.card_unit, pow_one, map_one ideleNorm, Units.val_one, NNReal.coe_one,
+    Complex.ofReal_one, ← lineValue_def, ← dualLineValue_def] at hP
   exact hP
 
 variable {f g h}
