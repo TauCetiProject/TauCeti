@@ -12,7 +12,6 @@ import TauCeti.Geometry.Manifold.VectorField.LieBracket
 import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import all TauCeti.Geometry.Manifold.Riemannian.Hyperbolic.UpperHalfSpace.Basic
-import all TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 /-!
 # The Levi-Civita connection in the upper half-space
@@ -142,12 +141,10 @@ The tangent-space identifications read the result in the Euclidean model. -/
 
 private theorem symmL_eq_constantField (x y : UpperHalfSpace E) (v : P) :
     (trivializationAt P (TangentSpace J) x).symmL ℝ y v = constantField v y := by
-  have hy : y ∈ (trivializationAt P (TangentSpace J) x).baseSet := by
-    rw [trivializationAt_eq x y]
-    exact mem_baseSet_trivializationAt P (TangentSpace J) y
-  apply (tangentSpaceCastModel J y).injective
-  rw [constantField_apply, ContinuousLinearEquiv.apply_symm_apply,
-    Trivialization.symmL_apply _ hy, tangentSpaceCastModel_symm_trivializationAt]
+  simp only [trivializationAt_eq x y, TauCeti.Manifold.symmL_trivializationAt_self (I := J) y v,
+    constantField_apply]
+  -- The inverse of `tangentSpaceCastModel` is the identity of the model space.
+  exact (rfl)
 
 private theorem frameCovariantDerivative_constantField {ι : Type*} [Fintype ι]
     (b : Module.Basis ι ℝ P)

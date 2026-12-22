@@ -36,8 +36,8 @@ On a boundaryless manifold the change of charts of `TM` itself is `(q, u) ↦ (�
 the change of base charts `φ`.
 
 It then identifies the tangent spaces of an open submanifold with those of its ambient manifold
-and shows that, near each point, the inverse tangent-bundle trivializations agree under that
-identification.
+and shows that, at every point of the open submanifold, the tangent-bundle trivializations and
+their inverses agree under that identification.
 
 It then identifies the tangent space of a product manifold with the product of the tangent
 spaces of the factors and shows that differentials of product maps act componentwise.
@@ -133,6 +133,9 @@ changes and trivializations. For disjoint unions see
 * `TauCeti.Manifold.tangentSpaceOpenEquiv_symmL_trivializationAt`: the inverse tangent-bundle
   trivializations of the open submanifold and of the ambient manifold agree through this
   equivalence.
+* `TauCeti.Manifold.trivializationAt_tangentSpace_opens_eq` and
+  `TauCeti.Manifold.continuousLinearMapAt_trivializationAt_tangentSpaceOpenEquiv_symm`: the
+  forward trivializations of the open submanifold and of the ambient manifold agree at every point.
 * `TauCeti.Manifold.restrictOpenTangentSpaceBilinear`: restriction of a field of bilinear maps on
   the tangent spaces to an open submanifold, and
   `TauCeti.Manifold.contMDiffAt_restrictOpenTangentSpaceBilinear`: restriction preserves `C^n`
@@ -903,12 +906,12 @@ theorem comp_tangentSpaceOpenEquiv_symm_comp {U : Opens M} (x : U) {G : Type*} [
     ContinuousLinearMap.comp_id]
 
 /-- In inherited charts, the tangent-bundle coordinate changes of an open submanifold and its
-ambient manifold agree at every point of the chart source. -/
+ambient manifold agree at every point of the source of the first chart. -/
 private theorem tangentBundleCore_coordChange_open_eq
-    [IsManifold I 1 M] {U : Opens M} {x y : U} (hy : (y : M) ∈ (chartAt H (x : M)).source) :
-    (tangentBundleCore I U).coordChange (achart H x) (achart H y) y =
+    [IsManifold I 1 M] {U : Opens M} {x x' y : U} (hy : (y : M) ∈ (chartAt H (x : M)).source) :
+    (tangentBundleCore I U).coordChange (achart H x) (achart H x') y =
       (tangentBundleCore I M).coordChange
-        (achart H (x : M)) (achart H (y : M)) (y : M) := by
+        (achart H (x : M)) (achart H (x' : M)) (y : M) := by
   -- The restricted chart has open target, on which its inverse is the ambient inverse chart.
   have hinv : (chartAt H (x : M)).symm =ᶠ[𝓝 (chartAt H (x : M) (y : M))]
       Subtype.val ∘ (chartAt H x).symm :=
@@ -921,12 +924,12 @@ private theorem tangentBundleCore_coordChange_open_eq
     simpa only [I.left_inv] using
       (I.continuous_symm.continuousAt (x := I (chartAt H (x : M) (y : M)))).tendsto
   have hd : fderivWithin 𝕜
-      (((↑I ∘ chartAt H (y : M)) ∘ (chartAt H (x : M)).symm) ∘ I.symm)
+      (((↑I ∘ chartAt H (x' : M)) ∘ (chartAt H (x : M)).symm) ∘ I.symm)
         (Set.range I) (I (chartAt H (x : M) (y : M))) =
       fderivWithin 𝕜
-        (((↑I ∘ chartAt H (y : M)) ∘ Subtype.val ∘ (chartAt H x).symm) ∘ I.symm)
+        (((↑I ∘ chartAt H (x' : M)) ∘ Subtype.val ∘ (chartAt H x).symm) ∘ I.symm)
           (Set.range I) (I (chartAt H (x : M) (y : M))) :=
-    ((hinv.fun_comp (↑I ∘ chartAt H (y : M))).comp_tendsto hIsymm).fderivWithin_eq_of_nhds
+    ((hinv.fun_comp (↑I ∘ chartAt H (x' : M))).comp_tendsto hIsymm).fderivWithin_eq_of_nhds
   ext z
   simpa [tangentBundleCore_coordChange_achart, Function.comp_def, Opens.chartAt_eq,
     tangentSpaceOpenEquiv_apply] using DFunLike.congr_fun hd.symm z
@@ -1127,6 +1130,40 @@ theorem tangentSpaceOpenEquiv_symmL_trivializationAt
       simpa [Opens.chartAt_eq] using hyM
     rw [Trivialization.symmL_apply_of_notMem _ hyU', Trivialization.symmL_apply_of_notMem _ hyM',
       map_zero]
+
+/-- The tangent-bundle trivialization of an open submanifold at `x` reads every tangent vector, at
+every point, as the ambient trivialization at `x` does. -/
+theorem trivializationAt_tangentSpace_opens_eq
+    [IsManifold I 1 M] {U : Opens M} (x y : U) (v : E) :
+    (trivializationAt E (TangentSpace I : U → Type _) x ⟨y, v⟩).2 =
+      (trivializationAt E (TangentSpace I : M → Type _) (x : M) ⟨(y : M), v⟩).2 :=
+  -- By definition of the two trivializations, the second components are the core coordinate
+  -- changes from the chart at `y` to the chart at `x`, applied to `v`.
+  DFunLike.congr_fun (tangentBundleCore_coordChange_open_eq (x := y) (x' := x)
+    (mem_chart_source H (y : M))) v
+
+/-- The tangent-bundle trivialization of an open submanifold at `x` reads, at every point, a
+tangent vector identified from the ambient manifold as the ambient trivialization does. Off the
+base sets both coordinate maps are `0`. -/
+theorem continuousLinearMapAt_trivializationAt_tangentSpaceOpenEquiv_symm
+    [IsManifold I 1 M] {U : Opens M} (x y : U) (w : TangentSpace I (y : M)) :
+    (trivializationAt E (TangentSpace I : U → Type _) x).continuousLinearMapAt 𝕜 y
+      ((tangentSpaceOpenEquiv (I := I) y).symm w) =
+    (trivializationAt E (TangentSpace I : M → Type _) (x : M)).continuousLinearMapAt 𝕜
+      (y : M) w := by
+  have hmem : y ∈ (trivializationAt E (TangentSpace I : U → Type _) x).baseSet ↔
+      (y : M) ∈ (trivializationAt E (TangentSpace I : M → Type _) (x : M)).baseSet := by
+    simp [Opens.chartAt_eq]
+  by_cases hyU : y ∈ (trivializationAt E (TangentSpace I : U → Type _) x).baseSet
+  · rw [Trivialization.continuousLinearMapAt_apply_of_mem _ _ hyU,
+      Trivialization.continuousLinearMapAt_apply_of_mem _ _ (hmem.mp hyU),
+      tangentSpaceOpenEquiv_symm_apply]
+    -- `w` is read in the model space `E`, which each tangent space is by definition.
+    exact trivializationAt_tangentSpace_opens_eq (E := E) x y w
+  · rw [Trivialization.continuousLinearMapAt_apply, Trivialization.continuousLinearMapAt_apply,
+      Trivialization.linearMapAt_def_of_notMem _ hyU,
+      Trivialization.linearMapAt_def_of_notMem _ (mt hmem.mpr hyU), LinearMap.zero_apply,
+      LinearMap.zero_apply]
 
 section RestrictOpenBilin
 

@@ -14,6 +14,7 @@ import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 
@@ -138,12 +139,11 @@ theorem contMDiff_radialVector {k : ℕ∞ω} :
   let t := trivializationAt ℝ (TangentSpace 𝓘(ℝ) : radiusDomain → Type) r
   filter_upwards [t.open_baseSet.mem_nhds (mem_baseSet_trivializationAt ℝ _ r)] with s hst
   have hr : radialVector s = t.symmL ℝ s 1 := by
-    apply (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) s).injective
-    rw [radialVector, ContinuousLinearEquiv.apply_symm_apply,
-      tangentSpaceOpenEquiv_symmL_trivializationAt]
-    simp only [TangentBundle.symmL_model_space]
-    -- The model-space tangent equivalence and the identity linear map both act as identity.
-    rfl
+    refine Eq.trans ?_
+      (TauCeti.Manifold.trivializationAt_opens_model_space_symmL (𝕜 := ℝ) r s (1 : ℝ)).symm
+    rw [radialVector_def, tangentSpaceOpenEquiv_symm_apply]
+    -- `NormedSpace.fromTangentSpace` is the identity of the model space.
+    exact (rfl)
   rw [hr, ← Bundle.Trivialization.continuousLinearMapAt_apply_of_mem ℝ t hst]
   exact t.continuousLinearMapAt_symmL hst 1
 
