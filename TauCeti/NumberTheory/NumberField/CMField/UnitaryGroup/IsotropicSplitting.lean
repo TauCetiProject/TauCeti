@@ -12,6 +12,7 @@ import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Di
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.LineShift
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.IsotropicSplitting
+import TauCeti.Data.Matrix.Block
 
 /-!
 # Adelic frames of a rational isotropic splitting
@@ -32,6 +33,8 @@ the adelic unitary group `G(s)`:
   by `(a⁻¹)*` on the adelic frame `l`;
 * the **adelic unipotent element** `n(c, b)` (`TauCeti.IsotropicSplitting.adelicUnipotent`), for
   adelic matrices `c` and `b`, fixing the adelic frame `k`.
+* the **cocycle** `j c* ε c'` of their group law
+  (`TauCeti.IsotropicSplitting.adelicUnipotentCocycle`);
 * the element `z_D(M) = 1 + k (M - M*) k* ε` (`TauCeti.IsotropicSplitting.adelicCenter`) of the
   centre of the unipotent radical, for `M ∈ M_p(𝔸)`: in each component the shear by `M - M*`;
 * the **line shift** `n_u(a) = n(x₀⁻¹ u a, 0)` (`TauCeti.IsotropicSplitting.adelicLineShift`), for
@@ -52,6 +55,9 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
 * `TauCeti.IsotropicSplitting.adelicUnipotent_eq_rationalEmbedding`: for rational `c` and `b`, the
   adelic unipotent element of `(x₀⁻¹ c, b)` is the rational point `x⁻¹ n(c, b) x`, so it lies in
   `Γ_V` (`TauCeti.IsotropicSplitting.adelicUnipotent_mem_rationalPoints`).
+* `TauCeti.IsotropicSplitting.adelicUnipotent_zero_mul_adelicUnipotent`: for `q` over `E`,
+  multiplying `n(x₀⁻¹ c, b)` by the rational point `n(x₀⁻¹ q, 0)` adds `q` to `c` and the cocycle of
+  `x₀⁻¹ q` and `x₀⁻¹ c` to `b`.
 * `TauCeti.IsotropicSplitting.adelicUnipotent_mul_adelicUnipotent`: the group law
   `n(c, b) n(c', b') = n(c + c', b + j c* ε c' + b')` of the adelic unipotent elements, `ε` the
   standard form `ε = (diag(s₀), 1_{n₀})`.
@@ -60,7 +66,8 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
   (`TauCeti.IsotropicSplitting.diagonalBlocks`) of each component.
 * `TauCeti.IsotropicSplitting.commutatorElement_adelicLevi_scalar_adelicUnipotent`: for
   `r ∈ E^×`, `⁅m(r, 1), n(c, b)⁆ = n(r* c, r r* b) n(-c, -b)`.
-* `TauCeti.IsotropicSplitting.adelicCenter_add`: `z_D(M + N) = z_D(M) z_D(N)`.
+* `TauCeti.IsotropicSplitting.adelicCenter_add`: `z_D(M + N) = z_D(M) z_D(N)`, and
+  `TauCeti.IsotropicSplitting.adelicCenter_eq_one_of_isHermitian`: `z_D(M) = 1` for hermitian `M`.
 * `TauCeti.IsotropicSplitting.adelicCenter_eq_adelicUnipotent_smul`: `z_D(M) = n(0, -2 j M)`.
 * `TauCeti.IsotropicSplitting.adelicLineShift_mem_rationalPoints`: the line shift by a row over
   `E` lies in `Γ_V`.
@@ -71,6 +78,11 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
 * `TauCeti.IsotropicSplitting.adelicLineShift_add`: `n_u(a + a') = n_u(a) n_u(a')` for isotropic
   `u`, and `TauCeti.IsotropicSplitting.adelicLineShift_mul_adelicLineShift_eq_adelicCenter_mul`:
   for isotropic `u`, `v` with `u* J₀ v = 1`, `n_v(b) n_u(a) = z_D(a* b) n_u(a) n_v(b)`.
+* `TauCeti.IsotropicSplitting.rationalEmbedding_mul_adelicCenter`: a rational point `γ` with
+  `γ k = k a` satisfies `γ z_D(M) γ⁻¹ = z_D(a M a*)`.
+* `TauCeti.IsotropicSplitting.adelicCenter_eq_mul_adelicLineShift_mul`: if `A` and `C` are
+  splittings with frames `ι u` and `(ι u, k)`, then
+  `z_C(M) = z_D(M₂₂) n_u(M₂₁* - M₁₂) z_A(M₁₁)`.
 
 ## Attribution
 
@@ -85,7 +97,10 @@ the base change and pullback of splittings.
 The centre element and the line shifts follow `New.Space.Splitting.radicalCentre` in
 `grh/src/Lib/Adelic/Witt/IwasawaDecomposition.lean` and `New.Space.Splitting.lineShift` in
 `grh/src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean`, of grh-lean at revision `72fead1`.
-The exchange of line shifts follows `New.Space.Splitting.lineShift_mul_lineShift_symm` in
+The conjugation of the centre by rational points is the group law used in
+`New.Space.Splitting.centreCoeff_rat_mul`, the factorization of `z_C(M)` is
+`New.Space.Splitting.radicalCentre_comp_fromBlocks`, and the exchange of line shifts follows
+`New.Space.Splitting.lineShift_mul_lineShift_symm`, all in
 `src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean` of
 leanprover-community/riemann-hypothesis at revision `bc0e48a9c6` (Apache 2.0), which descends from
 grh-lean. The triviality of the Levi-unipotent intersection is adapted from
@@ -333,24 +348,61 @@ theorem adelicUnipotent_snd (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n
       D.finiteSplitting.unipotent (Units.star_coe_map_eq_neg algebraMap_star_comm hj) c.2 b.2 :=
   (rfl)
 
+variable (s₀ j) in
+/-- The **cocycle of the adelic unipotent elements**: the matrix `j c* ε c'` that the product
+`n(c, b) n(c', b')` adds to `b + b'`, with `ε = diag(s₀)` at the infinite places and `ε = 1` at the
+finite places. -/
+def adelicUnipotentCocycle (c c' : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) :
+    Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E] :=
+  (algebraMap E (InfiniteAdeleRing E) j •
+      (c.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) * c'.1),
+    algebraMap E 𝔸ᶠ[E] j • (c.2ᴴ * c'.2))
+
+omit [Fintype p] [DecidableEq p] in
+/-- The definition of the cocycle `j c* ε c'`. -/
+theorem adelicUnipotentCocycle_def
+    (c c' : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) :
+    adelicUnipotentCocycle s₀ j c c' =
+      (algebraMap E (InfiniteAdeleRing E) j •
+          (c.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) * c'.1),
+        algebraMap E 𝔸ᶠ[E] j • (c.2ᴴ * c'.2)) :=
+  (rfl)
+
+omit [Fintype p] [DecidableEq p] in
+/-- The cocycle vanishes when its first argument is `0`. -/
+@[simp]
+theorem adelicUnipotentCocycle_zero_left
+    (c' : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) :
+    adelicUnipotentCocycle s₀ j 0 c' = 0 := by
+  simp only [adelicUnipotentCocycle_def, Prod.fst_zero, Prod.snd_zero, conjTranspose_zero,
+    Matrix.zero_mul, smul_zero, Prod.mk_zero_zero]
+
+omit [Fintype p] [DecidableEq p] in
+/-- The cocycle vanishes when its second argument is `0`. -/
+@[simp]
+theorem adelicUnipotentCocycle_zero_right
+    (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) :
+    adelicUnipotentCocycle s₀ j c 0 = 0 := by
+  simp only [adelicUnipotentCocycle_def, Prod.fst_zero, Prod.snd_zero, Matrix.mul_zero, smul_zero,
+    Prod.mk_zero_zero]
+
 /-- **The group law of the adelic unipotent elements**:
-`n(c, b) n(c', b') = n(c + c', b + j c* ε c' + b')`, where `ε` is `diag(s₀)` at the infinite places
-and `1_{n₀}` at the finite places. -/
+`n(c, b) n(c', b') = n(c + c', b + j c* ε c' + b')`, where `j c* ε c'` is the cocycle
+`TauCeti.IsotropicSplitting.adelicUnipotentCocycle`. -/
 theorem adelicUnipotent_mul_adelicUnipotent
     (c c' : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
     (b b' : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
     D.adelicUnipotent hj c b * D.adelicUnipotent hj c' b' =
-      D.adelicUnipotent hj (c + c')
-        (b.1 + algebraMap E (InfiniteAdeleRing E) j •
-            (c.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) * c'.1) + b'.1,
-          b.2 + algebraMap E 𝔸ᶠ[E] j • (c.2ᴴ * c'.2) + b'.2) := by
+      D.adelicUnipotent hj (c + c') (b + adelicUnipotentCocycle s₀ j c c' + b') := by
   refine Subtype.ext (Prod.ext ?_ ?_)
-  · simp only [Subgroup.coe_mul, Prod.fst_mul, adelicUnipotent_fst]
+  · simp only [Subgroup.coe_mul, Prod.fst_mul, adelicUnipotent_fst, Prod.fst_add,
+      adelicUnipotentCocycle_def]
     have h := congrArg Subtype.val (D.infiniteSplitting.unipotent_mul_unipotent
       (Units.star_coe_map_eq_neg algebraMap_star_comm hj) c.1 c'.1 b.1 b'.1)
     simp only [Units.coe_map, MonoidHom.coe_ofClass] at h
     exact h
-  · simp only [Subgroup.coe_mul, Prod.snd_mul, adelicUnipotent_snd]
+  · simp only [Subgroup.coe_mul, Prod.snd_mul, adelicUnipotent_snd, Prod.snd_add,
+      adelicUnipotentCocycle_def]
     have h := congrArg Subtype.val (D.finiteSplitting.unipotent_mul_unipotent
       (Units.star_coe_map_eq_neg algebraMap_star_comm hj) c.2 c'.2 b.2 b'.2)
     simp only [Units.coe_map, MonoidHom.coe_ofClass, Matrix.mul_one] at h
@@ -485,6 +537,42 @@ theorem adelicUnipotent_mem_rationalPoints (c : Matrix n₀ p E) (b : Matrix p p
   rw [FramedHermitianSpace.rationalPoints_def, MonoidHom.mem_range]
   exact ⟨_, (D.adelicUnipotent_eq_rationalEmbedding hj c b).symm⟩
 
+/-- **Rational unipotent elements with trivial second parameter**: for a matrix `c` over `E`, the
+adelic unipotent element of `(x₀⁻¹ c, 0)` is a rational point of `V`. -/
+theorem adelicUnipotent_zero_mem_rationalPoints (c : Matrix n₀ p E) :
+    D.adelicUnipotent hj
+        ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * c.map (algebraMap E _),
+          (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * c.map (algebraMap E _)) 0 ∈ V.rationalPoints := by
+  simpa only [Matrix.map_zero _ (map_zero _), ← Prod.zero_eq_mk] using
+    D.adelicUnipotent_mem_rationalPoints hj c 0
+
+/-- **Translation by a rational unipotent element.** Multiplying `n(x₀⁻¹ c, b)` on the left by the
+rational point `n(x₀⁻¹ q, 0)`, for a matrix `q` over `E`, adds `q` to `c` and the cocycle of
+`x₀⁻¹ q` and `x₀⁻¹ c` to `b`. -/
+theorem adelicUnipotent_zero_mul_adelicUnipotent (q : Matrix n₀ p E)
+    (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
+    (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
+    D.adelicUnipotent hj
+          ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * q.map (algebraMap E _),
+            (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * q.map (algebraMap E _)) 0 *
+        D.adelicUnipotent hj
+          ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * c.1,
+            (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * c.2) b =
+      D.adelicUnipotent hj
+        ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ *
+            (c + (q.map (algebraMap E _), q.map (algebraMap E _))).1,
+          (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ *
+            (c + (q.map (algebraMap E _), q.map (algebraMap E _))).2)
+        (adelicUnipotentCocycle s₀ j
+          ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * q.map (algebraMap E _),
+            (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * q.map (algebraMap E _))
+          ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * c.1,
+            (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * c.2) + b) := by
+  rw [adelicUnipotent_mul_adelicUnipotent]
+  congr 1
+  · simp only [Prod.fst_add, Prod.snd_add, Matrix.mul_add, Prod.mk_add_mk, add_comm]
+  · rw [zero_add]
+
 /-! ### The centre of the unipotent radical -/
 
 /-- The element `z_D(M) = 1 + k (M - M*) k* ε` of the centre of the unipotent radical of the
@@ -517,6 +605,12 @@ theorem adelicCenter_snd (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p �
 @[simp]
 theorem adelicCenter_zero : D.adelicCenter 0 = 1 := by
   refine Subtype.ext (Prod.ext ?_ ?_) <;> simp
+
+/-- `z_D(M) = 1` for hermitian `M`: in each component `z_D(M)` is the shear by `M - M* = 0`. -/
+theorem adelicCenter_eq_one_of_isHermitian
+    {M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]} (h₁ : M.1.IsHermitian)
+    (h₂ : M.2.IsHermitian) : D.adelicCenter M = 1 := by
+  refine Subtype.ext (Prod.ext ?_ ?_) <;> simp [h₁.eq, h₂.eq]
 
 /-- `z_D` is additive: `z_D(M + N) = z_D(M) z_D(N)`, componentwise the group law of the
 shears. -/
@@ -614,8 +708,8 @@ theorem commute_adelicCenter_adelicUnipotent
     (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
     Commute (D.adelicCenter M) (D.adelicUnipotent hj c b) := by
   simp only [Commute, SemiconjBy, D.adelicCenter_eq_adelicUnipotent hj,
-    adelicUnipotent_mul_adelicUnipotent, Prod.fst_zero, Prod.snd_zero, conjTranspose_zero,
-    Matrix.zero_mul, Matrix.mul_zero, smul_zero, add_zero, zero_add, add_comm]
+    adelicUnipotent_mul_adelicUnipotent, adelicUnipotentCocycle_zero_left,
+    adelicUnipotentCocycle_zero_right, add_zero, zero_add, add_comm]
 
 /-- `z_D(M)` is a rational point when `M` is a matrix over `E`. -/
 theorem adelicCenter_mem_rationalPoints (q : Matrix p p E) :
@@ -724,6 +818,79 @@ theorem adelicLineShift_mul_adelicLineShift_eq_adelicCenter_mul (hu : uᴴ * V�
       D.adelicLineShift_snd hj v (conjTranspose_inv_frame_snd_mul_eq_zero hv),
       conjTranspose_mul, conjTranspose_conjTranspose]
     exact congrArg Subtype.val h
+
+/-! ### Rational points and larger frames -/
+
+/-- **Conjugating the centre by a rational point.** If a rational point `γ` acts on the frame `k`
+by `a`, that is `γ k = k a`, then `γ z_D(M) γ⁻¹ = z_D(a M a*)`. -/
+theorem rationalEmbedding_mul_adelicCenter {γ : unitaryGroupOf V.gram} {a : Matrix p p E}
+    (hγ : ((γ : GL n E) : Matrix n n E) * D.k = D.k * a)
+    (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
+    V.rationalEmbedding γ * D.adelicCenter M =
+      D.adelicCenter (a.map (algebraMap E _) * M.1 * (a.map (algebraMap E _))ᴴ,
+        a.map (algebraMap E _) * M.2 * (a.map (algebraMap E _))ᴴ) * V.rationalEmbedding γ := by
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · have h := D.infiniteSplitting.mul_shear_of_mul_k
+      (g := adelicUnitaryGroup.infinitePart E s (V.rationalEmbedding γ))
+      (a := a.map (algebraMap E _)) (by
+        rw [FramedHermitianSpace.infinitePart_rationalEmbedding,
+          FramedHermitianSpace.coe_infiniteRationalEmbedding, infiniteSplitting_k]
+        simp only [Units.val_mul, coe_units_inv, GeneralLinearGroup.val_map_apply,
+          Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units V.frame.1),
+          ← Matrix.map_mul, hγ]) (X := M.1 - M.1ᴴ) (by simp)
+    simpa only [Subgroup.coe_mul, Prod.fst_mul, adelicCenter_fst, Matrix.mul_sub,
+      Matrix.sub_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
+      adelicUnitaryGroup.coe_infinitePart] using congrArg Subtype.val h
+  · have h := D.finiteSplitting.mul_shear_of_mul_k
+      (g := MulEquiv.subgroupCongr unitaryGroupOf_one.symm
+        (adelicUnitaryGroup.finitePart E s (V.rationalEmbedding γ)))
+      (a := a.map (algebraMap E _)) (by
+        rw [FramedHermitianSpace.finitePart_rationalEmbedding, MulEquiv.subgroupCongr_apply,
+          FramedHermitianSpace.coe_finiteRationalEmbedding, finiteSplitting_k]
+        simp only [Units.val_mul, coe_units_inv, GeneralLinearGroup.val_map_apply,
+          Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units V.frame.2),
+          ← Matrix.map_mul, hγ]) (X := M.2 - M.2ᴴ) (by simp)
+    simpa only [Subgroup.coe_mul, Prod.snd_mul, adelicCenter_snd, Matrix.mul_sub,
+      Matrix.sub_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
+      adelicUnitaryGroup.coe_finitePart, MulEquiv.subgroupCongr_apply] using congrArg Subtype.val h
+
+variable {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
+  {s₁ : n₁ → ℤˣ} {s₂ : n₂ → ℤˣ} {V₁ : FramedHermitianSpace E s₁} {V₂ : FramedHermitianSpace E s₂}
+
+/-- **The centre along a frame with one more column.** Let `u` be a column of the core of `D`, and
+let `A` and `C` be splittings of the same space with frames `ι u` and `(ι u, k)`. Then
+`z_C(M) = z_D(M₂₂) n_u(M₂₁* - M₁₂) z_A(M₁₁)`, where `M₁₁`, `M₁₂`, `M₂₁`, `M₂₂` are the blocks
+of `M`. -/
+theorem adelicCenter_eq_mul_adelicLineShift_mul {u : Matrix n₀ Unit E}
+    {A : IsotropicSplitting V.gram V₁.gram Unit} {C : IsotropicSplitting V.gram V₂.gram (Unit ⊕ p)}
+    (hA : A.k = D.ι * u) (hC : C.k = fromCols (D.ι * u) D.k)
+    (M : Matrix (Unit ⊕ p) (Unit ⊕ p) (InfiniteAdeleRing E) × Matrix (Unit ⊕ p) (Unit ⊕ p) 𝔸ᶠ[E]) :
+    C.adelicCenter M = D.adelicCenter (M.1.toBlocks₂₂, M.2.toBlocks₂₂) *
+      D.adelicLineShift hj u (M.1.toBlocks₂₁ᴴ - M.1.toBlocks₁₂, M.2.toBlocks₂₁ᴴ - M.2.toBlocks₁₂) *
+        A.adelicCenter (M.1.toBlocks₁₁, M.2.toBlocks₁₁) := by
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · have h := D.infiniteSplitting.shear_fromBlocks
+      (Units.star_coe_map_eq_neg algebraMap_star_comm hj)
+      (u := (V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * u.map (algebraMap E _))
+      (D₁ := A.infiniteSplitting) (C := C.infiniteSplitting)
+      (by simp [hA, Matrix.mul_assoc, Matrix.map_mul])
+      (by simp [hC, Matrix.mul_assoc, Matrix.map_mul, mul_fromCols, fromCols_map])
+      (x := M.1.toBlocks₁₁ - M.1.toBlocks₁₁ᴴ) (by simp) (M.1.toBlocks₂₁ᴴ - M.1.toBlocks₁₂)
+      (y := M.1.toBlocks₂₂ - M.1.toBlocks₂₂ᴴ) (by simp)
+    simpa only [Subgroup.coe_mul, Prod.fst_mul, adelicCenter_fst, adelicLineShift_def,
+      adelicUnipotent_fst, Prod.fst_zero, ← sub_conjTranspose_eq_fromBlocks] using
+      congrArg Subtype.val h
+  · have h := D.finiteSplitting.shear_fromBlocks
+      (Units.star_coe_map_eq_neg algebraMap_star_comm hj)
+      (u := (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * u.map (algebraMap E _))
+      (D₁ := A.finiteSplitting) (C := C.finiteSplitting)
+      (by simp [hA, Matrix.mul_assoc, Matrix.map_mul])
+      (by simp [hC, Matrix.mul_assoc, Matrix.map_mul, mul_fromCols, fromCols_map])
+      (x := M.2.toBlocks₁₁ - M.2.toBlocks₁₁ᴴ) (by simp) (M.2.toBlocks₂₁ᴴ - M.2.toBlocks₁₂)
+      (y := M.2.toBlocks₂₂ - M.2.toBlocks₂₂ᴴ) (by simp)
+    simpa only [Subgroup.coe_mul, Prod.snd_mul, adelicCenter_snd, adelicLineShift_def,
+      adelicUnipotent_snd, Prod.snd_zero, ← sub_conjTranspose_eq_fromBlocks] using
+      congrArg Subtype.val h
 
 end IsotropicSplitting
 

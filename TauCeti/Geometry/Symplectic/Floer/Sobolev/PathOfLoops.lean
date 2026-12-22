@@ -9,7 +9,7 @@ public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.WeightCrossin
 public import TauCeti.Analysis.Sobolev.Cylinder.Slice.TrajectoryOperator
 public import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.SpectralFlow
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Slice
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Analysis.Sobolev.Cylinder.Parametrix
 import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator.ContinuousPath
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
@@ -218,7 +218,7 @@ private theorem exists_norm_sub_smul_const_I_apply_le (hlam : Continuous lam)
     (hbot : Tendsto lam atBot (𝓝 cbot)) (htop : Tendsto lam atTop (𝓝 ctop)) :
     ∃ K, ∀ s t, ‖(S - lam s • ContinuousMap.const (AddCircle (1 : ℝ))
       (I • ContinuousLinearMap.id ℝ F)) t‖ ≤ K := by
-  obtain ⟨L, hL⟩ := exists_forall_norm_le_of_tendsto hlam hbot htop
+  obtain ⟨L, hL⟩ := hlam.exists_forall_norm_le_of_tendsto hbot htop
   refine ⟨‖S‖ + L * ‖I • ContinuousLinearMap.id ℝ F‖, fun s t ↦ ?_⟩
   rw [sub_apply, smul_apply, ContinuousMap.const_apply]
   refine (norm_sub_le _ _).trans (add_le_add (S.norm_coe_le_norm t) ?_)
@@ -351,7 +351,7 @@ private theorem memLp_of_tendsto (hSc : Continuous S) (hbot : Tendsto S atBot (�
     (htop : Tendsto S atTop (𝓝 Sp))
     (hM : ∀ᵐ z ∂stripMeasure, ∀ v, M z v = v.2.1 + I • (v.2.2 - S z.1 z.2 v.1)) :
     MemLp M ∞ stripMeasure := by
-  obtain ⟨K, hK⟩ := exists_forall_norm_le_of_tendsto (F := C(AddCircle (1 : ℝ), F →L[ℝ] F)) hSc hbot
+  obtain ⟨K, hK⟩ := hSc.exists_forall_norm_le_of_tendsto (F := C(AddCircle (1 : ℝ), F →L[ℝ] F)) hbot
     htop
   exact memLp_of_ae_apply_eq hSc ⟨K, fun s t ↦ ((S s).norm_coe_le_norm t).trans (hK s)⟩ hM
 
