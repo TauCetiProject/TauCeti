@@ -147,8 +147,8 @@ theorem prod_norm_sq_rpow_le_one_add_norm_pow_mul_prod_inv_one_add_log_sq {ι : 
   exact prod_norm_rpow_le_one_add_norm_pow_mul_prod_inv_one_add_log_sq (mul_pos two_pos hz) a
 
 /-- For `z > 0` and a finite family `a : ∀ i, E i` of elements of seminormed additive groups, the
-extended norm of `(∏ i, ‖a i‖ ^ 2) ^ z` is bounded by `(1 + ‖a‖ₑ) ^ ((⌈2 * z⌉₊ + 2) * #ι)` times that
-of `(1 + z⁻¹ ^ 2) ^ #ι * ∏ i, (1 + log² ‖a i‖)⁻¹`. -/
+extended norm of `(∏ i, ‖a i‖ ^ 2) ^ z` is bounded by `(1 + ‖a‖ₑ) ^ ((⌈2 * z⌉₊ + 2) * #ι)` times
+that of `(1 + z⁻¹ ^ 2) ^ #ι * ∏ i, (1 + log² ‖a i‖)⁻¹`. -/
 theorem eNorm_prod_norm_sq_rpow_le {ι : Type*} [Fintype ι] {E : ι → Type*}
     [∀ i, SeminormedAddGroup (E i)] {z : ℝ} (hz : 0 < z) (a : ∀ i, E i) :
     ‖(∏ i : ι, ‖a i‖ ^ 2) ^ z‖ₑ ≤ (1 + ‖a‖ₑ) ^ ((⌈2 * z⌉₊ + 2) * Fintype.card ι) *
