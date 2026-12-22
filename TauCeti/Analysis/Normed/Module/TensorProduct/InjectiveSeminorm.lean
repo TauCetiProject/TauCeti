@@ -201,16 +201,18 @@ variable [SeminormedAddCommGroup E] [NormedSpace 𝕜 E] [SeminormedAddCommGroup
 /-- Over `ℝ` and `ℂ`, the injective seminorm is the supremum of
 `‖g (contractStrongDual 𝕜 E F u f)‖ = ‖∑ i, f (x i) * g (y i)‖` over the closed unit balls of
 the duals of `E` and `F`. -/
-theorem injectiveSeminorm_le_iff_forall_norm_le_one {u : E ⊗[𝕜] F} {C : ℝ} (hC : 0 ≤ C) :
+theorem injectiveSeminorm_le_iff_forall_norm_le_one {u : E ⊗[𝕜] F} {C : ℝ} :
     injectiveSeminorm 𝕜 E F u ≤ C ↔
       ∀ (f : StrongDual 𝕜 E) (g : StrongDual 𝕜 F), ‖f‖ ≤ 1 → ‖g‖ ≤ 1 →
         ‖g (contractStrongDual 𝕜 E F u f)‖ ≤ C := by
   refine ⟨fun h f g hf hg ↦ ?_, fun h ↦ ?_⟩
-  · calc ‖g (contractStrongDual 𝕜 E F u f)‖ ≤ ‖g‖ * (injectiveSeminorm 𝕜 E F u * ‖f‖) :=
+  · have hC : 0 ≤ C := (apply_nonneg _ u).trans h
+    calc ‖g (contractStrongDual 𝕜 E F u f)‖ ≤ ‖g‖ * (injectiveSeminorm 𝕜 E F u * ‖f‖) :=
           g.le_of_opNorm_le_of_le le_rfl (norm_contractStrongDual_apply_le u f)
       _ ≤ 1 * (C * 1) := by gcongr
       _ = C := by ring
-  · rw [injectiveSeminorm_apply]
+  · have hC : 0 ≤ C := by simpa using h 0 0 (by simp) (by simp)
+    rw [injectiveSeminorm_apply]
     refine ContinuousLinearMap.opNorm_le_of_unit_norm hC fun f hf ↦ ?_
     have hev : ‖NormedSpace.inclusionInDoubleDual 𝕜 F (contractStrongDual 𝕜 E F u f)‖ ≤ C :=
       ContinuousLinearMap.opNorm_le_of_unit_norm hC fun g hg ↦ by
@@ -221,17 +223,18 @@ theorem injectiveSeminorm_le_iff_forall_norm_le_one {u : E ⊗[𝕜] F} {C : ℝ
 
 /-- The injective seminorm is at most `C` iff the operator induced on the dual of the left factor
 maps the closed unit ball into the closed ball of radius `C`. -/
-theorem injectiveSeminorm_le_iff_forall_norm_contractStrongDual_le {u : E ⊗[𝕜] F} {C : ℝ}
-    (hC : 0 ≤ C) :
+theorem injectiveSeminorm_le_iff_forall_norm_contractStrongDual_le {u : E ⊗[𝕜] F} {C : ℝ} :
     injectiveSeminorm 𝕜 E F u ≤ C ↔
       ∀ f : StrongDual 𝕜 E, ‖f‖ ≤ 1 → ‖contractStrongDual 𝕜 E F u f‖ ≤ C := by
   refine ⟨fun h f hf ↦ ?_, fun h ↦ ?_⟩
-  · calc ‖contractStrongDual 𝕜 E F u f‖ ≤ injectiveSeminorm 𝕜 E F u * ‖f‖ :=
+  · have hC : 0 ≤ C := (apply_nonneg _ u).trans h
+    calc ‖contractStrongDual 𝕜 E F u f‖ ≤ injectiveSeminorm 𝕜 E F u * ‖f‖ :=
           norm_contractStrongDual_apply_le u f
       _ ≤ C * 1 := by gcongr
       _ = C := mul_one C
   · rw [injectiveSeminorm_apply]
-    exact ContinuousLinearMap.opNorm_le_of_unit_norm hC fun f hf ↦ h f hf.le
+    exact ContinuousLinearMap.opNorm_le_of_unit_norm (by simpa using h 0 (by simp))
+      fun f hf ↦ h f hf.le
 
 /-- The injective seminorm is a cross norm: its value on `x ⊗ₜ y` is `‖x‖ * ‖y‖`. -/
 @[simp]
@@ -250,9 +253,9 @@ theorem projectiveSeminorm_tmul (x : E) (y : F) :
 
 private theorem injectiveSeminorm_comm_le (u : E ⊗[𝕜] F) :
     injectiveSeminorm 𝕜 F E (TensorProduct.comm 𝕜 E F u) ≤ injectiveSeminorm 𝕜 E F u :=
-  (injectiveSeminorm_le_iff_forall_norm_le_one (apply_nonneg _ u)).2 fun g f hg hf ↦ by
+  injectiveSeminorm_le_iff_forall_norm_le_one.2 fun g f hg hf ↦ by
     rw [apply_contractStrongDual_comm]
-    exact (injectiveSeminorm_le_iff_forall_norm_le_one (apply_nonneg _ u)).1 le_rfl f g hf hg
+    exact injectiveSeminorm_le_iff_forall_norm_le_one.1 le_rfl f g hf hg
 
 /-- Over `ℝ` and `ℂ`, the injective seminorm is symmetric: swapping the factors preserves it. -/
 @[simp]

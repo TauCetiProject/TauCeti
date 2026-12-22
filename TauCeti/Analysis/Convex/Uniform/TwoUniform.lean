@@ -288,8 +288,8 @@ constant `c`. -/
 theorem isTwoUniformlySmooth_strongDual_iff (hc : 0 < c) :
     IsTwoUniformlySmooth (StrongDual 𝕜 E) c⁻¹ ↔ IsTwoUniformlyConvex E c := by
   refine ⟨fun h x y ↦ ?_, fun h ↦ h.isTwoUniformlySmooth_strongDual 𝕜 hc⟩
-  obtain ⟨f, hf⟩ := exists_le_two_mul_re_apply_sub (𝕜 := 𝕜) x one_pos
-  obtain ⟨g, hg⟩ := exists_le_two_mul_re_apply_sub (𝕜 := 𝕜) y hc
+  obtain ⟨f, hf⟩ := exists_le_two_mul_re_apply_sub (𝕜 := 𝕜) x 1
+  obtain ⟨g, hg⟩ := exists_le_two_mul_re_apply_sub (𝕜 := 𝕜) y c
   have h₁ := StrongDual.two_mul_re_apply_le (f + g) (x + y) one_pos
   have h₂ := StrongDual.two_mul_re_apply_le (f - g) (x - y) one_pos
   have hre := re_apply_add_add_re_apply_sub f g x y
@@ -304,8 +304,8 @@ constant `c`. -/
 theorem isTwoUniformlyConvex_strongDual_iff (hc : 0 < c) :
     IsTwoUniformlyConvex (StrongDual 𝕜 E) c⁻¹ ↔ IsTwoUniformlySmooth E c := by
   refine ⟨fun h x y ↦ ?_, fun h ↦ h.isTwoUniformlyConvex_strongDual 𝕜 hc⟩
-  obtain ⟨F, hF⟩ := exists_le_two_mul_re_apply_sub (𝕜 := 𝕜) (x + y) one_pos
-  obtain ⟨G, hG⟩ := exists_le_two_mul_re_apply_sub (𝕜 := 𝕜) (x - y) one_pos
+  obtain ⟨F, hF⟩ := exists_le_two_mul_re_apply_sub (𝕜 := 𝕜) (x + y) 1
+  obtain ⟨G, hG⟩ := exists_le_two_mul_re_apply_sub (𝕜 := 𝕜) (x - y) 1
   -- Write `F = f + g` and `G = f - g`.
   have hfg := h ((2⁻¹ : 𝕜) • (F + G)) ((2⁻¹ : 𝕜) • (F - G))
   have h₁ := StrongDual.two_mul_re_apply_le ((2⁻¹ : 𝕜) • (F + G)) x one_pos
