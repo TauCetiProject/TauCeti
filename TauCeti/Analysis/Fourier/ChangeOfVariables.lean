@@ -86,8 +86,6 @@ automorphism `A` multiplies the transform by `|det A|⁻¹`.
   for values in any complex normed space with a continuous conjugate-linear involution.
 * `Real.fourier_star_apply`: the Fourier transform of `star v` at `x` is the conjugate of that of
   `v` at `-x`.
-* `Real.star_fourierInv_eq_self`, `Real.star_fourier_eq_self`: if `star (v (-ξ)) = v ξ` for all
-  `ξ`, then `𝓕⁻ v` and `𝓕 v` are fixed by `star`.
 * `TauCeti.exp_inner_mul_I_eq_fourierChar`: the exponential `exp(i ⟪y, ξ⟫)` is the Fourier
   character at the frequency `ξ / 2π`.
 * `VectorFourier.fourierIntegral_smul_measure`,
@@ -145,7 +143,6 @@ theorem _root_.Function.IsRadial.fourier {f : E → F} (hf : f.IsRadial) : (𝓕
 theorem _root_.Function.IsRadial.fourierInv {f : E → F} (hf : f.IsRadial) : (𝓕⁻ f).IsRadial := by
   intro x y hxy
   simpa only [Real.fourierInv_eq_fourier_neg] using hf.fourier (by simpa only [norm_neg] using hxy)
-
 
 /-- The inverse Fourier transform after a linear change of coordinates, as a function:
 precompose by the inverse adjoint and multiply by the inverse absolute determinant. -/
@@ -484,21 +481,6 @@ theorem _root_.Real.star_fourierInv_apply [StarAddMonoid F] [ContinuousStar F]
   congr 1
   ext ξ
   simp [Circle.smul_def, star_smul]
-
-/-- If `star (v (-ξ)) = v ξ` for every `ξ`, then `𝓕⁻ v x` is fixed by `star`. -/
-theorem _root_.Real.star_fourierInv_eq_self [StarAddMonoid F] [ContinuousStar F]
-    [StarModule ℂ F] {v : E → F} (hv : ∀ ξ, star (v (-ξ)) = v ξ) (x : E) :
-    star (𝓕⁻ v x) = 𝓕⁻ v x := by
-  rw [Real.star_fourierInv_apply]
-  simp [hv]
-
-/-- If `star (v (-ξ)) = v ξ` for every `ξ`, then `𝓕 v x` is fixed by `star`. -/
-theorem _root_.Real.star_fourier_eq_self [StarAddMonoid F] [ContinuousStar F]
-    [StarModule ℂ F] {v : E → F} (hv : ∀ ξ, star (v (-ξ)) = v ξ) (x : E) :
-    star (𝓕 v x) = 𝓕 v x := by
-  rw [← neg_neg x, ← Real.fourierInv_eq_fourier_neg]
-  exact Real.star_fourierInv_eq_self hv (-x)
-
 
 open ComplexConjugate in
 /-- **The Fourier transform of a conjugate.** Conjugating the Fourier integral of `v` gives the

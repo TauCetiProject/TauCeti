@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Bochner.Fourier.Nonneg
 import TauCeti.Analysis.Calculus.BumpFunction.Radial
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
@@ -256,8 +257,9 @@ theorem calderonWavelet_neg (x : V) : calderonWavelet V (-x) = calderonWavelet V
 /-- `calderonWavelet V` is real-valued. -/
 @[simp]
 theorem im_calderonWavelet (x : V) : (calderonWavelet V x).im = 0 := by
-  rw [← Complex.conj_eq_iff_im, ← Complex.star_def, calderonWavelet, SchwartzMap.fourierInv_coe]
-  exact Real.star_fourierInv_eq_self (fun ξ ↦ by simp [calderonWaveletFreq_apply]) x
+  rw [calderonWavelet, SchwartzMap.fourierInv_coe,
+    fourierInv_eq_re_of_map_neg_eq_conj _ (fun ξ ↦ by simp [calderonWaveletFreq_apply]) x]
+  exact Complex.ofReal_im _
 
 /-- `𝓕 (calderonWavelet V)` has topological support in the annulus
 `{ξ | 1 / 2 ≤ ‖ξ‖ ∧ ‖ξ‖ ≤ 2}`. -/
