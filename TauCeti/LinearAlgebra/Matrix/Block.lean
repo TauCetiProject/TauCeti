@@ -139,6 +139,9 @@ identity matrices.
   matrix with a single entry different from `1`.
 * `Matrix.det_toSquareBlock_of_forall_eq`: for a constant labelling, the block of the label is the
   whole matrix and the other blocks are empty.
+* `Matrix.prod_det_toSquareBlock_diagonal_zpow` and
+  `Matrix.prod_det_toSquareBlock_zpow_of_forall_eq`: products of powers of the determinants of the
+  square blocks, for a diagonal matrix and for a constant labelling.
 
 ## References
 
@@ -745,6 +748,25 @@ public theorem det_toSquareBlock_of_forall_eq {m β R : Type*} [Fintype m] [Deci
     exact congrArg det (ext fun i j ↦ by simp [toSquareBlock_def])
   · have : IsEmpty {i // b i = σ} := ⟨fun i ↦ h (i.property.symm.trans (hb i))⟩
     exact det_isEmpty
+
+/-- For the diagonal matrix `diag v`, the product over the labels `σ` of the powers `e σ` of the
+determinants of its square blocks is `∏ i, v i ^ e (b i)`. -/
+public theorem prod_det_toSquareBlock_diagonal_zpow {m β K : Type*} [Fintype m] [DecidableEq m]
+    [Fintype β] [DecidableEq β] [Field K] (b : m → β) (v : m → K) (e : β → ℤ) :
+    ∏ σ, ((diagonal v).toSquareBlock b σ).det ^ e σ = ∏ i, v i ^ e (b i) := by
+  rw [← Fintype.prod_fiberwise b]
+  refine Finset.prod_congr rfl fun σ _ ↦ ?_
+  rw [toSquareBlock_def, toBlock_diagonal_self, det_diagonal, ← Finset.prod_zpow]
+  exact Finset.prod_congr rfl fun i _ ↦ by rw [i.property]
+
+/-- If every index has the label `ε`, the product over the labels `σ` of the powers `e σ` of the
+determinants of the square blocks of `M` is `det M ^ e ε`, since the other blocks are empty. -/
+public theorem prod_det_toSquareBlock_zpow_of_forall_eq {m β K : Type*} [Fintype m] [DecidableEq m]
+    [Fintype β] [DecidableEq β] [Field K] (M : Matrix m m K) {b : m → β} {ε : β}
+    (hb : ∀ i, b i = ε) (e : β → ℤ) :
+    ∏ σ, (M.toSquareBlock b σ).det ^ e σ = M.det ^ e ε := by
+  rw [Fintype.prod_eq_single ε fun σ hσ ↦ by simp [det_toSquareBlock_of_forall_eq M hb, hσ],
+    det_toSquareBlock_of_forall_eq M hb, ite_eq_left rfl]
 
 /-- An upper block triangular matrix intertwines the coordinate inclusion from a lower set
 of block labels into any larger set of block labels. -/
