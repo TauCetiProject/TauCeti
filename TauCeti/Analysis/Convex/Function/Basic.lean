@@ -24,8 +24,8 @@ inequality.
 
 The contact set of an affine minorant of a convex function is convex
 (`ConvexOn.convex_contact`). A function with a strictly supporting plane at every point of a convex
-set is strictly convex there (`strictConvexOn_of_forall_exists_add_lt`), and conversely an affine
-minorant of a strictly convex function touches it at most once
+set is strictly convex there (`Convex.strictConvexOn_of_forall_exists_add_lt`), and conversely an
+affine minorant of a strictly convex function touches it at most once
 (`StrictConvexOn.add_lt_of_forall_add_le`).
 
 A strictly convex function of one variable takes each value at most twice
@@ -79,9 +79,10 @@ theorem ConvexOn.convex_contact {𝕜 E β : Type*} [Semiring 𝕜] [PartialOrde
 /-- **Strict convexity from strictly supporting planes.** If at every point `x` of a convex set `s`
 some affine function equal to `f x` at `x` lies strictly below `f` at the other points of `s`, then
 `f` is strictly convex on `s`. -/
-theorem strictConvexOn_of_forall_exists_add_lt {𝕜 E β : Type*} [Ring 𝕜] [PartialOrder 𝕜]
-    [AddCommGroup E] [Module 𝕜 E] [AddCommGroup β] [PartialOrder β] [IsOrderedAddMonoid β]
-    [Module 𝕜 β] [PosSMulStrictMono 𝕜 β] {s : Set E} {f : E → β} (hs : Convex 𝕜 s)
+theorem Convex.strictConvexOn_of_forall_exists_add_lt {𝕜 E β : Type*} [Ring 𝕜]
+    [PartialOrder 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommGroup β] [PartialOrder β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulStrictMono 𝕜 β] {s : Set E} {f : E → β}
+    (hs : Convex 𝕜 s)
     (h : ∀ x ∈ s, ∃ ℓ : E →ₗ[𝕜] β, ∀ y ∈ s, y ≠ x → f x + ℓ (y - x) < f y) :
     StrictConvexOn 𝕜 s f := by
   refine ⟨hs, fun x hx y hy hxy a b ha hb hab => ?_⟩

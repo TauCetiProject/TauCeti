@@ -313,14 +313,10 @@ theorem exists_differentiableAt_and_holderOnWith_gradient_of_smul_restrict_le_mo
       (hX.measure_pos μ ⟨x₀, hx₀⟩) (hfu ▸ hlo))
   -- Planes supporting `u` at a point of `X` touch it only there.
   obtain ⟨δ, hδ, hδX⟩ := Metric.isOpen_iff.1 hX x₀ hx₀
-  refine ⟨ball x₀ δ, ball_mem_nhds x₀ hδ,
-    strictConvexOn_of_forall_exists_add_lt (convex_ball x₀ δ) fun x hx => ?_⟩
-  obtain ⟨p, hp⟩ := hu.exists_forall_add_inner_le isOpen_univ (mem_univ x)
-  refine ⟨innerₗ E p, fun y _ hne => ?_⟩
-  rw [innerₗ_apply_apply, real_inner_comm]
-  exact (hp y (mem_univ y)).lt_of_ne fun h => hne <|
-    eq_of_add_inner_le_of_smul_restrict_le_mongeAmpereMeasure μ hX hlam hlo hhi (hδX hx)
-      (fun z => hp z (mem_univ z)) h.symm
+  exact ⟨ball x₀ δ, ball_mem_nhds x₀ hδ, hu.strictConvexOn_of_forall_add_inner_le_eq isOpen_univ
+    (convex_ball x₀ δ) (subset_univ _) fun x hx p hp y _ h =>
+      eq_of_add_inner_le_of_smul_restrict_le_mongeAmpereMeasure μ hX hlam hlo hhi (hδX hx)
+        (fun z => hp z (mem_univ z)) h⟩
 
 /-- **Caffarelli's interior `C^{1,α}` regularity for the Dirichlet problem** (Berman–Berndtsson,
 Theorem 2.24). For an additive Haar measure `μ` there is a constant `C`, depending only on `E` and

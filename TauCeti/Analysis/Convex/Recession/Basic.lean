@@ -209,7 +209,7 @@ variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V]
   [IsTopologicalAddGroup V] [ContinuousSMul ℝ V]
 
 /-- The direction of a ray contained in a set is an asymptotic direction of the set. -/
-theorem _root_.mem_asymptoticCone_of_forall_add_smul_mem {P : Set V} {p v : V}
+theorem _root_.TauCeti.mem_asymptoticCone_of_forall_add_smul_mem {P : Set V} {p v : V}
     (h : ∀ t : ℝ, 0 ≤ t → p + t • v ∈ P) : v ∈ asymptoticCone ℝ P := by
   rw [mem_asymptoticCone_iff]
   refine tendsto_id.atTop_smul_const_tendsto_asymptoticNhds v
@@ -225,7 +225,7 @@ theorem _root_.Convex.recessionCone_eq_asymptoticCone {P : Set V}
   constructor
   · intro hv
     obtain ⟨p, hp⟩ := hne
-    exact mem_asymptoticCone_of_forall_add_smul_mem (mem_recessionCone.mp hv p hp)
+    exact TauCeti.mem_asymptoticCone_of_forall_add_smul_mem (mem_recessionCone.mp hv p hp)
   · intro hv
     rw [SetLike.mem_coe, mem_recessionCone]
     intro p hp t ht
@@ -268,7 +268,7 @@ theorem _root_.Convex.isOpen_inter_convexHull_frontier {s : Set V} (hs : Convex 
       ring
     refine mem_recessionCone.2 fun p hp t ht => ?_
     simpa [vadd_eq_add, add_comm] using hs.smul_vadd_mem_of_mem_nhds_of_mem_asymptoticCone ht
-      (hso.mem_nhds hp) (mem_asymptoticCone_of_forall_add_smul_mem hray)
+      (hso.mem_nhds hp) (TauCeti.mem_asymptoticCone_of_forall_add_smul_mem hray)
   -- Then `ξ i` is the sum of a point of `s` near `x` and of a recession direction, so it is in `s`.
   have hsum : ∑ j ∈ Finset.univ.erase i, w j • (z - ξ j) ∈ recessionCone ℝ s :=
     _root_.sum_mem fun j _ => (recessionCone ℝ s).smul_mem (hw j) (hrec j)
