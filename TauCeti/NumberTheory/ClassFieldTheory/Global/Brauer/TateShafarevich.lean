@@ -13,7 +13,7 @@ import TauCeti.NumberTheory.ClassFieldTheory.Brauer.TorsionBaseChange
 import TauCeti.NumberTheory.ClassFieldTheory.Global.Brauer.SumFormula
 
 /-!
-# Vanishing of `Ш²(K, μₙ)` for a number field
+# Vanishing of `Sha²(K, μₙ)` for a number field
 
 Let `K` be a number field and `n ≥ 1`. A class in `H²(G_K, μₙ)` whose localizations at all finite
 and all infinite places vanish is zero. Indeed `H²(G_K, μₙ)` embeds into `Br K` (`h2MuToBr`), this
@@ -22,21 +22,21 @@ all places is zero (`brLocalization_injective`).
 
 The kernels are Mathlib's `ContinuousCohomology.tateShafarevich`, for the family of the completions
 `K_v` at the finite places and for the family of the completions `K_w` at the infinite places. Their
-intersection is `Ш²(K, -)`, the kernel over all places.
+intersection is `Sha²(K, -)`, the kernel over all places.
 
 If `K` contains a primitive `n`th root of unity, then `ℤ/n` with trivial action is isomorphic to
-`μₙ`, so `Ш²(K, ℤ/n) = 0`. This applies to every number field for `n = 2`. Without the root of
+`μₙ`, so `Sha²(K, ℤ/n) = 0`. This applies to every number field for `n = 2`. Without the root of
 unity the statement for `ℤ/n` can fail for composite `n`; for prime `n` it needs corestriction from
 `K(μₙ)` and is not proved here.
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.tateShafarevich_two_inf_eq_bot_of_equiv_kummerCoeff`: `Ш²(K, M) = 0`
+* `TauCeti.ClassFieldTheory.tateShafarevich_two_inf_eq_bot_of_equiv_kummerCoeff`: `Sha²(K, M) = 0`
   for a discrete `G_K`-module `M` isomorphic to `μₙ`.
-* `TauCeti.ClassFieldTheory.tateShafarevich_two_kummerCoeff_inf_eq_bot`: `Ш²(K, μₙ) = 0`.
-* `TauCeti.ClassFieldTheory.tateShafarevich_two_zmod_inf_eq_bot`: `Ш²(K, ℤ/n) = 0` if `K` contains
+* `TauCeti.ClassFieldTheory.tateShafarevich_two_kummerCoeff_inf_eq_bot`: `Sha²(K, μₙ) = 0`.
+* `TauCeti.ClassFieldTheory.tateShafarevich_two_zmod_inf_eq_bot`: `Sha²(K, ℤ/n) = 0` if `K` contains
   a primitive `n`th root of unity.
-* `TauCeti.ClassFieldTheory.tateShafarevich_two_zmod_two_inf_eq_bot`: `Ш²(K, ℤ/2) = 0`.
+* `TauCeti.ClassFieldTheory.tateShafarevich_two_zmod_two_inf_eq_bot`: `Sha²(K, ℤ/2) = 0`.
 
 ## References
 
@@ -88,9 +88,9 @@ private theorem brBaseChange_h2MuToBr_eq_zero_of_mem_tateShafarevich {K : Type u
 
 variable (K : Type) [Field K] [NumberField K] {n : ℕ} [NeZero n]
 
-/-- **`Ш²(K, M) = 0` for a discrete Galois module `M` isomorphic to `μₙ`** over a number field `K`:
-a class in `H²(G_K, M)` whose localizations at all finite places and at all infinite places vanish
-is zero. -/
+/-- **`Sha²(K, M) = 0` for a discrete Galois module `M` isomorphic to `μₙ`** over a number field
+`K`: a class in `H²(G_K, M)` whose localizations at all finite places and at all infinite places
+vanish is zero. -/
 theorem tateShafarevich_two_inf_eq_bot_of_equiv_kummerCoeff
     {M : Type} [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
     [DistribMulAction (AbsoluteGaloisGroup K) M] [ContinuousSMul (AbsoluteGaloisGroup K) M]
@@ -117,7 +117,7 @@ theorem tateShafarevich_two_inf_eq_bot_of_equiv_kummerCoeff
   rw [hy, map_zero]
 
 variable (n) in
-/-- **`Ш²(K, μₙ) = 0` for a number field `K`**: a class in `H²(G_K, μₙ)` whose localizations at
+/-- **`Sha²(K, μₙ) = 0` for a number field `K`**: a class in `H²(G_K, μₙ)` whose localizations at
 all finite places and at all infinite places vanish is zero. -/
 theorem tateShafarevich_two_kummerCoeff_inf_eq_bot :
     tateShafarevich (fun v : HeightOneSpectrum (𝓞 K) ↦ v.adicCompletion K)
@@ -127,9 +127,9 @@ theorem tateShafarevich_two_kummerCoeff_inf_eq_bot :
   tateShafarevich_two_inf_eq_bot_of_equiv_kummerCoeff K (AddEquiv.refl _) fun _ _ ↦ rfl
 
 variable {K} in
-/-- **`Ш²(K, ℤ/n) = 0` for a number field `K` that contains a primitive `n`th root of unity**, with
-the trivial action of `G_K` on `ℤ/n`: a class in `H²(G_K, ℤ/n)` whose localizations at all finite
-places and at all infinite places vanish is zero. -/
+/-- **`Sha²(K, ℤ/n) = 0` for a number field `K` that contains a primitive `n`th root of unity**,
+with the trivial action of `G_K` on `ℤ/n`: a class in `H²(G_K, ℤ/n)` whose localizations at all
+finite places and at all infinite places vanish is zero. -/
 theorem tateShafarevich_two_zmod_inf_eq_bot {ζ : K} (hζ : IsPrimitiveRoot ζ n)
     [DistribMulAction (AbsoluteGaloisGroup K) (ZMod n)]
     [ContinuousSMul (AbsoluteGaloisGroup K) (ZMod n)]
@@ -142,7 +142,7 @@ theorem tateShafarevich_two_zmod_inf_eq_bot {ζ : K} (hζ : IsPrimitiveRoot ζ n
   tateShafarevich_two_inf_eq_bot_of_equiv_kummerCoeff K (kummerCoeffAddEquivZMod hn).symm
     fun g m ↦ by rw [htriv, smul_kummerCoeff_eq_self hζ]
 
-/-- **`Ш²(K, ℤ/2) = 0` for every number field `K`**, with the trivial action of `G_K` on `ℤ/2`. -/
+/-- **`Sha²(K, ℤ/2) = 0` for every number field `K`**, with the trivial action of `G_K` on `ℤ/2`. -/
 theorem tateShafarevich_two_zmod_two_inf_eq_bot
     [DistribMulAction (AbsoluteGaloisGroup K) (ZMod 2)]
     [ContinuousSMul (AbsoluteGaloisGroup K) (ZMod 2)]
