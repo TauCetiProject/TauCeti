@@ -14,7 +14,7 @@ import TauCeti.Analysis.Complex.RiemannSurface.Differential.AbelJacobi
 import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.AlgHom
 import TauCeti.Analysis.Complex.RiemannSurface.Genus
 import TauCeti.FieldTheory.FunctionField.Automorphism.HigherGenus
-import TauCeti.Geometry.Manifold.Complex.Diffeomorph
+import TauCeti.Geometry.Manifold.Complex.Analytic
 import TauCeti.RingTheory.IntegralClosure.IntegrallyClosed
 
 /-!
@@ -37,7 +37,7 @@ The three cases are treated separately.
   field of genus at least two over `ℂ` is finite (`TauCeti.finite_algEquiv_of_two_le_genus`, by
   Weierstrass points).
 * **Genus zero.** `M` is biholomorphic to the Riemann sphere
-  (`TauCeti.RiemannSurface.nonempty_diffeomorph_onePoint_of_genus_eq_zero`), whose automorphisms
+  (`TauCeti.RiemannSurface.genus_eq_zero_iff_nonempty_diffeomorph_onePoint`), whose automorphisms
   fixing `s` form a finite group exactly when `s` has at least three points.
 * **Genus one.** `M` is biholomorphic to a complex torus `ℂ ⧸ Λ`
   (`TauCeti.RiemannSurface.exists_zlattice_nonempty_diffeomorph_of_genus_eq_one`), whose
@@ -113,7 +113,7 @@ theorem finite_fixingSubgroup_iff_eulerChar_lt (hn : n ≠ 0) {s : Set M} (hs : 
   rcases (by omega : RiemannSurface.genus M = 0 ∨ RiemannSurface.genus M = 1 ∨
     2 ≤ RiemannSurface.genus M) with hg | hg | hg
   · -- Genus zero: the Riemann sphere, stable with three special points.
-    obtain ⟨e⟩ := nonempty_diffeomorph_onePoint_of_genus_eq_zero hg
+    obtain ⟨e⟩ := genus_eq_zero_iff_nonempty_diffeomorph_onePoint.1 hg
     rw [(e.ofNeZero (by simp)).finite_fixingSubgroup_iff_two_lt_encard hn, ← hs.cast_ncard_eq,
       hχ, hg, Nat.ofNat_lt_cast]
     omega

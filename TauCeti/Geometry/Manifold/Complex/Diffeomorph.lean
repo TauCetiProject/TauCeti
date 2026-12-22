@@ -11,15 +11,10 @@ public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
 import TauCeti.Geometry.Manifold.Complex.Analytic
 
 /-!
-# Diffeomorphisms of complex manifolds
+# Diffeomorphisms preserving the canonical almost complex structures
 
 A diffeomorphism of the underlying real manifolds of two complex manifolds is a biholomorphism
 exactly when it pulls back the target's canonical almost complex structure to the source's.
-
-A `C^m` diffeomorphism between complex manifolds, for some `m ≠ 0`, is holomorphic in both
-directions, so it is a `C^n` diffeomorphism for every `n`, including `n = ω`
-(`Diffeomorph.ofNeZero`). In particular the biholomorphism groups of every nonzero regularity have
-the same elements.
 
 ## Main declarations
 
@@ -30,7 +25,6 @@ the same elements.
 * `Diffeomorph.restrictScalarsSelf_ofComplexStructurePullback` and
   `Diffeomorph.ofComplexStructurePullback_restrictScalarsSelf`: the two conversions are inverse.
 * `Diffeomorph.symm_ofComplexStructurePullback`: the resulting biholomorphism respects inversion.
-* `Diffeomorph.ofNeZero`: a biholomorphism viewed at any other regularity.
 -/
 
 public section
@@ -107,38 +101,5 @@ theorem ofComplexStructurePullback_restrictScalarsSelf
     (e.restrictScalarsSelf ℝ).ofComplexStructurePullback
       e.pullback_ofComplexManifold_restrictScalarsSelf = e :=
   coeFn_injective (by simp only [coe_ofComplexStructurePullback, coe_restrictScalarsSelf])
-
-end Diffeomorph
-
-/-! ### Regularity of biholomorphisms -/
-
-namespace Diffeomorph
-
-variable {E E' : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
-  [NormedAddCommGroup E'] [NormedSpace ℂ E'] [FiniteDimensional ℂ E']
-  {H H' : Type*} [TopologicalSpace H] [TopologicalSpace H'] {I : ModelWithCorners ℂ E H}
-  {I' : ModelWithCorners ℂ E' H'} [I.Boundaryless] [I'.Boundaryless]
-  {M N : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  [TopologicalSpace N] [ChartedSpace H' N] [IsManifold I' 1 N] {m n : ℕ∞ω}
-
-/-- **A biholomorphism has every regularity.** A `C^m` diffeomorphism between complex manifolds,
-for some `m ≠ 0`, is holomorphic in both directions, hence a `C^n` diffeomorphism for every `n`,
-including `n = ω`. -/
-def ofNeZero (e : M ≃ₘ^m⟮I, I'⟯ N) (hm : m ≠ 0) : M ≃ₘ^n⟮I, I'⟯ N where
-  toEquiv := e.toEquiv
-  contMDiff_toFun := (e.mdifferentiable hm).contMDiff
-  contMDiff_invFun := (e.symm.mdifferentiable hm).contMDiff
-
-/-- Changing the regularity of a biholomorphism does not change its underlying map. -/
-@[simp]
-theorem coe_ofNeZero (e : M ≃ₘ^m⟮I, I'⟯ N) (hm : m ≠ 0) :
-    ⇑(e.ofNeZero hm : M ≃ₘ^n⟮I, I'⟯ N) = e :=
-  (rfl)
-
-/-- Changing the regularity of a biholomorphism commutes with taking the inverse. -/
-@[simp]
-theorem symm_ofNeZero (e : M ≃ₘ^m⟮I, I'⟯ N) (hm : m ≠ 0) :
-    (e.ofNeZero hm : M ≃ₘ^n⟮I, I'⟯ N).symm = e.symm.ofNeZero hm :=
-  (rfl)
 
 end Diffeomorph

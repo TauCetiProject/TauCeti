@@ -218,7 +218,7 @@ namespace TauCeti.RiemannSurface.MeromorphicFunction
 /-- **Automorphisms act faithfully on the function field.** For a compact connected Riemann
 surface `Y`, a biholomorphism `X ≃ Y` is determined by its pullback of meromorphic functions,
 since meromorphic functions on `Y` separate points. -/
-theorem comapAlgEquiv_injective {X Y : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
+theorem comapAlgEquiv_injective {X : Type*} {Y : Type} [TopologicalSpace X] [ChartedSpace ℂ X]
     [IsManifold 𝓘(ℂ) 1 X] [ConnectedSpace X] [TopologicalSpace Y] [ChartedSpace ℂ Y]
     [IsManifold 𝓘(ℂ) 1 Y] [CompactSpace Y] [T2Space Y] [ConnectedSpace Y] :
     Function.Injective (comapAlgEquiv : Diffeomorph 𝓘(ℂ) 𝓘(ℂ) X Y (⊤ : ℕ∞) → _) := by

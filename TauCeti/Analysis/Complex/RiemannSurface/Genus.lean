@@ -85,8 +85,9 @@ genus zero are recognised as Riemann spheres.
   genus `0`.
 * `TauCeti.RiemannSurface.analyticGenus_eq_surfaceGenus`: the analytic genus is half the first
   rational Betti number, `TauCeti.surfaceGenus X`.
-* `TauCeti.RiemannSurface.nonempty_diffeomorph_onePoint_of_genus_eq_zero`: a compact connected
-  Riemann surface of topological genus `0`, in any universe, is the Riemann sphere.
+* `TauCeti.RiemannSurface.genus_eq_zero_iff_nonempty_diffeomorph_onePoint`: a compact connected
+  Riemann surface, in any universe, has topological genus `0` exactly when it is the Riemann
+  sphere.
 * `TauCeti.RiemannSurface.surfaceGenus_eq_zero_iff_nonempty_diffeomorph_onePoint` and
   `TauCeti.RiemannSurface.simplyConnectedSpace_of_surfaceGenus_eq_zero`: a compact connected
   Riemann surface of genus `TauCeti.surfaceGenus X = 0` is the Riemann sphere, and so is simply
@@ -217,14 +218,14 @@ theorem eulerChar_eq_two_sub_two_mul_genus (X : Type*) [TopologicalSpace X] [Cha
   exact eulerChar_eq_two_sub_two_mul_genus_of_type X₀
 
 /-- **Compact Riemann surfaces of genus zero are the Riemann sphere.** A compact connected Riemann
-surface of genus zero, in any universe, is biholomorphic to `OnePoint ℂ`. -/
-theorem nonempty_diffeomorph_onePoint_of_genus_eq_zero {M : Type*} [TopologicalSpace M]
-    [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) 1 M] [CompactSpace M] [T2Space M] [ConnectedSpace M]
-    (hg : genus M = 0) : Nonempty (M ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ OnePoint ℂ) := by
+surface, in any universe, has genus zero exactly when it is biholomorphic to `OnePoint ℂ`. -/
+theorem genus_eq_zero_iff_nonempty_diffeomorph_onePoint {M : Type*} [TopologicalSpace M]
+    [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) 1 M] [CompactSpace M] [T2Space M] [ConnectedSpace M] :
+    genus M = 0 ↔ Nonempty (M ≃ₘ⟮𝓘(ℂ), 𝓘(ℂ)⟯ OnePoint ℂ) := by
   obtain ⟨M₀, _, _, _, _, _, _, hχ, ⟨φ⟩⟩ := exists_eulerChar_eq_nonempty_diffeomorph M
-  have h₀ : analyticGenus M₀ = 0 := by rw [analyticGenus_eq_genus, genus_def, hχ, ← genus_def, hg]
-  obtain ⟨ψ⟩ := analyticGenus_eq_zero_iff_nonempty_diffeomorph_onePoint.1 h₀
-  exact ⟨φ.symm.trans ψ⟩
+  have hg : genus M = analyticGenus M₀ := by rw [analyticGenus_eq_genus, genus_def, genus_def, hχ]
+  rw [hg, analyticGenus_eq_zero_iff_nonempty_diffeomorph_onePoint]
+  exact ⟨fun ⟨ψ⟩ ↦ ⟨φ.symm.trans ψ⟩, fun ⟨ψ⟩ ↦ ⟨φ.trans ψ⟩⟩
 
 /-- **The Riemann–Hurwitz formula.** For a finite holomorphic map `f : X → Y` of compact connected
 Hausdorff Riemann surfaces, `2 genus X - 2 = deg f · (2 genus Y - 2) + R(f)`, where
