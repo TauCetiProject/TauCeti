@@ -15,6 +15,8 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Basic
 -- Non-public: `isNilpotent_sum` is used only in a proof.
 import Mathlib.RingTheory.Nilpotent.Basic
+-- Non-public: `Submodule.span_image_Iio_eq_span_image_Iio` is used only in a proof.
+import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Conjugation invariants in the general linear group
@@ -149,24 +151,13 @@ theorem inv_mulVec_mem_span_of_forall_sub_mem_span [CommRing R] (e : ℕ → n �
     (hg : ∀ b < l, (g : Matrix n n R) *ᵥ e b - e b ∈ Submodule.span R (e '' Set.Iio b))
     {v : n → R} (hv : v ∈ Submodule.span R (e '' Set.Iio l)) :
     (g⁻¹ : GL n R) *ᵥ v ∈ Submodule.span R (e '' Set.Iio l) := by
-  induction l generalizing v with
-  | zero =>
-    obtain rfl : v = 0 := by simpa using hv
-    simp
-  | succ l ih =>
-    suffices hle : Submodule.span R (e '' Set.Iio (l + 1)) ≤
-        (Submodule.span R (e '' Set.Iio (l + 1))).comap
-          ((g⁻¹ : GL n R) : Matrix n n R).mulVecLin from hle hv
-    rw [Submodule.span_le]
-    rintro _ ⟨b, hb, rfl⟩
-    have hbl : b ≤ l := Nat.lt_succ_iff.1 hb
-    -- `g⁻¹ e_b = e_b - g⁻¹ (g e_b - e_b)`, and `g e_b - e_b` lies in the span for `l`
-    have h1 := ih (fun c hc ↦ hg c (hc.trans l.lt_succ_self))
-      (Submodule.span_mono (Set.image_mono (Set.Iio_subset_Iio hbl)) (hg b hb))
-    rw [mulVec_sub, inv_mulVec_mulVec] at h1
-    have h2 := sub_mem (Submodule.subset_span (s := e '' Set.Iio (l + 1)) ⟨b, hb, rfl⟩)
-      (Submodule.span_mono (Set.image_mono (Set.Iio_subset_Iio l.le_succ)) h1)
-    rwa [sub_sub_cancel] at h2
+  -- The images `g e_b`, `b < l`, span the same submodule as the `e_b`, so `v = g w` for some `w`
+  -- in that span.
+  have h := Submodule.span_image_Iio_eq_span_image_Iio
+    (z := fun b ↦ (g : Matrix n n R).mulVecLin (e b)) l hg
+  rw [← h, ← Set.image_image, Submodule.span_image] at hv
+  obtain ⟨w, hw, rfl⟩ := hv
+  rwa [mulVecLin_apply, inv_mulVec_mulVec]
 
 /-- Right multiplication of row vectors by `g ∈ GL n R` is inverted by `g⁻¹`: solving
 `a ᵥ* g = y` for the row vector `a` gives `y ᵥ* g⁻¹`. -/
