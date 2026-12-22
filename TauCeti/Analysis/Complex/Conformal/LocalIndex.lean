@@ -62,10 +62,11 @@ is computed for a map of `ℂ` agreeing with `φ` near `j x`
 For a continuous map `g : M → ℂ` on any surface `M`, vanishing at `x`, the power law of the
 local index holds with no analyticity: `g ^ m` has `m` times the local index of `g` at `x`
 (`TauCeti.HomologicalOrientation.localIndex_pow_of_apply_eq_zero`), by multiplicativity of local
-indices under composition with `z ↦ z ^ m`, and so does `u * g ^ m` for `m ≠ 0` and `u` nonzero
-at `x` (`TauCeti.HomologicalOrientation.localIndex_mul_pow`), multiplication by `u` being a change
-of frame of `ℂ` of positive determinant. This is the local index of a section vanishing to order
-`m` along the zero set of a defining function `g`.
+indices under composition with `z ↦ z ^ m`, and so does any map equal near `x` to `u * g ^ m`,
+for `m ≠ 0` and `u` continuous and nonzero at `x`
+(`TauCeti.HomologicalOrientation.localIndex_eq_mul_localIndex_of_eventually_eq_mul_pow`),
+multiplication by `u` being a change of frame of `ℂ` of positive determinant. This is the local
+index of a section vanishing to order `m` along the zero set of a defining function `g`.
 
 The proof of the general statement counts preimages. Choose a closed disc `D` around `z₀` on which
 `f` is analytic, `z₀` is the only solution of `f z = f z₀`, and `f'` vanishes nowhere except
@@ -85,8 +86,9 @@ the `m` distinct simple solutions of `f z = w` in the disc, with `m` the order o
   `f` is not constant near `z₀`.
 * `TauCeti.HomologicalOrientation.localIndex_pow`: `z ↦ z ^ m` has local index `m` at `0`.
 * `TauCeti.HomologicalOrientation.localIndex_pow_of_apply_eq_zero`,
-  `TauCeti.HomologicalOrientation.localIndex_mul_pow`: for `g : M → ℂ` vanishing at `x`, `g ^ m`
-  and `u * g ^ m`, `u x ≠ 0`, `m ≠ 0`, have `m` times the local index of `g` at `x`.
+  `TauCeti.HomologicalOrientation.localIndex_eq_mul_localIndex_of_eventually_eq_mul_pow`: for
+  `g : M → ℂ` vanishing at `x`, `g ^ m` and any map equal near `x` to `u * g ^ m`, with `u`
+  continuous and nonzero at `x` and `m ≠ 0`, have `m` times the local index of `g` at `x`.
 * `TauCeti.HomologicalOrientation.localIndex_eq_of_eventually_eq_mul_pow`: a map which is near `z₀`
   the power `(z - z₀) ^ m`, `m ≠ 0`, times a factor continuous and nonzero at `z₀` has local index
   `m` at `z₀`.
@@ -412,21 +414,23 @@ theorem localIndex_pow_of_apply_eq_zero {g : C(M, ℂ)} {x : M} (hg : g x = 0) (
     filter_upwards [self_mem_nhdsWithin] with z hz
     simpa [zero_pow hm] using pow_ne_zero m hz
 
-/-- **The local index of a power times a nonvanishing factor.** If `g : M → ℂ` vanishes at `x` and
-`u : M → ℂ` does not, then for `m ≠ 0` the local index of `u * g ^ m` at `x` is `m` times that of
-`g`. This is the local index of a section vanishing to order `m` along the zero set of a defining
-function `g`. For `m = 0` it fails, since `u` itself may have nonzero local index at `x`. -/
-theorem localIndex_mul_pow {u g : C(M, ℂ)} {x : M} (hu : u x ≠ 0) (hg : g x = 0) {m : ℕ}
-    (hm : m ≠ 0) : o.localIndex oℂ (u * g ^ m) x = m * o.localIndex oℂ g x := by
+/-- **The local index of a power times a nonvanishing factor.** If `g : M → ℂ` vanishes at `x`, and
+near `x` the map `G : M → ℂ` is `u * g ^ m` for a factor `u` continuous and nonzero at `x`, then
+for `m ≠ 0` the local index of `G` at `x` is `m` times that of `g`. This is the local index of a
+section vanishing to order `m` along the zero set of a defining function `g`. For `m = 0` it fails,
+since `u` itself may have nonzero local index at `x`. -/
+theorem localIndex_eq_mul_localIndex_of_eventually_eq_mul_pow {G g : C(M, ℂ)} {u : M → ℂ} {x : M}
+    {m : ℕ} (hu : ContinuousAt u x) (hux : u x ≠ 0) (hg : g x = 0) (hm : m ≠ 0)
+    (hG : ∀ᶠ p in 𝓝 x, G p = u p * g p ^ m) : o.localIndex oℂ G x = m * o.localIndex oℂ g x := by
   -- Multiplication by `u p` is a change of frame of `ℂ`, of positive determinant at `x`.
   let T : M → ℂ →L[ℝ] ℂ := fun p ↦ u p • ContinuousLinearMap.id ℝ ℂ
   have hdet : 0 < (T x).det := by
     have hT : T x = (u x • ContinuousLinearMap.id ℂ ℂ).restrictScalars ℝ :=
       ContinuousLinearMap.ext fun _ ↦ by simp [T]
     rw [hT]
-    exact LinearMap.det_restrictScalars_pos_iff_injective.2 (smul_right_injective ℂ hu)
+    exact LinearMap.det_restrictScalars_pos_iff_injective.2 (smul_right_injective ℂ hux)
   rw [o.localIndex_eq_sign_det_mul_of_eventually_eq_apply oℂ finrank_real_complex (F := g ^ m)
-      (T := T) (.of_forall fun _ ↦ by simp [T]) (u.continuous.continuousAt.smul continuousAt_const)
+      (T := T) (hG.mono fun _ hp ↦ by simp [T, hp]) (hu.smul continuousAt_const)
       hdet.ne' (by simp [hg, zero_pow hm]), sign_pos hdet, SignType.coe_one, one_mul,
     o.localIndex_pow_of_apply_eq_zero oℂ hg m]
 

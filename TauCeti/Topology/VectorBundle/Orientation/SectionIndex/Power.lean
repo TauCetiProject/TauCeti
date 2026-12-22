@@ -30,7 +30,8 @@ the divisor with their multiplicities
 
 The proof composes the local index of the section with that of its fibre coordinate
 (`TauCeti.VectorBundleOrientation.sectionIndex_eq_localIndex_fiberCoord`) and the power law for
-maps to `ℂ` (`TauCeti.HomologicalOrientation.localIndex_mul_pow`).
+maps to `ℂ`
+(`TauCeti.HomologicalOrientation.localIndex_eq_mul_localIndex_of_eventually_eq_mul_pow`).
 
 ## References
 
@@ -86,7 +87,10 @@ theorem sectionIndex_eq_mul_localIndex_of_fiberCoord_eq_mul_pow {z : M}
     rw [← fiberCoord_eq_zero_iff hs e hUe ⟨z, hz⟩, hcoord]
     simp [hg, zero_pow hm]
   rw [o.sectionIndex_eq_localIndex_fiberCoord Complex.finrank_real_complex oM hs e U hz hsz hUe ho
-    oℂ hoℂ, hcoord, (oM.comap U.isOpenEmbedding').localIndex_mul_pow oℂ hu hg hm]
+    oℂ hoℂ]
+  exact (oM.comap U.isOpenEmbedding').localIndex_eq_mul_localIndex_of_eventually_eq_mul_pow oℂ
+    u.continuous.continuousAt hu hg hm
+    (.of_forall fun x ↦ (fiberCoord_apply hs e hUe x).trans (hsug x))
 
 end VectorBundleOrientation
 
