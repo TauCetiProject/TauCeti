@@ -881,7 +881,7 @@ theorem addHaar_real_closedBall_mul_eq_pow_mul_addHaar_real_ball
 /-- A quadratic pointwise bound on a closed ball gives a squared-norm integral bound
 with radius exponent equal to the dimension plus four. The dimension enters through the
 closed-ball scaling formula `MeasureTheory.Measure.addHaar_closedBall`. -/
-theorem lintegral_sq_norm_le_of_norm_le_mul_norm_sub_sq
+theorem setLIntegral_norm_sq_le_of_norm_le_mul_norm_sub_sq
     {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] (μ : Measure E) [μ.IsAddHaarMeasure]
     [SeminormedAddGroup F] {g : E → F} {c : E} {r M : ℝ}

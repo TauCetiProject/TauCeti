@@ -27,7 +27,7 @@ The remainder combines the interior estimate
 quadratic mean value bound `Convex.norm_image_sub_sub_le_of_norm_fderiv_sub_le`.
 
 The same constant controls all three estimates in
-`TauCeti.exists_norm_add_norm_fderiv_and_norm_sub_sub_fderiv_and_lintegral_sq_le_of_harmonicOnNhd`.
+`TauCeti.exists_norm_add_norm_fderiv_and_norm_sub_sub_fderiv_and_setLIntegral_sq_le_of_harmonicOnNhd`.
 The estimates hold for functions valued in any real normed space.
 -/
 
@@ -123,7 +123,7 @@ its value and derivative at the centre. The same quantity times the squared dist
 centre bounds the affine remainder on the closed half-ball. The integral of the squared
 remainder on each concentric closed subball of radius `r ≤ R / 2` is at most the square of
 that quantity times `r ^ (finrank ℝ E + 4)` and the measure of the unit ball. -/
-theorem exists_norm_add_norm_fderiv_and_norm_sub_sub_fderiv_and_lintegral_sq_le_of_harmonicOnNhd
+theorem exists_norm_add_norm_fderiv_and_norm_sub_sub_fderiv_and_setLIntegral_sq_le_of_harmonicOnNhd
     (c : E) (hR : 0 < R) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {u : E → F}, HarmonicOnNhd u (ball c R) →
       IntegrableOn u (ball c R) μ →
@@ -167,7 +167,7 @@ theorem exists_norm_add_norm_fderiv_and_norm_sub_sub_fderiv_and_lintegral_sq_le_
     have hKI : 0 ≤ K * I * ‖x - c‖ ^ 2 := by positivity
     exact (NormedSpace.norm_le_dual_bound ℝ _ hKI fun ℓ ↦ (hℓ ℓ).2.2 x hx).trans
       (mul_le_mul_of_nonneg_right hle (sq_nonneg _))
-  exact ⟨hcoeff, hrem, fun r hsmall ↦ μ.lintegral_sq_norm_le_of_norm_le_mul_norm_sub_sq
+  exact ⟨hcoeff, hrem, fun r hsmall ↦ μ.setLIntegral_norm_sq_le_of_norm_le_mul_norm_sub_sq
     (fun x hx ↦ hrem x (closedBall_subset_closedBall hsmall hx))⟩
 
 end TauCeti
