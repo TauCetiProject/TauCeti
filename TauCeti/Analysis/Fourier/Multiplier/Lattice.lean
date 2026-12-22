@@ -16,20 +16,21 @@ Let `L` be a full period lattice in Euclidean space and put Haar probability on 
 Euclidean Fourier multipliers and multipliers on Fourier polynomials of the quotient are related
 in both directions.
 
-* **Restriction.** A Euclidean multiplier bound restricts to the dual lattice: at dual-lattice
-  frequencies which are Lebesgue points of the tested orbits, the values of the symbol satisfy the
-  same bound on Fourier polynomials of the quotient.
-* **Reverse transference.** A symbol strongly continuous off zero is a Euclidean Fourier
-  multiplier whenever its values on successively finer copies of the dual lattice give uniformly
-  bounded multipliers on mean-zero Fourier polynomials of the quotient. More precisely, the
-  Euclidean multiplier norm is bounded by the liminf of the polynomial bounds along any positive
-  mesh sequence tending to zero.
+* **Restriction.** For `1 ≤ p < ∞`, a Euclidean multiplier bound restricts to the dual lattice:
+  at dual-lattice frequencies which are Lebesgue points of the tested orbits, the values of the
+  symbol satisfy the same bound on Fourier polynomials of the quotient.
+* **Reverse transference.** In positive dimension and for `1 < p < ∞`, a symbol strongly
+  continuous off zero is a Euclidean Fourier multiplier whenever its values on successively finer
+  copies of the dual lattice give uniformly bounded multipliers on mean-zero Fourier polynomials
+  of the quotient. More precisely, the Euclidean multiplier norm is bounded by the liminf of the
+  polynomial bounds along any positive mesh sequence tending to zero.
 * **Homogeneous symbols.** For a symbol homogeneous of degree zero and strongly continuous off
-  zero, `1 < p < ∞`, the Euclidean bound, the bound on mean-zero Fourier polynomials of the
-  quotient and the bound on all of them are equivalent, with the same constant. The zero mode is
-  any value in the closed convex hull of the symbol off zero. In period coordinates the frequency
-  map is the inverse transpose `A⁻ᵀ` of the period basis, and the spherical-average zero mode is
-  the average of `θ ↦ m (A⁻ᵀ θ)` over the unit sphere.
+  zero, `1 < p < ∞`, the Euclidean bound and the bound on all Fourier polynomials of the quotient
+  are equivalent, with the same constant, when the zero mode is any value in the closed convex
+  hull of the symbol off zero. In positive dimension both are also equivalent to the bound on
+  mean-zero Fourier polynomials of the quotient; in dimension zero that bound is vacuous. In
+  period coordinates the frequency map is the inverse transpose `A⁻ᵀ` of the period basis, and
+  the spherical-average zero mode is the average of `θ ↦ m (A⁻ᵀ θ)` over the unit sphere.
 
 The Fourier modes are `Module.Basis.latticeFourier`; their frequencies are
 `Module.Basis.dualLatticePoint`, the inverse transpose of the period basis applied to an integer
@@ -49,17 +50,41 @@ public section
 open MeasureTheory Filter Set UnitAddTorus
 open scoped ENNReal NNReal Topology
 
-namespace TauCeti
-
 variable {d X Y : Type*} [Fintype d]
   [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
   [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
   {L : AddSubgroup (EuclideanSpace ℝ d)} [DiscreteTopology L]
   [IsZLattice ℝ L.toIntSubmodule]
-  (b : Module.Basis d ℤ L.toIntSubmodule)
   [MeasurableSpace (EuclideanSpace ℝ d ⧸ L)] [BorelSpace (EuclideanSpace ℝ d ⧸ L)]
   {μ : Measure (EuclideanSpace ℝ d ⧸ L)} [μ.IsAddHaarMeasure] [IsProbabilityMeasure μ]
   {m : EuclideanSpace ℝ d → X →L[ℂ] Y} {p : ℝ≥0∞}
+
+namespace TauCeti
+
+/-! ### Restriction to the dual lattice -/
+
+/-- **Restriction of Euclidean multipliers to a dual lattice.** Let `m` satisfy a Fourier
+multiplier bound with constant `C` on Bochner `Lᵖ`, `1 ≤ p < ∞`. If the dual-lattice frequency
+of each index `n ∈ s` is a Lebesgue point of the orbit `ξ ↦ m ξ (c n)`, with the value of `m`
+there, then the dual-lattice values of `m` satisfy the same bound on the Fourier polynomial
+`∑ₙ eₙ ⊗ c n` of the quotient. -/
+theorem FourierMultiplierBound.eLpNorm_sum_latticeFourier_smul_symbol_dualLatticePoint_le
+    {C : ℝ≥0} (h : FourierMultiplierBound p m C) (b : Module.Basis d ℤ L.toIntSubmodule)
+    (hp : 1 ≤ p) (hp' : p ≠ ∞)
+    (s : Finset (d → ℤ)) (c : (d → ℤ) → X)
+    (hc : ∀ n ∈ s, Tendsto (fun r ↦ ⨍ ξ in Metric.ball (b.dualLatticePoint n) r,
+      ‖m ξ (c n) - m (b.dualLatticePoint n) (c n)‖) (𝓝[>] 0) (𝓝 0)) :
+    eLpNorm (fun q ↦ ∑ n ∈ s, b.latticeFourier n q • m (b.dualLatticePoint n) (c n)) p μ ≤
+      C * eLpNorm (fun q ↦ ∑ n ∈ s, b.latticeFourier n q • c n) p μ := by
+  rw [b.eLpNorm_sum_latticeFourier_smul, b.eLpNorm_sum_latticeFourier_smul]
+  simpa only [Module.Basis.dualLatticePoint_def, add_zero] using
+    h.eLpNorm_sum_mFourier_smul_symbol_affine_latticePoint_le hp hp'
+      (b.ofZLatticeBasis ℝ L.toIntSubmodule).euclideanEquivL.adjointEquiv 0 s c
+      (by simpa only [Module.Basis.dualLatticePoint_def, add_zero] using hc)
+
+/-! ### Reverse transference -/
+
+variable (b : Module.Basis d ℤ L.toIntSubmodule)
 
 /-- Reverse transference from mean-zero Fourier polynomials on the quotient by any full
 period lattice. The Euclidean multiplier norm is at most the liminf of the bounds on the
@@ -105,31 +130,16 @@ theorem fourierMultiplierBound_of_eLpNorm_sum_latticeFourier_smul_le [Nonempty d
     fourierMultiplierNorm_le_liminf_of_eLpNorm_sum_latticeFourier_smul_le
       b hp1 hp hε hε0 hm hC
 
-/-! ### Restriction to the dual lattice -/
-
-/-- **Restriction of Euclidean multipliers to a dual lattice.** Let `m` satisfy a Fourier
-multiplier bound with constant `C` on Bochner `Lᵖ`, `1 ≤ p < ∞`. If the dual-lattice frequency
-of each index `n ∈ s` is a Lebesgue point of the orbit `ξ ↦ m ξ (c n)`, with the value of `m`
-there, then the dual-lattice values of `m` satisfy the same bound on the Fourier polynomial
-`∑ₙ eₙ ⊗ c n` of the quotient. -/
-theorem FourierMultiplierBound.eLpNorm_sum_latticeFourier_smul_symbol_dualLatticePoint_le
-    {C : ℝ≥0} (h : FourierMultiplierBound p m C) (hp : 1 ≤ p) (hp' : p ≠ ∞)
-    (s : Finset (d → ℤ)) (c : (d → ℤ) → X)
-    (hc : ∀ n ∈ s, Tendsto (fun r ↦ ⨍ ξ in Metric.ball (b.dualLatticePoint n) r,
-      ‖m ξ (c n) - m (b.dualLatticePoint n) (c n)‖) (𝓝[>] 0) (𝓝 0)) :
-    eLpNorm (fun q ↦ ∑ n ∈ s, b.latticeFourier n q • m (b.dualLatticePoint n) (c n)) p μ ≤
-      C * eLpNorm (fun q ↦ ∑ n ∈ s, b.latticeFourier n q • c n) p μ := by
-  rw [b.eLpNorm_sum_latticeFourier_smul, b.eLpNorm_sum_latticeFourier_smul]
-  simpa only [Module.Basis.dualLatticePoint_def, add_zero] using
-    h.eLpNorm_sum_mFourier_smul_symbol_affine_latticePoint_le hp hp'
-      (b.ofZLatticeBasis ℝ L.toIntSubmodule).euclideanEquivL.adjointEquiv 0 s c
-      (by simpa only [Module.Basis.dualLatticePoint_def, add_zero] using hc)
+end TauCeti
 
 /-! ### Homogeneous symbols -/
 
-section Homogeneous
+namespace Module.Basis
 
-variable {C : ℝ≥0} (hhom : ∀ r : ℝ, 0 < r → ∀ ξ, m (r • ξ) = m ξ)
+open TauCeti
+
+variable (b : Module.Basis d ℤ L.toIntSubmodule) {C : ℝ≥0}
+  (hhom : ∀ r : ℝ, 0 < r → ∀ ξ, m (r • ξ) = m ξ)
   (hm : ∀ x, ContinuousOn (fun ξ ↦ m ξ x) {0}ᶜ)
 
 include hhom hm in
@@ -200,6 +210,4 @@ theorem fourierMultiplierBound_iff_forall_eLpNorm_sum_latticeFourier_smul_le_of_
       fun x ↦ by simpa only [map_zero] using h0 x]
   simp only [b.eLpNorm_sum_latticeFourier_smul, Module.Basis.dualLatticePoint_def, A]
 
-end Homogeneous
-
-end TauCeti
+end Module.Basis
