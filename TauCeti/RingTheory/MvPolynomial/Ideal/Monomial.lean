@@ -53,8 +53,8 @@ The exponents of degree `d + 1` in an ideal contain the upper shadow of those of
 * `Ideal.IsMonomial.hilbertFunction_add_card_monomialsOfDegree`: the Hilbert function of a
   monomial ideal counts the monomials outside it.
 * `MonomialOrder.isMonomial_span_leadingTerm`, `MonomialOrder.hilbertFunction_span_leadingTerm`:
-  the ideal of leading terms of an ideal over a field is monomial, and for a homogeneous ideal it has the same
-  Hilbert function.
+  the ideal of leading terms of an ideal over a field is monomial, and for a homogeneous ideal it
+  has the same Hilbert function.
 
 ## References
 
