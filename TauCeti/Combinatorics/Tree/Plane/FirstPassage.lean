@@ -96,7 +96,12 @@ theorem hittingAfter_forestWalk_eq_natCast_iff_forestWalk {n : ℕ} :
 
 /-- The first-passage word at `-r` of an offspring sequence `x`: the word `[x 0, …, x (τ - 1)]`,
 where `τ` is the first time at which the walk `∑_{i < τ} (x i - 1)` equals `-r`, and `none` when
-the walk never equals `-r`. -/
+the walk never equals `-r`.
+
+The hitting time is a `WithTop ℕ` and the word an `Option (List ℕ)`: the definition identifies
+`WithTop (List ℕ)` with `Option (List ℕ)`, `⊤` being `none`. Use
+`hittingAfter_forestWalk_eq_top_iff` and `firstPassageWord_eq_some_iff_hittingAfter` to pass between
+the two. -/
 noncomputable def firstPassageWord (r : ℕ) (x : ℕ → ℕ) : Option (List ℕ) :=
   WithTop.map (fun n ↦ (List.range n).map x) (Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0)
 
@@ -111,7 +116,16 @@ theorem firstPassageWord_def (r : ℕ) (x : ℕ → ℕ) :
 word. -/
 theorem hittingAfter_forestWalk_eq_top_iff :
     Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 = ⊤ ↔ firstPassageWord r x = none :=
+  -- `none : Option (List ℕ)` is by definition `⊤ : WithTop (List ℕ)`.
   WithTop.map_eq_top_iff.symm
+
+/-- The first-passage word at `-r` is `w` exactly when the hitting time of `-r` by the walk is
+finite and `w` is the prefix of `x` read up to this time. -/
+theorem firstPassageWord_eq_some_iff_hittingAfter :
+    firstPassageWord r x = some w ↔
+      ∃ n : ℕ, Function.hittingAfter (forestWalk x) {-(r : ℤ)} 0 = n ∧ (List.range n).map x = w :=
+  -- `some w : Option (List ℕ)` is by definition `(w : WithTop (List ℕ))`.
+  WithTop.map_eq_some_iff
 
 /-- There is no first-passage word at `-r` exactly when the walk never equals `-r`. -/
 @[simp] theorem firstPassageWord_eq_none_iff :
@@ -124,7 +138,7 @@ starts with `w`. -/
     firstPassageWord r x = some w ↔ w.IsForestCode r ∧ x ∈ PiNat.wordCylinder w := by
   constructor
   · intro h
-    obtain ⟨n, hτ, rfl⟩ := WithTop.map_eq_some_iff.1 h
+    obtain ⟨n, hτ, rfl⟩ := firstPassageWord_eq_some_iff_hittingAfter.1 h
     have hx : x ∈ PiNat.wordCylinder ((List.range n).map x) := by
       simp [PiNat.mem_wordCylinder_iff]
     refine ⟨(isForestCode_iff_forestWalk hx).2 ?_, hx⟩
@@ -132,8 +146,9 @@ starts with `w`. -/
   · rintro ⟨hw, hx⟩
     have hτ := hittingAfter_forestWalk_eq_natCast_iff_forestWalk.2
       ((isForestCode_iff_forestWalk hx).1 hw)
-    exact WithTop.map_eq_some_iff.2 ⟨w.length, hτ, List.ext_getElem (by simp) fun i _ hi ↦ by
-      simpa using PiNat.mem_wordCylinder_iff.1 hx i hi⟩
+    exact firstPassageWord_eq_some_iff_hittingAfter.2 ⟨w.length, hτ,
+      List.ext_getElem (by simp) fun i _ hi ↦ by
+        simpa using PiNat.mem_wordCylinder_iff.1 hx i hi⟩
 
 /-- The sequences whose first-passage word at `-r` is a given forest code for `r` are those that
 start with it. -/
@@ -166,7 +181,7 @@ theorem hittingAfter_forestWalk_eq_natCast_iff {n : ℕ} :
       ∃ w, firstPassageWord r x = some w ∧ w.length = n := by
   constructor
   · intro h
-    exact ⟨(List.range n).map x, WithTop.map_eq_some_iff.2 ⟨n, h, rfl⟩, by simp⟩
+    exact ⟨(List.range n).map x, firstPassageWord_eq_some_iff_hittingAfter.2 ⟨n, h, rfl⟩, by simp⟩
   · rintro ⟨w, hw, rfl⟩
     exact hittingAfter_forestWalk_eq_length hw
 
