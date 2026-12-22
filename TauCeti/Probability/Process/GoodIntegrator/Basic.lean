@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Probability.Process.Indistinguishable
 public import TauCeti.MeasureTheory.Function.ConvergenceInMeasure.InProbability
 public import TauCeti.Probability.Process.SimpleProcess.Basic
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
-import TauCeti.Probability.Process.SimpleProcess.Restrict
 
 /-!
 # Good integrators
@@ -37,15 +35,16 @@ good integrators: they pass to smaller filtrations and to absolutely continuous 
   processes bounded by `1` is bounded in probability.
 * `TauCeti.IsGoodIntegrator.add`, `TauCeti.IsGoodIntegrator.const_smul`,
   `TauCeti.IsGoodIntegrator.congr`, `TauCeti.isGoodIntegrator_sub_const_iff`: good integrators form
-  a vector space, stable under indistinguishability, and only the increments of the process matter.
+  a vector space, stable under almost sure equality at each time, and only the increments of the
+  process matter.
 * `TauCeti.isGoodIntegrator_continuousLinearMap_comp_iff`: `L ∘ X` is a good integrator for `B`
   exactly when `X` is one for `(v, x) ↦ B v (L x)`.
 * `TauCeti.IsGoodIntegrator.of_le`: a good integrator for a filtration is a good integrator for
   every smaller one.
 * `TauCeti.IsGoodIntegrator.of_absolutelyContinuous`: a good integrator under `P` is a good
   integrator under every finite measure `Q ≪ P`.
-* `TauCeti.isGoodIntegrator_nat`: on `ℕ`, every process with almost everywhere strongly measurable
-  values is a good integrator for every `B`.
+* `TauCeti.isGoodIntegrator_nat`: for a finite measure, every process on `ℕ` with almost everywhere
+  strongly measurable values is a good integrator for every `B`.
 
 ## References
 
@@ -133,13 +132,21 @@ theorem isGoodIntegrator_const (c : Ω → F) : IsGoodIntegrator B (fun _ : ι �
 theorem isGoodIntegrator_zero : IsGoodIntegrator B (0 : ι → Ω → F) 𝓕 P :=
   isGoodIntegrator_const 0
 
-/-- A process indistinguishable from a good integrator is a good integrator. -/
-theorem IsGoodIntegrator.congr (hX : IsGoodIntegrator B X 𝓕 P) (h : X ≡ᵐ[P] Y) :
+/-- A process which is almost everywhere equal to a good integrator at each time is a good
+integrator. In particular, so is a process indistinguishable from a good integrator. -/
+theorem IsGoodIntegrator.congr (hX : IsGoodIntegrator B X 𝓕 P) (h : ∀ t, X t =ᵐ[P] Y t) :
     IsGoodIntegrator B Y 𝓕 P := fun t ε hε ↦ by
   obtain ⟨C, hC⟩ := hX t ε hε
   refine ⟨C, fun V hV ↦ (measure_mono_ae ?_).trans (hC V hV)⟩
-  filter_upwards [h] with ω hω h'
-  rwa [V.integral_apply_congr fun s _ ↦ hω s]
+  -- the integral of `V` at time `t` only involves finitely many values of the integrator
+  have h' : ∀ᵐ ω ∂P, ∀ p ∈ V.value.support,
+      X (min p.1 t) ω = Y (min p.1 t) ω ∧ X (min p.2 t) ω = Y (min p.2 t) ω :=
+    (Finset.eventually_all _).2 fun p _ ↦ (h _).and (h _)
+  filter_upwards [h'] with ω hω hC
+  have heq : (V ●[B] X) t ω = (V ●[B] Y) t ω := by
+    simp only [SimpleProcess.integral_apply]
+    exact Finset.sum_congr rfl fun p hp ↦ by rw [(hω p hp).1, (hω p hp).2]
+  rwa [heq]
 
 /-- The sum of two good integrators is a good integrator. -/
 theorem IsGoodIntegrator.add (hX : IsGoodIntegrator B X 𝓕 P) (hY : IsGoodIntegrator B Y 𝓕 P) :
@@ -215,9 +222,9 @@ theorem IsGoodIntegrator.of_absolutelyContinuous [IsFiniteMeasure Q]
 
 /-! ### Discrete time -/
 
-/-- On `ℕ`, every process with almost everywhere strongly measurable values is a good integrator
-for every `B`: the elementary integral at time `n` of a simple process bounded by `1` is at most
-`‖B‖ * ∑ k < n, ‖X (k + 1) - X k‖`. -/
+/-- For a finite measure, every process on `ℕ` with almost everywhere strongly measurable values is
+a good integrator for every `B`: the elementary integral at time `n` of a simple process bounded by
+`1` is at most `‖B‖ * ∑ k < n, ‖X (k + 1) - X k‖`. -/
 theorem isGoodIntegrator_nat [IsFiniteMeasure P] {X : ℕ → Ω → F} {𝓕 : Filtration ℕ mΩ}
     (hX : ∀ n, AEStronglyMeasurable (X n) P) : IsGoodIntegrator B X 𝓕 P := by
   refine isGoodIntegrator_iff_isBoundedInProbabilityAlong.2 fun n ↦
@@ -228,26 +235,8 @@ theorem isGoodIntegrator_nat [IsFiniteMeasure P] {X : ℕ → Ω → F} {𝓕 : 
   induction n with
   | zero => simpa using congrFun (V.integral_bot (B := B) X) ω
   | succ n ih =>
-    -- the increment of the integral over `(n, n + 1]` is `B (V (n + 1)) (X (n + 1) - X n)`
-    have hincr : (V ●[B] X) (n + 1) ω - (V ●[B] X) n ω =
-        B (V (n + 1) ω) (X (n + 1) ω - X n ω) := by
-      rw [SimpleProcess.integral_apply, SimpleProcess.integral_apply,
-        SimpleProcess.apply_of_ne_bot _ (by simp), ← Finset.sum_sub_distrib, map_sum,
-        _root_.sum_apply]
-      refine Finset.sum_congr rfl fun p hp ↦ ?_
-      have hp := V.le_of_mem_support_value p hp
-      rw [← map_sub, Set.indicator_apply]
-      split_ifs with h
-      · rw [Set.mem_Ioc] at h
-        rw [min_eq_right h.2, min_eq_left (by omega), min_eq_right (by omega),
-          min_eq_left (by omega), sub_sub_sub_cancel_right]
-      · rw [Set.mem_Ioc] at h
-        rcases le_or_gt p.2 n with h₂ | h₂
-        · simp [min_eq_left (show p.2 ≤ n + 1 by omega), min_eq_left (show p.1 ≤ n + 1 by omega),
-            min_eq_left h₂, min_eq_left (hp.trans h₂)]
-        · simp [min_eq_right (show n + 1 ≤ p.2 by omega), min_eq_right (show n + 1 ≤ p.1 by omega),
-            min_eq_right h₂.le, min_eq_right (show n ≤ p.1 by omega)]
-    rw [Finset.sum_range_succ, mul_add, ← sub_add_cancel ((V ●[B] X) (n + 1) ω), hincr, add_comm]
+    rw [Finset.sum_range_succ, mul_add, ← sub_add_cancel ((V ●[B] X) (n + 1) ω),
+      V.integral_apply_add_one_sub_integral_apply, add_comm]
     refine (norm_add_le _ _).trans (add_le_add ih ((B.le_opNorm₂ _ _).trans ?_))
     gcongr
     exact mul_le_of_le_one_right (norm_nonneg B) (hV _ _)

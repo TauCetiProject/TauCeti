@@ -21,12 +21,8 @@ Stopping a simple process does not increase its sup norm. This is how maximal in
 elementary integral are deduced from estimates at a fixed time, uniform over the simple processes
 bounded by `1`.
 
-A simple process adapted to a filtration is also one for every larger filtration, with the same
-process and the same elementary integral.
-
 ## Main definitions
 
-* `TauCeti.SimpleProcess.ofLE h V`: the simple process `V`, seen in a larger filtration.
 * `TauCeti.SimpleProcess.restrictIoi V s hA`: the simple process `1_{(s, ∞) × A} V`.
 * `TauCeti.SimpleProcess.stop V hρ hfin`: the simple process `1_{⟦⊥, ρ⟧} V`, for a stopping time
   `ρ` with finite range.
@@ -44,14 +40,12 @@ process and the same elementary integral.
 
 ## Provenance
 
-The definition `ofLE` and the statements about it follow brownian-motion
+The file `BrownianMotion/StochasticIntegral/SimpleProcess.lean` of brownian-motion
 (https://github.com/RemyDegenne/brownian-motion), commit
-`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, Copyright (c) 2026 Rémy Degenne: file
-`BrownianMotion/BichtelerDellacherie/Corollaries.lean` by Rémy Degenne. The file
-`BrownianMotion/StochasticIntegral/SimpleProcess.lean` of the same commit, by Rémy Degenne and
-Thomas Zhu, defines a restriction `restrictIoi` as a product of simple processes. The definition
-here moves the endpoints of the intervals instead, which needs no largest endpoint and no
-completeness of the time index, and the proofs were written from the mathematics.
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0, by Rémy Degenne and Thomas Zhu, defines a
+restriction `restrictIoi` as a product of simple processes. The definition here moves the endpoints
+of the intervals instead, which needs no largest endpoint and no completeness of the time index,
+and the proofs were written from the mathematics.
 -/
 
 public section
@@ -63,51 +57,6 @@ open MeasureTheory
 namespace TauCeti
 
 namespace SimpleProcess
-
-/-! ### Larger filtrations -/
-
-section OfLE
-
-variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} [NormedAddCommGroup E] [NormedSpace ℝ E]
-
-section Preorder
-
-variable [Preorder ι] [OrderBot ι] {𝓕 𝓖 : Filtration ι mΩ}
-
-/-- A simple process for a filtration `𝓖`, as a simple process for a larger filtration `𝓕`. -/
-def ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) : SimpleProcess E 𝓕 where
-  valueBot := V.valueBot
-  value := V.value
-  le_of_mem_support_value := V.le_of_mem_support_value
-  stronglyMeasurable_valueBot := V.stronglyMeasurable_valueBot.mono (h ⊥)
-  stronglyMeasurable_value' p hp := (V.stronglyMeasurable_value' p hp).mono (h p.1)
-  bounded_valueBot := V.bounded_valueBot
-  bounded_value := V.bounded_value
-
-@[simp] theorem valueBot_ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) :
-    (V.ofLE h).valueBot = V.valueBot := (rfl)
-
-@[simp] theorem value_ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) :
-    (V.ofLE h).value = V.value := (rfl)
-
-/-- Enlarging the filtration does not change the process of a simple process. -/
-@[simp]
-theorem coe_ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) : ⇑(V.ofLE h) = ⇑V := by
-  ext t ω
-  simp only [coe_apply, valueBot_ofLE, value_ofLE]
-
-end Preorder
-
-/-- Enlarging the filtration does not change the elementary integral. -/
-@[simp]
-theorem integral_ofLE [LinearOrder ι] [OrderBot ι] {𝓕 𝓖 : Filtration ι mΩ} {F G : Type*}
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
-    {B : E →L[ℝ] F →L[ℝ] G} (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) (X : ι → Ω → F) :
-    (V.ofLE h ●[B] X) = (V ●[B] X) := by
-  ext t ω
-  simp only [integral_apply, value_ofLE]
-
-end OfLE
 
 variable {ι Ω E F G : Type*} [LinearOrder ι] [OrderBot ι] {mΩ : MeasurableSpace Ω}
   [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
@@ -222,21 +171,33 @@ def stop : SimpleProcess E 𝓕 :=
   V - ∑ u ∈ (hfin.preimage WithTop.coe_injective.injOn).toFinset,
     V.restrictIoi u (hρ.measurableSet_eq_of_countable_range hfin.countable u)
 
+omit [LinearOrder ι] [OrderBot ι] in
+/-- A sum over the values `u` of `ρ` of functions restricted to `{ρ = u}` has at most one nonzero
+term at `ω`, that of `u = ρ ω`. -/
+private theorem sum_indicator_eq_coe {M : Type*} [AddCommMonoid M] (f : ι → Ω → M) (ω : Ω) :
+    ∑ u ∈ (hfin.preimage WithTop.coe_injective.injOn).toFinset,
+      {ω | ρ ω = u}.indicator (f u) ω = (ρ ω).recTopCoe 0 (f · ω) := by
+  induction h : ρ ω with
+  | top => exact Finset.sum_eq_zero fun u _ ↦ Set.indicator_of_notMem (by simp [h]) _
+  | coe u =>
+    rw [Finset.sum_eq_single_of_mem u (by simpa using ⟨ω, h⟩) fun v _ hv ↦
+      Set.indicator_of_notMem (by simpa [h] using hv.symm) _]
+    exact Set.indicator_of_mem h _
+
 open scoped Classical in
 /-- The process of `V.stop hρ hfin` is `V` up to time `ρ`, and `0` afterwards. -/
 theorem stop_apply (t : ι) (ω : Ω) :
     V.stop hρ hfin t ω = if (t : WithTop ι) ≤ ρ ω then V t ω else 0 := by
-  simp only [stop, coe_sub, coe_finsetSum, Pi.sub_apply, Finset.sum_apply, restrictIoi_apply,
-    Set.mem_ofPred_eq]
-  split_ifs with h
-  · rw [Finset.sum_eq_zero, sub_zero]
-    intro u _
-    refine ite_eq_right fun hu ↦ (WithTop.coe_lt_coe.2 hu.2).not_ge (hu.1 ▸ h)
-  · obtain ⟨u, hu⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_lt (not_le.1 h))
-    rw [Finset.sum_eq_single_of_mem u (by simp [hu]), ite_eq_left, sub_self]
-    · exact ⟨hu.symm, WithTop.coe_lt_coe.1 (hu ▸ not_le.1 h)⟩
-    · exact fun v _ hv ↦ ite_eq_right fun hv' ↦
-        hv (WithTop.coe_injective (hv'.1.symm.trans hu.symm))
+  have hterm (u : ι) :
+      V.restrictIoi u (hρ.measurableSet_eq_of_countable_range hfin.countable u) t ω =
+        {ω | ρ ω = u}.indicator (fun ω ↦ if u < t then V t ω else 0) ω := by
+    simp only [restrictIoi_apply, ite_and, Set.indicator_apply]
+    split_ifs <;> rfl
+  simp only [stop, coe_sub, coe_finsetSum, Pi.sub_apply, Finset.sum_apply, hterm,
+    sum_indicator_eq_coe hfin]
+  induction ρ ω with
+  | top => simp
+  | coe u => rcases le_or_gt t u with h | h <;> simp [h]
 
 @[simp]
 theorem valueBot_stop : (V.stop hρ hfin).valueBot = V.valueBot := by
@@ -254,21 +215,13 @@ theorem norm_stop_apply_le (t : ι) (ω : Ω) : ‖V.stop hρ hfin t ω‖ ≤ �
 @[simp]
 theorem integral_stop (X : ι → Ω → F) :
     (V.stop hρ hfin ●[B] X) = stoppedProcess (V ●[B] X) ρ := by
-  classical
   ext t ω
   simp only [stop, integral_sub_left, integral_finsetSum_left, Pi.sub_apply, Finset.sum_apply,
-    integral_restrictIoi, Set.indicator_apply, Set.mem_ofPred_eq]
-  by_cases h : (t : WithTop ι) ≤ ρ ω
-  · rw [stoppedProcess_eq_of_le h, Finset.sum_eq_zero, sub_zero]
-    intro u _
-    refine ite_eq_right_iff.2 fun hu ↦ ?_
-    rw [min_eq_left (WithTop.coe_le_coe.1 (hu ▸ h)), sub_self]
-  · obtain ⟨u, hu⟩ := WithTop.ne_top_iff_exists.1 (ne_top_of_lt (not_le.1 h))
-    have hut : u ≤ t := (WithTop.coe_lt_coe.1 (hu ▸ not_le.1 h)).le
-    rw [stoppedProcess_eq_of_ge (not_le.1 h).le, Finset.sum_eq_single_of_mem u (by simp [hu]),
-      ite_eq_left hu.symm, min_eq_right hut, sub_sub_cancel, ← hu, WithTop.untopA,
-      WithTop.untopD_coe]
-    exact fun v _ hv ↦ ite_eq_right fun hv' ↦ hv (WithTop.coe_injective (hv'.symm.trans hu.symm))
+    integral_restrictIoi, sum_indicator_eq_coe hfin, stoppedProcess]
+  induction ρ ω with
+  | top => simp
+  | coe u =>
+    simp only [WithTop.recTopCoe_coe, sub_sub_cancel, ← WithTop.coe_min, WithTop.untopD_coe]
 
 end Stop
 

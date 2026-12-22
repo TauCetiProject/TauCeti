@@ -15,12 +15,13 @@ import TauCeti.Topology.Order.LeftRight
 # Maximal inequality for the elementary integral, and stopped good integrators
 
 Suppose that the elementary integrals at time `T` of the simple processes bounded by `1` against an
-adapted process `X` exceed `C` in norm with probability at most `ε`. Then the same bound holds for
-the running supremum: for each such simple process `V`, the probability that `‖(V ●[B] X) u‖`
-exceeds `C` for some `u ≤ T` is at most `ε`. Indeed, stopping `V` at the first such time among
-finitely many gives a simple process, still bounded by `1`, whose elementary integral at time `T`
-is the value of `V ●[B] X` at that time. No martingale property is involved, and nothing is lost
-in the constant.
+adapted process `X` exceed `C` in norm with probability at most `ε`. Then the same bound holds along
+any countable set of times up to `T`: for each such simple process `V`, the probability that
+`‖(V ●[B] X) u‖` exceeds `C` for some `u ≤ T` in that set is at most `ε`. If the paths of `X` are
+almost surely right-continuous, it holds for the supremum over all `u ≤ T`. Indeed, stopping `V` at
+the first such time among finitely many gives a simple process, still bounded by `1`, whose
+elementary integral at time `T` is the value of `V ●[B] X` at that time. No martingale property is
+involved, and nothing is lost in the constant.
 
 Consequently the elementary integrals of an adapted right-continuous good integrator are bounded
 in probability uniformly on `[⊥, t]`, and a good integrator stopped at any random time, not
@@ -141,7 +142,6 @@ theorem measure_lt_iSup_enorm_integral_le (hX : StronglyAdapted 𝓕 X)
     TopologicalSpace.exists_countable_subset_Iic_biSup_eq (α := ℝ≥0∞) T
   refine (measure_mono_ae ?_).trans (measure_exists_le_norm_integral_le hX h V hV hS)
   filter_upwards [hXrc] with ω hω hC
-  have hC : ENNReal.ofReal C < ⨆ u ≤ T, ‖(V ●[B] X) u ω‖ₑ := hC
   rw [← hsup fun t _ ↦ ((V.isRightContinuous_integral hω) t).eNorm] at hC
   obtain ⟨u, hu, hCu⟩ := lt_biSup_iff.1 hC
   rw [← ofReal_norm] at hCu

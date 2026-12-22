@@ -43,6 +43,7 @@ semimartingales extend.
 
 * `TauCeti.SimpleProcess E 𝓕`: simple processes with values in `E`.
 * `TauCeti.SimpleProcess.toFun`: the process of a simple process (a coercion).
+* `TauCeti.SimpleProcess.ofLE h V`: the simple process `V`, seen in a larger filtration.
 * `TauCeti.SimpleProcess.integral B V X`: the elementary integral `V ●[B] X`.
 * `TauCeti.SimpleProcess.integralEval V X`: the elementary integral `V ●L X` of an
   operator-valued simple process, paired with `X` by evaluation.
@@ -73,6 +74,9 @@ semimartingales extend.
 * `TauCeti.SimpleProcess.isStronglyPredictable`: simple processes are strongly predictable.
 * `TauCeti.SimpleProcess.integral_ofNat_apply`: on `ℕ`, the elementary integral is the discrete
   martingale transform `∑_{k < min n t} B (W (k + 1)) (X (k + 1) - X k)`.
+* `TauCeti.SimpleProcess.integral_apply_add_one_sub_integral_apply`: on `ℕ`, the increment of the
+  elementary integral of any simple process `V` over `(n, n + 1]` is
+  `B (V (n + 1)) (X (n + 1) - X n)`.
 * `TauCeti.SimpleProcess.integral_real_ofNat`, `integral_real_ofNat_apply`,
   `integral_real_ofNat_apply_self`: for real heights and a real integrator, this is the transform
   `∑_{k < min n t} W (k + 1) (X (k + 1) - X k)` of `MeasureTheory.Submartingale.sum_mul_sub'`.
@@ -90,6 +94,9 @@ The definitions of `SimpleProcess`, of its vector space structure, of `toFun`, `
 integral is written with `min` rather than with a process stopped at a constant time, and the
 heights of `ofNat` are a finite sum of single intervals. The statements and proofs about them
 were written for this file from the mathematics.
+
+The definition `ofLE` and the statements about it follow the file
+`BrownianMotion/BichtelerDellacherie/Corollaries.lean` of the same commit, by Rémy Degenne.
 
 The same repository has prior formalizations, by Rémy Degenne, of properties of the elementary
 integral: `BrownianMotion/StochasticIntegral/ElementaryIntegralJump.lean` proves the existence of
@@ -342,6 +349,36 @@ theorem exists_norm_coe_le (V : SimpleProcess E 𝓕) : ∃ C, ∀ t ω, ‖V t 
     exact Finset.sum_le_card_nsmul _ _ _ fun p _ ↦
       (norm_indicator_le_norm_self _ _).trans (h p ω)
 
+/-! ### Larger filtrations -/
+
+section OfLE
+
+variable {𝓖 : Filtration ι mΩ}
+
+/-- A simple process for a filtration `𝓖`, as a simple process for a larger filtration `𝓕`. -/
+def ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) : SimpleProcess E 𝓕 where
+  valueBot := V.valueBot
+  value := V.value
+  le_of_mem_support_value := V.le_of_mem_support_value
+  stronglyMeasurable_valueBot := V.stronglyMeasurable_valueBot.mono (h ⊥)
+  stronglyMeasurable_value' p hp := (V.stronglyMeasurable_value' p hp).mono (h p.1)
+  bounded_valueBot := V.bounded_valueBot
+  bounded_value := V.bounded_value
+
+@[simp] theorem valueBot_ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) :
+    (V.ofLE h).valueBot = V.valueBot := (rfl)
+
+@[simp] theorem value_ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) :
+    (V.ofLE h).value = V.value := (rfl)
+
+/-- Enlarging the filtration does not change the process of a simple process. -/
+@[simp]
+theorem coe_ofLE (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖) : ⇑(V.ofLE h) = ⇑V := by
+  ext t ω
+  simp only [coe_apply, valueBot_ofLE, value_ofLE]
+
+end OfLE
+
 end SimpleProcess
 
 end Defs
@@ -398,6 +435,13 @@ theorem integralEval_apply (V : SimpleProcess (E →L[ℝ] F) 𝓕) (X : ι → 
 theorem integral_bot (V : SimpleProcess E 𝓕) (X : ι → Ω → F) : (V ●[B] X) ⊥ = 0 := by
   ext ω
   simp [integral_apply]
+
+/-- Enlarging the filtration does not change the elementary integral. -/
+@[simp]
+theorem integral_ofLE {𝓖 : Filtration ι mΩ} (h : 𝓖 ≤ 𝓕) (V : SimpleProcess E 𝓖)
+    (X : ι → Ω → F) : (V.ofLE h ●[B] X) = (V ●[B] X) := by
+  ext t ω
+  simp only [integral_apply, value_ofLE]
 
 /-! #### Linearity in the simple process -/
 
@@ -682,6 +726,20 @@ theorem isStronglyPredictable (V : SimpleProcess E 𝓕) : IsStronglyPredictable
 section Nat
 
 variable {𝓕 : Filtration ℕ mΩ}
+
+/-- On `ℕ`, the increment of the elementary integral over `(n, n + 1]` is
+`B (V (n + 1)) (X (n + 1) - X n)`. -/
+theorem integral_apply_add_one_sub_integral_apply (V : SimpleProcess E 𝓕) (X : ℕ → Ω → F) (n : ℕ)
+    (ω : Ω) :
+    (V ●[B] X) (n + 1) ω - (V ●[B] X) n ω = B (V (n + 1) ω) (X (n + 1) ω - X n ω) := by
+  rw [V.integral_apply_sub_integral_apply_eq_sum X n.le_succ, V.apply_of_ne_bot n.succ_ne_zero,
+    map_sum, _root_.sum_apply]
+  refine Finset.sum_congr rfl fun p hp ↦ ?_
+  have hp := V.le_of_mem_support_value p hp
+  -- an endpoint `a`, clamped to `[n, n + 1]`, is `n` if `a ≤ n` and `n + 1` otherwise
+  have hclamp (a : ℕ) : max n (min a (n + 1)) = if a ≤ n then n else n + 1 := by grind
+  simp only [hclamp, Set.indicator_apply, Set.mem_Ioc]
+  split_ifs <;> first | omega | simp
 
 omit [NormedSpace ℝ E] in
 /-- The heights of `ofNat W n` at `p`: `W (k + 1)` at `(k, k + 1)` for `k < n`, and `0`
