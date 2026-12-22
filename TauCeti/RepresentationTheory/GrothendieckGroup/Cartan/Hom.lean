@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.GrothendieckGroup.EulerDuality
-import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # Cartan matrices and dimensions of projective Hom spaces

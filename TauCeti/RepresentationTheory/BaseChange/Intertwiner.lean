@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.AsModule
 public import TauCeti.RepresentationTheory.BaseChange
-import Mathlib.LinearAlgebra.FreeModule.PID
+public import TauCeti.RepresentationTheory.Intertwining.Free
 
 /-!
 # Intertwiners under scalar extension
@@ -51,10 +51,9 @@ field of a local ring `K` (`Representation.intertwiningMapBaseChangeEquivOfProje
 * `Representation.finrank_intertwiningMap_baseChange_of_projective`: the rank of such an
   intertwiner space is unchanged by scalar extension to a nonzero algebra, when the intertwiner
   space is free over `K`.
-* `Representation.free_intertwiningMap` and
-  `Representation.finrank_intertwiningMap_baseChange_eq_of_projective`: over a principal ideal
-  domain, intertwiners between lattices form a lattice, and out of a projective lattice they have
-  the same rank on every fibre.
+* `Representation.finrank_intertwiningMap_baseChange_eq_of_projective`: over a principal ideal
+  domain, intertwiners out of a projective lattice into a lattice have the same rank on every
+  fibre.
 
 ## References
 
@@ -362,15 +361,6 @@ theorem finrank_intertwiningMap_baseChange_of_projective [Nontrivial L]
   rw [← (intertwiningMapBaseChangeEquivOfProjective ρ σ).finrank_eq, Module.finrank_baseChange]
 
 end Projective
-
-/-- **Intertwiners between lattices form a lattice.** Over a principal ideal domain `K`, the space
-of intertwiners from a finitely generated representation to one on a free module of finite rank is
-free. -/
-instance free_intertwiningMap [IsDomain K] [IsPrincipalIdealRing K] [Module.Finite K V]
-    [Module.Finite K W] [Module.Free K W] (ρ : Representation K G V)
-    (σ : Representation K G W) : Module.Free K (IntertwiningMap ρ σ) :=
-  .of_equiv (LinearEquiv.ofInjective (IntertwiningMap.toLinearMapl ρ σ) fun _ _ h ↦
-    IntertwiningMap.ext h).symm
 
 /-- **Intertwiners out of a projective lattice have the same dimension on every fibre.** For a
 principal ideal domain `K`, representations `ρ` and `σ` of `G` on finitely generated `K`-modules
