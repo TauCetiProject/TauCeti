@@ -90,6 +90,6 @@ theorem eLpNorm_gaussianSum_le_of_weakTwo_le (x : ι → Y) (y : κ → Y)
   simpa using eLpNorm_le_rpow_inv_mul_of_measure_lt_le (C := 1)
     (gaussianSumCLM x).continuous.aestronglyMeasurable
     (gaussianSumCLM y).continuous.aestronglyMeasurable
-    (fun t ↦ by simpa using gaussianSum_measure_lt_norm_le_of_weakTwo_le x y h t) p
+    (fun t _ ↦ by simpa using gaussianSum_measure_lt_norm_le_of_weakTwo_le x y h t) p
 
 end TauCeti

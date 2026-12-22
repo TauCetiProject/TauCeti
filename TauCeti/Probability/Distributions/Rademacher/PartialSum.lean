@@ -41,11 +41,7 @@ theorem eLpNorm_partial_sum_units_smul_le {n : ℕ} {E : Type*}
   let μ : Measure (Fin n → ℤˣ) := uniformOn univ
   let M (ε : Fin n → ℤˣ) : Fin n → E := fun k ↦ ∑ j ∈ Iic k, ε j • x j
   let S (ε : Fin n → ℤˣ) : E := ∑ j, ε j • x j
-  -- Lévy's reflection inequality compares the tails; for negative `t` both sets are `univ`.
-  have htail (t : ℝ) : μ {ε | t < ‖M ε‖} ≤ 2 * μ {ε | t < ‖S ε‖} := by
-    rcases lt_or_ge t 0 with ht | ht
-    · simp only [ht.trans_le (norm_nonneg _), ofPred_true]
-      exact le_mul_of_one_le_left' one_le_two
+  have htail (t : ℝ) (ht : 0 ≤ t) : μ {ε | t < ‖M ε‖} ≤ 2 * μ {ε | t < ‖S ε‖} := by
     have heq : {ε | t < ‖M ε‖} = {ε | ∃ k : Fin n, t < ‖∑ j ∈ Iic k, ε j • x j‖} := by
       ext ε
       simp only [mem_ofPred_eq, ← not_le, pi_norm_le_iff_of_nonneg ht, not_forall, M]

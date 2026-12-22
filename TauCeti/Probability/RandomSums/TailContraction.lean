@@ -75,24 +75,13 @@ of field-symmetric random vectors, so its tails are those of the sum with coeffi
 private theorem measure_lt_norm_sum_smul_eq_norm (hind : iIndepFun Z μ)
     (hsym : ∀ i, SymmetricLaw 𝕜 (Z i) μ) (a : ι → 𝕜) (t : ℝ) :
     μ {ω | t < ‖∑ i, a i • Z i ω‖} = μ {ω | t < ‖∑ i, ((‖a i‖ : ℝ) : 𝕜) • Z i ω‖} := by
-  classical
-  let u : ι → 𝕜 := fun i ↦ if a i = 0 then 1 else a i / ((‖a i‖ : ℝ) : 𝕜)
-  have hu (i : ι) : ‖u i‖ = 1 := by
-    by_cases h : a i = 0
-    · simp [u, h]
-    · simp [u, h, norm_div]
-  have hau (i : ι) : ((‖a i‖ : ℝ) : 𝕜) * u i = a i := by
-    by_cases h : a i = 0
-    · simp [u, h]
-    · have : ((‖a i‖ : ℝ) : 𝕜) ≠ 0 := by simpa using h
-      simp only [u, h, ite_false]
-      field_simp
+  choose u hu hau using fun i ↦ RCLike.exists_norm_mul_eq_self (a i)
   have hφ : Measurable fun z : ι → E ↦ ∑ i, ((‖a i‖ : ℝ) : 𝕜) • z i :=
     Finset.measurable_sum _ fun i _ ↦ (measurable_pi_apply i).const_smul _
   have hid := (hind.identDistrib_smul_of_symmetricLaw hsym u hu).comp hφ
   have hs : MeasurableSet {x : E | t < ‖x‖} :=
     measurableSet_lt measurable_const continuous_norm.measurable
-  simpa only [Function.comp_def, smul_smul, hau, Set.preimage_ofPred_eq] using
+  simpa only [Function.comp_def, smul_smul, mul_comm _ (u _), hau, Set.preimage_ofPred_eq] using
     hid.measure_mem_eq hs
 
 /-- The tail comparison for real coefficients in `[0, 1]`, listed in decreasing order along an
@@ -243,6 +232,6 @@ theorem eLpNorm_sum_smul_le_two_rpow_inv_mul (hind : iIndepFun Z μ)
   eLpNorm_le_rpow_inv_mul_of_measure_lt_le
     (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hZ i).const_smul (a i))
     (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ hZ i)
-    (measure_lt_norm_sum_smul_le_of_aestronglyMeasurable hind hZ hsym ha) p
+    (fun t _ ↦ measure_lt_norm_sum_smul_le_of_aestronglyMeasurable hind hZ hsym ha t) p
 
 end ProbabilityTheory.iIndepFun
