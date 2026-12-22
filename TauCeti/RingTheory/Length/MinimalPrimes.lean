@@ -19,6 +19,7 @@ import Mathlib.RingTheory.KrullDimension.Regular
 import TauCeti.Algebra.Module.Torsion.Snake
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 import TauCeti.RingTheory.Length
+import TauCeti.RingTheory.Length.Kernel
 import TauCeti.RingTheory.Length.Localization
 import TauCeti.RingTheory.LocalRing.Length
 
@@ -173,12 +174,9 @@ private lemma length_quotSMulTop_quotient_eq (p : PrimeSpectrum R) :
         (finsum_congr fun hq ↦ ?_).trans finsum_zero
       rw [Ideal.length_localizedModule_quotient_eq_zero _ fun hle ↦ hp ?_, zero_mul]
       rwa [hmax.eq_of_le hq.1.1.ne_top hle]
-    have hrange : a • (⊤ : Submodule R (R ⧸ p.asIdeal)) =
-        LinearMap.range (DistribSMul.toLinearMap R (R ⧸ p.asIdeal) a) := by
-      rw [pointwise_smul_def, Submodule.map_top]
-    rw [hsum, add_zero, (Submodule.quotEquivOfEq _ _ hrange).length_eq,
-      LinearMap.length_quotient_range_eq_length_ker _ (by
-        rw [Ideal.length_quotient_eq_one]; exact ENat.one_ne_top), torsionBy]
+    rw [hsum, add_zero]
+    exact length_quotSMulTop_eq_length_torsionBy a (by
+      rw [Ideal.length_quotient_eq_one]; exact ENat.one_ne_top)
 
 private lemma length_quotSMulTop_eq_of_exact {N M P : Type*} [AddCommGroup N] [Module R N]
     [AddCommGroup M] [Module R M] [AddCommGroup P] [Module R P] [Module.Finite R N]
@@ -260,16 +258,12 @@ private lemma exists_mem_minimalPrimes_ord_eq_top [IsNoetherianRing R] {a : R}
   have hnart : ¬ IsArtinianRing (R ⧸ Ideal.span {a}) := fun _ ↦ hfin <|
     isFiniteLength_iff_isNoetherian_isArtinian.mpr ⟨isNoetherian_quotient _,
       isArtinian_of_surjective_algebraMap (Ideal.Quotient.mk_surjective (I := .span {a}))⟩
-  rw [isArtinianRing_iff_krullDimLE_zero, Ring.krullDimLE_zero_iff] at hnart
+  rw [isArtinianRing_iff_krullDimLE_zero,
+    Ideal.krullDimLE_zero_quotient_iff_forall_minimalPrimes_isMaximal] at hnart
   push Not at hnart
-  obtain ⟨P, hP, hPmax⟩ := hnart
-  let p := P.comap (Ideal.Quotient.mk (Ideal.span {a}))
-  have hap : a ∈ p := by
-    simp [p, Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_span_singleton_self a)]
-  have hpmax : ¬ p.IsMaximal := fun h ↦ hPmax <| by
-    rw [← Ideal.map_comap_of_surjective _ Ideal.Quotient.mk_surjective P]
-    exact Ideal.IsMaximal.map_of_surjective_of_ker_le Ideal.Quotient.mk_surjective
-      (Ideal.comap_mono bot_le)
+  obtain ⟨p, hp, hpmax⟩ := hnart
+  have : p.IsPrime := hp.1.1
+  have hap : a ∈ p := hp.1.2 (Ideal.mem_span_singleton_self a)
   obtain ⟨q, hq, hqp⟩ := Ideal.exists_minimalPrimes_le (bot_le : ⊥ ≤ p)
   obtain ⟨q, rfl⟩ : ∃ q' : PrimeSpectrum R, q'.asIdeal = q := ⟨⟨q, hq.isPrime⟩, rfl⟩
   -- In `R ⧸ q`, the image of `p` is a prime containing `a` that is not maximal.
