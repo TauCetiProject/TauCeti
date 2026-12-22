@@ -13,7 +13,8 @@ import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 Identities for matrices of the form `Matrix.blockDiagonal u ⊗ₖ A`, mapping vectors from
 `(m' × o) × n'` to `(m × o) × n` by applying `u k` on the `m'`-factor at each block `k : o` and
-`A` on the `n'`-factor.
+`A` on the `n'`-factor, and for the opposite nesting `Matrix.blockDiagonal' fun e ↦ A e ⊗ₖ B e`,
+a block-diagonal matrix of Kronecker blocks on the index type `Σ e, m e × n e`.
 
 ## Main results
 
@@ -39,7 +40,8 @@ Copyright 2026 Anthropic, PBC),
 `edgewise_mul`, `edgewise_mulVec`, `pairingMap_mul_nearInverse_apply`), generalized from
 `CommRing` and `GL H O` to `[NonUnitalCommSemiring R]` / `[CommSemiring R]`, rectangular block
 matrices, arbitrary one-sided inverse pairs `∀ k, u k * u' k = 1`, and distinct outer index types
-`E`, `E'`.
+`E`, `E'`. `Matrix.sum_blockDiagonal'_kronecker_smul` is original to Tau Ceti and is not adapted
+from `grh-lean`.
 -/
 
 public section
