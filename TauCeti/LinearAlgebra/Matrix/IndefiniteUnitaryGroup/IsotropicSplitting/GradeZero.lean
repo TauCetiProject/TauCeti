@@ -34,6 +34,8 @@ an isotropic splitting of `A` over `A₀` (`TauCeti.GradeZeroPart.splitting`).
 
 ## Main results
 
+* `Matrix.pairsOppositeWeights_iff`: `A` pairs only opposite weights if and only if its entries
+  at two weights that do not add up to zero vanish.
 * `Matrix.PairsOppositeWeights.inv`: `A⁻¹` also pairs only opposite weights.
 * `Matrix.PairsOppositeWeights.card_subtype_eq`: for invertible `A`, each set of weights occurs as
   often as its negative.
@@ -66,9 +68,21 @@ namespace Matrix
 def PairsOppositeWeights (A : Matrix n n R) (w : n → ℤ) : Prop :=
   ∀ a b, A a b ≠ 0 → w a + w b = 0
 
+/-- `A` pairs only opposite weights if and only if its entries at two weights that do not add up
+to zero vanish. -/
+theorem pairsOppositeWeights_iff {A : Matrix n n R} {w : n → ℤ} :
+    A.PairsOppositeWeights w ↔ ∀ a b, w a + w b ≠ 0 → A a b = 0 :=
+  ⟨fun hw a b hab ↦ by_contra fun h ↦ hab (hw a b h),
+    fun h a b hab ↦ by_contra fun h' ↦ hab (h a b h')⟩
+
 namespace PairsOppositeWeights
 
 variable {A : Matrix n n R} {w : n → ℤ}
+
+/-- A matrix whose entries at two weights that do not add up to zero vanish pairs only opposite
+weights. -/
+theorem of_apply_eq_zero (h : ∀ a b, w a + w b ≠ 0 → A a b = 0) : A.PairsOppositeWeights w :=
+  pairsOppositeWeights_iff.2 h
 
 /-- An entry of `A` at two weights that do not add up to zero vanishes. -/
 theorem apply_eq_zero (hw : A.PairsOppositeWeights w) {a b : n} (hab : w a + w b ≠ 0) :
