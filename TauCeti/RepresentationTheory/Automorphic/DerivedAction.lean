@@ -123,7 +123,7 @@ variable (I G D) in
 def derivedAction : (ℂ ⊗[ℝ] GroupLieAlgebra I G) →ₗ⁅ℂ⁆
     Module.End ℂ (adelicSmoothFunctions I G D) :=
   (onSlices I G D).toLieHom.comp
-    ((Derivation.toLinearMapLieHom ℂ _).comp (complexLeftInvariantDerivation I G))
+    ((Derivation.toLinearMapLieHom ℂ _).comp (Lie.complexLeftInvariantDerivation I G))
 
 instance : LieRingModule (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D) :=
   LieRingModule.compLieHom _ (derivedAction I G D)
@@ -141,7 +141,7 @@ open TauCeti.UniversalEnvelopingAlgebra
 theorem representation_eq_onSlices :
     representation ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G) (adelicSmoothFunctions I G D) =
       (onSlices I G D).comp (UniversalEnvelopingAlgebra.lift ℂ
-        ((Derivation.toLinearMapLieHom ℂ _).comp (complexLeftInvariantDerivation I G))) := by
+        ((Derivation.toLinearMapLieHom ℂ _).comp (Lie.complexLeftInvariantDerivation I G))) := by
   refine UniversalEnvelopingAlgebra.hom_ext ℂ (LieHom.ext fun X ↦ ?_)
   apply LinearMap.ext
   intro f
@@ -170,7 +170,7 @@ theorem rightTranslate_one_mk_representation [SeparatelyContinuousMul D] (t : D)
 theorem slice_derivedAction (X : ℂ ⊗[ℝ] GroupLieAlgebra I G)
     (f : adelicSmoothFunctions I G D) (t : D) :
     slice I G t (derivedAction I G D X f) =
-      complexLeftInvariantDerivation I G X (slice I G t f) := by
+      Lie.complexLeftInvariantDerivation I G X (slice I G t f) := by
   rw [derivedAction, LieHom.comp_apply, LieHom.comp_apply, Derivation.toLinearMapLieHom_apply]
   exact slice_onSlices _ _ _
 
@@ -178,7 +178,7 @@ theorem derivedAction_one_tmul_apply (X : GroupLieAlgebra I G)
     (f : adelicSmoothFunctions I G D) (x : G) (t : D) :
     (derivedAction I G D (1 ⊗ₜ[ℝ] X) f).val (x, t) =
       mvfderiv I (slice I G t f) x (mulInvariantVectorField X x) := by
-  rw [← slice_apply, slice_derivedAction, complexLeftInvariantDerivation_one_tmul_apply]
+  rw [← slice_apply, slice_derivedAction, Lie.complexLeftInvariantDerivation_one_tmul_apply]
 
 local instance instLieGroupOne : LieGroup I 1 G :=
   LieGroup.of_le (m := 1) (n := ∞) (by norm_num)
@@ -214,15 +214,14 @@ theorem rightTranslate_derivedAction_one_tmul (y : G × D) (X : GroupLieAlgebra 
         (rightTranslate I G D y f) := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
   refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
-  rw [rightTranslate_apply]
+  rw [rightTranslate_apply_mk]
   apply (hasDerivAt_mul_mulInvariantExp_smul_zero X f (x * y.1) (t * y.2)).unique
   refine (hasDerivAt_mul_mulInvariantExp_smul_zero (Lie.tangentAd (I := I) y.1 X)
     (rightTranslate I G D y f) x t).congr_of_eventuallyEq
     (Filter.Eventually.of_forall fun s ↦ ?_)
   dsimp only
-  rw [rightTranslate_apply, ← map_smul, ← Lie.conj_mulInvariantExp]
-  cases y
-  simp only [Prod.mk_mul_mk, mul_assoc, inv_mul_cancel, mul_one]
+  rw [rightTranslate_apply_mk, ← map_smul, ← Lie.conj_mulInvariantExp]
+  simp only [mul_assoc, inv_mul_cancel, mul_one]
 
 private theorem derivedAction_one_tmul_mem_leftInvariant {Γ : Subgroup (G × D)}
     {f : adelicSmoothFunctions I G D} (hf : f ∈ leftInvariant I Γ)
@@ -302,9 +301,10 @@ theorem representation_mem_leftInvariant {Γ : Subgroup (G × D)}
     (u : UniversalEnvelopingAlgebra ℂ (ℂ ⊗[ℝ] GroupLieAlgebra I G)) :
     representation ℂ _ (adelicSmoothFunctions I G D) u f ∈ leftInvariant I Γ := by
   let W := leftInvariantLieSubmodule I Γ
-  let a : W := ⟨f, hf⟩
-  have he := map_representation ℂ _ _ _ W.incl u a
-  exact he ▸ (representation ℂ _ W u a).property
+  let a : W := ⟨f, mem_leftInvariantLieSubmodule.mpr hf⟩
+  have h := (representation ℂ _ W u a).property
+  rw [← LieSubmodule.incl_apply, map_representation, LieSubmodule.incl_apply] at h
+  exact mem_leftInvariantLieSubmodule.mp h
 
 end Translation
 

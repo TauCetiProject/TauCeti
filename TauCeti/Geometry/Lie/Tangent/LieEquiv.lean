@@ -20,7 +20,7 @@ tangent adjoint action to Mathlib's Lie algebra `LeftInvariantDerivation I G`.
 ## Main results
 
 * `tangentToLeftInvariantDerivation_lie`: the invariant derivation construction preserves brackets.
-* `tangentToDerivationLieHom`: the resulting Lie action on smooth real-valued functions.
+* `TauCeti.Lie.tangentToDerivationLieHom`: the resulting Lie action on smooth real-valued functions.
 * `leftInvariantDerivationLieEquivGroupLieAlgebra`: the canonical derivation–tangent Lie
   equivalence.
 * `leftInvariantDerivationLinearIsometryEquivModelVectorSpace_apply_eq_lieEquiv_apply`: the
@@ -94,6 +94,8 @@ theorem tangentToLeftInvariantDerivation_lie [CompleteSpace E]
         (by simp)).mdifferentiableAt
   exact hbridge.trans (congrArg₂ (· - ·) hwapply.symm hvapply.symm)
 
+namespace TauCeti.Lie
+
 variable (I G) in
 /-- The Lie action of the tangent Lie algebra on smooth real-valued functions
 by the corresponding left-invariant derivations. -/
@@ -112,6 +114,8 @@ noncomputable def tangentToDerivationLieHom [CompleteSpace E] :
 theorem tangentToDerivationLieHom_apply [CompleteSpace E] (X : GroupLieAlgebra I G) :
     tangentToDerivationLieHom I G X = (tangentToLeftInvariantDerivation X).toDerivation := by
   rfl
+
+end TauCeti.Lie
 
 /-- Evaluation at the identity identifies left-invariant derivations with the tangent Lie algebra as
 Lie algebras. -/

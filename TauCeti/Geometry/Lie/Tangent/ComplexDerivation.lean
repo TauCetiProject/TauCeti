@@ -26,6 +26,8 @@ noncomputable section
 open scoped ContDiff Manifold TensorProduct
 open Manifold VectorField
 
+namespace TauCeti.Lie
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G]
@@ -62,3 +64,5 @@ theorem complexLeftInvariantDerivation_one_tmul_apply (X : GroupLieAlgebra I G)
   apply Complex.ext <;>
     simp [LeftInvariantDerivation.coe_derivation, ContMDiffMap.mvfderiv_re a (by simp) x,
       ContMDiffMap.mvfderiv_im a (by simp) x]
+
+end TauCeti.Lie

@@ -83,7 +83,7 @@ theorem level_antitone : Antitone (level I G (D := D)) :=
 
 /-- The level after right translation by `y` is conjugated by `y.2`.
 Indeed `(t * (y.2 * u * y.2⁻¹)) * y.2 = (t * y.2) * u`. -/
-theorem rightTranslate_mem_level [Mul G] [ContMDiffMul I ∞ G] {J : Subgroup D}
+theorem comp_mul_right_mem_level [Mul G] [ContMDiffMul I ∞ G] {J : Subgroup D}
     {f : G × D → ℂ} (hf : f ∈ level I G J) (y : G × D) :
     (fun x ↦ f (x * y)) ∈ level I G (MulAut.conj y.2 • J) := by
   refine ⟨fun t ↦ (hf.1 (t * y.2)).comp (contMDiff_mul_right (I := I) (n := ∞)), ?_⟩
@@ -191,13 +191,13 @@ theorem continuous (f : adelicSmoothFunctions I G D) : Continuous f.val := by
     ((isLocallyConstant_slice f).eventually_eq p.2)] with q hq
   exact congrArg (fun a : C^∞⟮I, G; 𝓘(ℝ, ℂ), ℂ⟯ ↦ a q.1) hq.symm
 
-theorem rightTranslate_mem [Mul G] [ContMDiffMul I ∞ G] {f : G × D → ℂ}
+theorem comp_mul_right_mem [Mul G] [ContMDiffMul I ∞ G] {f : G × D → ℂ}
     (hf : f ∈ adelicSmoothFunctions I G D) (y : G × D) :
     (fun x ↦ f (x * y)) ∈ adelicSmoothFunctions I G D := by
   obtain ⟨J, h⟩ := hf
   let U : OpenSubgroup D := ⟨MulAut.conj y.2 • J.toSubgroup,
     (Subgroup.isOpen_map_conj_iff y.2).mpr J.isOpen⟩
-  exact level_le U (rightTranslate_mem_level h y)
+  exact level_le U (comp_mul_right_mem_level h y)
 
 section Translation
 
@@ -207,7 +207,7 @@ variable (I G D) in
 /-- The right regular action, with `R(y) f (x) = f (x * y)`. -/
 def rightTranslate : Representation ℂ (G × D) (adelicSmoothFunctions I G D) where
   toFun y :=
-    { toFun f := ⟨fun x ↦ f.val (x * y), rightTranslate_mem f.property y⟩
+    { toFun f := ⟨fun x ↦ f.val (x * y), comp_mul_right_mem f.property y⟩
       map_add' _ _ := rfl
       map_smul' _ _ := rfl }
   map_one' := by
@@ -217,16 +217,27 @@ def rightTranslate : Representation ℂ (G × D) (adelicSmoothFunctions I G D) w
     ext f x
     simp only [LinearMap.coe_mk, AddHom.coe_mk, mul_apply_eq_comp, mul_assoc]
 
-@[simp]
 theorem rightTranslate_apply (y : G × D) (f : adelicSmoothFunctions I G D) (x : G × D) :
     (rightTranslate I G D y f).val x = f.val (x * y) := by rfl
 
--- Expose both translated coordinates before `slice_apply` forgets the slice.
-@[simp↓]
+@[simp]
+theorem rightTranslate_apply_mk (y : G × D) (f : adelicSmoothFunctions I G D) (x : G) (t : D) :
+    (rightTranslate I G D y f).val (x, t) = f.val (x * y.1, t * y.2) := by
+  rw [rightTranslate_apply, Prod.mul_def]
+
+/-- Right translation by `y` carries level `J` to level `y.2 J y.2⁻¹`. -/
+theorem rightTranslate_mem_level {J : Subgroup D} {f : adelicSmoothFunctions I G D}
+    (hf : f.val ∈ level I G J) (y : G × D) :
+    (rightTranslate I G D y f).val ∈ level I G (MulAut.conj y.2 • J) := by
+  rw [funext (rightTranslate_apply y f)]
+  exact comp_mul_right_mem_level hf y
+
+/-- On archimedean slices right translation shifts the finite parameter
+and translates the argument of the slice. -/
 theorem slice_rightTranslate_apply (t : D) (y : G × D) (f : adelicSmoothFunctions I G D)
     (x : G) :
     slice I G t (rightTranslate I G D y f) x = slice I G (t * y.2) f (x * y.1) := by
-  rw [slice_apply, rightTranslate_apply, Prod.mul_def, slice_apply]
+  rw [slice_apply, rightTranslate_apply_mk, slice_apply]
 
 @[simp]
 theorem slice_rightTranslate_one_mk (s t : D) (f : adelicSmoothFunctions I G D) :
@@ -242,13 +253,13 @@ theorem mem_level_iff_le_stabilizer {J : Subgroup D} {f : adelicSmoothFunctions 
   · intro hf u hu
     apply Representation.mem_stabilizer.mpr
     refine Subtype.ext (funext fun ⟨x, t⟩ ↦ ?_)
-    simpa only [MonoidHom.comp_apply, MonoidHom.inr_apply, rightTranslate_apply,
-      Prod.mk_mul_mk, mul_one] using hf.2 x t u hu
+    simpa only [MonoidHom.comp_apply, MonoidHom.inr_apply, rightTranslate_apply_mk,
+      mul_one] using hf.2 x t u hu
   · refine fun h ↦ ⟨contMDiff_slice f, fun x t u hu ↦ ?_⟩
     have he := congrArg (fun g : adelicSmoothFunctions I G D ↦ g.val (x, t))
       (Representation.mem_stabilizer.mp (h hu))
-    simpa only [MonoidHom.comp_apply, MonoidHom.inr_apply, rightTranslate_apply,
-      Prod.mk_mul_mk, mul_one] using he
+    simpa only [MonoidHom.comp_apply, MonoidHom.inr_apply, rightTranslate_apply_mk,
+      mul_one] using he
 
 instance : Representation.IsSmooth ((rightTranslate I G D).comp (MonoidHom.inr G D)) := by
   rw [Representation.isSmooth_iff_exists_openSubgroup]
