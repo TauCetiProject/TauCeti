@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.Homomorphism
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.FiniteEtale.FieldExtension
+import TauCeti.AlgebraicGeometry.Geometrically.Connected
 
 /-!
 # Étale fundamental groups under algebraic extensions of the ground field
@@ -24,9 +25,9 @@ comes from `π₁(X_K, x)`. For `K` separably closed the composite of the two ho
 trivial, so this is the exactness of the arithmetic fundamental group sequence on the left and in
 the middle.
 
-Both proofs descend finite étale covers of `X_K` to `W ×_k X`, where `W` is the spectrum of a
-finite separable extension of `k` in `K`
-(`TauCeti.FiniteEtaleScheme.exists_isPullback_of_isAlgebraic`; the extension `K` need not be
+Both proofs descend finite étale covers of `X_K` to `W ×_k X`, where `W` is a finite étale
+`k`-scheme with a `K`-point, constructed as the spectrum of a finite separable extension of `k` in
+`K` (`TauCeti.FiniteEtaleScheme.exists_isPullback_of_isAlgebraic`; the extension `K` need not be
 separable). Let `B` be a finite étale cover of `W ×_k X` with base change `A` to `X_K`; it is also
 a finite étale cover of `X`.
 
@@ -60,45 +61,9 @@ namespace TauCeti.FiniteEtaleScheme
 
 variable {Ω : Type u} [Field Ω] [IsSepClosed Ω]
 
-section Lift
-
-variable {S : Scheme.{u}} {y : Spec (.of Ω) ⟶ S}
-
-/-- The lift of the geometric point given by the image of a point of a geometric fibre. -/
-private theorem fiberCompInclIso_hom_app_map {Y Y' : FiniteEtaleScheme S} (g : Y ⟶ Y')
-    (z : (fiber y).obj Y) : (fiberCompInclIso y).hom.app Y' ((fiber y).map g z) =
-      (fiberCompInclIso y).hom.app Y z ≫ g.hom := by
-  simpa using NatTrans.naturality_apply (fiberCompInclIso y).hom g z
-
-/-- The points of a geometric fibre at `y` are the lifts of `y`. -/
-private theorem fiberCompInclIso_hom_app_bijective (Y : FiniteEtaleScheme S) :
-    Function.Bijective ((fiberCompInclIso y).hom.app Y) :=
-  ConcreteCategory.bijective_of_isIso _
-
-/-- For a morphism `i` to a base change, the lift of `x ≫ f` to `Y` below a point `z` of a geometric
-fibre at `x` is the lift of `x` given by `z`, followed by `i` and the projection to `Y`. -/
-private theorem fiberCompInclIso_hom_app_pullbackCompFiberIso_map_left {S T : Scheme.{u}}
-    {f : T ⟶ S} {x : Spec (.of Ω) ⟶ T} {Y : FiniteEtaleScheme S} {Z : FiniteEtaleScheme T}
-    (i : Z ⟶ (pullback f).obj Y) (z : (fiber x).obj Z) :
-    ((fiberCompInclIso _).hom.app Y
-      ((pullbackCompFiberIso f x).hom.app Y ((fiber x).map i z))).left =
-        ((fiberCompInclIso x).hom.app Z z).left ≫ i.hom.left ≫
-          Limits.pullback.fst Y.obj.hom f := by
-  rw [fiberCompInclIso_hom_app_pullbackCompFiberIso_hom_app_left, fiberCompInclIso_hom_app_map]
-  exact Category.assoc _ _ _
-
-end Lift
-
 variable {k K : Type u} [Field k] [Field K] [Algebra k K] [Algebra.IsAlgebraic k K]
   {X : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X] (p : X ⟶ Spec (.of k))
   [ConnectedSpace ↥(Limits.pullback p (Spec.algebraMap k K))]
-
-/-- If the base change `X_K` to a field extension is connected, so is `X`. -/
-private theorem connectedSpace_of_connectedSpace_pullback {k K : Type u} [Field k] [Field K]
-    [Algebra k K] {X : Scheme.{u}} (p : X ⟶ Spec (.of k))
-    [ConnectedSpace ↥(Limits.pullback p (Spec.algebraMap k K))] : ConnectedSpace X :=
-  (Limits.pullback.fst p (Spec.algebraMap k K)).surjective.connectedSpace
-    (Scheme.Hom.continuous _)
 
 variable {x : Spec (.of Ω) ⟶ Limits.pullback p (Spec.algebraMap k K)} {x' : Spec (.of Ω) ⟶ X}
 
@@ -127,22 +92,6 @@ theorem mapAutFiber_fst_injective (hx : x ≫ Limits.pullback.fst p (Spec.algebr
       congrArg (fun g ↦ g.hom.left) hst
     simpa using congrArg (· ≫ Limits.pullback.fst _ _) h
   · exact (Over.w s.hom).trans (Over.w t.hom).symm
-
-/-- An element of the kernel of `π₁(X) → π₁(S)` acts trivially on the fibres of base changes of
-finite étale `S`-schemes. -/
-private theorem app_pullback_eq_of_mapAutFiber_eq_one {S X : Scheme.{u}} (p : X ⟶ S)
-    {x : Spec (.of Ω) ⟶ X} {τ : Aut (fiber x)} (hτ : mapAutFiber p rfl τ = 1)
-    (W : FiniteEtaleScheme S) (w : (fiber x).obj ((pullback p).obj W)) :
-    τ.asIso.hom.app _ w = w := by
-  have h : (mapFiberIso p rfl rfl τ.asIso).hom.app W = 𝟙 _ := by
-    rw [← mapAutFiber_apply_asIso, hτ]
-    rfl
-  have h' : τ.asIso.hom.app ((pullback p).obj W) = 𝟙 _ := by
-    rw [← cancel_epi ((pullbackCompFiberIso p x).inv.app W),
-      ← cancel_mono ((pullbackCompFiberIso p x).hom.app W), Category.assoc]
-    rw [mapFiberIso_hom_app] at h
-    exact h.trans (by simp [-pullbackCompFiberIso_hom_app, -pullbackCompFiberIso_inv_app])
-  exact ConcreteCategory.congr_hom h' w
 
 /-- **Exactness in the middle.** Let `X` be a quasi-compact quasi-separated scheme over a field `k`
 and `K` an algebraic extension of `k` such that `X_K = X ×_k K` is connected. An element of

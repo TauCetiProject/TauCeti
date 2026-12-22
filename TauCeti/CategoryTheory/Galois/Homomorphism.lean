@@ -11,7 +11,7 @@ public import TauCeti.CategoryTheory.Galois.Connected
 public import TauCeti.CategoryTheory.Galois.Topology
 
 /-!
-# Surjectivity and injectivity of homomorphisms of fundamental groups
+# Surjectivity, injectivity and image of homomorphisms of fundamental groups
 
 Let `C` and `D` be Galois categories, `F : C ⥤ FintypeCat` a fibre functor and `P : D ⥤ C` a
 functor such that `P ⋙ F` is again a fibre functor. Precomposition with `P` induces a continuous
@@ -20,12 +20,15 @@ homomorphism of fundamental groups `Aut F →* Aut (P ⋙ F)`
 schemes `T ⟶ S` acts on étale fundamental groups, with `P` the base change of finite étale covers
 along it.
 
-This file characterises surjectivity and injectivity of this homomorphism in terms of `P`:
+This file characterises surjectivity and injectivity of this homomorphism, and its image, in terms
+of `P`:
 
 * it is surjective if and only if `P` carries connected objects to connected objects;
 * it is injective if and only if every connected object `A` of `C` is a quotient of a subobject of
   `P.obj Y` for some `Y`, that is, there are a monomorphism `Z ⟶ P.obj Y` and an epimorphism
-  `Z ⟶ A`.
+  `Z ⟶ A`;
+* an automorphism of `P ⋙ F` lies in its image if and only if, for every `Y`, it carries the
+  fibre of each connected subobject of `P.obj Y` into itself.
 
 Surjectivity uses Mathlib's criterion `toAut_surjective_of_isPretransitive`: a compact group
 acting naturally and continuously on the fibres of `P ⋙ F`, transitively on those of Galois
@@ -40,6 +43,13 @@ objects. Conversely, if the homomorphism is injective, it is a closed embedding 
 is compact, so the stabiliser of a point `a` of the fibre of `A` contains the preimage of the
 stabiliser of a point `y` of the fibre of some `P.obj Y`. The connected component of
 `P.obj Y ⨯ A` through `(y, a)` then maps monomorphically to `P.obj Y` and epimorphically to `A`.
+
+For the image, the image of the compact group `Aut F` is compact, hence closed. An automorphism
+`τ` outside it therefore has a neighbourhood `τ • V` disjoint from it, where `V` is the stabiliser
+of a point `y` of the fibre of some `P.obj Y`, since these stabilisers form a neighbourhood basis
+of the identity. If `τ` preserves the fibre of the connected component `Z` of `P.obj Y` through
+`y`, then some `σ` in `Aut F`, acting transitively on that fibre, moves `y` to `τ • y`, so the
+image of `σ` lies in `τ • V`, a contradiction.
 
 ## Main results
 

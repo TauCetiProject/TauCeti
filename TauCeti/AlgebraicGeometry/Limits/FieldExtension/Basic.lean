@@ -16,7 +16,9 @@ import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 The spectra of the finite intermediate fields and of the corresponding
 tensor squares both have limit the spectrum of the ambient field.
 Finitely presented schemes over the extension therefore have a model at
-a finite stage.
+a finite stage. The transition maps of the diagram of spectra of finite
+intermediate fields are induced by the inclusions, over the spectrum of the
+base field (`AlgebraicGeometry.finiteSubextensionDiagram_op_comp_Spec_map`).
 -/
 
 public section
@@ -53,6 +55,42 @@ theorem finiteSubextensionSpecCone_π_app (E : FiniteSubextension K L) :
     eqToHom (congrArg Spec (finiteSubextensionDiagram_obj K L E)) = _
   simpa only [op_comp, Functor.map_comp, eqToHom_op, eqToHom_map, Category.assoc]
     using! congrArg (fun v ↦ Scheme.Spec.map v.op) (finiteSubextensionCocone_ι_app K L E)
+
+/-- The transition maps of the diagram of spectra of finite intermediate fields are induced by
+the inclusions of intermediate fields. -/
+theorem finiteSubextensionDiagram_op_comp_Spec_map {E F : FiniteSubextension K L}
+    (g : op E ⟶ op F) :
+    ((finiteSubextensionDiagram K L).op ⋙ Scheme.Spec).map g ≫
+        eqToHom (congrArg Spec (finiteSubextensionDiagram_obj K L F)) =
+      eqToHom (congrArg Spec (finiteSubextensionDiagram_obj K L E)) ≫
+        Spec.map (CommRingCat.ofHom
+          (_root_.IntermediateField.inclusion (leOfHom g.unop)).toRingHom) := by
+  have hSpec {R R' : CommRingCat.{u}} (h : R = R') :
+      Spec.map (eqToHom h) = eqToHom (congrArg Spec h.symm) := by
+    subst h
+    simp
+  have h := congrArg Spec.map (finiteSubextensionDiagram_map K L g.unop)
+  rw [Spec.map_comp, Spec.map_comp, hSpec, hSpec, Category.assoc] at h
+  rw [← h]
+  simp
+
+/-- The transition maps of the diagram of spectra of finite intermediate fields lie over
+`Spec K`. -/
+theorem finiteSubextensionDiagram_op_comp_Spec_map_comp_algebraMap
+    {E F : FiniteSubextension K L} (g : op E ⟶ op F) :
+    ((finiteSubextensionDiagram K L).op ⋙ Scheme.Spec).map g ≫
+        eqToHom (congrArg Spec (finiteSubextensionDiagram_obj K L F)) ≫ Spec.algebraMap K F.val =
+      eqToHom (congrArg Spec (finiteSubextensionDiagram_obj K L E)) ≫
+        Spec.algebraMap K E.val := by
+  rw [← Category.assoc, finiteSubextensionDiagram_op_comp_Spec_map, Category.assoc]
+  exact congrArg _ (Spec.map_algHom_comp_map_algebraMap
+    (_root_.IntermediateField.inclusion (leOfHom g.unop)))
+
+/-- The spectrum of the bottom intermediate field is the spectrum of the base field. -/
+instance : IsIso (Spec.algebraMap K (⊥ : IntermediateField K L)) := by
+  have : IsIso (CommRingCat.ofHom (algebraMap K (⊥ : IntermediateField K L))) :=
+    (ConcreteCategory.isIso_iff_bijective _).2 (IntermediateField.botEquiv K L).symm.bijective
+  infer_instance
 
 /-- The diagram of spectra of the tensor squares, written with explicit stage objects. -/
 @[implicit_reducible, expose]

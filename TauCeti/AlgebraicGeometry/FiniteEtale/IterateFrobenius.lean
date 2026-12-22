@@ -25,6 +25,12 @@ the Frobenius of `L` has values in `K`, so base change along `Spec L ⟶ Spec K`
 for every scheme over `K` (`TauCeti.FiniteEtaleScheme.exists_isPullback_of_isPurelyInseparable`).
 This is the case of a finite purely inseparable extension of the topological invariance of finite
 étale covers.
+
+## References
+
+* A. Grothendieck, *SGA 1*, Exposé IX, 4.10, topological invariance of finite étale covers.
+* The Stacks Project, Proposition 58.8.4 (tag 0BQN), finite étale covers and universal
+  homeomorphisms.
 -/
 
 public section

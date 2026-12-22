@@ -5,9 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.FiniteEtale.Basic
+public import TauCeti.AlgebraicGeometry.FiniteEtale.Fiber
 public import TauCeti.AlgebraicGeometry.Limits.Descent
 import TauCeti.AlgebraicGeometry.Limits.Finite.Basic
+import TauCeti.AlgebraicGeometry.Limits.Finite.Presentation
 import TauCeti.AlgebraicGeometry.Limits.MorphismProperty
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Cofiltered
 
@@ -19,15 +20,23 @@ transition maps. Every finite étale cover `A` of `S` is the base change of a fi
 some `Dⱼ` (`TauCeti.FiniteEtaleScheme.exists_isPullback_of_isLimit`): finitely presented schemes
 descend to a stage, and étaleness and finiteness hold at a later stage. If the diagram lies over a
 scheme `X`, a morphism from `A` to a scheme `Y` locally of finite presentation over `X` descends
-together with `A` (`TauCeti.FiniteEtaleScheme.exists_isPullback_hom_of_isLimit`). Together with the
-descent of isomorphisms
-(`TauCeti.FiniteEtaleScheme.exists_nonempty_iso_pullback_of_isLimit`), these are the statements
-that finite étale covers of `S` form the filtered colimit of the categories of finite étale covers
-of the `Dⱼ`.
+together with `A` (`TauCeti.FiniteEtaleScheme.exists_isPullback_hom_of_isLimit`). Finite étale
+covers of some `Dᵢ` that become isomorphic over `S` are already isomorphic over some `Dⱼ`
+(`TauCeti.FiniteEtaleScheme.exists_nonempty_iso_pullback_of_isLimit`).
+
+## Main results
+
+* `TauCeti.FiniteEtaleScheme.exists_isPullback_of_isLimit`: a finite étale cover of `S` descends
+  to a finite étale cover of some `Dⱼ`.
+* `TauCeti.FiniteEtaleScheme.exists_isPullback_hom_of_isLimit`: the same, together with a morphism
+  to a scheme locally of finite presentation over a common base.
+* `TauCeti.FiniteEtaleScheme.exists_nonempty_iso_pullback_of_isLimit`: finite étale covers of a
+  member of the diagram that are isomorphic over the limit are isomorphic at a finite stage.
 
 ## References
 
-* The Stacks Project, Lemma 58.14.1 (tag 0BTV), Lemma 32.10.1 (tag 01ZM).
+* The Stacks Project, Lemma 58.14.1 (tag 0BTV), Lemma 32.10.1 (tag 01ZM) and Lemma 32.8.11
+  (tag 081E).
 -/
 
 public section
@@ -118,5 +127,29 @@ theorem exists_isPullback_hom_of_isLimit {X Y : Scheme.{u}} (t : D ⟶ (Functor.
     · simp [e]
   · rw [Category.assoc, hv, Iso.hom_inv_id_assoc]
   · rw [hv', ← ht, pullback.condition_assoc]
+
+/-- **Isomorphisms of finite étale covers descend along cofiltered limits.** Let `S = lim Dⱼ` be
+a cofiltered limit of quasi-compact quasi-separated schemes with affine transition maps. If two
+finite étale covers `E` and `F` of a member `Dᵢ` become isomorphic after base change to `S`, they
+are already isomorphic after base change to `Dⱼ` for some `j ⟶ i`. -/
+theorem exists_nonempty_iso_pullback_of_isLimit {i : I} {E F : FiniteEtaleScheme (D.obj i)}
+    (e : (pullback (c.π.app i)).obj E ≅ (pullback (c.π.app i)).obj F) :
+    ∃ (j : I) (a : j ⟶ i), Nonempty ((pullback (D.map a)).obj E ≅ (pullback (D.map a)).obj F) := by
+  -- The isomorphism `e` over the limit, as a morphism `S ×_{Dᵢ} E ⟶ S ×_{Dᵢ} F` over `S`.
+  let eL : Limits.pullback E.obj.hom (c.π.app i) ≅ Limits.pullback F.obj.hom (c.π.app i) :=
+    (Over.forget _).mapIso ((ObjectProperty.ι _).mapIso e)
+  have heL : eL.hom ≫ Limits.pullback.snd _ _ = Limits.pullback.snd _ _ := Over.w e.hom.hom
+  let e' : Limits.pullback (c.π.app i) E.obj.hom ≅ Limits.pullback (c.π.app i) F.obj.hom :=
+    pullbackSymmetry _ _ ≪≫ eL ≪≫ pullbackSymmetry _ _
+  have he' : e'.hom ≫ Limits.pullback.fst _ F.obj.hom = Limits.pullback.fst _ _ := by
+    simp only [e', Iso.trans_hom, Category.assoc, pullbackSymmetry_hom_comp_fst]
+    rw [heL, pullbackSymmetry_hom_comp_snd]
+  -- It is the base change of an isomorphism over some `Dⱼ`.
+  obtain ⟨j, a, e₀, he₀, -⟩ := hc.exists_iso_pullback_of_iso e' he'
+  let Φ : Limits.pullback E.obj.hom (D.map a) ≅ Limits.pullback F.obj.hom (D.map a) :=
+    pullbackSymmetry _ _ ≪≫ e₀ ≪≫ pullbackSymmetry _ _
+  have hΦ : Φ.hom ≫ Limits.pullback.snd F.obj.hom _ = Limits.pullback.snd E.obj.hom (D.map a) := by
+    simp [Φ, he₀]
+  exact ⟨j, a, ⟨ObjectProperty.isoMk _ (Over.isoMk Φ hΦ)⟩⟩
 
 end TauCeti.FiniteEtaleScheme

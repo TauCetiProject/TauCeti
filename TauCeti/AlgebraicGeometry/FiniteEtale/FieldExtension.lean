@@ -49,39 +49,6 @@ variable {k K : Type u} [Field k] [Field K] [Algebra k K] [Algebra.IsAlgebraic k
   {X T : Scheme.{u}} [CompactSpace X] [QuasiSeparatedSpace X] {p : X ⟶ Spec (.of k)} {u : T ⟶ X}
   {v : T ⟶ Spec (.of K)}
 
-/-- The spectrum of a finite subextension, as a member of the diagram of these spectra. -/
-private noncomputable abbrev stageIso (L : FiniteSubextension k K) :
-    ((finiteSubextensionDiagram k K).op ⋙ Scheme.Spec).obj (op L) ≅ Spec (.of L.val) :=
-  eqToIso (congrArg Spec (finiteSubextensionDiagram_obj k K L))
-
-omit [Algebra.IsAlgebraic k K] in
-/-- The transition maps of the diagram of spectra of finite subextensions lie over `Spec k`. -/
-private theorem map_comp_stageIso_hom_comp {L L' : FiniteSubextension k K} (g : op L ⟶ op L') :
-    ((finiteSubextensionDiagram k K).op ⋙ Scheme.Spec).map g ≫
-        (stageIso L').hom ≫ Spec.algebraMap k L'.val =
-      (stageIso L).hom ≫ Spec.algebraMap k L.val := by
-  have hSpec {R R' : CommRingCat.{u}} (h : R = R') :
-      Spec.map (eqToHom h) = eqToHom (congrArg Spec h.symm) := by
-    subst h
-    simp
-  have h := congrArg Spec.map (finiteSubextensionDiagram_map k K g.unop)
-  rw [Spec.map_comp, Spec.map_comp, hSpec, hSpec, Category.assoc] at h
-  have h' : ((finiteSubextensionDiagram k K).op ⋙ Scheme.Spec).map g ≫ (stageIso L').hom =
-      (stageIso L).hom ≫ Spec.map (CommRingCat.ofHom
-        (IntermediateField.inclusion (leOfHom g.unop)).toRingHom) := by
-    rw [← h]
-    simp
-  rw [← Category.assoc, h', Category.assoc]
-  exact congrArg _ (Spec.map_algHom_comp_map_algebraMap
-    (IntermediateField.inclusion (leOfHom g.unop)))
-
-omit [Algebra.IsAlgebraic k K] in
-private theorem isIso_algebraMap_bot :
-    IsIso (Spec.algebraMap k (⊥ : IntermediateField k K)) := by
-  have : IsIso (CommRingCat.ofHom (algebraMap k (⊥ : IntermediateField k K))) :=
-    (ConcreteCategory.isIso_iff_bijective _).2 (IntermediateField.botEquiv k K).symm.bijective
-  infer_instance
-
 /-- Descent of finite étale covers from an algebraic extension to a finite subextension. -/
 private theorem exists_isPullback_finiteSubextension (sq : IsPullback v u (Spec.algebraMap k K) p)
     {A Y : Scheme.{u}} (α : A ⟶ T) [IsFinite α] [Etale α] (q : Y ⟶ X)
@@ -97,11 +64,14 @@ private theorem exists_isPullback_finiteSubextension (sq : IsPullback v u (Spec.
   let c : Cone S := finiteSubextensionSpecCone k K
   have hc : IsLimit c := isLimitFiniteSubextensionSpecCone k K
   let κ : Spec (.of K) ≅ c.pt := eqToIso (finiteSubextensionSpecCone_pt k K).symm
-  have hκ (L : FiniteSubextension k K) : κ.hom ≫ c.π.app (op L) ≫ (stageIso L).hom =
-      Spec.algebraMap L.val K := finiteSubextensionSpecCone_π_app k K L
+  have hκ (L : FiniteSubextension k K) : κ.hom ≫ c.π.app (op L) ≫
+      eqToHom (congrArg Spec (finiteSubextensionDiagram_obj k K L)) =
+        Spec.algebraMap L.val K := finiteSubextensionSpecCone_π_app k K L
   let L₀ : FiniteSubextension k K := ⟨⊥, inferInstance⟩
-  have : IsIso (Spec.algebraMap k L₀.val) := isIso_algebraMap_bot
-  let m : S.obj (op L₀) ⟶ Spec (.of k) := (stageIso L₀).hom ≫ Spec.algebraMap k L₀.val
+  have : IsIso (Spec.algebraMap k L₀.val) :=
+    inferInstanceAs (IsIso (Spec.algebraMap k (⊥ : IntermediateField k K)))
+  let m : S.obj (op L₀) ⟶ Spec (.of k) :=
+    eqToHom (congrArg Spec (finiteSubextensionDiagram_obj k K L₀)) ≫ Spec.algebraMap k L₀.val
   -- The schemes `L ×_k X`, with limit `T = X_K`.
   let t : X ⟶ S.obj (op L₀) := p ≫ inv m
   have ht : t ≫ m = p := by simp [t]
@@ -127,8 +97,9 @@ private theorem exists_isPullback_finiteSubextension (sq : IsPullback v u (Spec.
     exists_isPullback_hom_of_isLimit hc' τ q (α ≫ e.hom) i (fun j ↦ by simp [hi, τ, c', e])
   let L := j.left.unop
   let E : D.obj j ≅ Limits.pullback (Spec.algebraMap k L.val) p :=
-    asIso (pullback.map (S.map j.hom) t (Spec.algebraMap k L.val) p (stageIso L).hom (𝟙 X) m
-      (map_comp_stageIso_hom_comp j.hom) (by simp [ht]))
+    asIso (pullback.map (S.map j.hom) t (Spec.algebraMap k L.val) p
+      (eqToHom (congrArg Spec (finiteSubextensionDiagram_obj k K L))) (𝟙 X) m
+      (finiteSubextensionDiagram_op_comp_Spec_map_comp_algebraMap k K j.hom) (by simp [ht]))
   refine ⟨L, B, β ≫ E.hom, inferInstance, inferInstance, a, b, ?_, hab, by simp [hb, τ, E]⟩
   refine sqB.of_iso (Iso.refl _) (Iso.refl _) e.symm E (by simp) (by simp) (by simp) ?_
   refine (Iso.eq_inv_comp e).2 ?_
@@ -140,8 +111,8 @@ private theorem exists_isPullback_finiteSubextension (sq : IsPullback v u (Spec.
 be a quasi-compact quasi-separated scheme over a field `k`, `K` an algebraic extension of `k` and
 `T = K ×_k X`. For every finite étale cover `A` of `T` there are a finite étale `k`-scheme `W`, a
 `K`-point `w` of `W` and a finite étale cover `B` of `W ×_k X` whose base change along
-`T ⟶ W ×_k X` is `A`; here `W` is the spectrum of a finite separable extension of `k` in `K`.
-Every morphism over `X` from `A` to an étale `X`-scheme `Y` factors through `B`. -/
+`T ⟶ W ×_k X` is `A`. Every morphism over `X` from `A` to an étale `X`-scheme `Y` factors through
+`B`. The proof takes for `W` the spectrum of a finite separable extension of `k` in `K`. -/
 theorem exists_isPullback_of_isAlgebraic (sq : IsPullback v u (Spec.algebraMap k K) p)
     {A Y : Scheme.{u}} (α : A ⟶ T) [IsFinite α] [Etale α] (q : Y ⟶ X) [Etale q] (i : A ⟶ Y)
     (hi : i ≫ q = α ≫ u) :

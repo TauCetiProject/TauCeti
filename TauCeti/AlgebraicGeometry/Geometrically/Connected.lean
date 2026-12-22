@@ -51,6 +51,8 @@ geometrically connected, so `X_M` is connected, and it surjects onto `X_K`.
   with geometrically connected, universally open spectra is geometrically connected.
 * `TauCeti.geometricallyConnected_of_section`: a connected scheme over a field with a rational
   point is geometrically connected.
+* `TauCeti.connectedSpace_of_connectedSpace_pullback`: a scheme over a field is connected if its
+  base change to some field extension is.
 * `AlgebraicGeometry.GeometricallyConnected.of_comp_surjective`: if `f ≫ g` is geometrically
   connected and `f` is surjective, then `g` is geometrically connected. In particular a retract of
   a geometrically connected scheme over `S` is geometrically connected over `S`.
@@ -156,6 +158,13 @@ theorem geometricallyConnected_of_section (hs : s ≫ f = 𝟙 _) : Geometricall
     (pullback.fst (pullback.snd f x) a).continuous
 
 end RationalPoint
+
+/-- If the base change `X ×_k K` of a scheme `X` over a field `k` to a field extension `K` is
+connected, so is `X`, as the projection `X ×_k K ⟶ X` is surjective. -/
+theorem connectedSpace_of_connectedSpace_pullback {k K : Type u} [Field k] [Field K]
+    [Algebra k K] {X : Scheme.{u}} (p : X ⟶ Spec (.of k))
+    [ConnectedSpace ↥(pullback p (Spec.algebraMap k K))] : ConnectedSpace X :=
+  (pullback.fst p (Spec.algebraMap k K)).surjective.connectedSpace (Scheme.Hom.continuous _)
 
 end TauCeti
 

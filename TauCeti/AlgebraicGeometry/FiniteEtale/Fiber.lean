@@ -62,11 +62,13 @@ The fibre functor is corepresented by the geometric point itself:
 `Over.map x ⊣ Over.pullback x` with `equivOfIsSepClosedFunctorCompInclIso`, which identifies
 the finite set attached to a finite étale `Spec Ω`-scheme with its set of sections; the lift
 attached to a point is that section composed with the projection `X ×_S Spec Ω ⟶ X`
-(`fiberCompInclIso_hom_app_left`).
+(`fiberCompInclIso_hom_app_left`), naturally in `X` (`fiberCompInclIso_hom_app_map`).
 Changing the geometric point along a morphism of bases is `pullbackCompFiberIso`, compatibly with
 identities and composites (`pullbackCompFiberIso_id_hom_app`, `pullbackCompFiberIso_comp_hom_app`).
 On lifts, `pullbackCompFiberIso` composes a lift to `X ×_S T` with the projection to `X`
-(`fiberCompInclIso_hom_app_pullbackCompFiberIso_hom_app_left`).
+(`fiberCompInclIso_hom_app_pullbackCompFiberIso_hom_app_left`); for a morphism `i : Z ⟶ X ×_S T`,
+the lift given by the image of a point under `i` is the lift given by the point, followed by `i`
+and the projection (`fiberCompInclIso_hom_app_pullbackCompFiberIso_map_left`).
 These compatibilities make the étale fundamental group functorial in the scheme.
 
 ## Main definitions
@@ -377,6 +379,20 @@ theorem fiberCompInclIso_hom_app_left (x : Spec (.of Ω) ⟶ S) (X : FiniteEtale
   -- computation rule in its definition.
   rfl
 
+/-- Naturality of `fiberCompInclIso`: the lift of `x` given by the image of a point `z` of the
+fibre under `g : Y ⟶ Y'` is the lift given by `z`, followed by `g`. -/
+@[reassoc]
+theorem fiberCompInclIso_hom_app_map {x : Spec (.of Ω) ⟶ S} {Y Y' : FiniteEtaleScheme S}
+    (g : Y ⟶ Y') (z : (fiber x).obj Y) :
+    (fiberCompInclIso x).hom.app Y' ((fiber x).map g z) =
+      (fiberCompInclIso x).hom.app Y z ≫ g.hom := by
+  simpa using NatTrans.naturality_apply (fiberCompInclIso x).hom g z
+
+/-- The points of the geometric fibre at `x` correspond bijectively to the lifts of `x`. -/
+theorem fiberCompInclIso_hom_app_bijective {x : Spec (.of Ω) ⟶ S} (Y : FiniteEtaleScheme S) :
+    Function.Bijective ((fiberCompInclIso x).hom.app Y) :=
+  ConcreteCategory.bijective_of_isIso _
+
 variable (Ω) in
 /-- The geometric fibre functor of `Spec Ω` at its identity point is the classification of
 finite étale schemes over the separably closed field `Ω` by finite sets. -/
@@ -471,5 +487,18 @@ theorem fiberCompInclIso_hom_app_pullbackCompFiberIso_hom_app_left (f : T ⟶ S)
   -- The coyoneda functor acts on a section by postcomposition, and the components of
   -- `pullbackComp` are those of `Over.pullbackComp` (`pullbackComp_inv_app_hom`).
   exact key _
+
+/-- For a morphism `i` from a finite étale `T`-scheme `Z` to the base change `Y ×_S T`, the lift of
+`x ≫ f` to `Y` given by the image of a point `z` of the fibre of `Z` at `x` is the lift of `x` to
+`Z` given by `z`, followed by `i` and the projection `Y ×_S T ⟶ Y`. -/
+theorem fiberCompInclIso_hom_app_pullbackCompFiberIso_map_left {f : T ⟶ S}
+    {x : Spec (.of Ω) ⟶ T} {Y : FiniteEtaleScheme S} {Z : FiniteEtaleScheme T}
+    (i : Z ⟶ (pullback f).obj Y) (z : (fiber x).obj Z) :
+    ((fiberCompInclIso (x ≫ f)).hom.app Y
+      ((pullbackCompFiberIso f x).hom.app Y ((fiber x).map i z))).left =
+        ((fiberCompInclIso x).hom.app Z z).left ≫ i.hom.left ≫
+          Limits.pullback.fst Y.obj.hom f := by
+  rw [fiberCompInclIso_hom_app_pullbackCompFiberIso_hom_app_left, fiberCompInclIso_hom_app_map]
+  exact Category.assoc _ _ _
 
 end TauCeti.FiniteEtaleScheme
