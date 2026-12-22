@@ -6,14 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Commutative
+public import TauCeti.Analysis.CStarAlgebra.Matrix.Trace.Basic
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Functional
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.Matrix
+public import TauCeti.Analysis.CStarAlgebra.MinTensor.Scalar
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Unital
 public import TauCeti.Analysis.CStarAlgebra.PositiveLinearFunctional.Gram
 public import TauCeti.Analysis.CStarAlgebra.State.Space
 public import TauCeti.Analysis.CStarAlgebra.State.Tracial
 import Mathlib.Analysis.Matrix.Order
 import Mathlib.LinearAlgebra.TensorProduct.Finiteness
-import TauCeti.Analysis.CStarAlgebra.MinTensor.Scalar
 
 /-!
 # Product states and product functionals on the minimal tensor product
@@ -38,13 +40,17 @@ because `ℂ` is commutative.
 
 Its norm is `‖τ‖ ‖γ‖`, and it factors through the slice maps:
 `(τ ⊗ γ)(u) = τ ((id ⊗ γ) u) = γ ((τ ⊗ id) u)`
-(`TauCeti.MinTensorProduct.exists_productFunctional_eq_apply_left` and
-`TauCeti.MinTensorProduct.exists_productFunctional_eq_apply_right`). The slice formulas bound the
-difference of two product functionals with a common factor.
+(`TauCeti.MinTensorProduct.productFunctional_eq_apply_ridCLM_lTensorCP` and
+`TauCeti.MinTensorProduct.productFunctional_eq_apply_lidCLM_rTensorCP`), where the slices
+`(id ⊗ γ) u ∈ A` and `(τ ⊗ id) u ∈ B` have norm at most `‖γ‖ ‖u‖` and `‖τ‖ ‖u‖`. The slice formulas
+give `‖ω ⊗ ω' - τ ⊗ γ‖ ≤ ‖ω - τ‖ ‖ω'‖ + ‖τ‖ ‖ω' - γ‖`
+(`TauCeti.MinTensorProduct.norm_productFunctional_sub_productFunctional_le`).
 
 The product of two tracial states is a tracial state
 (`PositiveContinuousLinearMap.IsTracialState.productFunctional`): the trace identity holds on
-elementary tensors and extends by linearity and continuity in each variable.
+elementary tensors and extends by linearity and continuity in each variable. For matrix algebras,
+`tr_m ⊗ tr_n` is `tr_{m × n}` under `M_m ⊗min M_n ≃ M_{m × n}`
+(`TauCeti.MinTensorProduct.normalizedTrace_kroneckerEquiv`).
 
 ## References
 
@@ -159,35 +165,68 @@ theorem norm_productFunctional (τ : A →P[ℂ] ℂ) (γ : B →P[ℂ] ℂ) :
   rw [productFunctional, toContinuousLinearMap_tensorPositiveFunctional, norm_tensorFunctionalCP]
   congr 2 <;> ext <;> simp
 
-/-- **The slice formula on the left**: `(τ ⊗ γ)(u) = τ ((id ⊗ γ) u)` for a slice
-`(id ⊗ γ) u ∈ A` that does not depend on `τ` and has norm at most `‖γ‖ ‖u‖`. -/
-theorem exists_productFunctional_eq_apply_left (γ : B →P[ℂ] ℂ) (u : MinTensorProduct A B) :
-    ∃ a : A, ‖a‖ ≤ ‖(γ : B →L[ℂ] ℂ)‖ * ‖u‖ ∧
-      ∀ τ : A →P[ℂ] ℂ, productFunctional τ γ u = τ a := by
-  let ψ : B →CP ℂ := γ.toPositiveLinearMap.toCompletelyPositiveMapOfCommCodomain
-  have hψ : ψ.toContinuousLinearMap = (γ : B →L[ℂ] ℂ) := by ext; simp [ψ]
-  refine ⟨ridCLM A (lTensorCP A ψ u), ?_, fun τ ↦ ?_⟩
-  · rw [norm_ridCLM_apply, ← hψ]
-    exact (lTensorCP A ψ).le_of_opNorm_le (norm_lTensorCP_le ψ) u
-  · have h : (productFunctional τ γ : MinTensorProduct A B →L[ℂ] ℂ) =
-        (τ : A →L[ℂ] ℂ) ∘L ridCLM A ∘L lTensorCP A ψ :=
-      continuousLinearMap_ext fun a b ↦ by simp [ψ, mul_comm]
-    exact DFunLike.congr_fun h u
+/-- **The slice formula on the left**: `(τ ⊗ γ)(u) = τ ((id ⊗ γ) u)`, for the slice
+`(id ⊗ γ) u ∈ A`. -/
+theorem productFunctional_eq_apply_ridCLM_lTensorCP (τ : A →P[ℂ] ℂ) (γ : B →P[ℂ] ℂ)
+    (u : MinTensorProduct A B) :
+    productFunctional τ γ u =
+      τ (ridCLM A (lTensorCP A γ.toPositiveLinearMap.toCompletelyPositiveMapOfCommCodomain u)) := by
+  have h : (productFunctional τ γ : MinTensorProduct A B →L[ℂ] ℂ) = (τ : A →L[ℂ] ℂ) ∘L
+      ridCLM A ∘L lTensorCP A γ.toPositiveLinearMap.toCompletelyPositiveMapOfCommCodomain :=
+    continuousLinearMap_ext fun a b ↦ by simp [mul_comm]
+  exact DFunLike.congr_fun h u
 
-/-- **The slice formula on the right**: `(τ ⊗ γ)(u) = γ ((τ ⊗ id) u)` for a slice
-`(τ ⊗ id) u ∈ B` that does not depend on `γ` and has norm at most `‖τ‖ ‖u‖`. -/
-theorem exists_productFunctional_eq_apply_right (τ : A →P[ℂ] ℂ) (u : MinTensorProduct A B) :
-    ∃ b : B, ‖b‖ ≤ ‖(τ : A →L[ℂ] ℂ)‖ * ‖u‖ ∧
-      ∀ γ : B →P[ℂ] ℂ, productFunctional τ γ u = γ b := by
-  let φ : A →CP ℂ := τ.toPositiveLinearMap.toCompletelyPositiveMapOfCommCodomain
-  have hφ : φ.toContinuousLinearMap = (τ : A →L[ℂ] ℂ) := by ext; simp [φ]
-  refine ⟨lidCLM B (rTensorCP B φ u), ?_, fun γ ↦ ?_⟩
-  · rw [norm_lidCLM_apply, ← hφ]
-    exact (rTensorCP B φ).le_of_opNorm_le (norm_rTensorCP_le φ) u
-  · have h : (productFunctional τ γ : MinTensorProduct A B →L[ℂ] ℂ) =
-        (γ : B →L[ℂ] ℂ) ∘L lidCLM B ∘L rTensorCP B φ :=
-      continuousLinearMap_ext fun a b ↦ by simp [φ]
-    exact DFunLike.congr_fun h u
+/-- **The slice formula on the right**: `(τ ⊗ γ)(u) = γ ((τ ⊗ id) u)`, for the slice
+`(τ ⊗ id) u ∈ B`. -/
+theorem productFunctional_eq_apply_lidCLM_rTensorCP (τ : A →P[ℂ] ℂ) (γ : B →P[ℂ] ℂ)
+    (u : MinTensorProduct A B) :
+    productFunctional τ γ u =
+      γ (lidCLM B (rTensorCP B τ.toPositiveLinearMap.toCompletelyPositiveMapOfCommCodomain u)) := by
+  have h : (productFunctional τ γ : MinTensorProduct A B →L[ℂ] ℂ) = (γ : B →L[ℂ] ℂ) ∘L
+      lidCLM B ∘L rTensorCP B τ.toPositiveLinearMap.toCompletelyPositiveMapOfCommCodomain :=
+    continuousLinearMap_ext fun a b ↦ by simp
+  exact DFunLike.congr_fun h u
+
+omit [PartialOrder A] [StarOrderedRing A] [PartialOrder (MinTensorProduct A B)]
+  [StarOrderedRing (MinTensorProduct A B)] in
+/-- The slice `(id ⊗ γ) u ∈ A` has norm at most `‖γ‖ ‖u‖`. -/
+theorem norm_ridCLM_lTensorCP_apply_le (γ : B →P[ℂ] ℂ) (u : MinTensorProduct A B) :
+    ‖ridCLM A (lTensorCP A γ.toPositiveLinearMap.toCompletelyPositiveMapOfCommCodomain u)‖ ≤
+      ‖(γ : B →L[ℂ] ℂ)‖ * ‖u‖ := by
+  rw [norm_ridCLM_apply]
+  refine (lTensorCP A _).le_of_opNorm_le ((norm_lTensorCP_le _).trans_eq ?_) u
+  congr 1; ext; simp
+
+omit [PartialOrder B] [StarOrderedRing B] [PartialOrder (MinTensorProduct A B)]
+  [StarOrderedRing (MinTensorProduct A B)] in
+/-- The slice `(τ ⊗ id) u ∈ B` has norm at most `‖τ‖ ‖u‖`. -/
+theorem norm_lidCLM_rTensorCP_apply_le (τ : A →P[ℂ] ℂ) (u : MinTensorProduct A B) :
+    ‖lidCLM B (rTensorCP B τ.toPositiveLinearMap.toCompletelyPositiveMapOfCommCodomain u)‖ ≤
+      ‖(τ : A →L[ℂ] ℂ)‖ * ‖u‖ := by
+  rw [norm_lidCLM_apply]
+  refine (rTensorCP B _).le_of_opNorm_le ((norm_rTensorCP_le _).trans_eq ?_) u
+  congr 1; ext; simp
+
+/-- **Product functionals depend continuously on their factors**:
+`‖ω ⊗ ω' - τ ⊗ γ‖ ≤ ‖ω - τ‖ ‖ω'‖ + ‖τ‖ ‖ω' - γ‖`. -/
+theorem norm_productFunctional_sub_productFunctional_le (ω τ : A →P[ℂ] ℂ) (ω' γ : B →P[ℂ] ℂ) :
+    ‖(productFunctional ω ω' : MinTensorProduct A B →L[ℂ] ℂ) - productFunctional τ γ‖ ≤
+      ‖(ω : A →L[ℂ] ℂ) - τ‖ * ‖(ω' : B →L[ℂ] ℂ)‖ +
+        ‖(τ : A →L[ℂ] ℂ)‖ * ‖(ω' : B →L[ℂ] ℂ) - γ‖ := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun u ↦ ?_
+  -- `(ω - τ) ⊗ ω'` and `τ ⊗ (ω' - γ)`, each evaluated through a slice of `u`
+  have h₁ : ‖productFunctional ω ω' u - productFunctional τ ω' u‖ ≤
+      ‖(ω : A →L[ℂ] ℂ) - τ‖ * (‖(ω' : B →L[ℂ] ℂ)‖ * ‖u‖) := by
+    simpa [productFunctional_eq_apply_ridCLM_lTensorCP] using
+      ((ω : A →L[ℂ] ℂ) - τ).le_opNorm_of_le (norm_ridCLM_lTensorCP_apply_le ω' u)
+  have h₂ : ‖productFunctional τ ω' u - productFunctional τ γ u‖ ≤
+      ‖(ω' : B →L[ℂ] ℂ) - γ‖ * (‖(τ : A →L[ℂ] ℂ)‖ * ‖u‖) := by
+    simpa [productFunctional_eq_apply_lidCLM_rTensorCP] using
+      ((ω' : B →L[ℂ] ℂ) - γ).le_opNorm_of_le (norm_lidCLM_rTensorCP_apply_le τ u)
+  calc _ = ‖productFunctional ω ω' u - productFunctional τ γ u‖ := by simp
+    _ ≤ _ := norm_sub_le_norm_sub_add_norm_sub _ (productFunctional τ ω' u) _
+    _ ≤ _ := add_le_add h₁ h₂
+    _ = _ := by ring
 
 /-- If `τ` and `γ` satisfy the trace identity, then so does `τ ⊗ γ`. -/
 theorem productFunctional_mul_comm {τ : A →P[ℂ] ℂ} {γ : B →P[ℂ] ℂ}
@@ -223,6 +262,48 @@ theorem productFunctional_comp_includeRight {τ : A →P[ℂ] ℂ} (hτ : τ 1 =
   simp [hτ]
 
 end Unital
+
+section Kronecker
+
+variable {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n]
+  [PartialOrder (MinTensorProduct (CStarMatrix m m ℂ) (CStarMatrix n n ℂ))]
+  [StarOrderedRing (MinTensorProduct (CStarMatrix m m ℂ) (CStarMatrix n n ℂ))]
+
+/-- `tr_m ⊗ tr_n` is `tr_{m × n}` under `M_m(ℂ) ⊗min M_n(ℂ) ≃ M_{m × n}(ℂ)`. -/
+@[simp]
+theorem normalizedTrace_kroneckerEquiv
+    (u : MinTensorProduct (CStarMatrix m m ℂ) (CStarMatrix n n ℂ)) :
+    CStarMatrix.normalizedTrace (kroneckerEquiv m n u) =
+      productFunctional CStarMatrix.normalizedTrace CStarMatrix.normalizedTrace u := by
+  let φ : MinTensorProduct (CStarMatrix m m ℂ) (CStarMatrix n n ℂ) →CP
+      CStarMatrix (m × n) (m × n) ℂ :=
+    .ofClass (kroneckerEquiv m n).toNonUnitalStarAlgHom
+  have hφ (v) : φ v = kroneckerEquiv m n v := StarAlgEquiv.toNonUnitalStarAlgHom_apply _ _
+  have h : CStarMatrix.normalizedTrace.comp (.ofClass φ) =
+      productFunctional (CStarMatrix.normalizedTrace (n := m))
+        (CStarMatrix.normalizedTrace (n := n)) :=
+    eq_productFunctional fun x y ↦ by simp [hφ]
+  simpa [hφ] using DFunLike.congr_fun h u
+
+end Kronecker
+
+section FinKronecker
+
+variable {k l : ℕ}
+  [PartialOrder
+    (MinTensorProduct (CStarMatrix (Fin k) (Fin k) ℂ) (CStarMatrix (Fin l) (Fin l) ℂ))]
+  [StarOrderedRing
+    (MinTensorProduct (CStarMatrix (Fin k) (Fin k) ℂ) (CStarMatrix (Fin l) (Fin l) ℂ))]
+
+/-- `tr_k ⊗ tr_l` is `tr_{kl}` under `M_k ⊗min M_l ≃ M_{kl}`. -/
+@[simp]
+theorem normalizedTrace_finKroneckerEquiv
+    (u : MinTensorProduct (CStarMatrix (Fin k) (Fin k) ℂ) (CStarMatrix (Fin l) (Fin l) ℂ)) :
+    CStarMatrix.normalizedTrace (finKroneckerEquiv k l u) =
+      productFunctional CStarMatrix.normalizedTrace CStarMatrix.normalizedTrace u := by
+  rw [finKroneckerEquiv_apply, CStarMatrix.normalizedTrace_reindexₐ, normalizedTrace_kroneckerEquiv]
+
+end FinKronecker
 
 end TauCeti.MinTensorProduct
 

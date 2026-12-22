@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.CStarAlgebra.MinTensor.Matrix
 public import TauCeti.Analysis.CStarAlgebra.State.AmenableTrace.Tensor
 
 /-!

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Tensor
 public import TauCeti.Analysis.CStarAlgebra.Matrix.Trace.Basic
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.Product
-public import TauCeti.Analysis.CStarAlgebra.MinTensor.ProductState
 
 /-!
 # Minimal tensor products with full matrix algebras
@@ -17,9 +16,10 @@ The algebraic identification `M_n(ℂ) ⊗[ℂ] A ≃ M_n(A)` extends to the min
 product. Under this identification, a star homomorphism on the right factor acts entrywise.
 
 For two matrix algebras the identification becomes `M_m(ℂ) ⊗min M_n(ℂ) ≃ M_{m × n}(ℂ)`, which sends
-an elementary tensor to the Kronecker product. It carries the product `tr_m ⊗ tr_n` of the
-normalized traces to the normalized trace `tr_{m × n}`. For `M_k` and `M_l` it is reindexed to
-`M_k ⊗min M_l ≃ M_{kl}`.
+an elementary tensor to the Kronecker product. For `M_k` and `M_l` it is reindexed to
+`M_k ⊗min M_l ≃ M_{kl}`. That it carries the product `tr_m ⊗ tr_n` of the normalized traces to
+`tr_{m × n}` is `TauCeti.MinTensorProduct.normalizedTrace_kroneckerEquiv` in
+`TauCeti.Analysis.CStarAlgebra.MinTensor.ProductState`.
 
 ## Main definitions
 
@@ -32,8 +32,10 @@ normalized traces to the normalized trace `tr_{m × n}`. For `M_k` and `M_l` it 
 * `TauCeti.MinTensorProduct.cstarMatrixEquiv_map`: a map on the right factor acts entrywise.
 * `TauCeti.MinTensorProduct.kroneckerEquiv_of_tmul`: `kroneckerEquiv` on an elementary tensor is
   the Kronecker product.
-* `TauCeti.MinTensorProduct.normalizedTrace_kroneckerEquiv`: `tr_{m × n}` is `tr_m ⊗ tr_n`.
-* `CStarMatrix.norm_kronecker`: `‖x ⊗ y‖ = ‖x‖ ‖y‖` for the operator norm.
+* `TauCeti.MinTensorProduct.normalizedTwoNorm_finKroneckerEquiv_of_tmul`:
+  `‖x ⊗ y‖₂ = ‖x‖₂ ‖y‖₂` under `M_k ⊗min M_l ≃ M_{kl}`.
+* `CStarMatrix.norm_kronecker`: `‖x ⊗ y‖ = ‖x‖ ‖y‖` for the operator norm; the `simp` form
+  `CStarMatrix.norm_ofMatrix_kronecker` takes `Matrix` arguments.
 -/
 
 public section
@@ -115,24 +117,6 @@ theorem kroneckerEquiv_of_tmul (x : CStarMatrix m m ℂ) (y : CStarMatrix n n �
   simp only [CStarMatrix.smul_apply, smul_eq_mul, CStarMatrix.ofMatrix_apply,
     Matrix.kroneckerMap_apply, CStarMatrix.ofMatrix_symm_apply]
 
-variable [PartialOrder (MinTensorProduct (CStarMatrix m m ℂ) (CStarMatrix n n ℂ))]
-  [StarOrderedRing (MinTensorProduct (CStarMatrix m m ℂ) (CStarMatrix n n ℂ))]
-
-/-- `tr_m ⊗ tr_n` is `tr_{m × n}` under `M_m(ℂ) ⊗min M_n(ℂ) ≃ M_{m × n}(ℂ)`. -/
-theorem normalizedTrace_kroneckerEquiv
-    (u : MinTensorProduct (CStarMatrix m m ℂ) (CStarMatrix n n ℂ)) :
-    CStarMatrix.normalizedTrace (kroneckerEquiv m n u) =
-      productFunctional CStarMatrix.normalizedTrace CStarMatrix.normalizedTrace u := by
-  let φ : MinTensorProduct (CStarMatrix m m ℂ) (CStarMatrix n n ℂ) →CP
-      CStarMatrix (m × n) (m × n) ℂ :=
-    .ofClass (kroneckerEquiv m n).toNonUnitalStarAlgHom
-  have hφ (v) : φ v = kroneckerEquiv m n v := StarAlgEquiv.toNonUnitalStarAlgHom_apply _ _
-  have h : CStarMatrix.normalizedTrace.comp (.ofClass φ) =
-      productFunctional (CStarMatrix.normalizedTrace (n := m))
-        (CStarMatrix.normalizedTrace (n := n)) :=
-    eq_productFunctional fun x y ↦ by simp [hφ]
-  simpa [hφ] using DFunLike.congr_fun h u
-
 end Kronecker
 
 section FinKronecker
@@ -150,12 +134,21 @@ def finKroneckerEquiv :
 
 variable {k l}
 
+/-- `finKroneckerEquiv` is `kroneckerEquiv` followed by the reindexing along
+`Fin k × Fin l ≃ Fin (k * l)`. -/
+theorem finKroneckerEquiv_apply
+    (u : MinTensorProduct (CStarMatrix (Fin k) (Fin k) ℂ) (CStarMatrix (Fin l) (Fin l) ℂ)) :
+    finKroneckerEquiv k l u =
+      CStarMatrix.reindexₐ ℂ ℂ finProdFinEquiv (kroneckerEquiv (Fin k) (Fin l) u) := by
+  rw [finKroneckerEquiv, StarAlgEquiv.trans_apply]
+
 /-- `finKroneckerEquiv` sends an elementary tensor to the reindexed Kronecker product. -/
+@[simp]
 theorem finKroneckerEquiv_of_tmul (x : CStarMatrix (Fin k) (Fin k) ℂ)
     (y : CStarMatrix (Fin l) (Fin l) ℂ) :
     finKroneckerEquiv k l (of _ (x ⊗ₜ y)) = CStarMatrix.reindexₐ ℂ ℂ finProdFinEquiv
       (CStarMatrix.ofMatrix (CStarMatrix.ofMatrix.symm x ⊗ₖ CStarMatrix.ofMatrix.symm y)) := by
-  rw [finKroneckerEquiv, StarAlgEquiv.trans_apply, kroneckerEquiv_of_tmul]
+  rw [finKroneckerEquiv_apply, kroneckerEquiv_of_tmul]
 
 /-- `‖x ⊗ y‖₂ = ‖x‖₂ ‖y‖₂` for the normalized 2-norms of `M_k`, `M_l` and `M_{kl}`. -/
 theorem normalizedTwoNorm_finKroneckerEquiv_of_tmul (x : CStarMatrix (Fin k) (Fin k) ℂ)
@@ -164,20 +157,6 @@ theorem normalizedTwoNorm_finKroneckerEquiv_of_tmul (x : CStarMatrix (Fin k) (Fi
       CStarMatrix.normalizedTwoNorm x * CStarMatrix.normalizedTwoNorm y := by
   rw [finKroneckerEquiv_of_tmul, CStarMatrix.normalizedTwoNorm_reindexₐ,
     CStarMatrix.normalizedTwoNorm_kronecker]
-
-variable [PartialOrder
-    (MinTensorProduct (CStarMatrix (Fin k) (Fin k) ℂ) (CStarMatrix (Fin l) (Fin l) ℂ))]
-  [StarOrderedRing
-    (MinTensorProduct (CStarMatrix (Fin k) (Fin k) ℂ) (CStarMatrix (Fin l) (Fin l) ℂ))]
-
-/-- `tr_k ⊗ tr_l` is `tr_{kl}` under `M_k ⊗min M_l ≃ M_{kl}`. -/
-@[simp]
-theorem normalizedTrace_finKroneckerEquiv
-    (u : MinTensorProduct (CStarMatrix (Fin k) (Fin k) ℂ) (CStarMatrix (Fin l) (Fin l) ℂ)) :
-    CStarMatrix.normalizedTrace (finKroneckerEquiv k l u) =
-      productFunctional CStarMatrix.normalizedTrace CStarMatrix.normalizedTrace u := by
-  rw [finKroneckerEquiv, StarAlgEquiv.trans_apply, CStarMatrix.normalizedTrace_reindexₐ,
-    normalizedTrace_kroneckerEquiv]
 
 end FinKronecker
 
@@ -188,11 +167,21 @@ namespace CStarMatrix
 open TauCeti TauCeti.MinTensorProduct
 open scoped Kronecker
 
-/-- `‖x ⊗ y‖ = ‖x‖ ‖y‖` for the operator norm of the Kronecker product of matrices. -/
+/-- `‖A ⊗ B‖ = ‖A‖ ‖B‖` for the operator norm of the Kronecker product of matrices. -/
+@[simp]
+theorem norm_ofMatrix_kronecker {m n : Type*} [Fintype m] [Fintype n]
+    (A : Matrix m m ℂ) (B : Matrix n n ℂ) :
+    ‖ofMatrix (A ⊗ₖ B)‖ = ‖ofMatrix A‖ * ‖ofMatrix B‖ := by
+  classical
+  have h := kroneckerEquiv_of_tmul (ofMatrix A) (ofMatrix B)
+  rw [Equiv.symm_apply_apply, Equiv.symm_apply_apply] at h
+  rw [← h, StarAlgEquiv.norm_map, norm_of_tmul]
+
+/-- `‖x ⊗ y‖ = ‖x‖ ‖y‖` for the operator norm of the Kronecker product of `x ∈ M_m` and
+`y ∈ M_n`. -/
 theorem norm_kronecker {m n : Type*} [Fintype m] [Fintype n]
     (x : CStarMatrix m m ℂ) (y : CStarMatrix n n ℂ) :
     ‖ofMatrix (ofMatrix.symm x ⊗ₖ ofMatrix.symm y)‖ = ‖x‖ * ‖y‖ := by
-  classical
-  rw [← kroneckerEquiv_of_tmul, StarAlgEquiv.norm_map, norm_of_tmul]
+  rw [norm_ofMatrix_kronecker, Equiv.apply_symm_apply, Equiv.apply_symm_apply]
 
 end CStarMatrix

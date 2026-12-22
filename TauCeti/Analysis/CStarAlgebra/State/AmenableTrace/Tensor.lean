@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.CStarAlgebra.MinTensor.ProductState
 public import TauCeti.Analysis.CStarAlgebra.State.AmenableTrace.Basic
 import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.AsymptoticDomain
-import TauCeti.Analysis.CStarAlgebra.MinTensor.Matrix
 import TauCeti.Analysis.CStarAlgebra.State.AmenableTrace.Net
 import TauCeti.Analysis.Normed.Operator.Dense
 
@@ -30,8 +29,9 @@ indexed by the product net, approximate `τ ⊗ γ`:
   `TauCeti.tendsto_norm_map_mul_sub_of_adjoin` extend this to all of `A ⊗min B`;
 * `tr ∘ (φ ⊗ ψ) = (tr ∘ φ) ⊗ (tr ∘ ψ)`, so the traces converge on elementary tensors, hence
   everywhere since the maps are contractions. When the traces converge in the norm of the dual,
-  the slice formulas for product functionals give
-  `‖ω ⊗ ω' - τ ⊗ γ‖ ≤ ‖ω - τ‖‖ω'‖ + ‖τ‖‖ω' - γ‖`.
+  use
+  `‖ω ⊗ ω' - τ ⊗ γ‖ ≤ ‖ω - τ‖‖ω'‖ + ‖τ‖‖ω' - γ‖`
+  (`TauCeti.MinTensorProduct.norm_productFunctional_sub_productFunctional_le`).
 
 For unital `A` and `B` and states `τ` and `γ` the converse holds as well, by restriction to
 `A ⊗ 1` and `1 ⊗ B`: tensoring with an amenable trace cannot create amenability.
@@ -132,13 +132,7 @@ private theorem normalizedTrace_approximant (φ : A →CP CStarMatrix (Fin k) (F
   have h : ((normalizedTrace.comp (.ofClass (approximant φ ψ)) :
       MinTensorProduct A B →P[ℂ] ℂ) : MinTensorProduct A B →L[ℂ] ℂ) =
       productFunctional (normalizedTrace.comp (.ofClass φ)) (normalizedTrace.comp (.ofClass ψ)) :=
-    continuousLinearMap_ext fun a b ↦ by
-      -- `normalizedTrace_finKroneckerEquiv` is stated for an order on `M_k ⊗min M_l`
-      let := CStarAlgebra.spectralOrder
-        (MinTensorProduct (CStarMatrix (Fin k) (Fin k) ℂ) (CStarMatrix (Fin l) (Fin l) ℂ))
-      let := CStarAlgebra.spectralOrderedRing
-        (MinTensorProduct (CStarMatrix (Fin k) (Fin k) ℂ) (CStarMatrix (Fin l) (Fin l) ℂ))
-      simp [approximant_of_tmul]
+    continuousLinearMap_ext fun a b ↦ by simp [approximant_of_tmul]
   simpa using DFunLike.congr_fun h u
 
 end Approximant
@@ -289,26 +283,21 @@ theorem IsUniformAmenableTrace.productFunctional (hτ : τ.IsUniformAmenableTrac
   set δ := ε / (1 + ‖(τ : A →L[ℂ] ℂ)‖)
   have hδ : 0 < δ := by positivity
   filter_upwards [(hφt δ hδ).prod_mk (hψt δ hδ)] with p hp u
-  have hω' : ‖((normalizedTrace.comp (.ofClass (ψ p.2)) : B →P[ℂ] ℂ) : B →L[ℂ] ℂ)‖ ≤ 1 :=
+  set ω : A →P[ℂ] ℂ := normalizedTrace.comp (.ofClass (φ p.1))
+  set ω' : B →P[ℂ] ℂ := normalizedTrace.comp (.ofClass (ψ p.2))
+  have h₁ : ‖(ω : A →L[ℂ] ℂ) - τ‖ ≤ δ :=
+    ContinuousLinearMap.opNorm_le_bound _ hδ.le fun a ↦ by simpa [ω] using hp.1 a
+  have h₂ : ‖(ω' : B →L[ℂ] ℂ) - γ‖ ≤ δ :=
+    ContinuousLinearMap.opNorm_le_bound _ hδ.le fun b ↦ by simpa [ω'] using hp.2 b
+  have hω' : ‖(ω' : B →L[ℂ] ℂ)‖ ≤ 1 :=
     ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun b ↦ by
-      simpa using (norm_normalizedTrace_le_norm _).trans (hψ p.2 b)
-  -- `ω ⊗ ω' - τ ⊗ γ = (ω - τ) ⊗ ω' + τ ⊗ (ω' - γ)`, each term evaluated through a slice of `u`
-  obtain ⟨a, ha, hau⟩ :=
-    exists_productFunctional_eq_apply_left (normalizedTrace.comp (.ofClass (ψ p.2))) u
-  obtain ⟨b, hb, hbu⟩ := exists_productFunctional_eq_apply_right τ u
-  have hdec : MinTensorProduct.productFunctional (normalizedTrace.comp (.ofClass (φ p.1)))
-        (normalizedTrace.comp (.ofClass (ψ p.2))) u - MinTensorProduct.productFunctional τ γ u =
-      (normalizedTrace.comp (.ofClass (φ p.1)) a - τ a) +
-        (normalizedTrace.comp (.ofClass (ψ p.2)) b - γ b) := by
-    rw [hau, hbu γ, ← hau τ, hbu]
-    ring
-  rw [normalizedTrace_approximant, hdec]
-  calc _ ≤ δ * ‖a‖ + δ * ‖b‖ := (norm_add_le _ _).trans (add_le_add (by simpa using hp.1 a)
-        (by simpa using hp.2 b))
-    _ ≤ δ * (1 * ‖u‖) + δ * (‖(τ : A →L[ℂ] ℂ)‖ * ‖u‖) := by
-        gcongr
-        exact ha.trans (by gcongr)
-    _ = ε * ‖u‖ := by simp only [δ]; field_simp
+      simpa [ω'] using (norm_normalizedTrace_le_norm _).trans (hψ p.2 b)
+  have h : ‖(MinTensorProduct.productFunctional ω ω' : MinTensorProduct A B →L[ℂ] ℂ) -
+      MinTensorProduct.productFunctional τ γ‖ ≤ ε :=
+    calc _ ≤ _ := norm_productFunctional_sub_productFunctional_le ω τ ω' γ
+      _ ≤ δ * 1 + ‖(τ : A →L[ℂ] ℂ)‖ * δ := by gcongr
+      _ = ε := by simp only [δ]; field_simp
+  simpa [normalizedTrace_approximant] using ContinuousLinearMap.le_of_opNorm_le _ h u
 
 end Main
 
