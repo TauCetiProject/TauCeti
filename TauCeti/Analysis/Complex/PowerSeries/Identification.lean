@@ -72,10 +72,10 @@ theorem HasFPowerSeriesOnBall.torusIntegral_cauchyCoeff
     (∯ z in T(c, R), (∏ i, (z i - c i) ^ (m i + 1))⁻¹ • p k (fun _ ↦ z - c))
   have hzero (k : ℕ) (hk : k ≠ ∑ i, m i) : A k = 0 :=
     (torusIntegral_cauchyCoeff_translate p m k).trans
-      ((p k).torusIntegral_cauchyCoeff_eq_zero m hR (by simpa using hk.symm))
+      ((p k).torusIntegral_cauchyCoeff_eq_zero (R := R) m (by simpa using hk.symm))
   have hsum : HasSum A (((2 * π * I : ℂ) ^ n)⁻¹ •
       ∯ z in T(c, R), (∏ i, (z i - c i) ^ (m i + 1))⁻¹ • f z) :=
     (hf.hasSum_torusIntegral_cauchyCoeff hs hR hRs m).const_smul _
   exact (hsum.unique (hasSum_single (∑ i, m i) hzero)).trans
     ((torusIntegral_cauchyCoeff_translate p m _).trans
-      ((p (∑ i, m i)).torusIntegral_cauchyCoeff m hR))
+      ((p (∑ i, m i)).torusIntegral_cauchyCoeff m (fun i ↦ (hR i).ne')))

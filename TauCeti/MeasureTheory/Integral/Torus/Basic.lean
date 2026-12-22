@@ -15,7 +15,8 @@ Torus integration commutes with finite sums of integrable functions and with mul
 a scalar integrand by a constant vector. These operations allow polynomial expansions to
 be integrated term by term. Products in separate coordinates factor into circle integrals;
 the resulting centered Laurent and coordinate monomial orthogonality formulas extract
-multivariate Cauchy coefficients.
+multivariate Cauchy coefficients for radii of either sign. If any radius is zero, the
+integral vanishes for every integrand.
 -/
 
 public section
@@ -30,6 +31,14 @@ variable {n : ℕ}
 section VectorValued
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- One zero radius makes the torus integral vanish, regardless of the other radii. -/
+theorem torusIntegral_eq_zero_of_radius_eq_zero {R : Fin n → ℝ} {i : Fin n} (hi : R i = 0)
+    (f : (Fin n → ℂ) → E) (c : Fin n → ℂ) :
+    (∯ z in T(c, R), f z) = 0 := by
+  have h (θ : Fin n → ℝ) : (∏ j, (R j : ℂ) * exp (θ j * I) * I) = 0 :=
+    Finset.prod_eq_zero (Finset.mem_univ i) (by simp [hi])
+  simp only [torusIntegral, h, zero_smul, integral_zero]
 
 /-- A finite sum of torus-integrable functions can be integrated term by term. -/
 theorem torusIntegral_finsetSum {ι : Type*} {s : Finset ι}
@@ -86,7 +95,7 @@ theorem torusIntegral_prod_pow_div_pow (a b : Fin n → ℕ)
     congr 1; funext θ; congr 1
     refine Finset.prod_congr rfl fun i _ => ?_
     have hz : torusMap 0 R θ i ≠ 0 := by simp [torusMap, hR i, exp_ne_zero]
-    rw [Pi.zero_apply, sub_zero, zpow_sub₀ hz, zpow_natCast, ← Nat.cast_add_one, zpow_natCast]
+    rw [Pi.zero_apply, sub_zero, ← Nat.cast_add_one, zpow_natCast_sub_natCast₀ hz]
   rw [heq, torusIntegral_prod_sub_zpow 0 hR]
   have hiff : (∀ i, (b i : ℤ) - (a i + 1) = -1) ↔ b = a := by
     rw [funext_iff]
