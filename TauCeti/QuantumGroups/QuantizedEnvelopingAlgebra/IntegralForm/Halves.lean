@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Torus.Basis
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Triangular
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
 
@@ -24,8 +24,6 @@ The counit of `U_v` has values in `A` on `U_A`. The map `ε ⊗ ε ⊗ id` on
 
 * `TauCeti.QuantizedEnvelopingAlgebra.integralForm_inf_adjoin_e`: `U_A ∩ U⁺ = U_A^+`.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralForm_inf_adjoin_f`: `U_A ∩ U⁻ = U_A^-`.
-* `TauCeti.QuantizedEnvelopingAlgebra.map_chevalleyInvolution_integralFormPositive`: the Chevalley
-  involution maps `U_A^+` onto `U_A^-`.
 
 ## References
 
@@ -49,50 +47,6 @@ local notation "U" => QuantizedEnvelopingAlgebra D (laurentParameter K)
 local notation "U⁻" => Algebra.adjoin K (Set.range (f D (laurentParameter K)))
 local notation "U⁰" => Algebra.adjoin K (Set.range (k D (laurentParameter K)))
 local notation "U⁺" => Algebra.adjoin K (Set.range (e D (laurentParameter K)))
-
-variable (D K)
-
-/-- `U_A^+` is contained in `U⁺`. -/
-theorem integralFormPositive_le_adjoin_e :
-    integralFormPositive D K ≤ (U⁺).restrictScalars ℤ[T;T⁻¹] :=
-  integralFormPositive_le_iff.2 fun i n =>
-    Subalgebra.quantumDividedPower_mem _ (Algebra.subset_adjoin (Set.mem_range_self i)) _ n
-
-/-- `U_A^-` is contained in `U⁻`. -/
-theorem integralFormNegative_le_adjoin_f :
-    integralFormNegative D K ≤ (U⁻).restrictScalars ℤ[T;T⁻¹] :=
-  integralFormNegative_le_iff.2 fun i n =>
-    Subalgebra.quantumDividedPower_mem _ (Algebra.subset_adjoin (Set.mem_range_self i)) _ n
-
-/-- `U_A^0` is contained in `U⁰`. -/
-theorem integralFormTorus_le_adjoin_k :
-    integralFormTorus D K ≤ (U⁰).restrictScalars ℤ[T;T⁻¹] := by
-  rw [integralFormTorus_eq_map]
-  rintro _ ⟨x, _, rfl⟩
-  have := (torusAlgHom D v).mem_range_self x
-  rwa [range_torusAlgHom] at this
-
-/-- **The Chevalley involution maps `U_A^+` onto `U_A^-`.** -/
-theorem map_chevalleyInvolution_integralFormPositive :
-    (integralFormPositive D K).map
-        ((chevalleyInvolution D v).toAlgHom.restrictScalars ℤ[T;T⁻¹]) =
-      integralFormNegative D K := by
-  rw [integralFormPositive_def, integralFormNegative_def, AlgHom.map_adjoin, ← Set.range_comp]
-  congr 2
-  funext p
-  simp
-
-variable {D K}
-
-/-- An element of `f` has integral image in `U⁻` exactly when it has integral image in `U⁺`. -/
-theorem negativeHalf_mem_integralFormNegative_iff
-    {x : Half (cartanBraiding D v) (cartanBraiding_symm D v)} :
-    negativeHalf D v x ∈ integralFormNegative D K ↔
-      positiveHalf D v x ∈ integralFormPositive D K := by
-  rw [← map_chevalleyInvolution_integralFormPositive, ← chevalleyInvolution_positiveHalf]
-  refine ⟨fun h => ?_, fun h => Subalgebra.mem_map.2 ⟨_, h, rfl⟩⟩
-  obtain ⟨y, hy, hyx⟩ := Subalgebra.mem_map.1 h
-  rwa [← (chevalleyInvolution D v).injective hyx]
 
 /-- The projection `ε ⊗ ε ⊗ id` of `U_v` onto `U⁺`. -/
 private theorem exists_positiveProjection (hv : v ≠ 0) :
@@ -152,7 +106,7 @@ theorem integralForm_inf_adjoin_e (hv : IsGenericQuantumParameter v) :
   rw [← hu']
   refine map_mem_of_mem_integralForm (S := Subalgebra.toSubmodule (integralFormPositive D K)) hv π
     (fun x hx t ht y hy => ?_) (Algebra.mem_inf.1 hu).1
-  rw [hπ x (integralFormNegative_le_adjoin_f D K hx) t (integralFormTorus_le_adjoin_k D K ht) y
+  rw [hπ x (integralFormNegative_le_adjoin_f D K hx) t (integralFormTorus_le_adjoin_k D ht) y
     (integralFormPositive_le_adjoin_e D K hy)]
   exact counit_mul_counit_smul_mem (integralFormNegative_le_integralForm D K hx)
     (integralFormTorus_le_integralForm D ht) hy
@@ -168,7 +122,7 @@ theorem integralForm_inf_adjoin_f (hv : IsGenericQuantumParameter v) :
   rw [← hu']
   refine map_mem_of_mem_integralForm (S := Subalgebra.toSubmodule (integralFormNegative D K)) hv π
     (fun x hx t ht y hy => ?_) (Algebra.mem_inf.1 hu).1
-  rw [hπ x (integralFormNegative_le_adjoin_f D K hx) t (integralFormTorus_le_adjoin_k D K ht) y
+  rw [hπ x (integralFormNegative_le_adjoin_f D K hx) t (integralFormTorus_le_adjoin_k D ht) y
     (integralFormPositive_le_adjoin_e D K hy)]
   exact counit_mul_counit_smul_mem (integralFormTorus_le_integralForm D ht)
     (integralFormPositive_le_integralForm D K hy) hx

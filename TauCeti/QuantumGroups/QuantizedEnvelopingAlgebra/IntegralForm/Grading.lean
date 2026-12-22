@@ -22,7 +22,8 @@ vanish outside `Q⁺`, and the piece of degree `0` is `A`.
 * `TauCeti.QuantizedEnvelopingAlgebra.decompose_mem_integralFormPositivePiece`: the homogeneous
   components of an element of `U_A^+` are in `U_A^+`.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositiveEquiv`: `U_A^+` is the direct sum of its
-  pieces.
+  pieces, and `TauCeti.QuantizedEnvelopingAlgebra.coe_integralFormPositiveEquiv_symm_apply`: its
+  inverse takes homogeneous components.
 * `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositivePiece_eq_bot`,
   `TauCeti.QuantizedEnvelopingAlgebra.integralFormPositivePiece_zero`: the pieces outside `Q⁺` and
   in degree `0`.
@@ -53,12 +54,21 @@ noncomputable def integralFormPositivePiece (β : ι →₀ ℤ) : Submodule ℤ
 
 variable {D K}
 
+@[simp]
 theorem mem_integralFormPositivePiece {β : ι →₀ ℤ} {x : U} :
     x ∈ integralFormPositivePiece D K β ↔
       x ∈ integralFormPositive D K ∧ x ∈ gradedPiece D v β :=
   Iff.rfl
 
 variable (D K)
+
+/-- The pieces of `U_A^+` multiply like those of `U_v`. -/
+instance : SetLike.GradedMonoid (integralFormPositivePiece D K) where
+  one_mem := mem_integralFormPositivePiece.2 ⟨one_mem _, SetLike.GradedOne.one_mem⟩
+  mul_mem _ _ _ _ hx hy := mem_integralFormPositivePiece.2
+    ⟨mul_mem (mem_integralFormPositivePiece.1 hx).1 (mem_integralFormPositivePiece.1 hy).1,
+      SetLike.mul_mem_graded (mem_integralFormPositivePiece.1 hx).2
+        (mem_integralFormPositivePiece.1 hy).2⟩
 
 /-- The span of the words of degree `β` in the divided powers. -/
 private noncomputable def dividedWordSpan (β : ι →₀ ℤ) : Submodule ℤ[T;T⁻¹] U :=
@@ -123,6 +133,7 @@ theorem integralFormPositivePiece_eq_bot {β : ι →₀ ℤ} (hβ : ¬ 0 ≤ β
   exact nsmul_nonneg (Finsupp.single_nonneg.2 zero_le_one) _
 
 /-- The part of `U_A^+` of degree `0` consists of the scalars. -/
+@[simp]
 theorem integralFormPositivePiece_zero :
     integralFormPositivePiece D K 0 = Submodule.span ℤ[T;T⁻¹] {1} := by
   refine le_antisymm ?_ (Submodule.span_le.2 (Set.singleton_subset_iff.2
@@ -142,26 +153,16 @@ theorem integralFormPositivePiece_zero :
     obtain ⟨p, hp, rfl⟩ := List.mem_map.1 hx
     simp [h p hp]
 
+private theorem coeLinearMap_integralFormPositivePiece_injective :
+    Function.Injective (coeLinearMap (integralFormPositivePiece D K)) := by
+  have h : DirectSum.IsInternal fun β => (gradedPiece D v β).restrictScalars ℤ[T;T⁻¹] :=
+    DirectSum.Decomposition.isInternal (gradedPiece D v)
+  exact (h.submodule_iSupIndep.mono fun _ => inf_le_right).dfinsupp_lsum_injective
+
 /-- `U_A^+` is the direct sum of its pieces. -/
 noncomputable def integralFormPositiveEquiv :
     (⨁ β, integralFormPositivePiece D K β) ≃ₗ[ℤ[T;T⁻¹]] integralFormPositive D K :=
-  (LinearEquiv.ofInjective (coeLinearMap (integralFormPositivePiece D K)) (by
-    have key (c : ⨁ β, integralFormPositivePiece D K β) (β : ι →₀ ℤ) :
-        (decompose (gradedPiece D v) (coeLinearMap (integralFormPositivePiece D K) c) β : U) =
-          c β := by
-      induction c using DirectSum.induction_on with
-      | zero => simp
-      | of γ x =>
-        have hx := (mem_integralFormPositivePiece.1 x.property).2
-        rw [coeLinearMap_of]
-        by_cases h : γ = β
-        · subst h
-          rw [decompose_of_mem_same _ hx, DirectSum.of_eq_same]
-        · rw [decompose_of_mem_ne _ hx h, DirectSum.of_eq_of_ne _ _ _ (Ne.symm h),
-            ZeroMemClass.coe_zero]
-      | add c d hc hd => simp [hc, hd]
-    exact fun c d h => DirectSum.ext_component ℤ[T;T⁻¹] fun β =>
-      Subtype.ext ((key c β).symm.trans ((by rw [h]) : _ = _) |>.trans (key d β)))).trans
+  (LinearEquiv.ofInjective _ (coeLinearMap_integralFormPositivePiece_injective D K)).trans
     ((LinearEquiv.ofEq _ _ (range_coeLinearMap.trans
       (iSup_integralFormPositivePiece D K))).trans (Subalgebra.toSubmoduleEquiv _))
 
@@ -170,6 +171,24 @@ noncomputable def integralFormPositiveEquiv :
 theorem coe_integralFormPositiveEquiv (c : ⨁ β, integralFormPositivePiece D K β) :
     (integralFormPositiveEquiv D K c : U) = coeLinearMap (integralFormPositivePiece D K) c := by
   rfl
+
+/-- The components of `x ∈ U_A^+` are its homogeneous components in `U_v`. -/
+@[simp]
+theorem coe_integralFormPositiveEquiv_symm_apply (x : integralFormPositive D K) (β : ι →₀ ℤ) :
+    ((integralFormPositiveEquiv D K).symm x β : U) = decompose (gradedPiece D v) (x : U) β := by
+  obtain ⟨c, rfl⟩ := (integralFormPositiveEquiv D K).surjective x
+  rw [LinearEquiv.symm_apply_apply, coe_integralFormPositiveEquiv]
+  induction c using DirectSum.induction_on with
+  | zero => simp
+  | of γ x =>
+    have hx := (mem_integralFormPositivePiece.1 x.property).2
+    rw [coeLinearMap_of]
+    by_cases h : γ = β
+    · subst h
+      rw [decompose_of_mem_same _ hx, DirectSum.of_eq_same]
+    · rw [decompose_of_mem_ne _ hx h, DirectSum.of_eq_of_ne _ _ _ (Ne.symm h),
+        ZeroMemClass.coe_zero]
+  | add c d hc hd => simp [hc, hd]
 
 end QuantizedEnvelopingAlgebra
 
