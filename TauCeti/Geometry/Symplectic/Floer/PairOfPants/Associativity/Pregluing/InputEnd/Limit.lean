@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Pregluing.Limit
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Pregluing.Linearization
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Pregluing.Surjectivity
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Pregluing.Limit
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Pregluing.EndEquation
 
 /-!
 # Members of the associativity family breaking at an input end are eventually glued solutions
@@ -44,8 +47,9 @@ small kernel elements.
   hypothesis that the ends of the `w_k` solve the end equations holds beyond the height `max R₁ 2`
   of every end, where `J` is `J_e(t)` and `K_τ` is `H_e(t) dt` in the chart of the end (in the
   namespace `TauCeti.SymplecticForm`,
-  `isComplexLinearMap_perturbedFDeriv_comp_movingEndChart_of_associativity`). The estimate on
-  spheres with moving input ends is, in the namespace `TauCeti.SymplecticForm`, `
+  `isComplexLinearMap_perturbedFDeriv_comp_movingEndChart_of_associativity`, in
+  `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Associativity.Pregluing.EndEquation`). The
+  estimate on spheres with moving input ends is, in the namespace `TauCeti.SymplecticForm`, `
 eventually_memLp_and_tendsto_eLpNorm_orthonormalJet_sub_preglueAffineEnd_of_movingEnds_of_tendsto
   `.
 * **Surjectivity of gluing.** With right inverses of the linearized operators
