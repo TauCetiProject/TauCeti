@@ -34,6 +34,8 @@ roots are distinct and the sign polynomial takes the value `ε i` at the `i`-th 
   `i`-th root when the image of the characteristic polynomial under `φ` is separable.
 * `Matrix.degree_signPolynomial_lt`, `Matrix.eq_signPolynomial_of_eval_eq`: under the same
   hypothesis, it is the unique polynomial of degree less than the size of `y` with these values.
+* `Matrix.signPolynomial_one`: under the same hypothesis, the sign polynomial of the signs `1`
+  is `1`.
 
 ## Provenance
 
@@ -86,5 +88,13 @@ theorem eq_signPolynomial_of_eval_eq {φ : R →+* ℂ} {y : Matrix n n R}
   Lagrange.eq_interpolate_of_eval_eq _
     (injective_rootEnumeration_charpoly_map (IsAlgClosed.splits _) hy).injOn
     (card_univ (α := n) ▸ hp) fun i _ ↦ hev i
+
+/-- When the image of the characteristic polynomial under `φ` is separable, the sign polynomial of
+the signs `1` is the constant polynomial `1`. -/
+@[simp]
+theorem signPolynomial_one [Nonempty n] {φ : R →+* ℂ} {y : Matrix n n R}
+    (hy : (y.charpoly.map φ).Separable) : signPolynomial φ y 1 = 1 :=
+  (eq_signPolynomial_of_eval_eq hy (by rw [degree_one]; exact_mod_cast Fintype.card_pos)
+    fun i ↦ by simp).symm
 
 end Matrix

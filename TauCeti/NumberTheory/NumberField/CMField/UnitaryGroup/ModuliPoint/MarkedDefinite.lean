@@ -78,27 +78,38 @@ at the roots other than the `μ`-th one, and all other signs are `1`. -/
 def markedSigns (μ : n) (w : InfinitePlace E) (i : n) : SignType :=
   if w = InfinitePlace.mk (φ₀ : E →+* ℂ) ∧ i ≠ μ then -1 else 1
 
+omit [NumberField E] [IsCMField E] [Fintype n] in
+/-- The marked sign at the mark itself is `1`. -/
+@[simp]
+theorem markedSigns_self (μ : n) (w : InfinitePlace E) : markedSigns φ₀ μ w μ = 1 := by
+  simp [markedSigns]
+
+omit [NumberField E] [IsCMField E] [Fintype n] in
+/-- Away from the place of `φ₀` the marked signs are `1`. -/
+@[simp]
+theorem markedSigns_of_ne_mk {w : InfinitePlace E} (hw : w ≠ InfinitePlace.mk (φ₀ : E →+* ℂ))
+    (μ i : n) : markedSigns φ₀ μ w i = 1 := by
+  simp [markedSigns, hw]
+
+omit [NumberField E] [IsCMField E] [Fintype n] in
+/-- At the place of `φ₀` the marked sign at a root other than the mark is `-1`. -/
+@[simp]
+theorem markedSigns_mk_of_ne {μ i : n} (hi : i ≠ μ) :
+    markedSigns φ₀ μ (InfinitePlace.mk (φ₀ : E →+* ℂ)) i = -1 := by
+  simp [markedSigns, hi]
+
 omit [IsCMField E] in
 /-- In odd rank the marked signs have product `1`: the sign `-1` occurs `|n| - 1` times. -/
 theorem prod_markedSigns (hn : Odd (Fintype.card n)) (μ : n) :
     ∏ w, ∏ i, markedSigns φ₀ μ w i = 1 := by
   classical
   refine Finset.prod_eq_one fun w _ ↦ ?_
-  by_cases hw : w = InfinitePlace.mk (φ₀ : E →+* ℂ)
-  · simp only [markedSigns, hw, true_and, Finset.prod_ite, Finset.prod_const_one, mul_one,
-      Finset.prod_const]
-    rw [Finset.filter_ne', Finset.card_erase_of_mem (Finset.mem_univ μ), Finset.card_univ]
+  obtain rfl | hw := eq_or_ne w (InfinitePlace.mk (φ₀ : E →+* ℂ))
+  · rw [← Finset.mul_prod_erase _ _ (Finset.mem_univ μ), markedSigns_self, one_mul,
+      Finset.prod_congr rfl fun i hi ↦ markedSigns_mk_of_ne (Finset.ne_of_mem_erase hi),
+      Finset.prod_const, Finset.card_erase_of_mem (Finset.mem_univ μ), Finset.card_univ]
     exact (hn.tsub_odd odd_one).neg_one_pow
-  · simp [markedSigns, hw]
-
-omit [NumberField E] [IsCMField E] in
-/-- Under a separable image of the characteristic polynomial, the sign polynomial of the signs
-`1` is `1`, so it evaluates to `1` at the matrix. -/
-theorem aeval_signPolynomial_one [Nonempty n] {φ : E →+* ℂ} {y : Matrix n n E}
-    (hy : (y.charpoly.map φ).Separable) : aeval (y.map φ) (signPolynomial φ y 1) = 1 := by
-  rw [← eq_signPolynomial_of_eval_eq hy (p := 1) ?_ fun i ↦ by simp, map_one]
-  rw [degree_one]
-  exact_mod_cast Fintype.card_pos
+  · simp [hw]
 
 omit [NumberField E] [IsCMField E] in
 /-- Under a separable image of the characteristic polynomial, the sign polynomial at `φ₀` of the
@@ -113,27 +124,27 @@ theorem aeval_signPolynomial_markedSigns_mk {y : GL n E}
     ← eq_signPolynomial_of_eval_eq hy (Lagrange.degree_interpolate_lt _ hinj.injOn |>.trans_eq
       (by rw [Finset.card_univ])) fun i ↦ ?_]
   rw [Lagrange.eval_interpolate_at_node _ hinj.injOn (Finset.mem_univ i)]
-  by_cases hi : i = μ <;> simp [markedSigns, hi]
+  by_cases hi : i = μ <;> simp [hi]
 
-omit [IsCMField E] in
+omit [NumberField E] [IsCMField E] in
 open Classical in
-/-- Under an irreducible characteristic polynomial, the sign polynomial of the marked signs at the
+/-- Under a separable characteristic polynomial, the sign polynomial of the marked signs at the
 place `w`, for the embedding of `Φ` above `w`, evaluates at the image of `y` to the marked
 reflection at the place of `φ₀` and to `1` elsewhere. -/
 theorem aeval_signPolynomial_markedSigns {y : GL n E}
-    (hy : Irreducible (y : Matrix n n E).charpoly) (μ : n) (w : InfinitePlace E) :
+    (hy : (y : Matrix n n E).charpoly.Separable) (μ : n) (w : InfinitePlace E) :
     aeval ((y : Matrix n n E).map (Φ.embedding w)) (signPolynomial (Φ.embedding w)
       (y : Matrix n n E) (markedSigns φ₀ μ w)) =
       if w = InfinitePlace.mk (φ₀ : E →+* ℂ) then GeneralLinearGroup.markedReflection y φ₀ μ
       else 1 := by
   have : Nonempty n := ⟨μ⟩
-  have hsep (φ : E →+* ℂ) : ((y : Matrix n n E).charpoly.map φ).Separable := hy.separable.map
+  have hsep (φ : E →+* ℂ) : ((y : Matrix n n E).charpoly.map φ).Separable := hy.map
   split_ifs with hw
   · subst hw
-    rw [Φ.embedding_eq_iff.mpr ⟨φ₀.property, rfl⟩]
+    rw [Φ.embedding_mk φ₀.property]
     exact aeval_signPolynomial_markedSigns_mk (hsep _) μ
-  · have h1 : markedSigns φ₀ μ w = 1 := funext fun i ↦ by simp [markedSigns, hw]
-    rw [h1, aeval_signPolynomial_one (hsep _)]
+  · have h1 : markedSigns φ₀ μ w = 1 := funext (markedSigns_of_ne_mk hw μ)
+    rw [h1, signPolynomial_one (hsep _), map_one]
 
 open Classical in
 /-- **Signed frames as sign types.** Let `y ∈ GL_n(E)` have irreducible characteristic polynomial
@@ -152,7 +163,7 @@ theorem isSignedFrame_iff_hasSignType {x : GL n 𝔸ᶠ[E]} {y : GL n E} {ν : �
     IsSignedFrame Φ φ₀ x J ↔ (y : Matrix n n E).HasSignType x Φ ε ν
       {m | ∃ c : (integralAdeles ℤ ℚ)ˣ, m = (zhatUnitsMap E c : 𝔸ᶠ[E]) • 1} := by
   have hemb₀ : Φ.embedding (InfinitePlace.mk (φ₀ : E →+* ℂ)) = φ₀ :=
-    Φ.embedding_eq_iff.mpr ⟨φ₀.property, rfl⟩
+    Φ.embedding_mk φ₀.property
   rw [isSignedFrame_iff, hasSignType_iff]
   constructor
   · rintro ⟨β, hfr, h0, hφ⟩
@@ -178,10 +189,9 @@ theorem isSignedFrame_iff_hasSignType {x : GL n 𝔸ᶠ[E]} {y : GL n E} {ν : �
     · have h := hpos (InfinitePlace.mk (φ₀ : E →+* ℂ))
       rwa [hJ, ite_eq_left rfl, hemb₀] at h
     · have hne : InfinitePlace.mk (φ : E →+* ℂ) ≠ InfinitePlace.mk (φ₀ : E →+* ℂ) := fun h ↦
-        hφ (Subtype.ext ((Φ.embedding_eq_iff.mpr ⟨φ.property, rfl⟩).symm.trans
-          (h ▸ hemb₀)))
+        hφ (Subtype.ext ((Φ.embedding_mk φ.property).symm.trans (h ▸ hemb₀)))
       have h := hpos (InfinitePlace.mk (φ : E →+* ℂ))
-      rwa [hJ, ite_eq_right hne, Φ.embedding_eq_iff.mpr ⟨φ.property, rfl⟩, Matrix.mul_one] at h
+      rwa [hJ, ite_eq_right hne, Φ.embedding_mk φ.property, Matrix.mul_one] at h
 
 /-- **Marked and definite sums agree on irreducible classes.** Let `|n|` be odd, `K` a group of
 unitary similitudes, `f` a function on `GL_n(𝔸_f)` invariant under conjugation by `K` that
@@ -189,7 +199,7 @@ vanishes outside the frames of `ν • 1`, `ν > 0` rational, and `ω` a weight 
 polynomials that are not irreducible. Then the sum over the classes of marked triples of the marked
 count terms of `(f, ω)` equals that of the definite count terms: a change of signs of the frame,
 of product `1` as `|n|` is odd, matches the classes. -/
-theorem finsum_countTerm_markedReflection_eq {R : Type*} [Semiring R]
+theorem finsum_countTerm_markedReflection_eq {R : Type*} [NonUnitalNonAssocSemiring R]
     (hn : Odd (Fintype.card n)) {K : Subgroup (GL n 𝔸ᶠ[E])} (hK : K ≤ unitarySimilitudes E n)
     {f : GL n 𝔸ᶠ[E] → R} (hf : ∀ k ∈ K, ∀ g, f (k⁻¹ * g * k) = f g)
     (hfν : ∀ t, f t ≠ 0 → ∃ ν : ℚ, 0 < ν ∧ IsFrameFor E ((ν : E) • 1) t)
@@ -212,8 +222,7 @@ theorem finsum_countTerm_markedReflection_eq {R : Type*} [Semiring R]
   induction q using QuotientGroup.induction_on with | H x => ?_
   obtain ⟨U, hU_type, hU_comm, hU_move⟩ := he y μ
   rw [hU_move]
-  change countTerm Φ φ₀ K _ f ω ⟦⟨(x : GL n 𝔸ᶠ[E] ⧸ K), y, μ⟩⟧ =
-    countTerm Φ φ₀ K _ f ω ⟦⟨((U * x : GL n 𝔸ᶠ[E]) : GL n 𝔸ᶠ[E] ⧸ K), y, μ⟩⟧
+  rw [Quotient.mk''_eq_mk, MulAction.Quotient.smul_coe, smul_eq_mul]
   rw [countTerm_mk hK (fun z y μ ↦ hℓ z y μ) hf, countTerm_mk hK (fun _ _ _ ↦ (h1 _).symm) hf]
   have hc : Commute (ι y) U := hU_comm y (Commute.refl y)
   have h_aut : (U * x)⁻¹ * (ι y)⁻¹ * (U * x) = x⁻¹ * (ι y)⁻¹ * x := by
@@ -235,10 +244,10 @@ theorem finsum_countTerm_markedReflection_eq {R : Type*} [Semiring R]
     exact h.symm
   have : Nonempty n := ⟨μ⟩
   refine if_congr ?_ rfl rfl
-  rw [isSignedFrame_iff_hasSignType hirr hν hfr₁ (fun w ↦ aeval_signPolynomial_markedSigns hirr μ w)
-      hyJ,
+  rw [isSignedFrame_iff_hasSignType hirr hν hfr₁
+      (fun w ↦ aeval_signPolynomial_markedSigns hirr.separable μ w) hyJ,
     isSignedFrame_iff_hasSignType (ε := 1) hirr hν hfr₂ (fun w ↦ by
-      rw [Pi.one_apply, aeval_signPolynomial_one (hirr.separable.map), ite_self]) (h1 _)]
+      rw [Pi.one_apply, signPolynomial_one (hirr.separable.map), map_one, ite_self]) (h1 _)]
   simpa only [one_mul] using hU_type ν 1 _ x
 
 end TauCeti
