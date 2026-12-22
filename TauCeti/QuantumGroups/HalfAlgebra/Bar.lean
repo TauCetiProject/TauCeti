@@ -27,12 +27,15 @@ The bar map exchanges the two skew derivatives up to a twist. If `σᵢ` is the 
 
 * `TauCeti.halfBar`: the bar map, as a ring endomorphism.
 * `TauCeti.halfBarₛₗ`: the bar map, as a semilinear map.
+* `TauCeti.halfBarEquiv`: the bar map as a ring automorphism, if `τ` is an involution.
 
 ## Main results
 
 * `TauCeti.halfBar_smul`, `TauCeti.halfBar_generator`, `TauCeti.halfBar_list_prod`: its values.
 * `TauCeti.halfBar_unique`: it is determined by its values on scalars and generators.
 * `TauCeti.halfBar_halfBar`: it is an involution if `τ` is.
+* `TauCeti.halfBar_mem_halfGradedPiece`, `TauCeti.halfBar_mem_halfGradedPiece_iff`: it preserves the
+  multidegree.
 * `TauCeti.halfBar_quantumDividedPower`, `TauCeti.halfBar_quantumDividedPower_generator`: its values
   on divided powers; it fixes those of the generators for a parameter `t` with `τ t = t⁻¹`.
 * `TauCeti.halfScale_halfBar_halfRemoveRight`, `TauCeti.halfScale_halfBar_halfRemove`: the relation
@@ -108,6 +111,20 @@ theorem halfBar_halfBar (hinv : Function.Involutive τ) (x : Half χ hχ) :
   | add x y hx hy => simp [hx, hy]
   | mul x y hx hy => simp [hx, hy]
 
+/-- The bar involution of the half algebra, for an involution `τ`, as a ring automorphism. -/
+noncomputable def halfBarEquiv (hinv : Function.Involutive τ) : Half χ hχ ≃+* Half χ hχ :=
+  RingEquiv.ofRingHom (halfBar χ hχ τ hτ) (halfBar χ hχ τ hτ)
+    (RingHom.ext <| halfBar_halfBar χ hχ τ hτ hinv) (RingHom.ext <| halfBar_halfBar χ hχ τ hτ hinv)
+
+@[simp]
+theorem halfBarEquiv_apply (hinv : Function.Involutive τ) (x : Half χ hχ) :
+    halfBarEquiv χ hχ τ hτ hinv x = halfBar χ hχ τ hτ x := (rfl)
+
+/-- The bar involution is its own inverse. -/
+@[simp]
+theorem halfBarEquiv_symm (hinv : Function.Involutive τ) :
+    (halfBarEquiv χ hχ τ hτ hinv).symm = halfBarEquiv χ hχ τ hτ hinv := (rfl)
+
 /-- The bar map conjugates a scaling of the generators into the scaling by the images under `τ`. -/
 theorem halfBar_halfScale (c : I → R) (x : Half χ hχ) :
     halfBar χ hχ τ hτ (halfScale χ hχ c x) =
@@ -158,6 +175,14 @@ theorem halfBar_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}
   refine Submodule.mapsTo_span ?_ hx
   rintro _ ⟨w, hw, rfl⟩
   exact ⟨w, hw, by rw [halfBarₛₗ_apply, halfBar_list_prod]⟩
+
+/-- The bar involution preserves and reflects the multidegree. -/
+@[simp]
+theorem halfBar_mem_halfGradedPiece_iff (hinv : Function.Involutive τ) {ν : I →₀ ℕ}
+    {x : Half χ hχ} :
+    halfBar χ hχ τ hτ x ∈ halfGradedPiece χ hχ ν ↔ x ∈ halfGradedPiece χ hχ ν :=
+  ⟨fun h ↦ by simpa only [halfBar_halfBar χ hχ τ hτ hinv] using
+    halfBar_mem_halfGradedPiece χ hχ τ hτ h, halfBar_mem_halfGradedPiece χ hχ τ hτ⟩
 
 section Field
 
