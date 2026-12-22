@@ -67,10 +67,11 @@ theorem exists_mem_nonvanishingLocus_le_of_sup_eq_top {V : Scheme.{u}} (M : V.Mo
   have hB' := congrArg M.nonvanishingLocus hgB
   rw [nonvanishingLocus_map] at hA' hB'
   rw [nonvanishingLocus_zero] at hB'
-  refine ⟨M.presheaf.map (homOfLE hAB.ge).op g, ?_, fun z hz ↦ ?_⟩ <;>
-    simp only [nonvanishingLocus_map, top_inf_eq] at *
-  · exact (hA'.ge ht).2
-  · refine (Opens.mem_sup.mp (hAB.ge (Opens.mem_top z))).resolve_right fun hzB ↦ ?_
+  refine ⟨M.presheaf.map (homOfLE hAB.ge).op g, ?_, fun z hz ↦ ?_⟩
+  · rw [nonvanishingLocus_map, top_inf_eq]
+    exact (hA'.ge ht).2
+  · rw [nonvanishingLocus_map, top_inf_eq] at hz
+    refine (Opens.mem_sup.mp (hAB.ge (Opens.mem_top z))).resolve_right fun hzB ↦ ?_
     exact hB'.le ⟨hzB, hz⟩
 
 end AlgebraicGeometry.Scheme.Modules
