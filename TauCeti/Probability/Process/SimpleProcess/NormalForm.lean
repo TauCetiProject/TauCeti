@@ -127,8 +127,7 @@ theorem endpoints_smul_subset (c : ℝ) (V : SimpleProcess E 𝓕) :
 /-- Multiplying a simple process by a nonzero scalar does not change its endpoints. -/
 theorem endpoints_smul {c : ℝ} (hc : c ≠ 0) (V : SimpleProcess E 𝓕) :
     (c • V).endpoints = V.endpoints := by
-  refine (endpoints_smul_subset c V).antisymm ?_
-  simpa [smul_smul, hc] using endpoints_smul_subset c⁻¹ (c • V)
+  simp [endpoints, Finsupp.support_smul_eq hc]
 
 /-- After the last endpoint, a simple process vanishes. -/
 theorem apply_eq_zero_of_forall_lt (V : SimpleProcess E 𝓕) {t : ι} (ht : t ≠ ⊥)
@@ -307,15 +306,10 @@ private theorem exists_isCell {V : SimpleProcess E 𝓕} {s t u : ι} (hs : s �
     (hst : s < t) (hu : u ∈ V.endpoints) (htu : t ≤ u) :
     ∃ p, V.IsCell p ∧ t ∈ Set.Ioc p.1 p.2 := by
   -- The cell runs from the last endpoint before `t` to the first endpoint at or after `t`.
-  have hl : (V.endpoints.filter (· < t)).Nonempty := ⟨s, Finset.mem_filter.2 ⟨hs, hst⟩⟩
-  have hr : (V.endpoints.filter (t ≤ ·)).Nonempty := ⟨u, Finset.mem_filter.2 ⟨hu, htu⟩⟩
-  obtain ⟨hl₁, hl₂⟩ := Finset.mem_filter.1 (Finset.max'_mem _ hl)
-  obtain ⟨hr₁, hr₂⟩ := Finset.mem_filter.1 (Finset.min'_mem _ hr)
-  refine ⟨(_, _), ⟨hl₁, hr₁, hl₂.trans_le hr₂, fun e he hlt ↦ ?_⟩, hl₂, hr₂⟩
-  rcases lt_or_ge e t with het | het
-  · exact hlt.1.not_ge
-      (Finset.le_max' _ _ (Finset.mem_filter.2 ⟨he, het⟩))
-  · exact hlt.2.not_ge (Finset.min'_le _ _ (Finset.mem_filter.2 ⟨he, het⟩))
+  obtain ⟨l, hl, hlt, hlmax⟩ := Finset.exists_next_left ⟨s, hs, hst⟩
+  obtain ⟨r, hr, hlr, hrmin⟩ := Finset.exists_next_right ⟨u, hu, hlt.trans_le htu⟩
+  exact ⟨(l, r), ⟨hl, hr, hlr, fun e he h ↦ (hrmin e he h.1).not_gt h.2⟩, hlt,
+    le_of_not_gt fun h ↦ (hlmax r hr h).not_gt hlr⟩
 
 open scoped Classical in
 /-- The **disjoint normal form** of a simple process `V`: the value of `V` at `⊥`, and the height
