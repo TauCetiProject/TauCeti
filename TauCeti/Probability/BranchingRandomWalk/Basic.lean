@@ -54,7 +54,8 @@ the population measure of a compact set can be infinite.
 * `TauCeti.BranchingRandomWalk.measurable_pathMeasure`,
   `TauCeti.BranchingRandomWalk.measurable_population`: measurability of the measure-valued maps.
 * `TauCeti.BranchingRandomWalk.lintegral_tsum_indicator_generation`: the expectation of a sum of
-  measurable field-dependent observables over generation `n` is a countable sum over addresses;
+  field-dependent observables, almost everywhere measurable on the presence events, over
+  generation `n` is a countable sum over addresses;
   `TauCeti.BranchingRandomWalk.lintegral_lintegral_pathMeasure` specializes it to the expected
   path integral.
 * `MeasureTheory.Measure.fieldLaw_map_population_one`: the first population has the law of
@@ -383,14 +384,17 @@ private theorem measurable_sum_indicator_generation {α : Type*} [MeasurableSpac
   simp_rw [indicator_generation_apply n u fun ω u ↦ Measure.dirac (F ω u)]
   exact (Measure.measurable_dirac.comp (hF u)).indicator (measurableSet_mem_generation n u)
 
-/-- The expectation of a sum over generation `n` of measurable observables is the sum over
-addresses of their expectations on the events of presence. -/
+/-- The expectation of a sum over generation `n` of observables, each almost everywhere measurable
+on the event that its address is present, is the sum over addresses of their expectations on the
+events of presence. -/
 theorem lintegral_tsum_indicator_generation (n : ℕ) (μ : Measure Environment)
-    {F : Environment → Address → ℝ≥0∞} (hF : ∀ u, Measurable fun ω ↦ F ω u) :
+    {F : Environment → Address → ℝ≥0∞}
+    (hF : ∀ u, AEMeasurable (fun ω ↦ F ω u) (μ.restrict {ω | u ∈ generation n ω})) :
     ∫⁻ ω, ∑' u, (generation n ω).indicator (F ω) u ∂μ =
       ∑' u, ∫⁻ ω in {ω | u ∈ generation n ω}, F ω u ∂μ := by
   simp_rw [indicator_generation_apply n _ F]
-  rw [lintegral_tsum fun u ↦ ((hF u).indicator (measurableSet_mem_generation n u)).aemeasurable]
+  rw [lintegral_tsum fun u ↦
+    (aemeasurable_indicator_iff (measurableSet_mem_generation n u)).2 (hF u)]
   congr 1 with u
   exact lintegral_indicator (measurableSet_mem_generation n u) _
 
@@ -462,7 +466,8 @@ theorem lintegral_lintegral_pathMeasure (n : ℕ) (μ : Measure Environment)
     ∫⁻ ω, ∫⁻ x, g x ∂pathMeasure n ω ∂μ =
       ∑' u, ∫⁻ ω in {ω | u ∈ generation n ω}, g (path n ω u) ∂μ := by
   simp_rw [lintegral_pathMeasure]
-  exact lintegral_tsum_indicator_generation n μ fun u ↦ hg.comp (measurable_path n u)
+  exact lintegral_tsum_indicator_generation n μ fun u ↦
+    (hg.comp (measurable_path n u)).aemeasurable
 
 /-- The expected integral against the population measure is a countable sum over addresses, before
 any finiteness of the generations is known. -/
@@ -471,7 +476,8 @@ theorem lintegral_lintegral_population (n : ℕ) (μ : Measure Environment)
     ∫⁻ ω, ∫⁻ x, g x ∂population n ω ∂μ =
       ∑' u, ∫⁻ ω in {ω | u ∈ generation n ω}, g (position ω u) ∂μ := by
   simp_rw [lintegral_population]
-  exact lintegral_tsum_indicator_generation n μ fun u ↦ hg.comp (measurable_position u)
+  exact lintegral_tsum_indicator_generation n μ fun u ↦
+    (hg.comp (measurable_position u)).aemeasurable
 
 /-! ### The first generation -/
 
