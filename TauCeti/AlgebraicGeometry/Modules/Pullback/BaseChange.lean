@@ -1179,15 +1179,13 @@ theorem isBaseChange_pullbackSectionsLE_of_iso {N : Y.Modules} (e : (pullback g)
   let := Module.compHom Γ((pullback g).obj M, V) (algebraMap Γ(X, U) Γ(Y, V))
   have := IsScalarTower.of_compHom Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V)
   let φ₀ : Γ(M, U) →ₗ[Γ(X, U)] Γ((pullback g).obj M, V) :=
-    { toFun := g.pullbackSectionsLE M U V hVU
-      map_add' := map_add _
-      map_smul' r s :=
-        ((g.pullbackSectionsLE M U V hVU).map_smulₛₗ r s).trans congr($((hA r).symm) • _) }
-  have h₀ := g.isBaseChange_pullbackSectionsLE M hU hV hVU hA φ₀ fun _ ↦ rfl
+    (g.pullbackSectionsLE M U V hVU).toLinearMapOfCompHom fun r s ↦ by
+      rw [← algebraMap_smul Γ(Y, V) r s, hA]
+  have h₀ := g.isBaseChange_pullbackSectionsLE M hU hV hVU hA φ₀
+    fun _ ↦ by rw [LinearMap.coe_toLinearMapOfCompHom]
   refine IsBaseChange.of_equiv (h₀.equiv ≪≫ₗ Modules.sectionsLinearEquiv e V) fun s ↦ ?_
   rw [LinearEquiv.trans_apply, IsBaseChange.equiv_tmul, one_smul,
-    Modules.sectionsLinearEquiv_apply, hφ]
-  rfl
+    Modules.sectionsLinearEquiv_apply, hφ, LinearMap.coe_toLinearMapOfCompHom]
 
 /-- Pullback of sections to affine opens `U` and `V ≤ g⁻¹ U` is injective whenever the scalar-unit
 map `m ↦ 1 ⊗ m` into `Γ(Y, V) ⊗[Γ(X, U)] Γ(M, U)` is injective. -/
