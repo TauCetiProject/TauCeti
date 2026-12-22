@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.RootSystem.Weyl.Denominator.Integral
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.Demazure.LongestElement
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.WeightOrbitSum
 import TauCeti.LinearAlgebra.RootSystem.FundamentalDomain
 
@@ -16,20 +16,16 @@ Let `P` be a root datum, a root pairing over `ℤ`, with a base `b`, weight latt
 `W`. A weight `x` is **minuscule** when it pairs with every coroot to `-1`, `0` or `1`
 (`RootPairing.IsMinuscule`). For a dominant weight `λ` and a minuscule weight `ν`, the weight
 `λ + ν` is dominant or pairs to `-1` with a simple coroot
-(`RootPairing.IsMinuscule.add_mem_dominantChamber_or`), and in the second case the dot
-alternatization `J(e^{λ + ν})` is zero
-(`RootPairing.dotAlternatization_single_eq_zero_of_coroot'_eq_neg_one`).
+(`RootPairing.IsMinuscule.add_mem_dominantChamber_or`), and in the second case the Weyl
+character `χ(λ + ν)` is zero (`RootPairing.weylCharacter_eq_zero_of_coroot'_eq_neg_one`). Here
+`χ(λ)` is the Weyl character of `P` (`RootPairing.weylCharacter`), which is defined for every weight
+`λ`, dominant or not. Let `m_x = ∑_{ν ∈ W x} e^ν` be the orbit sum (`RootPairing.weightOrbitSum`).
 
-Two statements about characters follow. A Weyl character of a weight `λ` is an element `χ` of `ℤ[M]`
-with `Δ χ = J(e^λ)`, for the Weyl denominator `Δ`; and `m_x = ∑_{ν ∈ W x} e^ν` is the orbit sum
-(`RootPairing.weightOrbitSum`).
-
-* For a dominant minuscule weight `x`, the orbit sum `m_x` is the Weyl character of `x`
-  (`RootPairing.IsMinuscule.weylDenominator_mul_weightOrbitSum`).
-* **The Pieri formula**: for a Weyl character `χ` of a dominant weight `λ` and a minuscule weight
-  `x`, `Δ χ m_x = ∑_ν J(e^{λ + ν})`, the sum over the `ν` in the orbit of `x` with `λ + ν` dominant
-  (`RootPairing.IsMinuscule.weylDenominator_mul_mul_weightOrbitSum`). So `χ m_x` is the sum of the
-  Weyl characters of these `λ + ν`, each with multiplicity one.
+* For a dominant minuscule weight `x`, the orbit sum `m_x` is the Weyl character `χ(x)`
+  (`RootPairing.IsMinuscule.weylCharacter_eq_weightOrbitSum`).
+* **The Pieri formula**: for a dominant weight `λ` and a minuscule weight `x`,
+  `χ(λ) m_x = ∑_ν χ(λ + ν)`, the sum over the `ν` in the orbit of `x` with `λ + ν` dominant
+  (`RootPairing.IsMinuscule.weylCharacter_mul_weightOrbitSum`).
 
 For modules over a semisimple Lie algebra the Pieri formula is in
 `TauCeti.Algebra.Lie.HighestWeight.Pieri`. Here there are no modules, `P` need not be semisimple,
@@ -86,12 +82,13 @@ theorem IsMinuscule.add_mem_dominantChamber_or (hx : P.IsMinuscule x)
   rw [map_add] at hlt ⊢
   omega
 
-variable [Finite ι] [P.IsReduced] [Fintype P.weylGroup]
+variable [Finite ι] [P.IsReduced]
 
 /-- **The dot alternatization of `e^x` vanishes when `x` pairs to `-1` with a simple coroot**, since
 the simple reflection fixes `x` for the dot action. -/
-theorem dotAlternatization_single_eq_zero_of_coroot'_eq_neg_one {i : ι} (hi : i ∈ b.support)
-    (hx : P.coroot' i x = -1) : dotAlternatization P b (single x 1) = 0 := by
+theorem dotAlternatization_single_eq_zero_of_coroot'_eq_neg_one [Fintype P.weylGroup] {i : ι}
+    (hi : i ∈ b.support) (hx : P.coroot' i x = -1) :
+    dotAlternatization P b (single x 1) = 0 := by
   have h := dotAlternatization_single_reflection_sub_root P b hi x
   rw [reflection_apply, hx, neg_one_smul, sub_neg_eq_add, add_sub_cancel_right] at h
   refine AddMonoidAlgebra.ext (Finsupp.ext fun y ↦ ?_)
@@ -100,42 +97,50 @@ theorem dotAlternatization_single_eq_zero_of_coroot'_eq_neg_one {i : ι} (hi : i
   simp only [coeff_zero, zero_apply]
   omega
 
-/-- The product of a Weyl character of `λ` and an orbit sum:
-`Δ χ m_x = ∑_{ν ∈ W x} J(e^{λ + ν})`. -/
-theorem weylDenominator_mul_mul_weightOrbitSum {χ : AddMonoidAlgebra ℤ M}
-    (h : weylDenominator P b * χ = dotAlternatization P b (single lam 1)) (x : M) :
-    weylDenominator P b * (χ * P.weightOrbitSum x) =
-      ∑ ν ∈ P.weylWeightOrbit x, dotAlternatization P b (single (lam + ν) 1) := by
-  rw [← mul_assoc, h, mul_comm,
-    ← dotAlternatization_mul_of_isWeylInvariant P b (isWeylInvariant_weightOrbitSum (P := P) x),
-    weightOrbitSum_def, Finset.sum_mul, map_sum]
-  simp only [single_mul_single, mul_one, add_comm lam]
+/-- **The Weyl character of a weight that pairs to `-1` with a simple coroot is zero.** -/
+theorem weylCharacter_eq_zero_of_coroot'_eq_neg_one {i : ι} (hi : i ∈ b.support)
+    (hx : P.coroot' i x = -1) : weylCharacter P b x = 0 := by
+  have := P.finite_weylGroup_of_base b
+  let _ := Fintype.ofFinite P.weylGroup
+  refine ((eq_weylCharacter_iff P b).mpr ?_).symm
+  rw [mul_zero, dotAlternatization_single_eq_zero_of_coroot'_eq_neg_one hi hx]
 
-/-- **The Pieri formula for a minuscule weight**: if `χ` is a Weyl character of a dominant weight
-`λ`, that is `Δ χ = J(e^λ)`, and `x` is minuscule, then `Δ χ m_x = ∑_ν J(e^{λ + ν})`, the sum over
-the weights `ν` in the orbit of `x` such that `λ + ν` is dominant. -/
-theorem IsMinuscule.weylDenominator_mul_mul_weightOrbitSum
-    [DecidablePred (· ∈ dominantChamber P b)] (hx : P.IsMinuscule x)
-    (hlam : lam ∈ dominantChamber P b) {χ : AddMonoidAlgebra ℤ M}
-    (h : weylDenominator P b * χ = dotAlternatization P b (single lam 1)) :
-    weylDenominator P b * (χ * P.weightOrbitSum x) =
+variable [Finite P.weylGroup]
+
+/-- The product of a Weyl character and an orbit sum: `χ(λ) m_x = ∑_{ν ∈ W x} χ(λ + ν)`, for
+arbitrary weights `λ` and `x`. -/
+theorem weylCharacter_mul_weightOrbitSum (b : P.Base) (lam x : M) :
+    weylCharacter P b lam * P.weightOrbitSum x =
+      ∑ ν ∈ P.weylWeightOrbit x, weylCharacter P b (lam + ν) := by
+  let _ := Fintype.ofFinite P.weylGroup
+  refine (isRegular_weylDenominator P b).left ?_
+  simp only
+  rw [← mul_assoc, weylDenominator_mul_weylCharacter, mul_comm,
+    ← dotAlternatization_mul_of_isWeylInvariant P b (isWeylInvariant_weightOrbitSum (P := P) x),
+    weightOrbitSum_def, Finset.sum_mul, map_sum, Finset.mul_sum]
+  simp only [single_mul_single, mul_one, add_comm lam, weylDenominator_mul_weylCharacter]
+
+/-- **The Pieri formula for a minuscule weight**: if `λ` is dominant and `x` is minuscule, then
+`χ(λ) m_x = ∑_ν χ(λ + ν)`, the sum over the weights `ν` in the orbit of `x` such that `λ + ν` is
+dominant. -/
+theorem IsMinuscule.weylCharacter_mul_weightOrbitSum [DecidablePred (· ∈ dominantChamber P b)]
+    (hx : P.IsMinuscule x) (hlam : lam ∈ dominantChamber P b) :
+    weylCharacter P b lam * P.weightOrbitSum x =
       ∑ ν ∈ P.weylWeightOrbit x with lam + ν ∈ dominantChamber P b,
-        dotAlternatization P b (single (lam + ν) 1) := by
-  rw [RootPairing.weylDenominator_mul_mul_weightOrbitSum h x]
+        weylCharacter P b (lam + ν) := by
+  rw [RootPairing.weylCharacter_mul_weightOrbitSum b lam x]
   refine (Finset.sum_filter_of_ne fun ν hν hne ↦ ?_).symm
   obtain hdom | ⟨i, hi, hi'⟩ := (hx.of_mem_weylWeightOrbit hν).add_mem_dominantChamber_or hlam
   · exact hdom
-  · exact absurd (dotAlternatization_single_eq_zero_of_coroot'_eq_neg_one hi hi') hne
+  · exact absurd (weylCharacter_eq_zero_of_coroot'_eq_neg_one hi hi') hne
 
-/-- **The Weyl character of a dominant minuscule weight is its orbit sum**: `Δ m_x = J(e^x)`. -/
-theorem IsMinuscule.weylDenominator_mul_weightOrbitSum (hx : P.IsMinuscule x)
-    (hdom : x ∈ dominantChamber P b) :
-    weylDenominator P b * P.weightOrbitSum x = dotAlternatization P b (single x 1) := by
+/-- **The Weyl character of a dominant minuscule weight is its orbit sum**: `χ(x) = m_x`. -/
+theorem IsMinuscule.weylCharacter_eq_weightOrbitSum (hx : P.IsMinuscule x)
+    (hdom : x ∈ dominantChamber P b) : weylCharacter P b x = P.weightOrbitSum x := by
   classical
-  have h := hx.weylDenominator_mul_mul_weightOrbitSum (b := b) (lam := 0) (χ := 1)
+  have h := hx.weylCharacter_mul_weightOrbitSum (b := b) (lam := 0)
     ((mem_dominantChamber P b 0).mpr fun i _ ↦ by simp)
-    (by rw [mul_one, ← one_def, dotAlternatization_one])
-  rw [one_mul] at h
+  rw [weylCharacter_zero, one_mul] at h
   rw [h, Finset.sum_eq_single_of_mem x]
   · rw [zero_add]
   · exact Finset.mem_filter.mpr ⟨P.self_mem_weylWeightOrbit x, by rwa [zero_add]⟩

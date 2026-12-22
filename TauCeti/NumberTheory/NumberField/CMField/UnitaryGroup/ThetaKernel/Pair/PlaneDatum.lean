@@ -111,15 +111,8 @@ It sends an `m′ × n′` matrix `x` to `χ⁻¹(det(y I^∨; x))` if the matri
 and of `x` (columns in the order `σ`) lies in `GL_{n′}(O)`, and to `0` otherwise. -/
 def planeRowDatum : LocallyConstant.compactlySupported ℂ (m' × n' → F) ℂ :=
   haveI := h.isTopologicalRing
-  haveI : T2Space F := h.isEmbedding_lift.t2Space
-  -- The standard row datum on the matrices, carried to `m′ × n′ → F` by reading the columns in
-  -- the order `σ`.
-  LocallyConstant.compactlySupported.congrLeftₗ ℂ ℂ
-    (((Homeomorph.piCongrLeft (Y := fun _ : m' × n' ↦ F) ((Equiv.refl m').prodCongr σ)).symm.trans
-      Homeomorph.piCurry).trans Matrix.ofHomeomorph).symm
-    ⟨⟨_, O.isLocallyConstant_standardRowDatum χ (planeRow hD h σ y) h.isOpen hχ⟩,
-      LocallyConstant.mem_compactlySupported.2
-        (O.hasCompactSupport_standardRowDatum χ (planeRow hD h σ y) h.isCompact)⟩
+  O.standardRowSchwartzBruhat h.isOpen h.isCompact χ hχ σ
+    ((planeRow hD h σ y).submatrix id σ.symm)
 
 /-- The plane row datum at `x` is the standard row datum of `y I^∨` at `x`, both read in the
 coordinates `σ`. -/
@@ -127,11 +120,9 @@ coordinates `σ`. -/
 theorem planeRowDatum_apply (x : m' × n' → F) :
     (planeRowDatum hD h σ y χ hχ : LocallyConstant (m' × n' → F) ℂ) x =
       O.standardRowDatum χ (planeRow hD h σ y) (Matrix.of fun i j ↦ x (i, σ j)) := by
-  simp only [planeRowDatum, LocallyConstant.compactlySupported.congrLeftₗ_apply,
-    Homeomorph.symm_symm, Homeomorph.trans_apply, Matrix.coe_ofHomeomorph,
-    Homeomorph.piCongrLeft_symm_apply]
-  -- `Homeomorph.piCurry` is `Function.curry`, so both matrices have entry `x (i, σ j)` at `(i, j)`.
-  rfl
+  have := h.isTopologicalRing
+  rw [planeRowDatum, Subring.standardRowSchwartzBruhat_apply, submatrix_submatrix,
+    Equiv.symm_comp_self, Function.comp_id, submatrix_id_id]
 
 /-- The plane row datum vanishes at every `m′ × n′` matrix `X` with `X K = 0`, for the frame `K`
 of the adapted frame of `D`, when `p` is nonempty and `F` nontrivial: on the support of the datum
