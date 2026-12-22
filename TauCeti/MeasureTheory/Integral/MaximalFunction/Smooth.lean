@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Integral.MaximalFunction.RadialMajorant
+public import TauCeti.MeasureTheory.Integral.MaximalFunction.RadialKernel
 import TauCeti.Analysis.Convolution.Dilation
 import TauCeti.Topology.Instances.RealVectorSpace
 
@@ -14,16 +14,21 @@ import TauCeti.Topology.Instances.RealVectorSpace
 
 For `φ : E → 𝕜` on a real vector space `E` of dimension `n = Module.finrank ℝ E` with measure `μ`,
 the **smooth maximal function** of `f : E → F` is `M_φ f(x) = ⨆ t > 0, ‖(φ_t ⋆ f) x‖ₑ`, where
-`φ_t(y) = (t ^ n)⁻¹ • φ (t⁻¹ • y)`. See Grafakos (*Modern Fourier Analysis*, §6.4) and Stein
-(*Harmonic Analysis*, Ch. III).
+`φ_t(y) = (t ^ n)⁻¹ • φ (t⁻¹ • y)`.
 
 ## Main declarations
 
 * `TauCeti.smoothMaximalFunction`: the smooth maximal function `M_φ f`.
-* `TauCeti.smoothMaximalFunction_le_lintegral_mul_uncenteredMaximalFunction`:
-  radial majorant bound.
+* `TauCeti.smoothMaximalFunction_le_lintegral_mul_maximalFunction`: radial majorant bound by the
+  centred Hardy–Littlewood maximal function.
 * `TauCeti.smoothMaximalFunction_inv_pow_finrank_smul_comp_inv_smul`:
   `L¹`-dilation equivariance.
+
+## References
+
+* L. Grafakos, *Modern Fourier Analysis*, 3rd ed., Springer GTM 250, 2014, §2.1.
+* E. M. Stein, *Harmonic Analysis: Real-Variable Methods, Orthogonality, and Oscillatory
+  Integrals*, Princeton University Press, 1993, Chapter III.
 -/
 
 public section
@@ -121,14 +126,15 @@ variable {E 𝕜 F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Measurab
   [NormedSpace ℝ F]
 
 /-- **Radial majorant bound:** if `ρ` is antitone on `[0, ∞)` and `‖φ y‖ₑ ≤ ρ ‖y‖` a.e., then
-`smoothMaximalFunction μ φ f x ≤ (∫⁻ y, ρ ‖y‖ ∂μ) * uncenteredMaximalFunction μ f x` for
-a.e.-measurable `‖f‖ₑ`, obtained by taking the supremum over `t > 0` in
-`TauCeti.eNorm_convolution_inv_pow_finrank_smul_comp_inv_smul_le`. -/
-theorem smoothMaximalFunction_le_lintegral_mul_uncenteredMaximalFunction {φ : E → 𝕜}
+`smoothMaximalFunction μ φ f x ≤ (∫⁻ y, ρ ‖y‖ ∂μ) * maximalFunction μ f x` for a.e.-measurable
+`‖f ·‖ₑ`, obtained by taking the supremum over `t > 0` in
+`TauCeti.eNorm_convolution_dilation_le_lintegral_mul_maximalFunction`. -/
+theorem smoothMaximalFunction_le_lintegral_mul_maximalFunction {φ : E → 𝕜}
     {ρ : ℝ → ℝ≥0∞} (hρ : AntitoneOn ρ (Ici 0)) (hφ : ∀ᵐ y ∂μ, ‖φ y‖ₑ ≤ ρ ‖y‖) {f : E → F}
     (hf : AEMeasurable (fun y => ‖f y‖ₑ) μ) (x : E) :
-    smoothMaximalFunction μ φ f x ≤ (∫⁻ y, ρ ‖y‖ ∂μ) * uncenteredMaximalFunction μ f x :=
-  iSup₂_le fun t _ => eNorm_convolution_inv_pow_finrank_smul_comp_inv_smul_le hρ hφ hf x t
+    smoothMaximalFunction μ φ f x ≤ (∫⁻ y, ρ ‖y‖ ∂μ) * maximalFunction μ f x :=
+  iSup₂_le fun _ ht =>
+    eNorm_convolution_dilation_le_lintegral_mul_maximalFunction hρ hφ hf x ht
 
 /-- **`L¹`-dilation equivariance:** `M_φ (f_s) x = (s ^ n)⁻¹ * M_φ f (s⁻¹ • x)` for `s > 0`. -/
 theorem smoothMaximalFunction_inv_pow_finrank_smul_comp_inv_smul (φ : E → 𝕜) (f : E → F) {s : ℝ}
