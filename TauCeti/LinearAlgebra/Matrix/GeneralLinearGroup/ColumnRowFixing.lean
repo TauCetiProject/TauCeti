@@ -27,8 +27,8 @@ additional row and column conditions, and the square group `G^(T,T)` is the gene
 the coordinates outside `T`. This file proves:
 
 * membership in `G^(P,Q)` entrywise and in terms of the standard basis vectors;
-* conjugation by a matrix whose rows outside `P` are those of the identity matrix preserves
-  `G^(P,∅)`;
+* conjugation by a matrix with no entries in the rows outside `P` and the columns in `P`, such as
+  `diag(g, 1)` with `g` on `P`, preserves `G^(P,∅)`;
 * the stabiliser in `GL ι R` of the standard frame `(e_(f a))_a`, an `ι × k` matrix acted on by
   left multiplication, is `G^(range f, ∅)`, and its stabiliser inside `G^(P,Q)` is
   `G^(P ∪ range f, Q)`: adding the columns `e_(f a)` to `P` intersects `G^(P,Q)` with the
@@ -55,8 +55,9 @@ the coordinates outside `T`. This file proves:
 
 * `TauCeti.mem_columnRowFixingSubgroup_iff`, `TauCeti.mem_columnRowFixingSubgroup_iff_mulVec`:
   membership in terms of the entries and of the standard basis vectors.
-* `TauCeti.inv_mul_mul_mem_columnRowFixingSubgroup`: conjugation by a matrix whose rows outside
-  `P` are standard rows, such as `diag(g, 1)` with `g` on `P`, preserves `G^(P,∅)`.
+* `TauCeti.inv_mul_mul_mem_columnRowFixingSubgroup`: conjugation by a matrix whose entries in the
+  rows outside `P` and the columns in `P` vanish, such as `diag(g, 1)` with `g` on `P`, preserves
+  `G^(P,∅)`.
 * `TauCeti.stabilizer_standardColumns`: the stabiliser in `G^(P,Q)` of a standard frame.
 * `TauCeti.stabilizer_submatrix_one`: the stabiliser in `GL ι R` of a standard frame.
 * `TauCeti.columnRowFixingSubgroup_union_range`: `G^(P ∪ range f, Q)` is the intersection of
@@ -157,17 +158,16 @@ theorem dvd_one_of_dvd_column {S : Type*} [CommSemiring S] {M : GL ι S}
     exact dvd_zero _
   exact dvd_mul_of_dvd_right (hd i hi) _
 
-/-- Conjugation by a matrix whose rows outside `P` are standard rows preserves the group fixing
-the standard columns indexed by `P`: such a matrix maps the vectors supported on `P` to vectors
-supported on `P`. -/
+/-- Conjugation by a matrix whose entries in the rows outside `P` and the columns in `P` vanish
+preserves the group fixing the standard columns indexed by `P`: such a matrix maps the vectors
+supported on `P` to vectors supported on `P`. -/
 theorem inv_mul_mul_mem_columnRowFixingSubgroup {d x : GL ι R}
-    (hd : ∀ i ∉ P, ∀ j, (d : Matrix ι ι R) i j = (1 : Matrix ι ι R) i j)
+    (hd : ∀ i ∉ P, ∀ j ∈ P, (d : Matrix ι ι R) i j = 0)
     (hx : x ∈ columnRowFixingSubgroup R P ∅) : d⁻¹ * x * d ∈ columnRowFixingSubgroup R P ∅ := by
   rw [mem_columnRowFixingSubgroup_iff_mulVec]
   refine ⟨fun j hj ↦ ?_, by simp⟩
   have hv : ∀ k ∉ P, ((d : Matrix ι ι R) *ᵥ Pi.single j 1) k = 0 := fun k hk ↦ by
-    rw [mulVec_single_one, col_apply, hd k hk,
-      Matrix.one_apply_ne (ne_of_mem_of_not_mem hj hk).symm]
+    rw [mulVec_single_one, col_apply, hd k hk j hj]
   -- `x` fixes `d e_j`, which is supported on `P`, since its columns indexed by `P` are standard.
   have hfix : (x : Matrix ι ι R) *ᵥ ((d : Matrix ι ι R) *ᵥ Pi.single j 1) =
       (d : Matrix ι ι R) *ᵥ Pi.single j 1 :=

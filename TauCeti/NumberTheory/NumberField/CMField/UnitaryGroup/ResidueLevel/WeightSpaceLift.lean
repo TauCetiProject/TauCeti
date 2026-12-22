@@ -33,11 +33,8 @@ defined as a residue level.
 
 ## Attribution
 
-Adapted from `New.levelRep` and `New.apply_liftResidue_eq`
-(`src/Lib/Adelic/Unitary/CongruenceLevels.lean`), and `New.DescentPair.chosenGLRep`,
-`New.DescentPair.formAction`, `New.firstBlockHom` and
-`New.DescentPair.residueLevelChar_firstBlockHom_conj`
-(`src/New/UpperBound/Objects/AuxiliaryPair.lean`), of leanprover-community/riemann-hypothesis
+Adapted from `New.levelRep` and `New.apply_liftResidue_eq` in
+`src/Lib/Adelic/Unitary/CongruenceLevels.lean` of leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
 descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/

@@ -82,8 +82,8 @@ def columnFixingResidueSubgroup (C Q : Finset (HeightOneSpectrum (𝓞 E))) (P :
 
 omit [IsCMField E] in
 /-- Membership in `columnFixingResidueSubgroup`, place by place. -/
-theorem mem_columnFixingResidueSubgroup_iff {C Q : Finset (HeightOneSpectrum (𝓞 E))} {P : Set ι}
-    {b : ι → β} {h : ∀ i, GL ι (IsLocalRing.ResidueField
+@[simp] theorem mem_columnFixingResidueSubgroup_iff {C Q : Finset (HeightOneSpectrum (𝓞 E))}
+    {P : Set ι} {b : ι → β} {h : ∀ i, GL ι (IsLocalRing.ResidueField
       ((columnFixingPlaces C Q i).adicCompletionIntegers E))} :
     h ∈ columnFixingResidueSubgroup C Q P b ↔
       (∀ w : C, h (.inl w) ∈ columnRowFixingSubgroup _ P ∅) ∧
