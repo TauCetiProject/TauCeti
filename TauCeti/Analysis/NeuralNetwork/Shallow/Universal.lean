@@ -14,7 +14,7 @@ import TauCeti.Analysis.Calculus.IteratedDeriv.CompactConvergence
 import TauCeti.Analysis.Calculus.IteratedDeriv.Polynomial
 import TauCeti.Analysis.NeuralNetwork.Shallow.Convolution
 import TauCeti.Analysis.NeuralNetwork.Shallow.Polynomial
-import TauCeti.Analysis.NeuralNetwork.Shallow.Ridge
+import TauCeti.Analysis.NeuralNetwork.Shallow.Ridge.Basic
 import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.Topology.ContinuousMap.CompactConvergence.Polynomial
 
