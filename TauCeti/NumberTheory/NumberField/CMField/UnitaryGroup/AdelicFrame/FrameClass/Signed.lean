@@ -225,6 +225,7 @@ theorem natCard_frameClass_mem_signedClasses {γ : unitaryGroupOf V.gram}
     (V.star_map_mul_gram_mul_fst_cmType Φ w)
   simp only [h, Finset.prod_const, Finset.card_univ]
 
+variable {Φ} in
 /-- **Realisation of a type.** Suppose that `(y, x)` has type `(ε, 1, {1})` for the signs
 `ε_w i = s (σ_w⁻¹ i)`, with permutations `σ_w`. Then there is a space `W` of signs `s` whose frame
 has the finite component `x`, of which `y` is a rational point, and such that the component of `y`
