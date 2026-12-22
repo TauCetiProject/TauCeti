@@ -29,97 +29,97 @@ open scoped Real
 
 namespace TauCeti
 
-private theorem roundedCorner_velocity_div {v : ℂ} (hv : v ≠ 0) (w : ℂ)
+private theorem smoothRoundedCorner_velocity_div {v : ℂ} (hv : v ≠ 0) (w : ℂ)
     {δ : ℝ} (t : ℝ) :
-    deriv (roundedCorner v w δ) t / v =
+    deriv (smoothRoundedCorner v w δ) t / v =
       1 + (Real.smoothTransition ((t + δ) / (2 * δ)) : ℂ) * (w / v - 1) := by
-  rw [deriv_roundedCorner, Complex.real_smul, Complex.real_smul]
+  rw [deriv_smoothRoundedCorner, Complex.real_smul, Complex.real_smul]
   push_cast
   field_simp
   ring
 
-private theorem roundedCorner_velocity_div_mem_slitPlane {v w : ℂ}
+private theorem smoothRoundedCorner_velocity_div_mem_slitPlane {v w : ℂ}
     (hvw : ¬ SameRay ℝ v (-w)) {δ : ℝ} (t : ℝ) :
-    deriv (roundedCorner v w δ) t / v ∈ Complex.slitPlane := by
+    deriv (smoothRoundedCorner v w δ) t / v ∈ Complex.slitPlane := by
   have hv := (ne_zero_and_ne_zero_of_not_sameRay_neg hvw).1
   have hslit : w / v ∈ Complex.slitPlane :=
     div_mem_slitPlane_of_norm_sub_lt_add (by
       simpa only [← sub_eq_add_neg, norm_neg, norm_sub_rev v w, add_comm ‖v‖ ‖w‖] using
         not_sameRay_iff_norm_add_lt.mp hvw)
-  rw [roundedCorner_velocity_div hv w]
+  rw [smoothRoundedCorner_velocity_div hv w]
   simpa only [Complex.real_smul] using
     Complex.starConvex_one_slitPlane.add_smul_sub_mem hslit
       (Real.smoothTransition.nonneg _) (Real.smoothTransition.le_one _)
 
-private theorem hasDerivAt_roundedCornerTransition (δ t : ℝ) :
+private theorem hasDerivAt_smoothRoundedCornerTransition (δ t : ℝ) :
     HasDerivAt (fun s : ℝ ↦ Real.smoothTransition ((s + δ) / (2 * δ)))
       (deriv Real.smoothTransition ((t + δ) / (2 * δ)) * (1 / (2 * δ))) t :=
   (((hasDerivAt_id t).add_const δ).div_const (2 * δ)).smoothTransition
 
-private theorem roundedCorner_angularVelocity_eq {v : ℂ} (hv : v ≠ 0) (w : ℂ)
+private theorem smoothRoundedCorner_angularVelocity_eq {v : ℂ} (hv : v ≠ 0) (w : ℂ)
     {δ : ℝ} (t : ℝ) :
-    (deriv (deriv (roundedCorner v w δ)) t / deriv (roundedCorner v w δ) t).im =
+    (deriv (deriv (smoothRoundedCorner v w δ)) t / deriv (smoothRoundedCorner v w δ) t).im =
       (deriv (fun s : ℝ ↦ Real.smoothTransition ((s + δ) / (2 * δ))) t * (w / v).im) /
-        Complex.normSq (deriv (roundedCorner v w δ) t / v) := by
+        Complex.normSq (deriv (smoothRoundedCorner v w δ) t / v) := by
   let θ (s : ℝ) := Real.smoothTransition ((s + δ) / (2 * δ))
-  let z (s : ℝ) := deriv (roundedCorner v w δ) s / v
-  have hθ : DifferentiableAt ℝ θ t := (hasDerivAt_roundedCornerTransition δ t).differentiableAt
+  let z (s : ℝ) := deriv (smoothRoundedCorner v w δ) s / v
+  have hθ : DifferentiableAt ℝ θ t := (hasDerivAt_smoothRoundedCornerTransition δ t).differentiableAt
   have heq : z = fun s ↦ 1 + (θ s : ℂ) * (w / v - 1) :=
-    funext (roundedCorner_velocity_div hv w)
+    funext (smoothRoundedCorner_velocity_div hv w)
   have hz' : HasDerivAt z (((deriv θ t : ℝ) : ℂ) * (w / v - 1)) t := by
     rw [heq]
     have hc := (Complex.ofRealCLM.hasFDerivAt (x := θ t)).comp_hasDerivAt t
       hθ.hasDerivAt
     simpa only [Function.comp_apply, Complex.ofRealCLM_apply] using
       (hc.mul_const (w / v - 1)).const_add 1
-  have hratio : deriv (deriv (roundedCorner v w δ)) t /
-      deriv (roundedCorner v w δ) t = deriv z t / z t := by
+  have hratio : deriv (deriv (smoothRoundedCorner v w δ)) t /
+      deriv (smoothRoundedCorner v w δ) t = deriv z t / z t := by
     simp only [z, deriv_div_const, div_div_div_cancel_right₀ hv]
   rw [hratio, ← inv_mul_eq_div, ← Contour.realWindingIntegrand_def,
     Contour.realWindingIntegrand_eq_div, hz'.deriv, heq,
-    roundedCorner_velocity_div hv w]
+    smoothRoundedCorner_velocity_div hv w]
   simp only [Complex.add_re, Complex.one_re, Complex.mul_re, Complex.ofReal_re,
     Complex.sub_re, Complex.ofReal_im, zero_mul, sub_zero, Complex.add_im,
     Complex.one_im, Complex.mul_im, Complex.sub_im, zero_add, add_zero]
   congr 1
   ring
 
-private theorem roundedCorner_angularVelocity_sign {v w : ℂ}
+private theorem smoothRoundedCorner_angularVelocity_sign {v w : ℂ}
     (hvw : ¬ SameRay ℝ v (-w)) {δ : ℝ} (hδ : 0 < δ) :
-    (∀ t, 0 ≤ (deriv (deriv (roundedCorner v w δ)) t /
-      deriv (roundedCorner v w δ) t).im) ∨
-    (∀ t, (deriv (deriv (roundedCorner v w δ)) t /
-      deriv (roundedCorner v w δ) t).im ≤ 0) := by
+    (∀ t, 0 ≤ (deriv (deriv (smoothRoundedCorner v w δ)) t /
+      deriv (smoothRoundedCorner v w δ) t).im) ∨
+    (∀ t, (deriv (deriv (smoothRoundedCorner v w δ)) t /
+      deriv (smoothRoundedCorner v w δ) t).im ≤ 0) := by
   have hv := (ne_zero_and_ne_zero_of_not_sameRay_neg hvw).1
   have hθ (t : ℝ) : 0 ≤ deriv (fun s : ℝ ↦ Real.smoothTransition ((s + δ) / (2 * δ))) t := by
-    rw [(hasDerivAt_roundedCornerTransition δ t).deriv]
+    rw [(hasDerivAt_smoothRoundedCornerTransition δ t).deriv]
     exact mul_nonneg (Real.smoothTransition.deriv_nonneg _) (by positivity)
   rcases le_total 0 (w / v).im with hp | hn
   · exact Or.inl fun t ↦ by
-      rw [roundedCorner_angularVelocity_eq hv w]
+      rw [smoothRoundedCorner_angularVelocity_eq hv w]
       exact div_nonneg (mul_nonneg (hθ t) hp) (Complex.normSq_nonneg _)
   · exact Or.inr fun t ↦ by
-      rw [roundedCorner_angularVelocity_eq hv w]
+      rw [smoothRoundedCorner_angularVelocity_eq hv w]
       exact div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos (hθ t) hn)
         (Complex.normSq_nonneg _)
 
 /-- The signed angular velocity of a nonreversing corner integrates to its signed short turn.
 The rounding window has positive half-width. -/
-theorem integral_im_deriv_deriv_roundedCorner_div_deriv_eq_arg_div
+theorem integral_im_deriv_deriv_smoothRoundedCorner_div_deriv_eq_arg_div
     {v w : ℂ} (hvw : ¬ SameRay ℝ v (-w))
     {δ : ℝ} (hδ : 0 < δ) :
-    (∫ t in -δ..δ, (deriv (deriv (roundedCorner v w δ)) t /
-      deriv (roundedCorner v w δ) t).im) = (w / v).arg := by
+    (∫ t in -δ..δ, (deriv (deriv (smoothRoundedCorner v w δ)) t /
+      deriv (smoothRoundedCorner v w δ) t).im) = (w / v).arg := by
   have hv := (ne_zero_and_ne_zero_of_not_sameRay_neg hvw).1
-  let z (t : ℝ) := deriv (roundedCorner v w δ) t / v
-  have hc : ContDiff ℝ 1 (deriv (roundedCorner v w δ)) :=
-    (contDiff_roundedCorner v w δ (n := 2)).deriv'
+  let z (t : ℝ) := deriv (smoothRoundedCorner v w δ) t / v
+  have hc : ContDiff ℝ 1 (deriv (smoothRoundedCorner v w δ)) :=
+    (contDiff_smoothRoundedCorner v w δ (n := 2)).deriv'
   have hz : ContDiff ℝ 1 z := hc.div_const v
   have hi := hz.contDiffOn.absolutelyContinuousOnInterval
     |>.integral_realWindingIntegrand_eq_arg_sub_arg (a := -δ) (b := δ)
-    (fun t _ ↦ roundedCorner_velocity_div_mem_slitPlane hvw t)
+    (fun t _ ↦ smoothRoundedCorner_velocity_div_mem_slitPlane hvw t)
   have hratio (t : ℝ) : Contour.realWindingIntegrand (z t) (deriv z t) =
-      (deriv (deriv (roundedCorner v w δ)) t / deriv (roundedCorner v w δ) t).im := by
+      (deriv (deriv (smoothRoundedCorner v w δ)) t / deriv (smoothRoundedCorner v w δ) t).im := by
     rw [Contour.realWindingIntegrand_def, inv_mul_eq_div]
     simp only [z, deriv_div_const, div_div_div_cancel_right₀ hv]
   have hleft : z (-δ) = 1 := by
@@ -131,20 +131,20 @@ theorem integral_im_deriv_deriv_roundedCorner_div_deriv_eq_arg_div
 
 /-- The absolute angular velocity of a nonreversing corner integrates to its unsigned angle.
 The rounding window has positive half-width. -/
-theorem integral_abs_im_deriv_deriv_roundedCorner_div_deriv_eq_angle
+theorem integral_abs_im_deriv_deriv_smoothRoundedCorner_div_deriv_eq_angle
     {v w : ℂ} (hvw : ¬ SameRay ℝ v (-w))
     {δ : ℝ} (hδ : 0 < δ) :
-    (∫ t in -δ..δ, |(deriv (deriv (roundedCorner v w δ)) t /
-      deriv (roundedCorner v w δ) t).im|) = InnerProductGeometry.angle v w := by
+    (∫ t in -δ..δ, |(deriv (deriv (smoothRoundedCorner v w δ)) t /
+      deriv (smoothRoundedCorner v w δ) t).im|) = InnerProductGeometry.angle v w := by
   obtain ⟨hv, hw⟩ := ne_zero_and_ne_zero_of_not_sameRay_neg hvw
   rw [InnerProductGeometry.angle_comm, Complex.angle_eq_abs_arg hw hv,
-    ← integral_im_deriv_deriv_roundedCorner_div_deriv_eq_arg_div hvw hδ]
-  rcases roundedCorner_angularVelocity_sign hvw hδ with hp | hn
+    ← integral_im_deriv_deriv_smoothRoundedCorner_div_deriv_eq_arg_div hvw hδ]
+  rcases smoothRoundedCorner_angularVelocity_sign hvw hδ with hp | hn
   · simp_rw [abs_of_nonneg (hp _)]
     exact (abs_of_nonneg (intervalIntegral.integral_nonneg (by linarith)
       fun t _ ↦ hp t)).symm
-  · have hi : (∫ t in -δ..δ, (deriv (deriv (roundedCorner v w δ)) t /
-        deriv (roundedCorner v w δ) t).im) ≤ 0 := by
+  · have hi : (∫ t in -δ..δ, (deriv (deriv (smoothRoundedCorner v w δ)) t /
+        deriv (smoothRoundedCorner v w δ) t).im) ≤ 0 := by
       have ha := intervalIntegral.integral_nonneg (μ := volume) (a := -δ) (b := δ) (by linarith)
         (fun t _ ↦ neg_nonneg.mpr (hn t))
       rwa [intervalIntegral.integral_neg, neg_nonneg] at ha
