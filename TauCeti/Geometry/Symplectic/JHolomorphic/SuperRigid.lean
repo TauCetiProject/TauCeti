@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.RiemannSurface.SomewhereInjective
 public import TauCeti.Geometry.Symplectic.JHolomorphic.ChernNumber
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Kernel
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.FirstChernClass
 public import TauCeti.Geometry.Manifold.MFDeriv.InjectivePoint
-import TauCeti.Analysis.Complex.RiemannSurface.SomewhereInjective
 import TauCeti.Geometry.Manifold.Connected
 import TauCeti.Geometry.Manifold.Diffeomorph.RestrictScalars
 import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Generalized.Kernel.Vanishing
@@ -125,9 +125,8 @@ theorem exists_apply_ne (h : IsSuperRigid G J u) : ∃ x₁ x₂, u x₁ ≠ u x
   h.isSomewhereInjective.exists_apply_ne
 
 /-- The normal operator of a super-rigid curve itself has trivial kernel: the case `φ = id`. -/
-theorem generalizedNormalKernel_self_eq_bot (h : IsSuperRigid G J u)
-    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) :
-    generalizedNormalKernel h.isPseudoholomorphic hne = ⊥ := by
+theorem generalizedNormalKernel_self_eq_bot (h : IsSuperRigid G J u) :
+    generalizedNormalKernel h.isPseudoholomorphic h.exists_apply_ne = ⊥ := by
   have := infinite_of_nontrivial_model (E := ℂ) (X := S)
   let φ : FiniteHolomorphicMap S S :=
     (Diffeomorph.refl 𝓘(ℂ) S ∞).toFiniteHolomorphicMap (by simp)
@@ -135,7 +134,7 @@ theorem generalizedNormalKernel_self_eq_bot (h : IsSuperRigid G J u)
   have hu : u.comp (realContMDiffMap φ φ.holomorphic) = u :=
     ContMDiffMap.ext fun x ↦ by rw [ContMDiffMap.comp_apply, coe_realContMDiffMap, hφ, id]
   have hJφ := h.isPseudoholomorphic.comp_realContMDiffMap φ φ.holomorphic
-  have hφne := exists_comp_finiteHolomorphicMap_ne hne φ
+  have hφne := exists_comp_finiteHolomorphicMap_ne h.exists_apply_ne φ
   exact (generalizedNormalKernel_eq_bot_congr hJφ hφne hu _ _).1
     (h.generalizedNormalKernel_eq_bot φ hJφ hφne)
 
@@ -256,21 +255,23 @@ structure for which it is pseudoholomorphic. -/
 theorem
 isSuperRigid_of_genus_eq_zero_of_evalFundamentalClass_firstChernClass_generalizedNormal_eq_neg_one
     (hE : finrank ℝ E = 4) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
-    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) (hinj : IsSomewhereInjective 𝓘(ℝ, ℂ) I u)
+    (hinj : IsSomewhereInjective 𝓘(ℝ, ℂ) I u)
     (himm : ∀ x, Injective (mfderiv 𝓘(ℝ, ℂ) I u x)) (hg : genus S = 0)
-    (hc : letI := (generalizedNormalPrebundle hJu hne).totalSpaceTopology
-      letI := (generalizedNormalPrebundle hJu hne).toFiberBundle
-      letI := (generalizedNormalPrebundle hJu hne).toVectorBundle
+    (hc : letI := (generalizedNormalPrebundle hJu hinj.exists_apply_ne).totalSpaceTopology
+      letI := (generalizedNormalPrebundle hJu hinj.exists_apply_ne).toFiberBundle
+      letI := (generalizedNormalPrebundle hJu hinj.exists_apply_ne).toVectorBundle
       haveI : Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ ℂ) := ⟨by simp [hE]⟩
       ((complexHomologicalOrientation S).evalFundamentalClass Complex.finrank_real_complex
         (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id S)
-        (firstChernClass ℂ (generalizedNormalComplexStructure hJu hne).Fiber)).down = -1) :
+        (firstChernClass ℂ
+          (generalizedNormalComplexStructure hJu hinj.exists_apply_ne).Fiber)).down = -1) :
     IsSuperRigid G J u := by
   have : Fact (finrank ℝ (Fin (finrank ℝ E - 2) → ℝ) = 2 * finrank ℂ ℂ) := ⟨by simp [hE]⟩
   refine isSuperRigid_of_genus_eq_zero_of_curveChernNumber_eq_one G hE hJu hinj himm hg ?_
   rw [curveChernNumber_def,
 evalFundamentalClass_firstChernClass_eq_eulerChar_add_totalCriticalPointOrder_add_generalizedNormal
-      hJu hne ℂ G, hc, (totalCriticalPointOrder_eq_zero_iff u.contMDiff hJu hne).2 himm,
+      hJu hinj.exists_apply_ne ℂ G, hc,
+    (totalCriticalPointOrder_eq_zero_iff u.contMDiff hJu hinj.exists_apply_ne).2 himm,
     eulerChar_eq_two_sub_two_mul_genus S, hg]
   norm_num
 
