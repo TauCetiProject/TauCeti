@@ -44,6 +44,8 @@ Write `xₜ = adStringE D q i j t` for the `t`-th left `q`-adjoint string of `E�
 * `TauCeti.QuantizedEnvelopingAlgebra.prod_map_alternatingWord_of_cartan_eq_neg_one` and its
   `B₂`, `G₂` analogues (`..._of_cartan_eq_neg_two_of_cartan_eq_neg_one`, etc.): the exact rank-two
   identities `TᵢTⱼ(Eᵢ) = Eⱼ`, `TᵢTⱼTᵢ(Eⱼ) = Eⱼ` and `TᵢTⱼTᵢTⱼTᵢ(Eⱼ) = Eⱼ`, with the same for `F`.
+* `TauCeti.QuantizedEnvelopingAlgebra.exists_braidWord_eq_append_and_eq_cons`: the two words of
+  length `mᵢⱼ` are `P Tᵢ` and `T_y P`, where `P` sends `Eᵢ, Fᵢ, dᵢhᵢ` to `E_y, F_y, d_y h_y`.
 * `TauCeti.QuantizedEnvelopingAlgebra.prod_map_braidWord_braidOperator_of_eq_or_eq`: the braid
   relation for `i, j` holds on `Eₗ` and `Fₗ` for `l ∈ {i, j}`.
 * `TauCeti.QuantizedEnvelopingAlgebra.prod_map_braidWord_braidOperator_eq`: the braid relation for
@@ -507,58 +509,93 @@ private theorem shift (P : List ι) (x y : ι)
     map_neg, map_mul, he, hf, simpleK_def, simpleKInv_def, hk₁, hk₂]
   exact ⟨trivial, trivial⟩
 
-/-- The braid relation for `i ≠ j` with `aᵢⱼ aⱼᵢ < 4` holds on `Eᵢ` and `Fᵢ`. -/
-private theorem braidWord_left (hij : i ≠ j) (h4 : D.cartan i j * D.cartan j i < 4) :
-    ((braidWord D.coxeterMatrix j i).map (braidOperator hgen)).prod (e D q i) =
-        ((braidWord D.coxeterMatrix i j).map (braidOperator hgen)).prod (e D q i) ∧
-      ((braidWord D.coxeterMatrix j i).map (braidOperator hgen)).prod (f D q i) =
-        ((braidWord D.coxeterMatrix i j).map (braidOperator hgen)).prod (f D q i) := by
+/-- The case `i ≠ j`, `aᵢⱼ aⱼᵢ < 4` of `exists_braidWord_eq_append_and_eq_cons`, type by type. -/
+private theorem exists_braidWord_of_lt_four (hij : i ≠ j)
+    (h4 : D.cartan i j * D.cartan j i < 4) :
+    ∃ (P : List ι) (y : ι), braidWord D.coxeterMatrix j i = P ++ [i] ∧
+      braidWord D.coxeterMatrix i j = y :: P ∧
+      (P.map (braidOperator hgen)).prod (e D q i) = e D q y ∧
+      (P.map (braidOperator hgen)).prod (f D q i) = f D q y ∧
+      (P.map D.coreflection).prod (D.simpleTorus i) = D.simpleTorus y ∧
+      D.symmetrizer i = D.symmetrizer y := by
   have hM : D.coxeterMatrix i j = coxeterOrder (D.cartan i j * D.cartan j i) :=
     coxeterMatrixOfGeneralizedCartanMatrix_apply_of_lt_four _ hij h4
   have hM' : D.coxeterMatrix j i = coxeterOrder (D.cartan i j * D.cartan j i) := by
     rw [D.coxeterMatrix.symmetric, hM]
   simp only [braidWord, hM, hM']
-  -- In each case `mᵢⱼ = coxeterOrder (aᵢⱼ aⱼᵢ)` is evaluated, and `shift` is applied with the
-  -- words `alternatingWord j i m = P ++ [i]` and `alternatingWord i j m = y :: P`, which agree with
-  -- these lists by unfolding `alternatingWord`.
+  -- In each case `mᵢⱼ = coxeterOrder (aᵢⱼ aⱼᵢ)` is evaluated, and the words
+  -- `alternatingWord j i m = P ++ [i]` and `alternatingWord i j m = y :: P` agree with the given
+  -- lists by unfolding `alternatingWord`.
   rcases D.cartan_pair_cases_of_mul_lt_four h4 with
     ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩ | ⟨ha, hb⟩
   · -- `A₁ × A₁`, `m = 2`: the words `[j, i]` and `[i, j]`
     rw [show D.cartan i j * D.cartan j i = 0 by rw [ha, hb]; norm_num, coxeterOrder_zero]
-    refine shift hgen [j] i i ?_ ?_ ?_
+    refine ⟨[j], i, rfl, rfl, ?_, ?_, ?_, rfl⟩
     · exact list_prod_map_e_of_cartan_eq_zero (braidOperator_generator hgen) (by simpa using hb)
     · exact list_prod_map_f_of_cartan_eq_zero (braidOperator_generator hgen) (by simpa using hb)
     · simp [D.coreflection_simpleTorus, hb]
   · -- `A₂`, `m = 3`: the words `[i, j, i]` and `[j, i, j]`
     rw [show D.cartan i j * D.cartan j i = 1 by rw [ha, hb]; norm_num, coxeterOrder_one]
-    refine shift hgen [i, j] i j ?_ ?_ ?_
+    refine ⟨[i, j], j, rfl, rfl, ?_, ?_, ?_, ?_⟩
     · exact (prod_map_alternatingWord_of_cartan_eq_neg_one hgen ha hb).1
     · exact (prod_map_alternatingWord_of_cartan_eq_neg_one hgen ha hb).2
     · simp [mul_apply_eq_comp, D.coreflection_simpleTorus, ha, hb]; module
+    · have h := D.symmetrizer_mul_cartan i j
+      rw [ha, hb] at h
+      omega
   · -- `B₂` with `i` short, `m = 4`: the words `[j, i, j, i]` and `[i, j, i, j]`
     rw [show D.cartan i j * D.cartan j i = 2 by rw [ha, hb]; norm_num, coxeterOrder_two]
-    refine shift hgen [j, i, j] i i ?_ ?_ ?_
+    refine ⟨[j, i, j], i, rfl, rfl, ?_, ?_, ?_, rfl⟩
     · exact (prod_map_alternatingWord_of_cartan_eq_neg_one_of_cartan_eq_neg_two hgen hb ha).1
     · exact (prod_map_alternatingWord_of_cartan_eq_neg_one_of_cartan_eq_neg_two hgen hb ha).2
     · simp [mul_apply_eq_comp, D.coreflection_simpleTorus, ha, hb]; module
   · -- `B₂` with `i` long, `m = 4`
     rw [show D.cartan i j * D.cartan j i = 2 by rw [ha, hb]; norm_num, coxeterOrder_two]
-    refine shift hgen [j, i, j] i i ?_ ?_ ?_
+    refine ⟨[j, i, j], i, rfl, rfl, ?_, ?_, ?_, rfl⟩
     · exact (prod_map_alternatingWord_of_cartan_eq_neg_two_of_cartan_eq_neg_one hgen hb ha).1
     · exact (prod_map_alternatingWord_of_cartan_eq_neg_two_of_cartan_eq_neg_one hgen hb ha).2
     · simp [mul_apply_eq_comp, D.coreflection_simpleTorus, ha, hb]; module
   · -- `G₂` with `i` short, `m = 6`: the words `[j, i, j, i, j, i]` and `[i, j, i, j, i, j]`
     rw [show D.cartan i j * D.cartan j i = 3 by rw [ha, hb]; norm_num, coxeterOrder_three]
-    refine shift hgen [j, i, j, i, j] i i ?_ ?_ ?_
+    refine ⟨[j, i, j, i, j], i, rfl, rfl, ?_, ?_, ?_, rfl⟩
     · exact (prod_map_alternatingWord_of_cartan_eq_neg_one_of_cartan_eq_neg_three hgen hb ha).1
     · exact (prod_map_alternatingWord_of_cartan_eq_neg_one_of_cartan_eq_neg_three hgen hb ha).2
     · simp [mul_apply_eq_comp, D.coreflection_simpleTorus, ha, hb]; module
   · -- `G₂` with `i` long, `m = 6`
     rw [show D.cartan i j * D.cartan j i = 3 by rw [ha, hb]; norm_num, coxeterOrder_three]
-    refine shift hgen [j, i, j, i, j] i i ?_ ?_ ?_
+    refine ⟨[j, i, j, i, j], i, rfl, rfl, ?_, ?_, ?_, rfl⟩
     · exact (prod_map_alternatingWord_of_cartan_eq_neg_three_of_cartan_eq_neg_one hgen hb ha).1
     · exact (prod_map_alternatingWord_of_cartan_eq_neg_three_of_cartan_eq_neg_one hgen hb ha).2
     · simp [mul_apply_eq_comp, D.coreflection_simpleTorus, ha, hb]; module
+
+/-- **The rank-two braid words differ by a conjugation.** If `mᵢⱼ` is finite, the two alternating
+words of length `mᵢⱼ` are `P Tᵢ` and `T_y P` for one word `P` of length `mᵢⱼ - 1` and an index
+`y`, equal to `j` in type `A₂` and to `i` otherwise. The word `P` sends `Eᵢ` and `Fᵢ`
+exactly to `E_y` and `F_y`, the same word in the simple reflections sends `dᵢhᵢ` to `d_y h_y`, and
+`dᵢ = d_y`. -/
+theorem exists_braidWord_eq_append_and_eq_cons (hm : D.coxeterMatrix i j ≠ 0) :
+    ∃ (P : List ι) (y : ι), braidWord D.coxeterMatrix j i = P ++ [i] ∧
+      braidWord D.coxeterMatrix i j = y :: P ∧
+      (P.map (braidOperator hgen)).prod (e D q i) = e D q y ∧
+      (P.map (braidOperator hgen)).prod (f D q i) = f D q y ∧
+      (P.map D.coreflection).prod (D.simpleTorus i) = D.simpleTorus y ∧
+      D.symmetrizer i = D.symmetrizer y := by
+  rcases eq_or_ne i j with rfl | hij
+  · exact ⟨[], i, by simp [braidWord, alternatingWord], by simp [braidWord, alternatingWord],
+      by simp, by simp, by simp, rfl⟩
+  · refine exists_braidWord_of_lt_four hgen hij ?_
+    by_contra! h
+    exact hm (coxeterMatrixOfGeneralizedCartanMatrix_apply_of_four_le _ hij h)
+
+/-- The braid relation for `i, j` with `mᵢⱼ` finite holds on `Eᵢ` and `Fᵢ`. -/
+private theorem braidWord_left (hm : D.coxeterMatrix i j ≠ 0) :
+    ((braidWord D.coxeterMatrix j i).map (braidOperator hgen)).prod (e D q i) =
+        ((braidWord D.coxeterMatrix i j).map (braidOperator hgen)).prod (e D q i) ∧
+      ((braidWord D.coxeterMatrix j i).map (braidOperator hgen)).prod (f D q i) =
+        ((braidWord D.coxeterMatrix i j).map (braidOperator hgen)).prod (f D q i) := by
+  obtain ⟨P, y, hP, hP', he, hf, hk, -⟩ := exists_braidWord_eq_append_and_eq_cons hgen hm
+  rw [hP, hP']
+  exact shift hgen P i y he hf hk
 
 /-- **The braid relations on the rank-two generators.** For any `i` and `j`, the two alternating
 words of length `mᵢⱼ` in the braid operators `Tᵢ` and `Tⱼ` agree on `Eₗ` and `Fₗ` for `l = i` and
@@ -568,17 +605,12 @@ theorem prod_map_braidWord_braidOperator_of_eq_or_eq {i j l : ι} (hl : l = i �
         ((braidWord D.coxeterMatrix j i).map (braidOperator hgen)).prod (e D q l) ∧
       ((braidWord D.coxeterMatrix i j).map (braidOperator hgen)).prod (f D q l) =
         ((braidWord D.coxeterMatrix j i).map (braidOperator hgen)).prod (f D q l) := by
-  rcases eq_or_ne i j with rfl | hij
-  · exact ⟨rfl, rfl⟩
-  by_cases h4 : D.cartan i j * D.cartan j i < 4
-  · rcases hl with rfl | rfl
-    · exact ⟨(braidWord_left hgen hij h4).1.symm, (braidWord_left hgen hij h4).2.symm⟩
-    · exact braidWord_left hgen hij.symm (by rwa [mul_comm])
-  · have hM : D.coxeterMatrix i j = 0 :=
-      coxeterMatrixOfGeneralizedCartanMatrix_apply_of_four_le _ hij (not_lt.mp h4)
-    have hM' : D.coxeterMatrix j i = 0 := by rw [D.coxeterMatrix.symmetric, hM]
-    simp only [braidWord, hM, hM']
+  by_cases hm : D.coxeterMatrix i j = 0
+  · simp only [braidWord, hm, D.coxeterMatrix.symmetric j i]
     exact ⟨rfl, rfl⟩
+  rcases hl with rfl | rfl
+  · exact ⟨(braidWord_left hgen hm).1.symm, (braidWord_left hgen hm).2.symm⟩
+  · exact braidWord_left hgen (by rwa [D.coxeterMatrix.symmetric])
 
 /-- **The braid relation in rank two.** If every `l ∉ {i, j}` has `aᵢₗ = aⱼₗ = 0` (for example if
 `i` and `j` are the only two indices), then the braid operators satisfy the braid relation

@@ -65,12 +65,9 @@ theorem integratedDecreasingRearrangement_add_le_two_mul_of_ae_disjoint
     (ht : 0 < t) :
     μ.integratedDecreasingRearrangement (f + g) t ≤ 2 * C * ENNReal.ofReal (ψ (t / 2)) := by
   obtain ⟨k, d, hk, hd, hle, heq⟩ := hψ.exists_le_mul_add hψ₀ (half_pos ht)
-  -- Truncation at the level `C k` costs at most `C d` for each of `f` and `g`.
-  have htrunc (u : α → ℝ≥0∞) (hu : AEMeasurable u μ)
-      (huC : ∀ r, 0 < r → μ.integratedDecreasingRearrangement u r ≤ C * ENNReal.ofReal (ψ r)) :
-      ∫⁻ y, (u y - C * ENNReal.ofReal k) ∂μ ≤ C * ENNReal.ofReal d := by
-    refine μ.lintegral_sub_le_of_integratedDecreasingRearrangement_le hu fun r hr ↦
-      (huC r hr).trans ?_
+  have haff (r : ℝ) (hr : 0 < r) :
+      C * ENNReal.ofReal (ψ r) ≤
+        C * ENNReal.ofReal d + ENNReal.ofReal r * (C * ENNReal.ofReal k) := by
     calc C * ENNReal.ofReal (ψ r)
         ≤ C * (ENNReal.ofReal d + ENNReal.ofReal r * ENNReal.ofReal k) := by
           gcongr
@@ -78,13 +75,9 @@ theorem integratedDecreasingRearrangement_add_le_two_mul_of_ae_disjoint
           exact (ENNReal.ofReal_le_ofReal (hle r hr)).trans ENNReal.ofReal_add_le
       _ = C * ENNReal.ofReal d + ENNReal.ofReal r * (C * ENNReal.ofReal k) := by ring
   calc μ.integratedDecreasingRearrangement (f + g) t
-      ≤ ∫⁻ y, (f y - C * ENNReal.ofReal k) ∂μ + ∫⁻ y, (g y - C * ENNReal.ofReal k) ∂μ +
-          ENNReal.ofReal t * (C * ENNReal.ofReal k) :=
-        μ.integratedDecreasingRearrangement_add_le_of_ae_disjoint hf hg hfg t _
-    _ ≤ C * ENNReal.ofReal d + C * ENNReal.ofReal d +
-          ENNReal.ofReal t * (C * ENNReal.ofReal k) := by
-        gcongr
-        exacts [htrunc f hf hfC, htrunc g hg hgC]
+      ≤ C * ENNReal.ofReal d + C * ENNReal.ofReal d + ENNReal.ofReal t * (C * ENNReal.ofReal k) :=
+        μ.integratedDecreasingRearrangement_add_le_of_ae_disjoint_of_affine_bound hf hg hfg
+          (fun r hr ↦ (hfC r hr).trans (haff r hr)) (fun r hr ↦ (hgC r hr).trans (haff r hr)) t
     _ = C * ENNReal.ofReal (t * k + 2 * d) := by
         rw [ENNReal.ofReal_add (by positivity) (by positivity), ENNReal.ofReal_mul ht.le,
           ENNReal.ofReal_mul zero_le_two, ENNReal.ofReal_ofNat]
