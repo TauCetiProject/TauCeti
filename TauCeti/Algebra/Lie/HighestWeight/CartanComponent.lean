@@ -23,8 +23,10 @@ generates is the **Cartan component** of the tensor product.
 When `v` and `w` generate `M` and `N`, every weight of `M` is `lam - ν` and every weight of `N` is
 `mu - ν'`, with `ν` and `ν'` in the cone of sums of positive roots. That cone is pointed, so
 `(lam - ν) + (mu - ν') = lam + mu` forces `ν = ν' = 0`: the `(lam + mu)`-weight space of `M ⊗ N` is
-the line through `v ⊗ₜ w`. Consequently the Cartan component is the only irreducible submodule of
-`M ⊗ N` of highest weight `lam + mu`. None of this needs `M` or `N` to be finite-dimensional.
+the line through `v ⊗ₜ w`. Consequently any irreducible submodule of `M ⊗ N` of highest weight
+`lam + mu` is equal to the Cartan component. None of this needs `M` or `N` to be finite-dimensional,
+but in infinite dimensions the Cartan component can be reducible, and then no such irreducible
+submodule exists.
 
 If `M` and `N` are finite-dimensional, Weyl's theorem makes the Cartan component irreducible, so it
 is a copy of `L(lam + mu)`, and `L(lam + mu)` occurs in `M ⊗ N` exactly once. The field is not
@@ -38,10 +40,10 @@ can be tensored with a further one.
   vectors.**
 * `TauCeti.genWeightSpace_tensorProduct_eq_span_tmul`: the top weight space of a tensor product of
   highest weight modules is the line through the tensor product of the generators.
-* `TauCeti.eq_lieSpan_tmul_of_isIrreducible`: the Cartan component is the only irreducible
-  submodule of highest weight `lam + mu`.
-* `TauCeti.nonempty_lieSpan_tmul_equiv_irreducibleQuotient`: **the Cartan component is a copy of
-  `L(lam + mu)`.**
+* `TauCeti.eq_lieSpan_tmul_of_isIrreducible`: any irreducible submodule of highest weight
+  `lam + mu` is equal to the Cartan component.
+* `TauCeti.nonempty_lieSpan_tmul_equiv_irreducibleQuotient`: **for finite-dimensional modules, the
+  Cartan component is a copy of `L(lam + mu)`.**
 * `TauCeti.isotypicMultiplicity_tensorProduct_eq_one` and `TauCeti.tensorMultiplicity_add_eq_one`:
   **`L(lam + mu)` occurs exactly once in `L(lam) ⊗ L(mu)`.**
 
@@ -137,8 +139,11 @@ theorem genWeightSpace_tensorProduct_eq_span_tmul (hv : IsHighestWeightVector b 
 
 /-! ### The Cartan component -/
 
-/-- **The Cartan component is the only irreducible submodule of highest weight `lam + mu`** in a
-tensor product of highest weight modules of weights `lam` and `mu`. -/
+/-- **Any irreducible submodule of highest weight `lam + mu` is equal to the Cartan component**, in
+a tensor product of highest weight modules of weights `lam` and `mu`. This does not assert that such
+a submodule exists: the Cartan component can be reducible when the modules are infinite-dimensional.
+For finite-dimensional modules it is irreducible, by
+`TauCeti.isIrreducible_lieSpan_of_isHighestWeightVector`. -/
 theorem eq_lieSpan_tmul_of_isIrreducible (hv : IsHighestWeightVector b lam v)
     (hgv : LieSubmodule.lieSpan K L {v} = ⊤) (hw : IsHighestWeightVector b mu w)
     (hgw : LieSubmodule.lieSpan K L {w} = ⊤) {P : LieSubmodule K L (M ⊗[K] N)}
