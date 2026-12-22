@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Graded.Quadratic.RestrictionPairing
+public import TauCeti.CategoryTheory.Graded.Quadratic.Restriction.Pairing
 import TauCeti.Algebra.Module.Projective.Complement
 
 /-!

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Graded.Quadratic.Restriction
+public import TauCeti.CategoryTheory.Graded.Quadratic.Restriction.Basic
 public import TauCeti.CategoryTheory.Graded.Quadratic.Orthogonal
 
 /-!

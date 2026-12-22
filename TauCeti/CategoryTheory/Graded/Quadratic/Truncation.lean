@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Graded.Quadratic.RestrictionOrthogonal
+public import TauCeti.CategoryTheory.Graded.Quadratic.Restriction.Orthogonal
 
 /-!
 # Truncation of the quadratic dual in degree two
