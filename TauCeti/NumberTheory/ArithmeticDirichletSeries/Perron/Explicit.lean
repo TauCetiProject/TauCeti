@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Formula
 public import TauCeti.Analysis.Asymptotics.BigOStar
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 
 /-!

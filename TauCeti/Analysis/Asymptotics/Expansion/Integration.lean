@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Asymptotics.Expansion.Basic
 import TauCeti.Analysis.Asymptotics.Expansion.Poincare
 import Mathlib.MeasureTheory.Integral.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
+import TauCeti.Analysis.SpecialFunctions.Integrability.Rpow
 
 /-!
 # Termwise integration of Poincaré expansions
