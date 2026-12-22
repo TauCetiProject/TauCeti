@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
-public import TauCeti.QuantumGroups.HalfAlgebra.MapDomain
+public import TauCeti.QuantumGroups.HalfAlgebra.Rename
+import TauCeti.Algebra.Algebra.Subalgebra.Commute
 import TauCeti.Algebra.FreeAlgebra
 
 /-!
@@ -53,31 +54,6 @@ namespace TauCeti
 
 variable {R I J : Type*} [DecidableEq I] [DecidableEq J] [CommRing R]
 
-/-- Two algebra maps out of half algebras have commuting images if the images of the generators
-commute. -/
-private theorem commute_of_commute_generator {χ : I → I → R} {ψ : J → J → R}
-    (hχ : ∀ a b, χ a b = χ b a) (hψ : ∀ a b, ψ a b = ψ b a) {A : Type*} [Ring A] [Algebra R A]
-    {F : Half χ hχ →ₐ[R] A} {G : Half ψ hψ →ₐ[R] A}
-    (h : ∀ i j, Commute (F (halfGenerator χ hχ i)) (G (halfGenerator ψ hψ j)))
-    (x : Half χ hχ) (y : Half ψ hψ) : Commute (F x) (G y) := by
-  have hF (x : Half χ hχ) :
-      F x ∈ Algebra.adjoin R (Set.range fun i => F (halfGenerator χ hχ i)) := by
-    have hx : x ∈ Algebra.adjoin R (Set.range (halfGenerator χ hχ)) :=
-      adjoin_range_halfGenerator χ hχ ▸ Algebra.mem_top
-    have := (Subalgebra.mem_map (f := F)).2 ⟨x, hx, rfl⟩
-    rwa [AlgHom.map_adjoin, ← Set.range_comp] at this
-  have hG (y : Half ψ hψ) :
-      G y ∈ Algebra.adjoin R (Set.range fun j => G (halfGenerator ψ hψ j)) := by
-    have hy : y ∈ Algebra.adjoin R (Set.range (halfGenerator ψ hψ)) :=
-      adjoin_range_halfGenerator ψ hψ ▸ Algebra.mem_top
-    have := (Subalgebra.mem_map (f := G)).2 ⟨y, hy, rfl⟩
-    rwa [AlgHom.map_adjoin, ← Set.range_comp] at this
-  refine Algebra.commute_of_mem_adjoin_of_forall_mem_commute (hG y) ?_
-  rintro _ ⟨j, rfl⟩
-  refine (Algebra.commute_of_mem_adjoin_of_forall_mem_commute (hF x) ?_).symm
-  rintro _ ⟨i, rfl⟩
-  exact (h i j).symm
-
 variable (χ : I ⊕ J → I ⊕ J → R) (hχ : ∀ a b, χ a b = χ b a)
 
 local notation "χₗ" => fun a b : I => χ (Sum.inl a) (Sum.inl b)
@@ -97,6 +73,22 @@ private theorem toTensor_ι_inl (i : I) :
 private theorem toTensor_ι_inr (j : J) :
     toTensor χ hχ (ι R (.inr j)) = 1 ⊗ₜ halfGenerator χᵣ hᵣ j := lift_ι_apply _ _
 
+/-- Multiplication by `θᵢ ⊗ 1` is adjoint to the left skew derivative of the first factor. -/
+private theorem tmul_generator_tmul_one_mul (i : I) (t : Hₗ ⊗[R] Hᵣ) (z : Hₗ) (w : Hᵣ) :
+    ((halfPairing χₗ hₗ).tmul (halfPairing χᵣ hᵣ)) (halfGenerator χₗ hₗ i ⊗ₜ 1 * t) (z ⊗ₜ w) =
+      ((halfPairing χₗ hₗ).tmul (halfPairing χᵣ hᵣ)) t (halfRemove χₗ hₗ i z ⊗ₜ w) := by
+  induction t using TensorProduct.inductionOn with
+  | add s t hs ht => simp only [mul_add, map_add, LinearMap.add_apply, hs, ht]
+  | tmul a b => simp [halfPairing_generator_mul_left]
+
+/-- Multiplication by `1 ⊗ θⱼ` is adjoint to the left skew derivative of the second factor. -/
+private theorem tmul_one_tmul_generator_mul (j : J) (t : Hₗ ⊗[R] Hᵣ) (z : Hₗ) (w : Hᵣ) :
+    ((halfPairing χₗ hₗ).tmul (halfPairing χᵣ hᵣ)) (1 ⊗ₜ halfGenerator χᵣ hᵣ j * t) (z ⊗ₜ w) =
+      ((halfPairing χₗ hₗ).tmul (halfPairing χᵣ hᵣ)) t (z ⊗ₜ halfRemove χᵣ hᵣ j w) := by
+  induction t using TensorProduct.inductionOn with
+  | add s t hs ht => simp only [mul_add, map_add, LinearMap.add_apply, hs, ht]
+  | tmul a b => simp [halfPairing_generator_mul_left]
+
 /-- `B(x, z w)` is the pairing of the image of `x` in the tensor product with `z ⊗ w`. -/
 private theorem tmul_toTensor (h : ∀ i j, χ (.inl i) (.inr j) = 1) (x : FreeAlgebra R (I ⊕ J))
     (z : FreeAlgebra R I) (w : FreeAlgebra R J) :
@@ -113,34 +105,25 @@ private theorem tmul_toTensor (h : ∀ i j, χ (.inl i) (.inr j) = 1) (x : FreeA
     rw [map_mul, freePairing_ι_mul_left, SigmaDerivation.leibniz]
     cases k with
     | inl i =>
-      rw [freeRemove_lift_ι_comp_of_ne χ (fun _ => Sum.inr_ne_inl),
-        freeRemove_lift_ι_comp χ Sum.inl_injective, mul_zero, zero_add, ← hx, toTensor_ι_inl]
-      generalize toTensor χ hχ x = t
-      induction t using TensorProduct.inductionOn with
-      | add s t hs ht => simp only [mul_add, map_add, LinearMap.add_apply, hs, ht]
-      | tmul a b =>
-        rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul, LinearMap.BilinForm.tmul_apply_tmul,
-          LinearMap.BilinForm.tmul_apply_tmul, halfPairing_generator_mul_left, halfRemove_halfMk]
+      rw [toTensor_ι_inl, tmul_generator_tmul_one_mul, halfRemove_halfMk, hx,
+        freeRemove_lift_ι_comp_of_ne χ (fun _ => Sum.inr_ne_inl),
+        freeRemove_lift_ι_comp χ Sum.inl_injective, mul_zero, zero_add]
     | inr j =>
-      rw [freeRemove_lift_ι_comp_of_ne χ (fun _ => Sum.inl_ne_inr),
+      rw [toTensor_ι_inr, tmul_one_tmul_generator_mul, halfRemove_halfMk, hx,
+        freeRemove_lift_ι_comp_of_ne χ (fun _ => Sum.inl_ne_inr),
         freeRemove_lift_ι_comp χ Sum.inr_injective, zero_mul, add_zero,
-        diagScale_lift_ι_comp_of_eq_one fun i => (hχ _ _).trans (h i j), ← hx,
-        toTensor_ι_inr]
-      generalize toTensor χ hχ x = t
-      induction t using TensorProduct.inductionOn with
-      | add s t hs ht => simp only [mul_add, map_add, LinearMap.add_apply, hs, ht]
-      | tmul a b =>
-        rw [Algebra.TensorProduct.tmul_mul_tmul, one_mul, LinearMap.BilinForm.tmul_apply_tmul,
-          LinearMap.BilinForm.tmul_apply_tmul, halfPairing_generator_mul_left, halfRemove_halfMk]
+        diagScale_lift_ι_comp_of_eq_one fun i => (hχ _ _).trans (h i j)]
 
 /-- The images of the half algebras of the two blocks commute. -/
-theorem commute_halfMapDomain (h : ∀ i j, χ (.inl i) (.inr j) = 1) (x : Hₗ) (y : Hᵣ) :
-    Commute (halfMapDomain χ hχ Sum.inl_injective x) (halfMapDomain χ hχ Sum.inr_injective y) :=
-  commute_of_commute_generator hₗ hᵣ (fun i j => by
-    have := (halfMk_eq_zero_iff χ hχ _).2
-      (ι_mul_ι_sub_mem_halfRadical (h i j) ((hχ _ _).trans (h i j)))
-    rw [halfMapDomain_generator, halfMapDomain_generator]
-    exact (commute_iff_eq _ _).2 (by simpa [sub_eq_zero] using this)) x y
+theorem commute_halfRename (h : ∀ i j, χ (.inl i) (.inr j) = 1) (x : Hₗ) (y : Hᵣ) :
+    Commute (halfRename χ hχ Sum.inl_injective x) (halfRename χ hχ Sum.inr_injective y) := by
+  refine AlgHom.commute_of_adjoin_eq_top (adjoin_range_halfGenerator _ _)
+    (adjoin_range_halfGenerator _ _) ?_ x y
+  rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
+  have := (halfMk_eq_zero_iff χ hχ _).2
+    (ι_mul_ι_sub_mem_halfRadical (h i j) ((hχ _ _).trans (h i j)))
+  rw [halfRename_generator, halfRename_generator]
+  exact (commute_iff_eq _ _).2 (by simpa [sub_eq_zero] using this)
 
 variable [Module.Projective R
   (Half (fun a b : J => χ (.inr a) (.inr b)) fun a b => hχ (.inr a) (.inr b))]
@@ -169,8 +152,11 @@ theorem lift_sumElim_eq_zero_of_mem_halfRadical (h : ∀ i j, χ (.inl i) (.inr 
     {x : FreeAlgebra R (I ⊕ J)} (hx : x ∈ halfRadical χ) : lift R (Sum.elim a b) x = 0 := by
   let φ := halfLift χₗ hₗ (lift R a) ha
   let ψ := halfLift χᵣ hᵣ (lift R b) hb
-  have hφψ (x y) : Commute (φ x) (ψ y) :=
-    commute_of_commute_generator hₗ hᵣ (fun i j => by simpa [φ, ψ] using hab i j) x y
+  have hφψ : ∀ x y, Commute (φ x) (ψ y) := by
+    refine AlgHom.commute_of_adjoin_eq_top (adjoin_range_halfGenerator _ _)
+      (adjoin_range_halfGenerator _ _) ?_
+    rintro _ ⟨i, rfl⟩ _ ⟨j, rfl⟩
+    simpa [φ, ψ] using hab i j
   have hS : (Algebra.TensorProduct.lift φ ψ hφψ).comp (toTensor χ hχ) = lift R (Sum.elim a b) := by
     ext (i | j) <;> simp [toTensor_ι_inl, toTensor_ι_inr, φ, ψ]
   rw [← hS, AlgHom.comp_apply, toTensor_eq_zero χ hχ h hx, map_zero]
@@ -181,8 +167,8 @@ over a field. Then the half algebra of `χ` is the tensor product of the half al
 diagonal blocks: `θᵢ ↦ θᵢ ⊗ 1` for `i ∈ I` and `θⱼ ↦ 1 ⊗ θⱼ` for `j ∈ J`. -/
 def halfSumEquiv (h : ∀ i j, χ (.inl i) (.inr j) = 1) : Half χ hχ ≃ₐ[R] Hₗ ⊗[R] Hᵣ :=
   AlgEquiv.ofAlgHom (halfLift χ hχ (toTensor χ hχ) fun _ => toTensor_eq_zero χ hχ h)
-    (Algebra.TensorProduct.lift (halfMapDomain χ hχ Sum.inl_injective)
-      (halfMapDomain χ hχ Sum.inr_injective) (commute_halfMapDomain χ hχ h))
+    (Algebra.TensorProduct.lift (halfRename χ hχ Sum.inl_injective)
+      (halfRename χ hχ Sum.inr_injective) (commute_halfRename χ hχ h))
     (by
       apply Algebra.TensorProduct.ext <;> refine half_algHom_ext_generators _ _ fun k => ?_ <;>
         simp [toTensor_ι_inl, toTensor_ι_inr])
@@ -202,28 +188,42 @@ theorem halfSumEquiv_generator_inr (h : ∀ i j, χ (.inl i) (.inr j) = 1) (j : 
 @[simp]
 theorem halfSumEquiv_symm_tmul (h : ∀ i j, χ (.inl i) (.inr j) = 1) (x : Hₗ) (y : Hᵣ) :
     (halfSumEquiv χ hχ h).symm (x ⊗ₜ y) =
-      halfMapDomain χ hχ Sum.inl_injective x * halfMapDomain χ hχ Sum.inr_injective y :=
-  Algebra.TensorProduct.lift_tmul _ _ (commute_halfMapDomain χ hχ h) x y
+      halfRename χ hχ Sum.inl_injective x * halfRename χ hχ Sum.inr_injective y :=
+  Algebra.TensorProduct.lift_tmul _ _ (commute_halfRename χ hχ h) x y
 
-private theorem halfSumEquiv_halfMk (h : ∀ i j, χ (.inl i) (.inr j) = 1)
-    (x : FreeAlgebra R (I ⊕ J)) : halfSumEquiv χ hχ h (halfMk χ hχ x) = toTensor χ hχ x :=
+@[simp]
+theorem halfSumEquiv_halfRename_inl (h : ∀ i j, χ (.inl i) (.inr j) = 1) (x : Hₗ) :
+    halfSumEquiv χ hχ h (halfRename χ hχ Sum.inl_injective x) = x ⊗ₜ 1 :=
+  (AlgEquiv.eq_symm_apply _).1 (by simp)
+
+@[simp]
+theorem halfSumEquiv_halfRename_inr (h : ∀ i j, χ (.inl i) (.inr j) = 1) (y : Hᵣ) :
+    halfSumEquiv χ hχ h (halfRename χ hχ Sum.inr_injective y) = 1 ⊗ₜ y :=
+  (AlgEquiv.eq_symm_apply _).1 (by simp)
+
+/-- The value of `halfSumEquiv` on the class of an element of the free algebra. -/
+theorem halfSumEquiv_halfMk (h : ∀ i j, χ (.inl i) (.inr j) = 1) (x : FreeAlgebra R (I ⊕ J)) :
+    halfSumEquiv χ hχ h (halfMk χ hχ x) =
+      lift R (Sum.elim (fun i => halfGenerator χₗ hₗ i ⊗ₜ 1) fun j => 1 ⊗ₜ halfGenerator χᵣ hᵣ j)
+        x :=
   halfLift_halfMk ..
 
 /-- The isomorphism `halfSumEquiv` carries Lusztig's form of `χ` to the product of the forms of the
 two diagonal blocks. As there, `χ i j = 1` for `i ∈ I` and `j ∈ J`, and the half algebra of the
 second block is projective. -/
+@[simp]
 theorem tmul_halfPairing_halfSumEquiv (h : ∀ i j, χ (.inl i) (.inr j) = 1) (x y : Half χ hχ) :
     ((halfPairing χₗ hₗ).tmul (halfPairing χᵣ hᵣ))
         (halfSumEquiv χ hχ h x) (halfSumEquiv χ hχ h y) = halfPairing χ hχ x y := by
   obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
   obtain ⟨t, rfl⟩ := (halfSumEquiv χ hχ h).symm.surjective y
-  rw [AlgEquiv.apply_symm_apply, halfSumEquiv_halfMk]
+  rw [AlgEquiv.apply_symm_apply, halfSumEquiv_halfMk, ← toTensor]
   induction t using TensorProduct.inductionOn with
   | add s t hs ht => simp only [map_add, hs, ht]
   | tmul z w =>
     obtain ⟨z, rfl⟩ := halfMk_surjective χₗ hₗ z
     obtain ⟨w, rfl⟩ := halfMk_surjective χᵣ hᵣ w
-    rw [tmul_toTensor χ hχ h, halfSumEquiv_symm_tmul, halfMapDomain_halfMk, halfMapDomain_halfMk,
+    rw [tmul_toTensor χ hχ h, halfSumEquiv_symm_tmul, halfRename_halfMk, halfRename_halfMk,
       ← map_mul, halfPairing_halfMk]
 
 end TauCeti
