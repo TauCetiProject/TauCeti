@@ -203,10 +203,12 @@ end PointDualNumberLift
 
 end Adjoint
 
-section Cohomology
+section Cocycles
 
-variable {R : Type*} {A B Γ : Type u} [CommRing R] [CommRing A] [HopfAlgebra R A] [CommRing B]
-  [Algebra R B] [Group Γ]
+universe v
+
+variable {R : Type*} {A : Type v} {B Γ : Type u} [CommRing R] [CommRing A] [HopfAlgebra R A]
+  [CommRing B] [Algebra R B] [Group Γ]
 
 namespace PointDualNumberLift
 
@@ -254,10 +256,23 @@ theorem cocycleFun_cocycleEquiv (c : cocycles₁ φ.adRep) (γ : Γ) :
 theorem coe_cocycleEquiv_symm_smul (σ : PointDualNumberLift φ)
     (x : Derivation R A (Bialgebra.CounitAlgebra R A B)) :
     ⇑((cocycleEquiv φ).symm (derivationMulEquivTangentKer R A B (.ofAdd x) • σ)) =
-      (cocycleEquiv φ).symm σ - (d₀₁.{u, u} φ.adRep).hom x := by
+      (cocycleEquiv φ).symm σ - (d₀₁ φ.adRep).hom x := by
   funext γ
   rw [cocycleEquiv_symm_apply, Pi.sub_apply, cocycleEquiv_symm_apply, d₀₁_hom_apply,
     MonoidHom.adRep_ρ_apply, cocycleFun_smul]
+
+end PointDualNumberLift
+
+end Cocycles
+
+section Cohomology
+
+variable {R : Type*} {A B Γ : Type u} [CommRing R] [CommRing A] [HopfAlgebra R A] [CommRing B]
+  [Algebra R B] [Group Γ]
+
+namespace PointDualNumberLift
+
+variable {φ : Γ →* WithConv (A →ₐ[R] Bialgebra.CounitAlgebra R A B)}
 
 /-- Two lifts are conjugate by a point `1 + ε x` exactly when their cocycles differ by a
 coboundary. -/
