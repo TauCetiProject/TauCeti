@@ -120,11 +120,10 @@ theorem sInf_weakYamabeQuotient_le_smoothYamabeInvariant (hn : 2 < finrank ℝ E
 theorem lt_smoothYamabeInvariant_iff (hn : 2 < finrank ℝ E) {c : ℝ} :
     c < smoothYamabeInvariant I M ↔
       ∃ g : ContMDiffRiemannianMetric I ∞ E (fun x : M ↦ TangentSpace I x),
-        c < sInf (weakYamabeQuotient I '' {w : SobolevH1 I (WithMetric g) | w ≠ 0}) := by
-  refine ⟨fun hσ ↦ ?_, fun ⟨g, hg⟩ ↦
-    hg.trans_le (sInf_weakYamabeQuotient_le_smoothYamabeInvariant hn g)⟩
-  by_contra! h
-  exact (smoothYamabeInvariant_le h).not_gt hσ
+        c < sInf (weakYamabeQuotient I '' {w : SobolevH1 I (WithMetric g) | w ≠ 0}) :=
+  have := nonempty_contMDiffRiemannianMetric (IB := I) (n := ⊤) (F := E)
+    (E := fun x : M ↦ TangentSpace I x)
+  lt_ciSup_iff (bddAbove_range_sInf_weakYamabeQuotient hn)
 
 /-- **Aubin's bound for the smooth Yamabe invariant.** On a closed manifold of dimension `n > 2`,
 `σ(M) ≤ Y(Sⁿ) = n (n - 1) |Sⁿ| ^ (2 / n)`. -/
