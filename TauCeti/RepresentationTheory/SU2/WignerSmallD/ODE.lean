@@ -9,25 +9,20 @@ public import TauCeti.RepresentationTheory.SU2.WignerSmallD.Derivative
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 
 /-!
-# The derivative and the differential equation of Wigner's small `d`-functions
+# The generating function and the differential equation of Wigner's small `d`-functions
 
 For Wigner's small `d`-functions `d^j_{m'm}(β)` (`TauCeti.SU2.wignerSmallD`, with `j = d / 2`,
-`m' = i - j`, `m = k - j`) this file proves the first-order recurrence in the column index, the
-generating function of a column, an algebraic three-term relation in the column index, and the
-second-order differential equation in `β`.
+`m' = i - j`, `m = k - j`) this file proves the generating function of a column, an algebraic
+three-term relation in the column index, and the second-order differential equation in `β`.
 
-The recurrence follows from the group law `d(x) = d(β) d(x - β)` and the derivative at the
-identity (`TauCeti.SU2.hasDerivAt_wignerSmallD_zero`). The generating function is the value at
-`(w, 1)` of the binary form whose rescaled coefficients are the matrix elements of one column
-(`TauCeti.SU2.matrixElement_eq_coeff_linearSubst`). Comparing the coefficients of the Euler
-derivative `w ∂_w` of the generating function gives the three-term relation. Eliminating the
-column `k - 1` between the two relations, in the columns `k` and `k + 1`, gives the differential
-equation.
+The generating function is the value at `(w, 1)` of the binary form whose rescaled coefficients
+are the matrix elements of one column (`TauCeti.SU2.matrixElement_eq_coeff_linearSubst`). Comparing
+the coefficients of the Euler derivative `w ∂_w` gives the three-term relation. Combining this
+relation with the first-order recurrence (`TauCeti.SU2.hasDerivAt_wignerSmallD`) in columns
+`k` and `k + 1` gives the differential equation.
 
 ## Main results
 
-* `TauCeti.SU2.hasDerivAt_wignerSmallD`: the first-order recurrence
-  `d/dβ d_{m'm} = ½ (√((j-m)(j+m+1)) d_{m',m+1} - √((j+m)(j-m+1)) d_{m',m-1})`.
 * `TauCeti.SU2.wignerSmallD_generatingFunction`: the generating function of a column,
   `(w cos(β/2) - sin(β/2))^k (w sin(β/2) + cos(β/2))^{d-k} / √(k!(d-k)!)
   = Σ_i w^i d_{ik}(β) / √(i!(d-i)!)`.
@@ -51,80 +46,7 @@ open scoped Real
 
 namespace TauCeti.SU2
 
-/-- **The first-order recurrence in the column index** [Vilenkin–Klimyk, §6.7.2]. For every
-real `β`, every row `i` and every column `k ≤ d`,
-`d/dβ d_{m'm} = ½ (√((j-m)(j+m+1)) d_{m',m+1} - √((j+m)(j-m+1)) d_{m',m-1})`; with `m = k - j`
-the neighbours are the columns `k + 1` and `k - 1`, and the coefficients vanish at the ends
-`k = d` and `k = 0`. -/
-theorem hasDerivAt_wignerSmallD (d i k : ℕ) (hk : k ≤ d) (β : ℝ) :
-    HasDerivAt (wignerSmallD d i k)
-      (1 / 2 * (Real.sqrt ((d - k : ℕ) * (k + 1)) * wignerSmallD d i (k + 1) β -
-        Real.sqrt (k * (d - k + 1 : ℕ)) * wignerSmallD d i (k - 1) β)) β := by
-  -- by the group law, `d(x) = d(β) d(x - β)`, and `d(x - β)` has the derivative at `x = β`
-  -- computed at the identity
-  have hf : wignerSmallD d i k = fun x ↦
-      ∑ μ ∈ range (d + 1), wignerSmallD d i μ β * wignerSmallD d μ k (x - β) := by
-    funext x
-    rw [← wignerSmallD_add, add_sub_cancel]
-  rw [hf]
-  have h := HasDerivAt.fun_sum (u := range (d + 1)) fun μ _ ↦
-    ((HasDerivAt.comp_sub_const β β (f := wignerSmallD d μ k)
-      (by rw [sub_self]; exact hasDerivAt_wignerSmallD_zero hk)).const_mul
-      (wignerSmallD d i μ β))
-  refine h.congr_deriv ?_
-  -- only the neighbouring columns `μ = k - 1` and `μ = k + 1` contribute
-  have hsplit : ∀ μ ∈ range (d + 1), wignerSmallD d i μ β *
-      (if μ + 1 = k then -(1 / 2 * Real.sqrt ((k : ℝ) * (d - k + 1 : ℕ)))
-        else if μ = k + 1 then 1 / 2 * Real.sqrt ((d - k : ℕ) * ((k : ℝ) + 1)) else 0) =
-      (if μ = k + 1 then 1 / 2 * Real.sqrt ((d - k : ℕ) * ((k : ℝ) + 1)) *
-          wignerSmallD d i μ β else 0) -
-        (if μ + 1 = k then 1 / 2 * Real.sqrt ((k : ℝ) * (d - k + 1 : ℕ)) *
-          wignerSmallD d i μ β else 0) := by
-    intro μ _
-    split_ifs <;> first | omega | ring
-  rw [sum_congr rfl hsplit, sum_sub_distrib, sum_ite_eq', mul_sub]
-  congr 1
-  · split_ifs with h
-    · ring
-    · rw [show d - k = 0 by rw [mem_range] at h; omega, Nat.cast_zero, zero_mul, Real.sqrt_zero,
-        zero_mul, mul_zero]
-  · rcases k with - | k
-    · simp
-    · simp only [Nat.add_right_cancel_iff, sum_ite_eq', mem_range, add_tsub_cancel_right]
-      rw [ite_eq_left (by omega)]
-      ring
-
 /-! ### The generating function -/
-
-/-- A binary form of degree `d` at the point `(w, 1)` is the sum over `i ≤ d` of its coefficient of
-`z₁^i z₂^{d-i}` times `w^i`. -/
-private theorem aeval_eq_sum_range_of_isHomogeneous {d : ℕ} {p : MvPolynomial (Fin 2) ℂ}
-    (hp : p.IsHomogeneous d) (w : ℂ) :
-    MvPolynomial.aeval ![w, 1] p = ∑ i ∈ range (d + 1),
-      p.coeff (Finsupp.single 0 i + Finsupp.single 1 (d - i)) * w ^ i := by
-  rw [hp.aeval_eq_sum_finsuppAntidiag]
-  have hmem (l : Fin 2 →₀ ℕ) : l ∈ univ.finsuppAntidiag d ↔ l 0 + l 1 = d := by
-    simp only [mem_finsuppAntidiag, Fin.sum_univ_two, subset_univ, and_true]
-  have hzero (i : ℕ) : (Finsupp.single 0 i + Finsupp.single 1 (d - i) : Fin 2 →₀ ℕ) 0 = i := by
-    simp
-  have hone (i : ℕ) : (Finsupp.single 0 i + Finsupp.single 1 (d - i) : Fin 2 →₀ ℕ) 1 = d - i := by
-    simp
-  have hinv (l : Fin 2 →₀ ℕ) (hl : l 0 + l 1 = d) :
-      Finsupp.single 0 (l 0) + Finsupp.single 1 (d - l 0) = l := by
-    ext j
-    fin_cases j
-    · exact hzero _
-    · exact (hone _).trans (Nat.sub_eq_of_eq_add' hl.symm)
-  refine sum_nbij' (fun l ↦ l 0) (fun i ↦ Finsupp.single 0 i + Finsupp.single 1 (d - i))
-    (fun l hl ↦ ?_) (fun i hi ↦ ?_) (fun l hl ↦ hinv l ((hmem l).mp hl)) (fun i _ ↦ hzero i)
-    fun l hl ↦ ?_
-  · have hl := (hmem l).mp hl
-    exact mem_range.mpr (by omega)
-  · have hi := mem_range.mp hi
-    rw [hmem, hzero, hone]
-    omega
-  · rw [hinv l ((hmem l).mp hl)]
-    simp [Fin.prod_univ_two]
 
 /-- The normalizations `√(a! b!)` of the generating function do not vanish. -/
 private theorem ofReal_sqrt_factorial_mul_factorial_ne_zero (a b : ℕ) :
@@ -159,7 +81,8 @@ theorem wignerSmallD_generatingFunction (d k : ℕ) (hk : k ≤ d) (β : ℝ) (w
       Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_fin_one,
       RingHom.id_apply, Nat.succ_eq_add_one, Nat.reduceAdd, Matrix.cons_val_one, mul_one]
     ring
-  rw [← heval, aeval_eq_sum_range_of_isHomogeneous hp, sum_div]
+  rw [← heval, hp.aeval_eq_sum_range, sum_div]
+  simp only [Algebra.algebraMap_self, RingHom.id_apply]
   refine sum_congr rfl fun i hi ↦ ?_
   have hi : i < d + 1 := mem_range.mp hi
   -- by main's formula, the coefficients are the rescaled matrix elements `d_{ik}(β)`

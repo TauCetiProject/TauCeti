@@ -211,3 +211,19 @@ theorem coe_binaryFormCoeffEquiv_symm_single {R : Type*} [CommSemiring R] {w : �
 end Monomial
 
 end TauCeti
+
+open TauCeti in
+/-- Evaluate a homogeneous binary form of degree `d` at `(w, 1)` by summing the coefficients
+of `X₀^i X₁^(d-i)` times `w^i`. -/
+theorem MvPolynomial.IsHomogeneous.aeval_eq_sum_range {R A : Type*} [CommSemiring R]
+    [CommSemiring A] [Algebra R A] {d : ℕ} {p : MvPolynomial (Fin 2) R}
+    (hp : p.IsHomogeneous d) (w : A) :
+    MvPolynomial.aeval ![w, 1] p = ∑ i ∈ Finset.range (d + 1),
+      algebraMap R A (p.coeff (Finsupp.single 0 i + Finsupp.single 1 (d - i))) * w ^ i := by
+  have h := congrArg Subtype.val ((binaryFormMonomialBasis R d).sum_repr ⟨p, hp⟩)
+  rw [Submodule.coe_sum] at h
+  refine (congrArg (MvPolynomial.aeval ![w, 1]) h.symm).trans ?_
+  rw [map_sum, ← Fin.sum_univ_eq_sum_range (fun i : ℕ ↦
+    algebraMap R A (p.coeff (Finsupp.single 0 i + Finsupp.single 1 (d - i))) * w ^ i)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [binaryFormMonomialBasis_repr_apply, Algebra.smul_def]

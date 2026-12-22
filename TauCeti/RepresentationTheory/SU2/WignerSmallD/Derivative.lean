@@ -11,18 +11,22 @@ import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
-# The derivative of Wigner's small `d`-functions at zero
+# The derivative of Wigner's small `d`-functions
 
 `TauCeti.SU2.hasDerivAt_wignerSmallD_zero` computes the derivative of Edmonds's reduced
 matrix elements at the identity. In the explicit finite sum, only terms with a single sine
 factor contribute; the derivative vanishes off the two neighbouring diagonals.
 
 This is the scalar calculation used to identify the infinitesimal `SU(2)` operators.
+The group law `d(x) = d(β) d(x - β)` then gives the first-order recurrence in the column
+index at every real `β` (`TauCeti.SU2.hasDerivAt_wignerSmallD`).
 
 ## References
 
 * A. R. Edmonds, *Angular Momentum in Quantum Mechanics*, Princeton University Press, 1957,
   (4.1.6)–(4.1.9), pp. 54–55, and (4.1.15), p. 57.
+* N. Ja. Vilenkin and A. U. Klimyk, *Representation of Lie Groups and Special Functions*,
+  Vol. 1, Kluwer, 1991, §6.7.2, pp. 334–335.
 -/
 
 public section
@@ -149,5 +153,50 @@ theorem hasDerivAt_wignerSmallD_zero {d i k : ℕ} (hk : k ≤ d) :
   · subst h₂
     exact wignerSmallD_deriv_sum_succ_left d k
   · rw [wignerSmallD_deriv_sum_eq_zero hi hk h₁ h₂, mul_zero]
+
+/-! ### The derivative at an arbitrary angle -/
+
+/-- **The first-order recurrence in the column index** [Vilenkin–Klimyk, §6.7.2]. For every
+real `β`, every row `i` and every column `k ≤ d`,
+`d/dβ d_{m'm} = ½ (√((j-m)(j+m+1)) d_{m',m+1} - √((j+m)(j-m+1)) d_{m',m-1})`; with `m = k - j`
+the neighbours are the columns `k + 1` and `k - 1`, and the coefficients vanish at the ends
+`k = d` and `k = 0`. -/
+theorem hasDerivAt_wignerSmallD (d i k : ℕ) (hk : k ≤ d) (β : ℝ) :
+    HasDerivAt (wignerSmallD d i k)
+      (1 / 2 * (Real.sqrt ((d - k : ℕ) * (k + 1)) * wignerSmallD d i (k + 1) β -
+        Real.sqrt (k * (d - k + 1 : ℕ)) * wignerSmallD d i (k - 1) β)) β := by
+  -- by the group law, `d(x) = d(β) d(x - β)`, and `d(x - β)` has the derivative at `x = β`
+  -- computed at the identity
+  have hf : wignerSmallD d i k = fun x ↦
+      ∑ μ ∈ range (d + 1), wignerSmallD d i μ β * wignerSmallD d μ k (x - β) := by
+    funext x
+    rw [← wignerSmallD_add, add_sub_cancel]
+  rw [hf]
+  have h := HasDerivAt.fun_sum (u := range (d + 1)) fun μ _ ↦
+    ((HasDerivAt.comp_sub_const β β (f := wignerSmallD d μ k)
+      (by rw [sub_self]; exact hasDerivAt_wignerSmallD_zero hk)).const_mul
+      (wignerSmallD d i μ β))
+  refine h.congr_deriv ?_
+  -- only the neighbouring columns `μ = k - 1` and `μ = k + 1` contribute
+  have hsplit : ∀ μ ∈ range (d + 1), wignerSmallD d i μ β *
+      (if μ + 1 = k then -(1 / 2 * Real.sqrt ((k : ℝ) * (d - k + 1 : ℕ)))
+        else if μ = k + 1 then 1 / 2 * Real.sqrt ((d - k : ℕ) * ((k : ℝ) + 1)) else 0) =
+      (if μ = k + 1 then 1 / 2 * Real.sqrt ((d - k : ℕ) * ((k : ℝ) + 1)) *
+          wignerSmallD d i μ β else 0) -
+        (if μ + 1 = k then 1 / 2 * Real.sqrt ((k : ℝ) * (d - k + 1 : ℕ)) *
+          wignerSmallD d i μ β else 0) := by
+    intro μ _
+    split_ifs <;> first | omega | ring
+  rw [sum_congr rfl hsplit, sum_sub_distrib, sum_ite_eq', mul_sub]
+  congr 1
+  · split_ifs with h
+    · ring
+    · rw [show d - k = 0 by rw [mem_range] at h; omega, Nat.cast_zero, zero_mul, Real.sqrt_zero,
+        zero_mul, mul_zero]
+  · rcases k with - | k
+    · simp
+    · simp only [Nat.add_right_cancel_iff, sum_ite_eq', mem_range, add_tsub_cancel_right]
+      rw [ite_eq_left (by omega)]
+      ring
 
 end TauCeti.SU2
