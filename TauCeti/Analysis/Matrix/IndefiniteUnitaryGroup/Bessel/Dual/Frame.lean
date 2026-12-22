@@ -263,8 +263,9 @@ private theorem lintegral_add_mul_eq_lintegral_snocCol
       rw [lintegral_lintegral_swap hJ.aemeasurable,
         lintegral_prod _ hJ.lintegral_prod_left'.aemeasurable]
 
-/-- The integral over the parameters `p` of the last vector and over `u ∈ U⁰`, for fixed first `r`
-vectors, extended by `0` to `1 + p.2 ≤ 0`. -/
+/-- The integrand in the parameters `p = (w, t)` of the last vector, for fixed `a`: the sphere
+weight at `1 + t` times the integral of `orbitIntegral` over `u ∈ U⁰`, extended by `0` to
+`1 + t ≤ 0`. -/
 private noncomputable def lastIntegral (k : κ)
     [MeasurableSpace (besselU0 r (middleGram (κ := κ) (1 : ℂ)))]
     [MeasurableSpace (unitaryGroup κ ℂ)] (μ : Measure (unitaryGroup κ ℂ))
