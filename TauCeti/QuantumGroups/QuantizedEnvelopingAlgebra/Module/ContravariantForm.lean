@@ -30,12 +30,16 @@ Nondegeneracy, which for generic `q` follows from the simplicity of `V(λ)`, is 
 
 ## Main definitions
 
+* `TauCeti.QuantizedEnvelopingAlgebra.IsContravariant`: the condition `(P v, w) = (v, φ(P) w)` on a
+  bilinear form on a `U`-module.
 * `TauCeti.QuantizedEnvelopingAlgebra.contravariantForm`: the contravariant form on `V(λ)`.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.contravariantForm_smul_left`: `(P v, w) = (v, φ(P) w)`.
-* `TauCeti.QuantizedEnvelopingAlgebra.eq_contravariantForm`: uniqueness.
+* `TauCeti.QuantizedEnvelopingAlgebra.isContravariant_contravariantForm`: it is contravariant.
+* `TauCeti.QuantizedEnvelopingAlgebra.contravariantForm_highestVector_negativeHalf_smul`:
+  `(u_λ, x⁻ u_λ) = ε(x)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.IsContravariant.eq_contravariantForm`: uniqueness.
 * `TauCeti.QuantizedEnvelopingAlgebra.contravariantForm_isSymm`: symmetry.
 * `TauCeti.QuantizedEnvelopingAlgebra.contravariantForm_eq_zero_of_mem_weightSpace`: distinct weight
   spaces are orthogonal, for generic `q`.
@@ -68,31 +72,55 @@ section Module
 
 variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
 
-/-- If `(P v, w) = (v, φ(P) w)` for all `P`, then also `(v, P w) = (φ(P) v, w)`. -/
-theorem apply_smul_right_of_contravariant {B : LinearMap.BilinForm K M}
-    (hB : ∀ (P : U) (v w : M), B (P • v) w = B v (unop (kashiwaraPhi D q P) • w))
-    (P : U) (v w : M) : B v (P • w) = B (unop (kashiwaraPhi D q P) • v) w := by
-  rw [hB, kashiwaraPhi_unop_kashiwaraPhi, unop_op]
+variable (D q) in
+/-- A bilinear form on a `U`-module is contravariant if `(P v, w) = (v, φ(P) w)` for all `P ∈ U`,
+where `φ` is Kashiwara's anti-involution. -/
+structure IsContravariant (B : LinearMap.BilinForm K M) : Prop where
+  /-- `(P v, w) = (v, φ(P) w)`. -/
+  apply_smul_left : ∀ (P : U) (v w : M), B (P • v) w = B v (unop (kashiwaraPhi D q P) • w)
+
+namespace IsContravariant
+
+variable {B : LinearMap.BilinForm K M} (hB : IsContravariant D q B)
+include hB
+
+/-- Contravariance in the second variable: `(v, P w) = (φ(P) v, w)`. -/
+theorem apply_smul_right (P : U) (v w : M) :
+    B v (P • w) = B (unop (kashiwaraPhi D q P) • v) w := by
+  rw [hB.apply_smul_left, kashiwaraPhi_unop_kashiwaraPhi, unop_op]
 
 /-- The flip of a contravariant form is contravariant. -/
-theorem flip_smul_left_of_contravariant {B : LinearMap.BilinForm K M}
-    (hB : ∀ (P : U) (v w : M), B (P • v) w = B v (unop (kashiwaraPhi D q P) • w))
-    (P : U) (v w : M) : B.flip (P • v) w = B.flip v (unop (kashiwaraPhi D q P) • w) := by
-  rw [LinearMap.BilinForm.flip_apply, LinearMap.BilinForm.flip_apply,
-    apply_smul_right_of_contravariant hB]
+theorem flip : IsContravariant D q B.flip where
+  apply_smul_left P v w := by
+    rw [LinearMap.BilinForm.flip_apply, LinearMap.BilinForm.flip_apply, hB.apply_smul_right]
 
 variable [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
 /-- For a contravariant form, two weight spaces are orthogonal as soon as some `K_y` acts on them
 by different scalars. -/
-theorem apply_eq_zero_of_contravariant_of_zpow_ne {B : LinearMap.BilinForm K M}
-    (hB : ∀ (P : U) (v w : M), B (P • v) w = B v (unop (kashiwaraPhi D q P) • w))
-    {μ ν : X} {y : Y} (hy : q ^ D.pairing μ y ≠ q ^ D.pairing ν y) {v w : M}
+theorem apply_eq_zero_of_zpow_ne {μ ν : X} {y : Y}
+    (hy : q ^ D.pairing μ y ≠ q ^ D.pairing ν y) {v w : M}
     (hv : v ∈ weightSpace D q M μ) (hw : w ∈ weightSpace D q M ν) : B v w = 0 := by
-  have h := hB (k D q y) v w
+  have h := hB.apply_smul_left (k D q y) v w
   rw [kashiwaraPhi_k, unop_op, mem_weightSpace.mp hv y, mem_weightSpace.mp hw y, map_smul,
     map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul] at h
   exact (mul_eq_mul_right_iff.mp h).resolve_left hy
+
+/-- `(u, x⁻ u) = ε(x) (u, u)` for a contravariant form and a vector `u` killed by every `Eᵢ`. -/
+theorem apply_negativeHalf_smul_right {u : M} (hu : ∀ i, e D q i • u = 0) (x : H) :
+    B u (negativeHalf D q x • u) = halfAugmentation _ _ x * B u u := by
+  rw [hB.apply_smul_right, kashiwaraPhi_negativeHalf_smul_of_forall_e_smul_eq_zero hu, map_smul,
+    LinearMap.smul_apply, smul_eq_mul]
+
+/-- `(x⁻ u, u) = ε(x) (u, u)` for a contravariant form and a vector `u` killed by every `Eᵢ`. -/
+theorem apply_negativeHalf_smul_left {u : M} (hu : ∀ i, e D q i • u = 0) (x : H) :
+    B (negativeHalf D q x • u) u = halfAugmentation _ _ x * B u u := by
+  rw [hB.apply_smul_left, kashiwaraPhi_negativeHalf_smul_of_forall_e_smul_eq_zero hu, map_smul,
+    smul_eq_mul]
+
+end IsContravariant
+
+variable [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
 /-- The linear map `U → M^*`, `P ↦ (w ↦ c(φ(P) w))`. -/
 private def preForm (c : M →ₗ[K] K) : U →ₗ[K] M →ₗ[K] K :=
@@ -190,38 +218,14 @@ private theorem highestCoeff_kashiwaraPhi_positiveHalf_smul (z : H) (v : V) :
     simp only [map_add, unop_add, add_smul] at ha hb ⊢
     rw [ha, hb]; ring
 
-/-- `φ(x⁻)` raises weights, so it acts on `u_λ` by the constant term of `x`. -/
-private theorem kashiwaraPhi_negativeHalf_smul_highestVector (x : H) :
-    unop (kashiwaraPhi D q (negativeHalf D q x)) • highestVector D q lam =
-      halfAugmentation _ _ x • highestVector D q lam := by
-  obtain ⟨x, rfl⟩ := halfMk_surjective _ _ x
-  induction x using FreeAlgebra.induction with
-  | grade0 c => simp [Algebra.algebraMap_eq_smul_one]
-  | grade1 i => simp [normalizedE_def, mul_smul]
-  | mul a b ha hb =>
-    simp only [map_mul, unop_mul, mul_smul] at ha hb ⊢
-    rw [ha, smul_comm, hb, smul_smul]
-  | add a b ha hb =>
-    simp only [map_add, unop_add, add_smul] at ha hb ⊢
-    rw [ha, hb]
-
-/-- `x⁻ K_w z⁺ u_λ = q^⟨λ, w⟩ ε(z) x⁻ u_λ`. -/
-private theorem mon_smul_highestVector (x : H) (w : Y) (z : H) :
-    (negativeHalf D q x * (k D q w * positiveHalf D q z)) • highestVector D q lam =
-      (halfAugmentation _ _ z * q ^ D.pairing lam w) •
-        negativeHalf D q x • highestVector D q lam := by
-  rw [mul_smul, mul_smul, positiveHalf_smul_of_forall_e_smul_eq_zero e_smul_highestVector,
-    smul_comm (k D q w) (_ : K), k_smul_highestVector, smul_smul,
-    smul_comm (negativeHalf D q x) (_ : K)]
-
 /-- `c(φ(x⁻ K_w z⁺) u_λ) = ε(z) q^⟨λ, w⟩ ε(x)`. -/
 private theorem highestCoeff_kashiwaraPhi_mon_smul (x : H) (w : Y) (z : H) :
     highestCoeff hq hlam (unop (kashiwaraPhi D q
       (negativeHalf D q x * (k D q w * positiveHalf D q z))) • highestVector D q lam) =
       halfAugmentation _ _ z * (q ^ D.pairing lam w * halfAugmentation _ _ x) := by
   rw [map_mul, map_mul, unop_mul, unop_mul, mul_smul, mul_smul,
-    kashiwaraPhi_negativeHalf_smul_highestVector, kashiwaraPhi_k, unop_op,
-    highestCoeff_kashiwaraPhi_positiveHalf_smul, smul_comm (k D q w) (_ : K),
+    kashiwaraPhi_negativeHalf_smul_of_forall_e_smul_eq_zero e_smul_highestVector, kashiwaraPhi_k,
+    unop_op, highestCoeff_kashiwaraPhi_positiveHalf_smul, smul_comm (k D q w) (_ : K),
     k_smul_highestVector, map_smul, map_smul, highestCoeff_highestVector]
   simp [mul_comm]
 
@@ -234,7 +238,8 @@ private theorem highestCoeff_kashiwaraPhi_smul (R : U) :
   | add a b ha hb => simp only [map_add, unop_add, add_smul, ha, hb]
   | smul c a ha => simp only [map_smul, unop_smul, smul_assoc, ha]
   | mon x w z =>
-    rw [highestCoeff_kashiwaraPhi_mon_smul, mon_smul_highestVector, map_smul,
+    rw [highestCoeff_kashiwaraPhi_mon_smul, negativeHalf_mul_k_mul_positiveHalf_smul
+      highestVector_mem_weightSpace e_smul_highestVector, map_smul,
       highestCoeff_negativeHalf_smul, smul_eq_mul, mul_assoc]
 
 /-! ### The form -/
@@ -258,81 +263,79 @@ private theorem contravariantForm_smul_highestVector (P : U) (w : V) :
     contravariantForm_smul_highestVector hq hlam 1 (highestVector D q lam)
 
 /-- **Contravariance**: `(P v, w) = (v, φ(P) w)`. -/
-theorem contravariantForm_smul_left (P : U) (v w : V) :
-    contravariantForm hq hlam (P • v) w =
-      contravariantForm hq hlam v (unop (kashiwaraPhi D q P) • w) := by
-  obtain ⟨Q, rfl⟩ := exists_smul_highestVector_eq v
-  rw [← mul_smul, contravariantForm_smul_highestVector, contravariantForm_smul_highestVector,
-    map_mul, unop_mul, mul_smul]
+theorem isContravariant_contravariantForm : IsContravariant D q (contravariantForm hq hlam) where
+  apply_smul_left P v w := by
+    obtain ⟨Q, rfl⟩ := exists_smul_highestVector_eq v
+    rw [← mul_smul, contravariantForm_smul_highestVector, contravariantForm_smul_highestVector,
+      map_mul, unop_mul, mul_smul]
 
-/-- Contravariance in the second variable: `(v, P w) = (φ(P) v, w)`. -/
-theorem contravariantForm_smul_right (P : U) (v w : V) :
-    contravariantForm hq hlam v (P • w) =
-      contravariantForm hq hlam (unop (kashiwaraPhi D q P) • v) w :=
-  apply_smul_right_of_contravariant (contravariantForm_smul_left hq hlam) P v w
+/-- `(u_λ, x⁻ u_λ) = ε(x)`. -/
+theorem contravariantForm_highestVector_negativeHalf_smul (x : H) :
+    contravariantForm hq hlam (highestVector D q lam)
+      (negativeHalf D q x • highestVector D q lam) = halfAugmentation _ _ x := by
+  rw [(isContravariant_contravariantForm hq hlam).apply_negativeHalf_smul_right
+    e_smul_highestVector, contravariantForm_highestVector, mul_one]
+
+/-- `(x⁻ u_λ, u_λ) = ε(x)`. -/
+theorem contravariantForm_negativeHalf_smul_highestVector (x : H) :
+    contravariantForm hq hlam (negativeHalf D q x • highestVector D q lam)
+      (highestVector D q lam) = halfAugmentation _ _ x := by
+  rw [(isContravariant_contravariantForm hq hlam).apply_negativeHalf_smul_left
+    e_smul_highestVector, contravariantForm_highestVector, mul_one]
 
 /-- `(eᵢ v, w) = (v, fᵢ w)` for Kashiwara's generators. -/
 theorem contravariantForm_normalizedE_smul (i : ι) (v w : V) :
     contravariantForm hq hlam (normalizedE D q i • v) w =
       contravariantForm hq hlam v (normalizedF D q i • w) := by
-  rw [contravariantForm_smul_left, kashiwaraPhi_normalizedE, unop_op]
+  rw [(isContravariant_contravariantForm hq hlam).apply_smul_left, kashiwaraPhi_normalizedE,
+    unop_op]
 
 /-- `(fᵢ v, w) = (v, eᵢ w)` for Kashiwara's generators. -/
 theorem contravariantForm_normalizedF_smul (i : ι) (v w : V) :
     contravariantForm hq hlam (normalizedF D q i • v) w =
       contravariantForm hq hlam v (normalizedE D q i • w) := by
-  rw [contravariantForm_smul_left, kashiwaraPhi_normalizedF, unop_op]
+  rw [(isContravariant_contravariantForm hq hlam).apply_smul_left, kashiwaraPhi_normalizedF,
+    unop_op]
 
 /-- `(K_y v, w) = (v, K_y w)`. -/
 theorem contravariantForm_k_smul (y : Y) (v w : V) :
     contravariantForm hq hlam (k D q y • v) w = contravariantForm hq hlam v (k D q y • w) := by
-  rw [contravariantForm_smul_left, kashiwaraPhi_k, unop_op]
+  rw [(isContravariant_contravariantForm hq hlam).apply_smul_left, kashiwaraPhi_k, unop_op]
 
 /-! ### Uniqueness, symmetry and orthogonality -/
 
 include hq in
 /-- Two contravariant forms on `V(λ)` with the same value at `(u_λ, u_λ)` are equal, for `q ≠ 0`
 and every weight `λ`. -/
-theorem contravariant_ext {B B' : LinearMap.BilinForm K V}
-    (hB : ∀ (P : U) (v w : V), B (P • v) w = B v (unop (kashiwaraPhi D q P) • w))
-    (hB' : ∀ (P : U) (v w : V), B' (P • v) w = B' v (unop (kashiwaraPhi D q P) • w))
+theorem IsContravariant.ext_highestVector {B B' : LinearMap.BilinForm K V}
+    (hB : IsContravariant D q B) (hB' : IsContravariant D q B')
     (h : B (highestVector D q lam) (highestVector D q lam) =
       B' (highestVector D q lam) (highestVector D q lam)) : B = B' := by
-  -- Both sides at `(u_λ, x⁻ u_λ)` are `ε(x)` times the value at `(u_λ, u_λ)`.
-  have key {C : LinearMap.BilinForm K V}
-      (hC : ∀ (P : U) (v w : V), C (P • v) w = C v (unop (kashiwaraPhi D q P) • w)) (x : H) :
-      C (highestVector D q lam) (negativeHalf D q x • highestVector D q lam) =
-        halfAugmentation _ _ x * C (highestVector D q lam) (highestVector D q lam) := by
-    rw [apply_smul_right_of_contravariant hC, kashiwaraPhi_negativeHalf_smul_highestVector,
-      map_smul, LinearMap.smul_apply, smul_eq_mul]
   ext v w
   obtain ⟨P, rfl⟩ := exists_smul_highestVector_eq v
-  rw [hB, hB']
+  rw [hB.apply_smul_left, hB'.apply_smul_left]
   obtain ⟨x, hx⟩ := exists_negativeHalf_smul_highestVector_eq hq
     (unop (kashiwaraPhi D q P) • w)
-  rw [← hx, key hB, key hB', h]
+  rw [← hx, hB.apply_negativeHalf_smul_right e_smul_highestVector,
+    hB'.apply_negativeHalf_smul_right e_smul_highestVector, h]
 
 /-- **Uniqueness of the contravariant form.** -/
-theorem eq_contravariantForm {B : LinearMap.BilinForm K V}
-    (hB : ∀ (P : U) (v w : V), B (P • v) w = B v (unop (kashiwaraPhi D q P) • w))
-    (h : B (highestVector D q lam) (highestVector D q lam) = 1) :
+theorem IsContravariant.eq_contravariantForm {B : LinearMap.BilinForm K V}
+    (hB : IsContravariant D q B) (h : B (highestVector D q lam) (highestVector D q lam) = 1) :
     B = contravariantForm hq hlam :=
-  contravariant_ext hq hB (contravariantForm_smul_left hq hlam) (by simpa using h)
+  hB.ext_highestVector hq (isContravariant_contravariantForm hq hlam) (by simpa using h)
 
 /-- The contravariant form is symmetric. -/
-theorem contravariantForm_isSymm : (contravariantForm hq hlam).IsSymm := by
-  have h : (contravariantForm hq hlam).flip = contravariantForm hq hlam :=
-    eq_contravariantForm hq hlam
-      (flip_smul_left_of_contravariant (contravariantForm_smul_left hq hlam))
-      (by simp)
-  exact ⟨fun v w => by simpa using LinearMap.congr_fun₂ h w v⟩
+theorem contravariantForm_isSymm : (contravariantForm hq hlam).IsSymm :=
+  LinearMap.BilinForm.isSymm_iff_flip.mpr
+    ((isContravariant_contravariantForm hq hlam).flip.eq_contravariantForm hq hlam (by simp))
 
 /-- For generic `q`, distinct weight spaces of `V(λ)` are orthogonal. -/
 theorem contravariantForm_eq_zero_of_mem_weightSpace (hgen : IsGenericQuantumParameter q)
     {μ ν : X} (hμν : μ ≠ ν) {v w : V} (hv : v ∈ weightSpace D q V μ)
     (hw : w ∈ weightSpace D q V ν) : contravariantForm hq hlam v w = 0 := by
   obtain ⟨y, hy⟩ := Function.ne_iff.mp ((injective_zpow_pairing (D := D) hgen).ne hμν)
-  exact apply_eq_zero_of_contravariant_of_zpow_ne (contravariantForm_smul_left hq hlam) hy hv hw
+  exact (isContravariant_contravariantForm hq hlam).apply_eq_zero_of_zpow_ne hy hv hw
 
 /-- `(fᵢ u_λ, fᵢ u_λ) = [⟨λ, hᵢ⟩]ᵢ`, the quantum integer at `qᵢ`. -/
 theorem contravariantForm_normalizedF_smul_highestVector (i : ι) :
