@@ -54,7 +54,7 @@ interval.
   bound `‖y t - U n t‖ ≤ B N` on every interval of the mesh.
 * `TauCeti.exists_glued_reconstruction_error_le_of_mem`,
   `TauCeti.exists_glued_reconstruction_error_le`: the curves glue to a reconstruction continuous on
-  `[a, t_N]` and within `B N` of the solution there.
+  `[a, t_N]`, starting at `U 0 a`, and within `B N` of the solution there.
 
 ## References
 
@@ -333,10 +333,10 @@ theorem norm_sub_le_residualBudget (hh : ∀ n < N, 0 ≤ h n)
     (fun _ _ _ _ ↦ Set.mem_univ _) hjoin hinit
 
 /-- **Glued residual certificate**, for a field that is `K`-Lipschitz on sets containing both
-curves: the curves `U n` glue to a reconstruction `V` that is continuous on `[a, t_N]`, equal to
-`U n` on the `n`-th interval, and within the final residual budget `B N` of the solution on the
-whole of `[a, t_N]`. See `TauCeti.meshwise_reconstruction_error_le_of_mem` for the
-hypotheses. -/
+curves: the curves `U n` glue to a reconstruction `V` that is continuous on `[a, t_N]`, starts at
+`V a = U 0 a` (also when `N = 0`), is equal to `U n` on the `n`-th interval, and is within the
+final residual budget `B N` of the solution on the whole of `[a, t_N]`. See
+`TauCeti.meshwise_reconstruction_error_le_of_mem` for the hypotheses. -/
 theorem exists_glued_reconstruction_error_le_of_mem (hh : ∀ n < N, 0 ≤ h n)
     (hf : ∀ t ∈ Ico a (meshNode a h N), LipschitzOnWith K (f t) (S t))
     (hy : ContinuousOn y (Icc a (meshNode a h N)))
@@ -350,25 +350,27 @@ theorem exists_glued_reconstruction_error_le_of_mem (hh : ∀ n < N, 0 ≤ h n)
     (hUS : ∀ n < N, ∀ t ∈ Ico (meshNode a h n) (meshNode a h (n + 1)), U n t ∈ S t)
     (hjoin : ∀ n, n + 1 < N → U (n + 1) (meshNode a h (n + 1)) = U n (meshNode a h (n + 1)))
     (hinit : ‖y a - U 0 a‖ ≤ δ) :
-    ∃ V : ℝ → E, ContinuousOn V (Icc a (meshNode a h N)) ∧
+    ∃ V : ℝ → E, ContinuousOn V (Icc a (meshNode a h N)) ∧ V a = U 0 a ∧
       (∀ n < N, Set.EqOn V (U n) (Icc (meshNode a h n) (meshNode a h (n + 1)))) ∧
       ∀ t ∈ Icc a (meshNode a h N), ‖y t - V t‖ ≤ residualBudget δ K h ε N := by
   rcases N.eq_zero_or_pos with rfl | hN
   · -- Without intervals, `[a, t_0]` is the initial time alone.
-    refine ⟨U 0, ?_, fun _ hn ↦ absurd hn (Nat.not_lt_zero _), fun t ht ↦ ?_⟩
+    refine ⟨U 0, ?_, rfl, fun _ hn ↦ absurd hn (Nat.not_lt_zero _), fun t ht ↦ ?_⟩
     · simp
     · rw [meshNode_zero, Set.Icc_self, Set.mem_singleton_iff] at ht
       simpa [ht] using hinit
   obtain ⟨V, hV, hVU⟩ := exists_continuousOn_eqOn_meshNode hh hU hjoin
-  refine ⟨V, hV, hVU, fun t ht ↦ ?_⟩
+  refine ⟨V, hV, hVU 0 hN ⟨(meshNode_zero a h).le, ?_⟩, hVU, fun t ht ↦ ?_⟩
+  · simpa using hh 0 hN
   obtain ⟨n, hn, htn⟩ := exists_mem_Icc_meshNode hN ht
   rw [hVU n hn htn]
   exact norm_sub_le_residualBudget_of_mem hh hf hy hy' hyS hU hU' hres hUS hjoin hinit n hn t htn
 
 /-- **Glued residual certificate** for a field that is `K`-Lipschitz on the whole space: the
-curves `U n` glue to a reconstruction `V` that is continuous on `[a, t_N]`, equal to `U n` on the
-`n`-th interval, and within the final residual budget `B N` of the solution on the whole of
-`[a, t_N]`. See `TauCeti.meshwise_reconstruction_error_le_of_mem` for the hypotheses. -/
+curves `U n` glue to a reconstruction `V` that is continuous on `[a, t_N]`, starts at
+`V a = U 0 a`, is equal to `U n` on the `n`-th interval, and is within the final residual budget
+`B N` of the solution on the whole of `[a, t_N]`. See
+`TauCeti.meshwise_reconstruction_error_le_of_mem` for the hypotheses. -/
 theorem exists_glued_reconstruction_error_le (hh : ∀ n < N, 0 ≤ h n)
     (hf : ∀ t ∈ Ico a (meshNode a h N), LipschitzWith K (f t))
     (hy : ContinuousOn y (Icc a (meshNode a h N)))
@@ -380,7 +382,7 @@ theorem exists_glued_reconstruction_error_le (hh : ∀ n < N, 0 ≤ h n)
       ‖U' n t - f t (U n t)‖ ≤ ε n)
     (hjoin : ∀ n, n + 1 < N → U (n + 1) (meshNode a h (n + 1)) = U n (meshNode a h (n + 1)))
     (hinit : ‖y a - U 0 a‖ ≤ δ) :
-    ∃ V : ℝ → E, ContinuousOn V (Icc a (meshNode a h N)) ∧
+    ∃ V : ℝ → E, ContinuousOn V (Icc a (meshNode a h N)) ∧ V a = U 0 a ∧
       (∀ n < N, Set.EqOn V (U n) (Icc (meshNode a h n) (meshNode a h (n + 1)))) ∧
       ∀ t ∈ Icc a (meshNode a h N), ‖y t - V t‖ ≤ residualBudget δ K h ε N :=
   exists_glued_reconstruction_error_le_of_mem (S := fun _ ↦ Set.univ) hh
