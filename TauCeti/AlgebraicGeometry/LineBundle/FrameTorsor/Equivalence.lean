@@ -38,11 +38,10 @@ def frameTorsorFunctor : Core (InvertibleSheaf S) ⥤ Sheaf.Torsor (GmGrp S J hJ
     ((SheafOfModules.isInvertible S).ι.mapIso e.iso)).hom
   map_id M := by
     refine Sheaf.Torsor.hom_ext (ObjectProperty.hom_ext _ (NatTrans.ext (funext fun ⟨T⟩ ↦
-      ConcreteCategory.hom_ext _ _ fun p ↦ (frameSheafObjEquiv M.of.obj T).injective ?_)))
+      ConcreteCategory.hom_ext _ _ fun p ↦ ?_)))
     have h : (SheafOfModules.isInvertible S).ι.mapIso (𝟙 M : M ⟶ M).iso = Iso.refl M.of.obj :=
       Functor.mapIso_refl _ _
-    rw [frameTorsorIsoOfIso_hom_hom_hom_app, frameSheafObjEquiv_frameMapOfIso, h,
-      Functor.mapIso_refl, Iso.trans_refl, Sheaf.Torsor.id_hom,
+    rw [frameTorsorIsoOfIso_hom_hom_hom_app, h, frameMapOfIso_refl, Sheaf.Torsor.id_hom,
       ObjectProperty.FullSubcategory.id_hom, NatTrans.id_app, types_id_apply]
   map_comp {M N K} e f := by
     refine Sheaf.Torsor.hom_ext (ObjectProperty.hom_ext _ (NatTrans.ext (funext fun ⟨T⟩ ↦

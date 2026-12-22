@@ -289,6 +289,13 @@ lemma frameSheafObjEquiv_frameMapOfIso (ι : M ≅ N) (T : Over S)
       frameSheafObjEquiv M T e ≪≫ (pullback T.hom).mapIso ι :=
   Equiv.apply_symm_apply _ _
 
+/-- The identity isomorphism induces the identity map on frames. -/
+@[simp]
+lemma frameMapOfIso_refl (T : Over S) (e : (frameSheaf M hJ).obj.obj (op T)) :
+    frameMapOfIso (Iso.refl M) T e = e := by
+  refine (frameSheafObjEquiv M T).injective ?_
+  rw [frameSheafObjEquiv_frameMapOfIso, Functor.mapIso_refl, Iso.trans_refl]
+
 /-- The map of frames induced by an isomorphism commutes with restriction. -/
 lemma frameSheaf_map_frameMapOfIso (ι : M ≅ N) {T T' : Over S} (f : T ⟶ T')
     (e : (frameSheaf M hJ).obj.obj (op T')) :

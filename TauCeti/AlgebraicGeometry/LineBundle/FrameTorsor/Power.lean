@@ -51,6 +51,16 @@ lemma framePow_succ (T : (Over S)ᵒᵖ) (p : (frameSheaf L.obj hJ).obj.obj T) (
     framePow L T p (n + 1) = (frameSheafTensor L.obj (tensorPow L n).obj hJ).hom.app T
       (p, framePow L T p n) := (rfl)
 
+/-- As an isomorphism, the `(n + 1)`-st tensor power of a frame is the tensor product of the frame
+with its `n`-th tensor power. -/
+lemma frameSheafObjEquiv_framePow_succ (T : Over S) (p : (frameSheaf L.obj hJ).obj.obj (op T))
+    (n : ℕ) :
+    frameSheafObjEquiv (tensorPow L (n + 1)).obj T (framePow L (op T) p (n + 1)) =
+      asIso (frameTensor T.hom (frameSheafObjEquiv L.obj T p).hom
+        (frameSheafObjEquiv (tensorPow L n).obj T (framePow L (op T) p n)).hom) :=
+  frameSheafObjEquiv_frameSheafTensor_hom_app (M := L.obj) (N := (tensorPow L n).obj) T
+    (p, framePow L (op T) p n)
+
 /-- Tensor powers of frames commute with restriction. -/
 lemma frameSheaf_map_framePow {T T' : (Over S)ᵒᵖ} (f : T ⟶ T')
     (p : (frameSheaf L.obj hJ).obj.obj T) (n : ℕ) :
@@ -88,36 +98,21 @@ lemma framePow_frameMapOfIso (e : L ≅ K) (T : Over S)
         (framePow L (op T) p n) := by
   induction n with
   | zero =>
-    rw [framePow_zero, framePow_zero]
-    apply (frameSheafObjEquiv (𝟙_ S.Modules) T).injective
-    apply Iso.ext
-    rw [frameSheafObjEquiv_frameMapOfIso, Iso.trans_hom]
-    -- Both zeroth powers have the frame of the underlying monoidal unit.
-    change (frameSheafObjEquiv (𝟙_ S.Modules) T
-      ((frameSheafObjEquiv (𝟙_ S.Modules) T).symm (Iso.refl _))).hom =
-      (frameSheafObjEquiv (𝟙_ S.Modules) T
-        ((frameSheafObjEquiv (𝟙_ S.Modules) T).symm (Iso.refl _))).hom ≫
-          (pullback T.hom).map ((tensorPowMapIso e 0).hom.hom)
-    simp only [Equiv.apply_symm_apply, Iso.refl_hom, tensorPowMapIso_hom, tensorPowMap_zero]
-    rw [Category.id_comp]
-    exact ((pullback T.hom).map_id (𝟙_ S.Modules)).symm
+    -- Both zeroth powers are the monoidal unit, so the induced isomorphism is its identity.
+    have h : (SheafOfModules.isInvertible S).ι.mapIso (tensorPowMapIso e 0) =
+        Iso.refl (𝟙_ S.Modules) := by
+      ext1
+      rw [Functor.mapIso_hom, tensorPowMapIso_hom, tensorPowMap_zero]
+      exact (SheafOfModules.isInvertible S).ι.map_id _
+    rw [framePow_zero, framePow_zero, h]
+    exact (frameMapOfIso_refl T _).symm
   | succ n ih =>
-    rw [framePow_succ, framePow_succ, ih]
-    apply (frameSheafObjEquiv (K.obj ⊗ (tensorPow K n).obj) T).injective
-    apply Iso.ext
-    simp only [frameSheafObjEquiv_frameMapOfIso, Iso.trans_hom, Functor.mapIso_hom,
-      ObjectProperty.ι_map, tensorPowMapIso_hom, tensorPowMap_succ]
-    have hK := congrArg Iso.hom (frameSheafObjEquiv_frameSheafTensor_hom_app (hJ := hJ)
-      (M := K.obj) (N := (tensorPow K n).obj) T
-      (frameMapOfIso (M := L.obj) (N := K.obj) ((SheafOfModules.isInvertible S).ι.mapIso e) T p,
-        frameMapOfIso (M := (tensorPow L n).obj) (N := (tensorPow K n).obj)
-          ((SheafOfModules.isInvertible S).ι.mapIso (tensorPowMapIso e n)) T
-          (framePow L (op T) p n)))
-    have hL := congrArg Iso.hom (frameSheafObjEquiv_frameSheafTensor_hom_app (hJ := hJ)
-      (M := L.obj) (N := (tensorPow L n).obj) T (p, framePow L (op T) p n))
-    refine hK.trans (Eq.trans ?_ (congrArg (· ≫ _) hL).symm)
-    simp only [asIso_hom, frameSheafObjEquiv_frameMapOfIso, Iso.trans_hom, Functor.mapIso_hom,
-      ObjectProperty.ι_map, tensorPowMapIso_hom]
+    refine (frameSheafObjEquiv (tensorPow K (n + 1)).obj T).injective (Iso.ext ?_)
+    rw [frameSheafObjEquiv_framePow_succ, ih, frameSheafObjEquiv_frameMapOfIso,
+      frameSheafObjEquiv_frameMapOfIso, frameSheafObjEquiv_frameMapOfIso,
+      frameSheafObjEquiv_framePow_succ]
+    simp only [asIso_hom, Iso.trans_hom, Functor.mapIso_hom, ObjectProperty.ι_map,
+      tensorPowMapIso_hom, tensorPowMap_succ]
     exact frameTensor_comp_pullback_map T.hom _ _ _ _
 
 end Naturality
