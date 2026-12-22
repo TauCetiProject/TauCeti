@@ -425,9 +425,8 @@ theorem apply_contraction {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
     {L : ReproducingModel β μ e →L[ℂ] X} {M : ReproducingModel β₂ μ₂ e₂ →L[ℂ] X}
     (h : ∀ v w, L (S.tmul μ v w) = T v • M w) (u : ReproducingModel β μ e) :
     M (S.contraction T u) = L u := by
-  rw [contraction_eq_integral, map_eq_integral u L,
-    ← M.integral_comp_comm ((S.exists_contraction (μ := μ) (μ₂ := μ₂) T).choose_spec u).1]
-  refine integral_congr_ae (.of_forall (S.equiv.surjective.forall.mpr fun ⟨a, b⟩ ↦ ?_))
+  refine apply_eq_of_eq_integral_smul (S.exists_contraction (μ := μ) (μ₂ := μ₂) T).choose_spec
+    (S.equiv.surjective.forall.mpr fun ⟨a, b⟩ ↦ ?_) u
   simp only [S.heisenbergRep_equiv_vacuum (μ₁ := μ₁) (μ₂ := μ₂), h, map_smul,
     S.equiv.symm_apply_apply]
 

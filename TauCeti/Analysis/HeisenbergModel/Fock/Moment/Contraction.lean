@@ -63,9 +63,8 @@ theorem moment_contraction_le (he : ε ∘ e = Sum.elim ε₁ ε₂) (T : FockSp
     refine eNorm_le_iff_norm_le.2 ((pi_norm_le_iff_of_nonneg (norm_nonneg _)).2 fun j ↦ ?_)
     simpa using norm_le_pi_norm (coordSumEquiv ι₁ ι₂ e (a, b)) (e (.inr j))
   have h_coeff : ‖T (heisenbergRep a vacuum)‖ₑ ≤ ‖T‖ₑ * ‖(vacuum : FockSpace ε₁)‖ₑ := by
-    simpa only [← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _),
-      HeisenbergDatum.Representation.norm_apply] using
-      ENNReal.ofReal_le_ofReal (T.le_opNorm (heisenbergRep a vacuum))
+    simpa only [HeisenbergDatum.Representation.enorm_apply] using
+      T.le_opENorm (heisenbergRep a vacuum)
   rw [ContinuousAddEquiv.symm_apply_apply, moment_smul]
   calc ‖T (heisenbergRep a vacuum)‖ₑ * moment N (heisenbergRep b (vacuum : FockSpace ε₂))
       ≤ ‖T‖ₑ * ‖(vacuum : FockSpace ε₁)‖ₑ *
