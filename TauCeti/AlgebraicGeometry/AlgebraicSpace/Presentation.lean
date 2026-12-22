@@ -41,6 +41,9 @@ pair is `h_R` (`TauCeti.AlgebraicGeometry.Spaces.isKernelPair_atlasSheafHom`).
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.Spaces.isLocallySurjective_atlasSheafHom_iff`,
+  `TauCeti.AlgebraicGeometry.Spaces.isKernelPair_atlasSheafHom_iff`: local surjectivity and the
+  kernel pair of `h_U ⟶ F` may be computed in `Type u` or in `Type (u + 1)`.
 * `TauCeti.AlgebraicGeometry.Spaces.π_spacePresentation_hom`: the projection `h_U ⟶ U/R`
   followed by `spacePresentation` is the atlas.
 * `TauCeti.AlgebraicGeometry.Spaces.IsAlgebraicSpace.exists_presentation`: every algebraic space
@@ -109,11 +112,33 @@ theorem uliftYoneda_map_atlasSheafHom (hF : Presheaf.IsSheaf Scheme.fppfTopology
       atlasSheafHom hF (yoneda.map f ≫ a) :=
   ((sheafCompose _ _).map_comp _ _).symm
 
-/-- The underlying morphism of presheaves of `Scheme.fppfTopology.uliftYoneda.map f`. -/
-private theorem sheafToPresheaf_map_uliftYoneda_map {V : Scheme.{u}} (f : V ⟶ U) :
-    (sheafToPresheaf _ _).map (Scheme.fppfTopology.uliftYoneda.{u + 1}.map f) =
-      Functor.whiskerRight (yoneda.map f) uliftFunctor.{u + 1, u} :=
-  rfl
+/-- The morphism of sheaves `atlasSheafHom hF a` is locally surjective if and only if the morphism
+of presheaves `a : h_U ⟶ F` is fppf locally surjective. -/
+theorem isLocallySurjective_atlasSheafHom_iff (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
+    (a : yoneda.obj U ⟶ F) :
+    Sheaf.IsLocallySurjective (atlasSheafHom hF a) ↔
+      Presheaf.IsLocallySurjective Scheme.fppfTopology a := by
+  refine ⟨fun h ↦ ⟨fun {T} x ↦ ?_⟩, fun h ↦ ⟨fun {T} x ↦ ?_⟩⟩
+  · refine Scheme.fppfTopology.superset_covering ?_ (h.imageSieve_mem (U := T) (ULift.up x))
+    rintro T' f ⟨y, hy⟩
+    exact ⟨y.down, congrArg ULift.down hy⟩
+  · refine Scheme.fppfTopology.superset_covering ?_ (h.imageSieve_mem x.down)
+    rintro T' f ⟨y, hy⟩
+    exact ⟨ULift.up y, ULift.ext hy⟩
+
+/-- For morphisms of schemes `p, q : R ⟶ U`, the square `h_R ⇉ h_U ⟶ F` is a kernel pair in fppf
+sheaves of `Type (u + 1)` if and only if it is one in presheaves of `Type u`. -/
+theorem isKernelPair_atlasSheafHom_iff (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
+    (a : yoneda.obj U ⟶ F) {R : Scheme.{u}} (p q : R ⟶ U) :
+    IsKernelPair (atlasSheafHom hF a) (Scheme.fppfTopology.uliftYoneda.{u + 1}.map p)
+        (Scheme.fppfTopology.uliftYoneda.{u + 1}.map q) ↔
+      IsKernelPair a (yoneda.map p) (yoneda.map q) := by
+  let G := (Functor.whiskeringRight Scheme.{u}ᵒᵖ _ _).obj uliftFunctor.{u + 1, u}
+  refine ⟨fun h ↦ ?_, fun h ↦ IsPullback.of_map (sheafToPresheaf _ _)
+    (by rw [uliftYoneda_map_atlasSheafHom, uliftYoneda_map_atlasSheafHom, h.w]) (h.map G)⟩
+  have h' := h.map (sheafToPresheaf _ _)
+  exact IsPullback.of_map G (G.map_injective
+    ((G.map_comp _ _).trans (Eq.trans h'.w (G.map_comp _ _).symm))) h'
 
 variable {a : yoneda.obj U ⟶ F}
 
@@ -136,18 +161,20 @@ theorem isLocallySurjective_atlasSheafHom (hF : Presheaf.IsSheaf Scheme.fppfTopo
     simp only [← Functor.map_comp_assoc, yonedaEquiv_comp, yonedaEquiv_yoneda_map] at hw
     exact hw.trans (yonedaEquiv_symm_app_apply _ _ _)
 
+/-- An étale atlas of an fppf sheaf is fppf locally surjective. -/
+theorem EtaleAtlas.isLocallySurjective (ha : EtaleAtlas a)
+    (hF : Presheaf.IsSheaf Scheme.fppfTopology F) :
+    Presheaf.IsLocallySurjective Scheme.fppfTopology a :=
+  (isLocallySurjective_atlasSheafHom_iff hF a).1 (isLocallySurjective_atlasSheafHom hF ha)
+
 /-- **The kernel pair of an atlas is the scheme representing it.** For `a : h_U ⟶ F`
 representable by schemes, with `R = U ×_F U` and projections `t = hr.fst' a`, `s = hr.snd a`,
 the square `h_R ⇉ h_U ⟶ F` is a kernel pair in fppf sheaves of `Type (u + 1)`. -/
 theorem isKernelPair_atlasSheafHom (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
     (hr : yoneda.relativelyRepresentable a) :
     IsKernelPair (atlasSheafHom hF a) (Scheme.fppfTopology.uliftYoneda.{u + 1}.map (hr.fst' a))
-      (Scheme.fppfTopology.uliftYoneda.{u + 1}.map (hr.snd a)) := by
-  refine IsPullback.of_map (sheafToPresheaf _ _)
-    (by rw [uliftYoneda_map_atlasSheafHom, uliftYoneda_map_atlasSheafHom, (hr.isPullback' a).w]) ?_
-  rw [sheafToPresheaf_map_uliftYoneda_map, sheafToPresheaf_map_uliftYoneda_map,
-    ObjectProperty.ι_map, sheafCompose_map_hom, ObjectProperty.homMk_hom]
-  exact (hr.isPullback' a).map ((Functor.whiskeringRight _ _ _).obj uliftFunctor.{u + 1, u})
+      (Scheme.fppfTopology.uliftYoneda.{u + 1}.map (hr.snd a)) :=
+  (isKernelPair_atlasSheafHom_iff hF a _ _).2 (hr.isPullback' a)
 
 /-- **Every space with an étale atlas is a quotient of a scheme by an étale equivalence relation**
 (Stacks, Spaces, Lemma 65.9.1 (0262)). For an fppf sheaf `F` with an étale atlas `a : h_U ⟶ F`,
