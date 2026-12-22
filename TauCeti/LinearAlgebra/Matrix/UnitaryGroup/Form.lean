@@ -341,6 +341,23 @@ theorem star_inv_mem_unitaryGroupOf {S K : Matrix n n R} (hSK : S * K = 1)
         rw [h1]; simp only [Matrix.mul_assoc]
     _ = K := by rw [hKS, Matrix.mul_one, Units.inv_mul, Matrix.one_mul]
 
+/-- An element `g` of `unitaryGroupOf A` with `g C = c • C` for a unit `c` maps the orthogonal
+`{v | Cᴴ A v = 0}` of the columns of `C` into itself;
+`Matrix.mulVec_mem_orthogonal_of_mem_unitaryGroupOf` is the case `c = 1`. -/
+theorem mulVec_mem_orthogonal_of_mul_eq_smul {A : Matrix n n R} {m : Type*} {C : Matrix n m R}
+    {g : GL n R} (hg : g ∈ unitaryGroupOf A) {c : Rˣ} (hgC : (g : Matrix n n R) * C = (c : R) • C)
+    {v : n → R} (hv : (Cᴴ * A) *ᵥ v = 0) : (Cᴴ * A) *ᵥ ((g : Matrix n n R) *ᵥ v) = 0 := by
+  -- `star c • Cᴴ A g = Cᴴ A`, from `gᴴ A g = A` and `g C = c • C`.
+  have h := conjTranspose_mul_mul_mul_of_star_mul_mul_eq (A := A) (B := A)
+    (x := (g : Matrix n n R)) (mem_unitaryGroupOf_iff.mp hg) C (1 : Matrix n n R)
+  rw [hgC, Matrix.mul_one, Matrix.mul_one, conjTranspose_smul, Matrix.smul_mul,
+    Matrix.smul_mul] at h
+  have h' : Cᴴ * A * (g : Matrix n n R) = star ((c⁻¹ : Rˣ) : R) • (Cᴴ * A) := calc
+    _ = star ((c⁻¹ : Rˣ) : R) • (star (c : R) • (Cᴴ * A * (g : Matrix n n R))) := by
+      rw [smul_smul, ← star_mul', Units.inv_mul, star_one, one_smul]
+    _ = star ((c⁻¹ : Rˣ) : R) • (Cᴴ * A) := by rw [h]
+  rw [mulVec_mulVec, h', smul_mulVec, hv, smul_zero]
+
 end CommSemiring
 
 section CommRing

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.UnipotentRadical
 public import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.Vanishing
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.CuspKernel
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PlaceProduct
 import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Dilation
 import TauCeti.LinearAlgebra.Matrix.Diagonal

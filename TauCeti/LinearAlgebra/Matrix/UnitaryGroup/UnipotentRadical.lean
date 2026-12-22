@@ -95,21 +95,6 @@ section CommSemiring
 
 variable {R : Type*} [CommSemiring R] [StarRing R] {J : Matrix n n R} {A : Matrix n m R}
 
-/-- An element `g` of `unitaryGroupOf J` with `g A = c • A` for a unit `c` maps
-`A^⊥ = {v | Aᴴ J v = 0}` to itself. -/
-theorem mulVec_mem_orthogonal_of_mul_eq_smul {g : GL n R} (hg : g ∈ unitaryGroupOf J) {c : Rˣ}
-    (hgA : (g : Matrix n n R) * A = (c : R) • A) {v : n → R} (hv : (Aᴴ * J) *ᵥ v = 0) :
-    (Aᴴ * J) *ᵥ ((g : Matrix n n R) *ᵥ v) = 0 := by
-  -- `star c • Aᴴ J g = Aᴴ J`, from `gᴴ J g = J` and `g A = c • A`.
-  have h := conjTranspose_mul_mul_mul_of_star_mul_mul_eq (A := J) (B := J)
-    (x := (g : Matrix n n R)) (mem_unitaryGroupOf_iff.mp hg) A (1 : Matrix n n R)
-  rw [hgA, Matrix.mul_one, Matrix.mul_one, conjTranspose_smul, Matrix.smul_mul,
-    Matrix.smul_mul] at h
-  have h' : Aᴴ * J * (g : Matrix n n R) = star ((c⁻¹ : Rˣ) : R) • (Aᴴ * J) := by
-    nth_rw 2 [← h]
-    rw [smul_smul, ← star_mul', Units.inv_mul, star_one, one_smul]
-  rw [mulVec_mulVec, h', smul_mulVec, hv, smul_zero]
-
 variable (J A) in
 /-- The **dilations** along the columns of `A`: the pairs `(g, c)` of `g ∈ unitaryGroupOf J` and a
 unit `c` such that `g A = c • A` and `star w ⬝ᵥ J *ᵥ (g *ᵥ v) = star w ⬝ᵥ J *ᵥ v` for all `v` and
@@ -127,9 +112,13 @@ def dilationGroup : Subgroup (GL n R × Rˣ) where
     · have hv' := mulVec_mem_orthogonal_of_mul_eq_smul hq.1 hq.2.1 hv
       rw [Prod.fst_mul, Units.val_mul, ← mulVec_mulVec, hp.2.2 _ w hv' hw, hq.2.2 v w hv hw]
   inv_mem' {p} hp := by
-    have hgA : ((p.1⁻¹ : GL n R) : Matrix n n R) * A = ((p.2⁻¹ : Rˣ) : R) • A := by
-      conv_lhs => rw [← one_smul R A, ← Units.inv_mul p.2, mul_smul, ← hp.2.1, Matrix.mul_smul,
-        ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
+    -- `g⁻¹ A = c⁻¹ • g⁻¹ (c • A) = c⁻¹ • g⁻¹ g A = c⁻¹ • A`.
+    have hgA : ((p.1⁻¹ : GL n R) : Matrix n n R) * A = ((p.2⁻¹ : Rˣ) : R) • A := calc
+      _ = ((p.2⁻¹ : Rˣ) : R) • (((p.1⁻¹ : GL n R) : Matrix n n R) * ((p.2 : R) • A)) := by
+        rw [Matrix.mul_smul, smul_smul, Units.inv_mul, one_smul]
+      _ = ((p.2⁻¹ : Rˣ) : R) • A := by
+        rw [← hp.2.1, ← Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one,
+          Matrix.one_mul]
     refine ⟨inv_mem hp.1, hgA, fun v w hv hw ↦ ?_⟩
     -- Apply the condition for `g` to `u = g⁻¹ v`, which again lies in `A^⊥`.
     have h := hp.2.2 _ w (mulVec_mem_orthogonal_of_mul_eq_smul (inv_mem hp.1) hgA hv) hw
@@ -145,6 +134,7 @@ theorem mem_dilationGroup_iff {p : GL n R × Rˣ} :
 
 /-- The dilations by the factor `1` are the elements of the unipotent radical:
 `(g, 1) ∈ dilationGroup J A ↔ g ∈ unipotentRadical J A`. -/
+@[simp]
 theorem mk_one_mem_dilationGroup_iff {g : GL n R} :
     (g, 1) ∈ dilationGroup J A ↔ g ∈ unipotentRadical J A := by
   rw [mem_dilationGroup_iff, mem_unipotentRadical_iff, Units.val_one, one_smul]
