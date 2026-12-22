@@ -110,7 +110,8 @@ section Spatial
 variable {P : Type*} [AddCommGroup P] [Module 𝕜 P] [TopologicalSpace P]
 
 /-- The spatial Jacobian of a parametric map at `x`, as a function of a parameter in a
-topological vector space. If `F` is not differentiable at `(t, x)`, its value at `t` is the junk value `0`. -/
+topological vector space. If `F` is not differentiable at `(t, x)`, its value at `t` is the
+junk value `0`. -/
 def spatialFDeriv (F : P × E → F') (x : E) (t : P) : E →L[𝕜] F' :=
   (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inr 𝕜 P E)
 
