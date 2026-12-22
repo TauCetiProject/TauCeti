@@ -152,6 +152,8 @@ private theorem map_piXAdjunction_unit_app_eq_of_range_subset {U : X.Etale}
   let g : V ⟶ U := MorphismProperty.Over.homMk E.ι rfl trivial
   have hg : F.obj.map g.op s = F.obj.map g.op t :=
     (F.map_eq_map_iff_range_subset_smallEtaleEqLocus g).2 (by
+      -- `X.Etale` is a `def` over `MorphismProperty.Over`, so `MorphismProperty.Over.homMk_hom`
+      -- does not fire on `g`; its underlying morphism is `E.ι` by definition.
       rw [show g.left = E.ι from rfl, Scheme.Opens.range_ι])
   have hl : Set.range y.left ⊆ Set.range E.ι := fun x hx ↦ by
     have hx' : x ∈ (E : Set U.left) := hy hx
@@ -259,11 +261,10 @@ private theorem exists_opens_forall_piXPullback_map_eq_map_iff
   refine Iff.trans ?_ (G.map_piXAdjunction_unit_app_eq_iff_range_subset_smallEtaleEqLocus s t y)
   have hcomp (x : ToType (P.obj.obj (op Y))) : P.obj.map h.op x =
       P.obj.map ι.hom.op (P.obj.map ((Over.map Y.hom).map y).op (P.obj.map j.op x)) := by
-    rw [congrArg (fun k ↦ P.obj.map k.op x) hh, op_comp, Functor.map_comp,
-      ConcreteCategory.comp_apply]
-    exact congrArg _ ((ConcreteCategory.congr_hom
-      (P.obj.map_comp j.op ((Over.map Y.hom).map y).op) x).trans
-        (ConcreteCategory.comp_apply _ _ _))
+    rw [congrArg (fun k ↦ P.obj.map k.op x) hh, op_comp, Functor.map_comp_apply]
+    -- `rw [op_comp]` does not find the inner composite, so `Functor.map_comp_apply` is applied
+    -- to it up to `op_comp`, which holds by `rfl`.
+    exact congrArg _ (P.obj.map_comp_apply _ _ x)
   have hnat (x : ToType (P.obj.obj (op ((Over.map Y.hom).obj (Over.mk (𝟙 Y.left)))))) :
       ((piXPullback Y.left A).obj G).obj.map y.op (e.inv.hom.app (op (Over.mk (𝟙 Y.left))) x) =
         e.inv.hom.app (op (Over.mk h.left)) (P.obj.map ((Over.map Y.hom).map y).op x) :=
@@ -292,12 +293,9 @@ theorem bigEtaleEqLocus_piXPullback_map (a b : ToType (((piXPullback X A).obj F)
     ((piXPullback X A).obj F).bigEtaleEqLocus (((piXPullback X A).obj F).obj.map h.op a)
         (((piXPullback X A).obj F).obj.map h.op b) =
       h.left ⁻¹ᵁ ((piXPullback X A).obj F).bigEtaleEqLocus a b := by
-  let P := (piXPullback X A).obj F
-  have hcomp {V : Over X} (g : V ⟶ Z) (c : ToType (P.obj.obj (op Y))) :
-      P.obj.map g.op (P.obj.map h.op c) = P.obj.map (g ≫ h).op c := by
-    rw [op_comp, Functor.map_comp, ConcreteCategory.comp_apply]
   refine bigEtaleEqLocus_eq_of_forall _ _ fun V g ↦ ?_
-  rw [hcomp, hcomp, piXPullback_map_eq_map_iff_range_subset_bigEtaleEqLocus, Over.comp_left,
+  rw [← Functor.map_comp_apply, ← Functor.map_comp_apply, ← op_comp,
+    piXPullback_map_eq_map_iff_range_subset_bigEtaleEqLocus, Over.comp_left,
     Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp, Set.image_subset_iff,
     Scheme.Hom.coe_preimage]
 
