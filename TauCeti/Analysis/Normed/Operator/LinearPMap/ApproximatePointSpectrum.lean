@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Module.LinearPMap
-public import TauCeti.Analysis.Normed.Operator.ApproximatePointSpectrum
+public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectrumParts
 import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
+import Mathlib.Analysis.Normed.Module.RCLike.Basic
+import Mathlib.Analysis.SpecificLimits.Basic
 
 /-!
 # The approximate point spectrum of a partial linear map
@@ -16,7 +18,8 @@ import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
 A scalar `z` lies in the approximate point spectrum of a partial linear map `A` on a normed space
 when there are unit vectors `x n` in the domain of `A` with `A (x n) - z • x n → 0`. Equivalently,
 `z • I - A` is not bounded below on the domain of `A`. For an everywhere-defined bounded operator
-this is `ContinuousLinearMap.approximatePointSpectrum`.
+this is `ContinuousLinearMap.approximatePointSpectrum`
+(`ContinuousLinearMap.approximatePointSpectrum_toPMap_top`).
 
 Every eigenvalue lies in the approximate point spectrum, which lies in the spectrum. Approximate
 eigenvectors do not detect eigenvalues, because they need not converge. If `A` is closed and
@@ -130,15 +133,5 @@ theorem IsClosed.mem_pointSpectrum_of_tendsto (hA : A.IsClosed) {x : ℕ → A.d
     (hlim : Tendsto (fun n ↦ A (x n) - z • (x n : E)) atTop (𝓝 0)) : z ∈ A.pointSpectrum := by
   obtain ⟨hyA, hAy⟩ := hA.apply_eq_smul_of_tendsto hx hlim
   exact mem_pointSpectrum_iff_exists.2 ⟨⟨y, hyA⟩, hy, hAy⟩
-
-/-- For an everywhere-defined bounded operator, the approximate point spectrum is that of the
-operator. -/
-@[simp]
-theorem _root_.ContinuousLinearMap.approximatePointSpectrum_toPMap_top (T : E →L[𝕜] E) :
-    ((T : E →ₗ[𝕜] E).toPMap ⊤).approximatePointSpectrum = T.approximatePointSpectrum := by
-  ext z
-  rw [mem_approximatePointSpectrum_iff_forall_pos, T.mem_approximatePointSpectrum_iff_forall_pos]
-  simp only [Subtype.exists, LinearMap.toPMap_apply, ContinuousLinearMap.coe_coe,
-    LinearMap.toPMap_domain, Submodule.mem_top, exists_true_left]
 
 end LinearPMap
