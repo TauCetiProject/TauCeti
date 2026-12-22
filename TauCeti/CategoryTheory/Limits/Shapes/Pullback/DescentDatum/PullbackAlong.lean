@@ -174,6 +174,14 @@ theorem Hom.baseChangePullbackAlong_comp_baseChangePullbackAlongHom_comp
       (g.pullbackAlong q).comp f := by
   rw [← Hom.comp_assoc, Hom.baseChangePullbackAlong_comp_baseChangePullbackAlongHom]
 
+/-- The base change along `q` of the identity of the canonical descent datum on `Y₀ ×_S S'` is the
+inverse of the comparison `baseChangePullbackAlongHom q Y₀`. -/
+@[simp]
+theorem Hom.baseChangePullbackAlong_id (q : T ⟶ S) :
+    (Hom.id (baseChange p Y₀)).baseChangePullbackAlong q =
+      (baseChangePullbackAlongHom q Y₀).inv := by
+  rw [Hom.baseChangePullbackAlong, Hom.pullbackAlong_id, Hom.id_comp]
+
 /-- `Hom.baseChangePullbackAlong` is functorial in the target: base change along `q` of
 `f.comp g` is the base change of `f` composed with `g.baseChangePullbackAlong q`. -/
 @[simp]
@@ -183,6 +191,18 @@ theorem Hom.baseChangePullbackAlong_comp {Z : Over S'} {E : DescentDatum p Z} (f
       (f.pullbackAlong q).comp (g.baseChangePullbackAlong q) := by
   simp only [Hom.baseChangePullbackAlong, Hom.pullbackAlong_comp, Hom.comp_assoc]
 
+/-- The base change along `q` of `baseChangeHom p u` is the base change of `u ×_S T`, after the
+inverse of the comparison `baseChangePullbackAlongHom q Y₀`. -/
+@[simp]
+theorem baseChangeHom_baseChangePullbackAlong (q : T ⟶ S) {Y₀' : Over S} (u : Y₀' ⟶ Y₀) :
+    (baseChangeHom p u).baseChangePullbackAlong q =
+      (baseChangePullbackAlongHom q Y₀).inv.comp
+        (baseChangeHom (pullback.fst q p) ((Over.pullback q).map u)) := by
+  rw [Hom.baseChangePullbackAlong, ← Hom.inv_comp_self_comp (baseChangePullbackAlongHom q Y₀)
+      (((baseChangeHom p u).pullbackAlong q).comp (baseChangePullbackAlongHom q Y₀').inv),
+    ← Hom.comp_assoc (baseChangePullbackAlongHom q Y₀), baseChangePullbackAlongHom_naturality,
+    Hom.comp_assoc, Hom.comp_inv_self, Hom.comp_id]
+
 /-- `Hom.baseChangePullbackAlong` is natural in the descended object: precomposing `g` with
 `baseChangeHom p u` corresponds to precomposing `g.baseChangePullbackAlong q` with the base change
 of `u ×_S T`. -/
@@ -191,13 +211,8 @@ theorem Hom.baseChangePullbackAlong_comp_baseChangeHom (g : Hom (baseChange p Y�
     (g.comp (baseChangeHom p u)).baseChangePullbackAlong q =
       (g.baseChangePullbackAlong q).comp
         (baseChangeHom (pullback.fst q p) ((Over.pullback q).map u)) := by
-  rw [Hom.baseChangePullbackAlong_comp, Hom.baseChangePullbackAlong, Hom.baseChangePullbackAlong,
-    Hom.comp_assoc]
-  congr 1
-  rw [← Hom.inv_comp_self_comp (baseChangePullbackAlongHom q Y₀)
-      (((baseChangeHom p u).pullbackAlong q).comp (baseChangePullbackAlongHom q Y₀').inv),
-    ← Hom.comp_assoc (baseChangePullbackAlongHom q Y₀), baseChangePullbackAlongHom_naturality,
-    Hom.comp_assoc, Hom.comp_inv_self, Hom.comp_id]
+  rw [Hom.baseChangePullbackAlong_comp, baseChangeHom_baseChangePullbackAlong,
+    Hom.baseChangePullbackAlong, Hom.comp_assoc]
 
 /-- The underlying map of `g.baseChangePullbackAlong q`, followed by the projection to `X`, is the
 projection `(Y₀ ×_S T) ×_T (T ×_S S') ⟶ Y₀ ×_S S'` followed by `g`. On points it sends
