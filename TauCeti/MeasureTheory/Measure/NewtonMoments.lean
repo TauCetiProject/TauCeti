@@ -19,7 +19,6 @@ import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.Bochner.Dirac
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.Basic
-import TauCeti.MeasureTheory.Measure.Portmanteau
 import TauCeti.MeasureTheory.Measure.Prokhorov
 import TauCeti.Probability.Moments.CompactDeterminacy
 import TauCeti.Topology.Compactness.Compact
