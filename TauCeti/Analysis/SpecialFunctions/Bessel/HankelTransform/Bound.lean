@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.HankelTransform.Basic
+import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.J.Bound
@@ -49,12 +50,6 @@ namespace TauCeti
 
 variable {ν : ℂ} {A : ℝ}
 
-/-- The product of two positive reals, as a complex number, lies in the slit plane. -/
-private theorem ofReal_mul_mem_slitPlane {k r : ℝ} (hk : 0 < k) (hr : 0 < r) :
-    (k : ℂ) * r ∈ slitPlane := by
-  rw [← ofReal_mul]
-  exact ofReal_mem_slitPlane.2 (mul_pos hk hr)
-
 /-- The rescaled kernel bound `‖J_ν(kr)‖ √r ≤ A/√k` for `k, r > 0`, from `√x ‖J_ν(x)‖ ≤ A`. -/
 private theorem norm_besselJ_mul_mul_sqrt_le (hA : ∀ x : ℝ, 0 < x → √x * ‖besselJ ν x‖ ≤ A)
     {k r : ℝ} (hk : 0 < k) (hr : 0 < r) :
@@ -74,7 +69,7 @@ private theorem mul_besselJ_mul_eq (f : ℝ → ℂ) (k : ℝ) {r : ℝ} (hr : 0
 private theorem continuousOn_besselJ_mul_mul_sqrt {k : ℝ} (hk : 0 < k) :
     ContinuousOn (fun r : ℝ ↦ besselJ ν (k * r) * (√r : ℂ)) (Ioi 0) := fun _ hr ↦
   ((((continuous_const.mul continuous_ofReal).continuousAt).besselJ ν
-    (ofReal_mul_mem_slitPlane hk hr)).mul
+    (ofReal_mul_mem_slitPlane hk (ofReal_mem_slitPlane.2 hr))).mul
       (continuous_ofReal.comp Real.continuous_sqrt).continuousAt).continuousWithinAt
 
 /-- For `k > 0` the Hankel integrand `f(r) J_ν(kr) r` is integrable on `(0, ∞)` when
@@ -135,7 +130,7 @@ theorem continuousOn_hankelTransform (hν : -1 / 2 ≤ ν.re) {f : ℝ → ℂ}
       (div_le_div_of_nonneg_left hA0 (Real.sqrt_pos.2 hk₀2) (Real.sqrt_le_sqrt hk.le))
   · filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
     exact (continuousAt_const.mul (((continuous_ofReal.mul continuous_const).continuousAt).besselJ
-      ν (ofReal_mul_mem_slitPlane hk₀ hr))).mul continuousAt_const
+      ν (ofReal_mul_mem_slitPlane hk₀ (ofReal_mem_slitPlane.2 hr)))).mul continuousAt_const
 
 /-- The double Hankel integrand `f(r) g(k) J_ν(kr) k r` is integrable on `(0, ∞)²` when
 `√x ‖J_ν(x)‖ ≤ A` on `(0, ∞)` and `r^{1/2} f`, `k^{1/2} g` are integrable on `(0, ∞)`. -/
@@ -150,7 +145,7 @@ private theorem integrable_mul_besselJ_mul_mul_mul
       (Ioi 0 ×ˢ Ioi 0) := fun z hz ↦
     (((((continuous_ofReal.comp continuous_snd).mul
       (continuous_ofReal.comp continuous_fst)).continuousAt).besselJ ν
-        (ofReal_mul_mem_slitPlane hz.2 hz.1)).mul (continuous_ofReal.comp
+        (ofReal_mul_mem_slitPlane hz.2 (ofReal_mem_slitPlane.2 hz.1))).mul (continuous_ofReal.comp
           (Real.continuous_sqrt.comp (continuous_snd.mul continuous_fst))).continuousAt
       ).continuousWithinAt
   have hmem : ∀ᵐ z ∂(volume.restrict (Ioi (0 : ℝ))).prod (volume.restrict (Ioi 0)),
