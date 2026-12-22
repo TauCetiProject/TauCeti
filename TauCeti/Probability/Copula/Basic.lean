@@ -36,6 +36,9 @@ coordinatewise order, so that `Set.Iic x` is the lower orthant `{y | ∀ i, y i 
   `MeasureTheory.Measure.frechetLower_le_measureReal_Iic` and their conjunction
   `MeasureTheory.Measure.frechetHoeffding_bounds`: the Fréchet-Hoeffding bounds
   `W(F(x)) ≤ H(x) ≤ F i (x i)` for every law on `ι → ℝ`;
+* `TauCeti.IsCopula.map_comp` and `MeasureTheory.Measure.measureReal_map_comp_equiv_Iic`:
+  reindexing the coordinates keeps a copula a copula, and along a bijection it reindexes the
+  joint distribution function;
 * `TauCeti.map_eval_comonotoneLaw` and
   `TauCeti.measureReal_comonotoneLaw_Iic`: the comonotone law has joint distribution function
   `x ↦ min_i cdf (μ i) (x i)`, and its `i`-th margin is `μ i` when `μ i` is a probability measure;
@@ -102,6 +105,18 @@ theorem IsCopula.cdf_map_eval [Finite ι] {C : Measure (ι → ℝ)} (hC : IsCop
     (ht : t ∈ Icc (0 : ℝ) 1) : cdf (C.map fun u ↦ u i) t = t := by
   rw [hC.map_eval i]
   exact Probability.cdf_volume_restrict_Icc_zero_one ht
+
+/-- Reindexing the coordinates of a copula along any map `f : ι → ι'` gives a copula: the `i`-th
+margin of the image law is the `f i`-th margin of `C`. -/
+theorem IsCopula.map_comp [Finite ι] {ι' : Type*} [Finite ι'] {C : Measure (ι' → ℝ)}
+    (hC : IsCopula C) (f : ι → ι') : IsCopula (C.map fun y i ↦ y (f i)) := by
+  have hf : Measurable fun (y : ι' → ℝ) (i : ι) ↦ y (f i) :=
+    Measurable.of_eval fun i ↦ measurable_pi_apply (f i)
+  have := hC.isProbabilityMeasure
+  refine isCopula_iff.2
+    ⟨(Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance, fun i ↦ ?_⟩
+  rw [Measure.map_map (measurable_pi_apply i) hf, Function.comp_def]
+  exact hC.map_eval (f i)
 
 /-- `C` is a **copula of the law** `ν` (Sklar's identity): `C` is a copula and the joint
 distribution function of `ν` at `x` is the distribution function of `C` at the vector of
@@ -193,6 +208,20 @@ theorem _root_.MeasureTheory.Measure.measureReal_Iic_le_cdf_map (ν : Measure (�
   · exact (measureReal_zero_apply _).trans_le (cdf_nonneg _ _)
   rw [Measure.cdf_map ν _ (measurable_pi_apply i).aemeasurable]
   exact measureReal_mono fun y hy ↦ hy i
+
+/-- Reindexing a law `ν` on `ι' → ℝ` along a bijection `e : ι ≃ ι'` reindexes its joint
+distribution function: the image law gives the orthant below `u` the mass that `ν` gives the
+orthant below `u ∘ e.symm`. -/
+theorem _root_.MeasureTheory.Measure.measureReal_map_comp_equiv_Iic [Countable ι] {ι' : Type*}
+    (ν : Measure (ι' → ℝ)) (e : ι ≃ ι') (u : ι → ℝ) :
+    (ν.map fun y i ↦ y (e i)).real (Iic u) = ν.real (Iic (u ∘ e.symm)) := by
+  have hf : Measurable fun (y : ι' → ℝ) (i : ι) ↦ y (e i) :=
+    Measurable.of_eval fun i ↦ measurable_pi_apply (e i)
+  have hpre : (fun (y : ι' → ℝ) (i : ι) ↦ y (e i)) ⁻¹' Iic u = Iic (u ∘ e.symm) := by
+    ext y
+    simp only [mem_preimage, mem_Iic, Pi.le_def, Function.comp_apply]
+    exact ⟨fun h j ↦ by simpa using h (e.symm j), fun h i ↦ by simpa using h (e i)⟩
+  rw [map_measureReal_apply hf measurableSet_Iic, hpre]
 
 variable [Fintype ι]
 

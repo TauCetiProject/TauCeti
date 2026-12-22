@@ -79,25 +79,14 @@ private theorem exists_isCopula_forall_measureReal_Iic_eq_frechetLower_of_card_e
       ∀ u ∈ Icc (0 : ι → ℝ) 1, C.real (Iic u) = frechetLower u := by
   let e : ι ≃ Fin 2 := Fintype.equivFinOfCardEq hι
   set U : Measure ℝ := volume.restrict (Icc (0 : ℝ) 1)
-  have hf : Measurable fun (y : Fin 2 → ℝ) (i : ι) ↦ y (e i) :=
-    Measurable.of_eval fun i ↦ measurable_pi_apply (e i)
-  have hC : IsCopula (U.countermonotoneLaw U) := isCopula_countermonotoneLaw_uniform
   refine ⟨(U.countermonotoneLaw U).map fun y i ↦ y (e i),
-    isCopula_iff.2 ⟨(Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance,
-      fun i ↦ ?_⟩, fun u hu ↦ ?_⟩
-  · rw [Measure.map_map (measurable_pi_apply i) hf, Function.comp_def]
-    exact hC.map_eval (e i)
-  · have hpre : (fun (y : Fin 2 → ℝ) (i : ι) ↦ y (e i)) ⁻¹' Iic u = Iic (u ∘ e.symm) := by
-      ext y
-      simp only [mem_preimage, mem_Iic, Pi.le_def, Function.comp_apply]
-      exact ⟨fun h j ↦ by simpa using h (e.symm j), fun h i ↦ by simpa using h (e i)⟩
-    have hcdf (j : Fin 2) : cdf U (u (e.symm j)) = u (e.symm j) :=
-      Probability.cdf_volume_restrict_Icc_zero_one ⟨hu.1 _, hu.2 _⟩
-    rw [map_measureReal_apply hf measurableSet_Iic, hpre,
-      Measure.measureReal_countermonotoneLaw_Iic, frechetLower_def, hι, ← e.symm.sum_comp,
-      Fin.sum_univ_two]
-    simp only [Function.comp_apply, hcdf]
-    norm_num
+    isCopula_countermonotoneLaw_uniform.map_comp e, fun u hu ↦ ?_⟩
+  have hcdf (j : Fin 2) : cdf U (u (e.symm j)) = u (e.symm j) :=
+    Probability.cdf_volume_restrict_Icc_zero_one ⟨hu.1 _, hu.2 _⟩
+  rw [Measure.measureReal_map_comp_equiv_Iic, Measure.measureReal_countermonotoneLaw_Iic,
+    frechetLower_def, hι, ← e.symm.sum_comp, Fin.sum_univ_two]
+  simp only [Function.comp_apply, hcdf]
+  norm_num
 
 /-- **The lower Fréchet-Hoeffding bound is a copula in dimension at most two.** If `ι` has at
 most two elements, some copula `C` on `ι → ℝ` has distribution function `W` on the cube
