@@ -13,8 +13,8 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similit
 -- conjugate subgroup and its images, the elements of the conjugates of the Klingen level, and the
 -- index of a line congruence subgroup in the Borel subgroup.
 import TauCeti.Algebra.Group.Subgroup.Map
+import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.GroupAction.ConjAct
-import TauCeti.GroupTheory.Index.NatCard
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Borel.LineCongruence
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.KlingenLevel.Cocharacter
 

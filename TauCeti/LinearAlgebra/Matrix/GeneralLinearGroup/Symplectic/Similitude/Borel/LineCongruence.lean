@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.Index
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Borel.Basic
 -- Non-public, used only in the proofs: counting cosets through a function.
-import TauCeti.GroupTheory.Index.NatCard
+import TauCeti.GroupTheory.Coset.Card
 
 /-!
 # Line congruence subgroups of the Borel subgroup of `GSp`

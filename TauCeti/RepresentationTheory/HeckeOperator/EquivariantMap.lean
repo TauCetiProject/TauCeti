@@ -7,8 +7,8 @@ module
 
 public import TauCeti.LinearAlgebra.Eigenspace.RootProjection
 public import TauCeti.RepresentationTheory.HeckeOperator.Basic
+import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.GroupAction.ConjAct
-import TauCeti.GroupTheory.Index.NatCard
 import TauCeti.RepresentationTheory.Intertwining.Subgroup
 import TauCeti.RepresentationTheory.Stabilizer
 

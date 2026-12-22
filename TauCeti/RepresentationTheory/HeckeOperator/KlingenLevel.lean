@@ -14,7 +14,7 @@ public import TauCeti.RepresentationTheory.Smooth.Induction.KlingenLevel
 -- Iwasawa decomposition, the symplectic matrices permuting the basis vectors, and the general
 -- results on double coset operators and `H`-maps.
 import TauCeti.Algebra.Group.Subgroup.Pointwise
-import TauCeti.GroupTheory.Index.NatCard
+import TauCeti.GroupTheory.Coset.Card
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Levi
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Borel.Cocharacter.Index
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Similitude.Borel.Iwasawa
