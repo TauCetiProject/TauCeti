@@ -21,7 +21,10 @@ The underlying ring automorphism of an algebra automorphism turns the identity a
 automorphisms admits at most one isomorphism from any algebra
 (`AlgEquiv.subsingleton_of_subsingleton_aut`). A group homomorphism into the algebra
 endomorphisms, lifted to the automorphisms through `AlgEquiv.algHomUnitsEquiv`, still acts by the
-same endomorphisms (`AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply`). The iterates of an
+same endomorphisms (`AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply`). The ring maps
+underlying a bijective algebra map and its inverse, both written as coerced algebra maps, form a
+`RingHomInvPair` (`AlgEquiv.ringHomInvPair_ofBijective`,
+`AlgEquiv.ringHomInvPair_ofBijective_symm`). The iterates of an
 automorphism and of its inverse cancel (`AlgEquiv.iterate_apply_iterate_symm_apply`,
 `AlgEquiv.iterate_symm_apply_iterate_apply`): these restate `Equiv.iterate_apply_iterate_symm_apply`
 and `Equiv.iterate_symm_apply_iterate_apply` with the coercions of `A ≃ₐ[R] A`, which `simp` and
@@ -33,7 +36,8 @@ element is nontrivial when multiplication by `2` is injective. An automorphism m
 element by a fixed factor `c` multiplies it by `cᵏ` under its `k`-th power, so when the element is
 cancellable, the order of `c` divides the order of the automorphism
 (`AlgEquiv.orderOf_dvd_orderOf_of_apply_eq_mul`). Finally, compatible
-ring equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` induce a group isomorphism
+ring equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` (whose inverses also commute with
+`algebraMap`, `RingEquiv.symm_apply_algebraMap_of_compat`) induce a group isomorphism
 `RingEquiv.algAutCongr : (L ≃ₐ[K] L) ≃* (L' ≃ₐ[K'] L')` by conjugation; `eL` intertwines an
 automorphism with its conjugate (`RingEquiv.semiconj_algAutCongr`), and conjugation by an
 involution is an involution (`RingEquiv.algAutCongr_algAutCongr`).
@@ -92,6 +96,10 @@ theorem orderOf_toRingEquiv (σ : A ≃ₐ[R] A) : orderOf (σ : A ≃+* A) = or
       (fun _ _ h ↦ AlgEquiv.toRingEquiv_injective (by
         simpa only [MulSemiringAction.toRingEquiv_algEquiv] using h)) σ
 
+/-- Iterating an algebra automorphism by its group-theoretic order gives the identity. -/
+theorem iterate_orderOf_eq_id (σ : A ≃ₐ[R] A) : (σ : A → A)^[orderOf σ] = id :=
+  (AlgEquiv.coe_pow σ _).symm.trans (congrArg DFunLike.coe (pow_orderOf_eq_one σ))
+
 /-- If an algebra `B` has no nontrivial automorphisms, then there is at most one isomorphism from
 any algebra onto `B`. -/
 theorem subsingleton_of_subsingleton_aut {B : Type*} [Semiring B] [Algebra R B]
@@ -144,12 +152,40 @@ theorem apply_div_eq_neg_iff [DivisionRing A] [Algebra R A] (σ : A ≃ₐ[R] A)
     (he : e ≠ 0) (hσe : σ e = e) : σ (x / e) = -(x / e) ↔ σ x = -x := by
   rw [map_div₀, hσe, ← neg_div, div_left_inj₀ he]
 
+section OfBijective
+
+variable {B B' : Type*} [Semiring B] [Semiring B'] [Algebra R B] [Algebra R B']
+
+/-- The ring map underlying a bijective algebra map `φ` and that of its inverse
+`(AlgEquiv.ofBijective φ hφ).symm` are mutually inverse. This is Mathlib's
+`RingHomInvPair.of_ringEquiv` with both maps written as coerced algebra maps, the form that
+`LinearEquiv.ofBijective` needs for maps semilinear over `φ`; instance search does not identify
+the two coercions. -/
+theorem ringHomInvPair_ofBijective (φ : B →ₐ[R] B') (hφ : Function.Bijective φ) :
+    RingHomInvPair (φ : B →+* B') (((ofBijective φ hφ).symm : B' →ₐ[R] B) : B' →+* B) :=
+  RingHomInvPair.of_ringEquiv (ofBijective φ hφ).toRingEquiv
+
+/-- The mirror of `AlgEquiv.ringHomInvPair_ofBijective`: Mathlib's
+`RingHomInvPair.of_ringEquiv_symm` with both maps written as coerced algebra maps. -/
+theorem ringHomInvPair_ofBijective_symm (φ : B →ₐ[R] B') (hφ : Function.Bijective φ) :
+    RingHomInvPair (((ofBijective φ hφ).symm : B' →ₐ[R] B) : B' →+* B) (φ : B →+* B') :=
+  RingHomInvPair.of_ringEquiv_symm (ofBijective φ hφ).toRingEquiv
+
+end OfBijective
+
 end AlgEquiv
 
 namespace RingEquiv
 
 variable {K K' L L' : Type*} [CommSemiring K] [CommSemiring K'] [Semiring L] [Semiring L']
   [Algebra K L] [Algebra K' L']
+
+/-- If ring equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` commute with `algebraMap`, then their
+inverses also commute with `algebraMap`. -/
+theorem symm_apply_algebraMap_of_compat {e : K ≃+* K'} {eL : L ≃+* L'}
+    (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) (c' : K') :
+    eL.symm (algebraMap K' L' c') = algebraMap K L (e.symm c') :=
+  eL.symm_apply_eq.2 (by rw [heL, e.apply_symm_apply])
 
 /-- **Conjugation of algebra automorphisms along compatible ring equivalences.** Given ring
 equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` commuting with `algebraMap`, conjugation
@@ -158,10 +194,8 @@ def algAutCongr (e : K ≃+* K') (eL : L ≃+* L')
     (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) :
     (L ≃ₐ[K] L) ≃* (L' ≃ₐ[K'] L') where
   toFun σ := AlgEquiv.ofCommutes (e := eL.symm.trans (σ.toRingEquiv.trans eL)) fun c' ↦ by
-    have hc : eL.symm (algebraMap K' L' c') = algebraMap K L (e.symm c') :=
-      eL.symm_apply_eq.2 (by rw [heL, e.apply_symm_apply])
-    rw [RingEquiv.trans_apply, RingEquiv.trans_apply, hc, AlgEquiv.coe_toRingEquiv,
-      AlgEquiv.commutes, heL, e.apply_symm_apply]
+    rw [RingEquiv.trans_apply, RingEquiv.trans_apply, symm_apply_algebraMap_of_compat heL,
+      AlgEquiv.coe_toRingEquiv, AlgEquiv.commutes, heL, e.apply_symm_apply]
   invFun σ' := AlgEquiv.ofCommutes (e := eL.trans (σ'.toRingEquiv.trans eL.symm)) fun c ↦ by
     rw [RingEquiv.trans_apply, RingEquiv.trans_apply, heL, AlgEquiv.coe_toRingEquiv,
       AlgEquiv.commutes]
@@ -212,8 +246,8 @@ theorem algAutCongr_refl
 @[simp]
 theorem algAutCongr_symm (e : K ≃+* K') (eL : L ≃+* L')
     (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) :
-    (algAutCongr e eL heL).symm = algAutCongr e.symm eL.symm
-      (fun c' ↦ eL.symm_apply_eq.2 (by rw [heL, e.apply_symm_apply])) :=
+    (algAutCongr e eL heL).symm =
+      algAutCongr e.symm eL.symm (symm_apply_algebraMap_of_compat heL) :=
   (rfl)
 
 /-- Conjugating along `(e, eL)` and then `(e', eL')` is conjugating along

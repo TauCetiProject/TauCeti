@@ -15,7 +15,12 @@ import TauCeti.Algebra.GroupWithZero.Pi
 
 Each factor `Bᵢ` of a product `Π j, B j` of commutative rings is the localization of the product
 away from the idempotent `Pi.single i 1`, for the algebra structure given by the projection
-(`Pi.isLocalization_away_single`).
+(`Pi.isLocalization_away_single`). These idempotents generate the unit ideal
+(`Ideal.span_single_eq_top`); indexing the factors by them (`Pi.singleIndex`) gives the input of
+the local-to-global principles over a principal-localization cover, such as
+`Module.flat_of_isLocalized_span`: the factor `B (singleIndex g)` is the localization of the
+product away from `g`, so its base change of a module `X` is the localization of `X` away from
+`g` by Mathlib's instance `IsLocalization.tensorProduct_isLocalizedModule`.
 
 Let `{Vᵢ}` be a family of integral domains and `L` a localization of the product `Π i, V i` at a
 submonoid `M` of non-zero-divisors. Each coordinate projection `Π i, V i →+* V i` sends elements
@@ -26,6 +31,7 @@ injective.
 ## Main results
 
 * `Pi.isLocalization_away_single`: a factor of a product is a principal localization of it.
+* `Pi.isLocalization_away_singleIndex`: the same, indexed by the idempotents `Pi.single i 1`.
 * `IsLocalization.exists_jointly_injective_fractionRing`: a localization `L` of `Π i, V i` at a
   submonoid of non-zero-divisors admits a jointly injective family of ring homomorphisms
   `L →+* FractionRing (V i)` compatible with `algebraMap`.
@@ -54,6 +60,31 @@ theorem Pi.isLocalization_away_single {ι : Type*} [DecidableEq ι] {B : ι → 
   letI : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
   IsLocalization.away_of_isIdempotentElem (by simp [IsIdempotentElem, ← Pi.single_mul_left])
     (RingHom.ker_evalRingHom _ _) (Pi.evalRingHom B i).surjective
+
+namespace Pi
+
+variable {ι : Type*} [DecidableEq ι] {B : ι → Type*} [∀ i, CommRing (B i)]
+
+/-- An index `i` with `Pi.single i 1 = g`, for `g` in the set of idempotents `Pi.single i 1`
+of `Π j, B j`, which generate its unit ideal (`Ideal.span_single_eq_top`). -/
+noncomputable def singleIndex (g : Set.range fun i : ι ↦ (Pi.single i 1 : ∀ j, B j)) : ι :=
+  g.property.choose
+
+/-- The defining property of `singleIndex`: the idempotent at index `singleIndex g` is `g`. -/
+@[simp]
+theorem single_singleIndex (g : Set.range fun i : ι ↦ (Pi.single i 1 : ∀ j, B j)) :
+    (Pi.single (singleIndex g) 1 : ∀ j, B j) = g.val :=
+  g.property.choose_spec
+
+/-- The factor `B (singleIndex g)` is the localization of `Π j, B j` away from `g`. -/
+theorem isLocalization_away_singleIndex
+    (g : Set.range fun i : ι ↦ (Pi.single i 1 : ∀ j, B j)) :
+    letI (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
+    IsLocalization.Away g.val (B (singleIndex g)) :=
+  letI (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
+  single_singleIndex g ▸ Pi.isLocalization_away_single _
+
+end Pi
 
 namespace IsLocalization
 

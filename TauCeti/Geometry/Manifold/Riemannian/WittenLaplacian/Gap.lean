@@ -78,7 +78,8 @@ basis `(eᵢ)` of `V`.
 * On a closed manifold whose critical points lie in the images of finitely many isometric Morse
   charts, a smooth partition of unity subordinate to the chart images and to the open set where
   `grad f ≠ 0` gives such a partition by squares, through its normalized square roots
-  (`SmoothPartitionOfUnity.sqrtNormalized`), and the potential is bounded by compactness. In a
+  (`SmoothPartitionOfUnity.sqrtNormalized`), and the potential is bounded by compactness
+  (`TauCeti.exists_sum_sq_add_sq_eq_one_of_forall_mgradient_eq_zero`). In a
   degree which is not the Morse index of any chart, the gap then holds with no partition supplied
   (`TauCeti.exists_eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian`).
   When `c > 0` it forces `Δ_t` to have no nonzero harmonic `k`-forms for large `t`
@@ -101,6 +102,8 @@ basis `(eᵢ)` of `V`.
   of the charts.
 * `TauCeti.eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian`: the
   linear-in-`t` gap of the Witten Laplacian in a degree which is not the Morse index of any chart.
+* `TauCeti.exists_sum_sq_add_sq_eq_one_of_forall_mgradient_eq_zero`: on a closed manifold, a
+  partition by squares with bounded potential, adapted to open sets covering the critical points.
 * `TauCeti.exists_eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian`:
   the same gap on a closed manifold, without a supplied partition by squares.
 * `TauCeti.eventually_ker_wittenLaplacian_eq_bot`: on a closed manifold, the Witten Laplacian has
@@ -455,6 +458,49 @@ theorem eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wittenLap
       oV f hkl hJK hC hφ hφ' ho b hf hc hJφ hKc hKf] with t ht α hα
   exact ht α hα fun p hp ↦ absurd hp (hk p)
 
+omit [Fact (finrank ℝ V = n)] in
+/-- **A partition by squares adapted to a cover of the critical points.** On a compact Hausdorff
+Riemannian manifold `M`, let `f` be smooth and let `Wₚ`, indexed by a finite type, be open sets
+covering the critical points of `f`. Then there are smooth functions `Jₚ` and `K` forming a
+partition by squares, `∑ₚ Jₚ² + K² = 1`, with each `Jₚ` supported in `Wₚ` and `K` supported where
+`grad f ≠ 0`, together with a bound `C` on the potential `∑ₚ |grad Jₚ|² + |grad K|²`. These are
+the normalized square roots (`SmoothPartitionOfUnity.sqrtNormalized`) of a smooth partition of
+unity subordinate to the `Wₚ` and to the open set where `grad f ≠ 0`. -/
+theorem exists_sum_sq_add_sq_eq_one_of_forall_mgradient_eq_zero [T2Space M] [CompactSpace M]
+    (f : C^∞⟮I, M; ℝ⟯) {P : Type*} [Fintype P] {W : P → Set M}
+    (hW : ∀ p, IsOpen (W p)) (hcrit : ∀ x, Manifold.mgradient I f x = 0 → ∃ p, x ∈ W p) :
+    ∃ (J : P → C^∞⟮I, M; ℝ⟯) (K : C^∞⟮I, M; ℝ⟯) (C : ℝ),
+      (∀ x, ∑ p, J p x ^ 2 + K x ^ 2 = 1) ∧
+      (∀ x, ∑ p, ‖Manifold.mgradient I (J p) x‖ ^ 2 + ‖Manifold.mgradient I K x‖ ^ 2 ≤ C) ∧
+      (∀ p, _root_.tsupport (J p) ⊆ W p) ∧
+      ∀ x ∈ _root_.tsupport K, Manifold.mgradient I f x ≠ 0 := by
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  -- Cover `M` by the `Wₚ` and the open set where `grad f ≠ 0`.
+  let W' : Option P → Set M := fun i ↦ i.elim {x | ‖Manifold.mgradient I f x‖ ^ 2 ≠ 0} W
+  have hWo (i : Option P) : IsOpen (W' i) := by
+    rcases i with _ | p
+    · exact isOpen_ne_fun (Manifold.continuous_norm_sq_mgradient
+        (f.contMDiff.of_le (by simp))) continuous_const
+    · exact hW p
+  have hW' : (univ : Set M) ⊆ ⋃ i, W' i := fun x _ ↦ by
+    by_cases hx : Manifold.mgradient I f x = 0
+    · obtain ⟨p, hp⟩ := hcrit x hx
+      exact mem_iUnion.2 ⟨some p, hp⟩
+    · exact mem_iUnion.2 ⟨none, by simpa [W'] using hx⟩
+  -- The normalized square roots of a subordinate partition of unity form a partition by squares.
+  obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate I isClosed_univ W' hWo hW'
+  -- On the compact manifold `M` the potential `∑ᵢ |grad Jᵢ|²` is bounded.
+  obtain ⟨C, hC⟩ := (isCompact_range (continuous_finsetSum Finset.univ fun i _ ↦
+    Manifold.continuous_norm_sq_mgradient
+      ((ρ.sqrtNormalized i).contMDiff.of_le (by simp)))).bddAbove
+  refine ⟨fun p ↦ ρ.sqrtNormalized (some p), ρ.sqrtNormalized none, C, fun x ↦ ?_, fun x ↦ ?_,
+    fun p ↦ hρ.tsupport_sqrtNormalized_subset (some p),
+    fun x hx ↦ by simpa [W'] using hρ.tsupport_sqrtNormalized_subset none hx⟩
+  · simpa [finsum_eq_sum_of_fintype, Fintype.sum_option, add_comm] using
+      ρ.sum_sq_sqrtNormalized_eq_one (mem_univ x)
+  · simpa [Fintype.sum_option, add_comm] using hC ⟨x, rfl⟩
+
 /-- **The linear-in-`t` gap of the Witten Laplacian on a closed manifold.** Let `f` be a smooth
 function on a compact, oriented, Hausdorff, boundaryless Riemannian manifold `M` of positive
 dimension `n`. Suppose that every critical point of `f` lies in the image of one of finitely many
@@ -487,40 +533,12 @@ theorem exists_eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wi
         integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k
           ((wittenLaplacian o f t hkl α).val x) (α.val x) • riemannianVolumeForm o x) := by
   have := Fintype.ofFinite P
-  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  -- Cover `M` by the images of the charts and the open set where `grad f ≠ 0`.
-  let W : Option P → Set M := fun i ↦
-    i.elim {x | ‖Manifold.mgradient I f x‖ ^ 2 ≠ 0} fun p ↦ range (φ p)
-  have hWo (i : Option P) : IsOpen (W i) := by
-    rcases i with _ | p
-    · exact isOpen_ne_fun (Manifold.continuous_norm_sq_mgradient
-        (f.contMDiff.of_le (by simp))) continuous_const
-    · exact (hφ' p).isOpen_range
-  have hW : (univ : Set M) ⊆ ⋃ i, W i := fun x _ ↦ by
-    by_cases hx : Manifold.mgradient I f x = 0
-    · obtain ⟨p, hp⟩ := hcrit x hx
-      exact mem_iUnion.2 ⟨some p, hp⟩
-    · exact mem_iUnion.2 ⟨none, by simpa [W] using hx⟩
-  -- The normalized square roots of a subordinate partition of unity form a partition by squares.
-  obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate I isClosed_univ W hWo hW
-  have hJ (x : M) : ∑ p, ρ.sqrtNormalized (some p) x ^ 2 +
-      ∑ _q : Unit, ρ.sqrtNormalized none x ^ 2 = 1 := by
-    simpa [finsum_eq_sum_of_fintype, Fintype.sum_option, add_comm] using
-      ρ.sum_sq_sqrtNormalized_eq_one (mem_univ x)
-  -- On the compact manifold `M` the potential `∑ᵢ |grad Jᵢ|²` is bounded.
-  obtain ⟨C, hC⟩ := (isCompact_range (continuous_finsetSum Finset.univ fun i _ ↦
-    Manifold.continuous_norm_sq_mgradient
-      ((ρ.sqrtNormalized i).contMDiff.of_le (by simp)))).bddAbove
-  have hC' (x : M) : ∑ p, ‖Manifold.mgradient I (ρ.sqrtNormalized (some p)) x‖ ^ 2 +
-      ∑ _q : Unit, ‖Manifold.mgradient I (ρ.sqrtNormalized none) x‖ ^ 2 ≤ C := by
-    simpa [Fintype.sum_option, add_comm] using hC ⟨x, rfl⟩
+  obtain ⟨J, K, C, hJK, hC, hJ, hK⟩ := exists_sum_sq_add_sq_eq_one_of_forall_mgradient_eq_zero f
+    (fun p ↦ (hφ' p).isOpen_range) hcrit
   refine ⟨C, ?_⟩
   filter_upwards [eventually_forall_mul_integralTopForm_le_integralTopForm_inner_wittenLaplacian
-    o oV f hkl (J := fun p ↦ ρ.sqrtNormalized (some p)) (K := fun _ : Unit ↦ ρ.sqrtNormalized none)
-    hJ hC' hφ hφ' ho b hf hc hk (fun p ↦ hρ.tsupport_sqrtNormalized_subset (some p))
-    (fun _ ↦ (isClosed_tsupport _).isCompact)
-    (fun _ x hx ↦ by simpa [W] using hρ.tsupport_sqrtNormalized_subset none hx)]
+    o oV f hkl (K := fun _ : Unit ↦ K) (fun x ↦ by simpa using hJK x) (fun x ↦ by simpa using hC x)
+    hφ hφ' ho b hf hc hk hJ (fun _ ↦ (isClosed_tsupport _).isCompact) (fun _ ↦ hK)]
     with t ht α
   exact ht α (by simp [compactlySupportedForms_eq_top])
 

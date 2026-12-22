@@ -152,8 +152,8 @@ theorem norm_toAbs (x : uniformTilt p K) :
 variable (p K) in
 /-- **The norm of the tilt is ultrametric.** -/
 instance instIsUltrametricDist : IsUltrametricDist (tiltField p K) :=
-  IsUltrametricDist.isUltrametricDist_of_forall_norm_add_le_max_norm (S' := tiltField p K)
-    fun x y ↦ norm_coeff_zero_add_le (WithAbs.equiv _ x) (WithAbs.equiv _ y)
+  -- `sharpAbsoluteValue p K x` is `‖coeff p K 0 x‖` by definition.
+  IsNonarchimedean.isUltrametricDist_withAbs fun x y ↦ norm_coeff_zero_add_le x y
 
 /-- **Membership in the valuation ring of the tilt** is the bound `‖x‖ ≤ 1`. Mathlib's
 `Valued.integer.mem_iff` needs a nontrivially normed field, which `tiltField p K` need not be. -/

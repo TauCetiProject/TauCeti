@@ -43,8 +43,9 @@ multiplicities; for `μ W = ∞`, the measure is zero.
 * `TauCeti.measurable_sum_erase`: for a jointly measurable `g`, the sum
   `x ↦ ∑ ξ ∈ x, g ξ (x.erase ξ)` over the points of a configuration is measurable.
 * `TauCeti.poissonConfigLaw_toMeasurable`: a window can be replaced by a measurable hull.
-* `TauCeti.measurable_prod_config`: for a measurable diagonal and a measurable `g`, the product
-  `x ↦ ∏_{u ∈ x} g(u)` over the points of a configuration is measurable.
+* `TauCeti.measurable_prod_config`, `TauCeti.measurable_sum_config`: for a measurable diagonal
+  and a measurable `g`, the product `x ↦ ∏_{u ∈ x} g(u)` and the sum `x ↦ ∑_{u ∈ x} g(u)` over
+  the points of a configuration are measurable.
 * `TauCeti.ae_forall_mem_poissonConfigLaw`: a property of `μ|W`-almost every point holds at
   every point of almost every configuration of the Poisson reference law.
 * `TauCeti.apply_empty_mul_expNeg_le_lintegral_poissonConfigLaw`: the empty configuration
@@ -380,6 +381,8 @@ theorem measurable_sum_erase [DecidableEq S] [MeasurableEq S] {g : S → Finset 
 
 /-- For a measurable diagonal and a measurable `g`, the product `x ↦ ∏_{u ∈ x} g(u)` over the
 points of a configuration is measurable. -/
+@[to_additive /-- For a measurable diagonal and a measurable `g`, the sum `x ↦ ∑_{u ∈ x} g(u)` over
+the points of a configuration is measurable. -/]
 theorem measurable_prod_config [MeasurableEq S] {M : Type*} [CommMonoid M] [MeasurableSpace M]
     [MeasurableMul₂ M] {g : S → M} (hg : Measurable g) :
     Measurable fun x : Finset S ↦ ∏ u ∈ x, g u := by
@@ -594,6 +597,14 @@ theorem isProbabilityMeasure_poissonConfigLaw (μ : Measure S) {W : Set S} (hW :
   have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hW
   simp [Measure.map_apply (measurable_toConfig n), Measure.pi_univ, ← hr,
     div_eq_mul_inv, mul_comm, mul_left_comm]
+
+/-- The Poisson configuration law is a probability measure exactly when the intensity
+measure gives the window finite mass. -/
+theorem isProbabilityMeasure_poissonConfigLaw_iff (μ : Measure S) (W : Set S) :
+    IsProbabilityMeasure (poissonConfigLaw μ W) ↔ μ W ≠ ∞ := by
+  refine ⟨fun h htop ↦ ?_, isProbabilityMeasure_poissonConfigLaw _⟩
+  rw [poissonConfigLaw_eq_zero_of_measure_eq_top _ htop] at h
+  exact h.ne_zero _ rfl
 
 /-- **The generating function of the number of points.** For an intensity `μ` that gives every
 point of the window `W` measure zero and `μ(W) < ∞`, `∫ β^{n(x)} = e^{(β - 1) μ(W)}`: a tuple

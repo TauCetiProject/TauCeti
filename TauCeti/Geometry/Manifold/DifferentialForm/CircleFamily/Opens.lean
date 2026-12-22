@@ -10,21 +10,28 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 
 /-!
-# Time forms on open subsets of families of tori
+# Time forms on open subsets of families of circles and tori
 
-An open subset `U` of a family of tori `TauCeti.TorusFamily p` is a manifold with the charts
-restricted from the family, and the time forms `η_i` restrict to `U` by pullback along the
-inclusion. Let `A` be a base change `TauCeti.TorusFamily.comap p f` or a fibrewise rescaling
-`TauCeti.TorusFamily.rescale p IB q ∞`, and `F : U → V` its restriction to open subsets, that is
+An open subset `U` of the family of positive-period circles `TauCeti.CircleFamily`, or of a family
+of tori `TauCeti.TorusFamily p`, is a manifold with the charts restricted from the family, and the
+angle and time forms restrict to `U` by pullback along the inclusion. Let `A` be the inclusion
+`TauCeti.CircleFamily.mk p` of the circle of period `p` into the family of circles, a base change
+`TauCeti.TorusFamily.comap p f` or a fibrewise rescaling `TauCeti.TorusFamily.rescale p IB q ∞` of
+a family of tori, and `F : U → V` its restriction to open subsets, that is
 `Subtype.val ∘ F = A ∘ Subtype.val`, which exists for every open `U ⊆ A⁻¹(V)`. Then `F` pulls the
-restricted time forms back as `A` pulls back the time forms
+restricted forms back as `A` pulls back the forms
 (`TauCeti.mpullback_mpullback_subtype_val_of_comp_eq`,
 `TauCeti.SmoothForm.mpullback_mpullback_subtype_val_of_comp_eq`). No open subset needs to be a
 product of an open subset of the base and an open subset of the fibre. The corresponding results
-for circles and tori are in `TauCeti.Geometry.Manifold.DifferentialForm.Torus.Opens`.
+for circles and tori are in `TauCeti.Geometry.Manifold.DifferentialForm.Torus.Opens`, and the
+orientation laws of the family of circles on open subsets are in
+`TauCeti.Geometry.Manifold.Orientation.CircleFamily.Opens`.
 
 ## Main results
 
+* `TauCeti.CircleFamily.mpullback_mpullback_subtype_val_timeForm_of_comp_eq_mk`,
+  `TauCeti.CircleFamily.mpullback_mpullback_subtype_val_angleForm_of_comp_eq_mk`: restricted
+  inclusions of the circles into the family of circles.
 * `TauCeti.TorusFamily.mpullback_mpullback_subtype_val_timeForm_of_comp_eq_comap`,
   `TauCeti.TorusFamily.mpullback_mpullback_subtype_val_timeForm_of_comp_eq_rescale`: restricted
   base changes and fibrewise rescalings of families of tori.
@@ -43,6 +50,30 @@ open TopologicalSpace
 open scoped Manifold ContDiff
 
 namespace TauCeti
+
+namespace CircleFamily
+
+/-- A restriction `F : U → V` of the inclusion `mk p` of the circle of period `p` into the family
+to open subsets, such as its restriction to the open preimage `U = (mk p)⁻¹(V)`, pulls the
+restriction of the time form `η` back to the restriction of the time form `dt_p`. -/
+theorem mpullback_mpullback_subtype_val_timeForm_of_comp_eq_mk (p : PositivePeriod)
+    {U : Opens (AddCircle (p : ℝ))} {V : Opens CircleFamily} {F : U → V}
+    (hF : Subtype.val ∘ F = mk p ∘ Subtype.val) :
+    mpullback 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) F (mpullback _ _ Subtype.val timeForm.val) =
+      mpullback 𝓘(ℝ) 𝓘(ℝ) Subtype.val (AddCircle.timeForm (p : ℝ)).val :=
+  SmoothForm.mpullback_mpullback_subtype_val_of_comp_eq hF (mpullback_mk_timeForm p)
+
+/-- A restriction `F : U → V` of the inclusion `mk p` of the circle of period `p` into the family
+to open subsets pulls the restriction of the angle form `β` back to the restriction of
+`p⁻¹ • dt_p`. -/
+theorem mpullback_mpullback_subtype_val_angleForm_of_comp_eq_mk (p : PositivePeriod)
+    {U : Opens (AddCircle (p : ℝ))} {V : Opens CircleFamily} {F : U → V}
+    (hF : Subtype.val ∘ F = mk p ∘ Subtype.val) :
+    mpullback 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ)) F (mpullback _ _ Subtype.val angleForm.val) =
+      mpullback 𝓘(ℝ) 𝓘(ℝ) Subtype.val ((p : ℝ)⁻¹ • AddCircle.timeForm (p : ℝ)).val :=
+  SmoothForm.mpullback_mpullback_subtype_val_of_comp_eq hF (mpullback_mk_angleForm p)
+
+end CircleFamily
 
 namespace TorusFamily
 

@@ -8,9 +8,9 @@ module
 public import Mathlib.Analysis.Convex.Function
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.RingTheory.LocalRing.RamificationGroup.Basic
-import Mathlib.Analysis.Convex.Slope
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Concavity
 
 /-!
 # The Herbrand function of a group acting on a local ring
@@ -231,18 +231,6 @@ private theorem div_le_herbrandFun_sub {a b : ℝ} (hab : a ≤ b) :
   exact integral_mono_on hab intervalIntegrable_const (intervalIntegrable_herbrandDensity G S a b)
     fun t _ ↦ inv_le_herbrandDensity G S t
 
-private theorem herbrandFun_sub_le_mul {a b : ℝ} (hab : a ≤ b) :
-    herbrandFun G S b - herbrandFun G S a ≤ (b - a) * herbrandDensity G S a := by
-  rw [herbrandFun_sub_herbrandFun, ← smul_eq_mul, ← intervalIntegral.integral_const]
-  exact integral_mono_on hab (intervalIntegrable_herbrandDensity G S a b) intervalIntegrable_const
-    fun t ht ↦ herbrandDensity_antitone G S ht.1
-
-private theorem mul_le_herbrandFun_sub {a b : ℝ} (hab : a ≤ b) :
-    (b - a) * herbrandDensity G S b ≤ herbrandFun G S b - herbrandFun G S a := by
-  rw [herbrandFun_sub_herbrandFun, ← smul_eq_mul, ← intervalIntegral.integral_const]
-  exact integral_mono_on hab intervalIntegrable_const (intervalIntegrable_herbrandDensity G S a b)
-    fun t ht ↦ herbrandDensity_antitone G S ht.2
-
 /-- The Herbrand function of a finite group is strictly increasing. -/
 theorem herbrandFun_strictMono : StrictMono (herbrandFun G S) := fun a b hab ↦ by
   have h := div_le_herbrandFun_sub G S hab.le
@@ -267,12 +255,7 @@ theorem continuous_herbrandFun : Continuous (herbrandFun G S) :=
 /-- The Herbrand function of a finite group is **concave**: the integrand `#G_t / #G_0` is
 antitone. -/
 theorem concaveOn_herbrandFun : ConcaveOn ℝ univ (herbrandFun G S) :=
-  concaveOn_of_slope_anti_adjacent convex_univ fun {u v w} _ _ huv hvw ↦
-    calc (herbrandFun G S w - herbrandFun G S v) / (w - v)
-        ≤ herbrandDensity G S v :=
-          (div_le_iff₀' (sub_pos.2 hvw)).2 (herbrandFun_sub_le_mul G S hvw.le)
-      _ ≤ (herbrandFun G S v - herbrandFun G S u) / (v - u) :=
-          (le_div_iff₀' (sub_pos.2 huv)).2 (mul_le_herbrandFun_sub G S huv.le)
+  ((herbrandDensity_antitone G S).antitoneOn univ).concaveOn_primitive convex_univ (mem_univ 0)
 
 /-- The Herbrand function is the identity on `[-1, 0]`. -/
 theorem herbrandFun_eq_self_of_mem_Icc {u : ℝ} (hu : u ∈ Icc (-1 : ℝ) 0) :
@@ -667,6 +650,16 @@ theorem upperRamificationGroup_herbrandFun (u : ℝ) :
     upperRamificationGroup G S (herbrandFun G S u) = ramificationGroupReal G S u := by
   rw [upperRamificationGroup_def, inverseHerbrandFun_herbrandFun]
 
+/-- At an integer `i`, the upper ramification group `G^{φ(i)}` is the lower group `G_i`. -/
+theorem upperRamificationGroup_herbrandFun_intCast (i : ℤ) :
+    upperRamificationGroup G S (herbrandFun G S i) = ramificationGroup G S i := by
+  rw [upperRamificationGroup_herbrandFun, ramificationGroupReal_intCast]
+
+/-- The first lower ramification group is an upper one: `G^{φ(1)} = G_1`. -/
+theorem upperRamificationGroup_herbrandFun_one :
+    upperRamificationGroup G S (herbrandFun G S 1) = ramificationGroup G S 1 := by
+  simpa using upperRamificationGroup_herbrandFun_intCast G S 1
+
 /-- The trace of the upper filtration on a subgroup `H`: `H ∩ G^v = H^{φ_H(ψ_G(v))}`. For
 `G = Gal(M/K)` acting on the integer ring of `M` and `H = Gal(M/L)`, the composite `φ_H ∘ ψ_G` is
 the transition function `ψ_{L/K}`; `H` need not be normal. -/
@@ -707,6 +700,35 @@ theorem upperRamificationGroup_eq_top_of_le_neg_one {v : ℝ} (hv : v ≤ -1) :
 @[simp] theorem upperRamificationGroup_natCast (n : ℕ) :
     upperRamificationGroup G S n = ramificationGroup G S (psiNat G S n) := by
   rw [upperRamificationGroup_def, ← coe_psiNat, ← Int.cast_natCast, ramificationGroupReal_intCast]
+
+/-- At an integral upper depth, the inverse Herbrand value is bounded by the depth
+times the index of the upper ramification group in the acting group. -/
+theorem psiNat_le_mul_index_upperRamificationGroup (n : ℕ) :
+    psiNat G S n ≤ n * (upperRamificationGroup G S n).index := by
+  let m := psiNat G S n
+  let U := upperRamificationGroup G S n
+  have hsub (i : ℕ) (hi : i ∈ Finset.Icc 1 m) :
+      U ≤ ramificationGroup G S i := by
+    dsimp only [U]
+    rw [upperRamificationGroup_natCast]
+    exact ramificationGroup_antitone G S (by exact_mod_cast (Finset.mem_Icc.mp hi).2)
+  have hc (i : ℕ) (hi : i ∈ Finset.Icc 1 m) :
+      Nat.card U ≤ Nat.card (ramificationGroup G S i) :=
+    Subgroup.card_le_of_le (hsub i hi)
+  have hsum : (∑ i ∈ Finset.Icc 1 m, Nat.card (ramificationGroup G S i)) =
+      n * Nat.card (ramificationGroup G S 0) := (psiNat_eq_iff G S).1 rfl
+  have h₁ : m * Nat.card U ≤ n * Nat.card (ramificationGroup G S 0) := by
+    calc
+      _ = ∑ _i ∈ Finset.Icc 1 m, Nat.card U := by simp [Nat.card_Icc]
+      _ ≤ _ := hsum ▸ (Finset.sum_le_sum fun i hi ↦ hc i hi)
+  have h₂ : Nat.card (ramificationGroup G S 0) ≤ Nat.card G :=
+    (ramificationGroup G S 0).card_le_card_group
+  have h₃ : m * Nat.card U ≤ (n * U.index) * Nat.card U := by
+    calc
+      _ ≤ n * Nat.card G := h₁.trans (Nat.mul_le_mul_left n h₂)
+      _ = _ := by rw [← U.index_mul_card, Nat.mul_assoc]
+  exact Nat.le_of_mul_le_mul_right h₃ Nat.card_pos
+
 
 @[simp] theorem upperRamificationGroup_zero :
     upperRamificationGroup G S 0 = ramificationGroup G S 0 := by

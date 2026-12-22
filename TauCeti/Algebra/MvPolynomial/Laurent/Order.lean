@@ -29,7 +29,7 @@ variable {R K F : Type*} [CommRing R] [IsDomain R] [Field F]
 variable (R) in
 /-- The order on the fraction field in the variable indexed by `i`. -/
 def variableOrder (i : K) : AddValuation F (WithTop ℤ) :=
-  AddMonoidAlgebra.fractionWeightValuation R (Finsupp.applyAddHom i)
+  AddMonoidAlgebra.fractionWeightValuation R (FunLike.evalAddMonoidHom (K →₀ ℤ) i)
 
 /-- The order of a Laurent polynomial is the least exponent in its finite support. -/
 theorem variableOrder_algebraMap (i : K) (p : LaurentRing R K) :
@@ -37,14 +37,14 @@ theorem variableOrder_algebraMap (i : K) (p : LaurentRing R K) :
       p.coeff.support.inf (fun m ↦ (m i : WithTop ℤ)) := by
   rw [variableOrder, AddMonoidAlgebra.fractionWeightValuation_algebraMap,
     AddMonoidAlgebra.weightValuation_apply]
-  simp [AddMonoidAlgebra.infDegree, Finsupp.applyAddHom_apply]
+  simp [AddMonoidAlgebra.infDegree, FunLike.evalAddMonoidHom_apply]
 
 /-- A nonzero Laurent monomial has order its exponent in the selected variable. -/
 @[simp]
 theorem variableOrder_algebraMap_single (i : K) (m : K →₀ ℤ) {r : R} (hr : r ≠ 0) :
     variableOrder R i (algebraMap (LaurentRing R K) F (AddMonoidAlgebra.single m r)) = m i := by
   rw [variableOrder, AddMonoidAlgebra.fractionWeightValuation_algebraMap,
-    AddMonoidAlgebra.weightValuation_single _ _ hr, Finsupp.applyAddHom_apply]
+    AddMonoidAlgebra.weightValuation_single _ _ hr, FunLike.evalAddMonoidHom_apply]
 
 /-- The order of a Laurent generator is its exponent in the selected variable. -/
 @[simp]

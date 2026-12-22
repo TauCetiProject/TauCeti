@@ -5,15 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DeRham.Basic
-public import TauCeti.Geometry.Manifold.DifferentialForm.Naturality
-public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
-public import Mathlib.Geometry.Manifold.Diffeomorph
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-public import Mathlib.MeasureTheory.Integral.Average
-public import Mathlib.MeasureTheory.Measure.OpenPos
-public import TauCeti.Geometry.Manifold.Topology
-import TauCeti.Geometry.Manifold.MFDeriv.Constancy
+public import TauCeti.Geometry.Manifold.DeRham.CompactSupport.Primitive
 import TauCeti.MeasureTheory.Integral.ConnectedComponent
 import TauCeti.MeasureTheory.Integral.ContinuousMap
 
@@ -28,9 +20,12 @@ primitive, it is
 
 `(S α)(x) = f(x) - ⨍_{M_j} f dμ`  for `x ∈ M_j`
 
-(`TauCeti.meanZeroPrimitive_apply_eq_sub_setAverage`). This file constructs the selector
+(`TauCeti.meanZeroPrimitive_apply_eq_sub_setAverage`). This file defines the selector
 `S = TauCeti.meanZeroPrimitive I μ` as a linear map from the exact one-forms to the smooth real
-functions on `M`. Its value `S α` is a primitive of `α`
+functions on `M`. Every form on a compact manifold has compact support, so `S` is the compactly
+supported primitive `TauCeti.compactlySupportedPrimitive I μ`
+(`TauCeti.compactlySupportedPrimitive_eq_meanZeroPrimitive`), and its properties are derived from
+those of that selector. Its value `S α` is a primitive of `α`
 (`TauCeti.mextDeriv_ofFunction_meanZeroPrimitive`) with integral zero over every connected component
 (`TauCeti.setIntegral_connectedComponent_meanZeroPrimitive`), and these two properties
 characterize it (`TauCeti.eq_meanZeroPrimitive_iff`). It is injective, and `S α` has integral
@@ -96,168 +91,43 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I 2 M] [MeasurableSpace M] {μ : Measure M}
 
-section Normalize
-
-/-! ### Subtracting the componentwise average -/
-
-variable (μ) in
-/-- A function minus its average over the connected component of each point. -/
-private def normalize (f : M → ℝ) : M → ℝ :=
-  fun x ↦ f x - ⨍ y in connectedComponent x, f y ∂μ
-
-omit [IsManifold I 2 M] in
-include I in
-private theorem isLocallyConstant_setAverage (f : M → ℝ) :
-    IsLocallyConstant fun x ↦ ⨍ y in connectedComponent x, f y ∂μ :=
-  have := I.locallyPathConnectedSpace_of_chartedSpace M
-  isLocallyConstant_setAverage_connectedComponent f
-
-omit [IsManifold I 2 M] in
-private theorem contMDiff_normalize {f : M → ℝ} {n : WithTop ℕ∞}
-    (hf : ContMDiff I 𝓘(ℝ, ℝ) n f) : ContMDiff I 𝓘(ℝ, ℝ) n (normalize μ f) :=
-  hf.sub ((isLocallyConstant_setAverage (I := I) f).contMDiff)
-
-omit [IsManifold I 2 M] in
-private theorem mdifferentiable_normalize {f : M → ℝ} (hf : MDifferentiable I 𝓘(ℝ, ℝ) f) :
-    MDifferentiable I 𝓘(ℝ, ℝ) (normalize μ f) :=
-  hf.sub (((isLocallyConstant_setAverage (I := I) f).contMDiff (n := 1)).mdifferentiable
-    one_ne_zero)
-
-omit [IsManifold I 2 M] in
-private theorem mextDeriv_normalize (f : M → ℝ) :
-    mextDeriv (RoughForm.ofFunction I (normalize μ f)) = mextDeriv (RoughForm.ofFunction I f) := by
-  funext x
-  refine mextDeriv_ofFunction_eq_of_eventuallyEq_add_const (c := -⨍ y in connectedComponent x,
-    f y ∂μ) ?_
-  filter_upwards [(IsLocallyConstant.iff_eventually_eq _).mp
-    (isLocallyConstant_setAverage (I := I) (μ := μ) f) x] with y hy
-  rw [normalize, hy, sub_eq_add_neg]
-
-omit [IsManifold I 2 M] in
-private theorem setIntegral_normalize [OpensMeasurableSpace M] [IsFiniteMeasure μ] (f : M → ℝ)
-    (x : M) : ∫ y in connectedComponent x, normalize μ f y ∂μ = 0 :=
-  setIntegral_connectedComponent_sub_setAverage (measure_ne_top μ _) f
-
-variable [OpensMeasurableSpace M] [CompactSpace M] [IsFiniteMeasure μ]
-
-omit [IsManifold I 2 M] in
-private theorem normalize_add {f g : M → ℝ} (hf : Continuous f) (hg : Continuous g) :
-    normalize μ (f + g) = normalize μ f + normalize μ g := by
-  funext x
-  simp only [normalize, Pi.add_apply]
-  rw [setAverage_fun_add hf.integrable_of_compactSpace.integrableOn
-    hg.integrable_of_compactSpace.integrableOn]
-  ring
-
-omit [IsManifold I 2 M] [OpensMeasurableSpace M] [CompactSpace M] [IsFiniteMeasure μ] in
-private theorem normalize_smul (c : ℝ) (f : M → ℝ) :
-    normalize μ (c • f) = c • normalize μ f := by
-  funext x
-  simp only [normalize, Pi.smul_apply, smul_eq_mul]
-  rw [setAverage_eq, setAverage_eq, integral_const_mul, smul_eq_mul, smul_eq_mul]
-  ring
-
-variable [μ.IsOpenPosMeasure]
-
-/-- On a compact manifold with a finite measure charging every nonempty open set, two
-differentiable functions with the same differential and the same integral over every connected
-component are equal. -/
-private theorem eq_of_mextDeriv_eq_of_setIntegral_eq {f g : M → ℝ}
-    (hf : MDifferentiable I 𝓘(ℝ, ℝ) f) (hg : MDifferentiable I 𝓘(ℝ, ℝ) g)
-    (hfg : mextDeriv (RoughForm.ofFunction I f) = mextDeriv (RoughForm.ofFunction I g))
-    (hint : ∀ x, ∫ y in connectedComponent x, f y ∂μ = ∫ y in connectedComponent x, g y ∂μ) :
-    f = g := by
-  have := I.locallyPathConnectedSpace_of_chartedSpace M
-  have hd : ∀ x, mfderiv I 𝓘(ℝ, ℝ) (f - g) x = 0 := fun x ↦ by
-    rw [mfderiv_sub (hf x) (hg x)]
-    ext v
-    have h := congrArg (fun φ ↦ φ x ![v]) hfg
-    simp only [mextDeriv_ofFunction_apply] at h
-    exact sub_eq_zero.mpr h
-  have hlc : IsLocallyConstant (f - g) := (hf.sub hg).isLocallyConstant_of_mfderiv_eq_zero hd
-  funext x
-  refine sub_eq_zero.mp
-    (hlc.apply_eq_zero_of_setIntegral_connectedComponent_eq_zero (measure_ne_top μ _) ?_)
-  rw [Pi.sub_def, integral_sub hf.continuous.integrable_of_compactSpace.integrableOn
-    hg.continuous.integrable_of_compactSpace.integrableOn, hint x, sub_self]
-
-/-- Two differentiable functions with the same differential have the same normalization. -/
-private theorem normalize_eq_normalize {f g : M → ℝ} (hf : MDifferentiable I 𝓘(ℝ, ℝ) f)
-    (hg : MDifferentiable I 𝓘(ℝ, ℝ) g)
-    (hfg : mextDeriv (RoughForm.ofFunction I f) = mextDeriv (RoughForm.ofFunction I g)) :
-    normalize μ f = normalize μ g :=
-  eq_of_mextDeriv_eq_of_setIntegral_eq (mdifferentiable_normalize hf) (mdifferentiable_normalize hg)
-    (by rw [mextDeriv_normalize, mextDeriv_normalize, hfg])
-    fun x ↦ by rw [setIntegral_normalize, setIntegral_normalize]
-
-end Normalize
-
 section Primitive
 
 /-! ### The mean-zero primitive -/
 
-omit [MeasurableSpace M] in
-/-- The smooth primitive of an exact one-form chosen by
-`TauCeti.exists_contMDiff_mextDeriv_eq_of_mem_exactForms`. -/
-private def primitive (α : exactForms I M 1) : M → ℝ :=
-  (exists_contMDiff_mextDeriv_eq_of_mem_exactForms I α.property).choose
-
-omit [MeasurableSpace M] in
-private theorem contMDiff_primitive (α : exactForms I M 1) :
-    ContMDiff I 𝓘(ℝ, ℝ) ∞ (primitive α) :=
-  (exists_contMDiff_mextDeriv_eq_of_mem_exactForms I α.property).choose_spec.1
-
-omit [MeasurableSpace M] in
-private theorem mextDeriv_primitive (α : exactForms I M 1) :
-    mextDeriv (RoughForm.ofFunction I (primitive α)) =
-      ((α : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) :=
-  (exists_contMDiff_mextDeriv_eq_of_mem_exactForms I α.property).choose_spec.2
-
 variable [OpensMeasurableSpace M] [CompactSpace M] [IsFiniteMeasure μ] [μ.IsOpenPosMeasure]
-
-/-- The normalized chosen primitive of a sum is the sum of the normalized chosen primitives. -/
-private theorem normalize_primitive_add (α β : exactForms I M 1) :
-    normalize μ (primitive (α + β)) = normalize μ (primitive α) + normalize μ (primitive β) := by
-  have hα := contMDiff_primitive α
-  have hβ := contMDiff_primitive β
-  rw [← normalize_add hα.continuous hβ.continuous]
-  refine normalize_eq_normalize ((contMDiff_primitive _).mdifferentiable (by simp))
-    ((hα.add hβ).mdifferentiable (by simp)) ?_
-  rw [mextDeriv_ofFunction_add (hα.mdifferentiable (by simp)) (hβ.mdifferentiable (by simp)),
-    mextDeriv_primitive, mextDeriv_primitive, mextDeriv_primitive, Submodule.coe_add,
-    Submodule.coe_add]
-
-/-- The normalized chosen primitive of a multiple is the multiple of the normalized chosen
-primitive. -/
-private theorem normalize_primitive_smul (c : ℝ) (α : exactForms I M 1) :
-    normalize μ (primitive (c • α)) = c • normalize μ (primitive α) := by
-  have hα := contMDiff_primitive α
-  rw [← normalize_smul]
-  refine normalize_eq_normalize ((contMDiff_primitive _).mdifferentiable (by simp))
-    (((contDiff_const_smul c).comp_contMDiff hα).mdifferentiable (by simp)) ?_
-  rw [RoughForm.ofFunction_smul, mextDeriv_smul, mextDeriv_primitive, mextDeriv_primitive,
-    Submodule.coe_smul, Submodule.coe_smul]
 
 variable (I μ) in
 /-- The **mean-zero primitive** of an exact one-form `α` on a compact manifold with a finite
 measure `μ` charging every nonempty open set: the unique smooth function `S α` with `d (S α) = α`
 and with integral zero over every connected component of `M`. If `f` is any primitive of `α`,
-then `S α = f - ⨍_{M_j} f dμ` on each component `M_j`. The selector `S` is linear. -/
-def meanZeroPrimitive : exactForms I M 1 →ₗ[ℝ] C^∞⟮I, M; ℝ⟯ where
-  toFun α := ⟨normalize μ (primitive α), contMDiff_normalize (contMDiff_primitive α)⟩
-  map_add' α β := ContMDiffMap.ext fun x ↦ congrFun (normalize_primitive_add α β) x
-  map_smul' c α := ContMDiffMap.ext fun x ↦ congrFun (normalize_primitive_smul c α) x
+then `S α = f - ⨍_{M_j} f dμ` on each component `M_j`. The selector `S` is linear. Every exact form
+on a compact manifold is compactly supported, and `S` is `TauCeti.compactlySupportedPrimitive`. -/
+def meanZeroPrimitive : exactForms I M 1 →ₗ[ℝ] C^∞⟮I, M; ℝ⟯ :=
+  (compactlySupportedPrimitive I μ).comp
+    (LinearEquiv.ofEq _ _ (exactCompactlySupportedForms_eq_exactForms I 1).symm).toLinearMap
 
-private theorem coe_meanZeroPrimitive (α : exactForms I M 1) :
-    ⇑(meanZeroPrimitive I μ α) = normalize μ (primitive α) :=
-  (rfl)
+/-- **On a compact manifold the compactly supported primitive is the mean-zero primitive.** -/
+theorem compactlySupportedPrimitive_eq_meanZeroPrimitive (α : exactCompactlySupportedForms I M 1) :
+    compactlySupportedPrimitive I μ α =
+      meanZeroPrimitive I μ ⟨α, exactCompactlySupportedForms_le_exactForms I 1 α.property⟩ := by
+  rw [meanZeroPrimitive, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  exact congrArg (compactlySupportedPrimitive I μ) <|
+    Subtype.ext (by rw [LinearEquiv.coe_ofEq_apply])
+
+private theorem meanZeroPrimitive_eq_compactlySupportedPrimitive (α : exactForms I M 1) :
+    meanZeroPrimitive I μ α = compactlySupportedPrimitive I μ
+      ⟨α, (exactCompactlySupportedForms_eq_exactForms I 1).ge α.property⟩ := by
+  rw [meanZeroPrimitive, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
+  exact congrArg (compactlySupportedPrimitive I μ) <| Subtype.ext (LinearEquiv.coe_ofEq_apply _ _)
 
 /-- The mean-zero primitive of `α` is a primitive of `α`: `d (S α) = α`. -/
 @[simp]
 theorem mextDeriv_ofFunction_meanZeroPrimitive (α : exactForms I M 1) :
     mextDeriv (RoughForm.ofFunction I (meanZeroPrimitive I μ α)) =
       ((α : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) := by
-  rw [coe_meanZeroPrimitive, mextDeriv_normalize, mextDeriv_primitive]
+  rw [meanZeroPrimitive_eq_compactlySupportedPrimitive]
+  exact mextDeriv_ofFunction_compactlySupportedPrimitive _
 
 /-- The mean-zero primitive of `α` is a primitive of `α`, as an identity of smooth forms. -/
 theorem mextDerivₗ_ofFunction_meanZeroPrimitive (α : exactForms I M 1) :
@@ -268,8 +138,10 @@ theorem mextDerivₗ_ofFunction_meanZeroPrimitive (α : exactForms I M 1) :
 /-- The mean-zero primitive has integral zero over every connected component. -/
 @[simp]
 theorem setIntegral_connectedComponent_meanZeroPrimitive (α : exactForms I M 1) (x : M) :
-    ∫ y in connectedComponent x, meanZeroPrimitive I μ α y ∂μ = 0 :=
-  setIntegral_normalize _ x
+    ∫ y in connectedComponent x, meanZeroPrimitive I μ α y ∂μ = 0 := by
+  rw [meanZeroPrimitive_eq_compactlySupportedPrimitive]
+  exact setIntegral_connectedComponent_compactlySupportedPrimitive _
+    isClosed_connectedComponent.isCompact
 
 /-- **The characterization of the mean-zero primitive.** A differentiable function is the
 mean-zero primitive of `α` exactly when it is a primitive of `α` with integral zero over every
@@ -279,13 +151,9 @@ theorem eq_meanZeroPrimitive_iff {α : exactForms I M 1} {f : M → ℝ}
     f = meanZeroPrimitive I μ α ↔ mextDeriv (RoughForm.ofFunction I f) =
       ((α : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) ∧
       ∀ x, ∫ y in connectedComponent x, f y ∂μ = 0 := by
-  refine ⟨?_, fun ⟨hdf, hint⟩ ↦ eq_of_mextDeriv_eq_of_setIntegral_eq hf
-    ((meanZeroPrimitive I μ α).contMDiff.mdifferentiable (by simp))
-    (by rw [hdf, mextDeriv_ofFunction_meanZeroPrimitive]) fun x ↦ by
-      rw [hint, setIntegral_connectedComponent_meanZeroPrimitive]⟩
-  rintro rfl
-  exact ⟨mextDeriv_ofFunction_meanZeroPrimitive α,
-    setIntegral_connectedComponent_meanZeroPrimitive α⟩
+  rw [meanZeroPrimitive_eq_compactlySupportedPrimitive, eq_compactlySupportedPrimitive_iff hf,
+    and_iff_right (HasCompactSupport.of_compactSpace f)]
+  exact and_congr_right' (forall_congr' fun _ ↦ imp_iff_right isClosed_connectedComponent.isCompact)
 
 /-- **The mean-zero primitive from any primitive.** If `f` is a differentiable primitive of `α`,
 then at a point of the connected component `M_j` the mean-zero primitive of `α` is
@@ -295,9 +163,9 @@ theorem meanZeroPrimitive_apply_eq_sub_setAverage {α : exactForms I M 1} {f : M
     (hdf : mextDeriv (RoughForm.ofFunction I f) = ((α : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1))
     (x : M) :
     meanZeroPrimitive I μ α x = f x - ⨍ y in connectedComponent x, f y ∂μ := by
-  rw [coe_meanZeroPrimitive, normalize_eq_normalize
-    ((contMDiff_primitive α).mdifferentiable (by simp)) hf (by rw [hdf, mextDeriv_primitive])]
-  rfl
+  rw [meanZeroPrimitive_eq_compactlySupportedPrimitive]
+  exact compactlySupportedPrimitive_apply_eq_sub_setAverage isClosed_connectedComponent.isCompact
+    hf.mdifferentiableOn fun y _ ↦ congrFun hdf y
 
 /-- On a connected manifold, the mean-zero primitive of `α` is `f - ⨍_M f dμ` for any
 differentiable primitive `f` of `α`. -/
@@ -365,11 +233,8 @@ theorem forall_eq_meanZeroPrimitive_iff_preconnectedSpace (α : exactForms I M 1
     hint) x)
 
 /-- The mean-zero primitive determines the exact form: `S` is injective. -/
-theorem meanZeroPrimitive_injective : Function.Injective (meanZeroPrimitive I μ) := by
-  intro α β h
-  refine Subtype.ext <| Subtype.ext ?_
-  rw [← mextDeriv_ofFunction_meanZeroPrimitive (μ := μ) α,
-    ← mextDeriv_ofFunction_meanZeroPrimitive (μ := μ) β, h]
+theorem meanZeroPrimitive_injective : Function.Injective (meanZeroPrimitive I μ) :=
+  compactlySupportedPrimitive_injective.comp (LinearEquiv.injective _)
 
 end Primitive
 
@@ -391,16 +256,9 @@ theorem meanZeroPrimitive_eq_comp_of_measurePreserving (Φ : M ≃ₘ⟮I, J⟯ 
     (hβ : ((β : SmoothForm I M ℝ 1) : RoughForm I M ℝ 1) =
       mpullback I J Φ ((α : SmoothForm J N ℝ 1) : RoughForm J N ℝ 1)) :
     ⇑(meanZeroPrimitive I μ β) = meanZeroPrimitive J ν α ∘ Φ := by
-  have hS := (meanZeroPrimitive J ν α).contMDiff.mdifferentiable (n := ∞) (by simp)
-  have hΦd : MDifferentiable I J Φ := Φ.contMDiff.mdifferentiable (by simp)
-  refine ((eq_meanZeroPrimitive_iff (hS.comp hΦd)).mpr ⟨?_, fun x ↦ ?_⟩).symm
-  · rw [hβ, ← mpullback_mextDeriv_ofFunction hΦd hS, mextDeriv_ofFunction_meanZeroPrimitive]
-  · have hC : Φ '' connectedComponent x = connectedComponent (Φ x) := by
-      simpa [connectedComponentIn_univ, image_univ_of_surjective Φ.surjective] using
-        Φ.toHomeomorph.image_connectedComponentIn (mem_univ x)
-    simp only [Function.comp_apply]
-    rw [← hΦ.setIntegral_image_emb Φ.toHomeomorph.measurableEmbedding, hC,
-      setIntegral_connectedComponent_meanZeroPrimitive]
+  rw [meanZeroPrimitive_eq_compactlySupportedPrimitive,
+    meanZeroPrimitive_eq_compactlySupportedPrimitive]
+  exact compactlySupportedPrimitive_eq_comp_of_measurePreserving Φ hΦ hβ
 
 end Naturality
 

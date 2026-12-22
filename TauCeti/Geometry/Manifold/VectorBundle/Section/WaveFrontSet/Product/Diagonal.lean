@@ -88,7 +88,8 @@ private theorem eqOn_scalarDensityChart_comp_diagonalWithLp (x : M) :
     EqOn (scalarDensityChart (I.prodWithLp I) (x, x) ∘ diagonalWithLp I M ∘
       (scalarDensityChart I x).symm) (fun y : E ↦ toLp 2 (y, y))
       (scalarDensityChart I x).target := fun y hy ↦ by
-  simp [(scalarDensityChart I x).right_inv hy]
+  simp only [Function.comp_apply, diagonalWithLp_apply, scalarDensityChart_prodWithLp_apply,
+    (scalarDensityChart I x).right_inv hy]
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- The Euclidean diagonal criterion for the tensor product of the readings of `S` and `T` at `x`:

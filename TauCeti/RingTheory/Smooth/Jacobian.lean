@@ -186,7 +186,7 @@ theorem _root_.Module.Basis.formallySmooth_quotient_of_coordinates
   classical
   set δ : ι → Derivation K Q Q := fun i ↦ (b₀.coord i).compDer (D K Q)
   have hD (i j : ι) : δ i (x j) = if i = j then 1 else 0 := by
-    simp [δ, ← hb₀, Finsupp.single_apply, eq_comm]
+    simp [δ, ← hb₀, Finsupp.single_apply]
   set w : τ ⊕ κ → Q := Sum.elim g y
   have hw : ∀ k, w k ∈ maximalIdeal Q := by
     rw [hQy]

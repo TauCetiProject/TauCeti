@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Homology.DerivedCategory.Ext.ExactSequences
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughInjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.EnoughProjectives
 public import Mathlib.Algebra.Homology.DerivedCategory.Ext.Linear
+public import TauCeti.Algebra.Exact.LongSequence
 public import TauCeti.Algebra.Homology.ShortComplex.ShortExact
 import Mathlib.Algebra.FiveLemma
 import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
@@ -29,6 +30,9 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   first class has degree zero, complementing Mathlib's `comp_assoc_of_second_deg_zero` and
   `comp_assoc_of_third_deg_zero`, and `CategoryTheory.Abelian.Ext.precomp_mk₀_comp`: precomposition
   with the class of a composite is the composite of the precompositions;
+* the functor `Extⁿ(X, -)` of `CategoryTheory.Abelian.linearExtFunctorObj` is `R`-linear
+  (`CategoryTheory.Abelian.linearExtFunctorObj_linear`), so that results about linear functors,
+  such as their preservation of almost-pro-zero diagrams, apply to it;
 * in degree zero, `CategoryTheory.Abelian.Ext.addEquiv₀` is left inverse to
   `CategoryTheory.Abelian.Ext.mk₀` (`CategoryTheory.Abelian.Ext.addEquiv₀_mk₀`), and composition
   with `CategoryTheory.Abelian.Ext.mk₀ f` corresponds under `CategoryTheory.Abelian.Ext.addEquiv₀`
@@ -43,7 +47,8 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   dimension-shifting induction on `Ext` (`CategoryTheory.Abelian.Ext.induction_of_enoughInjectives`
   and `CategoryTheory.Abelian.Ext.induction_of_enoughProjectives`);
 * Mathlib's long exact `Ext` sequences of a short exact sequence `S`, repackaged as
-  `Function.Exact` statements about the composition maps: `TauCeti.exact_postcomp` and
+  `CategoryTheory.ShortComplex.ShortExact.extContravariantLongExactSeq` (a `TauCeti.LongExactSeq`)
+  and as `Function.Exact` statements about the composition maps: `TauCeti.exact_postcomp` and
   `TauCeti.exact_precomp` for `CategoryTheory.Abelian.Ext.postcomp` and
   `CategoryTheory.Abelian.Ext.precomp`, and `TauCeti.exact_postcompOfLinear` and
   `TauCeti.exact_precompOfLinear` for their `R`-linear forms; `TauCeti.exact_precomp₁` and
@@ -55,7 +60,13 @@ This file collects general `Ext` API that Mathlib does not state in this form:
   `TauCeti.exact_postcompOfLinear₁` and `TauCeti.exact_postcompOfLinear₃`;
 * dimension shifting: the connecting map `Extⁿ⁺¹(P, S.X₃) ⟶ Extⁿ⁺²(P, S.X₁)` of a short exact
   sequence `S` is bijective when `Extⁿ⁺¹(P, S.X₂)` and `Extⁿ⁺²(P, S.X₂)` vanish
-  (`CategoryTheory.ShortComplex.ShortExact.extClass_postcomp_bijective`);
+  (`CategoryTheory.ShortComplex.ShortExact.extClass_postcomp_bijective`), in particular when
+  `S.X₂` is injective
+  (`CategoryTheory.ShortComplex.ShortExact.extClass_postcomp_bijective_of_injective`);
+* in degree one, the connecting map kills the class of `a : X ⟶ S.X₃` exactly when `a` lifts
+  along `S.g` (`CategoryTheory.ShortComplex.ShortExact.mk₀_comp_extClass_eq_zero_iff`), and every
+  class of `Ext¹(X, S.X₁)` comes from such a morphism when `S.X₂` is injective
+  (`CategoryTheory.ShortComplex.ShortExact.exists_mk₀_comp_extClass_eq`);
 * restriction along `S.f` is a bijection `Extⁿ⁺¹(S.X₂, Y) ⟶ Extⁿ⁺¹(S.X₁, Y)` when the cokernel
   `S.X₃` is projective
   (`CategoryTheory.ShortComplex.ShortExact.precomp_mk₀_f_bijective_of_projective`);
@@ -420,13 +431,13 @@ theorem sub_comp {X Y Z : C} {n : ℕ} (α β : Ext.{w} X Y n) {m : ℕ} (γ : E
 @[simp]
 theorem nsmul_comp {X Y Z : C} {n m p : ℕ} (k : ℕ) (α : Ext.{w} X Y n) (β : Ext.{w} Y Z m)
     (h : n + m = p) : (k • α).comp β h = k • α.comp β h := by
-  rw [← bilinearComp_apply_apply, map_nsmul, AddMonoidHom.nsmul_apply, bilinearComp_apply_apply]
+  rw [← bilinearComp_apply_apply, map_nsmul, smul_apply, bilinearComp_apply_apply]
 
 /-- Composition of `Ext` classes is `ℤ`-linear in the first argument. -/
 @[simp]
 theorem zsmul_comp {X Y Z : C} {n m p : ℕ} (k : ℤ) (α : Ext.{w} X Y n) (β : Ext.{w} Y Z m)
     (h : n + m = p) : (k • α).comp β h = k • α.comp β h := by
-  rw [← bilinearComp_apply_apply, map_zsmul, AddMonoidHom.zsmul_apply, bilinearComp_apply_apply]
+  rw [← bilinearComp_apply_apply, map_zsmul, smul_apply, bilinearComp_apply_apply]
 
 /-- Composition of `Ext` classes is `ℤ`-linear in the second argument. -/
 @[simp]
@@ -469,6 +480,24 @@ theorem precomp_mk₀_comp {X X' X'' : C} (Y : C) (α' : X'' ⟶ X') (α : X' �
 
 end CategoryTheory.Abelian.Ext
 
+namespace CategoryTheory.Abelian
+
+variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
+
+/-- The functor `Extⁿ(X, -)` is `R`-linear: postcomposition with the class of `r • f` is `r` times
+postcomposition with the class of `f`. -/
+instance linearExtFunctorObj_linear (R : Type t) [CommRing R] [Linear R C] (X : C) (n : ℕ) :
+    (linearExtFunctorObj R X n).Linear R where
+  map_smul f r := by
+    ext1
+    simp only [linearExtFunctorObj_map, Ext.mk₀_smul, Ext.postcompOfLinear, LinearMap.map_smul,
+      ModuleCat.hom_ofHom, ModuleCat.hom_smul]
+    -- The two sides differ only in how the `R`-module structure of `Extⁿ(X, Y)` is reached:
+    -- directly on the left, through `ModuleCat.of` on the right.
+    rfl
+
+end CategoryTheory.Abelian
+
 namespace CategoryTheory.ShortComplex.ShortExact
 
 open CategoryTheory.Abelian
@@ -487,6 +516,33 @@ theorem extClass_postcomp_bijective (P : C) {n m : ℕ} (h : n + 1 + 1 = m)
   · obtain ⟨z, rfl⟩ := Ext.covariant_sequence_exact₃ P hS x h hx
     rw [Subsingleton.elim z 0, Ext.zero_comp]
   · exact Ext.covariant_sequence_exact₁ P hS x (Subsingleton.elim _ _) h
+
+/-- **Dimension shifting along an injective middle term.** If `0 ⟶ S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` is
+short exact and `S.X₂` is injective, the connecting map `Extⁿ⁺¹(P, S.X₃) ⟶ Extⁿ⁺²(P, S.X₁)` is
+bijective. -/
+theorem extClass_postcomp_bijective_of_injective [Injective S.X₂] (P : C) {n m : ℕ}
+    (h : n + 1 + 1 = m) : Function.Bijective (hS.extClass.postcomp P h) := by
+  subst h
+  exact hS.extClass_postcomp_bijective P rfl (Ext.subsingleton_of_injective P S.X₂ n)
+    (Ext.subsingleton_of_injective P S.X₂ (n + 1))
+
+/-- **Degree-one classes into the kernel of an injective copresentation.** If
+`0 ⟶ S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` is short exact and `S.X₂` is injective, every class of
+`Ext¹(X, S.X₁)` is the image of a morphism `X ⟶ S.X₃` under the connecting map. -/
+theorem exists_mk₀_comp_extClass_eq [Injective S.X₂] {X : C} (e : Ext.{w} X S.X₁ 1) :
+    ∃ a : X ⟶ S.X₃, (Ext.mk₀ a).comp hS.extClass (zero_add 1) = e := by
+  obtain ⟨a, ha⟩ := Ext.covariant_sequence_exact₁ X hS e (Ext.eq_zero_of_injective _) rfl
+  exact ⟨Ext.addEquiv₀ a, by simpa using ha⟩
+
+/-- **Lifting along the quotient map.** If `S` is short exact, the connecting map kills the class
+of a morphism `a : X ⟶ S.X₃` exactly when `a` lifts along `S.g`. -/
+theorem mk₀_comp_extClass_eq_zero_iff {X : C} (a : X ⟶ S.X₃) :
+    (Ext.mk₀ a).comp hS.extClass (zero_add 1) = 0 ↔ ∃ b : X ⟶ S.X₂, b ≫ S.g = a := by
+  refine ⟨fun h ↦ ?_, fun ⟨b, hb⟩ ↦ ?_⟩
+  · obtain ⟨b, hb⟩ := Ext.covariant_sequence_exact₃ X hS (Ext.mk₀ a) rfl h
+    refine ⟨Ext.addEquiv₀ b, (Ext.mk₀_bijective _ _).1 ?_⟩
+    simpa only [← Ext.mk₀_comp_mk₀, Ext.mk₀_addEquiv₀_apply] using hb
+  · rw [← hb, ← Ext.mk₀_comp_mk₀_assoc, hS.comp_extClass, Ext.comp_zero]
 
 /-- **Restriction to a subobject with projective quotient**: if `0 ⟶ S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` is
 short exact and `S.X₃` is projective, precomposition with `S.f` is a bijection
@@ -537,6 +593,38 @@ lemma ext_eq_zero_of_exists_f_comp_eq [Projective S.X₂] {Y : C}
     change (Ext.mk₀ S.f).comp (Ext.mk₀ ψ) (add_zero 0) = x₁
     rw [Ext.mk₀_comp_mk₀, hψ, Ext.mk₀_addEquiv₀_apply]
   exact Subsingleton.elim _ _
+
+/-- The contravariant long exact sequence in `Ext(-, F)` induced by a short exact sequence `hS` in
+an abelian category with `HasExt`. -/
+@[expose] noncomputable def extContravariantLongExactSeq (F : C) : TauCeti.LongExactSeq where
+  A n := Ext.{w} S.X₃ F n
+  B n := Ext.{w} S.X₂ F n
+  C n := Ext.{w} S.X₁ F n
+  f n := (Ext.mk₀ S.g).precomp F (zero_add n)
+  g n := (Ext.mk₀ S.f).precomp F (zero_add n)
+  δ n := hS.extClass.precomp F (add_comm 1 n)
+  exact_f_g n := TauCeti.exact_precomp hS F n
+  exact_g_delta n := TauCeti.exact_precomp₁ hS F n (n + 1) (add_comm 1 n)
+  exact_delta_f n := TauCeti.exact_precomp₃ hS F n (n + 1) (add_comm 1 n)
+  injective_f := have := hS.epi_g; Ext.precomp_mk₀_injective_of_epi F S.g
+
+/-- The `f` map of `extContravariantLongExactSeq` is precomposition with `Ext.mk₀ S.g`. -/
+@[simp]
+lemma extContravariantLongExactSeq_f (F : C) (n : ℕ) (x : Ext.{w} S.X₃ F n) :
+    (hS.extContravariantLongExactSeq F).f n x = (Ext.mk₀ S.g).comp x (zero_add n) :=
+  rfl
+
+/-- The `g` map of `extContravariantLongExactSeq` is precomposition with `Ext.mk₀ S.f`. -/
+@[simp]
+lemma extContravariantLongExactSeq_g (F : C) (n : ℕ) (x : Ext.{w} S.X₂ F n) :
+    (hS.extContravariantLongExactSeq F).g n x = (Ext.mk₀ S.f).comp x (zero_add n) :=
+  rfl
+
+/-- The connecting map `δ` of `extContravariantLongExactSeq` is precomposition by `hS.extClass`. -/
+@[simp]
+lemma extContravariantLongExactSeq_δ (F : C) (n : ℕ) (x : Ext.{w} S.X₁ F n) :
+    (hS.extContravariantLongExactSeq F).δ n x = hS.extClass.comp x (add_comm 1 n) :=
+  rfl
 
 end CategoryTheory.ShortComplex.ShortExact
 

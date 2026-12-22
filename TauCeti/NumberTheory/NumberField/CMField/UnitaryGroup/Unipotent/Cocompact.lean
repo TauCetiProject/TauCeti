@@ -26,7 +26,9 @@ elements (`TauCeti.IsotropicSplitting.continuous_unipotent`).
 ## Main results
 
 * `TauCeti.IsotropicSplitting.continuous_adelicUnipotent`: the adelic unipotent element `n(c, b)`
-  depends continuously on the adelic matrices `(c, b)`.
+  depends continuously on the adelic matrices `(c, b)`;
+  `TauCeti.IsotropicSplitting.continuous_adelicCenter`: so does the centre element `z_D(M)`;
+  `TauCeti.IsotropicSplitting.continuous_adelicLineShift`: so does the line shift `n_u(a)`.
 * `TauCeti.IsotropicSplitting.exists_isCompact_adelicUnipotent_mul_mem`: the rational unipotent
   elements are cocompact in the unipotent radical.
 
@@ -65,6 +67,23 @@ theorem continuous_adelicUnipotent :
   refine Continuous.subtype_mk (Continuous.prodMk ?_ ?_) _ <;>
     simp only [adelicUnipotent_fst, adelicUnipotent_snd] <;> fun_prop
 
+/-- `z_D(M)` depends continuously on `M`. -/
+@[fun_prop]
+theorem continuous_adelicCenter : Continuous D.adelicCenter := by
+  refine Continuous.subtype_mk (Continuous.prodMk ?_ ?_) _ <;>
+    refine Units.continuous_iff.2 ⟨?_, ?_⟩ <;>
+    simp only [Function.comp_def, adelicCenter_fst, adelicCenter_snd, ← Subgroup.coe_inv,
+      shear_inv, val_shear] <;>
+    fun_prop
+
+/-- The line shift `n_u(a)` depends continuously on the adelic row `a`. -/
+@[fun_prop]
+theorem continuous_adelicLineShift (u : Matrix n₀ Unit E) : Continuous (D.adelicLineShift hj u) :=
+  ((D.continuous_adelicUnipotent hj).comp
+    ((((continuous_const.matrix_mul continuous_fst)).prodMk
+      (continuous_const.matrix_mul continuous_snd)).prodMk continuous_const)).congr
+    fun a ↦ (D.adelicLineShift_def hj u a).symm
+
 /-! ### Cocompactness of the rational unipotent elements -/
 
 /-- **The rational unipotent elements are cocompact.** For a rational splitting `D` of `V` over
@@ -93,10 +112,7 @@ theorem exists_isCompact_adelicUnipotent_mul_mem :
   obtain ⟨γ, hγ⟩ := hcoverC (X₁ * c.1, X₂ * c.2)
   let y : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E] :=
     (X₁⁻¹ * γ.map (algebraMap E _), X₂⁻¹ * γ.map (algebraMap E _))
-  obtain ⟨δ, hδ⟩ := hcoverB
-    (algebraMap E (InfiniteAdeleRing E) j •
-        (y.1ᴴ * diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) * c.1) + b.1,
-      algebraMap E 𝔸ᶠ[E] j • (y.2ᴴ * c.2) + b.2)
+  obtain ⟨δ, hδ⟩ := hcoverB (adelicUnipotentCocycle s₀ j y c + b)
   dsimp only at hγ hδ
   refine ⟨y, (δ.map (algebraMap E _), δ.map (algebraMap E _)),
     D.adelicUnipotent_mem_rationalPoints hj γ δ, _, Set.mk_mem_prod hγ hδ, ?_⟩
@@ -108,6 +124,6 @@ theorem exists_isCompact_adelicUnipotent_mul_mem :
   congr 1
   · ext : 1 <;> simp only [Matrix.mul_add, ← Matrix.mul_assoc, hX₁, hX₂, Matrix.one_mul] <;>
       exact add_comm _ _
-  · ext : 1 <;> dsimp only <;> abel
+  · ext : 1 <;> simp only [Prod.fst_add, Prod.snd_add] <;> abel
 
 end TauCeti.IsotropicSplitting

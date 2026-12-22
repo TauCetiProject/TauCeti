@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import Mathlib.RingTheory.RamificationInertia.Ramification
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.Algebra.Squarefree
+public import TauCeti.NumberTheory.NumberField.RamifiedPrimes
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import Mathlib.RingTheory.DedekindDomain.AdicValuation.Ramification
 import Mathlib.Topology.Algebra.InfiniteSum.Basic
@@ -51,6 +52,8 @@ at its primes.
   `ℤ` agree.
 * `Ideal.isArithFrobAt_ringOfIntegers_rat_iff`: the Frobenius conditions over `𝓞 ℚ` and over `ℤ`
   agree.
+* `Ideal.isUnramifiedAt_ringOfIntegers_rat_iff`: a prime is unramified over `𝓞 ℚ` exactly when
+  it is unramified over `ℤ`.
 * `Ideal.inertiaDeg_eq_orderOf` and
   `Ideal.ncard_primesOver_mul_inertiaDeg_eq_finrank_of_isUnramifiedAt`:
   the unramified Frobenius order and prime-count formulas over `ℤ`.
@@ -73,6 +76,9 @@ at its primes.
 * `Rat.HeightOneSpectrum.liesOver_span_absNorm` and
   `Rat.HeightOneSpectrum.liesOver_of_liesOver_span_absNorm`: an ideal lies over a height-one prime
   `v` of `𝓞 ℚ` exactly when it lies over the rational prime of `v` in `ℤ`.
+* `Rat.HeightOneSpectrum.ramificationIdx_eq_one_of_absNorm_notMem_ramifiedPrimes`: a prime of a
+  number field above a height-one prime of `𝓞 ℚ` whose rational prime is unramified has
+  ramification index `1` over `𝓞 ℚ`.
 * `Rat.HeightOneSpectrum.valuation_natGenerator` and
   `Rat.HeightOneSpectrum.valuation_natGenerator_of_ne`: the rational prime of a height-one prime
   `v` of `𝓞 ℚ` has valuation `exp (-1)` at `v` and `1` at every other height-one prime.
@@ -194,6 +200,15 @@ theorem inertiaDeg_ringOfIntegers_rat_eq_int (P : Ideal S) :
 theorem ramificationIdx_ringOfIntegers_rat_eq_int (P : Ideal S) :
     P.ramificationIdx (𝓞 ℚ) = P.ramificationIdx ℤ :=
   ramificationIdx_eq_of_surjective Rat.algebraMap_int_ringOfIntegers_bijective.surjective P
+
+/-- **Unramifiedness over `𝓞 ℚ` is unramifiedness over `ℤ`.** A prime `P` is unramified over
+`𝓞 ℚ` exactly when it is unramified over `ℤ`, since `ℤ → 𝓞 ℚ` is surjective, hence formally
+unramified. -/
+@[simp]
+theorem isUnramifiedAt_ringOfIntegers_rat_iff (P : Ideal S) [P.IsPrime] :
+    Algebra.IsUnramifiedAt (𝓞 ℚ) P ↔ Algebra.IsUnramifiedAt ℤ P :=
+  ⟨fun _ ↦ Algebra.FormallyUnramified.comp ℤ (𝓞 ℚ) _,
+    fun _ ↦ Algebra.FormallyUnramified.of_restrictScalars ℤ (𝓞 ℚ) _⟩
 
 end CommRing
 
@@ -382,6 +397,17 @@ theorem exp_neg_one_le_valuation_intCast (v : HeightOneSpectrum (𝓞 ℚ)) {n :
   rw [← map_intCast (algebraMap (𝓞 ℚ) ℚ), v.valuation_of_algebraMap]
   apply v.exp_neg_one_le_intValuation_of_squarefree
   exact (TauCeti.squarefree_map_iff Rat.ringOfIntegersEquiv).1 (by simpa using hn)
+
+/-- A prime ideal of a number field `L` lying over a height-one prime `v` of `𝓞 ℚ` whose rational
+prime does not ramify in `L` has ramification index `1` over `𝓞 ℚ`. -/
+theorem ramificationIdx_eq_one_of_absNorm_notMem_ramifiedPrimes {L : Type*} [Field L]
+    [NumberField L] (v : HeightOneSpectrum (𝓞 ℚ))
+    (hv : Ideal.absNorm v.asIdeal ∉ NumberField.ramifiedPrimes L) (P : Ideal (𝓞 L)) [P.IsPrime]
+    [P.LiesOver v.asIdeal] : P.ramificationIdx (𝓞 ℚ) = 1 := by
+  rw [NumberField.mem_ramifiedPrimes_iff, not_and, not_not] at hv
+  have := hv (prime_absNorm_asIdeal v) P inferInstance (liesOver_span_absNorm v P)
+  rw [Ideal.ramificationIdx_ringOfIntegers_rat_eq_int,
+    Ideal.ramificationIdx_eq_one_of_isUnramifiedAt]
 
 end Rat.HeightOneSpectrum
 
