@@ -452,18 +452,6 @@ theorem exists_nsmul_mem_lattice_and_nsmul_mem_range :
       show algebraMap E 𝔸ᶠ[E] ((m • y) i) = _ from congrFun (hcomp y) i, hy']
     exact hmul _ (fun i j ↦ hma (Sum.inl (i, j))) _ (V.mem_lattice_iff.1 hy) i
 
-/-- Finitely many vectors of `E^n` have a common nonzero integer multiple in the lattice `Λ_V`. -/
-theorem exists_forall_nsmul_mem_lattice {κ : Type*} [Finite κ] (v : κ → ι → E) :
-    ∃ m : ℕ, m ≠ 0 ∧ ∀ j, m • v j ∈ V.lattice := by
-  obtain ⟨m, hm, hmem⟩ := NumberField.FiniteAdeleRing.exists_natCast_mul_forall_mem_integralAdeles
-    fun q : ι × κ ↦ ((↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ (algebraMap E 𝔸ᶠ[E] ∘ v q.2)) q.1
-  refine ⟨m, hm, fun j ↦ V.mem_lattice_iff.2 fun i ↦ ?_⟩
-  have h_smul : algebraMap E 𝔸ᶠ[E] ∘ (m • v j) = (m : 𝔸ᶠ[E]) • (algebraMap E 𝔸ᶠ[E] ∘ v j) := by
-    ext k
-    simp [nsmul_eq_mul]
-  rw [h_smul, mulVec_smul]
-  exact hmem (i, j)
-
 open scoped Pointwise in
 /-- **The lattice of a space is a full lattice**: `Λ_V` is a finitely generated `ℤ`-submodule of
 `E^n` spanning it over `ℚ`. -/
@@ -482,5 +470,19 @@ instance instIsFullLatticeLattice : (V.lattice.restrictScalars ℤ).IsFullLattic
     ⟨m • y, (hΛ₀ _).2 (hout y hy), by simp [u, ← Nat.cast_smul_eq_nsmul ℚ, smul_smul, hm]⟩
   have : (V.lattice.restrictScalars ℤ).IsLattice ℚ := Submodule.IsLattice.mono ℚ hle₂
   exact Submodule.IsFullLattice.of_le ℚ hle₁
+
+/-- Finitely many vectors of `E^n` have a common nonzero integer multiple in the lattice `Λ_V`. -/
+theorem exists_forall_nsmul_mem_lattice {κ : Type*} [Finite κ] (v : κ → ι → E) :
+    ∃ m : ℕ, m ≠ 0 ∧ ∀ j, m • v j ∈ V.lattice := by
+  obtain ⟨r, hr, h⟩ := Submodule.IsLattice.exists_ne_zero_forall_smul_mem ℚ
+    (V.lattice.restrictScalars ℤ) Submodule.IsFullLattice.span_eq_top
+    (Submodule.fg_span (Set.finite_range v))
+  have hmem (j : κ) : r • v j ∈ V.lattice := h _ (Submodule.subset_span (Set.mem_range_self j))
+  refine ⟨r.natAbs, Int.natAbs_ne_zero.2 hr, fun j ↦ ?_⟩
+  -- `|r|` is `r` or `-r`.
+  rw [← natCast_zsmul, Int.natCast_natAbs]
+  obtain h_abs | h_abs := abs_choice r
+  · simpa only [h_abs] using hmem j
+  · simpa only [h_abs, neg_smul, neg_mem_iff] using hmem j
 
 end TauCeti.FramedHermitianSpace

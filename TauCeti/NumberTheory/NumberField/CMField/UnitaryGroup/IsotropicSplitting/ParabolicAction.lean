@@ -51,9 +51,9 @@ these conditions on `g` follow from conditions on its rational coordinates `x g 
   `x⁻¹ k` to `x⁻¹ k a`, with `a` the block of `x g x⁻¹` on `{i // p i}`; if moreover `x g x⁻¹`
   agrees with `ι (x₀ g₀ x₀⁻¹)` on the core modulo that span, `g` acts on the core modulo `k` by
   `g₀`.
-* `TauCeti.IsotropicSplitting.inv_frame_parabolic_smul_mul_fromCols`: at
-  `g = n(c, b) m(a, g₀)`, the finite coordinates `(x g)⁻¹ (k | ι)` differ from the adelic frames
-  `(x⁻¹ k | x⁻¹ ι x₀)` by a block triangular factor on the right.
+* `IsotropicSplitting.inv_frame_snd_adelicUnipotent_mul_adelicLevi_smul_mul_fromCols_mul_fromBlocks`
+  says that, at `g = n(c, b) m(a, g₀)`, the finite coordinates `(x g)⁻¹ (k | ι)` differ from the
+  adelic frames `(x⁻¹ k | x⁻¹ ι x₀)` by a block triangular factor on the right.
 
 ## References
 
@@ -323,7 +323,7 @@ theorem exists_mul_ι_of_smul_coreVec {g : adelicUnitaryGroup E s} {g₀ : adeli
 finite coordinates `(x g)⁻¹ (k | ι)` of the frames `k` and `ι` in the moved space `V · g`, times the
 block triangular matrix with rows `(m, c* g₀)` and `(0, x₀ g₀)`, are the finite adelic frames
 `(x⁻¹ k | x⁻¹ ι x₀)`. So the two matrices differ by an invertible factor on the right. -/
-theorem inv_frame_parabolic_smul_mul_fromCols
+theorem inv_frame_snd_adelicUnipotent_mul_adelicLevi_smul_mul_fromCols_mul_fromBlocks
     (c : Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E])
     (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
     (m : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) (g₀ : adelicUnitaryGroup E s₀) :

@@ -27,8 +27,10 @@ against every weight of moderate growth.
 
 The condition concerns the columns of `(k | ι)`, which span the orthogonal complement of the
 isotropic space spanned by `k`. In the coordinates of `V · g` they form the matrix
-`c = (x_V g)⁻¹ (k | ι)`. If `f` is supported on finite adelic matrices `y` for which `y c` has a
-right inverse after applying a ring homomorphism `φ` to a nonzero ring, the terms decay. Each term
+`c = (x_V g)⁻¹ (k | ι)`. Let `φ` be a ring homomorphism from the finite adeles to a nonzero
+semiring. If `f` is supported on finite adelic matrices `y` for which the transpose `φ(y c)ᵀ` has a
+left inverse, the terms decay; if the semiring is commutative, the condition says that `φ(y c)` has
+a right inverse. Each term
 is invariant under the Heisenberg translations by the maps `z ⟨c_j, ·⟩`. When `h` has large height,
 the lattice of `T · h` has a short isotropic vector `d ≠ 0`, and by the support condition the maps
 `d ⟨c_j, ·⟩` pair nontrivially with the support of `f`: the `c_j` and `d` form a short pair
@@ -304,8 +306,8 @@ theorem hasIntegrableTerms_localDatum_adelicUnipotent_mul_adelicLevi {F : Type*}
   refine D.hasIntegrableTerms_localDatum T W μ h₄ h₇ a b hθ hθ₀ ν hy hc hπ Ψ _ (fun z hz ↦ ?_) hv
   -- The frame at `n(c, r) m(m, g₀)` differs from `(K | I)` by a factor on the right.
   obtain ⟨L, hL⟩ := h_supp z hz
-  rw [← D.inv_frame_parabolic_smul_mul_fromCols hj c r m g₀, Matrix.map_mul,
-    ← Matrix.mul_assoc, transpose_mul, ← Matrix.mul_assoc] at hL
+  rw [← D.inv_frame_snd_adelicUnipotent_mul_adelicLevi_smul_mul_fromCols_mul_fromBlocks
+    hj c r m g₀, Matrix.map_mul, ← Matrix.mul_assoc, transpose_mul, ← Matrix.mul_assoc] at hL
   exact ⟨_, hL⟩
 
 end IsotropicSplitting
