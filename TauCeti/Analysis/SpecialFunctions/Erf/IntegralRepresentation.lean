@@ -35,8 +35,6 @@ integration and using the Fourier transform of the Gaussian leaves the half-line
 
 ## Main results
 
-* `TauCeti.repeatedGaussianIntegral_zero_eq_erfc`: `Hh₀(z) = √(π/2) erfc(z/√2)` for every complex
-  `z`.
 * `TauCeti.integral_Ioi_cexp_neg_sq_div_four_add_mul_eq_faddeeva`:
   `∫₀^∞ e^{−s²/4 + izs} ds = √π w(z)` for every complex `z`.
 * `TauCeti.integrable_cexp_neg_sq_div_sub`: `e^{−t²}/(t − z)` is integrable on `ℝ` for `Im z ≠ 0`.
@@ -65,30 +63,6 @@ open Complex MeasureTheory Set Filter
 open scoped Real Topology
 
 namespace TauCeti
-
-/-- **`Hh₀` through `erfc`** on the whole plane: `Hh₀(z) = √(π/2) erfc(z/√2)` for every complex
-`z`, the entire extension of `TauCeti.repeatedGaussianIntegral_zero_ofReal_eq_erfc`. -/
-theorem repeatedGaussianIntegral_zero_eq_erfc (z : ℂ) :
-    repeatedGaussianIntegral 0 z = (√(π / 2) : ℂ) * Complex.erfc (z / √2) := by
-  have h2 : (√2 : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero two_pos
-  -- `√(π/2) · (2/√π) / √2 = 1`
-  have hc : (√(π / 2) : ℂ) * (2 / (√π : ℂ)) / √2 = 1 := by
-    have hπ : (√π : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero Real.pi_pos
-    rw [Real.sqrt_div' π zero_le_two, ofReal_div]
-    field_simp
-    exact Complex.sq_ofReal_sqrt_two.symm
-  have hd (w : ℂ) : HasDerivAt (fun w ↦ (√(π / 2) : ℂ) * Complex.erfc (w / √2))
-      (-cexp (-w ^ 2 / 2)) w := by
-    refine (((Complex.hasDerivAt_erfc (w / √2)).comp w
-      ((hasDerivAt_id w).div_const (√2 : ℂ))).const_mul (√(π / 2) : ℂ)).congr_deriv ?_
-    rw [div_pow, Complex.sq_ofReal_sqrt_two, ← neg_div]
-    linear_combination (-cexp (-w ^ 2 / 2)) * hc
-  refine sub_eq_zero.1 ((is_const_of_deriv_eq_zero
-    ((differentiable_repeatedGaussianIntegral 0).sub fun w ↦ (hd w).differentiableAt)
-    (fun w ↦ ?_) z 0).trans ?_)
-  · rw [((hasDerivAt_repeatedGaussianIntegral_zero w).sub (hd w)).deriv, sub_self]
-  · rw [Pi.sub_apply, repeatedGaussianIntegral_zero_zero, zero_div, Complex.erfc_zero, mul_one,
-      sub_self]
 
 /-- **The half-line Gaussian integral of the Faddeeva function**: for every complex `z`,
 `∫₀^∞ e^{−s²/4 + izs} ds = √π w(z)`. -/

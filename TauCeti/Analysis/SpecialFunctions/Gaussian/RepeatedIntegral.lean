@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Erf.Basic
+public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
 
 import TauCeti.Analysis.Complex.IteratedDeriv
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
@@ -73,6 +75,8 @@ not proved here: this file develops `Hh_n` itself, from the defining integral al
   functions `e^{z²/2} Hh_n(z)` and `e^{x²/2} Hh_n(x)`.
 * `TauCeti.repeatedGaussianIntegral_zero_ofReal_eq_erfc`: `Hh₀(x) = √(π/2) erfc(x/√2)` for real
   `x`, with `TauCeti.Real.erfc`.
+* `TauCeti.repeatedGaussianIntegral_zero_eq_erfc`: `Hh₀(z) = √(π/2) erfc(z/√2)` for every
+  complex `z`, with `Complex.erfc`.
 
 ## Implementation notes
 
@@ -550,5 +554,29 @@ theorem repeatedGaussianIntegral_zero_ofReal_eq_erfc (x : ℝ) :
 theorem repeatedGaussianIntegral_zero_zero : repeatedGaussianIntegral 0 0 = (√(π / 2) : ℝ) := by
   rw [← Complex.ofReal_zero, repeatedGaussianIntegral_zero_ofReal_eq_erfc, zero_div,
     TauCeti.Real.erfc_zero, mul_one]
+
+/-- **`Hh₀` through `erfc`** on the whole plane: `Hh₀(z) = √(π/2) erfc(z/√2)` for every complex
+`z`, the entire extension of `TauCeti.repeatedGaussianIntegral_zero_ofReal_eq_erfc`. -/
+theorem repeatedGaussianIntegral_zero_eq_erfc (z : ℂ) :
+    repeatedGaussianIntegral 0 z = (√(π / 2) : ℂ) * Complex.erfc (z / √2) := by
+  have h2 : (√2 : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero two_pos
+  -- `√(π/2) · (2/√π) / √2 = 1`
+  have hc : (√(π / 2) : ℂ) * (2 / (√π : ℂ)) / √2 = 1 := by
+    have hπ : (√π : ℂ) ≠ 0 := Complex.ofReal_sqrt_ne_zero Real.pi_pos
+    rw [Real.sqrt_div' π zero_le_two, ofReal_div]
+    field_simp
+    exact Complex.sq_ofReal_sqrt_two.symm
+  have hd (w : ℂ) : HasDerivAt (fun w ↦ (√(π / 2) : ℂ) * Complex.erfc (w / √2))
+      (-cexp (-w ^ 2 / 2)) w := by
+    refine (((Complex.hasDerivAt_erfc (w / √2)).comp w
+      ((hasDerivAt_id w).div_const (√2 : ℂ))).const_mul (√(π / 2) : ℂ)).congr_deriv ?_
+    rw [div_pow, Complex.sq_ofReal_sqrt_two, ← neg_div]
+    linear_combination (-cexp (-w ^ 2 / 2)) * hc
+  refine sub_eq_zero.1 ((is_const_of_deriv_eq_zero
+    ((differentiable_repeatedGaussianIntegral 0).sub fun w ↦ (hd w).differentiableAt)
+    (fun w ↦ ?_) z 0).trans ?_)
+  · rw [((hasDerivAt_repeatedGaussianIntegral_zero w).sub (hd w)).deriv, sub_self]
+  · rw [Pi.sub_apply, repeatedGaussianIntegral_zero_zero, zero_div, Complex.erfc_zero, mul_one,
+      sub_self]
 
 end TauCeti
