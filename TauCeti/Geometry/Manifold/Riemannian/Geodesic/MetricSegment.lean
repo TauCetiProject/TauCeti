@@ -381,10 +381,7 @@ theorem isGeodesicCurveOn_Ioo_of_dist_eq_mul_abs {γ : ℝ → M} {a b c : ℝ}
   rw [isGeodesicCurveOn_iff_of_isOpen isOpen_Ioo]
   have hlocal (r : ℝ) (hr : r ∈ Ioo a b) : ∃ U : Set ℝ, IsOpen U ∧ r ∈ U ∧
       IsGeodesicCurveOn I γ U := by
-    set ε := min (r - a) (b - r)
-    have hε : 0 < ε := lt_min (sub_pos.mpr hr.1) (sub_pos.mpr hr.2)
-    have hsub : Icc (r - ε) (r + ε) ⊆ Icc a b := Icc_subset_Icc
-      (by linarith [min_le_left (r - a) (b - r)]) (by linarith [min_le_right (r - a) (b - r)])
+    obtain ⟨ε, hε, hsub⟩ := (nhds_basis_Icc_pos r).mem_iff.mp (Icc_mem_nhds hr.1 hr.2)
     exact exists_isOpen_isGeodesicCurveOn_of_dist_eq_mul_abs hε fun s hs s' hs' ↦
       hdist s (hsub hs) s' (hsub hs')
   refine ⟨fun r hr ↦ ?_, fun r hr ↦ ?_⟩ <;> obtain ⟨U, hU, hrU, hγU⟩ := hlocal r hr
