@@ -13,6 +13,7 @@ public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Basic
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Basic
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Dilated
 import TauCeti.MeasureTheory.Function.TendstoInDistribution
@@ -24,6 +25,7 @@ import TauCeti.Probability.Distributions.Gaussian.Transforms
 import TauCeti.Probability.Distributions.Semicircle.Chebyshev
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatistic.AsymptoticLoopEquation
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatistic.Fluctuation
+import TauCeti.RingTheory.Polynomial.Dickson
 
 /-!
 # The central limit theorem for linear statistics of the Gaussian ensembles
@@ -201,9 +203,7 @@ private theorem tendstoInDistribution_centred (hβ : β = 1 ∨ β = 2) (p : ℝ
   have hv : (if β = 1 then 2 else 1 : ℝ) *
       ∑ k ∈ range d, (k + 1) * (cosCoeff p (k + 1) / 2) ^ 2 =
         (2 * β : ℝ)⁻¹ * ∑ k ∈ Icc 1 d, (k : ℝ) * cosCoeff p k ^ 2 := by
-    have hIcc : Icc 1 d = Ico (0 + 1) (d + 1) := by grind
-    rw [hIcc, ← sum_Ico_add' (fun k : ℕ ↦ (k : ℝ) * cosCoeff p k ^ 2), ← range_eq_Ico,
-      Finset.mul_sum, Finset.mul_sum]
+    rw [Finset.sum_Icc_one_eq_sum_range, Finset.mul_sum, Finset.mul_sum]
     refine sum_congr rfl fun k _ ↦ ?_
     rcases hβ with rfl | rfl
     · rw [ite_eq_left rfl]
@@ -218,12 +218,6 @@ private theorem tendstoInDistribution_centred (hβ : β = 1 ∨ β = 2) (p : ℝ
   rw [Real.coe_toNNReal _ hv0, ← hv]
   exact tendsto_integral_cexp_mul_centred_sub β p hd t
 
-/-- The linear statistic `∑ p(λᵢ)` of the eigenvalues, on the space of the Gaussian coordinates. -/
-private theorem sum_eval_eigenvalues_eq (p : ℝ[X]) (g : Fin n × Fin n → ℝ) :
-    ∑ i, p.eval ((isHermitian_gaussianEnsemble β n g).eigenvalues i) =
-      (aeval (gaussianEnsemble β n g) p).trace.re := by
-  rw [trace_aeval_gaussianEnsemble, Complex.ofReal_re]
-
 variable {Ω : ℕ → Type*} [∀ n, MeasurableSpace (Ω n)] {P : ∀ n, Measure (Ω n)}
   {G : ∀ n : ℕ, Ω n → Fin (n + 1) × Fin (n + 1) → ℝ}
 
@@ -233,10 +227,9 @@ private theorem sum_eval_eigenvalues_sub_integral_eq
     ∑ i, p.eval ((isHermitian_gaussianEnsemble β (n + 1) (G n ω)).eigenvalues i) -
         ∫ ω', ∑ i, p.eval ((isHermitian_gaussianEnsemble β (n + 1) (G n ω')).eigenvalues i) ∂P n =
       centred β (n + 1) p (G n ω) := by
-  simp only [sum_eval_eigenvalues_eq, centred]
-  rw [← (hG n).integral_comp (hasTemperateGrowth_re_trace_aeval_gaussianEnsemble
+  rw [centred, ← (hG n).integral_comp (hasTemperateGrowth_re_trace_aeval_gaussianEnsemble
     p).1.continuous.aestronglyMeasurable]
-  rfl
+  simp only [Function.comp_apply, trace_aeval_gaussianEnsemble, Complex.ofReal_re]
 
 /-- The central limit theorem for a single polynomial, with a common bound `d` for the degrees that
 enter. -/
@@ -372,12 +365,8 @@ theorem tendstoInDistribution_sum_eval_chebyshevC_eigenvalues (β : ℕ) (hβ : 
             ((isHermitian_gaussianEnsemble β (n + 1) (G n ω')).eigenvalues j) ∂P n)
       atTop id P (multivariateGaussian 0 (diagonal fun i ↦ (2 * m i / β : ℝ))) := by
   have hdeg (i : ι) : (Chebyshev.C ℝ (m i)).natDegree ≤ univ.sup m := by
-    let _ : Invertible (2 : ℝ) := invertibleOfNonzero two_ne_zero
-    refine le_trans ?_ (le_sup (mem_univ i))
-    rw [Chebyshev.C_eq_two_mul_T_comp_half_mul_X, ← C_ofNat]
-    refine (natDegree_C_mul_le _ _).trans (natDegree_comp_le.trans ?_)
-    rw [Chebyshev.natDegree_T, Int.natAbs_natCast]
-    exact mul_le_of_le_one_right' ((natDegree_C_mul_le _ _).trans natDegree_X_le)
+    rw [← dickson_one_one_eq_chebyshev_C]
+    exact (natDegree_dickson_le 1 1 (m i)).trans (le_sup (mem_univ i))
   convert gaussianEnsemble_linear_statistic_joint_clt β hβ (fun i ↦ Chebyshev.C ℝ (m i)) hdeg P G hG
     using 2
   ext i j

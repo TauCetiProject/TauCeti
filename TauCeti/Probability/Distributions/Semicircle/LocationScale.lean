@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.Probability.Distributions.Semicircle.PDF
-import Mathlib.Algebra.Polynomial.Eval.Degree
+import TauCeti.MeasureTheory.Function.PolynomialMemLp
 
 /-!
 # Semicircle laws with prescribed centre and variance
@@ -142,9 +142,8 @@ theorem integrable_pow_semicircleReal (a : ℝ) (v : ℝ≥0) (n : ℕ) :
 
 /-- Every real polynomial is integrable against a semicircle law. -/
 theorem integrable_eval_semicircleReal (a : ℝ) (v : ℝ≥0) (p : Polynomial ℝ) :
-    Integrable (fun x ↦ p.eval x) (semicircleReal a v) := by
-  simp only [Polynomial.eval_eq_sum_range]
-  exact integrable_finsetSum _ fun k _ ↦ (integrable_pow_semicircleReal a v k).const_mul _
+    Integrable (fun x ↦ p.eval x) (semicircleReal a v) :=
+  integrable_eval_of_forall_integrable_pow (integrable_pow_semicircleReal a v) p
 
 /-- The mean of the centre/variance semicircle is its centre. -/
 @[simp]

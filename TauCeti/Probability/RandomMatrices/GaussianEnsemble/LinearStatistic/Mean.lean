@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 public import TauCeti.Probability.Distributions.Semicircle.LocationScale
 public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Basic
 import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
-import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Probability.Distributions.Gaussian.Pi
 import TauCeti.Probability.Distributions.Gaussian.TemperateGrowth
 import TauCeti.Probability.Distributions.Semicircle.Chebyshev
@@ -47,26 +46,17 @@ private theorem tendsto_inv_mul_integral_re_trace_pow_gaussianEnsemble (β k : �
       ∂(Measure.pi fun _ ↦ gaussianReal 0 1)) atTop (𝓝 (∫ x, x ^ k ∂semicircleReal 0 1)) := by
   have hU (ij : StrictUpper) := identDistrib_gaussianWignerUpper β ij
   have hD (i : ℕ) := identDistrib_gaussianWignerDiag β i
-  have hUp := memLp_gaussianWignerUpperEntry β (p := (2 * k : ℕ)) (ENNReal.natCast_ne_top _)
-  have hDp := memLp_gaussianWignerDiagEntry β (p := (2 * k : ℕ)) (ENNReal.natCast_ne_top _)
-  set BU := ∫ p, ‖gaussianWignerUpperEntry β p‖ ^ (2 * k)
-    ∂(gaussianReal 0 1).prod (gaussianReal 0 1)
-  set BD := ∫ x, ‖gaussianWignerDiagEntry β x‖ ^ (2 * k) ∂gaussianReal 0 1
-  have h := tendsto_integral_integral_pow_spectralMeasure_wignerMatrix_of_memLp_two_mul' (k := k)
-    (Ω := fun _ ↦ ℕ × ℕ → ℝ) (P := fun _ ↦ Measure.infinitePi fun _ ↦ gaussianReal 0 1)
-    (ξ := fun _ ↦ gaussianWignerUpper β) (η := fun _ ↦ gaussianWignerDiag β) (B := max BU BD)
-    (s := 1)
-    (fun n ↦ by
-      convert (iIndepFun_gaussianWigner β).precomp
-        (g := Sum.map (Subtype.val : {ij : StrictUpper // ij.val.2 < n + 1} → StrictUpper)
-          (Subtype.val : {i : ℕ // i < n + 1} → ℕ))
-        (Subtype.val_injective.sumMap Subtype.val_injective) using 2 with r
-      rcases r with _ | _ <;> rfl)
-    (fun _ ij _ ↦ (hU ij).integral_eq.trans (integral_gaussianWignerUpperEntry β))
-    (fun _ ij _ ↦ (hU ij).memLp_iff.2 hUp) (fun _ i _ ↦ (hD i).memLp_iff.2 hDp)
-    (fun _ ij _ ↦ (((hU ij).norm.pow (n := 2 * k)).integral_eq).trans_le (le_max_left _ _))
-    (fun _ i _ ↦ (((hD i).norm.pow (n := 2 * k)).integral_eq).trans_le (le_max_right _ _))
-    (fun _ _ _ ij _ ↦ (((hU ij).norm.pow (n := 2)).integral_eq).trans
+  have hUp := memLp_gaussianWignerUpperEntry β (p := k) (ENNReal.natCast_ne_top _)
+  have hDp := memLp_gaussianWignerDiagEntry β (p := k) (ENNReal.natCast_ne_top _)
+  set BU := ∫ p, ‖gaussianWignerUpperEntry β p‖ ^ k ∂(gaussianReal 0 1).prod (gaussianReal 0 1)
+  set BD := ∫ x, ‖gaussianWignerDiagEntry β x‖ ^ k ∂gaussianReal 0 1
+  have h := tendsto_integral_integral_pow_spectralMeasure_wignerMatrix (k := k) (B := max BU BD)
+    (s := 1) (iIndepFun_gaussianWigner β)
+    (fun ij ↦ (hU ij).integral_eq.trans (integral_gaussianWignerUpperEntry β))
+    (fun ij ↦ (hU ij).memLp_iff.2 hUp) (fun i ↦ (hD i).memLp_iff.2 hDp)
+    (fun ij ↦ (((hU ij).norm.pow (n := k)).integral_eq).trans_le (le_max_left _ _))
+    (fun i ↦ (((hD i).norm.pow (n := k)).integral_eq).trans_le (le_max_right _ _))
+    (fun _ _ ij ↦ (((hU ij).norm.pow (n := 2)).integral_eq).trans
       (by simpa using integral_norm_gaussianWignerUpperEntry_sq β))
   refine h.congr fun n ↦ ?_
   have hmp : MeasurePreserving
@@ -79,10 +69,8 @@ private theorem tendsto_inv_mul_integral_re_trace_pow_gaussianEnsemble (β k : �
     (by simpa using (hasTemperateGrowth_re_trace_aeval_gaussianEnsemble
       (X ^ k)).1.continuous.aestronglyMeasurable), ← integral_const_mul]
   refine integral_congr_ae (.of_forall fun ω ↦ ?_)
-  have hA := wignerMatrix_isHermitian (gaussianWignerUpper β) (gaussianWignerDiag β) ω (n + 1)
-  simp only [Function.comp_def, gaussianEnsemble_corner_eq_wignerMatrix]
-  rw [integral_spectralMeasure, hA.trace_pow_eq_sum_eigenvalues_pow, Fintype.card_fin, smul_eq_mul]
-  norm_cast
+  simp only [Function.comp_def, gaussianEnsemble_corner_eq_wignerMatrix,
+    integral_pow_spectralMeasure, Fintype.card_fin, RCLike.re_to_complex]
 
 /-- **The mean of a polynomial linear statistic.** For a real polynomial `p`, the mean of
 `N⁻¹ tr p(H)` over the Gaussian ensemble `H` of dimension `N = n + 1` tends to the mean of `p` under

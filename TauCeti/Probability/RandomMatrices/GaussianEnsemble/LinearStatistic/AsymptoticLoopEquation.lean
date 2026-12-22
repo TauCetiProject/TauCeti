@@ -151,9 +151,6 @@ private def loopDeriv (β n : ℕ) (φ : (Fin n × Fin n → ℝ) → ℂ) (p : 
     (gaussianEnsemble β n (Pi.single ab 1) * aeval (gaussianEnsemble β n g) p).trace
       ∂(Measure.pi fun _ ↦ gaussianReal 0 1)
 
-private theorem hasTemperateGrowth_linStat (p : ℝ[X]) : (linStat β n p).HasTemperateGrowth :=
-  hasTemperateGrowth_trace_aeval_gaussianEnsemble p
-
 /-- The loop equation as an identity for covariances: the constant test function has no derivative
 term, so subtracting its loop equation centres the statistics. -/
 private theorem fluct_linStat_X_mul {φ : (Fin n × Fin n → ℝ) → ℂ} (hφ : φ.HasTemperateGrowth)
@@ -176,19 +173,20 @@ private theorem fluct_linStat_X_mul {φ : (Fin n × Fin n → ℝ) → ℂ} (hφ
     simp only [fluct, linStat, loopDeriv, hQ]
     rw [hφQ, h1Q]
     ring
+  have hT (q : ℝ[X]) : (linStat β n q).HasTemperateGrowth :=
+    hasTemperateGrowth_trace_aeval_gaussianEnsemble q
   have hterm (p : ℕ × ℕ) : (fun g ↦ linStat β n (S ℝ p.1) g * linStat β n (S ℝ p.2) g +
       if β = 1 then linStat β n (S ℝ p.1 * S ℝ p.2) g else 0).HasTemperateGrowth := by
-    refine ((hasTemperateGrowth_linStat _).fun_mul (hasTemperateGrowth_linStat _)).fun_add ?_
+    refine ((hT _).fun_mul (hT _)).fun_add ?_
     split_ifs
-    exacts [hasTemperateGrowth_linStat _, .const 0]
+    exacts [hT _, .const 0]
   have hφ2 := hφ.memLp_of_isGaussian (Measure.pi fun _ ↦ gaussianReal 0 1) (p := 2)
     ENNReal.ofNat_ne_top
   rw [hfl, hQ, fluct_const_mul, fluct_sum _ hφ2 fun p _ ↦ hterm p]
   congr 2
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   split_ifs
-  · exact fluct_add hφ2 ((hasTemperateGrowth_linStat _).fun_mul (hasTemperateGrowth_linStat _))
-      (hasTemperateGrowth_linStat _)
+  · exact fluct_add hφ2 ((hT _).fun_mul (hT _)) (hT _)
   · simp only [add_zero]
 
 /-- The loop equation for the covariance of `φ` with `tr Cₖ₊₂(H)`. Up to the derivative term it is
@@ -205,7 +203,8 @@ private theorem fluct_linStat_chebyshevC_add_two {φ : (Fin n × Fin n → ℝ) 
           (n : ℂ)⁻¹ * (fluct φ (fun g ↦ (linStat β n (S ℝ p.1) g - linMean β n (S ℝ p.1)) *
               (linStat β n (S ℝ p.2) g - linMean β n (S ℝ p.2))) +
             if β = 1 then fluct φ (linStat β n (S ℝ p.1 * S ℝ p.2)) else 0)) := by
-  have hT (q : ℝ[X]) := hasTemperateGrowth_linStat (β := β) (n := n) q
+  have hT (q : ℝ[X]) : (linStat β n q).HasTemperateGrowth :=
+    hasTemperateGrowth_trace_aeval_gaussianEnsemble q
   have hC : C ℝ (k + 2 : ℕ) = X * S ℝ (k + 1 : ℕ) - (S ℝ k + S ℝ k) := by
     rw [Polynomial.Chebyshev.C_eq_S_sub_S]
     push_cast
@@ -240,14 +239,10 @@ private theorem fluct_linStat_chebyshevC_add_two {φ : (Fin n × Fin n → ℝ) 
     rw [fluct_mul hφ2 (hT _) (hT _) (linMean β n (S ℝ p.1)) (linMean β n (S ℝ p.2))]
     ring
 
-private theorem linStat_eq_ofReal (p : ℝ[X]) (g : Fin n × Fin n → ℝ) :
-    linStat β n p g = ((aeval (gaussianEnsemble β n g) p).trace.re : ℂ) :=
-  (ofReal_re_trace_aeval_gaussianEnsemble g p).symm
-
 private theorem linMean_eq_ofReal (p : ℝ[X]) :
     linMean β n p = ((∫ g, (aeval (gaussianEnsemble β n g) p).trace.re
       ∂(Measure.pi fun _ ↦ gaussianReal 0 1) : ℝ) : ℂ) := by
-  simp only [linMean, linStat_eq_ofReal]
+  simp only [linMean, linStat, trace_aeval_gaussianEnsemble, Complex.ofReal_re]
   exact integral_complex_ofReal
 
 /-- The linear statistic and its mean are real, so the second moment of the centred statistic is
@@ -260,8 +255,8 @@ private theorem exists_forall_integral_norm_linStat_sub_sq_le (β : ℕ) (p : �
   have hF := hasTemperateGrowth_re_trace_aeval_gaussianEnsemble (β := β) (n := n + 1) p
   rw [variance_eq_integral hF.1.continuous.aemeasurable]
   refine integral_congr_ae (.of_forall fun g ↦ ?_)
-  simp only [linStat_eq_ofReal, linMean_eq_ofReal, ← Complex.ofReal_sub, Complex.norm_real,
-    Real.norm_eq_abs, sq_abs]
+  simp only [linStat, linMean_eq_ofReal, trace_aeval_gaussianEnsemble, Complex.ofReal_re,
+    ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs, sq_abs]
 
 variable {φ : ∀ n : ℕ, (Fin (n + 1) × Fin (n + 1) → ℝ) → ℂ}
 
@@ -272,7 +267,8 @@ private theorem exists_forall_norm_fluct_linStat_le
   obtain ⟨B, hB⟩ := exists_forall_integral_abs_re_trace_aeval_gaussianEnsemble_sub_le β p
   refine ⟨2 * B, fun n ↦ ?_⟩
   set m := linMean β (n + 1) p
-  have hT := hasTemperateGrowth_linStat (β := β) (n := n + 1) p
+  have hT : (linStat β (n + 1) p).HasTemperateGrowth :=
+    hasTemperateGrowth_trace_aeval_gaussianEnsemble p
   have hc : (fun g ↦ linStat β (n + 1) p g - m).HasTemperateGrowth := hT.fun_sub (.const m)
   have hsub : fluct (φ n) (linStat β (n + 1) p) =
       fluct (φ n) (fun g ↦ linStat β (n + 1) p g - m) := by
@@ -280,8 +276,8 @@ private theorem exists_forall_norm_fluct_linStat_le
     rw [fluct_add (.of_bound (hφ n) 1 (.of_forall (hφ1 n))) hT (.const _), fluct_const, add_zero]
   rw [hsub]
   refine (norm_fluct_le (hφ1 n) hc).trans (mul_le_mul_of_nonneg_left ?_ zero_le_two)
-  simpa only [m, linStat_eq_ofReal, linMean_eq_ofReal, ← Complex.ofReal_sub, Complex.norm_real,
-    Real.norm_eq_abs] using hB n
+  simpa only [m, linStat, linMean_eq_ofReal, trace_aeval_gaussianEnsemble, Complex.ofReal_re,
+    ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs] using hB n
 
 private theorem exists_forall_norm_fluct_mul_le (hφ1 : ∀ n g, ‖φ n g‖ ≤ 1) (β : ℕ) (p q : ℝ[X]) :
     ∃ B, ∀ n : ℕ, ‖fluct (φ n) (fun g ↦ (linStat β (n + 1) p g - linMean β (n + 1) p) *
@@ -291,7 +287,7 @@ private theorem exists_forall_norm_fluct_mul_le (hφ1 : ∀ n g, ‖φ n g‖ �
   refine ⟨A + B, fun n ↦ ?_⟩
   have hc (r : ℝ[X]) :
       (fun g ↦ linStat β (n + 1) r g - linMean β (n + 1) r).HasTemperateGrowth :=
-    (hasTemperateGrowth_linStat r).fun_sub (.const _)
+    (hasTemperateGrowth_trace_aeval_gaussianEnsemble r).fun_sub (.const _)
   have hsq (r : ℝ[X]) : Integrable (fun g ↦ ‖linStat β (n + 1) r g - linMean β (n + 1) r‖ ^ 2)
       (Measure.pi fun _ ↦ gaussianReal 0 1) :=
     ((hc r).memLp_of_isGaussian _ (p := 2) (by simp)).integrable_norm_pow two_ne_zero
