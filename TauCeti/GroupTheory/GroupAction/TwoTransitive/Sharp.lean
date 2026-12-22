@@ -21,7 +21,7 @@ for this pair.
 
 On `n` points there are `n (n - 1) ⋯ (n - k + 1) = n.descFactorial k` injective `k`-tuples, so the
 orbit-stabilizer theorem for the action on tuples counts the elements of a `k`-transitive group:
-`n.descFactorial k` divides its order, with equality exactly when the group is sharply
+for `k ≤ n`, `n.descFactorial k` divides its order, with equality exactly when the group is sharply
 `k`-transitive. The group need not be finite; an infinite group has `Nat.card G = 0`.
 
 The remaining statements hold on sets of every cardinality, with "at least `j` points" written
@@ -90,9 +90,9 @@ theorem descFactorial_natCard_dvd_natCard [IsMultiplyPretransitive G Ω k]
     (s := (∅ : Set Ω)) (n := k) (by simpa using hk)
   exact Dvd.intro _ (natCard_eq_descFactorial_mul_natCard_stabilizer x).symm
 
-/-- A `k`-transitive group on at least `k` points acts freely on the injective `k`-tuples, that is,
-it is sharply `k`-transitive, if and only if its order is `n (n - 1) ⋯ (n - k + 1)`, where
-`n = Nat.card Ω`. -/
+/-- Let `n = Nat.card Ω` and `k ≤ n`. A `k`-transitive group acts freely on the injective
+`k`-tuples, that is, it is sharply `k`-transitive, if and only if its order is
+`n (n - 1) ⋯ (n - k + 1)`. -/
 theorem isCancelSMul_embedding_iff_natCard [IsMultiplyPretransitive G Ω k]
     (hk : k ≤ Nat.card Ω) :
     IsCancelSMul G (Fin k ↪ Ω) ↔ Nat.card G = (Nat.card Ω).descFactorial k := by
