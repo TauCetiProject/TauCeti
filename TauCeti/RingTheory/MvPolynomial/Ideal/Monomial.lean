@@ -147,7 +147,6 @@ theorem IsMonomial.isHomogeneous (hI : I.IsMonomial) :
 
 /-- For any monomial order, the standard monomials of a monomial ideal over a nontrivial ring are
 the exponents of the monomials outside it. -/
-@[simp]
 theorem IsMonomial.mem_standardMonomials_iff [Nontrivial R] (m : MonomialOrder σ)
     (hI : I.IsMonomial) {c : σ →₀ ℕ} :
     c ∈ m.standardMonomials I ↔ monomial c (1 : R) ∉ I := by
