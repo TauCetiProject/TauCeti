@@ -28,8 +28,8 @@ the homotopy groups of `J X` are the colimits of those of the stages: every clas
 (`TauCeti.JamesReducedProduct.exists_homotopyGroupMap_subtypeVal_filtration_eq`), and two classes
 of `π_N(J_r X, q)` with the same image in `π_N(J X, q)` already have the same image in some
 `π_N(J_s X, q)` (`TauCeti.JamesReducedProduct.exists_homotopyGroupMap_inclusion_filtration_eq`).
-For a Hausdorff CW complex `X` without cells of low positive dimension, the inclusions
-`J_r X → J X` are moreover highly connected
+For a Hausdorff CW complex `X` all of whose cells other than the basepoint have dimension at least
+`c ≥ 1`, the inclusions `J_r X → J X` are moreover highly connected
 (`TauCeti.JamesReducedProduct.isNConnected_subtypeVal_filtration`), so that each homotopy group of
 `J X` is already computed by a finite stage.
 
@@ -39,6 +39,9 @@ For a Hausdorff CW complex `X` without cells of low positive dimension, the incl
   with the stages `J_r X`.
 * `TauCeti.JamesReducedProduct.isColimitSubspaceCoconeFiltration`: `J X` is the colimit of its
   stages in `TopCat`.
+* `TauCeti.JamesReducedProduct.isCoherentCompactApprox_subspaceCocone_filtration`: for `X` a `T₁`
+  space, the stages approximate `J X` coherently on compact sets, the input of the colimit API for
+  homotopy and homology (`CategoryTheory.Limits.Cocone.IsCoherentCompactApprox`).
 * `TauCeti.JamesReducedProduct.exists_homotopyGroupMap_subtypeVal_filtration_eq`,
   `TauCeti.JamesReducedProduct.exists_homotopyGroupMap_inclusion_filtration_eq`: for `X` a `T₁`
   space, `π_N(J X, q)` is the colimit of the groups `π_N(J_s X, q)`.
@@ -87,7 +90,7 @@ variable [T1Space X] {N : Type*} [Finite N]
 /-- The stages of the James reduced product of a `T₁` space form a coherent approximation of it on
 compact sets: it is their sequential colimit, the stages are `T₁` and their inclusions are
 embeddings. -/
-private theorem isCoherentCompactApprox_subspaceCocone_filtration :
+theorem isCoherentCompactApprox_subspaceCocone_filtration :
     (TopCat.subspaceCocone (filtration_monotone (X := X) (x₀ := x₀))).IsCoherentCompactApprox :=
   have (r : ℕ) :
       T1Space ((TopCat.subspaceDiagram (filtration_monotone (X := X) (x₀ := x₀))).obj r) :=

@@ -229,13 +229,25 @@ theorem nonempty_skeletonLT_one (hC : C.Nonempty) : (skeletonLT C 1 : Set X).Non
     (skeletonLT C ((1 : ℕ) : ℕ∞)).subset_complex ⟨x, hx⟩
   exact ⟨a.val, a.property⟩
 
-/-- **A nonempty CW complex has a `0`-cell.** -/
-theorem nonempty_cell_zero {Y : Type*} [TopologicalSpace Y] [T2Space Y] {K : Set Y}
+/-- **A nonempty CW complex has a `0`-cell.** No separation axiom is needed: the boundary of a
+cell of positive dimension lies in finitely many cells of lower dimension. -/
+theorem nonempty_cell_zero {Y : Type*} [TopologicalSpace Y] {K : Set Y}
     [CWComplex K] (hK : K.Nonempty) : Nonempty (cell K 0) := by
-  obtain ⟨a, ha⟩ := nonempty_skeletonLT_one hK
-  obtain ⟨m, hm, i, -⟩ := CWComplex.mem_skeletonLT_iff.1 ha
-  obtain rfl : m = 0 := Nat.lt_one_iff.1 (by exact_mod_cast hm)
-  exact ⟨i⟩
+  -- The boundary sphere of a cell of positive dimension is nonempty and lies in the closed cells
+  -- of lower dimension, so descending from any cell reaches a `0`-cell.
+  have key (n : ℕ) (i : cell K n) : Nonempty (cell K 0) := by
+    induction n using Nat.strong_induction_on with
+    | _ n ih =>
+      rcases n with _ | n
+      · exact ⟨i⟩
+      obtain ⟨s, hs⟩ := CWComplex.mapsTo (C := K) (n + 1) i
+      obtain ⟨x, hx⟩ := (NormedSpace.sphere_nonempty (E := Fin (n + 1) → ℝ)).2 zero_le_one
+      obtain ⟨m, hm, j, -⟩ := by simpa only [mem_iUnion] using hs hx
+      exact ih m hm j
+  obtain ⟨x, hx⟩ := hK
+  rw [← CWComplex.union (C := K)] at hx
+  obtain ⟨n, i, -⟩ := by simpa only [mem_iUnion] using hx
+  exact key n i
 
 /-- The zero-skeleton of a nonempty relative CW complex is a nonempty type. -/
 instance zeroSkeletonNonempty [Nonempty C] : Nonempty (↑(skeletonLT C ((1 : ℕ) : ℕ∞))) :=
