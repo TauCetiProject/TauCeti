@@ -12,6 +12,7 @@ public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group
 import TauCeti.Algebra.Algebra.Tower
 import TauCeti.LinearAlgebra.Submodule.DirectedUnion
 import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
+import TauCeti.Topology.Algebra.PointTopology.Scheme.Functoriality
 
 /-!
 # Uniformisations of a group scheme
@@ -64,6 +65,11 @@ nonzero integer `m`.
   `e : V → A(R)` and `e' : V' → A(R)` of the same `A(R)`, with the same map `A(R) → A(ℂ)`, differ
   by a `ℂ`-linear isomorphism `V' ≃ V`, so `V` and `V'` have the same complex `finrank`; a
   uniformisation composed with a continuous linear isomorphism is a uniformisation.
+* `TauCeti.SchemePointTopology.IsUniformization.linearLift`: a homomorphism `g : A ⟶ B` of
+  uniformised group schemes lifts to a unique `ℂ`-linear map between the uniformising spaces
+  (`apply_linearLift`, `eq_linearLift`). It is functorial in `g` (`linearLift_id`,
+  `linearLift_comp`) and maps the kernel of the first uniformisation into that of the second
+  (`linearLift_mem_ker`).
 * `TauCeti.SchemePointTopology.IsUniformization.isZLattice_toIntSubmodule_ker`,
   `TauCeti.SchemePointTopology.IsUniformization.isZLattice`: the kernel of a uniformisation is a
   full lattice, in the form of `IsZLattice`.
@@ -276,6 +282,66 @@ theorem finrank_eq (h : IsUniformization e) (h' : IsUniformization e') :
   F.finrank_eq
 
 end Comparison
+
+section Map
+
+/- A second and a third uniformised group scheme `B` and `C`, with homomorphisms `g : A ⟶ B` and
+`g' : B ⟶ C`. -/
+variable {B C : Over (Spec (.of k))} [GrpObj B] [GrpObj C]
+  {V' V'' : Type*} [NormedAddCommGroup V'] [NormedSpace ℂ V'] [NormedAddCommGroup V'']
+  [NormedSpace ℂ V''] {e' : V' →+ Additive (Points (R := R) B.hom)}
+  {e'' : V'' →+ Additive (Points (R := R) C.hom)}
+
+/-- A homomorphism `g : A ⟶ B` of group schemes lifts to a `ℂ`-linear map between spaces that
+uniformise `A` and `B`. -/
+private theorem exists_linearMap_map (h : IsUniformization e) (h' : IsUniformization e')
+    (g : A ⟶ B) [IsMonHom g] :
+    ∃ F : V →ₗ[ℂ] V', ∀ v, (e' (F v)).toMul = map g.left (Over.w g) (e v).toMul := by
+  obtain ⟨F, hF⟩ := h'.exists_linearMap ((mapMonoidHom g).toAdditive.comp e) <| by
+    simpa [map_mapAlgHom] using (h.isAnalyticFamilyAt 0).map g.left (Over.w g)
+  exact ⟨F, fun v ↦ by simp [← hF]⟩
+
+/-- **The linear lift of a homomorphism of uniformised group schemes.** For uniformisations
+`e : V → A(R)` and `e' : V' → B(R)` and a homomorphism `g : A ⟶ B` of group schemes, the unique
+`ℂ`-linear map `F : V → V'` with `e' (F v) = g (e v)`; see `apply_linearLift` and
+`eq_linearLift`. -/
+noncomputable def linearLift (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B)
+    [IsMonHom g] : V →ₗ[ℂ] V' :=
+  (h.exists_linearMap_map h' g).choose
+
+/-- The linear lift of `g` covers the action of `g` on points. -/
+@[simp]
+theorem apply_linearLift (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B)
+    [IsMonHom g] (v : V) :
+    e' (h.linearLift h' g v) = .ofMul (map g.left (Over.w g) (e v).toMul) :=
+  congrArg Additive.ofMul ((h.exists_linearMap_map h' g).choose_spec v)
+
+/-- The linear lift of `g` is the only `ℂ`-linear map that covers the action of `g` on points. -/
+theorem eq_linearLift (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B)
+    [IsMonHom g] {F : V →ₗ[ℂ] V'}
+    (hF : ∀ v, e' (F v) = .ofMul (map g.left (Over.w g) (e v).toMul)) :
+    F = h.linearLift h' g :=
+  h'.linearMap_ext fun v ↦ by rw [hF, apply_linearLift]
+
+/-- The linear lift of the identity, for one uniformisation, is the identity. -/
+@[simp]
+theorem linearLift_id (h : IsUniformization e) : h.linearLift h (𝟙 A) = LinearMap.id :=
+  (h.eq_linearLift h (𝟙 A) fun v ↦ by simp).symm
+
+/-- The linear lift of a composite is the composite of the linear lifts. -/
+theorem linearLift_comp (h : IsUniformization e) (h' : IsUniformization e')
+    (h'' : IsUniformization e'') (g : A ⟶ B) [IsMonHom g] (g' : B ⟶ C) [IsMonHom g'] :
+    h.linearLift h'' (g ≫ g') = h'.linearLift h'' g' ∘ₗ h.linearLift h' g :=
+  (h.eq_linearLift h'' (g ≫ g') fun v ↦ by simp).symm
+
+/-- The linear lift of a homomorphism maps the kernel of the first uniformisation into the kernel
+of the second. -/
+theorem linearLift_mem_ker (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B)
+    [IsMonHom g] {v : V} (hv : v ∈ e.ker) : h.linearLift h' g v ∈ e'.ker := by
+  rw [AddMonoidHom.mem_ker] at hv ⊢
+  rw [apply_linearLift, hv, toMul_zero, ← mapMonoidHom_apply, map_one, ofMul_one]
+
+end Map
 
 /-- **The torsion count of a uniformised group.** If `e` uniformises a commutative group scheme
 `A` by a finite-dimensional space `V`, then for every integer `m` the `Nat.card` of the points of

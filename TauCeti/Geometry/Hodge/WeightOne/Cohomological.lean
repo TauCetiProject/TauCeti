@@ -31,6 +31,11 @@ Definitions 1.13–1.14.
   are the annihilators of the `-i`- and `+i`-eigenspaces of `J`.
 * `TauCeti.AlmostComplexStructure.RiemannForm.cohomological_weilOperator`: its Weil operator is
   the transpose of `J`.
+* `TauCeti.AlmostComplexStructure.RiemannForm.two_mul_cohomological_hodgeNumber`: its nonzero Hodge
+  numbers are half the rank of `Λ`.
+* `TauCeti.AlmostComplexStructure.RiemannForm.cohomologicalHom`: the transpose of an integral map
+  whose real extension is complex linear is a morphism of cohomological Hodge structures,
+  compatibly with identities and composites.
 -/
 
 public section
@@ -123,6 +128,73 @@ theorem cohomological_weilOperator :
   congr 1
   ext x
   simp
+
+/-- **The Hodge numbers of the cohomological structure**: `h^{1,0} = h^{0,1}` is half the rank of
+the lattice, and all other Hodge numbers vanish. -/
+theorem two_mul_cohomological_hodgeNumber (p : ℤ) :
+    2 * (cohomological J hℂ).hodgeNumber p =
+      if p = 0 ∨ p = 1 then Module.finrank ℤ V else 0 := by
+  have hfin : Module.Finite ℂ Vℂ := hℂ.finite
+  have hrank : Module.finrank ℂ Vℂ = Module.finrank ℤ V := hℂ.finrank_eq_of_free
+  split_ifs with hp
+  · obtain ⟨q, hq, hpiece⟩ : ∃ q : ℤ, (q = -1 ∨ q = 0) ∧
+        (cohomological J hℂ).piece p = ((homological J hℂ).piece q).dualAnnihilator := by
+      obtain rfl | rfl := hp
+      · exact ⟨-1, by simp, by rw [cohomological_piece_zero, homological_piece_neg_one]⟩
+      · exact ⟨0, by simp, by rw [cohomological_piece_one, homological_piece_zero]⟩
+    have h := two_mul_homological_hodgeNumber J hℂ q
+    rw [ite_eq_left hq, Hodge.HodgeStructureOn.hodgeNumber_def] at h
+    have h' := Subspace.finrank_add_finrank_dualAnnihilator_eq ((homological J hℂ).piece q)
+    rw [Hodge.HodgeStructureOn.hodgeNumber_def, hpiece]
+    omega
+  · rw [not_or] at hp
+    rw [Hodge.HodgeStructureOn.hodgeNumber_def, cohomological_piece_eq_bot J hℂ hp.1 hp.2,
+      finrank_bot, mul_zero]
+
+section Hom
+
+variable {V' V'' Vℂ' Vℂ'' : Type*} [AddCommGroup V'] [AddCommGroup Vℂ']
+  [Module ℂ Vℂ'] [AddCommGroup V''] [AddCommGroup Vℂ''] [Module ℂ Vℂ'']
+  [Module.Free ℤ V'] [Module.Finite ℤ V'] [Module.Free ℤ V''] [Module.Finite ℤ V'']
+  {ιℂ' : V' →ₗ[ℤ] Vℂ'} {ιℂ'' : V'' →ₗ[ℤ] Vℂ''}
+  {J : AlmostComplexStructure (Hodge.Realification V)}
+  {J' : AlmostComplexStructure (Hodge.Realification V')}
+  {J'' : AlmostComplexStructure (Hodge.Realification V'')}
+  (hℂ : IsBaseChange ℂ ιℂ) (hℂ' : IsBaseChange ℂ ιℂ') (hℂ'' : IsBaseChange ℂ ιℂ'')
+
+/-- **The cohomological Hodge morphism of a complex-linear lattice map.** The transpose
+`Hom(V', ℤ) → Hom(V, ℤ)` of an integral linear map `f : V → V'` whose real extension is complex
+linear for `J` and `J'` is a morphism of the cohomological Hodge structures. -/
+noncomputable def cohomologicalHom (f : V →ₗ[ℤ] V')
+    (hf : IsComplexLinearMap J J' (f.baseChange ℝ)) :
+    Hodge.HodgeStructure.Hom (cohomological J' hℂ') (cohomological J hℂ) :=
+  (homologicalHom hℂ hℂ' f hf).dualMap
+
+/-- The integral map underlying `cohomologicalHom` is the transpose of the given one. -/
+@[simp]
+theorem cohomologicalHom_toIntLinearMap (f : V →ₗ[ℤ] V')
+    (hf : IsComplexLinearMap J J' (f.baseChange ℝ)) :
+    (cohomologicalHom hℂ hℂ' f hf).toIntLinearMap = f.dualMap :=
+  (Hodge.HodgeStructure.Hom.dualMap_toIntLinearMap _).trans <| by
+    rw [homologicalHom_toIntLinearMap]
+
+/-- The identity of `V` gives the identity Hodge morphism of `cohomological J`. -/
+@[simp]
+theorem cohomologicalHom_id :
+    cohomologicalHom hℂ hℂ LinearMap.id (isComplexLinearMap_baseChange_id J) =
+      Hodge.HodgeStructure.Hom.id _ :=
+  Hodge.HodgeStructure.Hom.ext fun _ ↦ by simp
+
+/-- The cohomological Hodge morphism of a composite is the composite of the Hodge morphisms in the
+opposite order. -/
+theorem cohomologicalHom_comp {f : V →ₗ[ℤ] V'} {g : V' →ₗ[ℤ] V''}
+    (hf : IsComplexLinearMap J J' (f.baseChange ℝ))
+    (hg : IsComplexLinearMap J' J'' (g.baseChange ℝ)) :
+    cohomologicalHom hℂ hℂ'' (g ∘ₗ f) (isComplexLinearMap_baseChange_comp hg hf) =
+      (cohomologicalHom hℂ hℂ' f hf).comp (cohomologicalHom hℂ' hℂ'' g hg) :=
+  Hodge.HodgeStructure.Hom.ext fun _ ↦ by simp [LinearMap.dualMap_comp_dualMap]
+
+end Hom
 
 end RiemannForm
 
