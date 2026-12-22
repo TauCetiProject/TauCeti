@@ -8,6 +8,14 @@ module
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
 public import TauCeti.AlgebraicGeometry.LineBundle.Power
 public import Mathlib.Order.Filter.AtTopBot.Basic
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
+import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.CartierDivisor.Factorial
+import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpectrum
+import TauCeti.AlgebraicGeometry.Curves.Projectivity
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.EulerCharacteristic
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 /-!
 # The Euler characteristic of line bundles on a surface is a numerical polynomial
@@ -32,6 +40,13 @@ smoothness. In particular, if `a · a > 0` then `χ(aⁿ)` grows quadratically, 
 `dim H⁰(X, aⁿ) + dim H²(X, aⁿ) → ∞`; with Serre duality `H²(X, aⁿ) ≅ H⁰(X, K a⁻ⁿ)^∨` this is the
 first step of the proof of the Hodge index theorem (Hartshorne, *Algebraic Geometry*, V.1.8).
 
+The definition truncates the Euler characteristic below degree `3`. On a proper integral scheme of
+dimension at most two with factorial local rings, the difference between the truncations below
+`n ≥ 3` and below `3` is the same for all line-bundle classes: the classes of prime divisors
+generate the Picard group, and the twist by a prime divisor `D` changes the cohomology only through
+that of a line bundle on `D`, which vanishes in degrees at least two. Hence every truncation below
+`n ≥ 3` computes the intersection number as a second mixed difference.
+
 ## Main declarations
 
 * `Chow.eulerCharBelow_mul`: `χ(ab) = χ(a) + χ(b) - χ(1) + a · b`.
@@ -42,6 +57,9 @@ first step of the proof of the Hodge index theorem (Hartshorne, *Algebraic Geome
 * `Chow.tendsto_eulerCharBelow_pow_atTop` and
   `Chow.tendsto_finrank_cohomology_zero_add_finrank_cohomology_two`: if `a · a > 0` then `χ(aⁿ)`
   and `dim H⁰(X, Lⁿ) + dim H²(X, Lⁿ)` tend to infinity.
+* `Chow.eulerCharBelow_sub_eulerCharBelow_three_eq` and
+  `Chow.classIntersectionNumber_eq_of_three_le`: on a proper surface, the truncations below
+  `n ≥ 3` differ from the one below `3` by a constant, and compute the intersection number.
 
 ## References
 
@@ -61,7 +79,11 @@ universe u
 namespace TauCeti.AlgebraicGeometry.Chow
 
 variable (k : Type u) [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))]
-  [X.IsProjectiveOver k] [IsIntegral X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
+
+section Projective
+
+variable [X.IsProjectiveOver k] [IsIntegral X]
+  [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
 
 /-- **The intersection number is the second mixed difference of the Euler characteristic.**
 `χ(ab) = χ(a) + χ(b) - χ(1) + a · b` for line-bundle classes `a`, `b` on a surface. -/
@@ -182,5 +204,96 @@ theorem tendsto_finrank_cohomology_zero_add_finrank_cohomology_two
     Scheme.Modules.eulerCharBelow_succ, Scheme.Modules.eulerCharBelow_two]
   push_cast
   linarith
+
+end Projective
+
+section Truncation
+
+/-- On a proper integral scheme of dimension at most one, the Euler characteristics of a line-bundle
+class truncated below `n ≥ 2` all agree. -/
+private lemma eulerCharBelow_eq_two [IsIntegral X] [IsProper (X ↘ Spec (.of k))]
+    (hX : topologicalKrullDim X ≤ 1) (a : LineBundleClass X) {n : ℕ} (hn : 2 ≤ n) :
+    LineBundleClass.eulerCharBelow k a n = LineBundleClass.eulerCharBelow k a 2 := by
+  have := Scheme.isProjectiveOver_of_topologicalKrullDim_le_one (k := k) hX
+  obtain ⟨L, rfl⟩ := LineBundleClass.mk_surjective a
+  induction n, hn using Nat.le_induction with
+  | base => rfl
+  | succ n hn ih =>
+    have hlt : topologicalKrullDim X < (n : ℕ) :=
+      hX.trans_lt (by exact_mod_cast (show 1 < n by omega))
+    have := Scheme.Modules.subsingleton_cohomology_of_topologicalKrullDim_lt k L.obj hlt
+    rw [LineBundleClass.eulerCharBelow_mk] at ih ⊢
+    rw [Scheme.Modules.eulerCharBelow_succ, Module.finrank_zero_of_subsingleton, Nat.cast_zero,
+      mul_zero, add_zero, ih]
+
+variable [IsProper (X ↘ Spec (.of k))]
+
+/-- The classes `c` for which twisting by `c` does not change the difference between the Euler
+characteristics truncated below `n` and below `3`. -/
+private def truncationInvariantClasses (n : ℕ) : Subgroup (LineBundleClass X) where
+  carrier := {c | ∀ a : LineBundleClass X,
+    LineBundleClass.eulerCharBelow k (a * c) n - LineBundleClass.eulerCharBelow k (a * c) 3 =
+      LineBundleClass.eulerCharBelow k a n - LineBundleClass.eulerCharBelow k a 3}
+  one_mem' := by simp
+  mul_mem' {c d} hc hd a := by rw [← mul_assoc, hd, hc]
+  inv_mem' {c} hc a := by simpa using (hc (a * c⁻¹)).symm
+
+/-- The ideal sheaf of an integral effective Cartier divisor `D` of dimension at most one is a
+truncation-invariant class, because the restriction of a line bundle to `D` has no cohomology in
+degrees at least two. -/
+private lemma mk_toInvertibleSheaf_mem_truncationInvariantClasses {n : ℕ} (hn : 3 ≤ n)
+    {I : X.IdealSheafData} [IsIntegral I.subscheme] (hI : I.IsEffectiveCartier)
+    (hdim : topologicalKrullDim I.subscheme ≤ 1) :
+    LineBundleClass.mk hI.toInvertibleSheaf ∈ truncationInvariantClasses k n := by
+  intro a
+  have := Scheme.isProjectiveOver_of_topologicalKrullDim_le_one (k := k) hdim
+  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
+  have h₁ := hI.eulerCharBelow_sub_eulerCharBelow_mul_mk k (n := m)
+    (hdim.trans_lt (by exact_mod_cast (show 1 < m by omega))) a
+  have h₂ := hI.eulerCharBelow_sub_eulerCharBelow_mul_mk k (n := 2)
+    (hdim.trans_lt (by decide)) a
+  rw [eulerCharBelow_eq_two k hdim _ (show 2 ≤ m by omega)] at h₁
+  linarith
+
+variable [IsIntegral X] [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
+
+/-- **The truncation error of the Euler characteristic is constant.** On a proper integral scheme of
+dimension at most two with factorial local rings, the difference between the Euler characteristics
+truncated below `n ≥ 3` and below `3` is the same for every line-bundle class. -/
+theorem eulerCharBelow_sub_eulerCharBelow_three_eq (hdim : topologicalKrullDim X ≤ 2) {n : ℕ}
+    (hn : 3 ≤ n) (a : LineBundleClass X) :
+    LineBundleClass.eulerCharBelow k a n - LineBundleClass.eulerCharBelow k a 3 =
+      LineBundleClass.eulerCharBelow k (1 : LineBundleClass X) n -
+        LineBundleClass.eulerCharBelow k (1 : LineBundleClass X) 3 := by
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  suffices h : a ∈ truncationInvariantClasses k n by simpa using h 1
+  obtain ⟨D, hD⟩ := Scheme.CartierDivisor.weilToLineBundleClassHom_surjective
+    (X := X) (Additive.ofMul a)
+  suffices h : (Scheme.CartierDivisor.weilToLineBundleClassHom X D).toMul ∈
+      truncationInvariantClasses k n by simpa only [hD, toMul_ofMul] using h
+  clear hD
+  induction D using Finsupp.induction_linear with
+  | zero => simpa only [map_zero, toMul_zero] using one_mem _
+  | add D E hD hE => simpa only [map_add, toMul_add] using mul_mem hD hE
+  | single η m =>
+    rw [Scheme.CartierDivisor.weilToLineBundleClassHom_single, toMul_zsmul, toMul_ofMul]
+    exact zpow_mem (inv_mem (mk_toInvertibleSheaf_mem_truncationInvariantClasses k hn _
+      (topologicalKrullDim_subscheme_vanishingIdeal_le_one hdim η))) m
+
+/-- **Intersection numbers from longer truncations.** On a proper integral scheme of dimension at
+most two with factorial local rings, the surface intersection number is the second mixed difference
+of the Euler characteristics truncated below any `n ≥ 3`. -/
+theorem classIntersectionNumber_eq_of_three_le (hdim : topologicalKrullDim X ≤ 2) {n : ℕ}
+    (hn : 3 ≤ n) (a b : LineBundleClass X) :
+    classIntersectionNumber k X a b =
+      LineBundleClass.eulerCharBelow k (1 : LineBundleClass X) n -
+        LineBundleClass.eulerCharBelow k a⁻¹ n - LineBundleClass.eulerCharBelow k b⁻¹ n +
+        LineBundleClass.eulerCharBelow k (a⁻¹ * b⁻¹) n := by
+  rw [classIntersectionNumber_eq]
+  linarith [eulerCharBelow_sub_eulerCharBelow_three_eq k hdim hn a⁻¹,
+    eulerCharBelow_sub_eulerCharBelow_three_eq k hdim hn b⁻¹,
+    eulerCharBelow_sub_eulerCharBelow_three_eq k hdim hn (a⁻¹ * b⁻¹)]
+
+end Truncation
 
 end TauCeti.AlgebraicGeometry.Chow

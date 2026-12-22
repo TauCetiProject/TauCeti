@@ -13,6 +13,7 @@ import TauCeti.AlgebraicGeometry.CartierDivisor.Factorial
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.LocallyConstant
 import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.NumericallyTrivial
+import TauCeti.AlgebraicGeometry.Fibers.BaseChange
 import TauCeti.AlgebraicGeometry.IntersectionNumber.NumericallyTrivial.Pullback
 import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
@@ -63,49 +64,6 @@ open CategoryTheory Limits AlgebraicGeometry TopologicalSpace
 universe u
 
 namespace TauCeti.AlgebraicGeometry.Chow
-
-section Point
-
-variable {X S : Scheme.{u}} {f : X ⟶ S} [QuasiCompact f] [QuasiSeparated f]
-
-/-- **Intersection numbers on the fibre at a field-valued point.** Let `Y` be the base change of
-`f : X ⟶ S` along a point `u : Spec K ⟶ S` with values in a field. The intersection number over `K`
-of the pullbacks to `Y` of two classes on `X` is that of their restrictions to the
-scheme-theoretic fibre of `f` over the image of `u`, over its residue field. -/
-theorem classIntersectionNumber_pullback_eq_fiber {K : Type u} [Field K] {Y : Scheme.{u}}
-    [Y.Over (Spec (.of K))] {g : Y ⟶ X} {u : Spec (.of K) ⟶ S}
-    (H : IsPullback g (Y ↘ Spec (.of K)) f u) (a b : LineBundleClass X) :
-    letI := f.fiberOverSpecResidueField (u (IsLocalRing.closedPoint K))
-    classIntersectionNumber K Y (LineBundleClass.pullback g a) (LineBundleClass.pullback g b) =
-      classIntersectionNumber (S.residueField (u (IsLocalRing.closedPoint K)))
-        (f.fiber (u (IsLocalRing.closedPoint K)))
-        (LineBundleClass.pullback (f.fiberι _) a) (LineBundleClass.pullback (f.fiberι _) b) := by
-  let s := u (IsLocalRing.closedPoint K)
-  let := f.fiberOverSpecResidueField s
-  let φ := S.descResidueField (Scheme.stalkClosedPointTo u)
-  let : Algebra (S.residueField s) K := φ.hom.toAlgebra
-  let i : Spec (.of K) ⟶ Spec (S.residueField s) :=
-    Spec.map (CommRingCat.ofHom (algebraMap (S.residueField s) K))
-  have hi : i ≫ S.fromSpecResidueField s = u :=
-    Scheme.descResidueField_stalkClosedPointTo_fromSpecResidueField K S u
-  -- `Y` is the base change of the residue fibre along `i`, by cancelling the residue-fibre square.
-  have Hs : IsPullback (f.fiberι s) (f.fiberToSpecResidueField s) f (S.fromSpecResidueField s) :=
-    .of_hasPullback f (S.fromSpecResidueField s)
-  rw [← hi] at H
-  have hw : g ≫ f = ((Y ↘ Spec (.of K)) ≫ i) ≫ S.fromSpecResidueField s := by
-    rw [H.w, Category.assoc]
-  have : QuasiCompact (f.fiberToSpecResidueField s) := MorphismProperty.of_isPullback Hs ‹_›
-  have : QuasiSeparated (f.fiberToSpecResidueField s) := MorphismProperty.of_isPullback Hs ‹_›
-  have : CompactSpace (f.fiber s) :=
-    QuasiCompact.compactSpace_of_compactSpace (f.fiberToSpecResidueField s)
-  have : QuasiSeparatedSpace (f.fiber s) :=
-    quasiSeparatedSpace_of_quasiSeparated (f.fiberToSpecResidueField s)
-  rw [← Hs.lift_fst g ((Y ↘ Spec (.of K)) ≫ i) hw, ← LineBundleClass.pullback_comp,
-    ← LineBundleClass.pullback_comp]
-  exact classIntersectionNumber_pullback (k := S.residueField s) (X := f.fiber s)
-    (H.of_right' Hs) _ _
-
-end Point
 
 section FieldExtension
 
@@ -194,24 +152,18 @@ private lemma classIntersectionNumber_pullback_eq_zero
   rw [← hhq, ← LineBundleClass.pullback_comp, ← hhb, classIntersectionNumber_pullback_eq_fiber Hh]
   refine ((specializes_iff_mem_closure.mpr hs).map hJ.continuous).eq.trans ?_
   -- The residue field of `s` is finite over `k`, and the fibre over `s` is the base change of `X`.
-  let γ : Spec (U.left.residueField s) ⟶ Spec (.of k) := U.left.fromSpecResidueField s ≫ U.hom
-  let : Algebra k (U.left.residueField s) := (Spec.preimage γ).hom.toAlgebra
-  have hγ : Spec.map (CommRingCat.ofHom (algebraMap k (U.left.residueField s))) = γ :=
-    Spec.map_preimage γ
+  let : U.left.Over (Spec (.of k)) := ⟨U.hom⟩
+  have : LocallyOfFiniteType (U.left ↘ Spec (.of k)) := ‹LocallyOfFiniteType U.hom›
   have : IsClosedImmersion (U.left.fromSpecResidueField s) :=
     isClosed_singleton_iff_isClosedImmersion.mp hsc
-  have : IsFinite γ := isFinite_iff_locallyOfFiniteType_of_jacobsonSpace.mpr inferInstance
+  have : IsFinite (U.left.fromSpecResidueField s ≫ U.left ↘ Spec (.of k)) :=
+    isFinite_iff_locallyOfFiniteType_of_jacobsonSpace.mpr inferInstance
   have : FiniteDimensional k (U.left.residueField s) := by
-    rw [← hγ, IsFinite.SpecMap_iff] at this
-    exact this
+    rwa [Scheme.fromSpecResidueField_comp_over, IsFinite.SpecMap_iff] at this
   let := f.fiberOverSpecResidueField s
-  have Hs : IsPullback (f.fiberι s) (f.fiberToSpecResidueField s) f
-      (U.left.fromSpecResidueField s) := .of_hasPullback f (U.left.fromSpecResidueField s)
-  have hzero := classIntersectionNumber_pullback_eq_zero_of_finiteDimensional
-    (k := k) (K := U.left.residueField s) (Y := f.fiber s) (g := f.fiberι s ≫ q)
-    (by rw [hγ]; exact Hs.paste_horiz Hq) ht (LineBundleClass.pullback (f.fiberι s) b)
-  rw [← LineBundleClass.pullback_comp] at hzero
-  exact hzero
+  rw [LineBundleClass.pullback_comp]
+  exact classIntersectionNumber_pullback_eq_zero_of_finiteDimensional
+    ((X ↘ Spec (.of k)).isPullback_fiber_pullback_fst_over_spec s) ht _
 
 /-- **Numerical equivalence is preserved by extension of the ground field.** Let `X` be a proper,
 geometrically integral surface, smooth over a field `k`, and let `Y` be its base change along an

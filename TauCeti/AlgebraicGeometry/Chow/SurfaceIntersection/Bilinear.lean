@@ -76,19 +76,6 @@ private def intersectionAdditiveClasses : Subgroup (LineBundleClass X) where
     simp only [inv_mul_cancel_right, inv_mul_cancel, classIntersectionNumber_one_left] at h h₁
     linarith
 
-/-- The reduced closure of a codimension-one point of a scheme of dimension at most two is a
-scheme of dimension at most one. -/
-theorem topologicalKrullDim_subscheme_vanishingIdeal_le_one
-    (hdim : topologicalKrullDim X ≤ 2) (η : CodimensionOnePoint X) :
-    topologicalKrullDim
-      (vanishingIdeal (⟨closure {(η : X)}, isClosed_closure⟩ : Closeds X)).subscheme ≤ 1 := by
-  rw [← topologicalKrullDim_range_of_isPreimmersion (vanishingIdeal _).subschemeι,
-    range_subschemeι, coe_support_vanishingIdeal]
-  refine topologicalKrullDim_closure_singleton_le_of_not_isMax (d := 1) ?_ ?_
-  · intro x
-    exact WithBot.coe_le_coe.mp ((coheight_le_topologicalKrullDim x).trans hdim)
-  · exact Order.coheight_ne_zero.mp (by simp [η.property])
-
 private lemma primeDivisorSubscheme_relativeDimensionLE
     (hdim : topologicalKrullDim X ≤ 2) (η : CodimensionOnePoint X) :
     let I := vanishingIdeal (⟨closure {(η : X)}, isClosed_closure⟩ : Closeds X)
@@ -97,15 +84,7 @@ private lemma primeDivisorSubscheme_relativeDimensionLE
     (topologicalKrullDim_subscheme_vanishingIdeal_le_one hdim η)
 
 variable [IsProper (X ↘ Spec (.of k))] [IsIntegral X]
-
-omit [IsIntegral X] in
-/-- A closed subscheme of a proper scheme over `k` is proper over `k`. -/
-private lemma isProper_subscheme (I : X.IdealSheafData) :
-    IsProper (I.subscheme ↘ Spec (.of k)) := by
-  rw [over_eq_subschemeι_comp]
-  infer_instance
-
-variable [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
+  [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
 
 /-- **Intersection with a prime divisor is the degree on it.** On an integral proper scheme
 of dimension at most two with factorial local rings, the surface intersection of the class of the
@@ -135,7 +114,6 @@ private lemma primeClass_mem_intersectionAdditiveClasses [IsNoetherian X]
     (hdim : topologicalKrullDim X ≤ 2) (η : CodimensionOnePoint X) :
     LineBundleClass.primeDivisorClass η ∈ intersectionAdditiveClasses k (X := X) := by
   have := primeDivisorSubscheme_relativeDimensionLE k hdim η
-  have := isProper_subscheme k (vanishingIdeal (⟨closure {(η : X)}, isClosed_closure⟩ : Closeds X))
   intro a b
   have h := classIntersectionNumber_third_difference k a b (LineBundleClass.primeDivisorClass η)
   rw [classIntersectionNumber_primeDivisorClass_left k hdim,
@@ -270,7 +248,6 @@ theorem classIntersectionNumber_primeDivisorClass_nonneg_of_ne [IsLocallyNoether
     0 ≤ classIntersectionNumber k X (LineBundleClass.primeDivisorClass η)
       (LineBundleClass.primeDivisorClass η') := by
   have := primeDivisorSubscheme_relativeDimensionLE k hdim η
-  have := isProper_subscheme k (vanishingIdeal (⟨closure {(η : X)}, isClosed_closure⟩ : Closeds X))
   rw [classIntersectionNumber_primeDivisorClass_left k hdim, LineBundleClass.primeDivisorClass_def]
   exact LineBundleClass.intersectionNumber_inv_mk_toInvertibleSheaf_nonneg_of_ne k hne
 

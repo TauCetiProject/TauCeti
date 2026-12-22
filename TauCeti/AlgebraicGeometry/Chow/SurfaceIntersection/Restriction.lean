@@ -23,8 +23,10 @@ import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
 
 For an effective Cartier divisor `D = V(I)` of dimension at most one on a proper scheme, the
 surface pairing of `𝒪_X(D)` with the inverse of a line-bundle class is the negative of the degree
-of the restricted class. When `D` is integral, negating the degree is equivalent to inverting the
-restricted class, giving the comparison for an arbitrary line-bundle class without a sign.
+of the restricted class. Here `D` may be reducible or nonreduced, but is assumed projective over
+the field; this is automatic when `D` is integral or the ambient scheme is projective. When `D` is
+integral, negating the degree is equivalent to inverting the restricted class, giving the
+comparison for an arbitrary line-bundle class without a sign, on any proper ambient scheme.
 
 When the divisor is an integral proper curve, possibly singular, its degree can be read on the
 normalization of the curve, which is regular.
@@ -33,7 +35,7 @@ normalization of the curve, which is regular.
 
 * `Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf_inv`: the surface pairing of
   `𝒪_X(V(I))` with `a⁻¹` is the negative of the Euler degree of `a` restricted to `V(I)` when
-  `V(I)` has dimension at most one (possibly reducible or nonreduced).
+  `V(I)` has dimension at most one and is projective (possibly reducible or nonreduced).
 * `Chow.classIntersectionNumber_inv_mk_toInvertibleSheaf`: the surface intersection of
   `𝒪_X(V(I))` with a line-bundle class is its degree on `V(I)` when `V(I)` is integral of
   dimension at most one.
@@ -96,9 +98,6 @@ theorem classIntersectionNumber_inv_mk_toInvertibleSheaf [IsIntegral I.subscheme
       LineBundleClass.intersectionNumber k I.subschemeι a := by
   have : RelativeDimensionLE 1 (I.subscheme ↘ Spec (.of k)) :=
     (relativeDimensionLE_iff_of_field _).mpr hdim
-  have : IsProper (I.subscheme ↘ Spec (.of k)) := by
-    rw [Scheme.IdealSheafData.over_eq_subschemeι_comp]
-    infer_instance
   have : I.subscheme.IsProjectiveOver k :=
     Scheme.isProjectiveOver_of_topologicalKrullDim_le_one hdim
   have hinv := LineBundleClass.intersectionNumber_inv_of_isIntegral k I.subschemeι a
