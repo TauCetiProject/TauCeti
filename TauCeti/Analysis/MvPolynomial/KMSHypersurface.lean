@@ -48,10 +48,10 @@ between polynomials in a root of unity and `x, y, z` from one complex neighbourh
 * `TauCeti.kmsRelation_dvd_of_eventually_eval_eq_zero`: a polynomial vanishing on the hypersurface
   near one of its points is divisible by the relation, so its class in the coordinate algebra is
   zero.
-* `TauCeti.eval₂_eq_zero_of_eventually_eval₂_eq_zero`: descent for polynomials over a ring `A` with
-  an injective homomorphism to `ℂ`.
-* `TauCeti.eval₂_aeval_eq_zero_of_eventually`: descent for polynomials over `ℤ[t]`, with `t`
-  specialized to roots of the cyclotomic polynomial `Φ_n`.
+* `TauCeti.eval₂_eq_zero_of_eval_kmsRelation_eq_zero_of_eventually`: descent for polynomials
+  over a ring `A` with an injective homomorphism to `ℂ`.
+* `TauCeti.eval₂_aeval_eq_zero_of_eval_kmsRelation_eq_zero_of_eventually`: descent for
+  polynomials over `ℤ[t]`, with `t` specialized to roots of the cyclotomic polynomial `Φ_n`.
 
 ## References
 
@@ -125,8 +125,8 @@ theorem kmsRelation_dvd_of_eventually_eval_eq_zero (hp : eval p (kmsRelation ℂ
 and let `g` be a polynomial over `A` which vanishes, through `φ`, at every point of the complex
 hypersurface near one of its points `p`. Then `g` vanishes at every point of the hypersurface over
 every commutative ring `B` receiving a homomorphism `ψ` from `A`, which need not be injective. -/
-theorem eval₂_eq_zero_of_eventually_eval₂_eq_zero {A B : Type*} [CommRing A] [CommRing B]
-    {φ : A →+* ℂ} (hφ : Function.Injective φ) (hp : eval p (kmsRelation ℂ n) = 0)
+theorem eval₂_eq_zero_of_eval_kmsRelation_eq_zero_of_eventually {A B : Type*} [CommRing A]
+    [CommRing B] {φ : A →+* ℂ} (hφ : Function.Injective φ) (hp : eval p (kmsRelation ℂ n) = 0)
     {g : MvPolynomial (Fin 3) A}
     (hg : ∀ᶠ v in 𝓝 p, eval v (kmsRelation ℂ n) = 0 → eval₂ φ v g = 0)
     (ψ : A →+* B) {v : Fin 3 → B} (hv : eval v (kmsRelation B n) = 0) :
@@ -141,8 +141,9 @@ theorem eval₂_eq_zero_of_eventually_eval₂_eq_zero {A B : Type*} [CommRing A]
 `g` vanishes at every point of the complex hypersurface near one of its points `p`. Then for every
 root `ζ` of the `n`-th cyclotomic polynomial in a commutative ring `B`, the specialization `t = ζ`
 of `g` vanishes at every point of the hypersurface over `B`. -/
-theorem eval₂_aeval_eq_zero_of_eventually {ζ₀ : ℂ} (hζ₀ : IsPrimitiveRoot ζ₀ n)
-    (hp : eval p (kmsRelation ℂ n) = 0) {g : MvPolynomial (Fin 3) (Polynomial ℤ)}
+theorem eval₂_aeval_eq_zero_of_eval_kmsRelation_eq_zero_of_eventually {ζ₀ : ℂ}
+    (hζ₀ : IsPrimitiveRoot ζ₀ n) (hp : eval p (kmsRelation ℂ n) = 0)
+    {g : MvPolynomial (Fin 3) (Polynomial ℤ)}
     (hg : ∀ᶠ v in 𝓝 p, eval v (kmsRelation ℂ n) = 0 →
       eval₂ (Polynomial.aeval ζ₀ : Polynomial ℤ →ₐ[ℤ] ℂ).toRingHom v g = 0)
     {B : Type*} [CommRing B] {ζ : B} (hζ : Polynomial.aeval ζ (Polynomial.cyclotomic n ℤ) = 0)
@@ -157,7 +158,7 @@ theorem eval₂_aeval_eq_zero_of_eventually {ζ₀ : ℂ} (hζ₀ : IsPrimitiveR
       minpoly.aeval]
   rw [Polynomial.aeval_def, algebraMap_int_eq] at hζ
   -- Specializing `t` to a root of `Φ_n` factors through `ℤ[t] ⧸ (Φ_n)`.
-  have key := eval₂_eq_zero_of_eventually_eval₂_eq_zero
+  have key := eval₂_eq_zero_of_eval_kmsRelation_eq_zero_of_eventually
     (Polynomial.lift_adjoinRoot_cyclotomic_injective h₀) hp (g := map (AdjoinRoot.mk _) g)
     (hg.mono fun w hw hw₀ ↦ by
       rw [eval₂_map, AdjoinRoot.lift_comp_mk]

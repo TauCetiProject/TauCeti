@@ -17,9 +17,9 @@ The identity of Kashaev, Mangazeev and Stroganov for the cyclic dilogarithm hold
 `(x, y, z)` of the hypersurface `(1 - yⁿ) zⁿ = 1 - xⁿ`. Once denominators are cleared
 (`TauCeti.kms_iff_cleared`) it is an identity between polynomials in a root of unity and `x, y, z`
 with integer coefficients, so integral cyclotomic descent
-(`TauCeti.eval₂_aeval_eq_zero_of_eventually`) applies to it. It therefore holds over every field,
-in any characteristic, if it holds near one complex point. That local statement is a hypothesis
-here.
+(`TauCeti.eval₂_aeval_eq_zero_of_eval_kmsRelation_eq_zero_of_eventually`) applies to it. It
+therefore holds over every field, in any characteristic, if it holds near one complex point. That
+local statement is a hypothesis here.
 
 ## Main results
 
@@ -97,7 +97,8 @@ theorem kms_of_eventually {ζ₀ : ℂ} (hζ₀ : IsPrimitiveRoot ζ₀ n)
     rw [Polynomial.aeval_def, Polynomial.eval₂_eq_eval_map, Polynomial.map_cyclotomic]
     exact hζ.isRoot_cyclotomic (Nat.pos_of_ne_zero hn)
   -- The factor `x y (1 - xⁿ)` removes the points at which nothing is assumed.
-  have key := eval₂_aeval_eq_zero_of_eventually hζ₀ ((eval_kmsRelation_eq_zero_iff n p).mpr hp)
+  have key := eval₂_aeval_eq_zero_of_eval_kmsRelation_eq_zero_of_eventually hζ₀
+    ((eval_kmsRelation_eq_zero_iff n p).mpr hp)
     (g := X 0 * X 1 * (1 - X 0 ^ n) * kmsCleared n) ?_ hζ' (v := ![x, y, z])
     ((eval_kmsRelation_eq_zero_iff n _).mpr hrel)
   · rw [kms_iff_cleared hζ.pow_eq_one hx hy (ne_zero_of_one_sub_pow_mul_pow_eq hxn hrel) hxn]
