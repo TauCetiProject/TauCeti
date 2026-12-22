@@ -22,7 +22,7 @@ on the codomain.
 
 The domain action of a group on functions on a finite type permutes the arguments, so it does not
 change the product of the values (`DomMulAct.prod_smul_apply`). So the product of the values may be
-computed on any function in an orbit (`DomMulAct.prod_quotient_out_eq`).
+computed on any function in an orbit (`TauCeti.DomMulAct.prod_quotient_out_eq`).
 -/
 
 public section
@@ -43,19 +43,19 @@ theorem prod_smul_apply {G α β M : Type*} [Group G] [MulAction G α] [Fintype 
   exact Fintype.prod_equiv (MulAction.toPerm (mk.symm c)) _ _ fun a ↦ by
     rw [MulAction.toPerm_apply]
 
-/-- **A product over the arguments depends only on the orbit of the function**: the representative
-`Quotient.out` of an orbit of the domain action has the same product of values as any function `f`
-in the orbit. -/
-theorem prod_quotient_out_eq {G α β M : Type*} [Group G] [MulAction G α] [Fintype α]
-    [CommMonoid M] {f : α → β} {ω : MulAction.orbitRel.Quotient Gᵈᵐᵃ (α → β)}
-    (h : Quotient.mk (MulAction.orbitRel Gᵈᵐᵃ (α → β)) f = ω) (φ : β → M) :
-    ∏ a, φ (ω.out a) = ∏ a, φ (f a) := by
-  obtain ⟨c, rfl⟩ := TauCeti.MulAction.exists_smul_out_eq h
-  exact (prod_smul_apply c ω.out φ).symm
-
 end DomMulAct
 
 namespace TauCeti
+
+/-- **A product over the arguments depends only on the orbit of the function**: the representative
+`Quotient.out` of an orbit of the domain action has the same product of values as any function `f`
+in the orbit. -/
+theorem DomMulAct.prod_quotient_out_eq {G α β M : Type*} [Group G] [MulAction G α] [Fintype α]
+    [CommMonoid M] {f : α → β} {ω : MulAction.orbitRel.Quotient Gᵈᵐᵃ (α → β)}
+    (h : Quotient.mk (MulAction.orbitRel Gᵈᵐᵃ (α → β)) f = ω) (φ : β → M) :
+    ∏ a, φ (ω.out a) = ∏ a, φ (f a) := by
+  obtain ⟨c, rfl⟩ := MulAction.exists_smul_out_eq h
+  exact (_root_.DomMulAct.prod_smul_apply c ω.out φ).symm
 
 /-- Right translation on functions: `(h • f) g = f (g * h)`.
 

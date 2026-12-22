@@ -16,7 +16,8 @@ A colouring `f : α → κ` of a finite set is fixed by a permutation `π` of `�
 the orbits of `π`, so there are `|κ| ^ c(π)` fixed colourings, where `c(π)` is
 `TauCeti.orbitCount π`, the number of cycles of `π`, fixed points included
 (`Equiv.Perm.card_invariantColouring`, where `c(π)` is the number of parts of the full cycle type).
-Burnside's lemma then counts the colourings of a finite set up to the action of a finite group `G`:
+Burnside's lemma then counts the colourings of a finite set `α` by a finite set of colours `κ`,
+up to the action of a finite group `G` on `α`:
 
 `|G| * #((α → κ) / G) = ∑_{g ∈ G} |κ| ^ c(g)`.
 
@@ -25,8 +26,8 @@ by `g`.
 
 ## Main results
 
-* `MulAction.natCard_mul_natCard_orbitRelQuotient_colouring`: the count of the orbits of a finite
-  group on colourings.
+* `TauCeti.MulAction.natCard_mul_natCard_orbitRelQuotient_colouring`: the count of the orbits of a
+  finite group on the colourings of a finite set by finitely many colours.
 
 ## References
 
@@ -39,11 +40,14 @@ by `g`.
 
 public section
 
-open TauCeti
+namespace TauCeti
+
+open _root_.MulAction
 
 /-- **Counting colourings up to a group action.** For a finite group `G` acting on a finite set
-`α`, the order of `G` times the number of orbits of `G` on the colourings `α → κ` is the sum over
-`g ∈ G` of `|κ|` to the power of the number of orbits of `g` on `α`, fixed points included. -/
+`α` and a finite set `κ` of colours, the order of `G` times the number of orbits of `G` on the
+colourings `α → κ` is the sum over `g ∈ G` of `|κ|` to the power of the number of orbits of `g` on
+`α`, fixed points included. -/
 theorem MulAction.natCard_mul_natCard_orbitRelQuotient_colouring (G α κ : Type*) [Group G]
     [MulAction G α] [Fintype G] [Finite α] [Finite κ] :
     Nat.card G * Nat.card (orbitRel.Quotient Gᵈᵐᵃ (α → κ)) =
@@ -62,3 +66,5 @@ theorem MulAction.natCard_mul_natCard_orbitRelQuotient_colouring (G α κ : Type
   -- A colouring is fixed by `g` exactly when it is constant along `g`.
   exact Nat.card_congr (Equiv.subtypeEquivRight fun f => by
     simp [funext_iff, DomMulAct.smul_apply])
+
+end TauCeti
