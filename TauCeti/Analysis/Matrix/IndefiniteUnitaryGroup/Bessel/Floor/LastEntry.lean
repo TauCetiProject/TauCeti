@@ -11,6 +11,7 @@ public import TauCeti.MeasureTheory.Measure.HermitianPlace.NormFiber
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Disintegration
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.HermitianPlace.OrthogonalSum
 import TauCeti.Probability.Kernel.Composition.IntegralCompProd
@@ -30,6 +31,13 @@ integral of these measures over `t`.
 The space `X₀ ⊕ A z` has any Gram matrix `T`, in any basis. The vectors `x_i` and `π⁻¹ z` enter as
 the columns of a matrix `E` with `Eᴴ * T * E = fromBlocks 1 0 0 (-1)`.
 
+The integral formula assumes that `det T` is a unit of modulus `1`, that `T` has a hyperbolic basis,
+and that some s-finite kernel disintegrates the Haar measure of `A^κ` along the standard form. Such
+a kernel exists if the standard form on `X₀` has a hyperbolic basis
+(`TauCeti.HyperbolicBasis.exists_kernel_isDisintegration_one`). At the complex place that form is
+positive definite and has none, but the kernel exists when `#κ ≥ 2`
+(`TauCeti.HermitianPlace.exists_isDisintegration_complex_one`).
+
 ## Main definitions
 
 * `TauCeti.lastEntryVector`: the vector `ω - N⁻¹ t z`, extended by zero to the split space.
@@ -42,14 +50,16 @@ the columns of a matrix `E` with `Eᴴ * T * E = fromBlocks 1 0 0 (-1)`.
   almost every `ω` on the sphere `⟨ω, ω⟩ = N⁻¹ t * star t - N`.
 * `TauCeti.HyperbolicBasis.lintegral_floorQuadricMeasure_top`,
   `TauCeti.HyperbolicBasis.integrable_and_integral_floorQuadricMeasure_top`: the integral over a
-  quadric of the top floor, as an iterated integral over the last entry `t` and the sphere of `t`;
-  for an integrable function the integrals over the spheres are integrable in `t`.
+  quadric of the top floor, as an iterated integral over the last entry `t` and the sphere of `t`,
+  under the assumptions above; for an integrable function the integrals over the spheres are
+  integrable in `t`.
 
 ## Attribution
 
 Adapted from the riemann-hypothesis project
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0),
-file `src/New/Spanning/Frames/FiberMeasures.lean`, declarations
+file `src/New/Spanning/Frames/StandardLevel.lean`, declaration `New.Floors.vectorOfLastEntry` (here
+`TauCeti.lastEntryVector`), and file `src/New/Spanning/Frames/FiberMeasures.lean`, declarations
 `New.Floors.isClosedEmbedding_vectorOfLastEntry`,
 `New.Floors.IntegralPlace.ae_vectorOfLastEntry_mem_lastVectorQuadric` and
 `New.Floors.HyperbolicBasis.integral_floorQuadricMeasure_top`, which descends from grh-lean
@@ -96,15 +106,10 @@ omit [LocallyCompactSpace A] [ContinuousStar A] [T2Space A] [Fintype μ] [Decida
 /-- The vector with last entry `t` is a measurable function of `t` and `ω`. -/
 theorem measurable_lastEntryVector_uncurry :
     Measurable fun p : A × (κ → A) ↦ lastEntryVector ϱ E π p.1 p.2 := by
-  refine measurable_pi_iff.2 fun i ↦ ?_
   simp only [lastEntryVector_def]
-  by_cases hi : ∃ j, (Sum.inr ∘ Sum.inl) j = i
-  · obtain ⟨j, rfl⟩ := hi
-    simp only [(Sum.inr_injective.comp Sum.inl_injective).extend_apply, mulVec, dotProduct,
-      Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
-    fun_prop
-  · simp only [Function.extend_apply' _ _ _ hi]
-    fun_prop
+  refine (TauCeti.MeasureTheory.measurable_extend _ _).comp (measurable_pi_iff.2 fun i ↦ ?_)
+  simp only [mulVec, dotProduct, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
+  fun_prop
 
 end Vector
 
@@ -140,8 +145,7 @@ private theorem submatrix_mul_gram (ϱ : ℕ) (T : Matrix μ μ A) (E : Matrix �
 
 namespace HyperbolicBasis
 
-variable {ι ι' : Type*} [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι']
-  {T : Matrix μ μ A} {m m' ϱ : ℕ}
+variable {ι : Type*} [Fintype ι] [DecidableEq ι] {T : Matrix μ μ A} {m ϱ : ℕ}
 
 /-- The quadric measures of the top floor, with the coordinate `z` along the last vector running
 over the volume. -/
@@ -185,9 +189,15 @@ private theorem floorQuadricMeasure_top_eq (F : HyperbolicBasis T ι m)
 top floor is integrating over the last entry `t`, and for each `t` over the sphere of the `ω ∈ X₀`
 for which `ω - N⁻¹ t z` lies on that quadric. The factor `|π|⁻¹` is the modulus of the change of
 variable from the coordinate along `π⁻¹ z` to `t`. For the vectors of norm `-N` take
-`β = P.quadricIndex (-N)`. -/
+`β = P.quadricIndex (-N)`.
+
+This holds when `T` has a hyperbolic basis `F`, `det T` is a unit of modulus `1`, and some s-finite
+kernel `l` disintegrates the Haar measure of `A^κ` along the standard form. The norm fibre measures
+are then `l`. If the standard form has a hyperbolic basis, `l` is given by
+`TauCeti.HyperbolicBasis.exists_kernel_isDisintegration_one`. -/
 theorem lintegral_floorQuadricMeasure_top (F : HyperbolicBasis T ι m)
-    (F₀ : HyperbolicBasis (1 : Matrix κ κ A) ι' m')
+    {l : Kernel (skewAdjoint A) (κ → A)} [IsSFiniteKernel l]
+    (hl : P.IsDisintegration (1 : Matrix κ κ A) volume l)
     {u : Aˣ} (hu : T.det = u) (h_mod : distribHaarChar A u = 1)
     {E : Matrix μ (κ ⊕ Unit) A} (hE : Eᴴ * T * E = fromBlocks 1 0 0 (-1))
     (h_card : Fintype.card μ = Fintype.card κ + 1) (π : Aˣ) (β : skewAdjoint A)
@@ -198,16 +208,10 @@ theorem lintegral_floorQuadricMeasure_top (F : HyperbolicBasis T ι m)
   have := polishSpace_of_weaklyLocallyCompactSpace A
   have := P.isAddHaarMeasure_volume
   have := P.sigmaFinite_volume
-  obtain ⟨l, _, hl⟩ := F₀.exists_kernel_eq_normFiberMeasure P
-  have hd : P.IsDisintegration (1 : Matrix κ κ A) volume l := by
-    rw [hl]
-    exact (F₀.isDisintegration_map_quadricMeasure P (u := 1) (by simp)
-      (map_one _)).isDisintegration_normFiberMeasure
   obtain ⟨w, hw⟩ : ∃ w : Aˣ, w = -(star π)⁻¹ := ⟨_, rfl⟩
   have h_emb : Measurable fun x : κ ⊕ Unit → A ↦
-      (Function.extend (Sum.inr ∘ Sum.inl) (E *ᵥ x) 0 : SplitIndex ϱ μ → A) := by
-    simp only [← submatrix_mul_mulVec]
-    fun_prop
+      (Function.extend (Sum.inr ∘ Sum.inl) (E *ᵥ x) 0 : SplitIndex ϱ μ → A) :=
+    (TauCeti.MeasureTheory.measurable_extend _ _).comp (by fun_prop)
   -- the integrand as a function of the coordinate `a` along the last vector
   let g (p : A × (κ → A)) : ℝ≥0∞ :=
     f (Function.extend (Sum.inr ∘ Sum.inl) (E *ᵥ Sum.elim p.2 fun _ ↦ p.1) 0)
@@ -228,7 +232,7 @@ theorem lintegral_floorQuadricMeasure_top (F : HyperbolicBasis T ι m)
     simp only [hw, Units.smul_def, smul_eq_mul, star_mul', mul_inv, Units.val_mul, Units.val_neg,
       star_neg, ← Units.coe_star, star_inv, star_star]
     ring
-  rw [F.floorQuadricMeasure_top_eq P hu h_mod hE (by simpa using h_card) hd β,
+  rw [F.floorQuadricMeasure_top_eq P hu h_mod hE (by simpa using h_card) hl β,
     lintegral_map hf h_emb]
   refine (Measure.lintegral_map_sumElim_compProd (hf.comp h_emb)).trans ?_
   calc _ = ∫⁻ z : Unit → A, Φ (z ()) := by
@@ -241,15 +245,19 @@ theorem lintegral_floorQuadricMeasure_top (F : HyperbolicBasis T ι m)
         rw [lintegral_comp_smul_eq_inv_distribHaarChar_mul, hw_mod, ENNReal.inv_mul_cancel_left
           (ENNReal.coe_ne_zero.2 distribHaarChar_pos.ne') ENNReal.coe_ne_top]
     _ = _ := by
-        rw [← hl]
+        rw [hl.normFiberMeasure_eq]
         simp only [Φ, g, h_norm]
         simp only [← hw, lastEntryVector_def, Units.smul_def, smul_eq_mul]
 
 /-- **The top quadric fibred by the last entry, for integrable functions**, for example continuous
 functions of compact support: the integrals over the spheres are integrable in the last entry `t`,
-and `|π|⁻¹` times their integral is the integral over the quadric. -/
+and `|π|⁻¹` times their integral is the integral over the quadric. The hypotheses on `T` and on the
+kernel `l` are those of `TauCeti.HyperbolicBasis.lintegral_floorQuadricMeasure_top`: `T` has a
+hyperbolic basis `F`, `det T` is a unit of modulus `1`, and `l` is s-finite and disintegrates the
+Haar measure of `A^κ` along the standard form. -/
 theorem integrable_and_integral_floorQuadricMeasure_top (F : HyperbolicBasis T ι m)
-    (F₀ : HyperbolicBasis (1 : Matrix κ κ A) ι' m')
+    {l : Kernel (skewAdjoint A) (κ → A)} [IsSFiniteKernel l]
+    (hl : P.IsDisintegration (1 : Matrix κ κ A) volume l)
     {u : Aˣ} (hu : T.det = u) (h_mod : distribHaarChar A u = 1)
     {E : Matrix μ (κ ⊕ Unit) A} (hE : Eᴴ * T * E = fromBlocks 1 0 0 (-1))
     (h_card : Fintype.card μ = Fintype.card κ + 1) (π : Aˣ) (β : skewAdjoint A)
@@ -261,14 +269,13 @@ theorem integrable_and_integral_floorQuadricMeasure_top (F : HyperbolicBasis T �
         (distribHaarChar A π : ℝ)⁻¹ • ∫ t, ∫ ω, f (lastEntryVector ϱ E π t ω)
           ∂P.normFiberMeasure κ (β + P.quadricIndex (↑(π * star π)⁻¹ * (t * star t))) := by
   have := P.sigmaFinite_volume
-  obtain ⟨l, _, hl⟩ := F₀.exists_kernel_eq_normFiberMeasure P
   let l' : Kernel A (κ → A) :=
     l.comap (fun t ↦ β + P.quadricIndex (↑(π * star π)⁻¹ * (t * star t))) (by fun_prop)
   have h_meas := measurable_lastEntryVector_uncurry ϱ E π
   have h_eq : F.floorQuadricMeasure P ϱ ϱ β = (distribHaarChar A π)⁻¹ •
       (volume ⊗ₘ l').map fun p ↦ lastEntryVector ϱ E π p.1 p.2 := by
     refine Measure.ext_of_lintegral _ fun g hg ↦ ?_
-    rw [F.lintegral_floorQuadricMeasure_top P F₀ hu h_mod hE h_card π β hg, ← hl,
+    rw [F.lintegral_floorQuadricMeasure_top P hl hu h_mod hE h_card π β hg, hl.normFiberMeasure_eq,
       lintegral_smul_measure, lintegral_map hg h_meas,
       ENNReal.smul_def, smul_eq_mul, ENNReal.coe_inv distribHaarChar_pos.ne']
     exact congrArg _ (Measure.lintegral_compProd (μ := volume) (κ := l') (hg.comp h_meas)).symm
@@ -277,7 +284,7 @@ theorem integrable_and_integral_floorQuadricMeasure_top (F : HyperbolicBasis T �
     (integrable_smul_measure
       (ENNReal.coe_ne_zero.2 (inv_ne_zero distribHaarChar_pos.ne')) ENNReal.coe_ne_top).1 hf
   have h_int := (integrable_map_measure hf'.1 h_meas.aemeasurable).1 hf'
-  rw [← hl]
+  rw [hl.normFiberMeasure_eq]
   refine ⟨h_int.integral_measure_compProd, ?_⟩
   rw [integral_smul_nnreal_measure, integral_map h_meas.aemeasurable hf'.1,
     NNReal.smul_def, NNReal.coe_inv]

@@ -9,10 +9,8 @@ public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.H
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Complex
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Disintegration
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Quadric
-import Mathlib.Probability.Kernel.Composition.Prod
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Disintegration
 import TauCeti.MeasureTheory.Measure.HermitianPlace.SphereFibres
-import TauCeti.Probability.Kernel.Randomization
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
 /-!
@@ -42,8 +40,9 @@ not only for almost every one
   `TauCeti.HermitianPlace.isDisintegration_normFiberMeasure_complex`: the norm fibre measures
   disintegrate the Haar measure.
 * `TauCeti.HyperbolicBasis.normFiberMeasure_eq_map`: the norm fibre measures in a hyperbolic basis.
-* `TauCeti.HyperbolicBasis.exists_kernel_eq_normFiberMeasure`: if the standard form has a hyperbolic
-  basis, the norm fibre measures are an s-finite kernel.
+* `TauCeti.HyperbolicBasis.exists_kernel_isDisintegration_one`: if the standard form has a
+  hyperbolic basis, some s-finite kernel disintegrates the Haar measure along it. By uniqueness the
+  norm fibre measures are then this kernel.
 * `TauCeti.HermitianPlace.ae_normFiberMeasure`,
   `TauCeti.HermitianPlace.ae_normFiberMeasure_quadricIndex`: the norm fibre measures are carried by
   the spheres `x*x = δ⁻¹β`, or `x*x = r` for a self-adjoint `r`.
@@ -125,22 +124,21 @@ theorem _root_.TauCeti.HyperbolicBasis.normFiberMeasure_eq_map {ι : Type*} [Fin
     (map_one _)).normFiberMeasure_eq β
 
 variable (P) in
-/-- When the standard form on `A^κ` has a hyperbolic basis, the norm fibre measures are an s-finite
-kernel. -/
-theorem _root_.TauCeti.HyperbolicBasis.exists_kernel_eq_normFiberMeasure {ι : Type*} [Fintype ι]
+/-- When the standard form on `A^κ` has a hyperbolic basis, some s-finite kernel disintegrates the
+Haar measure of `A^κ` along it. The norm fibre measures are this kernel, by
+`TauCeti.HermitianPlace.IsDisintegration.normFiberMeasure_eq`. -/
+theorem _root_.TauCeti.HyperbolicBasis.exists_kernel_isDisintegration_one {ι : Type*} [Fintype ι]
     [DecidableEq ι] {m : ℕ} (F : HyperbolicBasis (1 : Matrix κ κ A) ι m) :
-    ∃ l : Kernel (skewAdjoint A) (κ → A), IsSFiniteKernel l ∧ ⇑l = P.normFiberMeasure κ := by
+    ∃ l : Kernel (skewAdjoint A) (κ → A), IsSFiniteKernel l ∧
+      P.IsDisintegration (1 : Matrix κ κ A) volume l := by
   have := polishSpace_of_weaklyLocallyCompactSpace A
-  have := P.isAddHaarMeasure_volume
-  have := P.isAddHaarMeasure_ν
-  let G := splitGram m (1 : Matrix ι ι A)
-  refine ⟨((Kernel.id ×ₖ Kernel.const _ ((volume : Measure A).prod
-      ((volume : Measure (SplitIndex m ι → A)).prod P.ν))).map
-        fun r ↦ P.quadricChart G r.1 r.2).map F.basisMatrix.mulVec, inferInstance, ?_⟩
-  ext1 β
-  rw [Kernel.map_apply _ (by fun_prop), F.normFiberMeasure_eq_map,
-    Kernel.map_id_prod_const_apply _ _ (P.measurable_quadricChart_uncurry G),
-    HermitianPlace.quadricMeasure_def]
+  obtain ⟨q, _, hq⟩ := P.exists_kernel_eq_quadricMeasure (splitGram m (1 : Matrix ι ι A))
+  refine ⟨q.map F.basisMatrix.mulVec, inferInstance, ?_⟩
+  have h : ⇑(q.map F.basisMatrix.mulVec) = fun β ↦
+      (P.quadricMeasure (splitGram m (1 : Matrix ι ι A)) β).map F.basisMatrix.mulVec :=
+    funext fun β ↦ by rw [Kernel.map_apply _ (by fun_prop), hq]
+  rw [h]
+  exact F.isDisintegration_map_quadricMeasure P (u := 1) (by simp) (map_one _)
 
 variable (P) in
 /-- If `#κ ≥ 2` and `-1 = star c * c`, then the norm fibre measures disintegrate the Haar measure of

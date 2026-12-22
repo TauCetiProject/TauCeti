@@ -89,6 +89,11 @@ The structure and the skew-splitting / scaling results (`skewSplitEquiv`, `map_m
 `New.Floors.Place` and `New.Floors.Place.map_skewMeasure_hermitianMul` in the Lean project grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `src/Lib/General/Measure/QuadricDisintegration.lean`.
+`TauCeti.HermitianPlace.measurePreserving_mulVec_of_gram_mul_self_eq_one` generalizes
+`New.Floors.HyperbolicBasis.measurePreserving_mulVec` in
+`grh/src/Lib/DiscreteSeries/Bruhat/FloorMeasures.lean` of grh-lean at commit
+`72fead102f663d5c7a407964a13dc0cf9d977207` from hyperbolic bases to every basis whose Gram matrix
+has square one.
 -/
 
 public section
