@@ -99,6 +99,12 @@ theorem eigenvalue_one {R : Type*} [CommSemiring R] (q t : R) (N : ℕ) (μ : n.
       ∑ i : Fin N, q ^ (ofPartition μ).rowLen i * t ^ (N - 1 - (i : ℕ)) := by
   rw [eigenvalue_def, Multiset.esymm_one, sum_eq_multiset_sum]
 
+/-- The diagonal entries of `D_N^r` vanish when `r` is larger than the number of variables. -/
+@[simp]
+theorem eigenvalue_eq_zero_of_lt {R : Type*} [CommSemiring R] (q t : R) {N r : ℕ} (hr : N < r)
+    (μ : n.Partition) : eigenvalue q t N r μ = 0 := by
+  rw [eigenvalue_def, Multiset.esymm_of_card_lt (by simpa using hr)]
+
 /-- **The eigenvalues of `D_N^1` separate partitions**: if `q` and `t` are algebraically
 independent, then `∑ᵢ q^{μᵢ} t^{N-1-i}` determines `μ` among the partitions of `n` with at most `N`
 parts. -/

@@ -74,6 +74,8 @@ exactly as the Schur polynomial itself vanishes for such a shape
   polynomials.
 * `TauCeti.msymm_eq_zero_iff`: over a nontrivial coefficient semiring, a monomial symmetric
   polynomial vanishes exactly when its partition has more parts than the alphabet has letters.
+  `TauCeti.symmetricMsymm_eq_zero_iff` is the same statement in the algebra of symmetric
+  polynomials.
 * `TauCeti.coeff_schurPoly_eq_kostkaNumber`: **the coefficient of `s_μ` at any monomial of degree
   `n` is a Kostka number**, that of `μ` and the partition of the monomial's exponents.
 * `TauCeti.schurPoly_eq_sum_kostkaNumber_smul_msymm`: **the monomial expansion**
@@ -665,9 +667,17 @@ theorem coe_sum_smul_symmetricMsymm (c : n.Partition → R) :
 
 /-- The monomial symmetric polynomial `m_ν` in the symmetric subalgebra vanishes when `ν` has more
 parts than the alphabet has letters. -/
+@[simp]
 theorem symmetricMsymm_eq_zero_of_card_lt {ν : n.Partition} (h : Fintype.card σ < ν.parts.card) :
     symmetricMsymm σ R ν = 0 :=
   Subtype.ext (msymm_eq_zero_of_card_lt R ν h)
+
+/-- Over a nontrivial commutative semiring, the monomial symmetric polynomial `m_ν` in the symmetric
+subalgebra vanishes exactly when `ν` has more parts than the alphabet has letters. -/
+@[simp]
+theorem symmetricMsymm_eq_zero_iff [Nontrivial R] (ν : n.Partition) :
+    symmetricMsymm σ R ν = 0 ↔ Fintype.card σ < ν.parts.card := by
+  rw [← msymm_eq_zero_iff R ν, ← coe_symmetricMsymm, ZeroMemClass.coe_eq_zero]
 
 /-- **A nonzero monomial symmetric polynomial is not a combination of the others**: if `μ` has at
 most as many parts as the alphabet has letters, then `m_μ` does not lie in the span of the `m_ν`
