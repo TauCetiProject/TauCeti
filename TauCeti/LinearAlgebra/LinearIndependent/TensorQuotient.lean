@@ -19,8 +19,9 @@ Let `I` be a prime ideal of `R`, and let `v` and `w` be families in `R`-modules 
 classes in `M ⧸ I M` and `N ⧸ I N` are linearly independent over `R ⧸ I`. Then the classes of the
 products `v i ⊗ w j` in `(M ⊗ N) ⧸ I (M ⊗ N)` are linearly independent over `R ⧸ I`.
 
-The second statement is the form for submodules `L ⊆ V` and `M ⊆ W` of vector spaces over the
-fraction field of `R`, or more generally of modules over a localization of `R`. There independence
+The second statement is the form for `R`-submodules `L ⊆ V` and `L' ⊆ W` of modules over a
+localization `K` of `R`, where `L` is flat over `R` and `W` is flat over `K`. The main case is a free
+module `L` over a domain `R` and vector spaces over its fraction field. There independence
 modulo `I` is written out: a combination that lies in `I • L` has all its coefficients in `I`.
 
 For a local ring `R` and its maximal ideal this is what makes the tensor product of two crystal
@@ -30,7 +31,8 @@ bases a crystal basis.
 
 * `LinearIndependent.mk_tmul_of_isPrime`: independence modulo `I` in a tensor product.
 * `Submodule.linearIndependent_mk_smul_top_iff`: independence modulo `I`, written out.
-* `Submodule.mem_of_sum_smul_tmul_mem_smul`: the statement for submodules over a localization.
+* `Submodule.mem_of_sum_smul_tmul_mem_smul`: the statement for submodules `L ⊆ V`, `L' ⊆ W` of
+  modules over a localization `K`, with `L` flat over `R` and `W` flat over `K`.
 -/
 
 public section

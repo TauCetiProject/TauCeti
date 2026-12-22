@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.TensorProduct.Submodule
-public import Mathlib.RingTheory.Localization.BaseChange
+public import Mathlib.RingTheory.Flat.Basic
+public import Mathlib.RingTheory.Localization.Defs
 import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.Flat.Localization
+import Mathlib.RingTheory.Localization.BaseChange
 
 /-!
 # Tensor products of flat submodules over a localization
