@@ -271,20 +271,17 @@ theorem sliceDatum_comp_apply_eq_prod_setIntegral_mul_of_mulVec (h : ReadsAt O A
   have : μ.IsAddHaarMeasure := Measure.isAddHaarMeasure_of_isCompact_nonempty_interior μ _
     h.isCompact ⟨0, by rw [h.isOpen.interior_eq]; exact O.zero_mem⟩ (by simp [hμ]) (by simp [hμ])
   set M : Matrix p p F := (V : Matrix p p O).map O.subtype
-  have he : MeasurePreserving (M *ᵥ ·) (Measure.pi fun _ : p ↦ μ) (Measure.pi fun _ : p ↦ μ) :=
-    measurePreserving_map_subtype_mulVec h.isCompact h.isOpen _ V
-  -- `M` is invertible, with inverse read from `V⁻¹`, so `u ↦ M u` is a measurable equivalence.
-  have h_inv (A B : GL p O) (hAB : A * B = 1) :
-      (A : Matrix p p O).map O.subtype * (B : Matrix p p O).map O.subtype = 1 := by
-    rw [← Matrix.map_mul, ← Units.val_mul, hAB, Units.val_one,
-      Matrix.map_one _ (map_zero _) (map_one _)]
-  let e : (p → F) ≃ᵐ (p → F) :=
-    { toFun := (M *ᵥ ·)
-      invFun := (((V⁻¹ : GL p O) : Matrix p p O).map O.subtype *ᵥ ·)
-      left_inv := fun u ↦ by simp only [M, mulVec_mulVec, h_inv _ _ (inv_mul_cancel V), one_mulVec]
-      right_inv := fun u ↦ by simp only [M, mulVec_mulVec, h_inv _ _ (mul_inv_cancel V), one_mulVec]
-      measurable_toFun := he.measurable
-      measurable_invFun := (continuous_const.matrix_mulVec continuous_id).measurable }
+  -- `M` is the image of `V` in `GL_p(F)`, whose action preserves `μ^p`.
+  set V' : GL p F := GeneralLinearGroup.map O.subtype V
+  have hV' : (V' : Matrix p p F) = M := by
+    ext i j
+    simp only [V', M, GeneralLinearGroup.map_apply, Matrix.map_apply]
+  have he : MeasurePreserving (MeasurableEquiv.smul V') (Measure.pi fun _ : p ↦ μ)
+      (Measure.pi fun _ : p ↦ μ) := by
+    convert measurePreserving_map_subtype_mulVec h.isCompact h.isOpen
+      (Measure.pi fun _ : p ↦ μ) V using 1
+    ext u : 1
+    simp only [MeasurableEquiv.smul_apply, Units.smul_def, smul_eq_mulVec, V']
   -- The character at `M u` is the product of the characters of the coordinates of `u`.
   have h_char (u : p → F) : (∏ i, (h.addChar W.selfDualAddChar (π (star (x i)) * (M *ᵥ u) i) : ℂ)) =
       ∏ j, (h.addChar W.selfDualAddChar ((∑ i, π (star (x i)) * (V i j : F)) * u j) : ℂ) := by
@@ -301,9 +298,9 @@ theorem sliceDatum_comp_apply_eq_prod_setIntegral_mul_of_mulVec (h : ReadsAt O A
     rw [h_char, h_prod]
     simp only [Set.indicator_apply, SetLike.mem_coe, mul_ite, mul_zero, ← mul_assoc,
       ← Finset.prod_mul_distrib]
-  rw [sliceDatum_comp_apply_eq_integral W μ h hμ hΨ, ← he.integral_comp' (f := e)]
-  simp only [e, MeasurableEquiv.coe_mk, Equiv.coe_fn_mk, h_factor, integral_mul_const,
-    integral_fintype_prod_eq_prod, integral_indicator h.isOpen.measurableSet]
+  rw [sliceDatum_comp_apply_eq_integral W μ h hμ hΨ, ← he.integral_comp']
+  simp only [MeasurableEquiv.smul_apply, Units.smul_def, smul_eq_mulVec, hV', h_factor,
+    integral_mul_const, integral_fintype_prod_eq_prod, integral_indicator h.isOpen.measurableSet]
 
 open scoped Classical in
 /-- **The slice of a function read through `π`, at one point.** Let `π` read `A`, and `μ` be a
@@ -322,10 +319,8 @@ theorem sliceDatum_comp_apply_eq_prod_setIntegral_mul (h : ReadsAt O A π) (hμ 
       (∏ i, ∫ w in (O : Set F), (h.addChar W.selfDualAddChar (π (star (x i)) * w) : ℂ) * f i w ∂μ) *
         c := by
   -- This is the case `V = 1` of the change of frame.
-  have h_one : ((1 : GL p O) : Matrix p p O).map O.subtype = 1 := by
-    rw [Units.val_one, Matrix.map_one _ (map_zero _) (map_one _)]
-  rw [sliceDatum_comp_apply_eq_prod_setIntegral_mul_of_mulVec W μ h hμ hΨ 1 f x y c
-    (by simpa only [h_one, one_mulVec] using h_prod)]
+  rw [sliceDatum_comp_apply_eq_prod_setIntegral_mul_of_mulVec W μ h hμ hΨ 1 f x y c (by
+    simpa only [Units.val_one, Matrix.map_one _ (map_zero _) (map_one _), one_mulVec] using h_prod)]
   simp [Matrix.one_apply, apply_ite]
 
 open scoped Classical in
