@@ -11,6 +11,8 @@ public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Topology.ContinuousMap.CompactlySupported
 
 import TauCeti.MeasureTheory.Function.AEEqOfIntegral.ProductTestFunction
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 
 /-!
 # Moment functionals and Schwinger functions
@@ -18,15 +20,19 @@ import TauCeti.MeasureTheory.Function.AEEqOfIntegral.ProductTestFunction
 Let `T` be a family of real random variables `T_f` indexed by the compactly supported continuous
 functions `f` on a space `X`, such as a random field on `ℝ^d`. Its moment functionals are
 `M_n(f₁, …, f_n) = E[T_{f₁} ⋯ T_{f_n}]`. A locally integrable function `S_n` on `X^n` is an
-*`n`-point Schwinger function* of `T` if `M_n(f₁, …, f_n) = ∫ S_n(x₁, …, x_n) ∏ f_i(x_i) dx` for all
-test functions: it is the density of the moment functional.
+*`n`-point Schwinger function* of `T` if the products `T_{f₁} ⋯ T_{f_n}` are integrable, so that the
+moments exist, and `M_n(f₁, …, f_n) = ∫ S_n(x₁, …, x_n) ∏ f_i(x_i) dx` for all test functions: it is
+the density of the moment functional.
 
 ## Main declarations
 
 * `TauCeti.momentFunctional T P f`: the moment `E[∏_i T_{f_i}]`. It is symmetric
   (`momentFunctional_comp_perm`) and depends only on the law of `T`
-  (`momentFunctional_eq_of_identDistrib`).
-* `TauCeti.IsSchwingerFunction T P S`: `S` is an `n`-point Schwinger function of `T`.
+  (`ProbabilityTheory.IdentDistrib.momentFunctional_eq`).
+* `TauCeti.IsSchwingerFunction T P S`: `S` is an `n`-point Schwinger function of `T`. The
+  integrability it asks for holds when every `T_f` has a finite `n`-th moment
+  (`IsSchwingerFunction.of_memLp`), and conversely it gives these moments
+  (`IsSchwingerFunction.memLp`).
   Schwinger functions are unique almost everywhere (`IsSchwingerFunction.ae_eq`), symmetric almost
   everywhere (`IsSchwingerFunction.ae_eq_comp_perm`), and a two-point function is a nonnegative
   quadratic form (`IsSchwingerFunction.integral_two_nonneg`).
@@ -57,7 +63,8 @@ section Moment
 variable {F Ω Ω' : Type*} [MeasurableSpace Ω] [MeasurableSpace Ω'] {n : ℕ}
 
 /-- The `n`-th moment functional `M_n(f₁, …, f_n) = E[T_{f₁} ⋯ T_{f_n}]` of a family `T` of real
-random variables. It is meaningful when the product is integrable. -/
+random variables. As a Bochner integral it is `0` when the product is not integrable, so it is a
+moment only for families with integrable products. -/
 def momentFunctional (T : F → Ω → ℝ) (P : Measure Ω) (f : Fin n → F) : ℝ :=
   ∫ ω, ∏ i, T (f i) ω ∂P
 
@@ -86,11 +93,19 @@ theorem momentFunctional_comp_perm (σ : Equiv.Perm (Fin n)) (f : Fin n → F) :
   exact Equiv.prod_comp σ fun i ↦ T (f i) ω
 
 variable {T P} in
+/-- The products of field values depend, up to equality in law, only on the law of the family. -/
+theorem _root_.ProbabilityTheory.IdentDistrib.prod_apply {T' : F → Ω' → ℝ} {P' : Measure Ω'}
+    (h : IdentDistrib (fun ω f ↦ T f ω) (fun ω f ↦ T' f ω) P P') (f : Fin n → F) :
+    IdentDistrib (fun ω ↦ ∏ i, T (f i) ω) (fun ω ↦ ∏ i, T' (f i) ω) P P' :=
+  h.comp (u := fun ω : F → ℝ ↦ ∏ i, ω (f i)) (by fun_prop)
+
+variable {T P} in
 /-- Moment functionals depend only on the law. -/
-theorem momentFunctional_eq_of_identDistrib {T' : F → Ω' → ℝ} {P' : Measure Ω'}
+theorem _root_.ProbabilityTheory.IdentDistrib.momentFunctional_eq {T' : F → Ω' → ℝ}
+    {P' : Measure Ω'}
     (h : IdentDistrib (fun ω f ↦ T f ω) (fun ω f ↦ T' f ω) P P') (f : Fin n → F) :
     momentFunctional T P f = momentFunctional T' P' f :=
-  (h.comp (u := fun ω : F → ℝ ↦ ∏ i, ω (f i)) (by fun_prop)).integral_eq
+  (h.prod_apply f).integral_eq
 
 end Moment
 
@@ -102,12 +117,15 @@ variable {X Ω Ω' : Type*} [TopologicalSpace X] [MeasureSpace X] [MeasurableSpa
   [MeasurableSpace Ω'] {n : ℕ}
 
 /-- A locally integrable function `S` of `n` points is an *`n`-point Schwinger function* of the
-family `T` if `E[∏ i, T (f i)] = ∫ x, S x * ∏ i, f i (x i)` for all compactly supported continuous
-functions `f i`. -/
+family `T` if, for all compactly supported continuous functions `f i`, the product `∏ i, T (f i)` is
+integrable and `E[∏ i, T (f i)] = ∫ x, S x * ∏ i, f i (x i)`. Without the integrability, `S = 0`
+would be a Schwinger function of every family whose products are never integrable. -/
 structure IsSchwingerFunction (T : C_c(X, ℝ) → Ω → ℝ) (P : Measure Ω) (S : (Fin n → X) → ℝ) :
     Prop where
   /-- A Schwinger function is locally integrable. -/
   locallyIntegrable : LocallyIntegrable S
+  /-- The moments of a family with a Schwinger function exist. -/
+  integrable_prod (f : Fin n → C_c(X, ℝ)) : Integrable (fun ω ↦ ∏ i, T (f i) ω) P
   /-- A Schwinger function is the density of the moment functional. -/
   momentFunctional_eq (f : Fin n → C_c(X, ℝ)) :
     momentFunctional T P f = ∫ x, S x * ∏ i, f i (x i)
@@ -116,23 +134,46 @@ namespace IsSchwingerFunction
 
 variable {T : C_c(X, ℝ) → Ω → ℝ} {P : Measure Ω} {S S' : (Fin n → X) → ℝ}
 
+/-- For a family with finite `n`-th moments, a locally integrable density of the `n`-th moment
+functional is a Schwinger function. -/
+theorem of_memLp [IsFiniteMeasure P] (hT : ∀ f, MemLp (T f) n P) (hS : LocallyIntegrable S)
+    (h : ∀ f : Fin n → C_c(X, ℝ), momentFunctional T P f = ∫ x, S x * ∏ i, f i (x i)) :
+    IsSchwingerFunction T P S where
+  locallyIntegrable := hS
+  integrable_prod f := integrable_fun_prod_of_memLp_card fun i _ ↦ by simpa using hT (f i)
+  momentFunctional_eq := h
+
+/-- A family of random variables with an `n`-point Schwinger function, `n ≠ 0`, has finite `n`-th
+moments. -/
+theorem memLp (hS : IsSchwingerFunction T P S) (hn : n ≠ 0) {f : C_c(X, ℝ)}
+    (hf : AEStronglyMeasurable (T f) P) : MemLp (T f) n P := by
+  rw [← integrable_norm_rpow_iff hf (mod_cast hn) (ENNReal.natCast_ne_top n)]
+  simpa using (hS.integrable_prod fun _ ↦ f).norm
+
 /-- Schwinger functions depend only on the law of the family. -/
 theorem of_identDistrib {T' : C_c(X, ℝ) → Ω' → ℝ} {P' : Measure Ω'}
     (hS : IsSchwingerFunction T P S)
     (h : IdentDistrib (fun ω f ↦ T f ω) (fun ω f ↦ T' f ω) P P') : IsSchwingerFunction T' P' S where
   locallyIntegrable := hS.locallyIntegrable
-  momentFunctional_eq f :=
-    (momentFunctional_eq_of_identDistrib h f).symm.trans (hS.momentFunctional_eq f)
+  integrable_prod f := (h.prod_apply f).integrable_iff.mp (hS.integrable_prod f)
+  momentFunctional_eq f := (h.momentFunctional_eq f).symm.trans (hS.momentFunctional_eq f)
 
 /-- Changing a Schwinger function on a null set gives a Schwinger function. -/
 theorem congr_ae (hS : IsSchwingerFunction T P S) (h : S =ᵐ[volume] S') :
     IsSchwingerFunction T P S' where
   locallyIntegrable := hS.locallyIntegrable.congr h
+  integrable_prod := hS.integrable_prod
   momentFunctional_eq f := (hS.momentFunctional_eq f).trans <| integral_congr_ae <| by
     filter_upwards [h] with x hx
     rw [hx]
 
-/-- For the two-point function of a family, `∫ f (x₀) S(x₀, x₁) f (x₁) = E[T_f²]`. -/
+/-- The field values of a family with a two-point Schwinger function are square integrable. -/
+theorem integrable_sq {S : (Fin 2 → X) → ℝ} (hS : IsSchwingerFunction T P S) (f : C_c(X, ℝ)) :
+    Integrable (fun ω ↦ T f ω ^ 2) P := by
+  simpa using hS.integrable_prod fun _ ↦ f
+
+/-- For the two-point function of a family, `∫ f (x₀) S(x₀, x₁) f (x₁) = E[T_f²]`. The second
+moment is finite by `IsSchwingerFunction.integrable_sq`. -/
 theorem integral_two {S : (Fin 2 → X) → ℝ} (hS : IsSchwingerFunction T P S) (f : C_c(X, ℝ)) :
     ∫ x, f (x 0) * S x * f (x 1) = ∫ ω, T f ω ^ 2 ∂P := by
   have h := hS.momentFunctional_eq fun _ ↦ f
@@ -162,18 +203,16 @@ theorem comp_perm [SigmaFinite (volume : Measure X)]
     (hS : IsSchwingerFunction T P S) (σ : Equiv.Perm (Fin n)) :
     IsSchwingerFunction T P fun x ↦ S (x ∘ σ) := by
   let e : (Fin n → X) ≃ₜ (Fin n → X) := (Homeomorph.piCongrLeft (Y := fun _ ↦ X) σ).symm
-  have he (x : Fin n → X) : e x = x ∘ σ := rfl
-  have hmp : MeasurePreserving e volume volume :=
-    volume_measurePreserving_piCongrLeft (fun _ ↦ X) σ |>.symm
-  refine ⟨?_, fun f ↦ ?_⟩
+  have he : ⇑e = fun x ↦ x ∘ σ := Homeomorph.piCongrLeft_symm_apply σ
+  have hσ : MeasurePreserving (fun x : Fin n → X ↦ x ∘ σ) := by
+    rw [← MeasurableEquiv.coe_arrowCongr'_symm_refl σ]
+    exact volume_preserving_arrowCongr' σ.symm (.refl X) (.id volume)
+  refine ⟨?_, hS.integrable_prod, fun f ↦ ?_⟩
   · have h := hS.locallyIntegrable
-    rw [← hmp.map_eq, locallyIntegrable_map_homeomorph] at h
-    exact h
+    rwa [← hσ.map_eq, ← he, locallyIntegrable_map_homeomorph, he] at h
   · rw [← momentFunctional_comp_perm T P σ, hS.momentFunctional_eq,
-      ← hmp.integral_comp e.measurableEmbedding]
-    congr with x
-    rw [he, ← Equiv.prod_comp σ fun i ↦ f i (x i)]
-    rfl
+      ← hσ.integral_comp (he ▸ e.measurableEmbedding)]
+    simp only [Function.comp_apply, fun x : Fin n → X ↦ Equiv.prod_comp σ fun i ↦ f i (x i)]
 
 /-- **Symmetry.** Schwinger functions are symmetric almost everywhere under permutations of their
 arguments. -/

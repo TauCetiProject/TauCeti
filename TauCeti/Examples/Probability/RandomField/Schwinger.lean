@@ -39,6 +39,7 @@ theorem isSchwingerFunction_prod [IsProbabilityMeasure P] {h : EuclideanSpace �
     IsSchwingerFunction (fun (f : C_c(EuclideanSpace ℝ (Fin d), ℝ)) (_ : Ω) ↦ ∫ x, f x * h x) P
       fun x : Fin n → EuclideanSpace ℝ (Fin d) ↦ ∏ i, h (x i) where
   locallyIntegrable := Continuous.locallyIntegrable (by fun_prop)
+  integrable_prod _ := integrable_const _
   momentFunctional_eq f := by
     simp_rw [momentFunctional_def, integral_const, probReal_univ, one_smul,
       ← Finset.prod_mul_distrib, mul_comm (h _)]
