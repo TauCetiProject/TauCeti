@@ -25,28 +25,31 @@ determines the set
 `C(x) = {y ∈ N | α(y) ≤ -1 if α(x) < 0, and α(y) ≥ 0 if α(x) ≥ 0, for every positive root α}`
 
 (`RootPairing.shrunkenChamber`), the points of `N_sh` at which every positive root has the same sign
-as at `x`. Over `ℝ` this is the connected component of `x` in `N_sh`
+as at `x`. Over `ℝ`, when the root functionals are continuous on `N` (for instance when `N` is
+finite-dimensional with its usual topology), this is the connected component of `x` in `N_sh`
 (`RootPairing.connectedComponentIn_shrunkenSet`): `C(x)` is an intersection of closed half-spaces,
 hence convex and connected, and the rest of `N_sh` is cut out by the finitely many opposite closed
 half-spaces, which `C(x)` does not meet. So the shrunken chambers are the sets `C(x)`, the shifts of
 the Weyl chambers obtained by pushing each wall `α = 0` with `α(x) < 0` to `α = -1`.
 
 The **base alcove** is taken in He's orientation, opposite the dominant chamber: it is `-A`, where
-`A = RootPairing.fundamentalAlcove P b` is the alcove on which every positive root takes values in
-`(0, 1)`, so that every positive root takes values in `(-1, 0)` on `-A`. Thus the base alcove lies
-inside every critical strip. An affine automorphism `f` of `N`, such as an element of the
-Iwahori–Weyl group `RootPairing.extendedAffineWeylGroup`, is **shrunken**
-(`RootPairing.IsShrunken`) when `f(-A)` lies in `N_sh`. Over a linearly ordered field this says
+`A = RootPairing.fundamentalAlcove P b`. When `P` is reduced, irreducible and crystallographic, `A`
+is the alcove on which every positive root takes values in `(0, 1)`, so that every positive root
+takes values in `(-1, 0)` on `-A`, and the base alcove lies inside every critical strip. An affine
+automorphism `f` of `N`, such as an element of the Iwahori–Weyl group
+`RootPairing.extendedAffineWeylGroup`, is **shrunken** (`RootPairing.IsShrunken`) when `f(-A)` lies
+in `N_sh`. Over a linearly ordered field this says
 that `f(-A)` lies in a single shrunken chamber
 (`RootPairing.isShrunken_iff_exists_subset_shrunkenChamber`): `f(-A)` is convex, and a convex
 subset of `N_sh` lies in a single shrunken chamber (`Convex.subset_shrunkenChamber`), since a
 positive root changing sign along a segment in `N_sh` would take the value `-1/2` on it.
 
-A based automorphism of the root datum, such as the action of the Frobenius on the apartment of a
-quasi-split group, permutes the positive roots and preserves `-A`, so it preserves `N_sh`, and
-conjugation by it preserves shrunkenness (`RootPairing.isShrunken_conj_coweightAffineHom_iff`).
-A translation `x ↦ λ + x` by a coweight `λ` is shrunken exactly when `λ` is regular, that is,
-when no positive root vanishes at `λ` (`RootPairing.isShrunken_constVAdd_iff`). In particular the
+A based automorphism of the root pairing permutes the positive roots, so it preserves `N_sh`
+(`RootPairing.image_coweightAffineHom_shrunkenSet`). For a reduced, irreducible, crystallographic
+root pairing it also preserves `-A`, and conjugation by it preserves shrunkenness
+(`RootPairing.isShrunken_conj_coweightAffineHom_iff`). For such a root pairing, a translation
+`x ↦ λ + x` by an element `λ` of the coweight lattice is shrunken exactly when `λ` is regular, that
+is, when no root vanishes at `λ` (`RootPairing.isShrunken_constVAdd_iff`). In particular the
 identity is not shrunken, and a dominant coweight orthogonal to some simple root gives a translation
 that is not shrunken, however large it is.
 
@@ -65,15 +68,17 @@ affine Deligne–Lusztig varieties in the affine flag variety.
 * `RootPairing.compl_shrunkenSet`: the complement of the shrunken set is the union of the critical
   strips of the positive roots.
 * `RootPairing.connectedComponentIn_shrunkenSet`: **the connected component of a point `x` of the
-  shrunken set is the shrunken chamber `C(x)`**, over `ℝ`.
+  shrunken set is the shrunken chamber `C(x)`**, over `ℝ`, when the root functionals are
+  continuous.
 * `Convex.subset_shrunkenChamber`: a convex subset of the shrunken set lies in a single shrunken
   chamber.
 * `RootPairing.isShrunken_iff_exists_subset_shrunkenChamber`: `f` is shrunken exactly when `f(-A)`
   lies in a single shrunken chamber.
-* `RootPairing.isShrunken_conj_coweightAffineHom_iff`: conjugation by a based automorphism
-  preserves shrunkenness.
-* `RootPairing.isShrunken_constVAdd_iff`: a translation by a coweight is shrunken exactly when the
-  coweight is regular; `RootPairing.not_isShrunken_one`: the identity is not shrunken.
+* `RootPairing.isShrunken_conj_coweightAffineHom_iff`: for a reduced, irreducible, crystallographic
+  root pairing, conjugation by a based automorphism preserves shrunkenness.
+* `RootPairing.isShrunken_constVAdd_iff`: for such a root pairing, a translation by an element of
+  the coweight lattice is shrunken exactly when it is regular; `RootPairing.not_isShrunken_one`:
+  the identity is not shrunken.
 
 ## References
 
@@ -186,13 +191,17 @@ theorem shrunkenChamber_eq_of_mem (hy : y ∈ shrunkenChamber P b x) :
   simp only [mem_shrunkenChamber]
   exact forall₂_congr fun i hi ↦ by rw [if_congr (h i hi) rfl rfl]
 
+variable (P b) in
+/-- A shrunken chamber is an intersection of closed half-spaces, one for each positive root. -/
+theorem shrunkenChamber_eq_biInter (x : N) :
+    shrunkenChamber P b x =
+      ⋂ i ∈ posRoots P b, P.root' i ⁻¹' (if P.root' i x < 0 then Iic (-1) else Ici 0) := by
+  ext y
+  simp
+
 /-- A shrunken chamber is convex: it is an intersection of closed half-spaces. -/
 theorem convex_shrunkenChamber (x : N) : Convex R (shrunkenChamber P b x) := by
-  have h : shrunkenChamber P b x =
-      ⋂ i ∈ posRoots P b, P.root' i ⁻¹' (if P.root' i x < 0 then Iic (-1) else Ici 0) := by
-    ext y
-    simp
-  rw [h]
+  rw [shrunkenChamber_eq_biInter]
   refine convex_iInter₂ fun i _ ↦ ?_
   split_ifs
   exacts [(convex_Iic _).linear_preimage _, (convex_Ici _).linear_preimage _]
@@ -225,7 +234,7 @@ end CommRing
 section Real
 
 variable {ι M N : Type*} [Finite ι] [AddCommGroup M] [Module ℝ M] [AddCommGroup N] [Module ℝ N]
-  [TopologicalSpace N] [IsTopologicalAddGroup N] [ContinuousSMul ℝ N] {P : RootPairing ι ℝ M N}
+  [TopologicalSpace N] [ContinuousAdd N] [ContinuousSMul ℝ N] {P : RootPairing ι ℝ M N}
   {b : P.Base} {x : N}
 
 /-- **The connected component of a point `x` of the shrunken set is the shrunken chamber through
@@ -241,6 +250,7 @@ theorem connectedComponentIn_shrunkenSet (hc : ∀ i, Continuous (P.root' i))
     (self_mem_shrunkenChamber hx) shrunkenChamber_subset_shrunkenSet)
   -- Split the shrunken set into the chamber of `x` and the union of the opposite closed
   -- half-spaces; both pieces are closed and they are disjoint.
+  rw [shrunkenChamber_eq_biInter]
   set u := ⋂ i ∈ posRoots P b, P.root' i ⁻¹' (if P.root' i x < 0 then Iic (-1) else Ici 0)
   set v := ⋃ i ∈ posRoots P b, P.root' i ⁻¹' (if P.root' i x < 0 then Ici 0 else Iic (-1))
   have hu : IsClosed u := isClosed_biInter fun i _ ↦ by
@@ -249,9 +259,6 @@ theorem connectedComponentIn_shrunkenSet (hc : ∀ i, Continuous (P.root' i))
   have hv : IsClosed v := (posRoots_finite P b).isClosed_biUnion fun i _ ↦ by
     split_ifs
     exacts [isClosed_Ici.preimage (hc i), isClosed_Iic.preimage (hc i)]
-  have hux : shrunkenChamber P b x = u := by
-    ext y
-    simp [u]
   have hcover : connectedComponentIn (shrunkenSet P b) x ⊆ u ∪ v := by
     intro y hy
     have hy := mem_shrunkenSet_iff_le_or_le.1 (connectedComponentIn_subset _ _ hy)
@@ -273,7 +280,7 @@ theorem connectedComponentIn_shrunkenSet (hc : ∀ i, Continuous (P.root' i))
     · linarith [mem_Ici.1 hyu, mem_Iic.1 hyv]
   rcases (isPreconnected_iff_subset_of_disjoint_closed.1 isPreconnected_connectedComponentIn)
     u v hu hv hcover hdisj with h | h
-  · exact hux ▸ h
+  · exact h
   · -- `x` itself lies in its component but not in `v`.
     have hxv := h (mem_connectedComponentIn hx)
     simp only [v, mem_iUnion₂] at hxv
@@ -299,15 +306,10 @@ private lemma root'_neg_of_convex {s : Set N} (hs : Convex R s) (hsS : s ⊆ shr
     P.root' i y < 0 := by
   by_contra! hyi
   have ha := root'_le_neg_one_of_mem_shrunkenSet (hsS hx) hi hxi
-  have hca : 0 < P.root' i y - P.root' i x := by linarith
-  set t := (-1 / 2 - P.root' i x) / (P.root' i y - P.root' i x) with ht
-  have ht0 : 0 ≤ t := div_nonneg (by linarith) hca.le
-  have ht1 : t ≤ 1 := (div_le_one hca).2 (by linarith)
-  refine mem_shrunkenSet.1 (hsS (hs.add_smul_sub_mem hx hy ⟨ht0, ht1⟩)) i hi ?_
-  have hz : P.root' i (x + t • (y - x)) = -1 / 2 := by
-    rw [map_add, map_smul, map_sub, smul_eq_mul, ht, div_mul_cancel₀ _ hca.ne']
-    ring
-  rw [hz]
+  obtain ⟨z, hz, hz'⟩ := (hs.linear_image (P.root' i)).ordConnected.out ⟨x, hx, rfl⟩
+    ⟨y, hy, rfl⟩ (show (-1 / 2 : R) ∈ Icc _ _ from ⟨by linarith, by linarith⟩)
+  refine mem_shrunkenSet.1 (hsS hz) i hi ?_
+  rw [hz']
   constructor <;> norm_num
 
 /-- **A convex subset of the shrunken set lies in a single shrunken chamber**, the chamber of any of
@@ -362,9 +364,8 @@ private lemma image_coweightAffineHom_neg_fundamentalAlcove {g : P.Aut} (hg : g 
   rw [image_neg_of_apply_neg_eq_neg (g := P.coweightAffineHom g) fun x _ ↦ by simp,
     image_coweightAffineHom_fundamentalAlcove hg]
 
-/-- **Conjugation by a based automorphism preserves shrunkenness.** In particular the action of
-the Frobenius on the Iwahori–Weyl group of a quasi-split group, which comes from a based
-automorphism of its root datum, preserves the shrunken elements. -/
+/-- **Conjugation by a based automorphism preserves shrunkenness.** This is the root-pairing form
+of the invariance of shrunken elements under the based `σ`-action. -/
 theorem isShrunken_conj_coweightAffineHom_iff {g : P.Aut} (hg : g ∈ b.basedAut)
     (f : N ≃ᵃ[R] N) :
     IsShrunken P b (P.coweightAffineHom g * f * (P.coweightAffineHom g)⁻¹) ↔ IsShrunken P b f := by
@@ -378,12 +379,21 @@ theorem isShrunken_conj_coweightAffineHom_iff {g : P.Aut} (hg : g ∈ b.basedAut
 
 /-! ### Shrunken translations -/
 
-/-- **A translation by a coweight is shrunken exactly when the coweight is regular**: it carries
-the base alcove, on which every positive root takes values in `(-1, 0)`, to the alcove on which it
-takes values in `(n - 1, n)` with `n = α(λ)` an integer, and this open interval avoids `(-1, 0)`
-exactly when `n ≠ 0`. -/
+/-- **A translation by an element `λ` of the coweight lattice is shrunken exactly when `λ` is
+regular**, that is, when no root vanishes at `λ` (`RootPairing.IsRegularWeight` for the flipped
+pairing `P.flip`). The translation carries the base alcove, on which every positive root takes
+values in `(-1, 0)`, to the alcove on which it takes values in `(n - 1, n)` with `n = α(λ)` an
+integer, and this open interval avoids `(-1, 0)` exactly when `n ≠ 0`. -/
 theorem isShrunken_constVAdd_iff {v : N} (hv : v ∈ P.coweightLattice) :
-    IsShrunken P b (AffineEquiv.constVAdd R N v) ↔ ∀ i ∈ posRoots P b, P.root' i v ≠ 0 := by
+    IsShrunken P b (AffineEquiv.constVAdd R N v) ↔ P.flip.IsRegularWeight v := by
+  -- Regularity only needs to be checked on the positive roots, as `α(-v) = -α(v)`.
+  have hreg : P.flip.IsRegularWeight v ↔ ∀ i ∈ posRoots P b, P.root' i v ≠ 0 := by
+    refine (isRegularWeight_iff _ _).trans ⟨fun h i _ ↦ h i, fun h i ↦ ?_⟩
+    let := P.indexNeg
+    rcases Base.IsPos.or_neg b i with hi | hi
+    · exact h i ((mem_posRoots P b i).2 hi)
+    · simpa [root', root_neg_index] using h (-i) ((mem_posRoots P b _).2 hi)
+  rw [hreg]
   simp only [isShrunken_iff, AffineEquiv.constVAdd_apply, vadd_eq_add, ← sub_eq_add_neg,
     mem_shrunkenSet_iff_le_or_le, map_sub]
   refine ⟨fun h i hi hvi ↦ ?_, fun h x hx i hi ↦ ?_⟩
@@ -409,7 +419,7 @@ theorem not_isShrunken_one : ¬ IsShrunken P b 1 := by
     ext
     simp
   rw [h1, isShrunken_constVAdd_iff (zero_mem _)]
-  exact fun h ↦ h _ ((mem_posRoots P b _).2 b.isPos_highestRoot) (map_zero _)
+  exact fun h ↦ h.ne_zero rfl
 
 end Field
 
