@@ -63,6 +63,7 @@ theorem frameLattice_map_snd_adelicFrame :
 
 /-- The length of a rational vector at the adelic frame, as one matrix in `GL_n(𝔸)`, is its length
 in `V`. -/
+@[simp]
 theorem frameLength_adelicFrame (ξ : n → E) :
     GeneralLinearGroup.frameLength V.adelicFrame ξ = V.vectorLength ξ := by
   have hfst (i : n) : (((↑V.adelicFrame⁻¹ : Matrix n n 𝔸[E]) *ᵥ (algebraMap E 𝔸[E] ∘ ξ)) i).1 =

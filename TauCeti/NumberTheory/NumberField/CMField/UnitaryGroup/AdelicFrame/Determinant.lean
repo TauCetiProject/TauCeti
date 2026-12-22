@@ -100,6 +100,7 @@ theorem ideleNorm_det_frame :
   exact (pow_eq_one_iff_of_nonneg zero_le two_ne_zero).mp h'
 
 /-- The determinant of the frame, as one matrix in `GL_n(𝔸)`, has idele norm `1`. -/
+@[simp]
 theorem ideleNorm_det_adelicFrame : ideleNorm (GeneralLinearGroup.det V.adelicFrame) = 1 := by
   rw [adelicFrame_def, GeneralLinearGroup.det_prodEquivGL_symm_adeleRing]
   exact V.ideleNorm_det_frame

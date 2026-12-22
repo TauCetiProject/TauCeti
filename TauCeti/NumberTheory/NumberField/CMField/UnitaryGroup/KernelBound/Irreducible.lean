@@ -25,7 +25,8 @@ group `G_f`, and let `k` be a function on `G_∞(s)` with `|k(z)| ‖z‖ ^ B` b
 `TauCeti.FramedHermitianSpace.exists_tsum_norm_kernelTerm_le` the kernel sums of `k ⊗ φ` at
 `g, x ∈ G(s)` are bounded by a power of the height of `x`. This file proves that on the diagonal the
 sum over the rational points `γ` with irreducible characteristic polynomial is bounded uniformly in
-the point `x ∈ G(s)`, if `B > 4 n³ + 4 n²`. The bound depends on `V`, and so on its frame.
+the point `x ∈ G(s)`, if `B > 4 n³ + 4 n²` or `n = 0`. The bound depends on `V`, and so on its
+frame.
 
 High in a cusp, short lattice vectors span a nonzero isotropic subspace `A` and its orthogonal
 complement `A^⊥`. A rational point `γ` with irreducible characteristic polynomial does not keep
@@ -127,13 +128,14 @@ theorem exists_tsum_norm_kernelTerm_le_of_forall_exists_mulVec_notMem {B : ℕ}
 end General
 
 /-- **The kernel sum over the irreducible rational points is bounded.** Let `|k(z)| ‖z‖ ^ B` be
-bounded on `G_∞(s)` with `B > 4 n³ + 4 n²`, and let `φ` be a bounded compactly supported function
-on `G_f`. There is `C ≥ 0` such that for every `x ∈ G(s)` the sum of `|(k ⊗ φ)(x⁻¹ γ x)|` over the
-rational points `γ` with irreducible characteristic polynomial converges and is at most `C`. -/
+bounded on `G_∞(s)`, with `B > 4 n³ + 4 n²` unless `n = 0`, and let `φ` be a bounded compactly
+supported function on `G_f`. There is `C ≥ 0` such that for every `x ∈ G(s)` the sum of
+`|(k ⊗ φ)(x⁻¹ γ x)|` over the rational points `γ` with irreducible characteristic polynomial
+converges and is at most `C`. -/
 theorem exists_tsum_norm_kernelTerm_irreducible_le {E : Type} [Field E] [NumberField E]
     [IsCMField E] {ι : Type*} [Fintype ι] [DecidableEq ι] {s : ι → ℤˣ}
     (V : FramedHermitianSpace E s) {B : ℕ}
-    (hB : 4 * Fintype.card ι ^ 3 + 4 * Fintype.card ι ^ 2 < B)
+    (hB : Fintype.card ι ≠ 0 → 4 * Fintype.card ι ^ 3 + 4 * Fintype.card ι ^ 2 < B)
     {k : infiniteAdelicUnitaryGroup E s → ℂ} (hk : ∃ C : ℝ, ∀ z, ‖k z‖ * size z ^ B ≤ C)
     {φ : finiteAdelicUnitaryGroup E ι → ℂ} (hφc : HasCompactSupport φ)
     (hφb : ∃ M : ℝ, ∀ u, ‖φ u‖ ≤ M) :
@@ -143,6 +145,12 @@ theorem exists_tsum_norm_kernelTerm_irreducible_le {E : Type} [Field E] [NumberF
       ∑' γ, ‖V.kernelTerm k φ ({γ : unitaryGroupOf V.gram |
         Irreducible ((γ : GL ι E) : Matrix ι ι E).charpoly}.indicator 1) x γ x‖ ≤ C := by
   set Z := {γ : unitaryGroupOf V.gram | Irreducible ((γ : GL ι E) : Matrix ι ι E).charpoly}
+  rcases isEmpty_or_nonempty ι with hι | hι
+  · -- the characteristic polynomial of the empty matrix is `1`, so `Z` is empty
+    have hZ : Z = ∅ := Set.eq_empty_of_forall_notMem fun γ hγ ↦
+      by simp [Z, Matrix.charpoly] at hγ
+    exact ⟨0, le_rfl, fun x ↦ by simp [hZ, kernelTerm_def, summable_zero]⟩
+  replace hB := hB Fintype.card_ne_zero
   set N := 4 * Fintype.card (InfinitePlace E) * Fintype.card ι ^ 2
   obtain ⟨C₀, hC₀, h_low⟩ := V.exists_tsum_norm_kernelTerm_le (by omega) hk hφc hφb
   obtain ⟨κ, hκ, h_cusp⟩ := exists_short_isotropic_subspace_of_mul_firstMinimum_lt_one E ι
@@ -157,7 +165,6 @@ theorem exists_tsum_norm_kernelTerm_irreducible_le {E : Type} [Field E] [NumberF
   · -- high in a cusp, the points of `Z` move the isotropic subspace
     obtain ⟨δ, A, r, R, hδ, -, hδ_pow, hA_ne, hA_iso, hrR, hA, hA'⟩ := h_cusp W h
     rw [h_form] at hA_iso hA'
-    have : Nonempty ι := not_isEmpty_iff.1 fun _ ↦ hA_ne (Subsingleton.elim _ _)
     obtain ⟨h_summable, h_le⟩ := h_moves x A δ r R hδ.le hrR.le hA hA' Z fun γ hγ ↦ by
       by_contra! h_keeps
       refine Matrix.not_irreducible_charpoly_of_isotropic V.isUnit_gram.ne_zero hA_ne
