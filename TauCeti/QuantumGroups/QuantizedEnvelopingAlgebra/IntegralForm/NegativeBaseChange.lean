@@ -33,7 +33,7 @@ the relations between the `Fᵢ^(n)`, from a homomorphism over a larger ring, an
 * `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_negative_algHom_iff`: elements `bᵢₙ` of an
   algebra are the images of the `Fᵢ^(n)` when they satisfy the relations of the `Fᵢ^(n)`.
 * `TauCeti.QuantizedEnvelopingAlgebra.existsUnique_negative_algHom_of_map`: if `R` is
-  contained in `S` and `U_A⁻(D')` is flat over `ℤ[v, v⁻¹]`, a homomorphism
+  contained in `S` and `U_A⁻(D')` is flat over `ℤ[v, v⁻¹]`, a homomorphism of `R`-algebras
   `S ⊗ U_A⁻(D) → S ⊗ U_A⁻(D')` whose values on the `Fᵢ^(n)` come from `R` descends to `R`.
 * `TauCeti.QuantizedEnvelopingAlgebra.negativeBaseChangeMap`: the base change of a homomorphism.
 
@@ -65,11 +65,17 @@ theorem negativeDividedF_def (i : ι) (n : ℕ) :
     negativeDividedF D R i n = 1 ⊗ₜ
       ⟨_, quantumDividedPower_f_mem_integralFormNegative (K := FractionRing ℤ[T;T⁻¹]) i n⟩ := (rfl)
 
+@[simp]
+theorem negativeDividedF_zero (i : ι) : negativeDividedF D R i 0 = 1 := by
+  rw [negativeDividedF_def, Algebra.TensorProduct.one_def]
+  exact congrArg _ (Subtype.ext (quantumDividedPower_zero _ _))
+
 /-- The map `R ⊗ U_A⁻ → S ⊗ U_A`. -/
 noncomputable def negativeToForm : NegativeBaseChange D R →ₐ[R] IntegralFormBaseChange D S :=
   Algebra.TensorProduct.map (Algebra.ofId R S)
     (Subalgebra.inclusion (integralFormNegative_le_integralForm D (FractionRing ℤ[T;T⁻¹])))
 
+@[simp]
 theorem negativeToForm_tmul (r : R) (x : integralFormNegative D (FractionRing ℤ[T;T⁻¹])) :
     negativeToForm D R S (r ⊗ₜ x) = algebraMap R S r ⊗ₜ
       Subalgebra.inclusion (integralFormNegative_le_integralForm D (FractionRing ℤ[T;T⁻¹])) x := by
@@ -96,6 +102,7 @@ theorem negativeMap_negativeDividedF (i : ι) (n : ℕ) :
   rw [negativeDividedF_def, negativeMap_tmul, map_one, negativeDividedF_def]
 
 /-- The map `R ⊗ U_A⁻ → S ⊗ U_A` factors through `S ⊗ U_A⁻`. -/
+@[simp]
 theorem negativeToForm_negativeMap (u : NegativeBaseChange D R) :
     negativeToForm D S S (negativeMap D R S u) = negativeToForm D R S u := by
   induction u using TensorProduct.inductionOn with
@@ -150,18 +157,17 @@ exactly when the `bᵢₙ` satisfy every relation of the `Fᵢ^(n)`; it is then 
 theorem existsUnique_negative_algHom_iff {B : Type*} [Ring B] [Algebra R B] {b : ι → ℕ → B} :
     (∃! f : NegativeBaseChange D R →ₐ[R] B, ∀ i n, f (negativeDividedF D R i n) = b i n) ↔
       ∀ p, negativeWord D R p = 0 → FreeAlgebra.lift R (fun q : ι × ℕ => b q.1 q.2) p = 0 := by
-  refine ⟨fun ⟨f, hf, _⟩ p hp => ?_, fun h => ?_⟩
-  · have h1 : FreeAlgebra.lift R (fun q : ι × ℕ => b q.1 q.2) = f.comp (negativeWord D R) := by
-      ext ⟨i, n⟩
-      simp [hf]
-    rw [h1, AlgHom.comp_apply, hp, map_zero]
-  · let f := (negativeWord D R).descend (negativeWord_surjective D R)
-      (FreeAlgebra.lift R fun q : ι × ℕ => b q.1 q.2) fun p q hpq => sub_eq_zero.1 <| by
-        rw [← map_sub]
-        exact h _ (by rw [map_sub, hpq, sub_self])
-    have hf (i : ι) (n : ℕ) : f (negativeDividedF D R i n) = b i n := by
-      rw [← negativeWord_ι, AlgHom.descend_apply, FreeAlgebra.lift_ι_apply]
-    exact ⟨f, hf, fun g hg => negative_algHom_ext D R fun i n => (hg i n).trans (hf i n).symm⟩
+  have hb (f : NegativeBaseChange D R →ₐ[R] B) :
+      f.comp (negativeWord D R) = FreeAlgebra.lift R (fun q : ι × ℕ => b q.1 q.2) ↔
+        ∀ i n, f (negativeDividedF D R i n) = b i n :=
+    ⟨fun h i n => by simpa using DFunLike.congr_fun h (FreeAlgebra.ι R (i, n)),
+      fun h => FreeAlgebra.hom_ext (by ext ⟨i, n⟩; simp [h])⟩
+  have h := Set.ext_iff.1 (AlgHom.range_comp_right_of_surjective (R := B) (negativeWord D R)
+    (negativeWord_surjective D R)) (FreeAlgebra.lift R fun q : ι × ℕ => b q.1 q.2)
+  simp only [Set.mem_range, hb] at h
+  exact ⟨fun hf p hp => h.1 hf.exists p (RingHom.mem_ker.2 hp), fun hp =>
+    existsUnique_of_exists_of_unique (h.2 fun p hp' => hp p (RingHom.mem_ker.1 hp'))
+      fun f g hf hg => negative_algHom_ext D R fun i n => (hf i n).trans (hg i n).symm⟩
 
 section TwoData
 
@@ -169,18 +175,18 @@ variable {ι' X' Y' : Type*} [AddCommGroup X'] [AddCommGroup Y'] [DecidableEq ι
   {D' : CartanDatum ι' X' Y'}
 
 /-- **Descent.** Let `R` be contained in `S` and `U_A⁻(D')` be flat over `ℤ[v, v⁻¹]`. If a
-homomorphism `S ⊗ U_A⁻(D) → S ⊗ U_A⁻(D')` sends each `Fᵢ^(n)` to the image of an element `bᵢₙ` of
-`R ⊗ U_A⁻(D')`, there is a unique homomorphism `R ⊗ U_A⁻(D) → R ⊗ U_A⁻(D')` that sends `Fᵢ^(n)` to
-`bᵢₙ`. -/
+homomorphism of `R`-algebras `S ⊗ U_A⁻(D) → S ⊗ U_A⁻(D')` sends each `Fᵢ^(n)` to the image of an
+element `bᵢₙ` of `R ⊗ U_A⁻(D')`, there is a unique homomorphism `R ⊗ U_A⁻(D) → R ⊗ U_A⁻(D')` that
+sends `Fᵢ^(n)` to `bᵢₙ`. -/
 theorem existsUnique_negative_algHom_of_map [FaithfulSMul R S]
     [Module.Flat ℤ[T;T⁻¹] (integralFormNegative D' (FractionRing ℤ[T;T⁻¹]))]
-    {b : ι → ℕ → NegativeBaseChange D' R} (f : NegativeBaseChange D S →ₐ[S] NegativeBaseChange D' S)
+    {b : ι → ℕ → NegativeBaseChange D' R} (f : NegativeBaseChange D S →ₐ[R] NegativeBaseChange D' S)
     (hf : ∀ i n, f (negativeDividedF D S i n) = negativeMap D' R S (b i n)) :
     ∃! g : NegativeBaseChange D R →ₐ[R] NegativeBaseChange D' R,
       ∀ i n, g (negativeDividedF D R i n) = b i n := by
   refine existsUnique_negative_algHom_iff.2 fun p hp => negativeMap_injective D' R S ?_
   have h : (negativeMap D' R S).comp (FreeAlgebra.lift R fun q : ι × ℕ => b q.1 q.2) =
-      ((f.restrictScalars R).comp (negativeMap D R S)).comp (negativeWord D R) := by
+      (f.comp (negativeMap D R S)).comp (negativeWord D R) := by
     ext ⟨i, n⟩
     simp [hf]
   have h1 := DFunLike.congr_fun h p
@@ -199,13 +205,12 @@ noncomputable def negativeBaseChangeMap
         exact Algebra.commute_algebraMap_left s _
 
 /-- The base change of `f` has the images of the values of `f` as values on the `Fᵢ^(n)`. -/
+@[simp]
 theorem negativeBaseChangeMap_negativeDividedF
     (f : NegativeBaseChange D R →ₐ[R] NegativeBaseChange D' R) (i : ι) (n : ℕ) :
     negativeBaseChangeMap S f (negativeDividedF D S i n) =
       negativeMap D' R S (f (negativeDividedF D R i n)) := by
-  rw [negativeBaseChangeMap, negativeDividedF_def, Algebra.TensorProduct.lift_tmul, map_one,
-    one_mul, AlgHom.comp_apply, AlgHom.restrictScalars_apply, AlgHom.comp_apply,
-    Algebra.TensorProduct.includeRight_apply, negativeDividedF_def]
+  simp [negativeBaseChangeMap, negativeDividedF_def, ← Algebra.TensorProduct.one_def]
 
 /-- The base change of `f` agrees with `f` on the image of `R ⊗ U_A⁻(D)`. -/
 @[simp]
@@ -214,7 +219,7 @@ theorem negativeBaseChangeMap_negativeMap
     negativeBaseChangeMap S f (negativeMap D R S u) = negativeMap D' R S (f u) := by
   have h : ((negativeBaseChangeMap S f).restrictScalars R).comp (negativeMap D R S) =
       (negativeMap D' R S).comp f :=
-    negative_algHom_ext D R fun i n => by simp [negativeBaseChangeMap_negativeDividedF]
+    negative_algHom_ext D R fun i n => by simp
   exact DFunLike.congr_fun h u
 
 end TwoData
