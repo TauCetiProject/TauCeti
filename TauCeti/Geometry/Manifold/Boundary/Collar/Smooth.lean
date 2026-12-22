@@ -352,14 +352,24 @@ variable
 theorem precomp_apply (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :
     c.precomp ψ hψ hψi hψ0 p = c (ψ p) := (rfl)
 
+/-- The precomposed collar is the composition of the collar with `ψ`. -/
+theorem coe_precomp : ⇑(c.precomp ψ hψ hψi hψ0) = c ∘ ψ :=
+  funext fun p ↦ c.precomp_apply hψ hψi hψ0 p
+
+/-- The image of the precomposed collar is the image under the collar of `range ψ`. -/
+theorem range_precomp : range (c.precomp ψ hψ hψi hψ0) = c '' range ψ := by
+  rw [coe_precomp, range_comp]
+
+/-- Precomposing a collar can only shrink its image. -/
+theorem opensRange_precomp_le : (c.precomp ψ hψ hψi hψ0).opensRange ≤ c.opensRange := by
+  rw [← SetLike.coe_subset_coe, coe_opensRange, coe_opensRange, range_precomp]
+  exact image_subset_range _ _
+
 /-- Precomposing with a surjective `ψ` does not change the image of a collar. -/
 theorem opensRange_precomp (hψs : Surjective ψ) :
-    (c.precomp ψ hψ hψi hψ0).opensRange = c.opensRange := by
-  ext y
-  simp only [SetLike.mem_coe, mem_opensRange, precomp_apply]
-  exact ⟨fun ⟨p, hp⟩ ↦ ⟨ψ p, hp⟩, fun ⟨p, hp⟩ ↦ by
-    obtain ⟨q, rfl⟩ := hψs p
-    exact ⟨q, hp⟩⟩
+    (c.precomp ψ hψ hψi hψ0).opensRange = c.opensRange :=
+  SetLike.coe_injective <| by
+    rw [coe_opensRange, coe_opensRange, range_precomp, hψs.range_eq, image_univ]
 
 end Precomp
 
@@ -380,18 +390,12 @@ theorem reparam_apply (p : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1
     c.reparam ψ hψ hψi hψ0 p = c (p.1, ψ p.2) := (rfl)
 
 /-- Reparametrizing the depth of a collar can only shrink its image. -/
-theorem opensRange_reparam_le : (c.reparam ψ hψ hψi hψ0).opensRange ≤ c.opensRange := by
-  rintro _ ⟨p, rfl⟩
-  exact ⟨(p.1, ψ p.2), rfl⟩
+theorem opensRange_reparam_le : (c.reparam ψ hψ hψi hψ0).opensRange ≤ c.opensRange :=
+  c.opensRange_precomp_le _ _ _
 
 /-- The image of the reparametrized collar is the image under the collar of `∂M × range ψ`. -/
 theorem range_reparam : range (c.reparam ψ hψ hψi hψ0) = c '' (univ ×ˢ range ψ) := by
-  ext y
-  constructor
-  · rintro ⟨p, rfl⟩
-    exact ⟨(p.1, ψ p.2), ⟨mem_univ _, mem_range_self _⟩, rfl⟩
-  · rintro ⟨⟨x, _⟩, ⟨-, s, rfl⟩, rfl⟩
-    exact ⟨(x, s), rfl⟩
+  rw [reparam, range_precomp, range_prodMap, range_id]
 
 /-- Reparametrizing the depth by a surjective `ψ` does not change the image of a collar. -/
 theorem opensRange_reparam (hψs : Surjective ψ) :

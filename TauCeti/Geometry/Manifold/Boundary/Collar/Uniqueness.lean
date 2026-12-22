@@ -215,15 +215,14 @@ private theorem exists_forall_deriv_slice_mem {F : B × ℝ → ℝ}
     ∃ a, 0 < a ∧ a ≤ 1 / 4 ∧ ∀ x t, |t| < 2 * a → deriv (fun t ↦ F (x, t)) t ∈ Ioo (0 : ℝ) 1 := by
   let D (z : B × ℝ) : ℝ := deriv (fun t ↦ F (z.1, t)) z.2
   have hD : Continuous D := (hF.of_le (m := 1) (by exact_mod_cast hk)).continuous_deriv_prodMk
-  have hW : IsOpen (Prod.snd '' (D ⁻¹' Ioo 0 1)ᶜ : Set ℝ)ᶜ :=
-    (isClosedMap_snd_of_compactSpace _ (isOpen_Ioo.preimage hD).isClosed_compl).isOpen_compl
-  obtain ⟨η, hη, h⟩ := Metric.isOpen_iff.1 hW 0
-    (by rintro ⟨⟨x, _⟩, hx, rfl⟩; exact hx (h0 x))
+  obtain ⟨η, hη, h⟩ := Metric.eventually_nhds_iff_ball.1
+    (isCompact_univ.eventually_forall_of_forall_eventually (P := fun t x ↦ D (x, t) ∈ Ioo 0 1)
+      fun x _ ↦ ((isOpen_Ioo.preimage hD).preimage continuous_swap).mem_nhds (h0 x))
   refine ⟨min (η / 2) (1 / 4), by positivity, min_le_right _ _, fun x t ht ↦ ?_⟩
   have htη : t ∈ Metric.ball 0 η := by
     rw [mem_ball_zero_iff, Real.norm_eq_abs]
     linarith [min_le_left (η / 2) (1 / 4)]
-  exact not_not.1 fun hxt ↦ h htη ⟨(x, t), hxt, rfl⟩
+  exact h t htη x (mem_univ x)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ B] [T2Space B] [CompactSpace B] in
 /-- If the slice of `F` at `x` vanishes at `0` and has derivative less than `1` on `(-b, b)`, then
