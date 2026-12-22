@@ -28,8 +28,8 @@ chosen block upper triangular for any ranking of the columns by a preorder.
 
 * `Subring.IsValuationPair.exists_blockTriangular_mul_eq_map`: for a ranking `wt` of the columns
   by a preorder, some `b ∈ GL_p(A)` block upper triangular for `wt` makes `X b` primitive.
-* `Subring.exists_forall_mem_conjTranspose_mulVec_eq`: for a star-closed `R`, a vector `a` with
-  `b* a` integral is `X* l` for an integral vector `l`.
+* `Subring.exists_forall_mem_conjTranspose_mulVec_eq`: for a star-closed `R` and `X b` primitive,
+  a vector `a` with `b* a` over `R` is `X* l` for a vector `l` over `R`.
 
 ## Method
 
@@ -122,8 +122,7 @@ theorem IsValuationPair.exists_blockTriangular_mul_eq_map (hR : R.IsValuationPai
 
 /-- **Coordinates along a primitive frame.** Let `R ⊆ A` be closed under `star`, and let
 `X b = Y` for a square matrix `b` over `A` and a matrix `Y` over `R` with a left inverse `M` over
-`R`. If `b* a` has entries in `R`, then `a = X* l` for a vector `l` with entries in `R`, namely
-`l = M* b* a`. -/
+`R`. If `b* a` has entries in `R`, then `a = X* l` for a vector `l` with entries in `R`. -/
 theorem exists_forall_mem_conjTranspose_mulVec_eq [StarRing A] (hR : ∀ x ∈ R, star x ∈ R)
     {X : Matrix n p A} {b : Matrix p p A} {Y : Matrix n p R} {M : Matrix p n R} (hMY : M * Y = 1)
     (hXb : X * b = Y.map Subtype.val) {a : p → A} (ha : ∀ i, (bᴴ *ᵥ a) i ∈ R) :
