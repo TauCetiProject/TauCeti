@@ -17,7 +17,7 @@ bounded Hölder spaces in every derivative order. It sends a function to its com
 the isometry, preserves the Hölder seminorm of the top derivative and commutes with the extension
 to the closure of the domain.
 
-The API is dot notation on the isometry: use `e.compLinearLIE hmap hinv`.
+The API is dot notation on the isometry: use `e.ckHolderSpaceOnCongr hmap hinv`.
 -/
 
 public noncomputable section
@@ -80,7 +80,7 @@ private theorem compIsometry_symm_compIsometry (hinv : MapsTo e.symm Ω Ω')
 
 /-- Precomposition by a linear isometry between open domains preserves the full bounded
 `C^{k,α}` norm. Both domains and the range may be infinite-dimensional. -/
-def compLinearLIE (hinv : MapsTo e.symm Ω Ω') :
+def ckHolderSpaceOnCongr (hinv : MapsTo e.symm Ω Ω') :
     CkHolderSpaceOn k α Ω F ≃ₗᵢ[ℝ] CkHolderSpaceOn k α Ω' F :=
   LinearIsometryEquiv.ofBounds
     { toFun := compIsometry e hmap
@@ -91,52 +91,52 @@ def compLinearLIE (hinv : MapsTo e.symm Ω Ω') :
       map_smul' c f := CkHolderSpaceOn.ext fun x ↦ by simp [compIsometry_apply, coe_smul] }
     (norm_compIsometry_le e hmap) (norm_compIsometry_le e.symm hinv)
 
-private theorem compLinearLIE_eq_compIsometry (hinv : MapsTo e.symm Ω Ω')
-    (f : CkHolderSpaceOn k α Ω F) : e.compLinearLIE hmap hinv f = compIsometry e hmap f :=
+private theorem ckHolderSpaceOnCongr_eq_compIsometry (hinv : MapsTo e.symm Ω Ω')
+    (f : CkHolderSpaceOn k α Ω F) : e.ckHolderSpaceOnCongr hmap hinv f = compIsometry e hmap f :=
   (rfl)
 
 /-- The isometric equivalence is pointwise precomposition by the original isometry. -/
-@[simp] theorem compLinearLIE_apply (hinv : MapsTo e.symm Ω Ω')
+@[simp] theorem ckHolderSpaceOnCongr_apply (hinv : MapsTo e.symm Ω Ω')
     (f : CkHolderSpaceOn k α Ω F) (x : Ω') :
-    e.compLinearLIE hmap hinv f x = f ⟨e x, hmap x.property⟩ := by
-  rw [compLinearLIE_eq_compIsometry, compIsometry_apply]
+    e.ckHolderSpaceOnCongr hmap hinv f x = f ⟨e x, hmap x.property⟩ := by
+  rw [ckHolderSpaceOnCongr_eq_compIsometry, compIsometry_apply]
 
 /-- As a function on the domain subtype, the transported coefficient is precomposition
 by the isometry. -/
-theorem coe_compLinearLIE (hinv : MapsTo e.symm Ω Ω') (f : CkHolderSpaceOn k α Ω F) :
-    (e.compLinearLIE hmap hinv f : Ω' → F) = fun x : Ω' ↦ f ⟨e x, hmap x.property⟩ :=
-  funext (e.compLinearLIE_apply hmap hinv f)
+theorem coe_ckHolderSpaceOnCongr (hinv : MapsTo e.symm Ω Ω') (f : CkHolderSpaceOn k α Ω F) :
+    (e.ckHolderSpaceOnCongr hmap hinv f : Ω' → F) = fun x : Ω' ↦ f ⟨e x, hmap x.property⟩ :=
+  funext (e.ckHolderSpaceOnCongr_apply hmap hinv f)
 
 /-- Iterated derivatives of the transported coefficient are obtained by applying the
 isometry to each argument of the original derivative. -/
-@[simp] theorem iteratedFDeriv_compLinearLIE (hinv : MapsTo e.symm Ω Ω')
+@[simp] theorem iteratedFDeriv_ckHolderSpaceOnCongr (hinv : MapsTo e.symm Ω Ω')
     (f : CkHolderSpaceOn k α Ω F) (j : Fin (k + 1)) (x : Ω') :
-    (e.compLinearLIE hmap hinv f).iteratedFDeriv j x =
+    (e.ckHolderSpaceOnCongr hmap hinv f).iteratedFDeriv j x =
       (f.iteratedFDeriv j ⟨e x, hmap x.property⟩).compContinuousLinearMap
         (fun _ ↦ (e : E' →L[ℝ] E)) := by
-  rw [compLinearLIE_eq_compIsometry, iteratedFDeriv_compIsometry]
+  rw [ckHolderSpaceOnCongr_eq_compIsometry, iteratedFDeriv_compIsometry]
   simpa only [LinearIsometryEquiv.coe_coe,
     f.iteratedFDeriv_extend j ⟨e x, hmap x.property⟩] using
     e.toContinuousLinearEquiv.iteratedFDeriv_comp_right f.extend (x : E') (j : ℕ)
 
 /-- The inverse change of variables is precomposition by the inverse isometry. -/
-@[simp] theorem compLinearLIE_symm (hinv : MapsTo e.symm Ω Ω') :
-    (e.compLinearLIE (k := k) (α := α) (F := F) hmap hinv).symm =
-      e.symm.compLinearLIE hinv hmap := by
+@[simp] theorem ckHolderSpaceOnCongr_symm (hinv : MapsTo e.symm Ω Ω') :
+    (e.ckHolderSpaceOnCongr (k := k) (α := α) (F := F) hmap hinv).symm =
+      e.symm.ckHolderSpaceOnCongr hinv hmap := by
   refine LinearIsometryEquiv.ext fun f ↦ ?_
-  rw [LinearIsometryEquiv.symm_apply_eq, compLinearLIE_eq_compIsometry e.symm hinv hmap,
-    compLinearLIE_eq_compIsometry e hmap hinv]
+  rw [LinearIsometryEquiv.symm_apply_eq, ckHolderSpaceOnCongr_eq_compIsometry e.symm hinv hmap,
+    ckHolderSpaceOnCongr_eq_compIsometry e hmap hinv]
   exact (compIsometry_symm_compIsometry e.symm hinv hmap f).symm
 
 -- Fix the bounded function space explicitly to keep dependent coercions in simp normal form.
 /-- Precomposition by an isometry preserves the Hölder seminorm of the top derivative. -/
-@[simp] theorem nnHolderNorm_iteratedFDeriv_compLinearLIE
+@[simp] theorem nnHolderNorm_iteratedFDeriv_ckHolderSpaceOnCongr
     (hinv : MapsTo e.symm Ω Ω') (f : CkHolderSpaceOn k α Ω F) :
     nnHolderNorm α (DFunLike.coe (F := Ω' →ᵇ E' [×k]→L[ℝ] F)
-      ((e.compLinearLIE hmap hinv f).iteratedFDeriv (Fin.last k))) =
+      ((e.ckHolderSpaceOnCongr hmap hinv f).iteratedFDeriv (Fin.last k))) =
         nnHolderNorm α (DFunLike.coe (F := Ω →ᵇ E [×k]→L[ℝ] F)
           (f.iteratedFDeriv (Fin.last k))) := by
-  rw [compLinearLIE_eq_compIsometry]
+  rw [ckHolderSpaceOnCongr_eq_compIsometry]
   refine le_antisymm (holderWith_iteratedFDeriv_compIsometry e hmap f).nnholderNorm_le ?_
   have h := holderWith_iteratedFDeriv_compIsometry e.symm hinv (compIsometry e hmap f)
   rw [compIsometry_symm_compIsometry e hmap hinv f] at h
@@ -145,16 +145,16 @@ isometry to each argument of the original derivative. -/
 /-- The extensions to the closures transform by the same change of variables. This holds at every
 point and needs neither convexity nor completeness, because the isometry carries the neighbourhoods
 of `x` within `Ω'` onto those of `e x` within `Ω`. -/
-@[simp] theorem closureExtend_compLinearLIE (hinv : MapsTo e.symm Ω Ω')
+@[simp] theorem closureExtend_ckHolderSpaceOnCongr (hinv : MapsTo e.symm Ω Ω')
     (f : CkHolderSpaceOn k α Ω F) (x : E') :
-    (e.compLinearLIE hmap hinv f).closureExtend x = f.closureExtend (e x) := by
+    (e.ckHolderSpaceOnCongr hmap hinv f).closureExtend x = f.closureExtend (e x) := by
   have himage : e '' (Ω' : Set E') = Ω :=
     (e.toEquiv.bijOn' hmap hinv).image_eq
   simp only [closureExtend_def, extendFrom]
   rw [← himage, ← e.isometry.isEmbedding.map_nhdsWithin_eq, ← Filter.limUnder_comp]
   refine Filter.limUnder_congr ?_
   filter_upwards [self_mem_nhdsWithin] with y hy
-  rw [(e.compLinearLIE hmap hinv f).extend_apply_of_mem hy, compLinearLIE_apply,
+  rw [(e.ckHolderSpaceOnCongr hmap hinv f).extend_apply_of_mem hy, ckHolderSpaceOnCongr_apply,
     Function.comp_apply, f.extend_apply_of_mem (hmap hy)]
 
 end LinearIsometryEquiv
