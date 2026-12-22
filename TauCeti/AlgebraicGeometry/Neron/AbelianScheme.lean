@@ -81,7 +81,9 @@ base change. -/
 theorem neronModel_genericι (hdim : topologicalKrullDim S ≤ 1) (A : AbelianScheme S) :
     (A.neronModel hdim).genericι =
       pullback.fst A.toOver.hom (S.fromSpecStalk (genericPoint S)) := by
-  simpa using (A.neronModel hdim).genericIso_hom_left_genericι
+  -- The marking is the identity, up to the definitional equality of the total space of
+  -- `A.baseChange _` with the pullback, so its underlying morphism composes away.
+  exact (Category.id_comp _).symm.trans (A.neronModel hdim).genericIso_hom_left_genericι
 
 /-- Multiplication by `n` on the generic fibre of an abelian scheme `A` extends to multiplication by
 `n` on `A`. -/
