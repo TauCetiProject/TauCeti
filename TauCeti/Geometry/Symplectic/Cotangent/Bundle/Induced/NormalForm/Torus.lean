@@ -454,7 +454,7 @@ private theorem exists_partialDiffeomorph_characterRotationAction_aux (hσc : σ
     (IZ := 𝓘(ℝ, StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
       (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)))) (F := F)
   -- Follow `Φ` by the weight coordinates `[g, y] ↦ [g, e y]` on the fibres.
-  let Ψ := BalancedProduct.congrRightDiffeomorphRightTranslation I F e he
+  let Ψ := BalancedProduct.congrRightDiffeomorphRightTranslation I F le_rfl e he
   have hΨΦ (x : M) : Φ.trans Ψ.toPartialDiffeomorph x = Ψ (Φ x) := by
     rw [PartialDiffeomorph.coe_trans, Diffeomorph.coe_toPartialDiffeomorph, comp_apply]
   refine ⟨n, χ, β, hβ, Φ.trans Ψ.toPartialDiffeomorph, ⟨hp, by simp⟩,

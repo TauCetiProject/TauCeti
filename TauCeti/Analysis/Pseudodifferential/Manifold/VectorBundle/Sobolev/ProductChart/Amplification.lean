@@ -63,9 +63,13 @@ remainder and the identity, extends to a continuous linear map
 product chart data, the chart norm of order `0` of a finite sum `∑ₖ uₖ ⊠ vₖ` is the norm of
 `∑ₖ uₖ ⊗ vₖ` in the tensor product of the readings of order `0` of the factors
 (`TauCeti.norm_sectionChartReading_zero_of_forall_apply_eq_tmul`), and the bounds of `A` and `B`
-in these readings pass to such sums (`TensorProduct.norm_sum_tmul_le_of_norm_le_left` and
-`TensorProduct.norm_sum_tmul_le_of_norm_le_right`). The orders `r` and `q` are compared with `0`
-through the identity of `M × N`, which is why `q ≤ 0 ≤ r`.
+in these readings pass to such sums
+(`TauCeti.norm_sectionChartReading_zero_le_of_forall_apply_eq_sum_tmul`). The orders `r` and `q`
+are compared with `0` through the identity of `M × N`, which is why
+`q ≤ 0 ≤ r`: chart data of `M × N` with cutoffs adding up to `1` dominate product data at every
+lower order, and product data with cutoffs adding up to `1` dominate any chart data at every lower
+order (`TauCeti.exists_norm_sectionChartReading_prodEuclidean_le`,
+`TauCeti.exists_norm_sectionChartReading_le_prodEuclidean`).
 
 **Classical operators.** Adding the two, every classical pseudodifferential operator `P` of order
 `m ≥ 0` on `M` gives a continuous linear map
@@ -272,81 +276,6 @@ variable {n n' : ℕ} {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
   {ρ₁ : κ₁ → C^∞⟮𝓘(ℝ, CoordinateSpace (n + n')), M × N; ℝ⟯}
   {hρ₁ : ∀ k, tsupport (ρ₁ k) ⊆ (T₁ k).baseSet} {b₁ : Module.Basis ι₁ ℂ (ProjectiveTensor ℂ F' G')}
 
-omit [T2Space M] [CompactSpace M] [T2Space N] [CompactSpace N] in
-/-- In product chart data, the chart norm of order `0` of a finite sum `∑ₖ uₖ ⊠ vₖ` is the norm of
-`∑ₖ uₖ ⊗ vₖ` in the tensor product of the readings of order `0` of the factors, so maps `A` and `B`
-of the factors bounded by `KA` and `KB` in these readings send it to a sum of norm at most
-`KA KB` times its norm. -/
-private theorem norm_sectionChartReading_zero_le_of_norm_le
-    {A : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F', V'⟯}
-    {B : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G, W⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G', W'⟯}
-    {ι ι' ι₂ ι₂' κ κ' κ₂ κ₂' : Type*} [Fintype ι] [Fintype ι'] [Fintype ι₂] [Fintype ι₂']
-    [Fintype κ] [Fintype κ'] [Fintype κ₂] [Fintype κ₂']
-    {e : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (ψ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)) (t : ι → Trivialization F (π F V))
-    [∀ i, MemTrivializationAtlas (t i)] (ρ : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
-    (hρ : ∀ i, tsupport (ρ i) ⊆ (t i).baseSet) (b : Module.Basis κ ℂ F)
-    {e' : ι' → OpenPartialHomeomorph N (CoordinateSpace n')}
-    (he' : ∀ j, e' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') ∞ N)
-    (φ : ∀ j, 𝓓(⟨(e' j).target, (e' j).open_target⟩, ℝ)) (t' : ι' → Trivialization G (π G W))
-    [∀ j, MemTrivializationAtlas (t' j)] (χ : ι' → C^∞⟮𝓘(ℝ, CoordinateSpace n'), N; ℝ⟯)
-    (hχ : ∀ j, tsupport (χ j) ⊆ (t' j).baseSet) (b' : Module.Basis κ' ℂ G)
-    {e₂ : ι₂ → OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he₂ : ∀ i, e₂ i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (ψ₂ : ∀ i, 𝓓(⟨(e₂ i).target, (e₂ i).open_target⟩, ℝ)) (t₂ : ι₂ → Trivialization F' (π F' V'))
-    [∀ i, MemTrivializationAtlas (t₂ i)] (ρ₂ : ι₂ → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯)
-    (hρ₂ : ∀ i, tsupport (ρ₂ i) ⊆ (t₂ i).baseSet) (b₂ : Module.Basis κ₂ ℂ F')
-    {e₂' : ι₂' → OpenPartialHomeomorph N (CoordinateSpace n')}
-    (he₂' : ∀ j, e₂' j ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n') ∞ N)
-    (φ₂ : ∀ j, 𝓓(⟨(e₂' j).target, (e₂' j).open_target⟩, ℝ))
-    (t₂' : ι₂' → Trivialization G' (π G' W')) [∀ j, MemTrivializationAtlas (t₂' j)]
-    (χ₂ : ι₂' → C^∞⟮𝓘(ℝ, CoordinateSpace n'), N; ℝ⟯)
-    (hχ₂ : ∀ j, tsupport (χ₂ j) ⊆ (t₂' j).baseSet) (b₂' : Module.Basis κ₂' ℂ G') {KA KB : ℝ}
-    (hKA₀ : 0 ≤ KA) (hKA : ∀ w, ‖sectionChartReading he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ 0 (A w)‖ ≤
-      KA * ‖sectionChartReading he ψ t ρ hρ b 0 w‖)
-    (hKB : ∀ w, ‖sectionChartReading he₂' φ₂ t₂' χ₂ hχ₂ b₂' 0 (B w)‖ ≤
-      KB * ‖sectionChartReading he' φ t' χ hχ b' 0 w‖)
-    {k : ℕ} (u : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯)
-    (v : Fin k → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n'); G, W⟯)
-    {σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ F G, ExternalTensor ℂ V W⟯}
-    {σ' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace (n + n')); ProjectiveTensor ℂ F' G', ExternalTensor ℂ V' W'⟯}
-    (hσ : ∀ p, σ p = ∑ i, (u i p.1 ⊗ₜ[ℂ] v i p.2 : ExternalTensor ℂ V W p))
-    (hσ' : ∀ p, σ' p = ∑ i, (A (u i) p.1 ⊗ₜ[ℂ] B (v i) p.2 : ExternalTensor ℂ V' W' p)) :
-    ‖sectionChartReading (fun ij : ι₂ × ι₂' ↦
-        OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he₂ ij.1) (he₂' ij.2))
-      (fun ij ↦ (e₂ ij.1).prodEuclideanCutoff (e₂' ij.2) (ψ₂ ij.1) (φ₂ ij.2))
-      (fun ij ↦ (t₂ ij.1).externalTensor ℂ (t₂' ij.2))
-      (fun ij ↦ (ρ₂ ij.1).prodEuclideanMul (χ₂ ij.2))
-      (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-        (hρ₂ ij.1) (hχ₂ ij.2)) (ProjectiveTensor.basis b₂ b₂') 0 σ'‖ ≤
-      KA * (KB * ‖sectionChartReading (fun ij : ι × ι' ↦
-        OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he ij.1) (he' ij.2))
-      (fun ij ↦ (e ij.1).prodEuclideanCutoff (e' ij.2) (ψ ij.1) (φ ij.2))
-      (fun ij ↦ (t ij.1).externalTensor ℂ (t' ij.2))
-      (fun ij ↦ (ρ ij.1).prodEuclideanMul (χ ij.2))
-      (fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-        (hρ ij.1) (hχ ij.2)) (ProjectiveTensor.basis b b') 0 σ‖) := by
-  -- `σ` and `σ'` are the sums of the sections `uₖ ⊠ vₖ` and `A uₖ ⊠ B vₖ`.
-  have hσs : σ = ∑ i, ((u i).externalTensorComplex (v i)).prodEuclideanChartedSpace := by
-    ext p
-    rw [hσ, ContMDiffSection.coe_sum, Finset.sum_apply]
-    simp
-  have hσs' : σ' = ∑ i, ((A (u i)).externalTensorComplex (B (v i))).prodEuclideanChartedSpace := by
-    ext p
-    rw [hσ', ContMDiffSection.coe_sum, Finset.sum_apply]
-    simp
-  rw [hσs', hσs, norm_sectionChartReading_zero_of_forall_apply_eq_tmul he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he₂' φ₂
-      t₂' χ₂ hχ₂ b₂' Finset.univ (fun i ↦ A (u i)) (fun i ↦ B (v i)) _ fun _ _ _ ↦ by simp,
-    norm_sectionChartReading_zero_of_forall_apply_eq_tmul he ψ t ρ hρ b he' φ t' χ hχ b'
-      Finset.univ u v _ fun _ _ _ ↦ by simp]
-  -- Apply the bound of `A` in the first factor, then that of `B` in the second.
-  refine (TensorProduct.norm_sum_tmul_le_of_norm_le_left _
-    (sectionChartReading he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ 0 ∘ₗ A) hKA Finset.univ u _).trans ?_
-  gcongr
-  exact TensorProduct.norm_sum_tmul_le_of_norm_le_right _
-    (sectionChartReading he₂' φ₂ t₂' χ₂ hχ₂ b₂' 0 ∘ₗ B) hKB Finset.univ _ v
-
 omit [CompactSpace M] [CompactSpace N] in
 /-- The estimate behind
 `TauCeti.exists_continuousLinearMap_toSectionChartSobolevSpace_eq_tmul_of_mem_zero`,
@@ -414,29 +343,10 @@ private theorem exists_norm_sectionChartReading_le_of_mem_zero
   -- The chart norm of order `0` in the product data of `V ⊠ W` is bounded by that of order `r` in
   -- the given data, and the chart norm of order `q` in the given data of `V' ⊠ W'` by that of
   -- order `0` in its product data, which have cutoffs adding up to `1`.
-  obtain ⟨C₀, hC₀⟩ := exists_norm_sectionChartReading_apply_le (t := T₀) (hρ := hρ₀) (b := b₀)
-    (he' := fun ij : ι × ι' ↦
-      OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he ij.1) (he' ij.2))
-    (φ := fun ij ↦ (e ij.1).prodEuclideanCutoff (e' ij.2) (ψ ij.1) (φ ij.2))
-    (t' := fun ij ↦ (t ij.1).externalTensor ℂ (t' ij.2))
-    (χ := fun ij ↦ (ρ ij.1).prodEuclideanMul (χ ij.2))
-    (hχ := fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-      (hρ ij.1) (hχ ij.2)) (b' := ProjectiveTensor.basis b b')
-    id_mem_sectionClassicalPseudodifferentialOperators hψ₀ hρψ₀ (q := 0) (s := r)
-    (by linarith)
-  obtain ⟨C₁, hC₁⟩ := exists_norm_sectionChartReading_apply_le (he' := hc₁) (φ := ψ₁) (t' := T₁)
-    (χ := ρ₁) (hχ := hρ₁) (b' := b₁)
-    (he := fun ij : ι₂ × ι₂' ↦
-      OpenPartialHomeomorph.prodEuclidean_mem_maximalAtlas (he₂ ij.1) (he₂' ij.2))
-    (ψ := fun ij ↦ (e₂ ij.1).prodEuclideanCutoff (e₂' ij.2) (ψ₂ ij.1) (φ₂ ij.2))
-    (t := fun ij ↦ (t₂ ij.1).externalTensor ℂ (t₂' ij.2))
-    (ρ := fun ij ↦ (ρ₂ ij.1).prodEuclideanMul (χ₂ ij.2))
-    (hρ := fun ij ↦ Trivialization.tsupport_prodEuclideanMul_subset_baseSet_externalTensor
-      (hρ₂ ij.1) (hχ₂ ij.2)) (b := ProjectiveTensor.basis b₂ b₂')
-    id_mem_sectionClassicalPseudodifferentialOperators
-    (OpenPartialHomeomorph.sum_cutoffPullback_prodEuclideanCutoff_one_apply he₂ he₂' hψ₂ hφ₂)
-    (fun ij ↦ ContMDiffMap.prodEuclideanMul_prodEuclidean_symm_eq_one (hρψ₂ ij.1) (hχφ₂ ij.2))
-    (q := q) (s := 0) (by linarith)
+  obtain ⟨C₀, hC₀⟩ := exists_norm_sectionChartReading_prodEuclidean_le hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ hψ₀
+    hρψ₀ hr he ψ t ρ hρ b he' φ t' χ hχ b'
+  obtain ⟨C₁, hC₁⟩ := exists_norm_sectionChartReading_le_prodEuclidean hc₁ ψ₁ T₁ ρ₁ hρ₁ b₁ he₂ ψ₂
+    t₂ ρ₂ hρ₂ b₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' hψ₂ hρψ₂ hφ₂ hχφ₂ hq
   -- Make the constants nonnegative.
   have hle {C : ℝ} {x y : ℝ} (hxy : x ≤ C * y) (hy : 0 ≤ y) : x ≤ max C 0 * y :=
     hxy.trans (mul_le_mul_of_nonneg_right (le_max_left _ _) hy)
@@ -447,9 +357,9 @@ private theorem exists_norm_sectionChartReading_le_of_mem_zero
     _ ≤ max C₁ 0 * (max KA 0 * (max KB 0 *
           ‖sectionChartReading _ _ _ _ _ (ProjectiveTensor.basis b b') 0 σ‖)) := by
         gcongr
-        exact norm_sectionChartReading_zero_le_of_norm_le he ψ t ρ hρ b he' φ t' χ hχ b' he₂ ψ₂ t₂
-          ρ₂ hρ₂ b₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' (le_max_right _ _) (fun w ↦ hle (hKA w) (norm_nonneg _))
-          (fun w ↦ hle (hKB w) (norm_nonneg _)) u v hσ hσ'
+        exact norm_sectionChartReading_zero_le_of_forall_apply_eq_sum_tmul he ψ t ρ hρ b he' φ t' χ
+          hχ b' he₂ ψ₂ t₂ ρ₂ hρ₂ b₂ he₂' φ₂ t₂' χ₂ hχ₂ b₂' (le_max_right _ _)
+          (fun w ↦ hle (hKA w) (norm_nonneg _)) (fun w ↦ hle (hKB w) (norm_nonneg _)) u v hσ hσ'
     _ ≤ max C₁ 0 * (max KA 0 * (max KB 0 *
           (max C₀ 0 * ‖sectionChartReading hc₀ ψ₀ T₀ ρ₀ hρ₀ b₀ r σ‖))) := by
         gcongr

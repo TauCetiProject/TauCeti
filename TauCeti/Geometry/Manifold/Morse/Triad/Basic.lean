@@ -305,28 +305,17 @@ theorem isExcellent_iff :
 /-- A smooth function without critical points is excellent. -/
 theorem isExcellent_of_criticalPoints_eq_empty (hf : ContMDiff I 𝓘(ℝ) ∞ f)
     (hcrit : criticalPoints I f = ∅) : IsExcellent I f where
-  isMorseOn_interior := by
-    refine isMorseOn_iff.2 ⟨hf.contMDiffOn, fun x hx h0 ↦ ?_⟩
-    -- At an interior point the derivative in the chart is the derivative within the model range.
-    have hd := ((mdifferentiableAt_iff f x).mp (hf.mdifferentiableAt (by simp))).2
-    simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
-      Function.id_comp] at hd
-    have hc := (mem_criticalPoints_iff_fderiv_comp_extChartAt_symm_eq_zero_of_differentiableAt
-      (hd.differentiableAt (range_mem_nhds_isInteriorPoint hx))).2 h0
-    simp [hcrit] at hc
+  isMorseOn_interior := (isMorseOn_iff_criticalPoints_of_subset_interior subset_rfl).2
+    ⟨hf.contMDiffOn, by simp [hcrit]⟩
   injOn_criticalPoints := by simp [hcrit]
 
 /-- **An excellent function has finitely many critical points** on a compact manifold, when it is
 `C¹` and has no critical point on the boundary; in particular an excellent triad function does. -/
 theorem IsExcellent.finite_criticalPoints [IsManifold I 1 M] [CompactSpace M]
     (he : IsExcellent I f) (hf : ContMDiff I 𝓘(ℝ) 1 f)
-    (hb : Disjoint (criticalPoints I f) (I.boundary M)) : (criticalPoints I f).Finite := by
-  have hint : criticalPoints I f ⊆ I.interior M :=
-    I.compl_boundary (M := M) ▸ hb.subset_compl_right
-  simpa using finite_criticalPoints_inter_of_forall_isManifoldNondegenerateCriticalPoint hf
-    isCompact_univ fun x hx ↦
-      he.isMorseOn_interior.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
-        (hint hx.1) hx.1
+    (hb : Disjoint (criticalPoints I f) (I.boundary M)) : (criticalPoints I f).Finite :=
+  he.isMorseOn_interior.finite_criticalPoints_of_subset hf
+    (I.compl_boundary (M := M) ▸ hb.subset_compl_right)
 
 /-! ### The interval -/
 
