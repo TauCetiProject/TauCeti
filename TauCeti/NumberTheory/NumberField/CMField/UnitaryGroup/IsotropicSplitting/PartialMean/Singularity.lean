@@ -14,7 +14,7 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.
 import TauCeti.NumberTheory.NumberField.Global.Adeles.StrongApproximation
 
 /-!
-# Singularity of shear invariant partial means
+# Invariance of shear invariant partial means under a unipotent radical
 
 Let `V` be a hermitian space over a CM field `E` with an adelic frame, `D` a rational isotropic
 splitting of `V` with frame `k`, and `u` a column of the core of `D`. Let `f` be a continuous
@@ -26,6 +26,10 @@ finite places (`TauCeti.FramedHermitianSpace.ShearInvariant`) is invariant under
 unipotent radical. First `f⁺` agrees with the Fourier coefficient of `f` along the frame `(ι u, k)`
 at the block matrix `0 ⊕ T`. That coefficient is invariant under the rational unipotent elements of
 the splitting along `ι u` and under those supported on `U`, and together these are dense.
+
+The file is named after the *singular* partial means, which here means the shear invariant ones.
+This is not the usual notion of a singular form, one whose nondegenerate Fourier coefficients
+vanish: nothing is proved about the vanishing of coefficients.
 
 ## Main results
 
@@ -70,25 +74,6 @@ namespace IsotropicSplitting
 
 variable (D : IsotropicSplitting V.gram V₀.gram p)
 
-/-- The column `ι u` is orthogonal to the frame `k`. -/
-private theorem lCoord_mul_k_eq_zero {u : Matrix n₀ Unit E}
-    {A : IsotropicSplitting V.gram V₁.gram Unit} (hA : A.k = D.ι * u) : A.lCoord * D.k = 0 := by
-  rw [lCoord_def, hA, conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc,
-    ← Matrix.mul_assoc _ _ D.k, D.gram_ιk, Matrix.mul_zero]
-
-/-- The centre of the radical for a splitting `A` with frame the column `ι u` of the core of `D`
-fixes the frame of `D`. -/
-theorem adelicCenter_mem_frameStabilizer_of_k_eq {u : Matrix n₀ Unit E}
-    {A : IsotropicSplitting V.gram V₁.gram Unit} (hA : A.k = D.ι * u) (e : 𝔸[E])
-    (z : Matrix Unit Unit (InfiniteAdeleRing E) × Matrix Unit Unit 𝔸ᶠ[E]) :
-    A.adelicCenter z ∈ D.frameStabilizer e := by
-  have hl := D.lCoord_mul_k_eq_zero hA
-  refine D.mem_frameStabilizer_of_mul_k ?_ ?_ e
-  · rw [adelicCenter_fst, val_shear, infiniteSplitting_lCoord, infiniteSplitting_k D]
-    simp [Matrix.add_mul, Matrix.mul_assoc, ← Matrix.map_mul, hl]
-  · rw [adelicCenter_snd, val_shear, finiteSplitting_lCoord, finiteSplitting_k D]
-    simp [Matrix.add_mul, Matrix.mul_assoc, ← Matrix.map_mul, hl]
-
 /-- The frame `(ι u, k)` has a left inverse. -/
 private theorem exists_mul_fromCols_eq_one {u : Matrix n₀ Unit E}
     {A : IsotropicSplitting V.gram V₁.gram Unit} (hA : A.k = D.ι * u) :
@@ -105,15 +90,14 @@ private theorem conjTranspose_fromCols_mul_gram_mul_eq_zero {u : Matrix n₀ Uni
     (fromCols (D.ι * u) D.k)ᴴ * V.gram * fromCols (D.ι * u) D.k = 0 := by
   have h₁ : (D.ι * u)ᴴ * V.gram * (D.ι * u) = 0 := hA ▸ A.gram_kk
   have h₂ : (D.ι * u)ᴴ * V.gram * D.k = 0 := by
-    rw [conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc _ _ D.k,
-      D.gram_ιk, Matrix.mul_zero]
+    simpa only [lCoord_def, hA] using D.lCoord_mul_k_of_k_eq hA
   have h₃ : D.kᴴ * V.gram * (D.ι * u) = 0 := by rw [← Matrix.mul_assoc, D.gram_kι, Matrix.zero_mul]
   rw [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul, fromRows_mul_fromCols, h₁, h₂,
     h₃, D.gram_kk, fromBlocks_zero]
 
-/-! ### Singularity of the partial means -/
+/-! ### Invariance of the partial means -/
 
-section Singular
+section Invariance
 
 open GlobalNumberFields FramedHermitianSpace
 
@@ -121,52 +105,14 @@ variable {D} {j : Eˣ} (hj : star (j : E) = -j) {u : Matrix n₀ Unit E}
   {A : IsotropicSplitting V.gram V₁.gram Unit} {C : IsotropicSplitting V.gram V₂.gram (Unit ⊕ p)}
   (hA : A.k = D.ι * u) (hC : C.k = fromCols (D.ι * u) D.k)
 
-include hA in
-/-- The column `u` of the core is isotropic, since `ι u` is the frame of a splitting. -/
-private theorem conjTranspose_mul_gram_mul_eq_zero : uᴴ * V₀.gram * u = 0 := by
-  have h := A.gram_kk
-  rw [hA, conjTranspose_mul] at h
-  simpa only [Matrix.mul_assoc, ← D.gram_ιι] using h
-
-include hj hA hC in
-/-- `z_A(z)` commutes with `z_D(N)`. -/
-private theorem commute_adelicCenter_adelicCenter
-    (N : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E])
-    (z : Matrix Unit Unit (InfiniteAdeleRing E) × Matrix Unit Unit 𝔸ᶠ[E]) :
-    Commute (D.adelicCenter N) (A.adelicCenter z) := by
-  -- both lie in the centre for `C`, which is commutative
-  have hN := D.adelicCenter_eq_mul_adelicLineShift_mul hj hA hC
-    (fromBlocks 0 0 0 N.1, fromBlocks 0 0 0 N.2)
-  have hz := D.adelicCenter_eq_mul_adelicLineShift_mul hj hA hC
-    (fromBlocks z.1 0 0 0, fromBlocks z.2 0 0 0)
-  simp only [toBlocks_fromBlocks₁₁, toBlocks_fromBlocks₁₂, toBlocks_fromBlocks₂₁,
-    toBlocks_fromBlocks₂₂, conjTranspose_zero, sub_zero, ← Prod.zero_eq_mk, adelicLineShift_zero,
-    adelicCenter_zero, mul_one, one_mul] at hN hz
-  rw [← hN, ← hz, Commute, SemiconjBy, ← adelicCenter_add, ← adelicCenter_add, add_comm]
-
-include hA hC in
-/-- `z_A(z)` commutes with the line shift `n_u(b)`. -/
-private theorem commute_adelicLineShift_adelicCenter
-    (b : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E])
-    (z : Matrix Unit Unit (InfiniteAdeleRing E) × Matrix Unit Unit 𝔸ᶠ[E]) :
-    Commute (D.adelicLineShift hj u b) (A.adelicCenter z) := by
-  have hb := D.adelicCenter_eq_mul_adelicLineShift_mul hj hA hC
-    (fromBlocks 0 (-b.1) 0 0, fromBlocks 0 (-b.2) 0 0)
-  have hz := D.adelicCenter_eq_mul_adelicLineShift_mul hj hA hC
-    (fromBlocks z.1 0 0 0, fromBlocks z.2 0 0 0)
-  simp only [toBlocks_fromBlocks₁₁, toBlocks_fromBlocks₁₂, toBlocks_fromBlocks₂₁,
-    toBlocks_fromBlocks₂₂, conjTranspose_zero, sub_zero, zero_sub, neg_neg, ← Prod.zero_eq_mk,
-    adelicLineShift_zero, adelicCenter_zero, mul_one, one_mul] at hb hz
-  rw [← hb, ← hz, Commute, SemiconjBy, ← adelicCenter_add, ← adelicCenter_add, add_comm]
-
 variable {f : adelicUnitaryGroup E s → ℂ} (hΓ : ∀ γ ∈ V.rationalPoints, ∀ g, f (γ * g) = f g)
   (hf : Continuous f) {T : Matrix p p E} {U : Set (HeightOneSpectrum (𝓞 E))} (hU : U.Nonempty)
-include hA hC hΓ hf hU
+include hA hΓ hf hU
 
-/-- **Shear invariance gives invariance under the centre.** Let `A` and `C` be splittings with
-frames `ι u` and `(ι u, k)`, and `f` continuous and left invariant under the rational points. If the
-partial mean `f⁺` along `u` is shear invariant along `ι u` at `g` for a nonempty set of finite
-places, then `f⁺(z_A(z) g) = f⁺(g)` for every adelic `z`. -/
+/-- **Shear invariance gives invariance under the centre.** Let `A` be a splitting with frame `ι u`,
+and `f` continuous and left invariant under the rational points. If the partial mean `f⁺` along `u`
+is shear invariant along `ι u` at `g` for a nonempty set of finite places, then
+`f⁺(z_A(z) g) = f⁺(g)` for every adelic `z`. -/
 theorem partialMean_adelicCenter_mul_of_shearInvariant {g : adelicUnitaryGroup E s}
     (h : V.ShearInvariant (D.ι * u) U (D.partialMean hj u T f) g)
     (z : Matrix Unit Unit (InfiniteAdeleRing E) × Matrix Unit Unit 𝔸ᶠ[E]) :
@@ -175,7 +121,7 @@ theorem partialMean_adelicCenter_mul_of_shearInvariant {g : adelicUnitaryGroup E
   refine congrFun (Continuous.ext_on
     (AdeleRing.dense_prod_inv_mul_map_algebraMap_add_supported hU 1)
     (f := fun z ↦ D.partialMean hj u T f (A.adelicCenter z * g))
-    ((D.continuous_partialMean hj hΓ hf (conjTranspose_mul_gram_mul_eq_zero hA) T).comp
+    ((D.continuous_partialMean hj hΓ hf (D.conjTranspose_mul_core_mul_eq_zero_of_k_eq hA) T).comp
       (A.continuous_adelicCenter.mul continuous_const)) continuous_const ?_) z
   rintro _ ⟨ξ, a, ha, rfl⟩
   simp only [Prod.fst_one, Prod.snd_one, Units.val_one, inv_one, Matrix.one_mul]
@@ -185,9 +131,11 @@ theorem partialMean_adelicCenter_mul_of_shearInvariant {g : adelicUnitaryGroup E
         D.partialMean hj u T f x := by
     simp only [partialMean_def]
     congr with b
-    rw [← mul_assoc, (commute_adelicLineShift_adelicCenter hj hA hC b _).eq, mul_assoc,
+    rw [← mul_assoc, ← (A.commute_adelicCenter_of_mem_frameStabilizer
+        (D.adelicLineShift_mem_frameStabilizer hj hA 1 b) _).eq, mul_assoc,
       D.centerCoeff_mul_of_mem_rationalPoints hΓ (A.adelicCenter_mem_rationalPoints ξ)
-        (commute_adelicCenter_adelicCenter hj hA hC · _)]
+        (D.commute_adelicCenter_of_mem_frameStabilizer
+          (D.adelicCenter_mem_frameStabilizer_of_lCoord_mul_k (D.lCoord_mul_k_of_k_eq hA) 1 _))]
   -- an element of the centre supported on `U` is a shear
   have hsupp : D.partialMean hj u T f (A.adelicCenter (0, a) * g) = D.partialMean hj u T f g := by
     rw [← hA] at h
@@ -199,13 +147,15 @@ theorem partialMean_adelicCenter_mul_of_shearInvariant {g : adelicUnitaryGroup E
     (ξ.map (algebraMap E _), ξ.map (algebraMap E _)) + (0, a) by simp, adelicCenter_add, mul_assoc,
     hrat, hsupp]
 
+include hC
+
 /-- If the partial mean `f⁺` along `u` is shear invariant along `ι u` at `g` for a nonempty set of
 finite places, then `f⁺(g)` is the coefficient of `f` along the frame `(ι u, k)` at `0 ⊕ T`. -/
 theorem centerCoeff_fromBlocks_eq_partialMean_of_shearInvariant {g : adelicUnitaryGroup E s}
     (h : V.ShearInvariant (D.ι * u) U (D.partialMean hj u T f) g) :
     C.centerCoeff (fromBlocks 0 0 0 T) f g = D.partialMean hj u T f g := by
   simp only [D.centerCoeff_fromBlocks_eq_quotientMean_partialMean hj hA hC hΓ hf,
-    partialMean_adelicCenter_mul_of_shearInvariant hj hA hC hΓ hf hU h,
+    partialMean_adelicCenter_mul_of_shearInvariant hj hA hΓ hf hU h,
     AddSubgroup.quotientMean_const]
 
 omit hU in
@@ -218,7 +168,7 @@ private theorem centerCoeff_fromBlocks_rational_adelicUnipotent_mul (ξ : Matrix
         (V₁.frame.2 : Matrix n₁ n₁ 𝔸ᶠ[E])⁻¹ * ξ.map (algebraMap E _))
       (β.map (algebraMap E _), β.map (algebraMap E _)) * g) =
         C.centerCoeff (fromBlocks 0 0 0 T) f g := by
-  have hl := D.lCoord_mul_k_eq_zero hA
+  have hl := D.lCoord_mul_k_of_k_eq hA
   have hk : ((A.unipotent hj ξ β : GL n E) : Matrix n n E) * C.k =
       C.k * fromBlocks 1 (ξᴴ * V₁.gram * (A.ιCoord * D.k)) 0 1 := by
     rw [hC, ← hA, mul_fromCols, unipotent_mul_k, fromCols_mul_fromBlocks]
@@ -250,12 +200,13 @@ theorem centerCoeff_fromBlocks_adelicUnipotent_mul_of_shearInvariant {g : adelic
   rw [← mul_assoc, (A.commute_adelicCenter_adelicUnipotent hj z _ _).eq, mul_assoc,
     hz.apply_adelicUnipotent_indicatorOne_smul_mul hj c b]
 
-/-- **Singularity of the partial means.** Let `u` be a column of the core of `D`, let `A` and `C` be
-splittings of the same space with frames `ι u` and `(ι u, k)`, and let `f` be continuous and left
-invariant under the rational points. Let `e` be an adele, and suppose that for a nonempty set of
-finite places the partial mean `f⁺` along `u` is shear invariant along `ι u` at every point of the
-stabiliser of `e k`. If `g` and `n g` lie in this stabiliser, for an adelic element `n` of the
-unipotent radical of the stabiliser of the line of `ι u`, then `f⁺(n g) = f⁺(g)`. -/
+/-- **Invariance of the partial means under the radical.** Let `u` be a column of the core of `D`,
+let `A` and `C` be splittings of the same space with frames `ι u` and `(ι u, k)`, and let `f` be
+continuous and left invariant under the rational points. Let `e` be an adele, and suppose that for a
+nonempty set of finite places the partial mean `f⁺` along `u` is shear invariant along `ι u` at
+every point of the stabiliser of `e k`. If `g` and `n g` lie in this stabiliser, for an adelic
+element `n` of the unipotent radical of the stabiliser of the line of `ι u`, then
+`f⁺(n g) = f⁺(g)`. -/
 theorem partialMean_adelicUnipotent_mul_of_shearInvariant {e : 𝔸[E]}
     (h : ∀ g ∈ D.frameStabilizer e, V.ShearInvariant (D.ι * u) U (D.partialMean hj u T f) g)
     {g : adelicUnitaryGroup E s} (hg : g ∈ D.frameStabilizer e)
@@ -265,11 +216,12 @@ theorem partialMean_adelicUnipotent_mul_of_shearInvariant {e : 𝔸[E]}
     D.partialMean hj u T f (A.adelicUnipotent hj c b * g) = D.partialMean hj u T f g := by
   rw [← centerCoeff_fromBlocks_eq_partialMean_of_shearInvariant hj hA hC hΓ hf hU (h _ hng),
     ← centerCoeff_fromBlocks_eq_partialMean_of_shearInvariant hj hA hC hΓ hf hU (h _ hg)]
+  have hz := D.adelicCenter_mem_frameStabilizer_of_lCoord_mul_k (D.lCoord_mul_k_of_k_eq hA) e
   exact centerCoeff_fromBlocks_adelicUnipotent_mul_of_shearInvariant hj hA hC hΓ hf hU
-    (fun z ↦ h _ (mul_mem (D.adelicCenter_mem_frameStabilizer_of_k_eq hA e z) hg)) c b
+    (fun z ↦ h _ (mul_mem (hz z) hg)) c b
 
 omit hC in
-/-- **Singularity of the partial means over a field with enough roots of unity.** If `E` contains
+/-- **Invariance of the partial means over a field with enough roots of unity.** If `E` contains
 primitive fourth and seventh roots of unity, then every isotropic frame is the frame of a splitting,
 so `partialMean_adelicUnipotent_mul_of_shearInvariant` holds without a splitting with frame
 `(ι u, k)` being given: if `f⁺` is shear invariant along `ι u` at every point of the stabiliser of
@@ -287,7 +239,7 @@ theorem partialMean_adelicUnipotent_mul_of_shearInvariant_of_isPrimitiveRoot {ζ
     (D.exists_mul_fromCols_eq_one hA) (D.conjTranspose_fromCols_mul_gram_mul_eq_zero hA)
   exact partialMean_adelicUnipotent_mul_of_shearInvariant hj hA hC hΓ hf hU h hg hng
 
-end Singular
+end Invariance
 
 end IsotropicSplitting
 

@@ -372,6 +372,28 @@ theorem ιCoord_mul_ι : D.ιCoord * D.ι = 1 := by
 
 end FrameCoordinates
 
+/-! ### Splittings whose frame lies in the core of another -/
+
+section FrameInCore
+
+variable {n₁ q : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype q] [DecidableEq q]
+  {A₁ : Matrix n₁ n₁ R} {D₁ : IsotropicSplitting A A₁ q} {u : Matrix n₀ q R}
+
+/-- If the frame of a splitting `D₁` of the same form is `ι u`, with columns in the core of `D`,
+then it is orthogonal to the frame `k` of `D`. -/
+theorem lCoord_mul_k_of_k_eq (h : D₁.k = D.ι * u) : D₁.lCoord * D.k = 0 := by
+  rw [lCoord_def, h, conjTranspose_mul, Matrix.mul_assoc, Matrix.mul_assoc,
+    ← Matrix.mul_assoc _ _ D.k, D.gram_ιk, Matrix.mul_zero]
+
+/-- If `ι u` is the frame of a splitting `D₁` of the same form, then the columns `u` of the core are
+isotropic. -/
+theorem conjTranspose_mul_core_mul_eq_zero_of_k_eq (h : D₁.k = D.ι * u) : uᴴ * A₀ * u = 0 := by
+  have hk := D₁.gram_kk
+  rw [h, conjTranspose_mul] at hk
+  simpa only [Matrix.mul_assoc, ← D.gram_ιι] using hk
+
+end FrameInCore
+
 /-! ### Exchanging the frames -/
 
 /-- The splitting obtained by **exchanging the frames** `k` and `l`, with the same core
