@@ -32,6 +32,8 @@ the L-function of an elliptic curve over `ℚ` is the Euler product over the pri
 
 ## Main results
 
+* `WeierstrassCurve.map_baseChange_adicCompletion_padicEquiv`: the base change of `E` to `ℚ_[p]` is
+  the image of its base change to `ℚ_v` under Mathlib's identification `ℚ_v ≃ ℚ_[p]`.
 * `WeierstrassCurve.localPolynomial_baseChange_adicCompletion`: the local polynomial of `E` over
   the completion of `ℚ` at `v` is its local polynomial over `ℚ_[p]`.
 * `WeierstrassCurve.localEulerFactor_baseChange_adicCompletion`: the same for the local Euler
@@ -54,7 +56,7 @@ variable (E : WeierstrassCurve ℚ) (v : HeightOneSpectrum (𝓞 ℚ))
 
 /-- The base change of `E` to `ℚ_[p]` is the image of its base change to the completion `ℚ_v`
 under Mathlib's isomorphism `ℚ_v ≃ ℚ_[p]`, which is a `ℚ`-algebra map. -/
-private theorem map_baseChange_adicCompletion_padicEquiv :
+theorem map_baseChange_adicCompletion_padicEquiv :
     (E.baseChange (v.adicCompletion ℚ)).map
         ((adicCompletion.padicEquiv v : v.adicCompletion ℚ ≃+* ℚ_[primesEquiv v]) :
           v.adicCompletion ℚ →+* ℚ_[primesEquiv v]) =
@@ -73,7 +75,7 @@ theorem localPolynomial_baseChange_adicCompletion :
       (E.baseChange ℚ_[primesEquiv v]).localPolynomial ℤ_[primesEquiv v] := by
   rw [← map_baseChange_adicCompletion_padicEquiv]
   exact (localPolynomial_map_ringEquiv (adicCompletionIntegers.padicIntEquiv v).toRingEquiv
-    (fun _ ↦ rfl) _).symm
+    (fun r ↦ by simp [adicCompletionIntegers.coe_padicIntEquiv_apply]) _).symm
 
 /-- **The local Euler factor at a finite place of `ℚ` is the `p`-adic one.** For an elliptic curve
 `E` over `ℚ` and a finite place `v` of `ℚ` with rational prime `p`, the local Euler factor of `E`
@@ -83,7 +85,7 @@ theorem localEulerFactor_baseChange_adicCompletion :
       (E.baseChange ℚ_[primesEquiv v]).localEulerFactor ℤ_[primesEquiv v] := by
   rw [← map_baseChange_adicCompletion_padicEquiv]
   exact (localEulerFactor_map_ringEquiv (adicCompletionIntegers.padicIntEquiv v).toRingEquiv
-    (fun _ ↦ rfl) _).symm
+    (fun r ↦ by simp [adicCompletionIntegers.coe_padicIntEquiv_apply]) _).symm
 
 /-- **The L-function of an elliptic curve over `ℚ` is a product of `p`-adic local factors.** It is
 the Euler product, over the primes `p`, of the local Euler factors of `E` over `ℤ_[p]`. -/

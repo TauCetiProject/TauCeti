@@ -9,9 +9,8 @@ public import Mathlib.AlgebraicGeometry.EllipticCurve.LFunction
 public import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.MapAlong
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.VariableChange
-import TauCeti.AlgebraicGeometry.EllipticCurve.IntegralModel
-import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial
-import TauCeti.RingTheory.DedekindDomain.AdicValuation.Transport
+import TauCeti.AlgebraicGeometry.EllipticCurve.LocalPolynomial.Basic
+import TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.RingEquiv
 
 /-!
 # The local polynomial depends only on the curve and on the local ring up to isomorphism
@@ -25,11 +24,13 @@ a change of variables.
 
 It then transports the local polynomial along isomorphisms. Let `e : R ≃+* R'` be an isomorphism
 of discrete valuation rings and `σ : K ≃+* K'` an isomorphism of their fraction fields extending
-it. Then `σ` carries integral, minimal, good, multiplicative and split multiplicative equations to
-equations of the same kind, the reduction of `W.map σ` is the reduction of `W` read through the
-induced isomorphism of residue fields, and the local polynomial of `W.map σ` over `R'` is the local
-polynomial of `W` over `R`. This is what lets one compare local factors computed over two models of
-the same local field, such as the completion of `ℚ` at a prime and the `p`-adic numbers.
+it. The file `TauCeti.AlgebraicGeometry.EllipticCurve.MinimalModel.RingEquiv` shows that `σ`
+carries minimal, good and multiplicative equations to equations of the same kind, and that the
+reduction of `W.map σ` is the reduction of `W` read through the induced isomorphism of residue
+fields. This file adds split multiplicative reduction, and concludes that the local polynomial of
+`W.map σ` over `R'` is the local polynomial of `W` over `R`. This is what lets one compare local
+factors computed over two models of the same local field, such as the completion of `ℚ` at a prime
+and the `p`-adic numbers.
 
 ## Main results
 
@@ -38,12 +39,8 @@ the same local field, such as the completion of `ℚ` at a prime and the `p`-adi
 * `WeierstrassCurve.localPolynomial_smul` and `WeierstrassCurve.localEulerFactor_smul`: the local
   polynomial and the local Euler factor of an elliptic curve are invariant under changes of
   variables.
-* `WeierstrassCurve.isMinimal_map_ringEquiv_iff`,
-  `WeierstrassCurve.hasGoodReduction_map_ringEquiv_iff`,
-  `WeierstrassCurve.hasMultiplicativeReduction_map_ringEquiv_iff` and
-  `WeierstrassCurve.hasSplitMultiplicativeReduction_map_ringEquiv_iff`: minimality and the
-  reduction types transport along `σ`.
-* `WeierstrassCurve.reduction_map_ringEquiv`: so does the reduction.
+* `WeierstrassCurve.hasSplitMultiplicativeReduction_map_ringEquiv_iff`: split multiplicative
+  reduction transports along `σ`.
 * `WeierstrassCurve.localPolynomial_map_ringEquiv` and
   `WeierstrassCurve.localEulerFactor_map_ringEquiv`: the local polynomial and the local Euler factor
   of an elliptic curve transport along `σ`.
@@ -57,7 +54,7 @@ public section
 
 namespace WeierstrassCurve
 
-open IsDiscreteValuationRing IsDedekindDomain.HeightOneSpectrum IsLocalRing Polynomial
+open IsDiscreteValuationRing IsLocalRing Polynomial
 
 section MinimalModel
 
@@ -123,100 +120,6 @@ variable {R R' : Type*} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R] [C
 
 include hσ
 
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsDomain R'] [IsDiscreteValuationRing R']
-  [IsFractionRing R K] [IsFractionRing R' K'] in
-/-- The inverse isomorphisms are compatible as well. -/
-private theorem symm_algebraMap (r : R') :
-    σ.symm (algebraMap R' K' r) = algebraMap R K (e.symm r) := by
-  rw [RingEquiv.symm_apply_eq, hσ, RingEquiv.apply_symm_apply]
-
-/-- `σ` is an isometry for the valuations of the two discrete valuation rings. -/
-private theorem valuation_map (x : K) :
-    valuation K' (maximalIdeal R') (σ x) = valuation K (maximalIdeal R) x :=
-  valuation_ringEquiv e hσ (map_ringEquiv_maximalIdeal e).symm x
-
-omit hσ in
-/-- Mapping along `σ` and then along `σ.symm` gives back the original equation. -/
-private theorem map_map_symm (σ : K ≃+* K') (W : WeierstrassCurve K) :
-    (W.map (σ : K →+* K')).map (σ.symm : K' →+* K) = W := by
-  rw [map_map, RingEquiv.symm_comp, map_id]
-
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsDomain R'] [IsDiscreteValuationRing R']
-  [IsFractionRing R K] [IsFractionRing R' K'] in
-/-- The base change to `K'` of the image under `e` of an equation over `R` is the image under `σ`
-of its base change to `K`. -/
-private theorem baseChange_map (W₀ : WeierstrassCurve R) :
-    (W₀.map (e : R →+* R')).baseChange K' = (W₀.baseChange K).map (σ : K →+* K') := by
-  rw [baseChange, baseChange, map_map, map_map]
-  congr 1
-  ext r
-  exact (hσ r).symm
-
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsDomain R'] [IsDiscreteValuationRing R']
-  [IsFractionRing R K] [IsFractionRing R' K'] in
-/-- **Integrality transports along `σ`.** -/
-theorem IsIntegral.map_ringEquiv (W : WeierstrassCurve K) [IsIntegral R W] :
-    IsIntegral R' (W.map (σ : K →+* K')) :=
-  ⟨(W.integralModel R).map (e : R →+* R'), by
-    rw [baseChange_map e hσ, baseChange_integralModel_eq]⟩
-
-omit [IsDomain R] [IsDiscreteValuationRing R] [IsDomain R'] [IsDiscreteValuationRing R']
-  [IsFractionRing R K] in
-/-- **The integral model of the image under `σ` is the image under `e` of the integral model.** -/
-theorem integralModel_map_ringEquiv (W : WeierstrassCurve K) [IsIntegral R W]
-    [IsIntegral R' (W.map (σ : K →+* K'))] :
-    (W.map (σ : K →+* K')).integralModel R' = (W.integralModel R).map (e : R →+* R') :=
-  integralModel_eq_of_baseChange_eq (by rw [baseChange_map e hσ, baseChange_integralModel_eq])
-
-/-- **Minimality transports along `σ`.** -/
-theorem IsMinimal.map_ringEquiv (W : WeierstrassCurve K) [IsMinimal R W] :
-    IsMinimal R' (W.map (σ : K →+* K')) := by
-  have := IsIntegral.map_ringEquiv e hσ W
-  obtain ⟨D, hD⟩ := (W.map (σ : K →+* K')).exists_smul_eq_minimal R'
-  set M := (W.map (σ : K →+* K')).minimal R'
-  -- pulled back along `σ`, the minimal equation `M` is an integral model of `W`, so its
-  -- discriminant is no closer to a unit than that of `W`
-  have := IsIntegral.map_ringEquiv e.symm (symm_algebraMap e hσ) M
-  have hM : D.map (σ.symm : K' →+* K) • W = M.map (σ.symm : K' →+* K) := by
-    conv_lhs => rw [← map_map_symm σ W]
-    rw [map_variableChange, hD]
-  have hle := valuation_Δ_le_of_isMinimal_smul R _ hM
-  have hD' : D⁻¹ • M = W.map (σ : K →+* K') := by rw [← hD, inv_smul_smul]
-  refine isMinimal_of_valuation_Δ_eq_of_isMinimal_smul R' D⁻¹ hD'
-    (le_antisymm (valuation_Δ_le_of_isMinimal_smul R' D⁻¹ hD') ?_)
-  rw [map_Δ, RingHom.coe_coe, ← valuation_map e hσ, ← valuation_map e hσ W.Δ,
-    RingEquiv.apply_symm_apply] at hle
-  rwa [map_Δ, RingHom.coe_coe]
-
-/-- **Minimality is unchanged by `σ`.** -/
-theorem isMinimal_map_ringEquiv_iff (W : WeierstrassCurve K) :
-    IsMinimal R' (W.map (σ : K →+* K')) ↔ IsMinimal R W := by
-  refine ⟨fun h ↦ ?_, fun h ↦ IsMinimal.map_ringEquiv e hσ W⟩
-  rw [← map_map_symm σ W]
-  exact IsMinimal.map_ringEquiv e.symm (symm_algebraMap e hσ) _
-
-/-- **Good reduction is unchanged by `σ`.** -/
-theorem hasGoodReduction_map_ringEquiv_iff (W : WeierstrassCurve K) :
-    (W.map (σ : K →+* K')).HasGoodReduction R' ↔ W.HasGoodReduction R := by
-  rw [hasGoodReduction_iff, hasGoodReduction_iff, isMinimal_map_ringEquiv_iff e hσ, map_Δ,
-    RingHom.coe_coe, valuation_map e hσ]
-
-/-- **Multiplicative reduction is unchanged by `σ`.** -/
-theorem hasMultiplicativeReduction_map_ringEquiv_iff (W : WeierstrassCurve K) :
-    (W.map (σ : K →+* K')).HasMultiplicativeReduction R' ↔ W.HasMultiplicativeReduction R := by
-  rw [hasMultiplicativeReduction_iff, hasMultiplicativeReduction_iff,
-    isMinimal_map_ringEquiv_iff e hσ, map_Δ, map_c₄, RingHom.coe_coe, valuation_map e hσ,
-    valuation_map e hσ]
-
-/-- **Reduction commutes with `σ`**: the reduction of the image under `σ` of a minimal equation is
-the image of its reduction under the isomorphism of residue fields induced by `e`. -/
-theorem reduction_map_ringEquiv (W : WeierstrassCurve K) [IsMinimal R W]
-    [IsMinimal R' (W.map (σ : K →+* K'))] :
-    (W.map (σ : K →+* K')).reduction R' =
-      (W.reduction R).map (ResidueField.mapEquiv e : ResidueField R →+* ResidueField R') := by
-  rw [reduction, reduction, integralModel_map_ringEquiv e hσ, map_map, map_map]
-  exact congrArg _ (RingHom.ext fun r ↦ by simp)
-
 /-- **Split multiplicative reduction is unchanged by `σ`.** -/
 theorem hasSplitMultiplicativeReduction_map_ringEquiv_iff (W : WeierstrassCurve K) :
     (W.map (σ : K →+* K')).HasSplitMultiplicativeReduction R' ↔
@@ -237,20 +140,25 @@ theorem hasSplitMultiplicativeReduction_map_ringEquiv_iff (W : WeierstrassCurve 
 `R'` of the image of `W` under `σ` is the local polynomial of `W` over `R`. -/
 theorem localPolynomial_map_ringEquiv (W : WeierstrassCurve K) [W.IsElliptic] :
     (W.map (σ : K →+* K')).localPolynomial R' = W.localPolynomial R := by
+  -- reduce both sides to the chosen minimal equation `M` of `W` and to its image under `σ`
   obtain ⟨D, hD⟩ := W.exists_smul_eq_minimal R
-  have := IsMinimal.map_ringEquiv e hσ (W.minimal R)
-  -- the reductions are identified along the isomorphism `φ` of residue fields
-  have hcard (V : WeierstrassCurve (ResidueField R)) (φ : ResidueField R ≃+* ResidueField R') :
-      Nat.card (V.map (φ : ResidueField R →+* ResidueField R')).toAffine.Point =
-        Nat.card V.toAffine.Point :=
-    (Nat.card_congr (Equiv.ofBijective _
-      ⟨Affine.Point.mapAlong_injective _ φ.injective,
-        Affine.Point.mapAlong_surjective _ φ.injective φ.surjective⟩)).symm
-  rw [← localPolynomial_smul R' (D.map (σ : K →+* K')), map_variableChange, hD,
-    ← localPolynomial_smul R D, hD, localPolynomial_eq_of_isMinimal R',
-    localPolynomial_eq_of_isMinimal R, hasGoodReduction_map_ringEquiv_iff e hσ,
-    hasSplitMultiplicativeReduction_map_ringEquiv_iff e hσ,
-    hasMultiplicativeReduction_map_ringEquiv_iff e hσ, reduction_map_ringEquiv e hσ, hcard,
+  set M := W.minimal R
+  have := IsMinimal.map_ringEquiv e hσ M
+  have hW : W.localPolynomial R = M.localPolynomial R := by rw [← hD, localPolynomial_smul]
+  have hW' : (W.map (σ : K →+* K')).localPolynomial R' =
+      (M.map (σ : K →+* K')).localPolynomial R' := by
+    rw [← hD, ← map_variableChange, localPolynomial_smul]
+  -- the reductions of `M` and of its image are identified along the isomorphism of residue fields
+  have hcard : Nat.card ((M.map (σ : K →+* K')).reduction R').toAffine.Point =
+      Nat.card (M.reduction R).toAffine.Point := by
+    classical
+    rw [reduction_map_ringEquiv e hσ]
+    exact Nat.card_congr
+      (Affine.Point.mapAlongAddEquiv _ (ResidueField.mapEquiv e).bijective).toEquiv.symm
+  -- so both local polynomials are computed from the same reduction type and point count
+  rw [hW, hW', localPolynomial_eq_of_isMinimal R', localPolynomial_eq_of_isMinimal R,
+    hasGoodReduction_map_ringEquiv_iff e hσ, hasSplitMultiplicativeReduction_map_ringEquiv_iff e hσ,
+    hasMultiplicativeReduction_map_ringEquiv_iff e hσ, hcard,
     Nat.card_congr (ResidueField.mapEquiv e).toEquiv]
 
 /-- **The local Euler factor of an elliptic curve transports along `σ`.** -/
