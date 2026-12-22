@@ -11,10 +11,11 @@ public import Mathlib.Data.Set.Finite.Basic
 /-!
 # Biproducts of families with finite support
 
-Two criteria for biproducts over an index type that may be infinite.
+Criteria for biproducts over an index type that may be infinite.
 
 * `CategoryTheory.Limits.isBilimitOfTotalFinset`: in a preadditive category, a bicone is a biproduct
-  if a finite sum of the idempotents `π j ≫ ι j` is the identity.
+  if a finite sum of the idempotents `π j ≫ ι j` is the identity. The members of the family outside
+  the finite set are then zero objects (`CategoryTheory.Limits.Bicone.isZero_of_total_of_notMem`).
 * `CategoryTheory.Limits.hasBiproduct_of_finite_setOf_not_isZero`: in a category with zero morphisms
   and finite biproducts, a family with only finitely many nonzero members has a biproduct.
 -/
@@ -27,6 +28,17 @@ namespace CategoryTheory.Limits
 
 variable {C : Type u} [Category.{v} C] {J : Type w} {f : J → C}
 
+/-- If the sum of the idempotents `πⱼ ≫ ιⱼ` of a bicone over a finite set `S` of indices is the
+identity, then the members of the family outside `S` are zero objects. -/
+theorem Bicone.isZero_of_total_of_notMem [Preadditive C] (b : Bicone f) {S : Finset J}
+    (total : ∑ j ∈ S, b.π j ≫ b.ι j = 𝟙 b.pt) {j : J} (hj : j ∉ S) : IsZero (f j) := by
+  have h : b.ι j ≫ (∑ i ∈ S, b.π i ≫ b.ι i) = 0 := by
+    rw [Preadditive.comp_sum]
+    refine Finset.sum_eq_zero fun i hi ↦ ?_
+    rw [← Category.assoc, bicone_ι_π_ne b (ne_of_mem_of_not_mem hi hj).symm, zero_comp]
+  rw [IsZero.iff_id_eq_zero, ← bicone_ι_π_self b j, ← Category.comp_id (b.ι j), ← total, h,
+    zero_comp]
+
 /-- A bicone in a preadditive category is a biproduct if a finite sum of the idempotents `πⱼ ≫ ιⱼ`
 is the identity. The index type may be infinite.
 
@@ -35,13 +47,6 @@ a finite index type to a sum over a `Finset`. -/
 def isBilimitOfTotalFinset [Preadditive C] (b : Bicone f) (S : Finset J)
     (total : ∑ j ∈ S, b.π j ≫ b.ι j = 𝟙 b.pt) : b.IsBilimit := by
   classical
-  -- outside `S` the summands vanish
-  have hzero {j : J} (hj : j ∉ S) : 𝟙 (f j) = 0 := by
-    have h : b.ι j ≫ (∑ i ∈ S, b.π i ≫ b.ι i) = 0 := by
-      rw [Preadditive.comp_sum]
-      refine Finset.sum_eq_zero fun i hi ↦ ?_
-      rw [← Category.assoc, bicone_ι_π_ne b (ne_of_mem_of_not_mem hi hj).symm, zero_comp]
-    rw [← bicone_ι_π_self b j, ← Category.comp_id (b.ι j), ← total, h, zero_comp]
   exact
   { isLimit :=
       { lift := fun s ↦ ∑ j ∈ S, s.π.app ⟨j⟩ ≫ b.ι j
@@ -52,8 +57,7 @@ def isBilimitOfTotalFinset [Preadditive C] (b : Bicone f) (S : Finset J)
             exact Category.comp_id _
           · intro i _ hij
             rw [Category.assoc, bicone_ι_π_ne b hij, comp_zero]
-          · intro hj
-            rw [Category.assoc, bicone_ι_π_self b, hzero hj, comp_zero]
+          · exact fun hj ↦ (b.isZero_of_total_of_notMem total hj).eq_of_tgt _ _
         uniq := fun s m hm ↦ by
           have hm (j : J) : m ≫ b.π j = s.π.app ⟨j⟩ := by simpa using hm ⟨j⟩
           rw [← Category.comp_id m]
@@ -69,8 +73,7 @@ def isBilimitOfTotalFinset [Preadditive C] (b : Bicone f) (S : Finset J)
             exact Category.id_comp _
           · intro i _ hij
             rw [← Category.assoc, bicone_ι_π_ne b hij.symm, zero_comp]
-          · intro hj
-            rw [← Category.assoc, bicone_ι_π_self b, hzero hj, zero_comp]
+          · exact fun hj ↦ (b.isZero_of_total_of_notMem total hj).eq_of_src _ _
         uniq := fun s m hm ↦ by
           have hm (j : J) : b.ι j ≫ m = s.ι.app ⟨j⟩ := by simpa using hm ⟨j⟩
           rw [← Category.id_comp m]
