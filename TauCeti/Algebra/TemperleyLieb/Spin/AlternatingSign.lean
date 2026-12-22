@@ -46,8 +46,11 @@ variable {R : Type*} [CommRing R] {n : ℕ}
 /-- The sign of a spin at a position: `-1` for the spin `true` at an odd position. -/
 private def spinSign (l : ℕ) (b : Bool) : R := if b ∧ Odd l then -1 else 1
 
+private theorem spinSign_def (l : ℕ) (b : Bool) :
+    (spinSign l b : R) = if b ∧ Odd l then -1 else 1 := rfl
+
 private theorem spinSign_mul_self (l : ℕ) (b : Bool) : spinSign l b * spinSign l b = (1 : R) := by
-  unfold spinSign
+  rw [spinSign_def]
   split_ifs <;> simp
 
 variable (R n) in
@@ -68,6 +71,7 @@ theorem alternatingSign_mul_self : alternatingSign R n * alternatingSign R n = 1
   rw [alternatingSign, Matrix.diagonal_mul_diagonal, ← Matrix.diagonal_one]
   congr 1
   funext s
+  simp only [← spinSign_def]
   rw [← Finset.prod_mul_distrib]
   exact Finset.prod_eq_one fun l _ ↦ spinSign_mul_self l (s l)
 
@@ -93,24 +97,21 @@ parity, to minus the generator matrix at `-q`. -/
 theorem alternatingSign_mul_spinGenerator_mul (q : Rˣ) {j k : Fin n}
     (hjk : Odd (k : ℕ) ↔ ¬ Odd (j : ℕ)) :
     alternatingSign R n * spinGenerator q j k * alternatingSign R n = -spinGenerator (-q) j k := by
+  have hne : j ≠ k := by
+    rintro rfl
+    exact iff_not_self hjk
   ext s t
   rw [alternatingSign_mul_mul_apply, mul_right_comm, Matrix.neg_apply, spinGenerator_apply,
     spinGenerator_apply]
   split_ifs with h
   swap; · rw [mul_zero, neg_zero]
-  refine (congrArg (· * _) (prod_spinSign_mul_prod_spinSign ?_ h)).trans ?_
-  · rintro rfl
-    exact iff_not_self hjk
+  simp only [← spinSign_def]
+  rw [prod_spinSign_mul_prod_spinSign hne h]
   by_cases hj : Odd (j : ℕ) <;> cases s j <;> cases s k <;> cases t j <;> cases t k <;>
-    simp [spinSign, hjk, hj]
+    simp [spinSign_def, hjk, hj]
 
 variable {δ δ' : R} (q : Rˣ) (hδ : δ = -((q : R) + ((q⁻¹ : Rˣ) : R)))
   (hδ' : δ' = -(((-q : Rˣ) : R) + (((-q)⁻¹ : Rˣ) : R)))
-
-include hδ hδ' in
-/-- The loop values of the spin models at `q` and `-q` are opposite. -/
-theorem loopValue_add_loopValue_neg : δ + δ' = 0 :=
-  add_eq_zero_iff_neg_eq.2 ((neg_eq_neg_unit_add_inv hδ).trans hδ'.symm)
 
 variable (R n) in
 /-- The matrix `alternatingSign` as an invertible matrix, equal to its inverse. -/
