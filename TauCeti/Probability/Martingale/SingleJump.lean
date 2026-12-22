@@ -1,0 +1,199 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Probability.Martingale.Basic
+public import TauCeti.Probability.Process.SingleJump
+import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.Probability.Martingale.Basic
+
+/-!
+# When a process with a single jump is a martingale
+
+Let `S` be a stopping time and `ξ` an integrable random variable known at time `S`. The process
+`singleJump S ξ = ξ 1_{[[S, ∞[[}` is a martingale exactly when its jump cannot be anticipated in
+mean from the information available strictly before `S`:
+
+`∫_{A ∩ {s < S}} ξ 1_{S < ∞} = 0` for every time `s` and every event `A ∈ 𝓕_s`
+
+(`MeasureTheory.martingale_singleJump_iff`). The events `A ∩ {s < S}` are those which are decided at
+a time when the jump has not yet happened. Together with the events of the initial σ-algebra they
+generate the σ-algebra `𝓕_{S−}` of the strict past of `S`, so a jump `ξ 1_{S < ∞}` centered given
+`𝓕_{S−}` gives a martingale. The criterion is slightly weaker than this: where `S` is the initial
+time the process is constant in time, and it puts no restriction on `ξ` there.
+
+The proof identifies the process with the martingale closed by its terminal value: at a time `t` the
+difference `ξ 1_{S < ∞} - ξ 1_{S ≤ t}` is `ξ 1_{t < S < ∞}`, whose integrals over the events of
+`𝓕_t` are exactly the ones that the criterion requires to vanish. Hence
+`ξ 1_{S ≤ t} = E[ξ 1_{S < ∞} | 𝓕_t]` (`MeasureTheory.singleJump_ae_eq_condExp`).
+
+In practice the criterion is used through a σ-algebra `m` containing all the events `A ∩ {s < S}`
+and given which `ξ 1_{S < ∞}` is centered
+(`MeasureTheory.martingale_singleJump_of_condExp_eq_zero`). At a deterministic time `r` it becomes
+`E[ξ | 𝓕_s] = 0` for all `s < r` (`MeasureTheory.martingale_singleJump_const_iff`), and only the
+predecessor of `r` matters when there is one
+(`MeasureTheory.martingale_singleJump_const_iff_of_covBy`): in discrete time, a jump at time `n + 1`
+must be centered given `𝓕_n`.
+
+## References
+
+* M. Métivier, *Semimartingales: a Course on Stochastic Processes*, de Gruyter, 1982.
+* S. He, J. Wang and J. Yan, *Semimartingale Theory and Stochastic Calculus*, 1992.
+
+## Provenance
+
+The statement that a jump centered on the strict past gives a martingale follows brownian-motion
+(https://github.com/RemyDegenne/brownian-motion), commit
+`3d15729500be9c7306cd6afa050b24e05d0d98f5`, Apache 2.0: files
+`BrownianMotion/GeneralTheory/MartingalePredictable.lean` and
+`BrownianMotion/MartingaleStructure/PredictableJump.lean` by Rémy Degenne. No code was copied; the
+proofs are written from the mathematics.
+-/
+
+public section
+
+open Filter Set
+open scoped Topology
+
+namespace MeasureTheory
+
+variable {ι Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} [LinearOrder ι]
+  [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {𝓕 : Filtration ι mΩ} {S : Ω → WithTop ι} {ξ : Ω → E}
+
+section CountablyGenerated
+
+variable [(atTop : Filter ι).IsCountablyGenerated]
+
+/-- The integral of the terminal value `ξ 1_{S < ∞}` of a single-jump process over an event `A`
+exceeds that of its value at time `t` by the integral of `ξ 1_{S < ∞}` over `A ∩ {t < S}`. -/
+theorem IsStoppingTime.setIntegral_indicator_lt_top_sub_singleJump (hS : IsStoppingTime 𝓕 S)
+    (hint : Integrable ξ μ) (t : ι) {A : Set Ω} (hA : MeasurableSet A) :
+    ∫ ω in A, {ω | S ω < ⊤}.indicator ξ ω ∂μ - ∫ ω in A, singleJump S ξ t ω ∂μ =
+      ∫ ω in A ∩ {ω | t < S ω}, {ω | S ω < ⊤}.indicator ξ ω ∂μ := by
+  have htop : Integrable ({ω | S ω < ⊤}.indicator ξ) μ :=
+    hint.indicator (hS.measurableSpace_le _ hS.measurableSet_lt_top)
+  have hle : MeasurableSet {ω | S ω ≤ t} := 𝓕.le t _ (hS.measurableSet_le t)
+  have heq : singleJump S ξ t = {ω | S ω ≤ t}.indicator ({ω | S ω < ⊤}.indicator ξ) := by
+    rw [singleJump_eq_indicator, indicator_indicator, inter_eq_left.2]
+    exact fun ω hω ↦ lt_of_le_of_lt hω (WithTop.coe_lt_top t)
+  rw [heq, setIntegral_indicator hle, ← setIntegral_sdiff (hA.inter hle) htop.integrableOn
+    inter_subset_left, sdiff_self_inter]
+  congr 2
+  ext ω
+  simp
+
+variable [CompleteSpace E]
+
+/-- If the jump `ξ` has zero integral over the events `A ∩ {t < S < ∞}` with `A ∈ 𝓕_t`, then the
+value at time `t` of the single-jump process is the conditional expectation given `𝓕_t` of its
+terminal value `ξ 1_{S < ∞}`. -/
+theorem singleJump_ae_eq_condExp {t : ι} [SigmaFinite (μ.trim (𝓕.le t))] (hS : IsStoppingTime 𝓕 S)
+    (hξ : StronglyMeasurable[hS.measurableSpace] ξ) (hint : Integrable ξ μ)
+    (h : ∀ A, MeasurableSet[𝓕 t] A →
+      ∫ ω in A ∩ {ω | t < S ω}, {ω | S ω < ⊤}.indicator ξ ω ∂μ = 0) :
+    singleJump S ξ t =ᵐ[μ] μ[{ω | S ω < ⊤}.indicator ξ | 𝓕 t] := by
+  refine ae_eq_condExp_of_forall_setIntegral_eq (𝓕.le t)
+    (hint.indicator (hS.measurableSpace_le _ hS.measurableSet_lt_top))
+    (fun _ _ _ ↦ (hS.integrable_singleJump hint t).integrableOn) (fun A hA _ ↦ ?_)
+    (stronglyAdapted_singleJump hS hξ t).aestronglyMeasurable
+  rw [eq_comm, ← sub_eq_zero,
+    hS.setIntegral_indicator_lt_top_sub_singleJump hint t (𝓕.le t _ hA), h A hA]
+
+variable [SigmaFiniteFiltration μ 𝓕]
+
+/-- **Martingale criterion for a single jump.** Let `S` be a stopping time and `ξ` an integrable
+random variable known at time `S`. The process `ξ 1_{[[S, ∞[[}` is a martingale if and only if
+`ξ 1_{S < ∞}` has zero integral over every event `A ∩ {s < S}` with `A ∈ 𝓕_s`. -/
+theorem martingale_singleJump_iff (hS : IsStoppingTime 𝓕 S)
+    (hξ : StronglyMeasurable[hS.measurableSpace] ξ) (hint : Integrable ξ μ) :
+    Martingale (singleJump S ξ) 𝓕 μ ↔ ∀ s A, MeasurableSet[𝓕 s] A →
+      ∫ ω in A ∩ {ω | s < S ω}, {ω | S ω < ⊤}.indicator ξ ω ∂μ = 0 := by
+  refine ⟨fun hM s A hA ↦ ?_, fun h ↦ ⟨stronglyAdapted_singleJump hS hξ, fun {s t} hst ↦ ?_⟩⟩
+  · -- The integrals of the process over `A` are constant from `s` on and converge to that of the
+    -- terminal value.
+    have hA' : MeasurableSet A := 𝓕.le s _ hA
+    have : Nonempty ι := ⟨s⟩
+    have hlim : Tendsto (fun t ↦ ∫ ω in A, singleJump S ξ t ω ∂μ) atTop
+        (𝓝 (∫ ω in A, {ω | S ω < ⊤}.indicator ξ ω ∂μ)) :=
+      tendsto_integral_filter_of_dominated_convergence (fun ω ↦ ‖ξ ω‖)
+        (.of_forall fun t ↦ (hS.integrable_singleJump hint t).aestronglyMeasurable.restrict)
+        (.of_forall fun t ↦ .of_forall fun ω ↦ norm_singleJump_le S ξ t ω)
+        hint.norm.integrableOn (.of_forall fun ω ↦ tendsto_singleJump_atTop S ξ ω)
+    have hconst : Tendsto (fun t ↦ ∫ ω in A, singleJump S ξ t ω ∂μ) atTop
+        (𝓝 (∫ ω in A, singleJump S ξ s ω ∂μ)) :=
+      tendsto_const_nhds.congr' <| (eventually_ge_atTop s).mono fun t hst ↦
+        hM.setIntegral_eq hst hA
+    rw [← hS.setIntegral_indicator_lt_top_sub_singleJump hint s hA',
+      tendsto_nhds_unique hlim hconst, sub_self]
+  · have hX (u : ι) := singleJump_ae_eq_condExp hS hξ hint (h u)
+    exact (condExp_congr_ae (hX t)).trans
+      (((martingale_condExp _ 𝓕 μ).condExp_ae_eq hst).trans (hX s).symm)
+
+/-- **A single jump with zero conditional mean is a martingale.** Let `S` be a stopping time and `ξ`
+an integrable random variable known at time `S`. If `ξ 1_{S < ∞}` has zero conditional expectation
+given a σ-algebra `m` that contains the events `A ∩ {s < S}` with `A ∈ 𝓕_s`, then
+`ξ 1_{[[S, ∞[[}` is a martingale. The smallest interesting `m` is the strict past of `S`. -/
+theorem martingale_singleJump_of_condExp_eq_zero {m : MeasurableSpace Ω} (hm : m ≤ mΩ)
+    [SigmaFinite (μ.trim hm)] (hS : IsStoppingTime 𝓕 S)
+    (hξ : StronglyMeasurable[hS.measurableSpace] ξ) (hint : Integrable ξ μ)
+    (hpast : ∀ s A, MeasurableSet[𝓕 s] A → MeasurableSet[m] (A ∩ {ω | s < S ω}))
+    (h : μ[{ω | S ω < ⊤}.indicator ξ | m] =ᵐ[μ] 0) : Martingale (singleJump S ξ) 𝓕 μ := by
+  refine (martingale_singleJump_iff hS hξ hint).2 fun s A hA ↦ ?_
+  rw [← setIntegral_condExp hm (hint.indicator (hS.measurableSpace_le _ hS.measurableSet_lt_top))
+    (hpast s A hA), integral_eq_zero_of_ae (ae_restrict_of_ae h)]
+
+/-- A single-jump martingale is closed by its terminal value `ξ 1_{S < ∞}`. -/
+theorem Martingale.singleJump_ae_eq_condExp (hM : Martingale (singleJump S ξ) 𝓕 μ)
+    (hS : IsStoppingTime 𝓕 S) (hξ : StronglyMeasurable[hS.measurableSpace] ξ)
+    (hint : Integrable ξ μ) (t : ι) :
+    singleJump S ξ t =ᵐ[μ] μ[{ω | S ω < ⊤}.indicator ξ | 𝓕 t] :=
+  MeasureTheory.singleJump_ae_eq_condExp hS hξ hint
+    ((martingale_singleJump_iff hS hξ hint).1 hM t)
+
+end CountablyGenerated
+
+section Deterministic
+
+variable [SigmaFiniteFiltration μ 𝓕] {r : ι}
+
+/-- **A single jump at a deterministic time.** For an integrable `ξ` known at time `r`, the process
+which jumps from `0` to `ξ` at time `r` is a martingale if and only if `ξ` has zero conditional
+expectation given `𝓕_s` for every `s < r`. -/
+theorem martingale_singleJump_const_iff (hξ : StronglyMeasurable[𝓕 r] ξ) (hint : Integrable ξ μ) :
+    Martingale (singleJump (fun _ ↦ (r : WithTop ι)) ξ) 𝓕 μ ↔ ∀ s < r, μ[ξ | 𝓕 s] =ᵐ[μ] 0 := by
+  have hr : IsStoppingTime 𝓕 fun _ ↦ (r : WithTop ι) := isStoppingTime_const 𝓕 r
+  have hge {t : ι} (ht : r ≤ t) : singleJump (fun _ ↦ (r : WithTop ι)) ξ t = ξ :=
+    funext fun _ ↦ singleJump_of_le (WithTop.coe_le_coe.2 ht)
+  have hlt {t : ι} (ht : t < r) : singleJump (fun _ ↦ (r : WithTop ι)) ξ t = 0 :=
+    funext fun _ ↦ singleJump_of_lt (WithTop.coe_lt_coe.2 ht)
+  refine ⟨fun hM s hs ↦ ?_, fun h ↦
+    ⟨stronglyAdapted_singleJump hr (by rwa [IsStoppingTime.measurableSpace_const]),
+      fun {s t} hst ↦ ?_⟩⟩
+  · simpa only [hge le_rfl, hlt hs] using hM.condExp_ae_eq hs.le
+  · rcases lt_or_ge t r with ht | ht
+    · rw [hlt ht, hlt (hst.trans_lt ht), condExp_zero]
+    · rcases lt_or_ge s r with hs | hs
+      · simpa only [hge ht, hlt hs] using h s hs
+      · rw [hge ht, hge hs,
+          condExp_of_stronglyMeasurable (𝓕.le s) (hξ.mono (𝓕.mono hs)) hint]
+
+/-- A single jump at a deterministic time `r` with an immediate predecessor `q` is a martingale if
+and only if its size has zero conditional expectation given `𝓕_q`. In discrete time, a jump at time
+`n + 1` has to be centered given `𝓕_n`. -/
+theorem martingale_singleJump_const_iff_of_covBy [CompleteSpace E] {q : ι} (hqr : q ⋖ r)
+    (hξ : StronglyMeasurable[𝓕 r] ξ) (hint : Integrable ξ μ) :
+    Martingale (singleJump (fun _ ↦ (r : WithTop ι)) ξ) 𝓕 μ ↔ μ[ξ | 𝓕 q] =ᵐ[μ] 0 := by
+  rw [martingale_singleJump_const_iff hξ hint]
+  refine ⟨fun h ↦ h q hqr.lt, fun h s hs ↦ ?_⟩
+  calc μ[ξ | 𝓕 s] =ᵐ[μ] μ[μ[ξ | 𝓕 q] | 𝓕 s] :=
+        (condExp_condExp_of_le (𝓕.mono (hqr.le_of_lt hs)) (𝓕.le q)).symm
+    _ =ᵐ[μ] μ[(0 : Ω → E) | 𝓕 s] := condExp_congr_ae h
+    _ = 0 := condExp_zero
+
+end Deterministic
+
+end MeasureTheory

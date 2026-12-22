@@ -109,12 +109,26 @@ protected theorem iSup {ι Ω κ : Type*} [ConditionallyCompleteLinearOrderBot �
   simp_rw [iSup_le_iff, Set.ofPred_forall]
   exact MeasurableSet.iInter fun n ↦ hτ n i
 
-/-- The event `{τ < ⊤}` that a stopping time is finite is known at that stopping time. -/
-protected theorem measurableSet_lt_top {ι Ω : Type*} [LinearOrder ι] [TopologicalSpace ι]
-    [OrderTopology ι] [SecondCountableTopology ι] {mΩ : MeasurableSpace Ω}
+/-- The event `{τ < ⊤}` that a stopping time is finite is known at that stopping time, as soon as
+the time index has a countable cofinal family. -/
+protected theorem measurableSet_lt_top {ι Ω : Type*} [LinearOrder ι]
+    [(Filter.atTop : Filter ι).IsCountablyGenerated] {mΩ : MeasurableSpace Ω}
     {ℱ : Filtration ι mΩ} {τ : Ω → WithTop ι} (hτ : IsStoppingTime ℱ τ) :
-    MeasurableSet[hτ.measurableSpace] {ω | τ ω < ⊤} :=
-  hτ.measurable measurableSet_Iio
+    MeasurableSet[hτ.measurableSpace] {ω | τ ω < ⊤} := by
+  rcases isEmpty_or_nonempty ι with h | h
+  · have : {ω | τ ω < ⊤} = ∅ :=
+      Set.eq_empty_of_forall_notMem fun ω hω ↦ isEmptyElim ((τ ω).untop (ne_of_lt hω))
+    rw [this]
+    exact @MeasurableSet.empty _ hτ.measurableSpace
+  · obtain ⟨u, hu⟩ := Filter.exists_seq_tendsto (Filter.atTop : Filter ι)
+    have : {ω | τ ω < ⊤} = ⋃ n, {ω | τ ω ≤ u n} := by
+      ext ω
+      simp only [Set.mem_ofPred_eq, Set.mem_iUnion]
+      refine ⟨fun hω ↦ ?_, fun ⟨n, hn⟩ ↦ hn.trans_lt (WithTop.coe_lt_top _)⟩
+      lift τ ω to ι using hω.ne with a
+      exact (hu.eventually_ge_atTop a).exists.imp fun n hn ↦ WithTop.coe_le_coe.2 hn
+    rw [this]
+    exact MeasurableSet.iUnion fun n ↦ hτ.measurableSet_le' (u n)
 
 /-- The stopping σ-algebra of the identically infinite stopping time is `⨆ t, ℱ t`. -/
 @[simp]
