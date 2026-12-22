@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.FieldTheory.Perfect
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Henselian
@@ -17,6 +18,7 @@ import Mathlib.RingTheory.Valuation.LocalSubring
 import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Henselian.Integral
 import TauCeti.RingTheory.Henselian.Newton
+import TauCeti.RingTheory.Henselian.PrincipalUnits
 import TauCeti.RingTheory.QuotSMulTop
 import TauCeti.RingTheory.Valuation.AlgebraicExtension
 import TauCeti.RingTheory.Valuation.Ramification.Group
@@ -39,7 +41,8 @@ every ideal of `A` is principal and `L / K` is finite separable, the prolongatio
 If a natural number `q` is invertible in the residue field of `A`, every principal unit of `A`
 is the `q`-th power of a principal unit, by Hensel's lemma for `X ^ q - a`
 (`ValuationSubring.exists_pow_eq_of_mem_principalUnitGroup`). Thus the principal units become
-trivial in `Kˣ / (Kˣ) ^ q`, the input to the rigidity of Milnor K-theory modulo `q`.
+trivial in `Kˣ / (Kˣ) ^ q`, the input to the rigidity of Milnor K-theory modulo `q`. The root is
+unique among the principal units (`ValuationSubring.perfectRing_principalUnitGroup`).
 
 Newton's lemma holds in a henselian valuation subring: a polynomial `f` over `A` with
 `|f(a)| < |f'(a)| ^ 2` has a root `b` with `|b - a| |f'(a)| ≤ |f(a)|`
@@ -181,6 +184,17 @@ theorem exists_pow_eq_of_mem_principalUnitGroup (A : ValuationSubring K)
     simp at hq
   refine ⟨Units.mk0 _ (ne_zero_pow hq0 (hcK ▸ a.ne_zero)), ?_, Units.ext (by simpa using hcK)⟩
   simpa [mem_principalUnitGroup_iff] using (A.valuation_lt_one_iff _).1 hc1
+
+/-- In a henselian valuation subring `A`, every principal unit has a unique `q`-th root among the
+principal units, for every natural number `q` that is invertible in the residue field of `A`. This
+is `Ideal.perfectRing_principalUnitGroup` for the maximal ideal, read in `Kˣ`. -/
+theorem perfectRing_principalUnitGroup (A : ValuationSubring K) [HenselianRing A (maximalIdeal A)]
+    {q : ℕ} (hq : (q : ResidueField A) ≠ 0) : PerfectRing A.principalUnitGroup q := by
+  have h := ((maximalIdeal A).perfectRing_principalUnitGroup
+    ((residue_ne_zero_iff_isUnit (q : A)).1 (by simpa using hq))).bijective_frobenius
+  rw [← ker_residue, Ideal.principalUnitGroup_ker] at h
+  let e := A.principalUnitGroupEquiv
+  exact ⟨by simpa [Function.comp_def] using (e.symm.bijective.comp h).comp e.bijective⟩
 
 /-- **Newton's lemma for a henselian valuation subring.** If `f ∈ A[X]` and `a ∈ A` satisfy
 `|f(a)| < |f'(a)| ^ 2`, then `f` has a root `b ∈ A` with `|b - a| |f'(a)| ≤ |f(a)|`. -/

@@ -8,15 +8,15 @@ module
 public import Mathlib.RingTheory.Henselian
 public import TauCeti.RingTheory.MilnorK.Residue
 public import TauCeti.RingTheory.Valuation.Discrete.AddVal
-import Mathlib.FieldTheory.Finite.Basic
-import TauCeti.Algebra.Ring.Units
+import TauCeti.FieldTheory.Finite.Card
 import TauCeti.FieldTheory.MilnorK.FiniteField
+import TauCeti.RingTheory.Henselian.Basic
 import TauCeti.RingTheory.Henselian.Integral
-import TauCeti.RingTheory.Henselian.PrincipalUnits
-import TauCeti.RingTheory.MilnorK.Divisible
 import TauCeti.RingTheory.MilnorK.PrincipalUnits
+import TauCeti.RingTheory.MilnorK.Rigidity
 import TauCeti.RingTheory.MilnorK.Transfer.Norm
 import TauCeti.RingTheory.Norm.Basic
+import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 import TauCeti.RingTheory.Valuation.Henselian
 
 /-!
@@ -30,11 +30,12 @@ units `u ∈ U¹`. This file proves that the kernel is **uniquely `m`-divisible*
 `m` is bijective on it (`Valuation.bijective_nsmul_ker_serreMap`).
 
 Divisibility is Hensel's lemma, since principal units are `m`-th powers of principal units, and it
-does not need `k` to be finite. The content is that the kernel has no `m`-torsion
-(`Valuation.eq_zero_of_serreMap_eq_zero_of_nsmul_eq_zero`). It follows that `d_t` maps the
-`m`-torsion of `K_{n+1}ᴹ(F)` bijectively onto that of `L(k)_{n+1} = K_{n+1}ᴹ(k) ⊕ K_nᴹ(k) Π`
-(`Valuation.bijOn_serreMap_nsmul_eq_zero`). As `K_nᴹ(k) = 0` for `n ≥ 2`, the group `K_nᴹ(F)` is
-uniquely `m`-divisible for `n ≥ 3` (`Valuation.bijective_nsmul_degree_of_three_le`).
+does not need `k` to be finite (`Valuation.exists_nsmul_eq_of_serreMap_eq_zero`). The content is
+that the kernel has no `m`-torsion (`Valuation.eq_zero_of_serreMap_eq_zero_of_nsmul_eq_zero`). It
+follows that `d_t` maps the `m`-torsion of `K_{n+1}ᴹ(F)` bijectively onto that of `L(k)_{n+1} =
+K_{n+1}ᴹ(k) ⊕ K_nᴹ(k) Π` (`Valuation.bijOn_serreMap_nsmul_eq_zero`). As `K_nᴹ(k) = 0` for `n ≥ 2`,
+the group `K_nᴹ(F)` is uniquely `m`-divisible for `n ≥ 3`
+(`Valuation.bijective_nsmul_degree_of_three_le`).
 
 The condition on `m` cannot be dropped: in `K_1ᴹ(ℚ_p) = ℚ_pˣ` with `p` odd, the principal unit
 `1 + p` is not a `p`-th power, and in `K_1ᴹ(ℚ_2)` the principal unit `-1` is a nonzero `2`-torsion
@@ -44,8 +45,6 @@ class.
 
 * `Valuation.eq_zero_of_serreMap_eq_zero_of_nsmul_eq_zero`: `d_t x = 0` and `m x = 0` imply `x = 0`.
 * `Valuation.eq_of_serreMap_eq_of_nsmul_eq`: `x ∈ K_*ᴹ(F)` is determined by `d_t x` and `m x`.
-* `Valuation.exists_nsmul_eq_of_serreMap_eq_zero`: the kernel of `d_t` in positive degree is
-  `m`-divisible, for every residue field.
 * `Valuation.bijective_nsmul_ker_serreMap`: the kernel of `d_t` in positive degree is uniquely
   `m`-divisible.
 * `Valuation.bijOn_serreMap_nsmul_eq_zero`: `d_t` identifies the `m`-torsion of `K_{n+1}ᴹ(F)` with
@@ -190,17 +189,6 @@ open Polynomial
 
 variable {F : Type*} [Field F]
 
-/-- If `ξ` is an `M`-th root of unity other than `1` and `M` is invertible, `1 - ξ` is a unit. -/
-private theorem isUnit_one_sub_of_pow_eq_one {S : Type*} [CommRing S] [IsDomain S] {M : ℕ}
-    (hM : IsUnit (M : S)) {ξ : S} (hξ : ξ ^ M = 1) (hξ1 : ξ ≠ 1) : IsUnit (1 - ξ) := by
-  have hsum : ∑ i ∈ Finset.range M, ξ ^ i = 0 :=
-    (mul_eq_zero.1 (by rw [geom_sum_mul, hξ, sub_self])).resolve_right (sub_ne_zero.2 hξ1)
-  refine isUnit_of_dvd_unit ?_ hM
-  have h : (M : S) = ∑ i ∈ Finset.range M, (1 - ξ ^ i) := by
-    rw [Finset.sum_sub_distrib, hsum, sub_zero]
-    simp
-  exact h ▸ Finset.dvd_sum fun i _ ↦ one_sub_dvd_one_sub_pow ξ i
-
 variable {O : Type*} [CommRing O] [Algebra O F] {I : Ideal O} [HenselianRing O I]
 
 /-- Let `(O, I)` be a henselian pair, `F` an `O`-algebra and `M` a unit of `O`. If `α ∈ Fˣ` is the
@@ -225,8 +213,8 @@ private theorem ofUnit_mul_ofUnit_eq_zero_of_pow_eq_one {M : ℕ} (hM : IsUnit (
   let z : S := ⟨ξ, IsIntegral.of_pow (Nat.pos_of_ne_zero hM0) (by
     rw [← Units.val_pow_eq_pow_val, hξ]; exact isIntegral_one)⟩
   have hz : z ^ M = 1 := Subtype.ext (by simp [z, ← Units.val_pow_eq_pow_val, hξ])
-  obtain ⟨w, hw⟩ := isUnit_one_sub_of_pow_eq_one hMS hz fun h ↦
-    hξ1 (Units.ext (by simpa [z] using congrArg Subtype.val h))
+  obtain ⟨w, hw⟩ := isUnit_one_sub_of_pow_eq_one hz (fun h ↦
+    hξ1 (Units.ext (by simpa [z] using congrArg Subtype.val h))) hMS
   have hwF : ((w : S) : F) = 1 - ξ := by rw [hw]; simp [z]
   obtain ⟨c, hc, -⟩ := HenselianRing.exists_pow_eq_and_sub_one_mem_of_sub_one_mem
     (J := I.map (algebraMap O S)) le_rfl hMS
@@ -234,16 +222,11 @@ private theorem ofUnit_mul_ofUnit_eq_zero_of_pow_eq_one {M : ℕ} (hM : IsUnit (
       rw [sub_sub_cancel_left, neg_mem_iff]
       exact Ideal.mul_mem_left _ _ (Ideal.mem_map_of_mem _ ha))
   have hcF : (1 - ξ : F) * (c : F) ^ M = e := by
-    have h := congrArg (fun s : S ↦ (s : F)) (congrArg ((w : S) * ·) hc)
-    simp only [mul_sub, mul_one, ← mul_assoc, Units.mul_inv, one_mul] at h
+    have h : (w : S) * c ^ M = 1 - z * algebraMap O S a := by
+      rw [hc, map_sub, map_one, mul_sub, mul_one, mul_assoc, Units.mul_inv_cancel_left, hw]
+      ring
     rw [← hwF, he, hα]
-    have h2 : ((w : S) * c ^ M : S) = (w : S) - z * (algebraMap O S a - 1) := by
-      simpa [mul_sub] using Subtype.ext h
-    have h3 := congrArg (fun s : S ↦ (s : F)) h2
-    simp only [MulMemClass.coe_mul, SubmonoidClass.coe_pow, AddSubgroupClass.coe_sub] at h3
-    rw [h3, hwF]
-    simp only [OneMemClass.coe_one, Subalgebra.coe_algebraMap, z]
-    ring
+    simpa [z] using congrArg (algebraMap S F) h
   have h1ξ : (1 - ξ : F) ≠ 0 := sub_ne_zero.2 fun h ↦ hξ1 (Units.ext (by simpa using h.symm))
   have hc0 : (c : F) ≠ 0 := by
     intro h
@@ -351,27 +334,6 @@ open IsLocalRing (ResidueField maximalIdeal)
 
 variable {F : Type*} [Field F]
 
-/-- The order of the unit group of a finite residue field is nonzero in the residue field. -/
-private theorem natCast_card_units_ne_zero (k : Type*) [Field k] [Finite k] :
-    ((Nat.card kˣ : ℕ) : k) ≠ 0 := by
-  classical
-  have := Fintype.ofFinite k
-  simpa [Nat.card_eq_fintype_card] using
-    FiniteField.card_cast_subgroup_card_ne_zero (⊤ : Subgroup kˣ)
-
-/-- If the valuation ring `A` is henselian and `n` is invertible in its residue field, every
-principal unit of `A` has a unique `n`-th root among the principal units. -/
-private theorem perfectRing_principalUnitGroup (A : ValuationSubring F)
-    [HenselianRing A (maximalIdeal A)] {n : ℕ} (hn : (n : ResidueField A) ≠ 0) :
-    PerfectRing A.principalUnitGroup n := by
-  have hnA : IsUnit (n : A) := (IsLocalRing.residue_ne_zero_iff_isUnit _).1 (by simpa using hn)
-  have hinj := Ideal.pow_injective_principalUnitGroup (I := maximalIdeal A) HenselianRing.jac hnA
-  rw [← IsLocalRing.ker_residue, Ideal.principalUnitGroup_ker] at hinj
-  refine ⟨fun a b hab ↦ A.principalUnitGroupEquiv.injective (hinj ?_), fun a ↦ ?_⟩
-  · simpa using congrArg A.principalUnitGroupEquiv hab
-  · obtain ⟨b, hb, hba⟩ := A.exists_pow_eq_of_mem_principalUnitGroup hn a.property
-    exact ⟨⟨b, hb⟩, Subtype.ext hba⟩
-
 /-- A factorization `u = τ(u) ρ(u) ^ m` of the units of a valued field into homomorphisms, where
 `ρ` takes values in the principal units, `τ` is trivial on the principal units, and `τ` takes the
 units of the valuation ring to `N`-th roots of unity. -/
@@ -385,25 +347,6 @@ private structure UnitSplitting (v : Valuation F ℤᵐ⁰) (m N : ℕ) where
   τ_eq_one (u : Fˣ) (hu : u ∈ v.valuationSubring.principalUnitGroup) : τ u = 1
   τ_pow (u : Fˣ) (hu : v.ord (u : F) = 0) : τ u ^ N = 1
 
-/-- If `a + b = 1` and `a` has positive order, then `b` is a principal unit. -/
-private theorem mem_principalUnitGroup_of_add_eq_one {v : Valuation F ℤᵐ⁰} {a b : Fˣ}
-    (hab : (a : F) + b = 1) (ha : 0 < v.ord (a : F)) :
-    b ∈ v.valuationSubring.principalUnitGroup := by
-  have h := v.unitGroupToResidueFieldUnits_eq_one_of_add_eq_one (s := ⟨b,
-    (v.mem_unitGroup_iff_ord_eq_zero b).2 (v.ord_eq_zero_of_add_eq_one_of_ord_pos hab ha)⟩) hab ha
-  rwa [← MonoidHom.mem_ker, ValuationSubring.ker_unitGroupToResidueFieldUnits,
-    Subgroup.mem_comap] at h
-
-/-- If `a + b = 1` and `a` has negative order, then `b = -a c` for a principal unit `c` with
-`a⁻¹ + c = 1`. -/
-private theorem exists_eq_neg_mul_of_ord_neg {v : Valuation F ℤᵐ⁰} {a b : Fˣ}
-    (hab : (a : F) + b = 1) (ha : v.ord (a : F) < 0) :
-    ∃ c ∈ v.valuationSubring.principalUnitGroup,
-      ((a⁻¹ : Fˣ) : F) + c = 1 ∧ b = -1 * a * c := by
-  have h := Units.val_inv_add_val_neg_mul_inv_eq_one hab
-  exact ⟨_, mem_principalUnitGroup_of_add_eq_one h
-    (by rw [Units.val_inv_eq_inv_val, Valuation.ord_inv]; omega), h, by ext; simp⟩
-
 variable (v : Valuation F ℤᵐ⁰) [HenselianRing v.valuationSubring (maximalIdeal v.valuationSubring)]
 
 /-- If the valuation ring is henselian with finite residue field `k` and `m` is invertible in `k`,
@@ -413,11 +356,12 @@ private theorem nonempty_unitSplitting [Finite (ResidueField v.valuationSubring)
     (ht : v.ord (t : F) = 1) {m : ℕ} (hm : (m : ResidueField v.valuationSubring) ≠ 0) :
     Nonempty (UnitSplitting v m (Nat.card (ResidueField v.valuationSubring)ˣ)) := by
   set N := Nat.card (ResidueField v.valuationSubring)ˣ with hN
-  have hN0 : (N : ResidueField v.valuationSubring) ≠ 0 := natCast_card_units_ne_zero _
+  have hN0 : (N : ResidueField v.valuationSubring) ≠ 0 :=
+    FiniteField.natCast_natCard_units_ne_zero _
   let U := v.valuationSubring.principalUnitGroup
-  have := perfectRing_principalUnitGroup v.valuationSubring (n := N) hN0
+  have := v.valuationSubring.perfectRing_principalUnitGroup hN0
   have : PerfectRing U (m * N) :=
-    perfectRing_principalUnitGroup v.valuationSubring (by simpa using ⟨hm, hN0⟩)
+    v.valuationSubring.perfectRing_principalUnitGroup (by simpa using ⟨hm, hN0⟩)
   let w : Fˣ →* Fˣ := v.valuationSubring.unitGroup.subtype.comp (v.unitPart t ht)
   have hw {u : Fˣ} (hu : v.ord (u : F) = 0) : w u = u := by simp [w, hu]
   have hpow (u : Fˣ) : w u ^ N ∈ U := by
@@ -513,6 +457,10 @@ private theorem ofUnit_τ_mul_ofUnit_τ_eq_zero [Finite (ResidueField v.valuatio
   have hπ : Function.Surjective π := v.valuationSubring.surjective_unitGroupToResidueFieldUnits
   have hker (c : U) : c ∈ π.ker ↔ (c : Fˣ) ∈ v.valuationSubring.principalUnitGroup := by
     rw [ValuationSubring.ker_unitGroupToResidueFieldUnits, Subgroup.mem_comap, Subgroup.coe_subtype]
+  have hres (c : U) : (π c : ResidueField v.valuationSubring) =
+      IsLocalRing.residue v.valuationSubring
+        (v.valuationSubring.unitGroupMulEquiv c : v.valuationSubring) :=
+    v.valuationSubring.coe_unitGroupToResidueFieldUnits_apply c
   -- The map `τ` on units of the valuation ring factors through the residue field.
   let ω := π.liftOfSurjective hπ ⟨s.τ.comp U.subtype, fun c hc ↦ s.τ_eq_one _ ((hker c).1 hc)⟩
   have hω (c : U) : ω (π c) = s.τ c := π.liftOfRightInverse_comp_apply _ _ _ c
@@ -534,12 +482,11 @@ private theorem ofUnit_τ_mul_ofUnit_τ_eq_zero [Finite (ResidueField v.valuatio
           exact hρ
         let d := v.valuationSubring.unitGroupMulEquiv ⟨s.τ c, hdU⟩
         have hy : IsLocalRing.residue v.valuationSubring (1 - d) = y := by
-          rw [_root_.map_sub, _root_.map_one, sub_eq_iff_eq_add', ← hxy, hπd]
-          rfl
+          rw [_root_.map_sub, _root_.map_one, sub_eq_iff_eq_add', ← hxy, hπd, hres]
         obtain ⟨e, he⟩ : IsUnit (1 - (d : v.valuationSubring)) :=
           (IsLocalRing.residue_ne_zero_iff_isUnit _).1 (hy ▸ y.ne_zero)
         obtain ⟨e, rfl⟩ := v.valuationSubring.unitGroupMulEquiv.surjective e
-        obtain rfl : π e = y := Units.ext (by rw [← hy, ← he]; rfl)
+        obtain rfl : π e = y := Units.ext (by rw [← hy, ← he, hres])
         have h0 : ofUnit (s.τ c) * ofUnit (e : Fˣ) = 0 :=
           ofUnit_mul_ofUnit_of_add_eq_one <| by
             have h := congrArg (algebraMap v.valuationSubring F) he
@@ -567,10 +514,11 @@ private theorem map_ofUnit_τ_mul_map_ofUnit_τ [Finite (ResidueField v.valuatio
     rw [← map_mul, ofUnit_mul_ofUnit_comm, map_neg, map_mul, h, neg_zero]
   have pos {a b : Fˣ} (hab : (a : F) + b = 1) (ha : 0 < v.ord (a : F)) :
       q (ofUnit (s.τ a)) * q (ofUnit (s.τ b)) = 0 := by
-    rw [s.τ_eq_one b (mem_principalUnitGroup_of_add_eq_one hab ha), ofUnit_one, map_zero, mul_zero]
+    rw [s.τ_eq_one b (v.mem_principalUnitGroup_of_add_eq_one hab ha), ofUnit_one, map_zero,
+      mul_zero]
   have neg {a b : Fˣ} (hab : (a : F) + b = 1) (ha : v.ord (a : F) < 0) :
       q (ofUnit (s.τ a)) * q (ofUnit (s.τ b)) = 0 := by
-    obtain ⟨c, hc, -, rfl⟩ := exists_eq_neg_mul_of_ord_neg hab ha
+    obtain ⟨c, hc, -, rfl⟩ := v.exists_eq_neg_mul_of_add_eq_one hab ha
     have h1 := eq_sub_of_add_eq (s.ofUnit_τ_add_nsmul_ofUnit_ρ (-1))
     -- `{τ a, τ b} = {τ a, -1} + {τ a, τ a} = 2 {τ a, -1}` up to a multiple of `{τ a, ρ (-1)}`.
     rw [map_mul, map_mul, s.τ_eq_one c hc, mul_one, ofUnit_mul, h1, map_add, mul_add, map_sub,
@@ -593,7 +541,7 @@ private theorem map_ofUnit_τ_mul_map_ofUnit_ρ_add {a b : Fˣ} (hab : (a : F) +
     q (ofUnit (s.τ a)) * q (ofUnit (s.ρ b)) + q (ofUnit (s.ρ a)) * q (ofUnit b) = 0 := by
   rcases lt_trichotomy (v.ord (a : F)) 0 with ha | ha | ha
   · -- `b = -a c` with `a⁻¹ + c = 1` and `c` a principal unit, so `{a, ρ c} = 0`.
-    obtain ⟨c, hc, hac, rfl⟩ := exists_eq_neg_mul_of_ord_neg hab ha
+    obtain ⟨c, hc, hac, rfl⟩ := v.exists_eq_neg_mul_of_add_eq_one hab ha
     have h0 : ofUnit (s.τ a) * ofUnit (s.ρ c) + ofUnit (s.ρ a) * ofUnit c = 0 := by
       rw [s.ofUnit_mul_ofUnit_add a hc]
       simpa using s.ofUnit_mul_ofUnit_ρ_eq_zero hm hac hc
@@ -614,7 +562,7 @@ private theorem map_ofUnit_τ_mul_map_ofUnit_ρ_add {a b : Fˣ} (hab : (a : F) +
       ofUnit_mul_ofUnit_eq_zero_of_eq_one_sub v hm hN (s.ρ_mem a) (s.τ_pow a ha), map_zero,
       add_zero]
     rw [← Units.val_pow_eq_pow_val, ← Units.val_mul, s.mul_pow, ← hab, add_sub_cancel_left]
-  · have hb := mem_principalUnitGroup_of_add_eq_one hab ha
+  · have hb := v.mem_principalUnitGroup_of_add_eq_one hab ha
     rw [← map_mul, ← map_mul, ← map_add, s.ofUnit_mul_ofUnit_add a hb,
       s.ofUnit_mul_ofUnit_ρ_eq_zero hm hab hb, map_zero]
 
@@ -653,7 +601,7 @@ finite residue field `k` and `m` is invertible in `k`: a class `x ∈ K_*ᴹ(F)`
 `m x = 0` vanishes. -/
 theorem eq_zero_of_serreMap_eq_zero_of_nsmul_eq_zero [Finite (ResidueField v.valuationSubring)]
     {x : MilnorK F} (hx : v.serreMap t ht x = 0) (hmx : m • x = 0) : x = 0 := by
-  have hN := natCast_card_units_ne_zero (ResidueField v.valuationSubring)
+  have hN := FiniteField.natCast_natCard_units_ne_zero (ResidueField v.valuationSubring)
   obtain ⟨s⟩ := nonempty_unitSplitting v ht hm
   rw [← TwoSidedIdeal.mem_ker, ker_serreMap] at hx
   have hρ2 : s.ρ (-1) ^ 2 = 1 := by rw [← map_pow, neg_one_sq, _root_.map_one]
@@ -662,7 +610,7 @@ theorem eq_zero_of_serreMap_eq_zero_of_nsmul_eq_zero [Finite (ResidueField v.val
     have h2 : ((2 : ℕ) : ResidueField v.valuationSubring) ≠ 0 := by
       obtain ⟨r, rfl⟩ := hm2.two_dvd
       exact fun h ↦ hm (by rw [Nat.cast_mul, h, zero_mul])
-    have := perfectRing_principalUnitGroup v.valuationSubring h2
+    have := v.valuationSubring.perfectRing_principalUnitGroup h2
     have hρ1 : s.ρ (-1) = 1 := congrArg Subtype.val <|
       (powMulEquiv v.valuationSubring.principalUnitGroup 2).injective
         (a₁ := ⟨_, s.ρ_mem (-1)⟩) (a₂ := 1) (Subtype.ext (by simpa using hρ2))
@@ -694,19 +642,6 @@ theorem eq_of_serreMap_eq_of_nsmul_eq [Finite (ResidueField v.valuationSubring)]
     x = y :=
   sub_eq_zero.1 <| v.eq_zero_of_serreMap_eq_zero_of_nsmul_eq_zero t ht hm
     (by rw [_root_.map_sub, hxy, sub_self]) (by rw [smul_sub, hmxy, sub_self])
-
-include hm in
-/-- **The kernel of Serre's map is `m`-divisible** in positive degrees if the valuation ring of `v`
-is henselian and `m` is invertible in the residue field: a class `x ∈ K_{n+1}ᴹ(F)` with `d_t x = 0`
-is `m y` for some `y ∈ K_{n+1}ᴹ(F)` with `d_t y = 0`. -/
-theorem exists_nsmul_eq_of_serreMap_eq_zero {n : ℕ} {x : MilnorK F} (hxn : x ∈ degree F (n + 1))
-    (hx : v.serreMap t ht x = 0) :
-    ∃ y ∈ degree F (n + 1), v.serreMap t ht y = 0 ∧ m • y = x := by
-  rw [v.serreMap_eq_zero_iff_of_mem_degree t ht hxn] at hx
-  obtain ⟨y, hy, hyx⟩ := exists_mem_span_mul_nsmul_eq
-    (fun a ha ↦ v.valuationSubring.exists_pow_eq_of_mem_principalUnitGroup hm ha) hx
-  have hyn := span_ofUnit_mul_degree_le _ n hy
-  exact ⟨y, hyn, (v.serreMap_eq_zero_iff_of_mem_degree t ht hyn).2 hy, hyx⟩
 
 include hm in
 /-- **The kernel of Serre's map is uniquely `m`-divisible** in positive degrees if the valuation
@@ -759,14 +694,9 @@ theorem bijective_nsmul_degree_of_three_le {Γ : Type*} [LinearOrderedCommGroupW
     [Finite (ResidueField v.valuationSubring)] (hm : (m : ResidueField v.valuationSubring) ≠ 0)
     {n : ℕ} (hn : 3 ≤ n) : Function.Bijective fun x : degree F n ↦ m • x := by
   -- Replace `v` by the equivalent `ℤᵐ⁰`-valued valuation, which has the same valuation ring.
-  obtain ⟨w, hw, π, hπ⟩ : ∃ w : Valuation F ℤᵐ⁰, w.valuationSubring = v.valuationSubring ∧
-      ∃ π : Fˣ, w.ord (π : F) = 1 := by
-    obtain ⟨π, hπ⟩ := v.exists_isUniformizer_of_isCyclic_of_nontrivial
-    exact ⟨v.discreteNormalization, v.valuationSubring_discreteNormalization,
-      Units.mk0 π hπ.ne_zero, hπ.ord_discreteNormalization⟩
-  have : HenselianRing w.valuationSubring (maximalIdeal w.valuationSubring) := by rwa [hw]
-  have : Finite (ResidueField w.valuationSubring) := by rwa [hw]
-  replace hm : (m : ResidueField w.valuationSubring) ≠ 0 := by rwa [hw]
+  let w := v.discreteNormalization
+  obtain ⟨π, hπ⟩ := v.exists_ord_discreteNormalization_eq_one
+  replace hm := v.natCast_residueField_discreteNormalization_ne_zero_iff.2 hm
   obtain ⟨n, rfl⟩ : ∃ l, n = l + 1 := ⟨n - 1, by omega⟩
   have h0 (x : degree F (n + 1)) : w.serreMap π hπ x = 0 := by
     have h := w.milnorResidue_mem_degree π hπ x.property

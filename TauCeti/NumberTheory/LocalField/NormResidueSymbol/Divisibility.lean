@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.NormResidueSymbol.SymbolGroup
 public import TauCeti.RingTheory.MilnorK.Grading
 public import TauCeti.RingTheory.MilnorK.Residue
+import TauCeti.RingTheory.MilnorK.Rigidity
 import TauCeti.RingTheory.MilnorK.UniqueDivisibility
 
 /-!
@@ -56,7 +57,7 @@ In degrees `n ≥ 3` the whole group `K_nᴹ(K)` is uniquely `m`-divisible
 
 public section
 
-open IsLocalRing (ResidueField maximalIdeal)
+open IsLocalRing (ResidueField)
 open ValuativeRel
 
 namespace TauCeti
@@ -65,48 +66,13 @@ section Setup
 
 variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 
-/-- The valuation ring of the `ℤᵐ⁰`-valued valuation of a local field is henselian. -/
-private instance henselianRing_discreteNormalization :
-    HenselianRing (valuation K).discreteNormalization.valuationSubring
-      (maximalIdeal (valuation K).discreteNormalization.valuationSubring) := by
-  rw [Valuation.valuationSubring_discreteNormalization]
-  infer_instance
-
-/-- The residue field of the `ℤᵐ⁰`-valued valuation of a local field is finite. -/
-private instance finite_residueField_discreteNormalization :
-    Finite (ResidueField (valuation K).discreteNormalization.valuationSubring) := by
-  rw [Valuation.valuationSubring_discreteNormalization]
-  exact inferInstanceAs (Finite 𝓀[K])
-
-/-- Passing to the `ℤᵐ⁰`-valued valuation does not change the residue cardinality. -/
-private theorem natCard_residueField_discreteNormalization :
-    Nat.card (ResidueField (valuation K).discreteNormalization.valuationSubring) =
-      Nat.card 𝓀[K] := by
-  rw [Valuation.valuationSubring_discreteNormalization]
-  -- `𝒪[K]` and the valuation subring of `valuation K` are the same subtype with the same structure.
-  rfl
-
-/-- Passing to the `ℤᵐ⁰`-valued valuation does not change which integers are invertible in the
-residue field. -/
-private theorem natCast_discreteNormalization_ne_zero {m : ℕ} (hm : (m : 𝓀[K]) ≠ 0) :
-    (m : ResidueField (valuation K).discreteNormalization.valuationSubring) ≠ 0 := by
-  rw [Valuation.valuationSubring_discreteNormalization]
-  exact hm
-
-/-- A local field has an element of order one. -/
-private theorem exists_ord_discreteNormalization_eq_one :
-    ∃ t : Kˣ, (valuation K).discreteNormalization.ord (t : K) = 1 := by
-  obtain ⟨π, hπ⟩ := (valuation K).exists_isUniformizer_of_isCyclic_of_nontrivial
-  exact ⟨Units.mk0 π hπ.ne_zero, hπ.ord_discreteNormalization⟩
-
 namespace MilnorK
 
 /-- For a nonarchimedean local field `K` and `m` invertible in its residue field, multiplication by
 `m` is bijective on `K_nᴹ(K)` for `n ≥ 3`. -/
 theorem bijective_nsmul_degree_of_isNonarchimedeanLocalField {m : ℕ} (hm : (m : 𝓀[K]) ≠ 0) {n : ℕ}
-    (hn : 3 ≤ n) : Function.Bijective fun x : degree K n ↦ m • x := by
-  have : Finite (ResidueField (valuation K).valuationSubring) := inferInstanceAs (Finite 𝓀[K])
-  exact (valuation K).bijective_nsmul_degree_of_three_le hm hn
+    (hn : 3 ≤ n) : Function.Bijective fun x : degree K n ↦ m • x :=
+  (valuation K).bijective_nsmul_degree_of_three_le hm hn
 
 end MilnorK
 
@@ -128,7 +94,7 @@ private theorem exists_nsmul_eq_of_milnorResidue_eq_zero {t : Kˣ}
       ((degreeTwoEquiv K).symm y) = 0 ∧ m • y = x := by
   have hmem (y : SymbolGroup K) := ((degreeTwoEquiv K).symm y).property
   obtain ⟨y, hyn, hy, hyx⟩ := Valuation.exists_nsmul_eq_of_serreMap_eq_zero _ t ht
-    (natCast_discreteNormalization_ne_zero hm) (hmem x)
+    ((valuation K).natCast_residueField_discreteNormalization_ne_zero_iff.2 hm) (hmem x)
     ((Valuation.serreMap_eq_zero_iff_milnorResidue_eq_zero _ t ht le_rfl (hmem x)).2 hx)
   refine ⟨degreeTwoEquiv K ⟨y, hyn⟩, ?_, ?_⟩
   · rw [LinearEquiv.symm_apply_apply]
@@ -153,9 +119,9 @@ theorem normResidueHom_natCard_residueField_sub_one_eq_zero_iff {t : Kˣ}
     rw [AddMonoidHom.mem_ker, Subtype.ext_iff]
     rfl
   have hcard : Nat.card (degree (ResidueField v.valuationSubring) 1) = Nat.card 𝓀[K] - 1 := by
-    rw [← Nat.card_congr degreeOneEquiv.toEquiv, ← natCard_residueField_discreteNormalization,
-      ← Nat.card_units]
-    rfl
+    rw [Nat.card_congr (degreeOneEquiv.toEquiv.symm.trans Additive.toMul), Nat.card_units]
+    -- `𝒪[K]` and `(valuation K).valuationSubring` are the same subtype with the same structure.
+    exact congrArg (· - 1) (valuation K).natCard_residueField_discreteNormalization
   have hq : ((Nat.card 𝓀[K] - 1 : ℕ) : 𝓀[K]) ≠ 0 := by
     simpa using ((isUnit_natCast_natCard_pow_sub_one K one_ne_zero).map
       (IsLocalRing.residue 𝒪[K])).ne_zero
@@ -199,10 +165,10 @@ private theorem milnorResidue_eq_zero_of_mem_normResidueKernel {t : Kˣ}
 /-- **The norm-residue kernel has no `m`-torsion** for `m` invertible in the residue field. -/
 theorem eq_zero_of_mem_normResidueKernel_of_nsmul_eq_zero {m : ℕ} (hm : (m : 𝓀[K]) ≠ 0)
     {x : SymbolGroup K} (hx : x ∈ normResidueKernel K) (hmx : m • x = 0) : x = 0 := by
-  obtain ⟨t, ht⟩ := exists_ord_discreteNormalization_eq_one (K := K)
+  obtain ⟨t, ht⟩ := (valuation K).exists_ord_discreteNormalization_eq_one
   have h : ((degreeTwoEquiv K).symm x : MilnorK K) = 0 :=
     Valuation.eq_zero_of_serreMap_eq_zero_of_nsmul_eq_zero _ t ht
-      (natCast_discreteNormalization_ne_zero hm)
+      ((valuation K).natCast_residueField_discreteNormalization_ne_zero_iff.2 hm)
       ((Valuation.serreMap_eq_zero_iff_milnorResidue_eq_zero _ t ht le_rfl (Subtype.property _)).2
         (milnorResidue_eq_zero_of_mem_normResidueKernel ht hx))
       (by rw [← Submodule.coe_smul_of_tower, ← map_nsmul, hmx, map_zero, Submodule.coe_zero])
@@ -211,7 +177,7 @@ theorem eq_zero_of_mem_normResidueKernel_of_nsmul_eq_zero {m : ℕ} (hm : (m : �
 /-- **The norm-residue kernel is `m`-divisible** for `m` invertible in the residue field. -/
 theorem exists_mem_normResidueKernel_nsmul_eq {m : ℕ} (hm : (m : 𝓀[K]) ≠ 0)
     {x : SymbolGroup K} (hx : x ∈ normResidueKernel K) : ∃ y ∈ normResidueKernel K, m • y = x := by
-  obtain ⟨t, ht⟩ := exists_ord_discreteNormalization_eq_one (K := K)
+  obtain ⟨t, ht⟩ := (valuation K).exists_ord_discreteNormalization_eq_one
   let S : Set (Additive (rootsOfUnity (Nat.card (CommGroup.torsion Kˣ)) K)) :=
     normResidueHom K _ '' {y | (valuation K).discreteNormalization.milnorResidue t ht
       ((degreeTwoEquiv K).symm y) = 0}
