@@ -34,6 +34,8 @@ there is no finiteness assumption on the Cartan datum.
   `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_k`: Saito's formulas.
 * `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_eq_braidOperator_conj`:
   `Tᵢ^S(x) = Tᵢ(Kᵢ x Kᵢ⁻¹)`.
+* `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_symm_apply`:
+  `(Tᵢ^S)⁻¹(x) = Kᵢ⁻¹ Tᵢ⁻¹(x) Kᵢ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_apply_of_mem_gradedPiece`: the comparison
   on weight spaces.
 * `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_kashiwaraEquiv_negativeHalf`: the two
@@ -108,6 +110,12 @@ theorem saitoBraidOperator_k (i : ι) (y : Y) :
     saitoBraidOperator hgen i (k D q y) = k D q (D.coreflection i y) := by
   rw [← kashiwaraEquiv_k, saitoBraidOperator_kashiwaraEquiv]
   simp
+
+/-- `Tᵢ^S(Kⱼ) = Kⱼ Kᵢ^(-aᵢⱼ)`, written additively in the torus. -/
+theorem saitoBraidOperator_simpleK (i j : ι) :
+    saitoBraidOperator hgen i (simpleK D q j) =
+      k D q (D.simpleTorus j - D.cartan i j • D.simpleTorus i) := by
+  rw [simpleK_def, saitoBraidOperator_k, D.coreflection_simpleTorus]
 
 /-- `Tᵢ^S(eⱼ) = ∑_(r ≤ n) (-1)^r qᵢ^(-r) eᵢ^(n-r) eⱼ eᵢ^(r)` for `j ≠ i`, `n = -aᵢⱼ`. -/
 theorem saitoBraidOperator_normalizedE_of_ne {i j : ι} (hij : i ≠ j) :
@@ -311,6 +319,13 @@ theorem saitoBraidOperator_apply_of_mem_gradedPiece (i : ι) {c : ι →₀ ℤ}
         braidOperator hgen i x := by
   rw [saitoBraidOperator_eq_braidOperator_conj, simpleK_def, simpleKInv_def,
     k_mul_mul_k_neg_of_mem_gradedPiece _ hx, map_smul]
+
+/-- `(Tᵢ^S)⁻¹(x) = Kᵢ⁻¹ Tᵢ⁻¹(x) Kᵢ`. -/
+theorem saitoBraidOperator_symm_apply (i : ι) (x : QuantizedEnvelopingAlgebra D q) :
+    (saitoBraidOperator hgen i).symm x =
+      simpleKInv D q i * (braidOperator hgen i).symm x * simpleK D q i := by
+  rw [AlgEquiv.symm_apply_eq, saitoBraidOperator_eq_braidOperator_conj]
+  simp [mul_assoc]
 
 /-- Two words in Saito's braid automorphisms agree if and only if the same words in Lusztig's
 braid operators agree. -/
