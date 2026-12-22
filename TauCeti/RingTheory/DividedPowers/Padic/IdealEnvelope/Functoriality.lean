@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Completion
 public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope.Map
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Frobenius
+import TauCeti.NumberTheory.Padics.FractionField
 import TauCeti.RingTheory.AdicCompletion.Localization.Subalgebra
 import TauCeti.RingTheory.Ideal.Maps
 
@@ -55,6 +56,13 @@ theorem algebraMap_frobeniusLift_mem_span_natCast {x : A} (hx : x ∈ I) :
   rw [Ideal.map_span_natCast] at h
   exact (inclusion p I ⟨x, hx⟩).commutes (φ x) ▸ h
 
+include hφ in
+/-- A Frobenius lift carries the input ideal into the PD ideal of its envelope. -/
+theorem algebraMap_frobeniusLift_mem_pdIdeal (x : A) (hx : x ∈ I) :
+    algebraMap A D (φ x) ∈ periodPDEnvelopeOfIdeal.pdIdeal p I := by
+  rw [periodPDEnvelopeOfIdeal.pdIdeal_eq_sup]
+  exact Ideal.mem_sup_right (algebraMap_frobeniusLift_mem_span_natCast p I φ hφ hx)
+
 end
 
 namespace Completion
@@ -62,13 +70,15 @@ namespace Completion
 local notation "Dhat" => Completion p I
 local notation "Ehat" => Completion p J
 
+/-- Use the canonical integer algebra when completing envelope maps. -/
+local instance : Algebra ℤ D := Ring.toIntAlgebra _
+
 /-- Complete a map whose image of the source ideal lands in the target PD ideal. -/
 def mapOfMem (f : A →+* B)
     (h : ∀ x ∈ I, algebraMap B E (f x) ∈ periodPDEnvelopeOfIdeal.pdIdeal p J) :
     Dhat →+* Ehat :=
-  AdicCompletion.liftOfComplete (J := span {(p : Ehat)})
-    ((algebraMap E Ehat).comp (f.mapPeriodPDEnvelopeOfIdealOfMem (I := I) (J := J) h))
-    (Ideal.map_span_natCast _ p).le
+  (AdicCompletion.mapₐ (f.mapPeriodPDEnvelopeOfIdealOfMem h).toIntAlgHom
+    Ideal.span_natCast_le_comap).toRingHom
 
 /-- The extension agrees with the algebraic map on the uncompleted envelope. -/
 @[simp]
@@ -76,9 +86,8 @@ theorem mapOfMem_of (f : A →+* B)
     (h : ∀ x ∈ I, algebraMap B E (f x) ∈ periodPDEnvelopeOfIdeal.pdIdeal p J) (x : D) :
     mapOfMem p f h (algebraMap D Dhat x) =
       algebraMap E Ehat (f.mapPeriodPDEnvelopeOfIdealOfMem h x) :=
-  AdicCompletion.liftOfComplete_algebraMap (J := span {(p : Ehat)})
-    ((algebraMap E Ehat).comp (f.mapPeriodPDEnvelopeOfIdealOfMem (I := I) (J := J) h))
-    (Ideal.map_span_natCast _ p).le x
+  AdicCompletion.mapₐ_of (f.mapPeriodPDEnvelopeOfIdealOfMem h).toIntAlgHom
+    Ideal.span_natCast_le_comap x
 
 @[simp]
 theorem mapOfMem_algebraMap (f : A →+* B)
@@ -129,13 +138,51 @@ theorem map_id :
   apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway D p (isSMulRegular_natCast p I)
   simp
 
-/-- The map on completed envelopes respects composition. -/
+/-- Maps carrying the source ideal into the target PD ideal compose after completion. -/
+theorem mapOfMem_comp (f : A →+* B) (g : B →+* C)
+    (hf : ∀ x ∈ I, algebraMap B E (f x) ∈ periodPDEnvelopeOfIdeal.pdIdeal p J)
+    (hg : ∀ y ∈ J, algebraMap C (periodPDEnvelopeOfIdeal p K) (g y) ∈
+      periodPDEnvelopeOfIdeal.pdIdeal p K) :
+    mapOfMem p (g.comp f) (I := I) (J := K) (fun x hx ↦ by
+      rw [RingHom.comp_apply, ← g.mapPeriodPDEnvelopeOfIdealOfMem_algebraMap hg]
+      exact (g.isDPMorphism_mapPeriodPDEnvelopeOfIdealOfMem hg).ideal_comp
+        (Ideal.mem_map_of_mem _ (hf x hx))) =
+      (mapOfMem p g hg).comp (mapOfMem p f hf) := by
+  apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway D p (isSMulRegular_natCast p K)
+  simp
+
+/-- The map on completed envelopes respects composition of maps of pairs. -/
 theorem map_comp (f : A →+* B) (g : B →+* C) (hf : I ≤ J.comap f) (hg : J ≤ K.comap g) :
     map p (g.comp f) (I := I) (J := K)
         (by rw [← Ideal.comap_comap]; exact hf.trans (Ideal.comap_mono hg)) =
-      (map p g hg).comp (map p f hf) := by
-  apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway D p (isSMulRegular_natCast p K)
-  simp
+      (map p g hg).comp (map p f hf) :=
+  mapOfMem_comp p f g (I := I) (J := J) (K := K)
+    (fun _ hx ↦ periodPDEnvelopeOfIdeal.algebraMap_mem_pdIdeal p J (hf hx))
+    (fun _ hy ↦ periodPDEnvelopeOfIdeal.algebraMap_mem_pdIdeal p K (hg hy))
+
+/-- Principal presentations identify the completed map with the completion of the
+principal envelope map, even when the base map only lands in the PD ideal on `I`. -/
+theorem presentation_mapOfMem (f : A →+* B)
+    (hf : ∀ x ∈ I, algebraMap B E (f x) ∈ periodPDEnvelopeOfIdeal.pdIdeal p J)
+    {ξ : A} {η : B} (hI : I = span {ξ}) (hJ : J = span {η}) :
+    let F := f.mapPeriodPDEnvelopeOfMem (p := p) (ξ := ξ) (η := η) (by
+      rw [← (periodPDEnvelopeOfIdeal.presentation p hJ).commutes]
+      exact (periodPDEnvelopeOfIdeal.isDPMorphism_presentation p J hJ).ideal_comp
+        (Ideal.mem_map_of_mem _ (hf ξ (I.span_singleton_le_iff_mem.mp hI.ge))))
+    (presentation p hJ).toRingHom.comp (mapOfMem p f hf) =
+      F.mapPeriodPDEnvelopeCompletion.comp (presentation p hI).toRingHom := by
+  intro F
+  apply AdicCompletion.ringHom_ext (J := span {(p : periodPDEnvelopeCompletion p B η)})
+    (Submodule.fg_span_singleton _)
+  · simp
+  · simp
+  refine RingHom.ext fun y ↦ ?_
+  simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
+    mapOfMem_of, presentation_algebraMap, RingHom.mapPeriodPDEnvelopeCompletion_of]
+  apply congrArg (algebraMap _ _)
+  apply Subtype.ext
+  simp only [coe_presentation, RingHom.coe_mapPeriodPDEnvelopeOfIdealOfMem,
+    RingHom.coe_mapPeriodPDEnvelopeOfMem, F]
 
 /-- Any choices of generators identify the completed map with the corresponding
 map of completed principal envelopes. -/
@@ -146,17 +193,12 @@ theorem presentation_map (f : A →+* B) (hf : I ≤ J.comap f)
     presentation p hJ (map p f hf x) =
       F.mapPeriodPDEnvelopeCompletion (presentation p hI x) := by
   intro F
-  have he : (presentation p hJ).toRingHom.comp (map p f hf) =
-      F.mapPeriodPDEnvelopeCompletion.comp (presentation p hI).toRingHom := by
-    apply AdicCompletion.ringHom_ext (J := span {(p : periodPDEnvelopeCompletion p B η)})
-      (Submodule.fg_span_singleton _)
-    · simp
-    · simp
-    refine RingHom.ext fun y ↦ ?_
-    simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
-      map_of, presentation_algebraMap, RingHom.presentation_mapPeriodPDEnvelopeOfIdeal f hf hI hJ,
-      RingHom.mapPeriodPDEnvelopeCompletion_of, F]
-  exact RingHom.congr_fun he x
+  have he := presentation_mapOfMem p f (I := I) (J := J)
+    (fun _ hx ↦ periodPDEnvelopeOfIdeal.algebraMap_mem_pdIdeal p J (hf hx)) hI hJ
+  refine (RingHom.congr_fun he x).trans ?_
+  apply congrArg (fun g ↦ RingHom.mapPeriodPDEnvelopeCompletion g (presentation p hI x))
+  apply periodPDEnvelope.ringHom_ext p A ξ (Subalgebra.isSMulRegular_factorial_localizationAway p _)
+  simp [F]
 
 section Frobenius
 
@@ -165,9 +207,15 @@ variable (I) (φ : A →+* A) (hφ : DeltaRing.IsFrobeniusLift p φ)
 /-- A Frobenius lift extends to the completed envelope for every ideal, even if the
 ideal itself is not stable under the lift. -/
 def frobeniusLift : Dhat →+* Dhat :=
-  mapOfMem p φ fun _ hx ↦ by
-    rw [periodPDEnvelopeOfIdeal.pdIdeal_eq_sup]
-    exact Ideal.mem_sup_right (algebraMap_frobeniusLift_mem_span_natCast p I φ hφ hx)
+  mapOfMem p φ (algebraMap_frobeniusLift_mem_pdIdeal p I φ hφ)
+
+/-- The completed lift agrees with the induced map on the algebraic envelope. -/
+@[simp]
+theorem frobeniusLift_of (x : D) :
+    frobeniusLift p I φ hφ (algebraMap D Dhat x) =
+      algebraMap D Dhat (φ.mapPeriodPDEnvelopeOfIdealOfMem
+        (algebraMap_frobeniusLift_mem_pdIdeal p I φ hφ) x) :=
+  mapOfMem_of p φ (algebraMap_frobeniusLift_mem_pdIdeal p I φ hφ) x
 
 @[simp]
 theorem frobeniusLift_algebraMap (a : A) :
@@ -179,18 +227,38 @@ theorem isDPMorphism_frobeniusLift :
     IsDPMorphism (dividedPowers p I) (dividedPowers p I) (frobeniusLift p I φ hφ) := by
   exact isDPMorphism_mapOfMem p φ _
 
-/-- A map of pairs intertwining two Frobenius lifts still intertwines them after
-passing to completed envelopes. -/
-theorem frobeniusLift_map (ψ : B →+* B) (hψ : DeltaRing.IsFrobeniusLift p ψ)
-    (f : A →+* B) (hf : I ≤ J.comap f) (hcomm : ψ.comp f = f.comp φ) (x : Dhat) :
-    frobeniusLift p J ψ hψ (map p f hf x) = map p f hf (frobeniusLift p I φ hφ x) := by
-  have he : (frobeniusLift p J ψ hψ).comp (map p f hf) =
-      (map p f hf).comp (frobeniusLift p I φ hφ) := by
+/-- If a base map intertwines two Frobenius lifts and carries `I` into the target PD ideal,
+its extension to completed envelopes intertwines the completed lifts. -/
+theorem frobeniusLift_mapOfMem (ψ : B →+* B) (hψ : DeltaRing.IsFrobeniusLift p ψ)
+    (f : A →+* B) (hf : ∀ x ∈ I, algebraMap B E (f x) ∈ periodPDEnvelopeOfIdeal.pdIdeal p J)
+    (hcomm : ψ.comp f = f.comp φ) (x : Dhat) :
+    frobeniusLift p J ψ hψ (mapOfMem p f hf x) = mapOfMem p f hf (frobeniusLift p I φ hφ x) := by
+  have he : (frobeniusLift p J ψ hψ).comp (mapOfMem p f hf) =
+      (mapOfMem p f hf).comp (frobeniusLift p I φ hφ) := by
     apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway D p
       (isSMulRegular_natCast p J)
     intro a
     simpa using congrArg (algebraMap B Ehat) (RingHom.congr_fun hcomm a)
   exact RingHom.congr_fun he x
+
+/-- A map of pairs intertwining two Frobenius lifts still intertwines them after
+passing to completed envelopes. -/
+theorem frobeniusLift_map (ψ : B →+* B) (hψ : DeltaRing.IsFrobeniusLift p ψ)
+    (f : A →+* B) (hf : I ≤ J.comap f) (hcomm : ψ.comp f = f.comp φ) (x : Dhat) :
+    frobeniusLift p J ψ hψ (map p f hf x) = map p f hf (frobeniusLift p I φ hφ x) :=
+  frobeniusLift_mapOfMem p I φ hφ ψ hψ f (J := J)
+    (fun _ hx ↦ periodPDEnvelopeOfIdeal.algebraMap_mem_pdIdeal p J (hf hx)) hcomm x
+
+/-- Every principal presentation identifies the completed lift with the completion
+of the Frobenius lift on the principal envelope. -/
+theorem presentation_frobeniusLift {ξ : A} (hI : I = span {ξ}) :
+    (presentation p hI).toRingHom.comp (frobeniusLift p I φ hφ) =
+      (periodPDEnvelope.frobeniusLift p A ξ φ hφ).mapPeriodPDEnvelopeCompletion.comp
+        (presentation p hI).toRingHom := by
+  rw [frobeniusLift, presentation_mapOfMem p φ _ hI hI]
+  congr 2
+  apply periodPDEnvelope.ringHom_ext p A ξ (Subalgebra.isSMulRegular_factorial_localizationAway p _)
+  simp
 
 end Frobenius
 
@@ -202,11 +270,10 @@ theorem presentation_wittFrobenius {S : Type*} [CommRing S] [CharP S p] [Perfect
     (presentation p hL).toRingHom.comp (frobeniusLift p L _root_.WittVector.frobenius
       (_root_.WittVector.isFrobeniusLift_frobenius p S)) =
       (periodPDEnvelopeCompletion.wittFrobenius p S ξ).comp (presentation p hL).toRingHom := by
-  apply Subalgebra.ringHom_ext_adicCompletion_of_isLocalizationAway
-    (periodPDEnvelopeOfIdeal p L) p (periodPDEnvelopeCompletion.isSMulRegular_natCast p _ ξ)
-  simp only [RingHom.comp_apply, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv,
-    frobeniusLift_algebraMap, AlgEquiv.commutes,
-    periodPDEnvelopeCompletion.wittFrobenius_algebraMap, implies_true]
+  rw [presentation_frobeniusLift p L _ _ hL]
+  congr 1
+  apply periodPDEnvelopeCompletion.wittFrobenius_unique
+  exact RingHom.mapPeriodPDEnvelopeCompletion_of _
 
 end Completion
 
