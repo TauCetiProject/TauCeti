@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Homology.DerivedCategory.Linear
 public import Mathlib.RingTheory.Polynomial.Cyclotomic.Basic
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete
+public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.DerivedLimit
 public import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Localization
 public import TauCeti.RingTheory.Polynomial.Cyclotomic.Localization.Basic
 import TauCeti.Algebra.Homology.DerivedCategory.HomFromProjective.Telescope
@@ -63,6 +64,12 @@ K-injective replacement `J` of `M` (`TauCeti.derivedCompletionAt_obj`), that is,
 for the fibre `C` of `R[X] → S⁻¹R[X]`, since `RHom_{R[X]}(-, M)` turns the triangle
 `C ⟶ R[X] ⟶ S⁻¹R[X]` into a triangle.
 
+The Habiro completion is also computed by derived quotients: with
+`P_N = (X - 1)(X² - 1)⋯(X ^ N - 1)`, there is a natural isomorphism `L_H(M) ≅ Rlim_N M/P_N`
+(`TauCeti.habiroCompletionIsoDerivedLimit`), under which the unit `M ⟶ L_H(M)` is induced by the
+maps `M ⟶ M/P_N`. So `M` is Habiro-complete if and only if it is the derived limit of the `M/P_N`
+(`TauCeti.isIso_toDerivedLimitQuotientTower_app_iff_habiroComplete`).
+
 ## Main definitions
 
 * `TauCeti.IsHabiroComplete R M`: the `R[X]`-module `M` is Habiro-complete.
@@ -88,6 +95,8 @@ for the fibre `C` of `R[X] → S⁻¹R[X]`, since `RHom_{R[X]}(-, M)` turns the 
 * `Reflective (TauCeti.habiroComplete R).ι`: the Habiro completion, the reflection of `D(R[X])` onto
   the Habiro-complete objects; as an endofunctor of `D(R[X])` it is
   `TauCeti.derivedCompletionAt (TauCeti.xPowSubOneSubmonoid R)`.
+* `TauCeti.habiroCompletionIsoDerivedLimit`: the Habiro completion of `M` is the derived limit of
+  the derived quotients of `M` by `(X - 1)(X² - 1)⋯(X ^ N - 1)`.
 
 ## References
 
@@ -105,7 +114,7 @@ noncomputable section
 
 open CategoryTheory Limits DerivedCategory Polynomial
 
-universe w v u
+universe w w' v u
 
 namespace TauCeti
 
@@ -332,6 +341,45 @@ theorem isIso_X_smul_id_of_habiroComplete (hM : habiroComplete R M) :
   refine (DerivedCategory.isIso_iff _ _).2 fun n ↦ ?_
   rw [Functor.map_smul, CategoryTheory.Functor.map_id, ConcreteCategory.isIso_iff_bijective]
   exact (habiroComplete_iff_isHabiroComplete_homology.1 hM n).bijective_X_smul
+
+section DerivedLimit
+
+open ModuleTower Finset
+
+variable (R) [HasDerivedCategory.{w'} (ModuleTower.{u} R[X])]
+
+/-- **The Habiro completion is the derived limit of the quotients by
+`(X - 1)(X² - 1)⋯(X ^ N - 1)`.**
+For `P_N = ∏_{k < N} (X ^ (k + 1) - 1)`, the Habiro completion of an object `M` of `D(R[X])` is the
+derived limit `Rlim_N M/P_N` of its derived quotients, naturally in `M`. -/
+def habiroCompletionIsoDerivedLimit :
+    derivedCompletionAt (xPowSubOneSubmonoid R) ≅
+      derivedQuotientTower (fun k ↦ (X ^ (k + 1) - 1 : R[X])) ⋙ derivedLimit R[X] :=
+  derivedCompletionAtIsoDerivedLimit _ _ (X_pow_sub_one_mem_xPowSubOneSubmonoid R)
+    (fun i _ hs ↦ exists_dvd_prod_Ico_X_pow_sub_one_of_mem R i hs)
+
+/-- Under `L_H(M) ≅ Rlim_N M/P_N`, the unit of the Habiro completion is the natural map
+`M ⟶ Rlim_N M/P_N`. For a complex `K`, its composite with the projection to `K/P_N` is the canonical
+map `K ⟶ K/P_N`
+(`TauCeti.ModuleTower.toDerivedLimitQuotientTower_app_comp_derivedLimitQuotientTowerπ`). -/
+@[reassoc (attr := simp)]
+theorem derivedCompletionAtUnit_app_comp_habiroCompletionIsoDerivedLimit_hom_app
+    (M : DerivedCategory (ModuleCat.{u} R[X])) :
+    (derivedCompletionAtUnit (xPowSubOneSubmonoid R)).app M ≫
+        (habiroCompletionIsoDerivedLimit R).hom.app M =
+      (toDerivedLimitQuotientTower fun k ↦ (X ^ (k + 1) - 1 : R[X])).app M :=
+  derivedCompletionAtUnit_app_comp_derivedCompletionAtIsoDerivedLimit_hom_app _ _ _ _ M
+
+/-- `M` is Habiro-complete if and only if it is the derived limit of its derived quotients by the
+products `(X - 1)(X² - 1)⋯(X ^ N - 1)`. -/
+theorem isIso_toDerivedLimitQuotientTower_app_iff_habiroComplete
+    (M : DerivedCategory (ModuleCat.{u} R[X])) :
+    IsIso ((toDerivedLimitQuotientTower fun k ↦ (X ^ (k + 1) - 1 : R[X])).app M) ↔
+      habiroComplete R M :=
+  isIso_toDerivedLimitQuotientTower_app_iff _ _ (X_pow_sub_one_mem_xPowSubOneSubmonoid R)
+    (fun i _ hs ↦ exists_dvd_prod_Ico_X_pow_sub_one_of_mem R i hs) M
+
+end DerivedLimit
 
 end Derived
 
