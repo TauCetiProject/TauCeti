@@ -180,8 +180,7 @@ theorem IsLatticeRational.exists_mem_notMem_coneSublattice (hσ : IsLatticeRatio
   rintro _ ⟨n, hn, rfl⟩
   exact mem_coneSublattice.1 (hg n (hs ▸ PointedCone.subset_hull ⟨n, hn, rfl⟩))
 
-/-- The additive map induced by `i` from the cone sublattice into the real span of the cone.
-It is an embedding when `i` is injective. -/
+/-- The additive map induced by `i` from the cone sublattice into the real span of the cone. -/
 def coneSublatticeMap (i : N →+ V) (σ : PointedCone ℝ V) :
     coneSublattice i σ →+ Submodule.span ℝ (σ : Set V) :=
   (i.comp (coneSublattice i σ).subtype).codRestrict
@@ -226,10 +225,13 @@ theorem IsLatticeRational.comap_span_subtype (hσ : IsLatticeRational i σ) :
     exact PointedCone.subset_hull ⟨n, n.property, rfl⟩
   let lift : s → coneSublattice i σ := fun n ↦ ⟨n, hmem n⟩
   refine isLatticeRational_iff.mpr ⟨Finset.univ.image lift, ?_⟩
-  apply Submodule.map_injective_of_injective
-    (f := (L.subtype : L →ₗ[Nonneg ℝ] V)) L.injective_subtype
-  rw [← PointedCone.map, PointedCone.map_comap_span_subtype, PointedCone.hull,
-    Submodule.map_span]
+  apply SetLike.coe_injective
+  apply Set.image_injective.mpr L.injective_subtype
+  rw [← PointedCone.coe_map, PointedCone.map_comap_span_subtype, ← PointedCone.coe_map]
+  -- The cone hull is the span over nonnegative scalars, and the cone map restricts
+  -- the inclusion to those scalars, so the submodule image-of-span law applies.
+  rw [PointedCone.map, PointedCone.hull, Submodule.map_span]
+  apply congrArg SetLike.coe
   refine hs.trans (congrArg (Submodule.span (Nonneg ℝ)) ?_)
   rw [Finset.coe_image, Set.image_image, Set.image_image]
   simp [lift, ← Function.comp_def, Set.range_comp]

@@ -18,8 +18,8 @@ a ray, for instance, identifies the real cones but misses half the lattice point
 
 We use the existing lattice and cone of each cell, so no choice of coordinates is needed.
 The ordinary cone morphism condition is inclusion of the image cone in the target.
-For a face morphism, use `h.isFaceOf.faceOrderIso (hi.extend_injective hj h.injective)`
-to transport the face lattice. The lattice equality on the whole image descends to
+For a face morphism, use `h.faceOrderIso hj` to transport faces and `h.rayEmbedding hj`
+to transport rays. The lattice equality on the whole image descends to
 every cone in the source space, which makes the face morphism condition stable under composition.
 
 ## References
@@ -67,12 +67,13 @@ theorem range_rayEmbedding (h : (σ.map F).IsFaceOf τ) (hf : Function.Injective
   constructor
   · rintro ⟨ν, rfl⟩
     simp only [Set.mem_ofPred_eq, rayEmbedding_apply_toPointedCone]
-    exact Submodule.map_mono ν.val.isFaceOf.le
+    exact (ν.val.isFaceOf.map F hf).le
   · intro hρ
-    obtain ⟨F, hF⟩ := e.surjective ⟨ρ.val, PointedCone.Face.toPointedCone_le_toPointedCone.mp hρ⟩
-    have hdim := h.faceOrderIso_finrank_span hf F
-    rw [hF] at hdim
-    exact ⟨⟨F, hdim.symm.trans ρ.property⟩, Subtype.ext (congrArg (fun G ↦ G.val) hF)⟩
+    obtain ⟨ν, hν⟩ := e.surjective ⟨ρ.val, PointedCone.Face.toPointedCone_le_toPointedCone.mp hρ⟩
+    have hdim := h.faceOrderIso_finrank_span hf ν
+    rw [hν] at hdim
+    have he : (e ν).val = ρ.val := congrArg Subtype.val hν
+    exact ⟨⟨ν, hdim.symm.trans ρ.property⟩, Subtype.ext he⟩
 
 /-- The identity fixes every ray. -/
 @[simp]
@@ -86,9 +87,7 @@ theorem rayEmbedding_id (h : (σ.map LinearMap.id).IsFaceOf σ) :
 /-- Ray transport respects composition through an intermediate face. -/
 theorem rayEmbedding_comp (hg : (τ.map G).IsFaceOf υ) (hf : (σ.map F).IsFaceOf τ)
     (hG : Function.Injective G) (hF : Function.Injective F) :
-    (show (σ.map (G.comp F)).IsFaceOf υ by
-      rw [← PointedCone.map_map]
-      exact (hf.map G hG).trans hg).rayEmbedding (hG.comp hF) =
+    (hg.map_comp hf hG).rayEmbedding (hG.comp hF) =
       (hf.rayEmbedding hF).trans (hg.rayEmbedding hG) := by
   apply Function.Embedding.ext
   intro ρ
@@ -160,8 +159,8 @@ theorem comp (hg : IsFaceMorphism hj k τ υ g) (hf : IsFaceMorphism hi j σ τ 
     (hk : IsIntegralLattice k) : IsFaceMorphism hi k σ υ (g.comp f) where
   injective := hg.injective.comp hf.injective
   isFaceOf := by
-    rw [← hi.extend_comp hj, ← PointedCone.map_map]
-    exact (hf.isFaceOf.map _ (hj.extend_injective hk hg.injective)).trans hg.isFaceOf
+    rw [← hi.extend_comp hj]
+    exact hg.isFaceOf.map_comp hf.isFaceOf (hj.extend_injective hk hg.injective)
   range_eq := by
     rw [AddMonoidHom.range_comp, hf.range_eq, hg.map_coneSublattice hk _,
       PointedCone.map_map, hi.extend_comp]
@@ -205,10 +204,69 @@ theorem isPrimitive (h : IsFaceMorphism hi j σ τ f) [Module.Free ℤ N']
   rw [he, hd', one_smul]
   exact hw
 
+/-- The source faces correspond to the target faces below the image face. -/
+noncomputable def faceOrderIso (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j) :
+    σ.Face ≃o Set.Iic (⟨_, h.isFaceOf⟩ : τ.Face) :=
+  h.isFaceOf.faceOrderIso (hi.extend_injective hj h.injective)
+
+@[simp]
+theorem faceOrderIso_apply (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j)
+    (F : σ.Face) :
+    (h.faceOrderIso hj F).val.toPointedCone = F.toPointedCone.map (hi.extend j f) :=
+  h.isFaceOf.faceOrderIso_apply (hi.extend_injective hj h.injective) F
+
+@[simp]
+theorem faceOrderIso_symm_apply (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j)
+    (G : Set.Iic (⟨_, h.isFaceOf⟩ : τ.Face)) :
+    ((h.faceOrderIso hj).symm G).toPointedCone = G.val.toPointedCone.comap (hi.extend j f) :=
+  h.isFaceOf.faceOrderIso_symm_apply (hi.extend_injective hj h.injective) G
+
+@[simp]
+theorem mem_faceOrderIso (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j)
+    (F : σ.Face) {y : V'} :
+    y ∈ (h.faceOrderIso hj F).val ↔ ∃ x ∈ F, hi.extend j f x = y :=
+  h.isFaceOf.mem_faceOrderIso (hi.extend_injective hj h.injective) F
+
+@[simp]
+theorem mem_faceOrderIso_symm (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j)
+    (G : Set.Iic (⟨_, h.isFaceOf⟩ : τ.Face)) {x : V} :
+    x ∈ (h.faceOrderIso hj).symm G ↔ hi.extend j f x ∈ G.val :=
+  h.isFaceOf.mem_faceOrderIso_symm (hi.extend_injective hj h.injective) G
+
 /-- The ray embedding for the real extension of an integral face morphism. -/
-noncomputable abbrev rayEmbedding (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j) :
+noncomputable def rayEmbedding (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j) :
     ToricRay σ ↪ ToricRay τ :=
   h.isFaceOf.rayEmbedding (hi.extend_injective hj h.injective)
+
+@[simp]
+theorem rayEmbedding_apply_toPointedCone (h : IsFaceMorphism hi j σ τ f)
+    (hj : IsIntegralLattice j) (ρ : ToricRay σ) :
+    (h.rayEmbedding hj ρ).toPointedCone = ρ.toPointedCone.map (hi.extend j f) :=
+  h.isFaceOf.rayEmbedding_apply_toPointedCone (hi.extend_injective hj h.injective) ρ
+
+@[simp]
+theorem mem_rayEmbedding (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j)
+    (ρ : ToricRay σ) {y : V'} :
+    y ∈ h.rayEmbedding hj ρ ↔ ∃ x ∈ ρ, hi.extend j f x = y :=
+  h.isFaceOf.mem_rayEmbedding (hi.extend_injective hj h.injective) ρ
+
+/-- The identity face morphism fixes the rays of a spanning cone. -/
+@[simp]
+theorem rayEmbedding_id (h : IsFaceMorphism hi i σ σ (AddMonoidHom.id N)) :
+    h.rayEmbedding hi = Function.Embedding.refl (ToricRay σ) := by
+  apply Function.Embedding.ext
+  intro ρ
+  apply ToricRay.toPointedCone_injective
+  simp [hi.extend_id]
+
+/-- Transport along a composite face morphism agrees with successive ray transport. -/
+theorem rayEmbedding_comp (hg : IsFaceMorphism hj k τ υ g) (hf : IsFaceMorphism hi j σ τ f)
+    (hk : IsIntegralLattice k) :
+    (hg.comp hf hk).rayEmbedding hk = (hf.rayEmbedding hj).trans (hg.rayEmbedding hk) := by
+  apply Function.Embedding.ext
+  intro ρ
+  apply ToricRay.toPointedCone_injective
+  simp [PointedCone.map_map, hi.extend_comp]
 
 /-- A face morphism carries any given primitive generator to one of the image ray. -/
 theorem isPrimitiveGenerator (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralLattice j)
@@ -216,7 +274,7 @@ theorem isPrimitiveGenerator (h : IsFaceMorphism hi j σ τ f) (hj : IsIntegralL
     IsPrimitiveGenerator j (h.rayEmbedding hj ρ) (f v) := by
   have := hj.free
   refine isPrimitiveGenerator_iff.mpr ⟨?_, h.isPrimitive hv.isPrimitive⟩
-  exact (h.isFaceOf.mem_rayEmbedding (hi.extend_injective hj h.injective) ρ).mpr
+  exact (h.mem_rayEmbedding hj ρ).mpr
     ⟨i v, hv.mem, hi.extend_apply j f v⟩
 
 /-- The primitive generator of a ray maps to the primitive generator of the image ray. -/
