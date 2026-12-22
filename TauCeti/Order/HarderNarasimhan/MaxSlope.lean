@@ -10,6 +10,7 @@ public import TauCeti.Order.HarderNarasimhan.Basic
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.NormNum
+import TauCeti.Order.HarderNarasimhan.Threshold
 
 /-!
 # The maximal slope of an interval
@@ -22,8 +23,9 @@ the number usually written `μ_max(E)`.
 
 The main result bounds the maximal slope of an extension: for `c ∈ [a, b]` the maximal slope of
 `[a, b]` is at most the larger of the maximal slopes of `[a, c]` and `[c, b]`. If `[a, b]` is a
-direct sum, that is, `c ⊔ d = b`, `c ⊓ d = a` and the degrees add up, then its maximal slope is
-the larger of the maximal slopes of `[a, c]` and `[a, d]`.
+direct sum of two nonzero parts, that is, `c ⊔ d = b` and `c ⊓ d = a` with `a < c` and `a < d`, and
+the degrees add up, then its maximal slope is the larger of the maximal slopes of `[a, c]` and
+`[a, d]`.
 
 ## Main definitions
 
@@ -144,10 +146,7 @@ theorem maxSlope_le_max (hac : a ≤ c) (hcb : c ≤ b) :
     have hsup := (D.degree_sub_le_maxSlope_mul (le_sup_right : c ≤ x ⊔ c) (sup_le hxb hcb)).trans
       (mul_le_mul_of_nonneg_right (le_max_right (D.maxSlope a c) _)
         (D.cast_rank_sub_cast_rank_nonneg le_sup_right))
-    have hdeg := D.degree_add_degree_le x c
-    have hrk : μ * D.rank (x ⊔ c) + μ * D.rank (x ⊓ c) = μ * D.rank x + μ * D.rank c := by
-      rw [← mul_add, ← mul_add, D.cast_rank_sup_add_cast_rank_inf]
-    linarith
+    linarith [D.degree_sub_mul_rank_add_le μ x c]
   · obtain rfl := hac.antisymm hcb
     simp
 
@@ -165,12 +164,10 @@ theorem maxSlope_sup_eq_max (hc : c ⊓ d < c) (hd : c ⊓ d < d)
   refine (D.maxSlope_le_iff_degree_sub_le hcs).2 fun x hcx hxs ↦ ?_
   have hsup : x ⊔ d = c ⊔ d := le_antisymm (sup_le hxs le_sup_right) (sup_le_sup_right hcx d)
   have h := D.degree_sub_le_maxSlope_mul (inf_le_inf_right d hcx) (inf_le_right : x ⊓ d ≤ d)
-  have hx := D.degree_add_degree_le x d
-  have hrx := D.cast_rank_sup_add_cast_rank_inf x d
-  have hrc := D.cast_rank_sup_add_cast_rank_inf c d
-  rw [hsup] at hx hrx
-  have hrk : (D.rank (x ⊓ d) : 𝕜) - D.rank (c ⊓ d) = D.rank x - D.rank c := by linarith
-  rw [hrk] at h
+  have hx := D.degree_sub_mul_rank_add_le (D.maxSlope (c ⊓ d) d) x d
+  have hrk := congrArg (D.maxSlope (c ⊓ d) d * ·) (D.cast_rank_sup_add_cast_rank_inf c d)
+  simp only [mul_add] at hrk
+  rw [hsup] at hx
   linarith
 
 /-- The maximal slope is the first slope of a Harder–Narasimhan series. For a series with one term
@@ -178,11 +175,9 @@ both sides are `0`. -/
 theorem IsHNSeries.maxSlope_eq {D : RankDegree L 𝕜} {p : LTSeries L} (hp : D.IsHNSeries p) :
     D.maxSlope p.head p.last = D.slope p.head (p 1) := by
   by_cases h : p.length = 0
-  · have : Subsingleton (Fin (p.length + 1)) :=
-      Fin.subsingleton_iff_le_one.2 (by omega)
-    have hlast : p.last = p.head := congrArg p (Subsingleton.elim _ _)
-    have hone : p 1 = p.head := congrArg p (Subsingleton.elim _ _)
-    rw [hlast, hone, maxSlope_self, slope_self]
+  · have hs := p.subsingleton_of_length_eq_zero h
+    have hone : p 1 = p.head := hs ⟨1, rfl⟩ p.head_mem
+    rw [hs p.last_mem p.head_mem, hone, maxSlope_self, slope_self]
   · exact (hp.isMaxDestabilizing_head h).maxSlope_eq
 
 /-- On the chain `0 < 1 < 2` with ranks `0, 1, 2` and degrees `0, 1, 1`, the maximal slope is `1`,
