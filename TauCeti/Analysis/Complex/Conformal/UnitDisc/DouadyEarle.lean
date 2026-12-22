@@ -150,7 +150,8 @@ theorem douadyEarle_naturality_star (φ : Circle ≃ₜ Circle) (z : UnitDisc) :
   calc
     _ = ∫ ζ : Circle, conj (((ζ : ℂ) - w) / (1 - conj (w : ℂ) * (ζ : ℂ))) ∂μ := by
       rw [Measure.circleBarycenterField_def, measurableEmbedding_inv.integral_map]
-      simp only [μ, w, UnitDisc.coe_star, Circle.coe_inv_eq_conj, map_div₀, map_sub, map_one, map_mul]
+      simp only [μ, w, UnitDisc.coe_star, Circle.coe_inv_eq_conj, map_div₀,
+        map_sub, map_one, map_mul]
     _ = conj (μ.circleBarycenterField (w : ℂ)) := by
       rw [integral_conj, Measure.circleBarycenterField_def]
     _ = 0 := by
