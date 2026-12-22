@@ -7,14 +7,15 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Basic
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.Gradient.Affine
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Leibniz
 
 /-!
 # Foundational estimates for the Coifman–Lions–Meyer–Semmes div–curl lemma
 
-Scaled-profile gradient identity, integration by parts against a solenoidal vector field on an
-open set, and the resulting ball-integral bounds underlying the Coifman–Lions–Meyer–Semmes (1993)
-div–curl lemma (J. Math. Pures Appl. (9) 72 (1993), 247–286).
+Integration by parts against a solenoidal vector field on an open set and the resulting
+ball-integral bounds underlying the Coifman–Lions–Meyer–Semmes (1993) div–curl lemma
+(J. Math. Pures Appl. (9) 72 (1993), 247–286).
 -/
 
 public section
@@ -27,33 +28,6 @@ open scoped ENNReal Gradient RealInnerProductSpace
 section Complete
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-
-/-- Gradient of the scaled and reflected profile `z ↦ φ (t⁻¹ • (x - z))`. No differentiability
-hypothesis or positivity of `t` is needed. -/
-theorem gradient_comp_inv_smul_sub (φ : E → ℝ) (x : E) (t : ℝ) (y : E) :
-    ∇ (fun z => φ (t⁻¹ • (x - z))) y = (-t⁻¹) • ∇ φ (t⁻¹ • (x - y)) := by
-  rcases eq_or_ne t 0 with rfl | ht
-  · simp [gradient]
-  · apply (InnerProductSpace.toDual ℝ E).injective
-    simp only [toDual_gradient, map_smul]
-    by_cases hφ : DifferentiableAt ℝ φ (t⁻¹ • (x - y))
-    · have h1 : HasFDerivAt (fun z : E => t⁻¹ • (x - z))
-          ((-t⁻¹) • ContinuousLinearMap.id ℝ E) y := by
-        have hsub : HasFDerivAt (fun z : E => x - z) (-ContinuousLinearMap.id ℝ E) y := by
-          simpa using (hasFDerivAt_const x y).fun_sub (hasFDerivAt_id y)
-        simpa [neg_smul, smul_neg] using hsub.fun_const_smul t⁻¹
-      have hfd : HasFDerivAt (fun z : E => φ (t⁻¹ • (x - z)))
-          ((fderiv ℝ φ (t⁻¹ • (x - y))).comp ((-t⁻¹) • ContinuousLinearMap.id ℝ E)) y :=
-        hφ.hasFDerivAt.comp y h1
-      rw [hfd.fderiv]
-      ext v; simp
-    · have hnd : ¬ DifferentiableAt ℝ (fun z => φ (t⁻¹ • (x - z))) y := fun hd => hφ <| by
-        have hy : x - t • (t⁻¹ • (x - y)) = y := by simp [smul_smul, ht]
-        refine ((hy ▸ hd).comp (t⁻¹ • (x - y))
-          ((differentiableAt_const x).sub (differentiableAt_id.const_smul t))).congr_of_eventuallyEq
-          (.of_forall fun w => by simp [smul_smul, ht])
-      rw [fderiv_zero_of_not_differentiableAt hnd, fderiv_zero_of_not_differentiableAt hφ,
-        smul_zero]
 
 /-- Integration by parts on an open set `Ω` for a solenoidal vector field `V` paired with a `C¹`
 potential `π` on `Ω` and a `C¹` compactly supported test function `ψ` with `tsupport ψ ⊆ Ω`,
@@ -106,7 +80,8 @@ theorem enorm_integral_comp_inv_smul_sub_mul_inner_gradient_le [ProperSpace E] [
     norm_mul, Real.norm_eq_abs]
   refine ENNReal.ofReal_le_ofReal ?_
   have hgrad : ‖∇ φt y‖ ≤ t⁻¹ * M := by
-    rw [gradient_comp_inv_smul_sub, norm_smul, Real.norm_eq_abs, abs_neg, abs_of_pos (inv_pos.2 ht)]
+    rw [gradient_comp_smul_sub_left, norm_neg, norm_smul, conj_trivial,
+      Real.norm_of_nonneg (inv_nonneg.2 ht.le)]
     exact mul_le_mul_of_nonneg_left (hM _) (inv_nonneg.2 ht.le)
   calc ‖π y - c‖ * |⟪V y, ∇ φt y⟫| ≤ ‖π y - c‖ * (‖V y‖ * (t⁻¹ * M)) := by
         gcongr; exact (abs_real_inner_le_norm _ _).trans (by gcongr)
