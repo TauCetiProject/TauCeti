@@ -108,9 +108,10 @@ theorem div_le_blockMinimum {ι : Type*} [Fintype ι] (x : Fin n → ι → E) :
     (⨅ k, lawNorm ν p (x k)) / lawNorm ν p (Function.uncurry x) ≤ blockMinimum E ν p n := by
   let e := Fintype.equivFin ι
   have h : lawNorm ν p (Function.uncurry fun k ↦ x k ∘ e.symm) =
-      lawNorm ν p (Function.uncurry x) :=
-    (congrArg (lawNorm ν p) (Function.uncurry_bicompl x id e.symm)).trans
-      (lawNorm_comp_equiv ((Equiv.refl (Fin n)).prodCongr e.symm) _)
+      lawNorm ν p (Function.uncurry x) := by
+    rw [← lawNorm_comp_equiv ((Equiv.refl (Fin n)).prodCongr e.symm) (Function.uncurry x),
+      Equiv.prodCongr_apply, Equiv.coe_refl]
+    exact congrArg (lawNorm ν p) (Function.uncurry_bicompl x id e.symm)
   calc
     _ = (⨅ k, lawNorm ν p (x k ∘ e.symm)) /
         lawNorm ν p (Function.uncurry fun k ↦ x k ∘ e.symm) := by
@@ -128,21 +129,24 @@ theorem div_le_blockMinimum_sigma [IsProbabilityMeasure ν] {ι : Fin n → Type
   let y : Fin n → ((k : Fin n) × ι k) → E := fun k ↦
     Function.extend (Function.Embedding.sigmaMk (β := ι) k) (x k) 0
   let f : ((k : Fin n) × ι k) ↪ Fin n × ((k : Fin n) × ι k) :=
-    ⟨fun s ↦ (s.1, s), fun _ _ h ↦ (Prod.ext_iff.1 h).2⟩
+    ⟨fun s ↦ (s.1, s), Function.LeftInverse.injective (g := Prod.snd) fun _ ↦ rfl⟩
   have hy : Function.uncurry y = Function.extend f (Sigma.uncurry x) 0 := by
     funext ⟨j, k, i⟩
+    simp only [Function.uncurry_apply_pair, y]
     by_cases hjk : j = k
     · subst hjk
-      simp only [Function.uncurry_apply_pair, y]
-      exact ((Function.Embedding.sigmaMk (β := ι) j).injective.extend_apply (x j) 0 i).trans
-        (f.injective.extend_apply (Sigma.uncurry x) 0 ⟨j, i⟩).symm
-    · simp only [Function.uncurry_apply_pair, y]
-      rw [Function.extend_apply', Function.extend_apply']
-      · rfl
+      have hf : ((j, ⟨j, i⟩) : Fin n × (k : Fin n) × ι k) = f ⟨j, i⟩ := by simp [f]
+      rw [hf, f.injective.extend_apply, ← Function.Embedding.sigmaMk_apply,
+        (Function.Embedding.sigmaMk j).injective.extend_apply, Function.Embedding.sigmaMk_apply]
+      -- `Sigma.uncurry x ⟨j, i⟩` is `x j i` by definition.
+      rfl
+    · rw [Function.extend_apply', Function.extend_apply', Pi.zero_apply, Pi.zero_apply]
       · rintro ⟨s, hs⟩
-        exact hjk ((congrArg Prod.fst hs).symm.trans (congrArg (·.1) (congrArg Prod.snd hs)))
+        simp only [f, Function.Embedding.coeFn_mk, Prod.mk.injEq] at hs
+        exact hjk (hs.1.symm.trans (congrArg Sigma.fst hs.2))
       · rintro ⟨i', hi'⟩
-        exact hjk (congrArg Sigma.fst hi')
+        simp only [Function.Embedding.sigmaMk_apply, Sigma.mk.injEq] at hi'
+        exact hjk hi'.1
   calc
     _ = (⨅ k, lawNorm ν p (y k)) / lawNorm ν p (Function.uncurry y) := by
       simp only [y, hy, lawNorm_extend_zero]
@@ -231,8 +235,9 @@ theorem blockMinimum_antitone (hp : 1 ≤ p) : Antitone (blockMinimum E ν p) :=
   refine iSup₂_le fun L x ↦ ?_
   let e : Fin n × Fin L ↪ Fin (n + 1) × Fin L :=
     Fin.castSuccEmb.prodMap (Function.Embedding.refl (Fin L))
-  have he : Function.uncurry x ∘ e = Function.uncurry fun k : Fin n ↦ x k.castSucc :=
-    (Function.uncurry_bicompl x Fin.castSucc id).symm
+  have he : Function.uncurry x ∘ e = Function.uncurry fun k : Fin n ↦ x k.castSucc := by
+    rw [Function.Embedding.coe_prodMap, Fin.coe_castSuccEmb, Function.Embedding.coe_refl]
+    exact (Function.uncurry_bicompl x Fin.castSucc id).symm
   calc
     _ ≤ (⨅ k : Fin n, lawNorm ν p (x k.castSucc)) /
         lawNorm ν p (Function.uncurry fun k : Fin n ↦ x k.castSucc) := by
@@ -294,8 +299,8 @@ theorem iInf_enorm_mul_le_blockMinimum_mul (hp : 1 ≤ p) (hn : n ≠ 0)
     funext ⟨k, _⟩
     simp [f, z]
   have hzx : lawNorm ν p (Function.uncurry z) = lawNorm ν p (x ∘ e) := by
-    rw [← hf]
-    exact lawNorm_comp_equiv (Equiv.prodUnique (Fin n) (Fin 1)) (x ∘ e)
+    rw [← hf, Function.Embedding.coe_trans, Equiv.coe_toEmbedding, ← Function.comp_assoc,
+      lawNorm_comp_equiv]
   calc
     _ ≤ ⨅ k, lawNorm ν p (z k) := by
       simp only [hz]
