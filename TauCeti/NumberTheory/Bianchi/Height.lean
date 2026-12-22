@@ -34,8 +34,7 @@ theorem height_bianchiMap_smul (A : SL(2, 𝓞 F)) (p : UpperHalfSpace ℂ) :
     height (bianchiMap F ι A • p) = height p /
       (‖ι (A 1 0) * (p : WithLp 2 (ℂ × ℝ)).fst + ι (A 1 1)‖ ^ 2 +
         ‖ι (A 1 0)‖ ^ 2 * height p ^ 2) := by
-  rw [bianchiMap_def, MonoidHom.comp_apply, QuotientGroup.mk'_apply, pslMk_smul,
-    height_smul, denom_def]
+  rw [bianchiMap_apply, pslMk_smul, height_smul, denom_def]
   simp only [SpecialLinearGroup.map_apply_coe, Matrix.map_apply, RingHom.comp_apply,
     RingOfIntegers.coe_eq_algebraMap, Complex.normSq_eq_norm_sq]
 
@@ -63,8 +62,8 @@ theorem finite_setOf_bianchi_denom_le (hF : Fintype.card (InfinitePlace F) = 1)
     have hz : ‖ι (v 0) * z + ι (v 1)‖ ≤ Real.sqrt B :=
       Real.le_sqrt_of_sq_le ((le_add_of_nonneg_right (sq_nonneg _)).trans hv)
     calc
-      ‖ι (v 1)‖ ≤ ‖ι (v 0) * z + ι (v 1)‖ + ‖ι (v 0) * z‖ := by
-        simpa using norm_sub_le (ι (v 0) * z + ι (v 1)) (ι (v 0) * z)
+      ‖ι (v 1)‖ ≤ ‖ι (v 0) * z + ι (v 1)‖ + ‖ι (v 0) * z‖ :=
+        norm_le_add_norm_add' (ι (v 0) * z) (ι (v 1))
       _ ≤ _ := by
         rw [norm_mul]
         exact add_le_add hz (mul_le_mul_of_nonneg_right hc (norm_nonneg _))
@@ -77,7 +76,7 @@ theorem finite_bianchi_heights_ge (hF : Fintype.card (InfinitePlace F) = 1)
     (‖ι (v 0) * (p : WithLp 2 (ℂ × ℝ)).fst + ι (v 1)‖ ^ 2 + ‖ι (v 0)‖ ^ 2 * height p ^ 2)
   refine ((finite_setOf_bianchi_denom_le ι hF p (height p / r)).image H).subset ?_
   rintro t ⟨ht, g, hg, rfl⟩
-  rw [bianchi_def, MonoidHom.mem_range] at hg
+  rw [mem_bianchi_iff] at hg
   obtain ⟨A, rfl⟩ := hg
   refine ⟨A 1, ?_, (height_bianchiMap_smul ι A p).symm⟩
   rw [height_bianchiMap_smul] at ht
@@ -112,9 +111,7 @@ theorem exists_bianchi_smul_mem_of_horizontal (hF : Fintype.card (InfinitePlace 
   refine ⟨hmem, ?_⟩
   -- Inversion would raise the height strictly inside the hemisphere.
   let A := SpecialLinearGroup.map (Int.castRingHom (𝓞 F)) ModularGroup.S
-  have hA : bianchiMap F ι A ∈ bianchi F ι := by
-    rw [bianchi_def]
-    exact ⟨A, rfl⟩
+  have hA : bianchiMap F ι A ∈ bianchi F ι := (mem_bianchi_iff F ι).mpr ⟨A, rfl⟩
   have hle := hmax _ ((bianchi F ι).mul_mem hA ((bianchi F ι).mul_mem hh hg))
   rw [mul_smul, mul_smul, ← heq, height_bianchiMap_smul] at hle
   have hp := height_pos (h • g • p)
