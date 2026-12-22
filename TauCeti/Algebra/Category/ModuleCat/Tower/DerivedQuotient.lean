@@ -149,6 +149,11 @@ theorem subsingleton_limOne_quotientTowerComplex (J : CochainComplex (ModuleCat.
     [∀ n, Injective (J.X n)] (n : ℤ) :
     Subsingleton (((quotientTowerComplex a).obj J).X n).limOne := by
   have := Module.injective_module_of_injective_object A (J.X (n + 1))
+  -- Write the complex of towers as a mapping cone, so that `mappingCone.id_X` decomposes the
+  -- identity of its `n`-th term through the `(n + 1)`-st term of the source and the `n`-th term of
+  -- the target. By definition (`Functor.mapHomologicalComplex_obj_X`) these two terms are the
+  -- towers `(seqSMul a).obj (J.X (n + 1))` and `(Functor.const ℕᵒᵖ).obj (J.X n)`.
+  rw [quotientTowerComplex_obj]
   exact subsingleton_limOne_of_add_eq_id (subsingleton_limOne_seqSMul a (J.X (n + 1)))
     (subsingleton_limOne_const (J.X n)) _ _ _ _ (mappingCone.id_X _ n (n + 1) rfl)
 
@@ -255,14 +260,26 @@ theorem toHomotopyLimitQuotientTowerComplex_app_comp_quotientTowerComplexEvalIso
         (constComplexEvalIso n K).inv ≫
           (((evaluation ℕᵒᵖ (ModuleCat.{v} A)).obj (op n)).mapHomologicalComplex _).map
             ((quotientTowerComplexInr a).app K) := by
-    -- The constant family with value `x` has `n`-th coordinate `x`.
+    -- For modules: the constant family with value `x` has `n`-th coordinate `x`.
+    have hmodule (M : ModuleCat.{v} A) :
+        constLimIso.hom.app M ≫ (limι A).app _ ≫ (productπ A n).app _ = 𝟙 M := by
+      have hlinear : LinearMap.proj n ∘ₗ (lim ((Functor.const ℕᵒᵖ).obj M)).subtype ∘ₗ
+          constToLim M = LinearMap.id := LinearMap.ext fun x ↦ by
+        simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.proj_apply,
+          constToLim_apply_coe, LinearMap.id_apply]
+      rw [constLimIso_hom_app, limι_app, productπ_app]
+      -- By definition (`ModuleCat.hom_comp`, `ModuleCat.hom_id`), the linear maps underlying the
+      -- two sides are those of `hlinear`.
+      exact ModuleCat.hom_ext hlinear
     have hconst : (constLimComplexIso A).hom.app K ≫ (limComplexι A).app _ ≫
         (NatTrans.mapHomologicalComplex (productπ A n) _).app _ =
           (constComplexEvalIso n K).inv := by
-      ext i x
+      ext i : 1
       rw [HomologicalComplex.comp_f, HomologicalComplex.comp_f, constLimComplexIso_hom_app_f,
-        constLimIso_hom_app, limComplexι_app_f, limι_app, constComplexEvalIso_inv_f]
-      exact constToLim_apply_coe (K.X i) x n
+        limComplexι_app_f, NatTrans.mapHomologicalComplex_app_f, constComplexEvalIso_inv_f]
+      -- In degree `i` the constant tower on `K` is the constant tower on `K.X i`, by definition of
+      -- `Functor.mapHomologicalComplex`.
+      exact hmodule (K.X i)
     rw [toHomotopyLimitQuotientTowerComplex_app, Category.assoc,
       homotopyLimitLift_comp_homotopyLimitFst_assoc, toLimQuotientTowerComplex_app, Category.assoc,
       NatTrans.naturality_assoc, NatTrans.naturality, reassoc_of% hconst]
