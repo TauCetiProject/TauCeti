@@ -20,12 +20,11 @@ import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 For a Laplace datum (`TauCeti.DiscreteSeries.IsLaplaceDatum`) with `0 < B`, with `j s = (g, g')`
 in `U(ε) × U(η)`, suppose that the noncompact parts `y`, `y'` of `g`, `g'` (the entries between
 coordinates of opposite sign) are small: `‖y‖² + ‖y'‖² ≤ r²` with `0 ≤ r ≤ 1 / 6`, in Frobenius
-norms.
-Then `s` can be multiplied by an element that lies over the diagonal copy of `U(X)`, on which the
-phase vanishes, so that both components of `j` come within `4 r` of `1`
-(`TauCeti.DiscreteSeries.IsLaplaceDatum.exists_norm_subOnePair_mul_le`). The unitary element has to
-be removed because the integrand of Laplace's method, built from the discrete series coefficients of
-Flensted-Jensen, does not decay along `U(X)`.
+norms. Then `s` can be multiplied by an element that lies over the diagonal copy of `U(X)`, on
+which the phase vanishes, so that both components of `j` come within `4 r` of `1`
+(`TauCeti.DiscreteSeries.IsLaplaceDatum.exists_frobenius_norm_subOnePair_mul_le`). The unitary
+element has to be removed because the integrand of Laplace's method, built from the discrete series
+coefficients of Flensted-Jensen, does not decay along `U(X)`.
 
 The proof has three steps. The weights are at most `-B` off `X`, and the phase is imaginary, so the
 rows and the columns of `g - 1` off `X` have squared norm at most `6 (‖y‖² + ‖y'‖²)`. So the block
@@ -36,13 +35,14 @@ Finally `g - 1` and `g' - 1` have the same trace, which gives the bound for `g'`
 
 * `TauCeti.DiscreteSeries.IsLaplaceDatum.frobenius_norm_subOnePair_fst_submatrix_inr_id_sq_le`,
   `TauCeti.DiscreteSeries.IsLaplaceDatum.frobenius_norm_subOnePair_fst_submatrix_id_inr_sq_le`:
-  the bounds for the rows and the columns of `g - 1` off `X`.
+  the bounds for the rows and the columns of `g - 1` off `X`, for `0 < B`.
 * `TauCeti.DiscreteSeries.IsLaplaceDatum.frobenius_norm_subOnePair_snd_sq`: the norm of `g' - 1` in
   terms of `g - 1` and the noncompact parts.
-* `TauCeti.DiscreteSeries.IsLaplaceDatum.exists_norm_subOnePair_mul_le`: the localization, with the
-  element of `U(X)`.
-* `TauCeti.DiscreteSeries.IsLaplaceDatum.exists_phase_eq_and_norm_subOnePair_le`: some `t` with the
-  same phase as `s` has both components of `j t - 1` of norm at most `4 r`.
+* `TauCeti.DiscreteSeries.IsLaplaceDatum.exists_frobenius_norm_subOnePair_mul_le`: the localization,
+  with the element of `U(X)`, for `0 < B` and `0 ≤ r ≤ 1 / 6`.
+* `TauCeti.DiscreteSeries.IsLaplaceDatum.exists_phase_eq_and_frobenius_norm_subOnePair_le`: under
+  the same hypotheses, some `t` with the same phase as `s` has both components of `j t - 1` of norm
+  at most `4 r`.
 
 ## References
 
@@ -193,8 +193,9 @@ private theorem frobenius_norm_subOnePair_le (h : IsLaplaceDatum ε l η k j τ 
 components of `j s` satisfy `‖y‖² + ‖y'‖² ≤ r²`. There are a unitary `u` on `ℂ^X` and an element
 `s₀` of phase `0` over the diagonal copy of `u`, such that both components of `j (s₀ s) - 1` have
 Frobenius norm at most `4 r`. -/
-theorem exists_norm_subOnePair_mul_le (h : IsLaplaceDatum ε l η k j τ B e φ) (hB : 0 < B) {r : ℝ}
-    (hr : 0 ≤ r) (hr' : r ≤ 6⁻¹) {s : S} (hs : ‖noncompactPart ε ((j s).1 : GL n ℂ).val‖ ^ 2 +
+theorem exists_frobenius_norm_subOnePair_mul_le (h : IsLaplaceDatum ε l η k j τ B e φ)
+    (hB : 0 < B) {r : ℝ} (hr : 0 ≤ r) (hr' : r ≤ 6⁻¹) {s : S}
+    (hs : ‖noncompactPart ε ((j s).1 : GL n ℂ).val‖ ^ 2 +
       ‖noncompactPart η ((j s).2 : GL m ℂ).val‖ ^ 2 ≤ r ^ 2) :
     ∃ u ∈ unitaryGroup X ℂ, ∃ s₀ : S,
       subOnePair j s₀ =
@@ -252,12 +253,12 @@ theorem exists_norm_subOnePair_mul_le (h : IsLaplaceDatum ε l η k j τ B e φ)
 /-- Let `0 < B` and `0 ≤ r ≤ 1 / 6`, and let the noncompact parts `y`, `y'` of the components of
 `j s` satisfy `‖y‖² + ‖y'‖² ≤ r²`. Some `t` has the same phase as `s`, and both components of
 `j t - 1` have Frobenius norm at most `4 r`. -/
-theorem exists_phase_eq_and_norm_subOnePair_le (h : IsLaplaceDatum ε l η k j τ B e φ) (hB : 0 < B)
-    {r : ℝ} (hr : 0 ≤ r) (hr' : r ≤ 6⁻¹) {s : S}
+theorem exists_phase_eq_and_frobenius_norm_subOnePair_le (h : IsLaplaceDatum ε l η k j τ B e φ)
+    (hB : 0 < B) {r : ℝ} (hr : 0 ≤ r) (hr' : r ≤ 6⁻¹) {s : S}
     (hs : ‖noncompactPart ε ((j s).1 : GL n ℂ).val‖ ^ 2 +
       ‖noncompactPart η ((j s).2 : GL m ℂ).val‖ ^ 2 ≤ r ^ 2) :
     ∃ t : S, φ t = φ s ∧ ‖(subOnePair j t).1‖ ≤ 4 * r ∧ ‖(subOnePair j t).2‖ ≤ 4 * r := by
-  obtain ⟨-, -, s₀, -, hφ, h_le⟩ := h.exists_norm_subOnePair_mul_le hB hr hr' hs
+  obtain ⟨-, -, s₀, -, hφ, h_le⟩ := h.exists_frobenius_norm_subOnePair_mul_le hB hr hr' hs
   exact ⟨s₀ * s, by rw [map_mul, toAdd_eq_zero.1 hφ, one_mul], h_le⟩
 
 end IsLaplaceDatum

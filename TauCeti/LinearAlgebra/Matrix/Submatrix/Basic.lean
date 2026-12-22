@@ -56,7 +56,8 @@ indices `e (β)` of a splitting `e : β ⊕ α ≃ ν` only sees the columns `e 
   `Matrix.diagonal_mul_submatrix_one_eq_zero`: row/column support vanishing and diagonal
   annihilation for coordinate-inclusion matrices `(1 : Matrix n n α).submatrix id σ`.
 * `Matrix.submatrix_mul_sub_one_of_sub_one_eq_submatrix_one_mul`: if `K - 1` is `u - 1` placed on
-  the coordinates `σ`, then the `σ × σ` block of `K * A - 1` is `u` times that of `A`, minus `1`.
+  the coordinates in the image of an injective `σ`, then the `σ × σ` block of `K * A - 1` is `u`
+  times that of `A`, minus `1`.
 
 ## Provenance
 
