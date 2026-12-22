@@ -48,6 +48,8 @@ the moments and the extinction of the process.
   charged values up to a finite level.
 * `MeasureTheory.Measure.offspringMean_eq_zero_iff`: the mean is zero exactly when the law gives
   zero mass to positive offspring.
+* `MeasureTheory.Measure.offspringMean_add`, `MeasureTheory.Measure.offspringMean_smul`: the mean
+  is linear in the law.
 * `MeasureTheory.Measure.eq_dirac_zero_of_offspringMean_eq_zero`: a probability offspring law of
   mean zero is the point mass at zero.
 * `MeasureTheory.Measure.gwKernel_one`: one individual has offspring with law `ν`.
@@ -111,6 +113,19 @@ theorem offspringMean_eq_tsum (ν : Measure ℕ) : ν.offspringMean = ∑' k : �
 @[simp]
 theorem offspringMean_dirac (n : ℕ) : (dirac n).offspringMean = n := by
   rw [offspringMean_def, lintegral_dirac]
+
+/-- The offspring mean is additive in the law. -/
+@[simp]
+theorem offspringMean_add (μ ν : Measure ℕ) :
+    (μ + ν).offspringMean = μ.offspringMean + ν.offspringMean := by
+  simp only [offspringMean_def, lintegral_add_measure]
+
+/-- The offspring mean commutes with scaling the law. With
+`MeasureTheory.Measure.offspringMean_add` it computes the mean of a mixture. -/
+@[simp]
+theorem offspringMean_smul {R : Type*} [SMul R ℝ≥0∞] [IsScalarTower R ℝ≥0∞ ℝ≥0∞]
+    (c : R) (ν : Measure ℕ) : (c • ν).offspringMean = c • ν.offspringMean := by
+  simp only [offspringMean_def, lintegral_smul_measure]
 
 /-- A probability offspring law of mean zero is the point mass at zero. -/
 theorem eq_dirac_zero_of_offspringMean_eq_zero [IsProbabilityMeasure ν]
