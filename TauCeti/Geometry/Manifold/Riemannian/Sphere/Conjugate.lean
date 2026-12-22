@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.Conjugate.ConstantCurv
 public import TauCeti.Geometry.Manifold.Riemannian.Jacobi.ExpKernel
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Curvature
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Geodesic
+import TauCeti.Geometry.Manifold.Riemannian.Sphere.InjectivityRadius
 
 /-!
 # Conjugate points and critical values of the exponential map of the round sphere
@@ -89,11 +90,11 @@ theorem not_injective_mfderiv_riemannianExp_sphere_iff (hn : 2 ≤ n) (p : spher
         (riemannianExp (𝓡 n) (sphere (0 : E) 1) p) v) ↔
       ∃ k : ℤ, k ≠ 0 ∧ ‖v‖ = k * Real.pi := by
   rcases eq_or_ne v 0 with rfl | hv
-  · refine iff_of_false (not_not.2 fun a b hab ↦ ?_) ?_
-    · exact (mfderiv_riemannianExp_apply_zero (I := 𝓡 n) (M := sphere (0 : E) 1) p a).symm.trans
-        (hab.trans (mfderiv_riemannianExp_apply_zero (I := 𝓡 n) p b))
-    · rintro ⟨k, hk, h⟩
-      exact mul_ne_zero (Int.cast_ne_zero.2 hk) Real.pi_ne_zero (h.symm.trans norm_zero)
+  · refine iff_of_false
+      (not_not.2 (injective_mfderiv_riemannianExp_sphere_of_norm_lt_pi (by simpa using Real.pi_pos)))
+      ?_
+    rintro ⟨k, hk, h⟩
+    exact mul_ne_zero (Int.cast_ne_zero.2 hk) Real.pi_ne_zero (h.symm.trans norm_zero)
   have ha : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
   set u : TangentSpace (𝓡 n) p := ‖v‖⁻¹ • v with hu_def
   have hu : ‖u‖ = 1 := by rw [hu_def, norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ ha]
@@ -102,14 +103,6 @@ theorem not_injective_mfderiv_riemannianExp_sphere_iff (hn : 2 ≤ n) (p : spher
     isPreconnected_univ (geodesicInterval_sphere p u).symm.subset (mem_univ 0) (mem_univ ‖v‖) ha
   rw [hu_def, smul_inv_smul₀ ha v] at h
   rw [← h, isConjugateOn_riemannianExp_smul_sphere_iff hn p, ← hu_def, hu, mul_one]
-
-/-- On the round sphere, a vector whose norm is an integer multiple `k π` is sent by `exp_p`
-to `(-1)ᵏ p`. -/
-theorem coe_riemannianExp_sphere_of_norm_eq_int_mul_pi (p : sphere (0 : E) 1)
-    {v : TangentSpace (𝓡 n) p} {k : ℤ} (hk : ‖v‖ = k * Real.pi) :
-    (riemannianExp (𝓡 n) (sphere (0 : E) 1) p v : E) = ((-1 : ℝ) ^ k) • (p : E) := by
-  rw [coe_riemannianExp_sphere, hk, Real.cos_int_mul_pi, Real.sin_int_mul_pi, zero_div,
-    zero_smul, add_zero]
 
 /-- **Critical values of the exponential map of the round sphere.** For `n ≥ 2`, the critical
 values of `exp_p` are `p` and its antipode `-p`: vectors of norm `π` are sent to `-p` and vectors
@@ -128,19 +121,15 @@ theorem riemannianExp_sphere_image_setOf_not_injective_mfderiv (hn : 2 ≤ n)
     rcases Int.even_or_odd k with he | ho
     · exact Or.inl (Subtype.ext (by rw [h, he.neg_one_zpow, one_smul]))
     · exact Or.inr (Subtype.ext (by rw [h, ho.neg_one_zpow, neg_one_smul, coe_neg_sphere]))
-  · have : Nontrivial (TangentSpace (𝓡 n) p) := Module.nontrivial_of_finrank_pos (R := ℝ) <| by
-      rw [(tangentSpaceCastModel (𝓡 n) p).toLinearEquiv.finrank_eq, finrank_euclideanSpace_fin]
-      omega
-    have hnorm (k : ℤ) (hk : 0 < k) : ∃ v : TangentSpace (𝓡 n) p, ‖v‖ = k * Real.pi :=
-      exists_norm_eq _ (by positivity)
+  · obtain ⟨v, hv, -⟩ := exists_norm_eq_pi_tangentSpace_sphere (n := n) (by omega) p
+    have htwo : ‖(2 : ℝ) • v‖ = (2 : ℤ) * Real.pi := by
+      rw [norm_smul, hv]
+      norm_num
     rintro (rfl | rfl)
-    · obtain ⟨v, hv⟩ := hnorm 2 two_pos
-      refine ⟨v, ⟨2, two_ne_zero, hv⟩, Subtype.ext ?_⟩
-      rw [coe_riemannianExp_sphere_of_norm_eq_int_mul_pi q hv]
+    · refine ⟨(2 : ℝ) • v, ⟨2, two_ne_zero, htwo⟩, Subtype.ext ?_⟩
+      rw [coe_riemannianExp_sphere_of_norm_eq_int_mul_pi q htwo]
       norm_num
-    · obtain ⟨v, hv⟩ := hnorm 1 one_pos
-      refine ⟨v, ⟨1, one_ne_zero, hv⟩, Subtype.ext ?_⟩
-      rw [coe_riemannianExp_sphere_of_norm_eq_int_mul_pi p hv, coe_neg_sphere]
-      norm_num
+    · exact ⟨v, ⟨1, one_ne_zero, by simpa using hv⟩,
+        riemannianExp_sphere_eq_neg_of_norm_eq_pi hv⟩
 
 end TauCeti
