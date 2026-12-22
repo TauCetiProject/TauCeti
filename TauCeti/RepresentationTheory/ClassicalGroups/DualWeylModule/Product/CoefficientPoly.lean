@@ -184,6 +184,7 @@ theorem prodSchurCoeffPoly_single_single [∀ τ, DecidableEq (BoundedSSYT N' (�
 
 /-- **Values of a Schur coefficient polynomial.** At a family of matrices `z` over a
 commutative `R`-algebra, `P_{A,ξ}` takes the value `A ⬝ᵥ S_μ(z) *ᵥ ξ`. -/
+@[simp]
 theorem aeval_prodSchurCoeffPoly {S : Type*} [CommRing S] [Algebra R S]
     (z : Φ × Fin N' × Fin N → S) (A : (∀ τ, BoundedSSYT N' (μ τ)) → R)
     (ξ : (∀ τ, BoundedSSYT N (μ τ)) → R) :
@@ -201,11 +202,13 @@ theorem aeval_prodSchurCoeffPoly {S : Type*} [CommRing S] [Algebra R S]
     rw [Algebra.smul_def, map_mul]; ring
 
 /-- The value of `P_{A,ξ}` at a family of matrices `z` over `R` is `A ⬝ᵥ S_μ(z) *ᵥ ξ`. -/
+@[simp]
 theorem eval_prodSchurCoeffPoly (z : Φ × Fin N' × Fin N → R)
     (A : (∀ τ, BoundedSSYT N' (μ τ)) → R) (ξ : (∀ τ, BoundedSSYT N (μ τ)) → R) :
     eval z (prodSchurCoeffPoly μ A ξ) =
       A ⬝ᵥ prodSchurMatrix μ (fun τ ↦ Matrix.of fun b c ↦ z (τ, b, c)) *ᵥ ξ := by
-  simpa [Function.comp_def, aeval_eq_eval] using aeval_prodSchurCoeffPoly μ z A ξ
+  simpa only [Function.comp_def, aeval_eq_eval, Algebra.algebraMap_self, RingHom.id_apply] using
+    aeval_prodSchurCoeffPoly μ z A ξ
 
 /-- For `N' = N`, the value of `P_{A,ξ}` at the identity matrices is `A ⬝ᵥ ξ`. In particular
 `P_{A,ξ}` is nonzero if `A ⬝ᵥ ξ` is. -/
@@ -264,16 +267,6 @@ theorem linearSubst_prodSchurCoeffPoly (g : Φ → Matrix (Fin N') (Fin N') R)
     prodSchurCoeffPoly_apply, ← hA, ← hξ]
   simp only [← mulVec_mulVec, dotProduct_mulVec]
 
-/-- Rescaling all variables by `a` multiplies `P_{A,ξ}` by `a ^ ∑ τ, |μ τ|`. -/
-@[simp]
-theorem rescale_prodSchurCoeffPoly (a : R) (A : (∀ τ, BoundedSSYT N' (μ τ)) → R)
-    (ξ : (∀ τ, BoundedSSYT N (μ τ)) → R) :
-    rescale (fun _ ↦ a) (prodSchurCoeffPoly μ A ξ) =
-      a ^ (∑ τ, (μ τ).card) • prodSchurCoeffPoly μ A ξ := by
-  simp only [prodSchurCoeffPoly_eq_sum, map_sum, map_smul, rescale_genericProdSchurMatrix_apply,
-    Finset.smul_sum]
-  exact Finset.sum_congr rfl fun T _ ↦ Finset.sum_congr rfl fun U _ ↦ smul_comm _ _ _
-
 /-- **Homogeneity.** `P_{A,ξ}` is homogeneous of degree `∑ τ, |μ τ|`. -/
 theorem isHomogeneous_prodSchurCoeffPoly (A : (∀ τ, BoundedSSYT N' (μ τ)) → R)
     (ξ : (∀ τ, BoundedSSYT N (μ τ)) → R) :
@@ -281,6 +274,14 @@ theorem isHomogeneous_prodSchurCoeffPoly (A : (∀ τ, BoundedSSYT N' (μ τ)) �
   rw [prodSchurCoeffPoly_eq_sum]
   refine IsHomogeneous.sum _ _ _ fun T _ ↦ IsHomogeneous.sum _ _ _ fun U _ ↦ ?_
   exact (homogeneousSubmodule _ R _).smul_mem _ (isHomogeneous_genericProdSchurMatrix_apply μ T U)
+
+/-- Rescaling all variables by `a` multiplies `P_{A,ξ}` by `a ^ ∑ τ, |μ τ|`. -/
+@[simp]
+theorem rescale_prodSchurCoeffPoly (a : R) (A : (∀ τ, BoundedSSYT N' (μ τ)) → R)
+    (ξ : (∀ τ, BoundedSSYT N (μ τ)) → R) :
+    rescale (fun _ ↦ a) (prodSchurCoeffPoly μ A ξ) =
+      a ^ (∑ τ, (μ τ).card) • prodSchurCoeffPoly μ A ξ :=
+  (isHomogeneous_prodSchurCoeffPoly μ A ξ).rescale_const a
 
 /-! ### Schur jet matrices -/
 

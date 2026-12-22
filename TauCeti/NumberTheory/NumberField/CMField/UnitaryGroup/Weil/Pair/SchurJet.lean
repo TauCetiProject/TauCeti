@@ -31,12 +31,12 @@ finite points.
 
 ## Main results
 
-* `TauCeti.realPairWeil_prodSchurCoeffPoly`: the action of the real points on `P_{A,ξ}`.
-* `TauCeti.WeilData.pow_mul_apply_realIntegrated_prodSchurCoeffPoly`:
+* `TauCeti.realPairWeil_polyVector_prodSchurCoeffPoly`: the action of the real points on `P_{A,ξ}`.
+* `TauCeti.WeilData.pow_mul_map_realIntegrated_polyVector_prodSchurCoeffPoly`:
   `c ^ |μ| · θ(v_{P_{A,ξ}} ⊗ f) = A ⬝ᵥ J *ᵥ ξ`, with `J` the Schur jet matrix of `J_c(f)`,
   for all signs.
-* `TauCeti.WeilData.pow_mul_apply_pairWeilRep_prodSchurCoeffPoly`: the same for the translates
-  under the pair.
+* `TauCeti.WeilData.pow_mul_map_pairWeilRep_realIntegrated_polyVector_prodSchurCoeffPoly`:
+  the same for the translates under the pair.
 
 ## Attribution
 
@@ -72,7 +72,8 @@ variable {E : Type*} [Field E] [NumberField E] [IsCMField E] [DecidableEq (Infin
 real Weil action of weights `γ`, `γ'` sends the polynomial vector of `P_{A,ξ}` to that of
 `P_{A ρ_γ(y⁻¹), ρ_{γ'}(x) ξ}`, where `ρ_e` is the matrix of `TauCeti.CMType.schurWeightRep` of
 weight `(μ, e)`. -/
-theorem realPairWeil_prodSchurCoeffPoly (x : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ))
+theorem realPairWeil_polyVector_prodSchurCoeffPoly
+    (x : infiniteAdelicUnitaryGroup E (1 : Fin n → ℤˣ))
     (y : infiniteAdelicUnitaryGroup E (1 : Fin n' → ℤˣ))
     (A : (∀ w, BoundedSSYT n' (μ w)) → ℂ) (ξ : (∀ w, BoundedSSYT n (μ w)) → ℂ) :
     realPairWeil Φ 1 1 γ γ' (x, y)
@@ -121,15 +122,16 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Φ : CMType E} (W :
 of data of a pair with any signs `s`, `s'`, `c ^ |μ| · θ(v_{P_{A,ξ}} ⊗ f)` is the coefficient at
 `A` and `ξ` of the Schur jet matrix of the jet series `J_c(f)`, where `|μ|` is the total number of
 boxes. -/
-theorem pow_mul_apply_realIntegrated_prodSchurCoeffPoly {s : Fin n → ℤˣ} {s' : Fin n' → ℤˣ}
+theorem pow_mul_map_realIntegrated_polyVector_prodSchurCoeffPoly
+    {s : Fin n → ℤˣ} {s' : Fin n' → ℤˣ}
     (θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ) (c : ℂ) (A : (∀ w, BoundedSSYT n' (μ w)) → ℂ)
     (ξ : (∀ w, BoundedSSYT n (μ w)) → ℂ) (f : W.spaceOfData (pairSigns s' s)) :
     c ^ (∑ w, (μ w).card) * θ (W.realIntegrated (pairSigns s' s)
         (Fock.polyVector (Fock.blockSign (InfinitePlace E) (pairSigns s' s))
           (prodSchurCoeffPoly μ A ξ)) f) =
       A ⬝ᵥ prodSchurJetMatrix μ (W.jetSeries θ c f) *ᵥ ξ := by
-  rw [← jetPairing_prodSchurCoeffPoly, jetPairing_jetSeries, rescale_prodSchurCoeffPoly]
-  simp
+  rw [← jetPairing_prodSchurCoeffPoly,
+    W.jetPairing_jetSeries_of_isHomogeneous (isHomogeneous_prodSchurCoeffPoly μ A ξ)]
 
 variable (a b : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7) {γ γ' : InfinitePlace E → ℤ}
@@ -140,7 +142,7 @@ variable (a b : normOneAutomorphicCharacters E) {ζ₄ ζ₇ : E} (h₄ : IsPrim
 `c ^ |μ| · θ(ω_{a,b}(g, h)(v_{P_{A,ξ}} ⊗ f))` is the coefficient at `A ρ_γ(y⁻¹)` and
 `ρ_{γ'}(x) ξ` of the Schur jet matrix of the jet series `J_c(ω_{a,b}((1, k), (1, k')) f)`, where
 `ρ_e` is the matrix of `TauCeti.CMType.schurWeightRep` of weight `(μ, e)`. -/
-theorem pow_mul_apply_pairWeilRep_prodSchurCoeffPoly
+theorem pow_mul_map_pairWeilRep_realIntegrated_polyVector_prodSchurCoeffPoly
     (ha : ∀ u : normOneIdeles (maximalRealSubfield E) E,
       IdeleGroup.toFiniteIdele (𝓞 E) E u.val = 1 → (a.val u : ℂ) = Φ.normOneWeightCharacter γ u)
     (hb : ∀ u : normOneIdeles (maximalRealSubfield E) E,
@@ -160,8 +162,8 @@ theorem pow_mul_apply_pairWeilRep_prodSchurCoeffPoly
             ofFinite E 1 (adelicUnitaryGroup.finitePart E 1 p.2)) f)) *ᵥ
         ((prodSchurRep (N := fun _ ↦ n) μ γ' fun w ↦ GeneralLinearGroup.map (starRingEnd ℂ)
           (Φ.unitaryAt w 1 (infinitePart E 1 p.1) : GL (Fin n) ℂ)).val *ᵥ ξ) := by
-  rw [W.pairWeilRep_realIntegrated a b h₄ h₇ ha hb, realPairWeil_prodSchurCoeffPoly,
-    pow_mul_apply_realIntegrated_prodSchurCoeffPoly]
+  rw [W.pairWeilRep_realIntegrated a b h₄ h₇ ha hb, realPairWeil_polyVector_prodSchurCoeffPoly,
+    pow_mul_map_realIntegrated_polyVector_prodSchurCoeffPoly]
 
 end WeilData
 
