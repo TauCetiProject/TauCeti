@@ -99,12 +99,6 @@ theorem IsUnitLaw.map_const_mul {ν : Measure 𝕜} (hν : IsUnitLaw ν) {a : �
     ν.map (a * ·) = ν := by
   simpa using (symmetricLaw_iff.1 hν.symmetricLaw a ha).map_eq
 
-/-- A field-symmetric coefficient law, such as a unit law or a standard Gaussian law, is
-invariant under negation. -/
-theorem _root_.TauCeti.SymmetricLaw.isNegInvariant {ν : Measure 𝕜}
-    (hν : SymmetricLaw 𝕜 (id : 𝕜 → 𝕜) ν) : ν.IsNegInvariant :=
-  ⟨by simpa [Measure.neg_def, neg_one_mul] using (symmetricLaw_iff.1 hν (-1) (by simp)).map_eq⟩
-
 variable [BorelSpace 𝕜]
 
 /-- A unit law is essentially bounded by one. -/

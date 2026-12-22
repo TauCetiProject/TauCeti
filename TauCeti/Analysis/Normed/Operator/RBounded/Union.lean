@@ -9,10 +9,10 @@ public import TauCeti.Analysis.Normed.Operator.RBounded.Basic
 public import TauCeti.Analysis.Normed.Module.TypeCotype.Endpoints
 import TauCeti.Analysis.Normed.Module.TypeCotype.Independent
 import TauCeti.Data.Set.Finite
-import TauCeti.MeasureTheory.Function.Lp.PiLp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.Probability.RandomSums.Norm.Semicontinuity
+import TauCeti.Probability.RandomSums.Norm.Sign
 
 /-!
 # Unions of operator families through type and cotype
@@ -22,17 +22,20 @@ controlled by the bounds of the families: countably many families with bound one
 unbounded union. Type and cotype of the two spaces give such control, through an `ℓʳ` norm of the
 sequence of family bounds.
 
-Let `u` be a sign-symmetric probability law concentrated on the scalars of norm one, such as
-the unit law of uniform signs or phases, and let `g` be a field-symmetric probability law, such
-as a unit law or a standard Gaussian law. A unit law `u` satisfies these hypotheses through
-`MeasureTheory.Measure.IsUnitLaw.ae_norm_eq_one` and `TauCeti.SymmetricLaw.isNegInvariant`. For
+Let `u` be a probability law concentrated on the scalars of norm one, such as the law of
+uniform signs or phases, and let `g` be a field-symmetric probability law, such as a unit
+probability law or a standard Gaussian law. The cotype estimate also needs `u` to be invariant
+under negation. A unit law (`MeasureTheory.Measure.IsUnitLaw`) gives concentration on the unit
+scalars through `MeasureTheory.Measure.IsUnitLaw.ae_norm_eq_one` and negation invariance through
+`TauCeti.SymmetricLaw.isNegInvariant`; being a probability law is a separate assumption. For
 moments `1 ≤ p ≤ q ≤ ∞` and `1 / p = 1 / r + 1 / q`, the union of families `F j`, indexed by any
-type, with `g`-bounds `R(F j)` at moment `p` satisfies
+measurable space, with `g`-bounds `R(F j)` at moment `p` satisfies
 
-`familyBound g p q (⋃ j, F j) ≤ τ * c * ‖(R(F j))ⱼ‖_{ℓʳ}`,
+`familyBound g p q (⋃ j, F j) ≤ τ * c * ‖(R(F j))ⱼ‖`,
 
-where `τ` is the type-`p` constant of the target space and `c` is the cotype-`q` constant of the
-source space, both for the law `u`
+where `τ` is the type-`p` constant of the target space, `c` is the cotype-`q` constant of the
+source space, both for the law `u`, and `‖(R(F j))ⱼ‖` is the `Lʳ` seminorm of the family bounds
+for the counting measure on the index type
 (`TauCeti.RBounded.familyBound_iUnion_le_tau_mul_cot_mul_eLpNorm`). The output moment is `p` and
 the input moment is `q`. For `q = ∞` this is improved by
 `TauCeti.RBounded.familyBound_iUnion_le_tau_mul_eLpNorm`: the input moment can be taken to be `p`
@@ -41,8 +44,12 @@ and the cotype factor dropped.
 The proof sorts the operators of a finite test into blocks, one for each family, and gives each
 block an independent unit coefficient. Type `p` of the target applies to the block sums, each
 family bound to its own block, and Hölder's inequality to the resulting sequence. Cotype `q` of
-the source, or contraction for `q = ∞`, recombines the input blocks. The `ℓʳ` norm is
-`MeasureTheory.eLpNorm` for the counting measure on the index type.
+the source, or contraction for `q = ∞`, recombines the input blocks.
+
+The counting-measure seminorm `MeasureTheory.eLpNorm (fun j ↦ R(F j)) r Measure.count` depends
+on the measurable structure of the index type. When singletons are measurable, for instance for
+the discrete measurable structure, it is the usual `ℓʳ` sequence norm of the family bounds; for a
+coarser structure it need not be.
 
 ## References
 
@@ -60,41 +67,43 @@ namespace TauCeti.RBounded
 variable {𝕜 : Type*} [RCLike 𝕜]
   {X Y : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
   [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
-  {g u : Measure 𝕜} [IsProbabilityMeasure g] [IsProbabilityMeasure u] [u.IsNegInvariant]
-  {p : ℝ≥0∞}
+  {g u : Measure 𝕜} [IsProbabilityMeasure g] [IsProbabilityMeasure u] {p : ℝ≥0∞}
 
-section Blocks
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] {k m : ℕ}
-
-/-- Keeping only one block of a random sum with field-symmetric coefficients does not increase
-its norm. -/
-private theorem lawNorm_ite_le (hg : SymmetricLaw 𝕜 id g) (hu : ∀ᵐ z ∂u, ‖z‖ = 1)
-    (hp : 1 ≤ p) (σ : Fin k → Fin m) (y : Fin k → E) (j : Fin m) :
-    lawNorm g p (fun i ↦ if σ i = j then y i else 0) ≤ lawNorm g p y := by
-  rw [lawNorm_ite_eq_eLpNorm_sum_fiber, lawNorm_eq_eLpNorm_lawNorm_sum_fiber hg hu σ]
-  refine eLpNorm_mono_eNorm (Continuous.aestronglyMeasurable (by fun_prop)) fun z ↦ ?_
-  rw [eNorm_eq_self]
-  exact eNorm_le_lawNorm_of_ae_norm_eq_one hu hp
-    (fun j ↦ ∑ i with σ i = j, z i • y i) j
-
-/-- If the random sum of a tuple with field-symmetric coefficients vanishes, so does the random
-sum after applying an operator to each entry. -/
-private theorem lawNorm_apply_eq_zero (hg : SymmetricLaw 𝕜 id g) (hu : ∀ᵐ z ∂u, ‖z‖ = 1)
-    (hp : 1 ≤ p) {T : Fin k → E →L[𝕜] Y} {y : Fin k → E} (hy : lawNorm g p y = 0) :
-    lawNorm g p (fun i ↦ T i (y i)) = 0 := by
-  rw [lawNorm_eq_eLpNorm_lawNorm_smul hg hu,
-    eLpNorm_eq_zero_iff (zero_lt_one.trans_le hp).ne'] at hy
-  rw [lawNorm_def, eLpNorm_eq_zero_iff (zero_lt_one.trans_le hp).ne']
-  filter_upwards [hy] with z hz
-  -- Every summand `z i • y i` vanishes, hence so does `z i • T i (y i) = T i (z i • y i)`.
-  have hzy (i : Fin k) : z i • y i = 0 := by
-    have h := eNorm_le_lawNorm_of_ae_norm_eq_one hu hp (fun i ↦ z i • y i) i
-    rw [hz, Pi.zero_apply, nonpos_iff_eq_zero] at h
-    exact eNorm_eq_zero.1 h
-  simp [← map_smul, hzy]
-
-end Blocks
+/-- Each block of a finite test sorted by a map `σ`, with the operators of block `j` lying in a
+family `G j`, is a finite test for its own family. -/
+private theorem lawNorm_ite_le_familyBound_mul (hg : SymmetricLaw 𝕜 id g) [Fact (1 ≤ p)]
+    {k m : ℕ} (σ : Fin k → Fin m) {G : Fin m → Set (X →L[𝕜] Y)} {T : Fin k → X →L[𝕜] Y}
+    (hT : ∀ i, T i ∈ G (σ i)) {x : Fin k → X} (hx : lawNorm g p x ≠ ∞) (j : Fin m) :
+    lawNorm g p (fun i ↦ if σ i = j then T i (x i) else 0) ≤
+      familyBound g p p (G j) * lawNorm g p (fun i ↦ if σ i = j then x i else 0) := by
+  classical
+  have hp : 1 ≤ p := Fact.out
+  have : g.IsNegInvariant := hg.isNegInvariant
+  have hTx : (fun i ↦ T i (if σ i = j then x i else 0)) =
+      fun i ↦ if σ i = j then T i (x i) else 0 := funext fun i ↦ by split_ifs <;> simp
+  rw [← hTx]
+  rcases eq_or_ne (lawNorm g p (fun i ↦ if σ i = j then x i else 0)) 0 with h0 | h0
+  · rw [h0, mul_zero, nonpos_iff_eq_zero]
+    rcases eq_or_ne (eLpNorm id p g) 0 with hg0 | hg0
+    · -- Almost surely vanishing coefficients give every tuple random norm zero.
+      have hz := Measure.ae_eq_pi (μ := fun _ : Fin k ↦ g) fun _ ↦
+        (eLpNorm_eq_zero_iff (zero_lt_one.trans_le hp).ne').1 hg0
+      rw [lawNorm_def, eLpNorm_eq_zero_iff (zero_lt_one.trans_le hp).ne']
+      filter_upwards [hz] with z hz
+      simp [show z = 0 from hz]
+    · -- Otherwise only the zero block has random norm zero.
+      simp only [congrFun ((lawNorm_eq_zero_iff hg0).1 h0), Pi.zero_apply, map_zero]
+      exact lawNorm_zero
+  -- Keeping one block does not increase the random norm.
+  have hind : (σ ⁻¹' {j}).indicator x = fun i ↦ if σ i = j then x i else 0 := by
+    ext i
+    simp [Set.indicator_apply]
+  have hfin := ne_top_of_le_ne_top hx (hind ▸ lawNorm_indicator_le hp _ x)
+  refine (ENNReal.div_le_iff_le_mul (.inl h0) (.inl hfin)).1
+    (div_le_familyBound_of_ne_zero fun i hi ↦ ?_)
+  by_cases h : σ i = j
+  · exact h ▸ hT i
+  · simp [h] at hi
 
 /-- Sort a finite test into blocks by a map `σ`, the operators of block `j` lying in a family
 `G j`. Then the output random sum is at most the type constant of the target times the `ℓᵖ` norm
@@ -107,23 +116,12 @@ private theorem lawNorm_le_tau_mul_eLpNorm_blocks (hg : SymmetricLaw 𝕜 id g)
       eLpNorm (fun j ↦ familyBound g p p (G j) *
         lawNorm g p (fun i ↦ if σ i = j then x i else 0)) p Measure.count := by
   classical
-  have hp : 1 ≤ p := Fact.out
   set P := Measure.pi fun _ : Fin k ↦ g
   -- Each block is a finite test for its own family.
   have hblock (j : Fin m) : eLpNorm (fun z : Fin k → 𝕜 ↦ ∑ i with σ i = j, z i • T i (x i)) p P ≤
       familyBound g p p (G j) * lawNorm g p (fun i ↦ if σ i = j then x i else 0) := by
-    have hTx : (fun i ↦ T i (if σ i = j then x i else 0)) =
-        fun i ↦ if σ i = j then T i (x i) else 0 := funext fun i ↦ by split_ifs <;> simp
-    rw [← lawNorm_ite_eq_eLpNorm_sum_fiber σ (fun i ↦ T i (x i)) j, ← hTx]
-    rcases eq_or_ne (lawNorm g p (fun i ↦ if σ i = j then x i else 0)) 0 with h0 | h0
-    · rw [lawNorm_apply_eq_zero hg hu hp h0]
-      exact zero_le
-    have hfin := ne_top_of_le_ne_top hx (lawNorm_ite_le hg hu hp σ x j)
-    refine (ENNReal.div_le_iff_le_mul (.inl h0) (.inl hfin)).1
-      (div_le_familyBound_of_ne_zero fun i hi ↦ ?_)
-    by_cases h : σ i = j
-    · exact h ▸ hT i
-    · simp [h] at hi
+    rw [← lawNorm_ite_eq_eLpNorm_sum_fiber σ (fun i ↦ T i (x i)) j]
+    exact lawNorm_ite_le_familyBound_mul hg σ hT hx j
   -- Condition on the coefficients, giving one independent unit to each block, and apply type.
   have hmeas : AEStronglyMeasurable (fun z : Fin k → 𝕜 ↦
       lawNorm u p (fun j ↦ ∑ i with σ i = j, z i • T i (x i))) P :=
@@ -178,13 +176,15 @@ private theorem exists_lawNorm_le_tau_mul_eLpNorm_mul_eLpNorm (hg : SymmetricLaw
         (by simpa using φ.injective.map_count_le hm) r
 
 /-- **Unions of families through type and cotype.** Let `u` be a sign-symmetric probability
-law concentrated on the scalars of norm one, such as a unit law, and `g` a field-symmetric
-probability law. For `1 ≤ p` and `1 / p = 1 / r + 1 / q`, the family bound with
+law concentrated on the scalars of norm one, such as a unit probability law, and `g` a
+field-symmetric probability law. For `1 ≤ p` and `1 / p = 1 / r + 1 / q`, the family bound with
 output moment `p` and input moment `q` of a union of operator families is at most the
 type-`p` constant of the target times the cotype-`q` constant of the source, both for `u`, times
-the `ℓʳ` norm of the equal-moment family bounds at `p`. -/
-theorem familyBound_iUnion_le_tau_mul_cot_mul_eLpNorm (hg : SymmetricLaw 𝕜 id g)
-    (hu : ∀ᵐ z ∂u, ‖z‖ = 1) {q r : ℝ≥0∞} [Fact (1 ≤ p)] [ENNReal.HolderTriple r q p]
+the counting-measure `Lʳ` seminorm of the equal-moment family bounds at `p`. With measurable
+singletons on the index type, this seminorm is the usual `ℓʳ` sequence norm. -/
+theorem familyBound_iUnion_le_tau_mul_cot_mul_eLpNorm [u.IsNegInvariant]
+    (hg : SymmetricLaw 𝕜 id g) (hu : ∀ᵐ z ∂u, ‖z‖ = 1) {q r : ℝ≥0∞} [Fact (1 ≤ p)]
+    [ENNReal.HolderTriple r q p]
     (F : ι → Set (X →L[𝕜] Y)) :
     familyBound g p q (⋃ j, F j) ≤ TypeCotype.tau Y u p p * TypeCotype.cot X u q q *
       eLpNorm (fun j ↦ familyBound g p p (F j)) r Measure.count := by
@@ -208,11 +208,12 @@ theorem familyBound_iUnion_le_tau_mul_cot_mul_eLpNorm (hg : SymmetricLaw 𝕜 id
       simpa only [eNorm_eq_self] using lawNorm_mono_exponent hpq _
     _ = _ := by ring
 
-/-- **Unions of families through type alone.** Let `u` be a sign-symmetric probability law
-concentrated on the scalars of norm one, such as a unit law, and `g` a field-symmetric
-probability law. For `1 ≤ p`, the equal-moment family bound at `p` of a union of
-operator families is at most the type-`p` constant of the target for `u` times the `ℓᵖ` norm of
-the family bounds. This is the endpoint `q = ∞` of
+/-- **Unions of families through type alone.** Let `u` be a probability law concentrated on the
+scalars of norm one, such as a unit probability law, and `g` a field-symmetric probability law.
+For `1 ≤ p`, the equal-moment family bound at `p` of a union of operator families is at most the
+type-`p` constant of the target for `u` times the counting-measure `Lᵖ` seminorm of the family
+bounds. With measurable singletons on the index type, this seminorm is the usual `ℓᵖ` sequence
+norm. This is the endpoint `q = ∞` of
 `TauCeti.RBounded.familyBound_iUnion_le_tau_mul_cot_mul_eLpNorm`, with the input moment improved
 from `∞` to `p` and without a cotype factor. -/
 theorem familyBound_iUnion_le_tau_mul_eLpNorm (hg : SymmetricLaw 𝕜 id g)
@@ -232,9 +233,15 @@ theorem familyBound_iUnion_le_tau_mul_eLpNorm (hg : SymmetricLaw 𝕜 id g)
           lawNorm g p x) := by
       gcongr
       -- By contraction, each input block is bounded by the whole input.
+      have : g.IsNegInvariant := hg.isNegInvariant
       rw [eLpNorm_count_top]
-      exact iSup_le fun j ↦ by
-        simpa only [eNorm_eq_self] using lawNorm_ite_le hg hu Fact.out σ x j
+      refine iSup_le fun j ↦ ?_
+      have hind : (σ ⁻¹' {j}).indicator x = fun i ↦ if σ i = j then x i else 0 := by
+        classical
+        ext i
+        simp [Set.indicator_apply]
+      rw [eNorm_eq_self, ← hind]
+      exact lawNorm_indicator_le Fact.out _ x
     _ = _ := by ring
 
 end TauCeti.RBounded

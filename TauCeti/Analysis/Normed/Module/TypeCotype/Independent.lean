@@ -189,12 +189,14 @@ variable {𝕜 X : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜
 of the blocks cut out by `σ` is at most the cotype constant for `u` times the random norm of
 the whole tuple. The cotype constant may be infinite. -/
 theorem eLpNorm_lawNorm_ite_le_cot_mul (hg : SymmetricLaw 𝕜 id g) (hu : ∀ᵐ z ∂u, ‖z‖ = 1)
-    {k m : ℕ} (σ : Fin k → Fin m) (x : Fin k → X) :
+    {ι κ : Type*} [Fintype ι] [Finite κ] [DecidableEq κ] [MeasurableSpace κ]
+    [MeasurableSingletonClass κ] (σ : ι → κ) (x : ι → X) :
     eLpNorm (fun j ↦ lawNorm g q (fun i ↦ if σ i = j then x i else 0)) q Measure.count ≤
       cot X u q q * lawNorm g q x := by
+  have := Fintype.ofFinite κ
   simp only [lawNorm_ite_eq_eLpNorm_sum_fiber]
-  have hpi := eLpNorm_count_eLpNorm_eval_piLp (μ := Measure.pi fun _ : Fin k ↦ g) (p := q)
-    (fun z : Fin k → 𝕜 ↦ WithLp.toLp q (fun j ↦ ∑ i with σ i = j, z i • x i))
+  have hpi := eLpNorm_count_eLpNorm_eval_piLp (μ := Measure.pi fun _ : ι ↦ g) (p := q)
+    (fun z : ι → 𝕜 ↦ WithLp.toLp q (fun j ↦ ∑ i with σ i = j, z i • x i))
   simp only at hpi
   rw [hpi, lawNorm_eq_eLpNorm_lawNorm_sum_fiber hg hu σ x]
   exact eLpNorm_le_mul_eLpNorm_of_ae_le_mul'' q
