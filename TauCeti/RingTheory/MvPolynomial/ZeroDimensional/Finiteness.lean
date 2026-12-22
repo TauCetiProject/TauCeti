@@ -104,7 +104,6 @@ theorem moduleFinite_quotient_iff_finite_zeroLocus (K : Type*) [Field K] [IsAlgC
       K ⊗[k] (MvPolynomial σ k ⧸ I) :=
     AlgEquiv.toLinearEquiv (R := K) (A₂ := K ⊗[k] (MvPolynomial σ k ⧸ I))
       (I.tensorQuotientMvPolynomialEquiv (A := k) (B := K)).symm
-  have := hJ
   have := Module.Finite.equiv e
   exact Module.Finite.of_finite_tensorProduct_of_faithfullyFlat K
 

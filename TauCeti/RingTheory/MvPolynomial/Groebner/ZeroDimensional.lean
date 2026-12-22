@@ -71,9 +71,8 @@ theorem finite_standardMonomials_iff_forall_exists_degree_eq_single {σ R : Type
     obtain ⟨n, hn⟩ : ∃ n : ℕ, Finsupp.single i n ∉ m.standardMonomials I := by
       by_contra hcon
       push Not at hcon
-      exact (Set.infinite_range_of_injective fun a b hab => by
-        have := congrArg (fun f : σ →₀ ℕ => f i) hab
-        simpa using this) (h.subset (Set.range_subset_iff.2 hcon))
+      exact Set.infinite_range_of_injective (Finsupp.single_injective i)
+        (h.subset (Set.range_subset_iff.2 hcon))
     -- It is divisible by the leading monomial of a nonzero member of the ideal, which is a
     -- smaller pure power.
     rw [MonomialOrder.mem_standardMonomials_iff] at hn

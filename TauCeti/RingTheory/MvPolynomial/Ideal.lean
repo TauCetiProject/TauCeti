@@ -815,7 +815,6 @@ theorem _root_.MvPolynomial.moduleFinite_quotient_iff_forall_isIntegral [Finite 
     have hfin := Algebra.finite_adjoin_of_finite_of_isIntegral (Set.finite_range _)
       (fun x hx => by obtain ⟨i, rfl⟩ := Set.mem_range.1 hx; exact h i)
     rw [adjoin_range_quotient_mk_X_eq_top] at hfin
-    have := hfin
     exact Module.Finite.equiv Subalgebra.topEquiv.toLinearEquiv
 
 /-- Evaluation at an element `x` of the quotient maps `R[X]` onto `MvPolynomial σ R ⧸ I` exactly
