@@ -25,7 +25,7 @@ an unramified morphism are open immersions, and two sections `φ a`, `φ b` whic
 
 When `G` is split by `φ`, a morphism from `G` to a scheme `H` over `S` is the same as a family of
 sections of `H` indexed by `A` (`TauCeti.GroupScheme.IsSplitBy.desc`, `IsSplitBy.eq_desc_iff`). If
-`H` is a group scheme, the homomorphisms `G ⟶ H` are the families which are homomorphisms
+`H` is a monoid scheme, the homomorphisms `G ⟶ H` are the families which are homomorphisms
 `A →* H(S)` (`TauCeti.GroupScheme.IsSplitBy.isMonHom_iff`). If `H` is an unramified monoid
 scheme, a homomorphism `G ⟶ H` is an open immersion when the resulting homomorphism `A →* H(S)` is
 injective on every fibre

@@ -27,7 +27,7 @@ If `S` carries a primitive section `ζ`, then `N` is invertible on `S`, so `μ_N
 root of unity in a field over `S` is a power of `ζ`. Hence the sections `ζ^a`, for `a ∈ ℤ/Nℤ`,
 exhibit `μ_N` as the disjoint union of `N` copies of `S`
 (`TauCeti.GroupScheme.IsPrimitiveSection.isSplitBy`). Consequently evaluation at `ζ` identifies the
-homomorphisms from `μ_N` to a group scheme `H` over `S` with the sections of `H` killed by `N`
+homomorphisms from `μ_N` to a monoid scheme `H` over `S` with the sections of `H` killed by `N`
 (`TauCeti.GroupScheme.IsPrimitiveSection.homEquiv`).
 
 ## Main definitions
