@@ -41,9 +41,13 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 /-- The parametrization of the line `a + ℝu` by `ℝ¹`. -/
 private noncomputable def lineMap (a u : E) (t : EuclideanSpace ℝ (Fin 1)) : E := a + t 0 • u
 
+/-- The derivative of `lineMap a u`, the linear map `t ↦ t • u`. -/
+private noncomputable def lineMapDeriv (u : E) : EuclideanSpace ℝ (Fin 1) →L[ℝ] E :=
+  (EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).smulRight u
+
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem hasFDerivAt_lineMap (a u : E) (t : EuclideanSpace ℝ (Fin 1)) :
-    HasFDerivAt (lineMap a u) ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).smulRight u) t :=
+    HasFDerivAt (lineMap a u) (lineMapDeriv u) t :=
   ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).hasFDerivAt.smul_const u).const_add a
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
@@ -56,25 +60,21 @@ private theorem range_lineMap (a u : E) : range (lineMap a u) = range fun t : �
     exact ⟨EuclideanSpace.single 0 t, by simp [lineMap]⟩
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem range_fderiv_lineMap (a u : E) (t : EuclideanSpace ℝ (Fin 1)) :
-    (fderiv ℝ (lineMap a u) t).range = ℝ ∙ u := by
-  rw [(hasFDerivAt_lineMap a u t).fderiv]
+private theorem range_lineMapDeriv (u : E) : (lineMapDeriv u).range = ℝ ∙ u := by
   ext y
   rw [Submodule.mem_span_singleton]
   constructor
   · rintro ⟨s, rfl⟩
-    exact ⟨s 0, by simp⟩
+    exact ⟨s 0, by simp [lineMapDeriv]⟩
   · rintro ⟨s, rfl⟩
-    exact ⟨EuclideanSpace.single 0 s, by simp⟩
+    exact ⟨EuclideanSpace.single 0 s, by simp [lineMapDeriv]⟩
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-private theorem injective_fderiv_lineMap (a : E) (hu₀ : u ≠ 0) (t : EuclideanSpace ℝ (Fin 1)) :
-    Function.Injective (fderiv ℝ (lineMap a u) t) := by
-  rw [(hasFDerivAt_lineMap a u t).fderiv]
+private theorem injective_lineMapDeriv (hu₀ : u ≠ 0) : Function.Injective (lineMapDeriv u) := by
   intro s s' hs
   ext i
   obtain rfl := Subsingleton.elim i 0
-  exact smul_left_injective ℝ hu₀ (by simpa using hs)
+  exact smul_left_injective ℝ hu₀ (by simpa [lineMapDeriv] using hs)
 
 omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
 private theorem isometry_line (a : E) (hu : ‖u‖ = 1) : Isometry fun t : ℝ ↦ a + t • u :=
@@ -98,11 +98,10 @@ private theorem ae_snd_eq_lineVarifold (a u : E) (P : grassmannian ℝ E k) :
 /-- **A line with multiplicity one is integral.** -/
 theorem isIntegral_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) :
     IsIntegral (lineVarifold a u (grassmannian.spanLine ℝ u hu₀)) := by
-  refine IsIntegral.of_contDiffOn (ι := Unit) (f := fun _ ↦ lineMap a u) (U := fun _ ↦ univ)
-    (n := fun _ ↦ 1) (fun _ ↦ isOpen_univ) (fun _ ↦ ?_) (fun _ t _ ↦ ?_) aemeasurable_const ?_ ?_
-  · exact (contDiff_const.add ((EuclideanSpace.proj (𝕜 := ℝ) (0 : Fin 1)).contDiff.smul
-      contDiff_const)).contDiffOn
-  · exact injective_fderiv_lineMap a hu₀ t
+  refine IsIntegral.of_immersions (ι := Unit) (f := fun _ ↦ lineMap a u)
+    (f' := fun _ _ ↦ lineMapDeriv u) (U := fun _ ↦ univ) (n := fun _ ↦ 1) (fun _ ↦ .univ)
+    (fun _ t _ ↦ (hasFDerivAt_lineMap a u t).hasFDerivWithinAt)
+    (fun _ _ _ ↦ injective_lineMapDeriv hu₀) aemeasurable_const ?_ ?_
   · simp only [iUnion_const, image_univ, Nat.cast_one]
     rw [range_lineMap, weight_lineVarifold_eq_restrict hu]
     exact withDensity_one.symm
@@ -116,7 +115,7 @@ theorem isIntegral_lineVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) :
         (measurable_subtypeVal.comp measurable_fst)
     filter_upwards [hplane, hline] with p hp ⟨t, ht⟩
     exact ⟨(), EuclideanSpace.single 0 t, mem_univ _, by simpa [lineMap] using ht,
-      by rw [range_fderiv_lineMap, hp, grassmannian.range_coe_spanLine]⟩
+      by rw [range_lineMapDeriv, hp, grassmannian.range_coe_spanLine]⟩
 
 private theorem lineVarifold_ne_zero (hu : ‖u‖ = 1) (P : grassmannian ℝ E k) :
     lineVarifold a u P ≠ 0 := by
@@ -130,8 +129,8 @@ private theorem lineVarifold_ne_zero (hu : ‖u‖ = 1) (P : grassmannian ℝ E 
 private theorem countablyRectifiable_line (a : E) (hu₀ : u ≠ 0) :
     CountablyRectifiable 1 (range fun t : ℝ ↦ a + t • u) := by
   rw [← range_lineMap, ← image_univ]
-  exact .of_injective_fderiv .univ (fun t _ ↦ (hasFDerivAt_lineMap a u t).differentiableAt)
-    fun t _ ↦ injective_fderiv_lineMap a hu₀ t
+  exact .of_injective_fderiv .univ (fun t _ ↦ (hasFDerivAt_lineMap a u t).hasFDerivWithinAt)
+    fun _ _ ↦ injective_lineMapDeriv hu₀
 
 /-- The line `a + ℝu` with its own direction as plane is `v(a + ℝu, 1)`. -/
 theorem lineVarifold_eq_rectifiableVarifold (hu : ‖u‖ = 1) (hu₀ : u ≠ 0) :

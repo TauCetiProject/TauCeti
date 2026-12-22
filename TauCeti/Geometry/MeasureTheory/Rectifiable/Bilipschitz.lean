@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
-import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Function.AreaFormula.Lipschitz
 import TauCeti.MeasureTheory.Function.Jacobian.Decomposition
 import TauCeti.Topology.EMetricSpace.Lipschitz
@@ -36,9 +35,9 @@ finite-dimensional real normed space,
 `LocallyLipschitzOn.exists_disjoint_measurable_bilipschitz_extension_cover` further refines the
 patches so that `g` agrees on each patch with a globally Lipschitz map.
 
-The image of a measurable set `U ⊆ ℝ^k` under an immersion `f`, a map differentiable on `U` with
-injective derivatives, is covered by countably many measurable pieces of finite measure on which `f`
-is Lipschitz (`TauCeti.exists_lipschitzOnWith_cover_of_injective_fderiv`). It is therefore
+The image of a measurable set `U ⊆ ℝ^k` under an immersion `f`, a map with injective derivatives
+within `U`, is covered by the images of countably many measurable pieces of `U` on which `f` is
+bi-Lipschitz (`TauCeti.exists_bilipschitz_cover_of_injective_fderiv`). It is therefore
 countably `k`-rectifiable (`TauCeti.CountablyRectifiable.of_injective_fderiv`) and measurable
 (`TauCeti.measurableSet_image_of_injective_fderiv`).
 
@@ -155,49 +154,49 @@ theorem CountablyRectifiable.exists_disjoint_measurable_bilipschitz_cover {k : �
 
 section Immersion
 
-variable {k : ℕ} {f : EuclideanSpace ℝ (Fin k) → V} {U : Set (EuclideanSpace ℝ (Fin k))}
+variable {k : ℕ} {f : EuclideanSpace ℝ (Fin k) → V}
+  {f' : EuclideanSpace ℝ (Fin k) → EuclideanSpace ℝ (Fin k) →L[ℝ] V}
+  {U : Set (EuclideanSpace ℝ (Fin k))}
 
-/-- The image of a measurable set under an immersion is a countable union of measurable images of
-finite `μHE[k]` measure, of measurable sets on each of which the immersion is Lipschitz. -/
-theorem exists_lipschitzOnWith_cover_of_injective_fderiv (hU : MeasurableSet U)
-    (hd : ∀ u ∈ U, DifferentiableAt ℝ f u) (hi : ∀ u ∈ U, Function.Injective (fderiv ℝ f u)) :
-    ∃ (B : ℕ × ℕ → Set (EuclideanSpace ℝ (Fin k))) (K : ℕ × ℕ → ℝ≥0), (⋃ p, B p) = U ∧
-      ∀ p, MeasurableSet (B p) ∧ LipschitzOnWith (K p) f (B p) ∧ MeasurableSet (f '' B p) ∧
+/-- A measurable set on which `f` is an immersion is a countable union of measurable sets on each of
+which `f` is bi-Lipschitz, with a measurable image of finite `μHE[k]` measure. -/
+theorem exists_bilipschitz_cover_of_injective_fderiv (hU : MeasurableSet U)
+    (hd : ∀ u ∈ U, HasFDerivWithinAt f (f' u) U u) (hi : ∀ u ∈ U, Function.Injective (f' u)) :
+    ∃ (B : ℕ × ℕ → Set (EuclideanSpace ℝ (Fin k))) (K L : ℕ × ℕ → ℝ≥0), (⋃ p, B p) = U ∧
+      ∀ p, MeasurableSet (B p) ∧ LipschitzOnWith (K p) f (B p) ∧
+        AntilipschitzWith (L p) ((B p).domRestrict f) ∧ MeasurableSet (f '' B p) ∧
         μHE[k] (f '' B p) ≠ ∞ := by
-  obtain ⟨C, L, K, hC, -, hcov, hbi⟩ :=
-    exists_partition_lipschitz_antilipschitz_of_hasFDerivWithinAt hU
-      (fun u hu ↦ (hd u hu).hasFDerivAt.hasFDerivWithinAt) hi
-  have hL (p : ℕ × ℕ) : LipschitzOnWith (L p.1) f (C p.1 ∩ Metric.closedBall 0 p.2) :=
+  obtain ⟨C, K, L, hC, -, hcov, hbi⟩ :=
+    exists_partition_lipschitz_antilipschitz_of_hasFDerivWithinAt hU hd hi
+  have hK (p : ℕ × ℕ) : LipschitzOnWith (K p.1) f (C p.1 ∩ Metric.closedBall 0 p.2) :=
     (lipschitzOnWith_iff_restrict.2 (hbi p.1).1).mono inter_subset_left
   have hm (p : ℕ × ℕ) :=
     (hC p.1).inter (measurableSet_closedBall (x := 0) (ε := (p.2 : ℝ)))
-  refine ⟨fun p ↦ C p.1 ∩ Metric.closedBall 0 p.2, fun p ↦ L p.1, ?_,
-    fun p ↦ ⟨hm p, hL p, ?_, ?_⟩⟩
+  refine ⟨fun p ↦ C p.1 ∩ Metric.closedBall 0 p.2, fun p ↦ K p.1, fun p ↦ L p.1, ?_, fun p ↦
+    ⟨hm p, hK p, fun u v ↦ (hbi p.1).2 ⟨u, u.property.1⟩ ⟨v, v.property.1⟩, ?_, ?_⟩⟩
   · simp_rw [iUnion_prod', ← inter_iUnion, Metric.iUnion_closedBall_nat, inter_univ, hcov]
-  · exact (hm p).image_of_continuousOn_injOn (hL p).continuousOn
+  · exact (hm p).image_of_continuousOn_injOn (hK p).continuousOn
       ((injOn_iff_injective.2 (hbi p.1).2.injective).mono inter_subset_left)
-  · refine (((hL p).euclideanHausdorffMeasure_image_le k).trans_lt
-      (ENNReal.mul_lt_top (by finiteness) ?_)).ne
-    rw [EuclideanSpace.euclideanHausdorffMeasure_eq_volume]
-    exact (measure_mono inter_subset_right).trans_lt measure_closedBall_lt_top
+  · simpa only [finrank_euclideanSpace_fin] using ((hK p).euclideanHausdorffMeasure_image_lt_top
+      (Metric.isBounded_closedBall.subset inter_subset_right)).ne
 
 /-- The image of a measurable set of parameters under an immersion is countably
 `k`-rectifiable. -/
 theorem CountablyRectifiable.of_injective_fderiv (hU : MeasurableSet U)
-    (hd : ∀ u ∈ U, DifferentiableAt ℝ f u) (hi : ∀ u ∈ U, Function.Injective (fderiv ℝ f u)) :
+    (hd : ∀ u ∈ U, HasFDerivWithinAt f (f' u) U u) (hi : ∀ u ∈ U, Function.Injective (f' u)) :
     CountablyRectifiable k (f '' U) := by
-  obtain ⟨B, K, hB, h⟩ := exists_lipschitzOnWith_cover_of_injective_fderiv hU hd hi
+  obtain ⟨B, K, L, hB, h⟩ := exists_bilipschitz_cover_of_injective_fderiv hU hd hi
   rw [← hB, image_iUnion]
   exact .iUnion fun p ↦ .of_lipschitzOnWith (h p).2.1
 
 /-- The image of a measurable set of parameters under an immersion, injective or not, is
 measurable. -/
 theorem measurableSet_image_of_injective_fderiv (hU : MeasurableSet U)
-    (hd : ∀ u ∈ U, DifferentiableAt ℝ f u) (hi : ∀ u ∈ U, Function.Injective (fderiv ℝ f u)) :
+    (hd : ∀ u ∈ U, HasFDerivWithinAt f (f' u) U u) (hi : ∀ u ∈ U, Function.Injective (f' u)) :
     MeasurableSet (f '' U) := by
-  obtain ⟨B, K, hB, h⟩ := exists_lipschitzOnWith_cover_of_injective_fderiv hU hd hi
+  obtain ⟨B, K, L, hB, h⟩ := exists_bilipschitz_cover_of_injective_fderiv hU hd hi
   rw [← hB, image_iUnion]
-  exact .iUnion fun p ↦ (h p).2.2.1
+  exact .iUnion fun p ↦ (h p).2.2.2.1
 
 end Immersion
 

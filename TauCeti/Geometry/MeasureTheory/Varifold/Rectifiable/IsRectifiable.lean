@@ -27,10 +27,11 @@ exactly when `θ` is integer-valued almost everywhere on `S ∩ W`
 (`Euclidean.isIntegral_rectifiableVarifold_iff`), and a rectifiable varifold is determined by its
 weight (`Euclidean.IsRectifiable.eq_of_weight_eq`).
 
-Both classes contain the varifolds given by countably many injective `C¹` immersions `f j` of open
-sets `U j ⊆ ℝ^k` and a multiplicity on the union of their images, whose planes are the tangent
-planes of the pieces (`Euclidean.IsRectifiable.of_contDiffOn`, `Euclidean.IsIntegral.of_contDiffOn`;
-injectivity of `f j` plays no role).
+Both classes contain the varifolds given by countably many immersions `f j` of measurable sets
+`U j ⊆ ℝ^k`, injective or not, and a multiplicity on the union of their images, whose planes are the
+tangent planes of the pieces (`Euclidean.IsRectifiable.of_immersions`,
+`Euclidean.IsIntegral.of_immersions`). In particular this holds for `C¹` immersions of open sets
+(`Euclidean.IsRectifiable.of_contDiffOn`, `Euclidean.IsIntegral.of_contDiffOn`).
 
 ## Main declarations
 
@@ -41,6 +42,8 @@ injectivity of `f j` plays no role).
 * `Euclidean.IsRectifiable.restrict`, `Euclidean.IsIntegral.restrict`: closure under restriction.
 * `Euclidean.IsRectifiable.eq_of_weight_eq`: a rectifiable varifold is determined by its weight.
 * `Euclidean.isIntegral_rectifiableVarifold_iff`: when `v(S, θ)` is integral.
+* `Euclidean.IsRectifiable.of_immersions`, `Euclidean.IsIntegral.of_immersions`: varifolds given by
+  countably many immersed pieces.
 
 ## References
 
@@ -301,53 +304,75 @@ theorem IsRectifiable.exists_normalized (hV : IsRectifiable V) [IsFiniteMeasureO
   exact ⟨S', hθ.mk θ, hS', hS'm, fun x hx ↦ hx.1.2, hθ.measurable_mk, fun x hx ↦ hx.2,
     (isFiniteMeasureOnCompacts_rectifiableVarifold_iff hS' hS'm.nullMeasurableSet).1 hfin, hVS'⟩
 
-/-! ### Varifolds of `C¹` pieces -/
+/-! ### Varifolds of immersed pieces -/
 
 section Pieces
 
 variable {ι : Type*} [Countable ι] {f : ι → EuclideanSpace ℝ (Fin k) → E}
+  {f' : ι → EuclideanSpace ℝ (Fin k) → EuclideanSpace ℝ (Fin k) →L[ℝ] E}
   {U : ι → Set (EuclideanSpace ℝ (Fin k))}
 
-private theorem eq_rectifiableVarifold_of_contDiffOn (hU : ∀ j, IsOpen (U j))
-    (hf : ∀ j, ContDiffOn ℝ 1 (f j) (U j))
-    (hi : ∀ j, ∀ t ∈ U j, Function.Injective (fderiv ℝ (f j) t))
+/-- **Rectifiable varifolds from immersed pieces.** Let `f j` be countably many immersions of
+measurable sets `U j ⊆ ℝ^k`. If the weight of `V` is `θ μHE[k]` on the union of the images, and
+almost every plane of `V` is the tangent plane of some piece, then `V` is rectifiable. -/
+theorem IsRectifiable.of_immersions (hU : ∀ j, MeasurableSet (U j))
+    (hd : ∀ j, ∀ t ∈ U j, HasFDerivWithinAt (f j) (f' j t) (U j) t)
+    (hi : ∀ j, ∀ t ∈ U j, Function.Injective (f' j t))
+    (hθ : AEMeasurable θ (μHE[k].restrict (⋃ j, f j '' U j)))
     (hw : weight V = (μHE[k].restrict (⋃ j, f j '' U j)).withDensity θ)
     (hV : ∀ᵐ p ∂V, ∃ j, ∃ t ∈ U j, f j t = p.1 ∧
-      (p.2 : E →L[ℝ] E).range = (fderiv ℝ (f j) t).range) :
-    (CountablyRectifiable k (⋃ j, f j '' U j) ∧ MeasurableSet (⋃ j, f j '' U j)) ∧
-      V = rectifiableVarifold k W (⋃ j, f j '' U j) θ := by
-  have hd (j : ι) (t) (ht : t ∈ U j) : DifferentiableAt ℝ (f j) t :=
-    ((hf j).differentiableOn one_ne_zero).differentiableAt ((hU j).mem_nhds ht)
-  exact ⟨⟨.iUnion fun j ↦ .of_injective_fderiv (hU j).measurableSet (hd j) (hi j),
-    .iUnion fun j ↦ measurableSet_image_of_injective_fderiv (hU j).measurableSet (hd j) (hi j)⟩,
-    eq_rectifiableVarifold_of_immersions (fun j ↦ (hU j).measurableSet) hd hi hw hV⟩
+      (p.2 : E →L[ℝ] E).range = (f' j t).range) :
+    IsRectifiable V :=
+  ⟨_, θ, .iUnion fun j ↦ .of_injective_fderiv (hU j) (hd j) (hi j),
+    .iUnion fun j ↦
+      (measurableSet_image_of_injective_fderiv (hU j) (hd j) (hi j)).nullMeasurableSet,
+    hθ, eq_rectifiableVarifold_of_immersions hU hd hi hw hV⟩
 
-/-- **Rectifiable varifolds from `C¹` pieces.** Let `f j` be countably many `C¹` immersions of open
-sets `U j ⊆ ℝ^k`. If the weight of `V` is `θ μHE[k]` on the union of the images, and almost every
-plane of `V` is the tangent plane of some piece, then `V` is rectifiable. -/
+/-- **Integral varifolds from immersed pieces.** Let `f j` be countably many immersions of
+measurable sets `U j ⊆ ℝ^k`. If the weight of `V` is `n μHE[k]` on the union of the images for an
+integer multiplicity `n`, and almost every plane of `V` is the tangent plane of some piece, then `V`
+is integral. -/
+theorem IsIntegral.of_immersions (hU : ∀ j, MeasurableSet (U j))
+    (hd : ∀ j, ∀ t ∈ U j, HasFDerivWithinAt (f j) (f' j t) (U j) t)
+    (hi : ∀ j, ∀ t ∈ U j, Function.Injective (f' j t)) {n : E → ℕ}
+    (hn : AEMeasurable n (μHE[k].restrict (⋃ j, f j '' U j)))
+    (hw : weight V = (μHE[k].restrict (⋃ j, f j '' U j)).withDensity fun x ↦ (n x : ℝ≥0∞))
+    (hV : ∀ᵐ p ∂V, ∃ j, ∃ t ∈ U j, f j t = p.1 ∧
+      (p.2 : E →L[ℝ] E).range = (f' j t).range) :
+    IsIntegral V :=
+  ⟨_, n, .iUnion fun j ↦ .of_injective_fderiv (hU j) (hd j) (hi j),
+    .iUnion fun j ↦
+      (measurableSet_image_of_injective_fderiv (hU j) (hd j) (hi j)).nullMeasurableSet,
+    hn, eq_rectifiableVarifold_of_immersions hU hd hi hw hV⟩
+
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [Countable ι] in
+private theorem hasFDerivWithinAt_of_contDiffOn (hU : ∀ j, IsOpen (U j))
+    (hf : ∀ j, ContDiffOn ℝ 1 (f j) (U j)) (j : ι) (t) (ht : t ∈ U j) :
+    HasFDerivWithinAt (f j) (fderiv ℝ (f j) t) (U j) t :=
+  (((hf j).differentiableOn one_ne_zero).differentiableAt
+    ((hU j).mem_nhds ht)).hasFDerivAt.hasFDerivWithinAt
+
+/-- **Rectifiable varifolds from `C¹` pieces.** The case of `IsRectifiable.of_immersions` where the
+pieces are `C¹` immersions of open sets `U j ⊆ ℝ^k`. -/
 theorem IsRectifiable.of_contDiffOn (hU : ∀ j, IsOpen (U j)) (hf : ∀ j, ContDiffOn ℝ 1 (f j) (U j))
     (hi : ∀ j, ∀ t ∈ U j, Function.Injective (fderiv ℝ (f j) t))
     (hθ : AEMeasurable θ (μHE[k].restrict (⋃ j, f j '' U j)))
     (hw : weight V = (μHE[k].restrict (⋃ j, f j '' U j)).withDensity θ)
     (hV : ∀ᵐ p ∂V, ∃ j, ∃ t ∈ U j, f j t = p.1 ∧
       (p.2 : E →L[ℝ] E).range = (fderiv ℝ (f j) t).range) :
-    IsRectifiable V := by
-  obtain ⟨⟨hS, hSm⟩, h⟩ := eq_rectifiableVarifold_of_contDiffOn hU hf hi hw hV
-  exact ⟨_, θ, hS, hSm.nullMeasurableSet, hθ, h⟩
+    IsRectifiable V :=
+  .of_immersions (fun j ↦ (hU j).measurableSet) (hasFDerivWithinAt_of_contDiffOn hU hf) hi hθ hw hV
 
-/-- **Integral varifolds from `C¹` pieces.** Let `f j` be countably many `C¹` immersions of open
-sets `U j ⊆ ℝ^k`. If the weight of `V` is `n μHE[k]` on the union of the images for an integer
-multiplicity `n`, and almost every plane of `V` is the tangent plane of some piece, then `V` is
-integral. -/
+/-- **Integral varifolds from `C¹` pieces.** The case of `IsIntegral.of_immersions` where the pieces
+are `C¹` immersions of open sets `U j ⊆ ℝ^k`. -/
 theorem IsIntegral.of_contDiffOn (hU : ∀ j, IsOpen (U j)) (hf : ∀ j, ContDiffOn ℝ 1 (f j) (U j))
     (hi : ∀ j, ∀ t ∈ U j, Function.Injective (fderiv ℝ (f j) t)) {n : E → ℕ}
     (hn : AEMeasurable n (μHE[k].restrict (⋃ j, f j '' U j)))
     (hw : weight V = (μHE[k].restrict (⋃ j, f j '' U j)).withDensity fun x ↦ (n x : ℝ≥0∞))
     (hV : ∀ᵐ p ∂V, ∃ j, ∃ t ∈ U j, f j t = p.1 ∧
       (p.2 : E →L[ℝ] E).range = (fderiv ℝ (f j) t).range) :
-    IsIntegral V := by
-  obtain ⟨⟨hS, hSm⟩, h⟩ := eq_rectifiableVarifold_of_contDiffOn hU hf hi hw hV
-  exact ⟨_, n, hS, hSm.nullMeasurableSet, hn, h⟩
+    IsIntegral V :=
+  .of_immersions (fun j ↦ (hU j).measurableSet) (hasFDerivWithinAt_of_contDiffOn hU hf) hi hn hw hV
 
 end Pieces
 

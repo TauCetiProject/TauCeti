@@ -38,6 +38,8 @@ uses only Lipschitz control in the forward direction and inverse-Lipschitz contr
   image, from a finite-dimensional real normed space to one of at least the same dimension.
 * `LipschitzOnWith.euclideanHausdorffMeasure_image_le` — a `K`-Lipschitz map increases `μHE[d]`
   by at most the factor `K ^ d`.
+* `LipschitzOnWith.euclideanHausdorffMeasure_image_lt_top` — a Lipschitz image of a bounded subset
+  of a `k`-dimensional inner product space has finite `μHE[k]` measure.
 * `LipschitzOnWith.locallyIntegrable_indicator_image_of_antilipschitz` — for `f` bi-Lipschitz
   on a subset `s` of a finite-dimensional real inner product space, the indicator of a
   measurable image `f '' s` is locally integrable for normalized Hausdorff measure in the
@@ -177,6 +179,14 @@ open Metric Set
 
 variable {E Y : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y]
+
+/-- The image of a bounded subset of a `k`-dimensional inner product space under a map Lipschitz on
+it has finite `μHE[k]` measure. -/
+theorem euclideanHausdorffMeasure_image_lt_top {f : E → Y} {K : ℝ≥0} {s : Set E}
+    (hf : LipschitzOnWith K f s) (hs : Bornology.IsBounded s) : μHE[finrank ℝ E] (f '' s) < ∞ := by
+  refine (hf.euclideanHausdorffMeasure_image_le _).trans_lt (ENNReal.mul_lt_top (by finiteness) ?_)
+  rw [InnerProductSpace.euclideanHausdorffMeasure_eq_volume]
+  exact hs.measure_lt_top
 
 /-- Let `f` be `K`-Lipschitz on `s ⊆ E`, with `E` of dimension `k`. Take the parameters `u ∈ s`
 with `u - u₀` in the part of a cone `|ψ v| ≤ t ‖v‖` in the closed ball of radius `c r`. The

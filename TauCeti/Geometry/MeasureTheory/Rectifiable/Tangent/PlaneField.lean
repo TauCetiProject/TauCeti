@@ -1,11 +1,12 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Riccardo Brasca, The Tau Ceti contributors
 -/
 module
 
 public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane
+public import TauCeti.Topology.Grassmannian.StarProjection.Basic
 
 /-!
 # Tangent plane fields of rectifiable sets without local finiteness
@@ -26,6 +27,14 @@ rectifiable sets agree almost everywhere on their intersection
 `ℝ^k` the tangent plane at `f u` is the range of the derivative of `f` at `u`
 (`TauCeti.IsTangentPlaneField.ae_eq_range_fderiv`).
 
+Every countably `k`-rectifiable null-measurable set has a tangent plane field that is measurable as
+a map to the Grassmannian (`TauCeti.CountablyRectifiable.exists_measurable_isTangentPlaneField`).
+These fields are the planes of rectifiable varifolds. When `μHE[k]⌞S` is locally finite the field
+can be chosen among the approximate tangent planes of `S` itself
+(`TauCeti.CountablyRectifiable.exists_measurable_approximate_tangent_planeField`); this
+construction is adapted from Riccardo Brasca's
+[ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/9345c162f51f890d33c595777a7136b9092dad5f/ForTauCeti/Geometry/MeasureTheory/Varifold/RectifiablePlane.lean).
+
 ## Main declarations
 
 * `TauCeti.CountablyRectifiable.ae_isApproximateTangentPlane_of_subset`: at almost every point of a
@@ -36,6 +45,8 @@ rectifiable sets agree almost everywhere on their intersection
 * `TauCeti.isTangentPlaneField_iUnion_iff`: a field is tangent to a countable union exactly when it
   is tangent to every piece.
 * `TauCeti.IsTangentPlaneField.ae_eq_range_fderiv`: the tangent planes of an immersed piece.
+* `TauCeti.CountablyRectifiable.exists_measurable_isTangentPlaneField`: existence of a measurable
+  tangent plane field.
 
 ## References
 
@@ -139,18 +150,14 @@ theorem ae_eq_of_mem_inter (hT₁ : IsTangentPlaneField k S₁ T₁) (hT₂ : Is
     (hS₂m : NullMeasurableSet S₂ μHE[k]) :
     ∀ᵐ x ∂μHE[k], x ∈ S₁ → x ∈ S₂ → T₁ x = T₂ x := by
   have hS := hS₁.mono (inter_subset_left (t := S₂))
-  obtain ⟨C, hCm, hCU, -, hC⟩ := hS.exists_iUnion_finite
-  have hpiece (n : ℕ) : ∀ᵐ x ∂μHE[k], x ∈ S₁ ∩ S₂ ∩ C n → T₁ x = T₂ x := by
-    have : IsFiniteMeasure (μHE[k].restrict (S₁ ∩ S₂ ∩ C n)) := isFiniteMeasure_restrict.2 (hC n)
-    have hm := (hS₁m.inter hS₂m).inter (hCm n).nullMeasurableSet
-    filter_upwards [hT₁ _ (inter_subset_left.trans inter_subset_left) hm (hC n),
-      hT₂ _ (inter_subset_left.trans inter_subset_right) hm (hC n),
-      (hS.mono inter_subset_left).ae_existsUnique_isApproximateTangentPlane hm]
-      with x h₁ h₂ huniq hx
+  have h : ∀ᵐ x ∂μHE[k], x ∈ S₁ ∩ S₂ → T₁ x = T₂ x := by
+    refine hS.ae_of_forall_finite (hS₁m.inter hS₂m) fun A hA hAm hAfin ↦ ?_
+    have : IsFiniteMeasure (μHE[k].restrict A) := isFiniteMeasure_restrict.2 hAfin
+    filter_upwards [hT₁ A (hA.trans inter_subset_left) hAm hAfin,
+      hT₂ A (hA.trans inter_subset_right) hAm hAfin,
+      (hS.mono hA).ae_existsUnique_isApproximateTangentPlane hAm] with x h₁ h₂ huniq hx
     exact (huniq hx).unique (h₁ hx) (h₂ hx)
-  filter_upwards [ae_all_iff.2 hpiece] with x hx hx₁ hx₂
-  obtain ⟨n, hn⟩ := mem_iUnion.1 (hCU ▸ mem_univ x)
-  exact hx n ⟨⟨hx₁, hx₂⟩, hn⟩
+  exact h.mono fun x hx hx₁ hx₂ ↦ hx ⟨hx₁, hx₂⟩
 
 /-- Two tangent plane fields of a rectifiable set agree almost everywhere on it. -/
 theorem ae_eq (hT₁ : IsTangentPlaneField k S T₁) (hT₂ : IsTangentPlaneField k S T₂)
@@ -160,12 +167,9 @@ theorem ae_eq (hT₁ : IsTangentPlaneField k S T₁) (hT₂ : IsTangentPlaneFiel
 
 /-- Almost everywhere on `S`, a tangent plane field takes `k`-dimensional values. -/
 theorem ae_finrank_eq (hT : IsTangentPlaneField k S T) (hS : CountablyRectifiable k S)
-    (hSm : NullMeasurableSet S μHE[k]) : ∀ᵐ x ∂μHE[k], x ∈ S → finrank ℝ (T x) = k := by
-  obtain ⟨C, hCm, hCU, -, hC⟩ := hS.exists_iUnion_finite
-  filter_upwards [ae_all_iff.2 fun n ↦
-    hT _ inter_subset_left (hSm.inter (hCm n).nullMeasurableSet) (hC n)] with x hx hxS
-  obtain ⟨n, hn⟩ := mem_iUnion.1 (hCU ▸ mem_univ x)
-  exact (hx n ⟨hxS, hn⟩).finrank_eq
+    (hSm : NullMeasurableSet S μHE[k]) : ∀ᵐ x ∂μHE[k], x ∈ S → finrank ℝ (T x) = k :=
+  hS.ae_of_forall_finite hSm fun A hA hAm hAfin ↦
+    (hT A hA hAm hAfin).mono fun _ hx hxA ↦ (hx hxA).finrank_eq
 
 end IsTangentPlaneField
 
@@ -208,42 +212,101 @@ theorem isTangentPlaneField_approximateTangentPlane (hS : CountablyRectifiable k
 
 section Immersion
 
-variable {f : EuclideanSpace ℝ (Fin k) → E} {U : Set (EuclideanSpace ℝ (Fin k))}
+variable {f : EuclideanSpace ℝ (Fin k) → E}
+  {f' : EuclideanSpace ℝ (Fin k) → EuclideanSpace ℝ (Fin k) →L[ℝ] E}
+  {U : Set (EuclideanSpace ℝ (Fin k))}
 
 /-- **Tangent planes of an immersed piece.** If `f` immerses a measurable set `U ⊆ ℝ^k` into `S`,
 then at almost every point `x` of `f '' U` the plane of a tangent plane field of `S` is the range of
-the derivative of `f` at every `u ∈ U` over `x`. In particular two sheets through `x` have the same
-tangent plane there, for almost every `x`. -/
+the derivative of `f` within `U` at every `u ∈ U` over `x`. In particular two sheets through `x`
+have the same tangent plane there, for almost every `x`. -/
 theorem IsTangentPlaneField.ae_eq_range_fderiv (hT : IsTangentPlaneField k S T)
-    (hU : MeasurableSet U) (hd : ∀ u ∈ U, DifferentiableAt ℝ f u)
-    (hi : ∀ u ∈ U, Injective (fderiv ℝ f u)) (hS : f '' U ⊆ S) :
-    ∀ᵐ x ∂μHE[k], ∀ u ∈ U, f u = x → T x = (fderiv ℝ f u).range := by
-  obtain ⟨B, K, hB, h⟩ := exists_lipschitzOnWith_cover_of_injective_fderiv hU hd hi
-  have hpiece (p : ℕ × ℕ) :
-      ∀ᵐ x ∂μHE[k], ∀ u ∈ B p, f u = x → T x = (fderiv ℝ f u).range := by
-    obtain ⟨hBm, hBL, hfBm, hfin⟩ := h p
+    (hU : MeasurableSet U) (hd : ∀ u ∈ U, HasFDerivWithinAt f (f' u) U u)
+    (hi : ∀ u ∈ U, Injective (f' u)) (hS : f '' U ⊆ S) :
+    ∀ᵐ x ∂μHE[k], ∀ u ∈ U, f u = x → T x = (f' u).range := by
+  obtain ⟨B, K, L, hB, h⟩ := exists_bilipschitz_cover_of_injective_fderiv hU hd hi
+  have hpiece (p : ℕ × ℕ) : ∀ᵐ x ∂μHE[k], ∀ u ∈ B p, f u = x → T x = (f' u).range := by
+    obtain ⟨-, hBK, hBL, hfBm, hfin⟩ := h p
     have hBU : B p ⊆ U := hB ▸ subset_iUnion B p
-    have htan := hT _ ((image_mono hBU).trans hS) hfBm.nullMeasurableSet hfin
-    have hae := (ae_restrict_iff' hBm).1 <|
-      ae_eq_range_fderiv_of_densityZeroOutsideCones hBm (Q := T) (P := fun _ ↦ True)
-        (htan.mono fun y hy hyB _ ↦ (hy hyB).densityZeroOutsideCones)
-    -- The parameters where the plane is wrong form a null set, so their image is null.
-    let N := {u | u ∈ B p ∧ finrank ℝ (T (f u)) ≤ k ∧ T (f u) ≠ (fderiv ℝ f u).range}
-    have hNv : volume N = 0 := measure_eq_zero_iff_ae_notMem.2 <| by
-      filter_upwards [hae] with u hu ⟨huB, hk, hne⟩
-      exact hne (hu huB (((fderiv ℝ f u).toLinearMap.normDet_ne_zero_tfae.out 1 5).2
-        (hi u (hBU huB))) trivial hk)
-    have hN : μHE[k] (f '' N) = 0 :=
-      nonpos_iff_eq_zero.1 (((hBL.mono fun u (hu : u ∈ N) ↦ hu.1).euclideanHausdorffMeasure_image_le
-        k).trans_eq (by rw [EuclideanSpace.euclideanHausdorffMeasure_eq_volume, hNv, mul_zero]))
-    filter_upwards [htan, measure_eq_zero_iff_ae_notMem.1 hN] with x hx hxN u hu hux
+    have : IsFiniteMeasure (μHE[k].restrict (f '' B p)) := isFiniteMeasure_restrict.2 hfin
+    filter_upwards [hT _ ((image_mono hBU).trans hS) hfBm.nullMeasurableSet hfin,
+      (CountablyRectifiable.of_lipschitzOnWith
+        hBK).ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div hfBm.nullMeasurableSet]
+      with x hx hdens u hu hux
     subst hux
-    by_contra hne
-    exact hxN ⟨u, ⟨hu, (hx (mem_image_of_mem f hu)).finrank_eq.le, hne⟩, rfl⟩
+    have hxB := mem_image_of_mem f hu
+    have hrange : finrank ℝ (f' u).range = k :=
+      (LinearMap.finrank_range_of_inj (hi u (hBU hu))).trans finrank_euclideanSpace_fin
+    exact hBK.eq_range_of_densityZeroOutsideCones finrank_euclideanSpace_fin hBL hu
+      ((hd u (hBU hu)).mono hBU) hrange (hdens hxB) (by simp) (hx hxB).finrank_eq
+      (hx hxB).densityZeroOutsideCones
   filter_upwards [ae_all_iff.2 hpiece] with x hx u hu hux
   obtain ⟨p, hp⟩ := mem_iUnion.1 (hB ▸ hu)
   exact hx p u hp hux
 
 end Immersion
+
+/-! ### Measurable tangent plane fields -/
+
+section Measurable
+
+open Euclidean
+
+/-- A countably rectifiable set with locally finite Hausdorff measure has a measurable
+Grassmannian-valued approximate tangent plane field. -/
+theorem CountablyRectifiable.exists_measurable_approximate_tangent_planeField
+    (hS : CountablyRectifiable k S) (hSm : NullMeasurableSet S μHE[k])
+    [IsLocallyFiniteMeasure (μHE[k].restrict S)] (P₀ : grassmannian ℝ E k) :
+    ∃ P : E → grassmannian ℝ E k, Measurable P ∧
+      ∀ᵐ x ∂μHE[k], x ∈ S → ∃ U : Submodule ℝ E,
+        (P x).val = U.starProjection ∧ IsApproximateTangentPlane k S x U := by
+  classical
+  obtain ⟨Q, hQ, hQS⟩ := hS.exists_measurable_approximate_tangent_projection hSm
+  let R (x : E) : grassmannian ℝ E k :=
+    if hx : Q x ∈ grassmannian ℝ E k then ⟨Q x, hx⟩ else P₀
+  have hM : MeasurableSet {x | Q x ∈ grassmannian ℝ E k} :=
+    isClosed_grassmannian.measurableSet.preimage hQ
+  refine ⟨R, ?_, ?_⟩
+  · apply Measurable.subtype_mk (f := fun x ↦ (R x).val)
+    have heq : (fun x ↦ (R x).val) = {x | Q x ∈ grassmannian ℝ E k}.piecewise Q
+        (fun _ ↦ P₀.val) := by
+      funext x
+      by_cases hx : Q x ∈ grassmannian ℝ E k <;> simp [R, hx]
+    rw [heq]
+    exact hQ.piecewise hM measurable_const
+  · filter_upwards [hQS, hS.ae_tendsto_euclideanHausdorffMeasure_inter_closedBall_div hSm]
+      with x hx hdens hxS
+    obtain ⟨U, hU, hQU, hcone⟩ := hx hxS
+    have hmem : Q x ∈ grassmannian ℝ E k := hQU ▸ grassmannian.starProjection_mem hU
+    exact ⟨U, by simpa [R, hmem] using hQU,
+      ⟨hU, by rw [(hdens hxS).limsup_eq]; exact zero_lt_one, hcone⟩⟩
+
+/-- Every countably `k`-rectifiable null-measurable set has a measurable tangent plane field with
+values in the Grassmannian. The point `P₀` only witnesses that the Grassmannian is nonempty. -/
+theorem CountablyRectifiable.exists_measurable_isTangentPlaneField
+    (hS : CountablyRectifiable k S) (hSm : NullMeasurableSet S μHE[k])
+    (P₀ : grassmannian ℝ E k) :
+    ∃ P : E → grassmannian ℝ E k, Measurable P ∧
+      IsTangentPlaneField k S fun x ↦ (P x : E →L[ℝ] E).range := by
+  obtain ⟨C, hCm, hCU, hCd, hC⟩ := hS.exists_iUnion_finite
+  have hSC (n : ℕ) : NullMeasurableSet (S ∩ C n) μHE[k] := hSm.inter (hCm n).nullMeasurableSet
+  have hfin (n : ℕ) : IsFiniteMeasure (μHE[k].restrict (S ∩ C n)) :=
+    isFiniteMeasure_restrict.2 (hC n)
+  -- On each piece of finite measure use the approximate tangent planes of the piece.
+  choose Q hQm hQ using fun n ↦
+    (hS.mono inter_subset_left).exists_measurable_approximate_tangent_planeField (hSC n) P₀
+  have hQt (n : ℕ) : IsTangentPlaneField k (S ∩ C n) fun x ↦ (Q n x : E →L[ℝ] E).range := by
+    refine isTangentPlaneField_of_ae_isApproximateTangentPlane (hS.mono inter_subset_left) ?_
+    filter_upwards [hQ n] with x hx hxS
+    obtain ⟨U, hU, hUt⟩ := hx hxS
+    rwa [hU, Submodule.range_starProjection]
+  obtain ⟨P, hPm, hP⟩ := exists_measurable_piecewise C hCm Q hQm fun i j hij x hx ↦
+    absurd hx.2 (disjoint_left.1 (hCd hij) hx.1)
+  refine ⟨P, hPm, ?_⟩
+  have hSU : S = ⋃ n, S ∩ C n := by rw [← inter_iUnion, hCU, inter_univ]
+  rw [hSU, isTangentPlaneField_iUnion_iff (fun n ↦ hS.mono inter_subset_left) hSC]
+  exact fun n ↦ (hQt n).congr (.of_forall fun x hx ↦ by simp only [hP n hx.2])
+
+end Measurable
 
 end TauCeti

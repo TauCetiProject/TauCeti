@@ -27,8 +27,10 @@ In a finite-dimensional real normed space, the patches extend to Lipschitz maps 
 on all of `EuclideanSpace ℝ (Fin k)` (`TauCeti.CountablyRectifiable.exists_lipschitzWith_cover`).
 Hence `μHE[k]` is σ-finite on a countably `k`-rectifiable set
 (`TauCeti.CountablyRectifiable.sigmaFinite_restrict`), which is cut into countably many pieces of
-finite measure (`TauCeti.CountablyRectifiable.exists_iUnion_finite`), and a countably
-`k`-rectifiable subset of a Euclidean space of larger dimension is Lebesgue-null
+finite measure (`TauCeti.CountablyRectifiable.exists_iUnion_finite`), so that almost everywhere
+statements on it can be checked on subsets of finite measure
+(`TauCeti.CountablyRectifiable.ae_of_forall_finite`). A countably `k`-rectifiable subset of a
+Euclidean space of larger dimension is Lebesgue-null
 (`TauCeti.CountablyRectifiable.volume_eq_zero`).
 
 The image estimates use `LipschitzOnWith.euclideanHausdorffMeasure_image_le`, which
@@ -274,11 +276,9 @@ theorem CountablyRectifiable.sigmaFinite_restrict {k : ℕ} {s : Set V}
   · rw [Measure.restrict_apply (MeasurableSet.iUnion hCm).compl, hCU, inter_comm,
       ← Set.sdiff_eq, hnull]
     exact ENNReal.zero_lt_top
-  · refine (Measure.restrict_apply_le _ _).trans_lt <|
-      ((hK p.1).lipschitzOnWith.euclideanHausdorffMeasure_image_le k).trans_lt
-        (ENNReal.mul_lt_top (by finiteness) ?_)
-    rw [EuclideanSpace.euclideanHausdorffMeasure_eq_volume]
-    exact measure_closedBall_lt_top
+  · refine (Measure.restrict_apply_le _ _).trans_lt ?_
+    simpa only [finrank_euclideanSpace_fin] using
+      (hK p.1).lipschitzOnWith.euclideanHausdorffMeasure_image_lt_top Metric.isBounded_closedBall
 
 /-- A countably `k`-rectifiable set is cut by countably many pairwise disjoint measurable sets
 covering the space into pieces of finite `μHE[k]` measure. -/
@@ -293,6 +293,19 @@ theorem CountablyRectifiable.exists_iUnion_finite {k : ℕ} {s : Set V}
       (measure_spanningSets_lt_top (μHE[k].restrict s) n).ne ?_⟩
   rw [Measure.restrict_apply (measurableSet_spanningSets _ n), inter_comm]
   exact measure_mono (inter_subset_inter_left _ (disjointed_subset _ n))
+
+/-- A property holds at almost every point of a countably `k`-rectifiable null-measurable set as
+soon as it holds at almost every point of each of its null-measurable subsets of finite `μHE[k]`
+measure. -/
+theorem CountablyRectifiable.ae_of_forall_finite {k : ℕ} {s : Set V}
+    (hs : CountablyRectifiable k s) (hsm : NullMeasurableSet s μHE[k]) {p : V → Prop}
+    (h : ∀ A ⊆ s, NullMeasurableSet A μHE[k] → μHE[k] A ≠ ∞ → ∀ᵐ x ∂μHE[k], x ∈ A → p x) :
+    ∀ᵐ x ∂μHE[k], x ∈ s → p x := by
+  obtain ⟨C, hCm, hCU, -, hC⟩ := hs.exists_iUnion_finite
+  filter_upwards [ae_all_iff.2 fun n ↦
+    h _ inter_subset_left (hsm.inter (hCm n).nullMeasurableSet) (hC n)] with x hx hxs
+  obtain ⟨n, hn⟩ := mem_iUnion.1 (hCU ▸ mem_univ x)
+  exact hx n ⟨hxs, hn⟩
 
 end FiniteDimensional
 

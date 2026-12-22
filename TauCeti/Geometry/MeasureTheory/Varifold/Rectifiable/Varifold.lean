@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.MeasureTheory.Varifold.Rectifiable.Basic
+public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.PlaneField
+public import TauCeti.Geometry.MeasureTheory.Varifold.PlaneField
 import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
@@ -42,6 +43,10 @@ everywhere on `W`.
 * `Euclidean.eq_rectifiableVarifold_of_immersions`: a varifold carried by the tangent planes of
   countably many immersed pieces is of the form `v(S, θ)`.
 
+The construction generalizes, to a multiplicity and to sets without local finiteness, the varifold
+of a rectifiable set in Riccardo Brasca's
+[ColdingMinicozziTheory](https://github.com/riccardobrasca/ColdingMinicozziTheory/blob/9345c162f51f890d33c595777a7136b9092dad5f/ForTauCeti/Geometry/MeasureTheory/Varifold/RectifiablePlane.lean).
+
 ## References
 
 * L. Simon, *Lectures on Geometric Measure Theory*, §15 and §38.
@@ -65,17 +70,12 @@ variable {W : Opens E} {S S₁ S₂ A : Set E} {θ θ₁ θ₂ : E → ℝ≥0�
 private theorem restrict_eq_zero_of_isEmpty (hE : IsEmpty (grassmannian ℝ E k))
     (hS : CountablyRectifiable k S) (hSm : NullMeasurableSet S μHE[k]) :
     (μHE[k] : Measure E).restrict S = 0 := by
-  obtain ⟨C, hCm, hCU, -, hC⟩ := hS.exists_iUnion_finite
-  have hpiece (n : ℕ) : ∀ᵐ x ∂μHE[k], x ∈ S ∩ C n → False := by
-    have : IsFiniteMeasure (μHE[k].restrict (S ∩ C n)) := isFiniteMeasure_restrict.2 (hC n)
-    filter_upwards [(hS.mono inter_subset_left).ae_existsUnique_isApproximateTangentPlane
-      (hSm.inter (hCm n).nullMeasurableSet)] with x hx hxS
-    obtain ⟨U, hU, -⟩ := hx hxS
-    exact hE.false ⟨U.starProjection, grassmannian.starProjection_mem hU.finrank_eq⟩
   rw [Measure.restrict_eq_zero, measure_eq_zero_iff_ae_notMem]
-  filter_upwards [ae_all_iff.2 hpiece] with x hx hxS
-  obtain ⟨n, hn⟩ := mem_iUnion.1 (hCU ▸ mem_univ x)
-  exact hx n ⟨hxS, hn⟩
+  refine hS.ae_of_forall_finite hSm (p := fun _ ↦ False) fun A hA hAm hAfin ↦ ?_
+  have : IsFiniteMeasure (μHE[k].restrict A) := isFiniteMeasure_restrict.2 hAfin
+  filter_upwards [(hS.mono hA).ae_existsUnique_isApproximateTangentPlane hAm] with x hx hxA
+  obtain ⟨U, hU, -⟩ := hx hxA
+  exact hE.false ⟨U.starProjection, grassmannian.starProjection_mem hU.finrank_eq⟩
 
 /-! ### The varifold -/
 
@@ -394,17 +394,18 @@ theorem rectifiableVarifold_smul_of_aemeasurable (hS : CountablyRectifiable k S)
 
 /-- **Rectifiable varifolds from immersed pieces.** Let `f j` be countably many immersions of
 measurable sets `U j ⊆ ℝ^k` and let `S` be the union of their images. If the weight of `V` is
-`θ μHE[k]⌞S` and `V`-almost every `(x, Q)` has `Q` the range of the derivative of some `f j` at some
-point over `x`, then `V = v(S, θ)`. No choice of the piece `j` enters the conclusion, because the
-tangent planes of two pieces agree at almost every common point. -/
+`θ μHE[k]⌞S` and `V`-almost every `(x, Q)` has `Q` the range of the derivative of some `f j` within
+`U j` at some point over `x`, then `V = v(S, θ)`. No choice of the piece `j` enters the conclusion,
+because the tangent planes of two pieces agree at almost every common point. -/
 theorem eq_rectifiableVarifold_of_immersions {ι : Type*} [Countable ι]
     {V : Measure (W × grassmannian ℝ E k)} {f : ι → EuclideanSpace ℝ (Fin k) → E}
+    {f' : ι → EuclideanSpace ℝ (Fin k) → EuclideanSpace ℝ (Fin k) →L[ℝ] E}
     {U : ι → Set (EuclideanSpace ℝ (Fin k))} (hU : ∀ j, MeasurableSet (U j))
-    (hd : ∀ j, ∀ t ∈ U j, DifferentiableAt ℝ (f j) t)
-    (hi : ∀ j, ∀ t ∈ U j, Function.Injective (fderiv ℝ (f j) t))
+    (hd : ∀ j, ∀ t ∈ U j, HasFDerivWithinAt (f j) (f' j t) (U j) t)
+    (hi : ∀ j, ∀ t ∈ U j, Function.Injective (f' j t))
     (hw : weight V = (μHE[k].restrict (⋃ j, f j '' U j)).withDensity θ)
     (hV : ∀ᵐ p ∂V, ∃ j, ∃ t ∈ U j, f j t = p.1 ∧
-      (p.2 : E →L[ℝ] E).range = (fderiv ℝ (f j) t).range) :
+      (p.2 : E →L[ℝ] E).range = (f' j t).range) :
     V = rectifiableVarifold k W (⋃ j, f j '' U j) θ := by
   have hS : CountablyRectifiable k (⋃ j, f j '' U j) :=
     .iUnion fun j ↦ .of_injective_fderiv (hU j) (hd j) (hi j)
@@ -422,7 +423,7 @@ theorem eq_rectifiableVarifold_of_immersions {ι : Type*} [Countable ι]
       have hac : weight V ≪ μHE[k] := hw ▸ (withDensity_absolutelyContinuous _ _).trans
         Measure.restrict_le_self.absolutelyContinuous
       have htanV : ∀ᵐ p ∂V, ∀ j, ∀ t ∈ U j, f j t = p.1 →
-          (P p.1 : E →L[ℝ] E).range = (fderiv ℝ (f j) t).range :=
+          (P p.1 : E →L[ℝ] E).range = (f' j t).range :=
         ae_of_ae_map (measurable_subtypeVal.comp measurable_fst).aemeasurable
           (weight_def V ▸ hac.ae_le htan)
       filter_upwards [hV, htanV] with p ⟨j, t, ht, htp, hpt⟩ hp
