@@ -8,7 +8,9 @@ module
 public import TauCeti.CategoryTheory.Abelian.RightDerived.Acyclic
 import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 import Mathlib.Algebra.Homology.ShortComplex.SnakeLemma
+import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
 import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.LongExactSequence
+import TauCeti.Algebra.Homology.Ext.Basic
 
 /-!
 # The right derived functors of the kernel of a map of exact functors
@@ -41,7 +43,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory Limits
+open CategoryTheory Limits TauCeti
 
 namespace CategoryTheory
 
@@ -59,29 +61,10 @@ variable {F G K : C ⥤ D} [F.Additive] [G.Additive] [K.Additive]
 private def isLimitMapNatTrans (S : ShortComplex C)
     (h : S.mapNatTrans α ≫ S.mapNatTrans β = 0) :
     IsLimit (KernelFork.ofι (S.mapNatTrans α) h) :=
-  have : Mono (S.mapNatTrans α) := ⟨fun a b hab ↦ by
-    ext
-    · exact (cancel_mono (α.app S.X₁)).1 (congrArg ShortComplex.Hom.τ₁ hab)
-    · exact (cancel_mono (α.app S.X₂)).1 (congrArg ShortComplex.Hom.τ₂ hab)
-    · exact (cancel_mono (α.app S.X₃)).1 (congrArg ShortComplex.Hom.τ₃ hab)⟩
-  KernelFork.IsLimit.ofι' _ h fun k hk ↦
-    have h₁ := (hαβ S.X₁).lift_f k.τ₁ (congrArg ShortComplex.Hom.τ₁ hk)
-    have h₂ := (hαβ S.X₂).lift_f k.τ₂ (congrArg ShortComplex.Hom.τ₂ hk)
-    have h₃ := (hαβ S.X₃).lift_f k.τ₃ (congrArg ShortComplex.Hom.τ₃ hk)
-    ⟨{  τ₁ := (hαβ S.X₁).lift k.τ₁ (congrArg ShortComplex.Hom.τ₁ hk)
-        τ₂ := (hαβ S.X₂).lift k.τ₂ (congrArg ShortComplex.Hom.τ₂ hk)
-        τ₃ := (hαβ S.X₃).lift k.τ₃ (congrArg ShortComplex.Hom.τ₃ hk)
-        comm₁₂ := by
-          dsimp at h₁ h₂ ⊢
-          rw [← cancel_mono (α.app S.X₂), Category.assoc, Category.assoc, h₂, α.naturality,
-            reassoc_of% h₁]
-          exact k.comm₁₂
-        comm₂₃ := by
-          dsimp at h₂ h₃ ⊢
-          rw [← cancel_mono (α.app S.X₃), Category.assoc, Category.assoc, h₃, α.naturality,
-            reassoc_of% h₂]
-          exact k.comm₂₃ },
-      ShortComplex.hom_ext _ _ h₁ h₂ h₃⟩
+  ShortComplex.isLimitOfIsLimitπ _
+    ((isLimitMapConeForkEquiv' ShortComplex.π₁ h).symm (hαβ S.X₁).fIsKernel)
+    ((isLimitMapConeForkEquiv' ShortComplex.π₂ h).symm (hαβ S.X₂).fIsKernel)
+    ((isLimitMapConeForkEquiv' ShortComplex.π₃ h).symm (hαβ S.X₃).fIsKernel)
 
 /-- The input of the snake lemma for the images under `G` and `K` of a short exact sequence. -/
 @[simps L₀ L₁ L₂ L₃ v₀₁ v₁₂ v₂₃]
@@ -116,18 +99,11 @@ theorem preservesFiniteLimits_of_kernel : PreservesFiniteLimits F :=
 
 variable [EnoughInjectives C] (hβ : ∀ (I : C) [Injective I], Epi (β.app I))
 
-/-- The short exact sequence `0 ⟶ X ⟶ I ⟶ I/X ⟶ 0` for the chosen embedding in an injective. -/
-private abbrev underSequence (X : C) : ShortComplex C :=
-  ShortComplex.mk (Injective.ι X) (cokernel.π _) (cokernel.condition _)
-
-private theorem shortExact_underSequence (X : C) : (underSequence X).ShortExact where
-  exact := ShortComplex.exact_of_g_is_cokernel _ (cokernelIsCokernel _)
-
 include hαβ hβ in
 /-- The connecting map of the snake lemma is a cokernel of `F(I) ⟶ F(I/X)`. -/
 private theorem epi_δ_kernelSnakeInput (X : C) :
-    Epi (kernelSnakeInput hαβ (shortExact_underSequence X)).δ := by
-  let T := kernelSnakeInput hαβ (shortExact_underSequence X)
+    Epi (kernelSnakeInput hαβ (injectiveCokernelSequence_shortExact X)).δ := by
+  let T := kernelSnakeInput hαβ (injectiveCokernelSequence_shortExact X)
   refine T.epi_δ ((IsZero.iff_id_eq_zero _).2 (Cofork.IsColimit.hom_ext T.h₃τ₂ ?_))
   have : Epi T.v₁₂.τ₂ := hβ (Injective.under X)
   have h : T.v₂₃.τ₂ = 0 := (cancel_epi T.v₁₂.τ₂).1 (by rw [T.w₁₃_τ₂, comp_zero])
@@ -136,7 +112,7 @@ private theorem epi_δ_kernelSnakeInput (X : C) :
 /-- Let `F` be the kernel of a map `β : G ⟶ K` of exact functors for which `β.app I` is an
 epimorphism for every injective `I`. Then `R¹F(X)` is the cokernel of `β.app X`. -/
 def rightDerivedOneIsoCokernelApp (X : C) : (F.rightDerived 1).obj X ≅ cokernel (β.app X) :=
-  let hS := shortExact_underSequence X
+  let hS := injectiveCokernelSequence_shortExact X
   let T := kernelSnakeInput hαβ hS
   have := preservesFiniteLimits_of_kernel hαβ
   have : Epi T.L₁'.g := epi_δ_kernelSnakeInput hαβ hβ X
@@ -160,14 +136,15 @@ theorem isZero_rightDerived_add_two_of_kernel (n : ℕ) (X : C) :
     IsZero ((F.rightDerived (n + 2)).obj X) := by
   induction n generalizing X with
   | zero =>
-    refine (F.rightDerived_exact₁ (shortExact_underSequence X) 1 2 rfl).isZero_X₂_iff.2
+    refine (F.rightDerived_exact₁ (injectiveCokernelSequence_shortExact X) 1 2 rfl).isZero_X₂_iff.2
       ⟨IsZero.eq_of_src ?_ _ _,
         (F.isZero_rightDerived_obj_injective_succ 1 (Injective.under X)).eq_of_tgt _ _⟩
     refine (isZero_rightDerived_one_iff_epi_of_kernel hαβ hβ _).2 ?_
     have := hβ (Injective.under X)
     exact epi_of_epi_fac (β.naturality (cokernel.π (Injective.ι X)))
   | succ n ih =>
-    exact (F.rightDerived_exact₁ (shortExact_underSequence X) (n + 2) (n + 3) rfl).isZero_X₂_iff.2
+    exact (F.rightDerived_exact₁ (injectiveCokernelSequence_shortExact X)
+      (n + 2) (n + 3) rfl).isZero_X₂_iff.2
       ⟨(ih _).eq_of_src _ _,
         (F.isZero_rightDerived_obj_injective_succ (n + 2) (Injective.under X)).eq_of_tgt _ _⟩
 
