@@ -138,8 +138,8 @@ of a normed `𝕜'`-space, the rank-one map `c.smulRight f : x ↦ c x • f` ha
 (`ContinuousLinearMap.norm_smulRight_le`). Mathlib's `ContinuousLinearMap.norm_smulRight_apply`
 is the equality for scalar-valued `c`; the inequality applies for instance to the real-linear maps
 `(ContinuousLinearMap.id ℝ ℂ).smulRight f` into a complex normed space, which have norm at most
-`‖f‖` (`ContinuousLinearMap.norm_id_smulRight_le`). If `‖c‖ ≤ 1` and `‖f‖ ≤ C`, then
-`‖c.smulRight f‖ₑ ≤ ENNReal.ofReal C` (`ContinuousLinearMap.enorm_smulRight_le`). Over `ℝ` or `ℂ`,
+`‖f‖` (`ContinuousLinearMap.norm_id_smulRight_le`). In extended norms,
+`‖c.smulRight f‖ₑ ≤ ‖c‖ₑ ‖f‖ₑ` (`ContinuousLinearMap.eNorm_smulRight_le`). Over `ℝ` or `ℂ`,
 the rank-one map `l.smulRight (‖w‖⁻¹ • w)` sends `‖w‖ • x` to `l x • w`
 (`ContinuousLinearMap.smulRight_inv_norm_smul_apply`).
 
@@ -686,12 +686,10 @@ theorem norm_smulRight_le (c : E →L[𝕜] 𝕜') (f : F) : ‖c.smulRight f‖
 theorem norm_id_smulRight_le (f : F) : ‖(ContinuousLinearMap.id 𝕜 𝕜').smulRight f‖ ≤ ‖f‖ :=
   (norm_smulRight_le _ f).trans (mul_le_of_le_one_left (norm_nonneg f) norm_id_le)
 
-/-- A rank-one map `c.smulRight f` with `‖c‖ ≤ 1` and `‖f‖ ≤ C` has extended norm at most `C`. -/
-theorem enorm_smulRight_le {c : E →L[𝕜] 𝕜'} {f : F} {C : ℝ} (hc : ‖c‖ ≤ 1) (hf : ‖f‖ ≤ C) :
-    ‖c.smulRight f‖ₑ ≤ ENNReal.ofReal C := by
-  rw [← ofReal_norm]
-  exact ENNReal.ofReal_le_ofReal
-    ((norm_smulRight_le c f).trans ((mul_le_of_le_one_left (norm_nonneg _) hc).trans hf))
+/-- The rank-one map `x ↦ c x • f` has extended norm at most `‖c‖ₑ ‖f‖ₑ`. -/
+theorem eNorm_smulRight_le (c : E →L[𝕜] 𝕜') (f : F) : ‖c.smulRight f‖ₑ ≤ ‖c‖ₑ * ‖f‖ₑ := by
+  simpa only [← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _)] using
+    ENNReal.ofReal_le_ofReal (norm_smulRight_le c f)
 
 end SmulRight
 

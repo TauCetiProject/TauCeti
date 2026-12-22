@@ -337,13 +337,15 @@ theorem forall_familyBound_two_lt_top_iff [Nontrivial X] [Nontrivial Y] (hν : M
     have hcot := h ((fun f : StrongDual 𝕜 X ↦ f.smulRight y) '' Metric.closedBall 0 1)
       ((iSup₂_le fun T hT ↦ by
         obtain ⟨f, hf, rfl⟩ := hT
-        exact ContinuousLinearMap.enorm_smulRight_le (mem_closedBall_zero_iff.1 hf)
-          le_rfl).trans_lt ENNReal.ofReal_lt_top)
+        exact (ContinuousLinearMap.eNorm_smulRight_le f y).trans (mul_le_of_le_one_left zero_le
+          (by simpa using ENNReal.ofReal_le_one.2 (mem_closedBall_zero_iff.1 hf)))).trans_lt
+        eNorm_lt_top)
     have htau := h (l.smulRight '' Metric.closedBall (0 : Y) 1)
       ((iSup₂_le fun T hT ↦ by
         obtain ⟨v, hv, rfl⟩ := hT
-        exact ContinuousLinearMap.enorm_smulRight_le hl.le
-          (mem_closedBall_zero_iff.1 hv)).trans_lt ENNReal.ofReal_lt_top)
+        exact (ContinuousLinearMap.eNorm_smulRight_le l v).trans (mul_le_of_le_one_right zero_le
+          (by simpa using ENNReal.ofReal_le_one.2 (mem_closedBall_zero_iff.1 hv)))).trans_lt
+        eNorm_lt_top)
     rw [familyBound_smulRight_const_image_closedBall hν h0 y] at hcot
     rw [familyBound_smulRight_image_closedBall hν h0 l, ← ofReal_norm, hl,
       ENNReal.ofReal_one, one_mul] at htau
@@ -430,8 +432,10 @@ theorem familyBound_image2_smulRight_closedBall (hν : IsStandardGaussianLaw ν)
     (tau_mul_cot_le_familyBound_image2_smulRight hν)
   refine mul_le_of_le_one_right zero_le (iSup₂_le ?_)
   rintro _ ⟨l, hl, y, hy, rfl⟩
-  exact (ContinuousLinearMap.enorm_smulRight_le (mem_closedBall_zero_iff.1 hl)
-    (mem_closedBall_zero_iff.1 hy)).trans_eq ENNReal.ofReal_one
+  rw [← ofReal_norm, ENNReal.ofReal_le_one]
+  exact (ContinuousLinearMap.norm_smulRight_le l y).trans
+    ((mul_le_of_le_one_left (norm_nonneg _) (mem_closedBall_zero_iff.1 hl)).trans
+      (mem_closedBall_zero_iff.1 hy))
 
 /-- **The Gaussian bound of the operator ball.** For standard Gaussian coefficients, the closed
 unit ball of operators `X →L[𝕜] Y` has family bound with output moment `p` and input moment `q`
@@ -447,9 +451,9 @@ theorem familyBound_closedBall (hν : IsStandardGaussianLaw ν) :
   · rw [← familyBound_image2_smulRight_closedBall hν]
     refine familyBound_mono ?_
     rintro _ ⟨l, hl, y, hy, rfl⟩
-    rw [mem_closedBall_zero_iff, ← ENNReal.ofReal_le_ofReal_iff zero_le_one, ofReal_norm]
-    exact ContinuousLinearMap.enorm_smulRight_le (mem_closedBall_zero_iff.1 hl)
-      (mem_closedBall_zero_iff.1 hy)
+    exact mem_closedBall_zero_iff.2 ((ContinuousLinearMap.norm_smulRight_le l y).trans
+      ((mul_le_of_le_one_left (norm_nonneg _) (mem_closedBall_zero_iff.1 hl)).trans
+      (mem_closedBall_zero_iff.1 hy)))
 
 end Gaussian
 
