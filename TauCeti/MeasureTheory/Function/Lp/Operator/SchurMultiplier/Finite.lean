@@ -15,8 +15,8 @@ public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Norm
 Let `ι` and `κ` be finite types with counting measure. Hilbert–Schmidt operators `L²(κ) → L²(ι)`
 are the `ι × κ` matrices (`TauCeti.SchattenClass.toMatrix`), and a symbol `M` is a matrix as well,
 with class `Matrix.schurSymbol M` in `L^∞`, whose norm is the largest absolute value of an entry
-(`Matrix.eNorm_schurSymbol`). This file identifies the Schur multiplier `S_M` of
-`TauCeti.schurMultiplierOperator` with the Hadamard product `A ↦ M ⊙ A`
+(`Matrix.eNorm_schurSymbol`, `Matrix.norm_schurSymbol`). This file identifies the Schur
+multiplier `S_M` of `TauCeti.schurMultiplierOperator` with the Hadamard product `A ↦ M ⊙ A`
 (`TauCeti.SchattenClass.toMatrix_schurMultiplierOperator`), and its `S_p` norm
 `TauCeti.schurMultiplierNorm` with the norm of `A ↦ M ⊙ A` for the Schatten norms
 `TauCeti.UnitarilyInvariantSeminorm.schatten` of matrices, for every `1 ≤ p ≤ ∞`:
@@ -91,6 +91,16 @@ theorem _root_.Matrix.schurSymbol_smul (c : 𝕜) (M : Matrix ι κ 𝕜) :
     rw [hz]
     simp
 
+@[simp]
+theorem _root_.Matrix.schurSymbol_neg (M : Matrix ι κ 𝕜) :
+    (-M).schurSymbol = -M.schurSymbol := by
+  rw [← neg_one_smul 𝕜 M, schurSymbol_smul, neg_one_smul]
+
+@[simp]
+theorem _root_.Matrix.schurSymbol_sub (M N : Matrix ι κ 𝕜) :
+    (M - N).schurSymbol = M.schurSymbol - N.schurSymbol := by
+  rw [sub_eq_add_neg, schurSymbol_add, schurSymbol_neg, sub_eq_add_neg]
+
 /-- Every class in `L^∞(ι × κ)` is the symbol of the matrix of its values. -/
 theorem _root_.Matrix.schurSymbol_of (M : Lp 𝕜 ∞ ((Measure.count : Measure ι).prod
     (Measure.count : Measure κ))) : schurSymbol (.of fun i j ↦ M (i, j)) = M :=
@@ -105,7 +115,14 @@ theorem _root_.Matrix.eNorm_schurSymbol (M : Matrix ι κ 𝕜) :
   · rw [← Set.singleton_prod_singleton, Measure.prod_prod]
     simp
 
-variable [DecidableEq κ]
+/-- The `L^∞` norm of the symbol of a matrix is the largest absolute value of its entries. -/
+theorem _root_.Matrix.norm_schurSymbol (M : Matrix ι κ 𝕜) :
+    ‖M.schurSymbol‖ = ⨆ i, ⨆ j, ‖M i j‖ := by
+  rw [← toReal_eNorm, eNorm_schurSymbol, ENNReal.toReal_iSup (f := fun i ↦ ⨆ j, ‖M i j‖ₑ)
+    fun i ↦ iSup_ne_top fun j ↦ eNorm_ne_top]
+  refine iSup_congr fun i ↦ ?_
+  rw [ENNReal.toReal_iSup fun j ↦ eNorm_ne_top]
+  simp only [toReal_eNorm]
 
 /-- **Schur multipliers are Hadamard products**: `S_M(A) = M ⊙ A`. -/
 @[simp]
@@ -117,7 +134,7 @@ theorem SchattenClass.toMatrix_schurMultiplierOperator (M : Matrix ι κ 𝕜)
   rw [toMatrix_apply, inner_countHilbertBasis_schurMultiplierOperator, schurSymbol_apply,
     hadamard_apply, toMatrix_apply]
 
-variable (p : ℝ≥0∞) [Fact (1 ≤ p)]
+variable [DecidableEq κ] (p : ℝ≥0∞) [Fact (1 ≤ p)]
 
 /-- **The `S_p` norm of a Schur multiplier on finite sets** is the least constant `C` with
 `‖M ⊙ A‖_p ≤ C ‖A‖_p` for every matrix `A`. -/

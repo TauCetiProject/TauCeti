@@ -38,11 +38,12 @@ open scoped ENNReal InnerProductSpace
 namespace TauCeti.SchattenClass
 
 variable {ι κ 𝕜 : Type*} [RCLike 𝕜] [Fintype ι] [MeasurableSpace ι] [MeasurableSingletonClass ι]
-  [Fintype κ] [DecidableEq κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
+  [Fintype κ] [MeasurableSpace κ] [MeasurableSingletonClass κ]
 
 /-- The operator `L²(κ) → L²(ι)` with a given matrix. -/
 private def ofMatrix (A : Matrix ι κ 𝕜) :
     SchattenClass 𝕜 2 (Lp 𝕜 2 (Measure.count : Measure κ)) (Lp 𝕜 2 (Measure.count : Measure ι)) :=
+  open scoped Classical in
   ⟨((countEuclideanEquiv 𝕜 ι).symm : EuclideanSpace 𝕜 ι →L[𝕜] _) ∘L
       LinearMap.toContinuousLinearMap (toEuclideanLin A) ∘L
       (countEuclideanEquiv 𝕜 κ : _ →L[𝕜] EuclideanSpace 𝕜 κ),
@@ -64,8 +65,9 @@ def toMatrix : SchattenClass 𝕜 2 (Lp 𝕜 2 (Measure.count : Measure κ))
     simp [-inner_countHilbertBasis_left, inner_smul_right]
   invFun := ofMatrix
   left_inv A := OperatorGauge.Carrier.ext <| HilbertBasis.ext_inner_apply (countHilbertBasis 𝕜 κ)
-    (countHilbertBasis 𝕜 ι) fun i j ↦ by simp [ofMatrix]
+    (countHilbertBasis 𝕜 ι) fun i j ↦ by classical simp [ofMatrix]
   right_inv A := by
+    classical
     ext i j
     simp [ofMatrix]
 
@@ -84,7 +86,7 @@ theorem kernel_apply_eq_toMatrix (A : SchattenClass 𝕜 2 (Lp 𝕜 2 (Measure.c
 
 /-- The operator with matrix `A` is `Matrix.toEuclideanLin A`, read on `L²` through
 `MeasureTheory.L2.countEuclideanEquiv`. -/
-theorem toContinuousLinearMap_toMatrix_symm (A : Matrix ι κ 𝕜) :
+theorem toContinuousLinearMap_toMatrix_symm [DecidableEq κ] (A : Matrix ι κ 𝕜) :
     ((toMatrix ι κ 𝕜).symm A).toContinuousLinearMap =
       ((countEuclideanEquiv 𝕜 ι).symm : EuclideanSpace 𝕜 ι →L[𝕜] _) ∘L
         LinearMap.toContinuousLinearMap (toEuclideanLin A) ∘L
@@ -96,7 +98,10 @@ theorem toContinuousLinearMap_toMatrix_symm (A : Matrix ι κ 𝕜) :
 theorem toContinuousLinearMap_toMatrix_symm_apply (B : Matrix ι κ 𝕜)
     (f : Lp 𝕜 2 (Measure.count : Measure κ)) (i : ι) :
     ((toMatrix ι κ 𝕜).symm B).toContinuousLinearMap f i = ∑ j, B i j * f j := by
+  classical
   simp [toContinuousLinearMap_toMatrix_symm, Matrix.mulVec, dotProduct]
+
+variable [DecidableEq κ]
 
 /-- **The matrix acts through `Matrix.toEuclideanLin`.** -/
 theorem toEuclideanLin_toMatrix_apply (A : SchattenClass 𝕜 2
