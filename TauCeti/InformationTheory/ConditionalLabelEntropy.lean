@@ -31,6 +31,7 @@ conditional probability given `b x` is integrated over `x`.
 * `TauCeti.atomInformation_zero`, `TauCeti.atomInformation_one`, `TauCeti.atomInformation_half`:
   the values `∞`, `0` and `log 2`.
 * `TauCeti.atomInformation_mul`: information is additive on products of probabilities.
+* `TauCeti.atomInformation_anti`: information decreases as the probability increases.
 * `TauCeti.atomInformation_pow` gives the information of a natural power of a weight.
 * `TauCeti.continuous_atomInformation_ofReal`: `p ↦ -log p` (with value `∞` for `p ≤ 0`) is
   continuous from `ℝ` to `ℝ≥0∞`.
@@ -120,6 +121,17 @@ theorem atomInformation_mul {p q : ℝ≥0∞} (hp : p ≤ 1) (hq : q ≤ 1) :
     atomInformation_of_ne_zero hq0, ENNReal.toReal_mul, log_mul hp'.ne' hq'.ne', neg_add,
     ENNReal.ofReal_add (neg_nonneg.2 (log_nonpos hp'.le hp1))
       (neg_nonneg.2 (log_nonpos hq'.le hq1))]
+
+/-- The information of an event decreases as its probability increases. -/
+theorem atomInformation_anti {p q : ℝ≥0∞} (hpq : p ≤ q) (hq : q ≤ 1) :
+    atomInformation q ≤ atomInformation p := by
+  rcases eq_or_ne p 0 with rfl | hp
+  · simp
+  have hq0 : q ≠ 0 := (pos_of_ne_zero hp |>.trans_le hpq).ne'
+  have hqt : q ≠ ∞ := ne_top_of_le_ne_top ENNReal.one_ne_top hq
+  rw [atomInformation_of_ne_zero hp, atomInformation_of_ne_zero hq0]
+  exact ENNReal.ofReal_le_ofReal (neg_le_neg (log_le_log
+    (ENNReal.toReal_pos hp (ne_top_of_le_ne_top hqt hpq)) (ENNReal.toReal_mono hqt hpq)))
 
 /-- Raising an atom weight to a natural power multiplies its information by that power. -/
 @[simp]

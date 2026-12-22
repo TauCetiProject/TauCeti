@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.InducedMap
 public import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Bernoulli
+import Mathlib.Probability.ConditionalProbability
 import TauCeti.Dynamics.Ergodic.MeasureEntropy.InducedMap
 import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Generator
 import TauCeti.Examples.Dynamics.Ergodic.MeasureEntropy.Information
@@ -81,8 +82,8 @@ theorem normalized_positiveReturnTime_eq {k : ℕ} (hk : 0 < k) :
     · intro hx
       refine ⟨⟨by simpa using hx ⟨k, by omega⟩, fun i hi hik ↦ ?_⟩, by simpa using hx 0⟩
       simpa [hi.ne', hik.ne] using hx ⟨i, by omega⟩
-  rw [smul_apply, Measure.restrict_apply₀' measurableSet_startFalse.nullMeasurableSet, hset, h,
-    fairBernoulli_startFalse, inv_inv, smul_eq_mul, pow_succ', ← mul_assoc,
+  rw [← ProbabilityTheory.cond, ProbabilityTheory.cond_apply measurableSet_startFalse, inter_comm,
+    hset, h, fairBernoulli_startFalse, inv_inv, pow_succ', ← mul_assoc,
     ENNReal.mul_inv_cancel two_ne_zero ENNReal.ofNat_ne_top, one_mul]
 
 /-- **Check.** The map induced by the one-sided fair shift on the paths starting with `false` has

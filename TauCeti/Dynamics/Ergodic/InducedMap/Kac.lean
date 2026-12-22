@@ -284,7 +284,7 @@ theorem lintegral_mul_positiveReturnTime_of_invariant [IsFiniteMeasure μ]
   have hdens : ∫⁻ x in A, f x * (positiveReturnTime T A x : ℝ≥0∞) ∂μ =
       ∫⁻ x in A, (positiveReturnTime T A x : ℝ≥0∞) ∂μ.withDensity f := by
     rw [restrict_withDensity hA, lintegral_withDensity_eq_lintegral_mul _ hf hr]
-    rfl
+    simp only [Pi.mul_apply]
   rw [hdens, lintegral_eq_tsum_lt_positiveReturnTime hT hA hsat hf,
     lintegral_positiveReturnTime_eq_tsum hT.measurable hA]
   refine tsum_congr fun k ↦ ?_
