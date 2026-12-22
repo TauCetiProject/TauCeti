@@ -22,7 +22,8 @@ This lets one restrict the frame block in an integral while leaving the other en
   it preserves Lebesgue measure.
 * `TauCeti.besselUFrameFreeEntriesEquiv`: the chart of `U`, as a bijection.
 * `TauCeti.besselUFrameFreeEntries`: the chart of `U`, as a measurable equivalence, with
-  `TauCeti.measurePreserving_besselUFrameFreeEntries`.
+  `TauCeti.measurePreserving_besselUFrameFreeEntries`. It is the same function as the bijection
+  (`TauCeti.coe_besselUFrameFreeEntries`).
 
 ## Provenance
 
@@ -189,16 +190,23 @@ noncomputable def besselUFrameFreeEntries (hN : star N = N) :
       (FinStrictUpper (ϱ + 1) → ℂ) × BesselFreeCoords ϱ κ :=
   (besselUFreeEntriesMeasurableEquiv hN).trans (splitEntries ϱ κ)
 
+/-- The two forms of the chart of `U`, as a measurable equivalence and as a bijection, are the same
+function. -/
+@[simp] theorem coe_besselUFrameFreeEntries (hN : star N = N) :
+    ⇑(besselUFrameFreeEntries (ϱ := ϱ) (κ := κ) hN) = besselUFrameFreeEntriesEquiv hN := by
+  funext u
+  rw [besselUFrameFreeEntries, MeasurableEquiv.trans_apply, besselUFreeEntriesMeasurableEquiv_apply,
+    splitEntries_besselUFreeEntries, besselUFrameFreeEntriesEquiv_apply]
+
 /-- Both components read entries of the original matrix, without a change of basis. -/
-@[simp] theorem besselUFrameFreeEntries_apply (hN : star N = N)
+theorem besselUFrameFreeEntries_apply (hN : star N = N)
     (u : besselU ϱ (middleGram (κ := κ) N)) :
     besselUFrameFreeEntries hN u =
       (fun p ↦ ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)
         (besselFrame p.val.1) (besselFrame p.val.2),
         besselFreeEntries
           ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) := by
-  rw [besselUFrameFreeEntries, MeasurableEquiv.trans_apply, besselUFreeEntriesMeasurableEquiv_apply,
-    splitEntries_besselUFreeEntries]
+  rw [coe_besselUFrameFreeEntries, besselUFrameFreeEntriesEquiv_apply]
 
 /-- The frame entries and the remaining free entries have product Lebesgue measure. -/
 theorem measurePreserving_besselUFrameFreeEntries (hN : star N = N) :

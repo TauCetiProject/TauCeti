@@ -180,9 +180,8 @@ theorem measurable_besselUFrameLift [MeasurableSpace (besselU ϱ (middleGram (κ
       fun x ↦ (besselUFrameFreeEntries hN).symm (x, 0) := by
     funext x
     refine (besselUFrameFreeEntries hN).injective ?_
-    rw [MeasurableEquiv.apply_symm_apply,
-      ← besselUFrameFreeEntriesEquiv_besselUFrameLift hN x, besselUFrameFreeEntries_apply,
-      besselUFrameFreeEntriesEquiv_apply]
+    rw [MeasurableEquiv.apply_symm_apply, coe_besselUFrameFreeEntries,
+      besselUFrameFreeEntriesEquiv_besselUFrameLift]
   rw [h]
   exact (besselUFrameFreeEntries hN).symm.measurable.comp measurable_prodMk_right
 
