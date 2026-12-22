@@ -86,10 +86,10 @@ theorem isNeatLevel_of_isNeat_closureLocalProjection (L : Type*) [Field L] [Alge
       (Comodule.pointsAction M (closureLocalProjection R K H v g)))) :
     IsNeatLevel L U :=
   -- Such a level is adelically neat at `v` over the algebraic closure of `K`.
-  isNeatLevel_iff.mpr fun x γ hγ ↦
-    (IsAdelicallyNeatSubgroup.isNeatLevel (L := AlgebraicClosure K) (ι := fun _ ↦ IsAlgClosed.lift)
-      (T := {v}) hM (isAdelicallyNeatSubgroup_def.mpr fun g hg ↦
-        .of_isNeat (Set.mem_singleton v) (hU g hg)) x γ hγ).mapValue_ofId L
+  have h : IsNeatLevel (AlgebraicClosure K) U :=
+    IsAdelicallyNeatSubgroup.isNeatLevel (ι := fun _ ↦ IsAlgClosed.lift) (T := {v}) hM
+      (isAdelicallyNeatSubgroup_def.mpr fun g hg ↦ .of_isNeat (Set.mem_singleton v) (hU g hg))
+  isNeatLevel_iff.mpr fun x γ hγ ↦ (isNeatLevel_iff.mp h x γ hγ).mapValue_ofId L
 
 /-- **Congruence matrices at one place act neatly.** Let `v` be a finite place above a prime `p`
 that is nonzero in `K`, and let `3 ≤ p ^ e`. If the component of `g` at `v` acts, in a basis of
