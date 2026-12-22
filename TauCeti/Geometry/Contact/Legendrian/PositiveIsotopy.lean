@@ -40,15 +40,13 @@ variable {E H M E' H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
   {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
-  {f g : C^∞⟮J, N; I, M⟯}
 
 namespace SmoothIsotopy
 
-variable (F : SmoothIsotopy f g)
-
 section Velocity
 
-variable [IsManifold I 1 M] (α : SmoothForm I M ℝ 1)
+variable [IsManifold I 1 M] {n : ℕ∞ω} {f g : C^n⟮J, N; I, M⟯} (F : SmoothIsotopy f g)
+  (α : SmoothForm I M ℝ 1)
 
 /-- The contact form evaluated on the time derivative of the isotopy, using the unit time
 vector of the manifold with boundary `[0, 1]`. -/
@@ -70,10 +68,8 @@ theorem contactVelocity_of_eq_smul {β : SmoothForm I M ℝ 1} {a : M → ℝ}
 @[simp]
 theorem contactVelocity_symm (t : unitInterval) (x : N) :
     F.symm.contactVelocity α t x = -F.contactVelocity α (unitInterval.symm t) x := by
-  have hF : MDifferentiableAt (𝓡∂ 1) I (fun s : unitInterval ↦ F (s, x)) (unitInterval.symm t) :=
-    (F.contMDiff.comp (contMDiff_id.prodMk contMDiff_const)).mdifferentiableAt (by simp)
-  have hσ : MDifferentiableAt (𝓡∂ 1) (𝓡∂ 1) unitInterval.symm t :=
-    (unitInterval.contMDiff_symm (n := 1)).mdifferentiableAt one_ne_zero
+  have hσ : MDifferentiable (𝓡∂ 1) (𝓡∂ 1) unitInterval.symm :=
+    (unitInterval.contMDiff_symm (n := 1)).mdifferentiable one_ne_zero
   -- Time reversal is `r ↦ 1 - r` on `[0, 1]`, with derivative `-1` also at the endpoints.
   have hderiv : derivWithin
       (fun r ↦ (unitInterval.symm (Set.projIcc 0 1 zero_le_one r) : ℝ)) (Set.Icc 0 1) t = -1 := by
@@ -86,13 +82,23 @@ theorem contactVelocity_symm (t : unitInterval) (x : N) :
   have hcurve : (fun s : unitInterval ↦ F.symm (s, x)) =
       (fun s : unitInterval ↦ F (s, x)) ∘ unitInterval.symm :=
     funext fun s ↦ F.symm_apply (s, x)
-  rw [contactVelocity, contactVelocity, hcurve, symm_apply, mfderiv_comp_apply t hF hσ,
-    mfderiv_Icc_Icc_apply_one_eq_derivWithin_smul hσ, hderiv, map_smul,
-    ContinuousAlternatingMap.vecCons_smul, neg_one_smul]
+  rw [contactVelocity, contactVelocity, hcurve, symm_apply]
+  by_cases hF : MDifferentiableAt (𝓡∂ 1) I (fun s : unitInterval ↦ F (s, x)) (unitInterval.symm t)
+  · rw [mfderiv_comp_apply t hF (hσ t), mfderiv_Icc_Icc_apply_one_eq_derivWithin_smul (hσ t),
+      hderiv, map_smul, ContinuousAlternatingMap.vecCons_smul, neg_one_smul]
+  · -- Neither trajectory is differentiable, so both time derivatives are zero.
+    have hF' : ¬MDifferentiableAt (𝓡∂ 1) I
+        ((fun s : unitInterval ↦ F (s, x)) ∘ unitInterval.symm) t := fun h ↦ hF <| by
+      rw [← unitInterval.symm_symm t] at h
+      simpa only [Function.comp_def, unitInterval.symm_symm] using
+        h.comp (unitInterval.symm t) (hσ _)
+    rw [mfderiv_zero_of_not_mdifferentiableAt hF, mfderiv_zero_of_not_mdifferentiableAt hF']
+    simp [(α.val (F (unitInterval.symm t, x))).map_coord_zero (m := ![0]) 0 rfl]
 
 end Velocity
 
-variable [FiniteDimensional ℝ E] [IsManifold I 2 M] (α : SmoothForm I M ℝ 1)
+variable {f g : C^∞⟮J, N; I, M⟯} (F : SmoothIsotopy f g)
+  [FiniteDimensional ℝ E] [IsManifold I 2 M] (α : SmoothForm I M ℝ 1)
 
 /-- A smooth isotopy is Legendrian if each time slice embeds a Legendrian submanifold. -/
 def IsLegendrian (D : (y : M) → Submodule ℝ (TangentSpace I y)) : Prop :=
@@ -222,35 +228,27 @@ theorem isNonnegativeLegendrian_iff_of_eq_smul :
 /-- Negativity of a Legendrian isotopy is invariant under positive rescaling. -/
 theorem isNegativeLegendrian_iff_of_eq_smul :
     F.IsNegativeLegendrian β ↔ F.IsNegativeLegendrian α := by
-  simp only [isNegativeLegendrian_iff,
-    SmoothForm.kerDistribution_of_eq_smul (fun y ↦ (ha y).ne') hβ,
-    F.contactVelocity_of_eq_smul α hβ]
-  refine and_congr Iff.rfl (forall_congr' fun t ↦ forall_congr' fun x ↦ ?_)
-  simpa only [mul_zero] using
-    (mul_lt_mul_iff_right₀ (b := F.contactVelocity α t x) (c := 0) (ha (F (t, x))))
+  simpa only [isPositiveLegendrian_symm_iff] using
+    F.symm.isPositiveLegendrian_iff_of_eq_smul α ha hβ
 
 /-- Nonpositivity of a Legendrian isotopy is invariant under positive rescaling. -/
 theorem isNonpositiveLegendrian_iff_of_eq_smul :
     F.IsNonpositiveLegendrian β ↔ F.IsNonpositiveLegendrian α := by
-  simp only [isNonpositiveLegendrian_iff,
-    SmoothForm.kerDistribution_of_eq_smul (fun y ↦ (ha y).ne') hβ,
-    F.contactVelocity_of_eq_smul α hβ]
-  refine and_congr Iff.rfl (forall_congr' fun t ↦ forall_congr' fun x ↦ ?_)
-  simpa only [mul_zero] using
-    (mul_le_mul_iff_right₀ (b := F.contactVelocity α t x) (c := 0) (ha (F (t, x))))
+  simpa only [isNonnegativeLegendrian_symm_iff] using
+    F.symm.isNonnegativeLegendrian_iff_of_eq_smul α ha hβ
 
 end Rescale
 end SmoothIsotopy
 
 namespace Diffeotopy
 
-variable [IsManifold I ∞ M]
+variable [IsManifold I 1 M] {n : ℕ∞ω} [IsManifold I n M] {f : C^n⟮J, N; I, M⟯}
 
 /-- The contact velocity of an isotopy induced on an embedding by an ambient diffeotopy is the
 contact form evaluated on the ambient velocity field along the motion. -/
 @[simp]
-theorem contactVelocity_smoothIsotopy (Φ : Diffeotopy I ∞ M)
-    (hf : Manifold.IsSmoothEmbedding J I ∞ f) (α : SmoothForm I M ℝ 1)
+theorem contactVelocity_smoothIsotopy (hn : 1 ≤ n) (Φ : Diffeotopy I n M)
+    (hf : Manifold.IsSmoothEmbedding J I n f) (α : SmoothForm I M ℝ 1)
     (t : unitInterval) (x : N) :
     (Φ.smoothIsotopy f hf).contactVelocity α t x =
       α.val (Φ (t, f x)) ![Φ.velocity t (Φ (t, f x))] := by
@@ -261,7 +259,7 @@ theorem contactVelocity_smoothIsotopy (Φ : Diffeotopy I ∞ M)
   have hd : MDifferentiableAt (I.prod (𝓡∂ 1)) I
       (Function.uncurry (fun y : M ↦ fun s : unitInterval ↦ Φ (s, y))) (f x, t) := by
     rw [huncurry]
-    exact Φ.contMDiff_cylinderMap.mdifferentiableAt (by simp)
+    exact Φ.contMDiff_cylinderMap.mdifferentiableAt (one_pos.trans_le hn).ne'
   have hvel := hd.mfderiv_uncurry_apply_zero_mk (1 : TangentSpace (𝓡∂ 1) t)
   rw [huncurry, ← Φ.velocity_apply] at hvel
   have hcurve : (fun s : unitInterval ↦ Φ.smoothIsotopy f hf (s, x)) =
@@ -273,19 +271,21 @@ end Diffeotopy
 
 namespace SmoothForm.IsContactForm
 
-variable [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I ∞ M]
+variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] {f : C^∞⟮J, N; I, M⟯}
   {α : SmoothForm I M ℝ 1} (hα : α.IsContactForm)
   (hc : IsCompleteVectorField α.reebVectorField)
 
 /-- The contact velocity of the Reeb flow restricted to any embedded submanifold is its
 duration, since the contact form takes the value one on the Reeb vector field. -/
 @[simp high]
-theorem contactVelocity_globalFlowDiffeotopy_smoothIsotopy (hf : Manifold.IsSmoothEmbedding J I ∞ f)
-    (a : ℝ) (t : unitInterval) (x : N) :
+theorem contactVelocity_globalFlowDiffeotopy_smoothIsotopy [BoundarylessManifold I M]
+    (hf : Manifold.IsSmoothEmbedding J I ∞ f) (a : ℝ) (t : unitInterval) (x : N) :
     ((globalFlowDiffeotopy (n := ⊤) le_top hα.contMDiff_reebVectorField hc a).smoothIsotopy
       f hf).contactVelocity α t x = a := by
-  rw [Diffeotopy.contactVelocity_smoothIsotopy, Diffeotopy.velocity_globalFlowDiffeotopy,
+  rw [Diffeotopy.contactVelocity_smoothIsotopy (by simp), Diffeotopy.velocity_globalFlowDiffeotopy,
     ContinuousAlternatingMap.vecCons_smul, hα.apply_reebVectorField, smul_eq_mul, mul_one]
+
+variable [I.Boundaryless]
 
 /-- Every time slice of an isotopy induced by a complete Reeb flow on a Legendrian embedding
 is again Legendrian. -/
