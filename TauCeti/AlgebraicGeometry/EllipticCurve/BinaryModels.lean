@@ -400,6 +400,11 @@ theorem nonsingular_F2Model_three_zero_zero : (F2Model 3).toAffine.Nonsingular 0
   rw [Affine.nonsingular_iff, Affine.equation_iff, F2Model_three]
   decide
 
+/-- `(1, 1)` is a nonsingular point of `y² + x y = x³ + x`. -/
+theorem nonsingular_F2Model_three_one_one : (F2Model 3).toAffine.Nonsingular 1 1 := by
+  rw [Affine.nonsingular_iff, Affine.equation_iff, F2Model_three]
+  decide
+
 /-- On `y² + x y = x³ + x`, doubling `(1, 0)` gives `(0, 0)`: the tangent at `(1, 0)` has
 slope `0`. -/
 theorem F2Model_three_some_one_zero_add_self :
@@ -423,6 +428,24 @@ theorem F2Model_three_some_zero_zero_add_self :
         Affine.Point.some _ _ nonsingular_F2Model_three_zero_zero : (F2Model 3).toAffine.Point) =
       0 :=
   Affine.Point.add_self_of_Y_eq <| by simp only [Affine.negY, F2Model_three]; decide
+
+/-- On `y² + x y = x³ + x`, adding `(1, 0)` to `(0, 0)` gives `(1, 1)`: the chord through them
+is the line `y = 0`. -/
+theorem F2Model_three_some_zero_zero_add_some_one_zero :
+    (Affine.Point.some _ _ nonsingular_F2Model_three_zero_zero +
+        Affine.Point.some _ _ nonsingular_F2Model_three_one_zero : (F2Model 3).toAffine.Point) =
+      Affine.Point.some _ _ nonsingular_F2Model_three_one_one := by
+  rw [Affine.Point.add_of_X_ne (by decide), Affine.Point.some.injEq]
+  -- the kernel evaluates the division in the slope, which `decide` cannot unfold
+  simp only [Affine.addX, Affine.addY, Affine.negAddY, Affine.negY, Affine.slope, F2Model_three]
+  decide +kernel
+
+/-- On `y² + x y = x³ + x`, the point `(1, 1)` is the negative of `(1, 0)`. -/
+theorem F2Model_three_some_one_one_add_some_one_zero :
+    (Affine.Point.some _ _ nonsingular_F2Model_three_one_one +
+        Affine.Point.some _ _ nonsingular_F2Model_three_one_zero : (F2Model 3).toAffine.Point) =
+      0 :=
+  Affine.Point.add_of_Y_eq rfl <| by simp only [Affine.negY, F2Model_three]; decide
 
 /-- On `y² + x y = x³ + x`, the point `(1, 0)` has order four. -/
 theorem addOrderOf_F2Model_three_some_one_zero :
