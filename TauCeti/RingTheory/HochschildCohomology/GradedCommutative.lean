@@ -68,88 +68,102 @@ section Sequence
 /-! ### Operations on sequences
 
 The two sides of the homotopy formula are compared on tuples that are initial segments of a
-sequence `s : ℕ → A`, where the positions of the arguments are natural numbers. -/
+sequence `s : ℕ → A`, where the positions of the arguments are natural numbers. Inserting the
+value of `g` and multiplying two neighbouring arguments both replace a block of entries of `s` by
+one entry, `TauCeti.replaceBlock`. -/
 
 section
 
 variable {A : Type*}
 
-/-- The sequence `s` with the `q` entries from `i` on replaced by the single entry `x`. -/
-private def insAt (i q : ℕ) (x : A) (s : ℕ → A) (j : ℕ) : A :=
-  if j < i then s j else if j = i then x else s (j + q - 1)
+/-- `replaceBlock` as a case distinction, for the proofs below that compare several of them. -/
+private theorem replaceBlock_eq_ite (s : ℕ → A) (i q : ℕ) (x : A) (j : ℕ) :
+    replaceBlock s i q x j = if j < i then s j else if j = i then x else s (j + q - 1) := by
+  rcases lt_trichotomy j i with h | rfl | h
+  · rw [replaceBlock_of_lt _ _ _ _ h, ite_eq_left h]
+  · rw [replaceBlock_self, ite_eq_right (lt_irrefl _), ite_eq_left rfl]
+  · rw [replaceBlock_of_gt _ _ _ _ h, ite_eq_right (by omega), ite_eq_right (by omega)]
 
-private theorem insAt_zero_succ (q : ℕ) (x : A) (s : ℕ → A) (j : ℕ) :
-    insAt 0 q x s (j + 1) = s (j + q) := by
-  simp only [insAt, Nat.not_lt_zero, ite_false, Nat.succ_ne_zero]
+private theorem replaceBlock_zero_succ (q : ℕ) (x : A) (s : ℕ → A) (j : ℕ) :
+    replaceBlock s 0 q x (j + 1) = s (j + q) := by
+  rw [replaceBlock_of_gt _ _ _ _ (Nat.succ_pos j)]
   congr 1
   omega
 
-private theorem insAt_succ_succ (i q : ℕ) (x : A) (s : ℕ → A) (j : ℕ) :
-    insAt (i + 1) q x s (j + 1) = insAt i q x (fun j ↦ s (j + 1)) j := by
-  simp only [insAt]
+private theorem replaceBlock_succ_succ (i q : ℕ) (x : A) (s : ℕ → A) (j : ℕ) :
+    replaceBlock s (i + 1) q x (j + 1) = replaceBlock (fun j ↦ s (j + 1)) i q x j := by
+  simp only [replaceBlock_eq_ite]
   split_ifs <;> first | rfl | omega | exact congrArg s (by omega)
 
-private theorem insAt_of_lt {i q j : ℕ} (h : j < i) (x : A) (s : ℕ → A) :
-    insAt i q x s j = s j := ite_eq_left h
+/-- An entry after a product of two entries before the position `i`. -/
+private theorem replaceBlock_two_add_of_lt {k i : ℕ} (h : k < i) (y : A) (s : ℕ → A) (l : ℕ) :
+    replaceBlock s k 2 y (i + l) = s (i + 1 + l) := by
+  rw [replaceBlock_of_gt _ _ _ _ (by omega)]
+  exact congrArg s (by omega)
 
-private theorem insAt_self (i q : ℕ) (x : A) (s : ℕ → A) : insAt i q x s i = x := by
-  simp [insAt]
-
-private theorem insAt_of_gt {i q j : ℕ} (h : i < j) (x : A) (s : ℕ → A) :
-    insAt i q x s j = s (j + q - 1) := by
-  rw [insAt, ite_eq_right (by omega), ite_eq_right (by omega)]
+/-- The `q` entries from `i` on, before a product of two entries after them. -/
+private theorem replaceBlock_add_add_two (i q t : ℕ) (y : A) (s : ℕ → A) :
+    (fun l : Fin q ↦ replaceBlock s (i + q + t) 2 y (i + l)) = fun l : Fin q ↦ s (i + l) :=
+  funext fun l ↦ replaceBlock_of_lt _ _ _ _ (by omega)
 
 variable [Mul A]
 
-/-- The sequence `s` with its entries `k` and `k + 1` replaced by their product. -/
-private def mulAt (k : ℕ) (s : ℕ → A) (j : ℕ) : A :=
-  if j < k then s j else if j = k then s k * s (k + 1) else s (j + 1)
-
-private theorem mulAt_of_lt {k j : ℕ} (h : j < k) (s : ℕ → A) : mulAt k s j = s j := ite_eq_left h
-
-private theorem mulAt_of_gt {k j : ℕ} (h : k < j) (s : ℕ → A) : mulAt k s j = s (j + 1) := by
-  rw [mulAt, ite_eq_right (by omega), ite_eq_right (by omega)]
+/-! The following lemmas commute the product of the entries `k` and `k + 1` of a sequence,
+`replaceBlock s k 2 (s k * s (k + 1))`, with the insertion of an entry `x` in place of `q`
+entries, `replaceBlock s i q x`. -/
 
 /-- Multiplying two entries before the inserted one. -/
-private theorem mulAt_insAt_succ_of_lt {k i : ℕ} (h : k < i) (q : ℕ) (x : A) (s : ℕ → A) :
-    mulAt k (insAt (i + 1) q x s) = insAt i q x (mulAt k s) := by
+private theorem replaceBlock_two_replaceBlock_succ_of_lt {k i : ℕ} (h : k < i) (q : ℕ) (x : A)
+    (s : ℕ → A) :
+    replaceBlock (replaceBlock s (i + 1) q x) k 2
+        (replaceBlock s (i + 1) q x k * replaceBlock s (i + 1) q x (k + 1)) =
+      replaceBlock (replaceBlock s k 2 (s k * s (k + 1))) i q x := by
   funext j
-  simp only [mulAt, insAt]
-  split_ifs <;> first | rfl | omega | exact congrArg s (by omega)
+  simp only [replaceBlock_eq_ite]
+  split_ifs <;> first | rfl | omega | (congr 1; omega)
 
 /-- Multiplying the inserted entry by the one before it. -/
-private theorem mulAt_insAt_succ_self (i q : ℕ) (x : A) (s : ℕ → A) :
-    mulAt i (insAt (i + 1) q x s) = insAt i (q + 1) (s i * x) s := by
+private theorem replaceBlock_two_replaceBlock_succ_self (i q : ℕ) (x : A) (s : ℕ → A) :
+    replaceBlock (replaceBlock s (i + 1) q x) i 2
+        (replaceBlock s (i + 1) q x i * replaceBlock s (i + 1) q x (i + 1)) =
+      replaceBlock s i (q + 1) (s i * x) := by
   funext j
-  simp only [mulAt, insAt]
+  simp only [replaceBlock_eq_ite]
   split_ifs <;> first | rfl | omega | exact congrArg s (by omega)
 
 /-- Multiplying the inserted entry by the one after it. -/
-private theorem mulAt_insAt_self (i q : ℕ) (x : A) (s : ℕ → A) :
-    mulAt i (insAt i q x s) = insAt i (q + 1) (x * s (i + q)) s := by
+private theorem replaceBlock_two_replaceBlock_self (i q : ℕ) (x : A) (s : ℕ → A) :
+    replaceBlock (replaceBlock s i q x) i 2
+        (replaceBlock s i q x i * replaceBlock s i q x (i + 1)) =
+      replaceBlock s i (q + 1) (x * s (i + q)) := by
   funext j
-  simp only [mulAt, insAt]
+  simp only [replaceBlock_eq_ite]
   split_ifs <;> first | rfl | omega | exact congrArg s (by omega) |
     exact congrArg (x * s ·) (by omega)
 
 /-- Multiplying two entries after the inserted one. -/
-private theorem mulAt_insAt_add (i t q : ℕ) (x : A) (s : ℕ → A) :
-    mulAt (i + 1 + t) (insAt i q x s) = insAt i q x (mulAt (i + q + t) s) := by
+private theorem replaceBlock_two_replaceBlock_add (i t q : ℕ) (x : A) (s : ℕ → A) :
+    replaceBlock (replaceBlock s i q x) (i + 1 + t) 2
+        (replaceBlock s i q x (i + 1 + t) * replaceBlock s i q x (i + 1 + t + 1)) =
+      replaceBlock (replaceBlock s (i + q + t) 2 (s (i + q + t) * s (i + q + t + 1))) i q x := by
   funext j
-  simp only [mulAt, insAt]
+  simp only [replaceBlock_eq_ite]
   split_ifs <;> first | rfl | omega | exact congrArg s (by omega) |
     exact congrArg₂ (s · * s ·) (by omega) (by omega)
 
 /-- Multiplying two of the entries that are replaced. -/
-private theorem insAt_mulAt_add {m q : ℕ} (h : m < q) (i : ℕ) (x : A) (s : ℕ → A) :
-    insAt i q x (mulAt (i + m) s) = insAt i (q + 1) x s := by
+private theorem replaceBlock_replaceBlock_two_add {m q : ℕ} (h : m < q) (i : ℕ) (x : A)
+    (s : ℕ → A) :
+    replaceBlock (replaceBlock s (i + m) 2 (s (i + m) * s (i + m + 1))) i q x =
+      replaceBlock s i (q + 1) x := by
   funext j
-  simp only [mulAt, insAt]
+  simp only [replaceBlock_eq_ite]
   split_ifs <;> first | rfl | omega | exact congrArg s (by omega)
 
-private theorem mulAt_add_apply_add (i m : ℕ) (s : ℕ → A) (l : ℕ) :
-    mulAt (i + m) s (i + l) = mulAt m (fun l ↦ s (i + l)) l := by
-  simp only [mulAt]
+private theorem replaceBlock_two_add_apply_add (i m : ℕ) (s : ℕ → A) (l : ℕ) :
+    replaceBlock s (i + m) 2 (s (i + m) * s (i + m + 1)) (i + l) =
+      replaceBlock (fun l ↦ s (i + l)) m 2 (s (i + m) * s (i + (m + 1))) l := by
+  simp only [replaceBlock_eq_ite]
   split_ifs <;> first | rfl | omega
 
 end
@@ -181,15 +195,16 @@ variable {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A] {p q n : ℕ}
 private theorem hochschildBimoduleCoboundary_apply_seq (f : (Fin p → A) →ₘₗ[R] A) (s : ℕ → A) :
     hochschildBimoduleCoboundary R A A p f (fun j ↦ s j) =
       s 0 * f (fun j ↦ s (j + 1)) +
-        ∑ k ∈ range p, (-1 : ℤ) ^ (k + 1) • f (fun j ↦ mulAt k s j) +
+        ∑ k ∈ range p, (-1 : ℤ) ^ (k + 1) • f (fun j ↦ replaceBlock s k 2 (s k * s (k + 1)) j) +
           (-1 : ℤ) ^ (p + 1) • (f (fun j ↦ s j) * s p) := by
   rw [hochschildBimoduleCoboundary_apply_eq_add_sum_add,
-    ← Fin.sum_univ_eq_sum_range (fun k ↦ (-1 : ℤ) ^ (k + 1) • f (fun j ↦ mulAt k s j))]
+    ← Fin.sum_univ_eq_sum_range
+      (fun k ↦ (-1 : ℤ) ^ (k + 1) • f (fun j ↦ replaceBlock s k 2 (s k * s (k + 1)) j))]
   refine congrArg₂ (· + ·) (congrArg₂ (· + ·) (congrArg (s 0 * f ·) ?_)
     (sum_congr rfl fun k _ ↦ congrArg (_ • f ·) ?_)) ?_
   · rfl
   · funext j
-    simp only [Fin.contractNth, mulAt, Fin.val_castSucc, Fin.val_succ]
+    simp only [Fin.contractNth, replaceBlock_eq_ite, Fin.val_castSucc, Fin.val_succ]
     split_ifs with h₁ h₂ <;> simp_all
   · rfl
 
@@ -198,84 +213,101 @@ private theorem gerstenhaberComp_apply_seq (f : (Fin p → A) →ₘₗ[R] A)
     (g : (Fin q → A) →ₘₗ[R] A) (h : p + q = n + 1) (s : ℕ → A) :
     f.gerstenhaberComp g h (fun j ↦ s j) =
       ∑ i ∈ range p, (-1 : ℤ) ^ (i * (q + 1)) •
-        f (fun j ↦ insAt i q (g fun l ↦ s (i + l)) s j) := by
+        f (fun j ↦ replaceBlock s i q (g fun l ↦ s (i + l)) j) := by
   rw [MultilinearMap.gerstenhaberComp_apply, ← Fin.sum_univ_eq_sum_range
-    (fun i ↦ (-1 : ℤ) ^ (i * (q + 1)) • f (fun j ↦ insAt i q (g fun l ↦ s (i + l)) s j))]
+    (fun i ↦ (-1 : ℤ) ^ (i * (q + 1)) • f (fun j ↦ replaceBlock s i q (g fun l ↦ s (i + l)) j))]
   refine sum_congr rfl fun i _ ↦ congrArg (_ • ·) ?_
   rw [MultilinearMap.compAt_apply]
   refine congrArg f (funext fun j ↦ ?_)
-  simp only [insAt, dite_eq_ite]
+  simp only [replaceBlock_eq_ite, dite_eq_ite]
 
 /-- A multilinear map is linear in the inserted entry. -/
-private theorem exists_linearMap_apply_insAt (f : (Fin p → A) →ₘₗ[R] A) {i : ℕ} (hi : i < p)
+private theorem exists_linearMap_apply_replaceBlock (f : (Fin p → A) →ₘₗ[R] A) {i : ℕ} (hi : i < p)
     (s : ℕ → A) :
-    ∃ φ : A →ₗ[R] A, ∀ x, f (fun j ↦ insAt i (q + 1) x s j) = φ x := by
-  refine ⟨f.toLinearMap (fun j ↦ insAt i (q + 1) 0 s j) ⟨i, hi⟩, fun x ↦ ?_⟩
+    ∃ φ : A →ₗ[R] A, ∀ x, f (fun j ↦ replaceBlock s i (q + 1) x j) = φ x := by
+  refine ⟨f.toLinearMap (fun j ↦ replaceBlock s i (q + 1) 0 j) ⟨i, hi⟩, fun x ↦ ?_⟩
   rw [MultilinearMap.toLinearMap_apply]
   refine congrArg f (funext fun j ↦ ?_)
-  simp only [insAt, Function.update_apply, Fin.ext_iff]
+  simp only [replaceBlock_eq_ite, Function.update_apply, Fin.ext_iff]
   split_ifs <;> first | rfl | omega
 
 /-- The terms of the homotopy formula in which the value of `g` is, or is about to be, the
 `i`-th argument of `f` cancel. -/
 private theorem homotopy_term (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q → A) →ₘₗ[R] A)
     (h : p + q = n + 1) (s : ℕ → A) {i : ℕ} (hi : i < p) :
-    (-1 : ℤ) ^ ((i + 1) * (q + 1)) • (insAt (i + 1) q (g fun l ↦ s (i + 1 + l)) s 0 *
-          f fun j ↦ insAt (i + 1) q (g fun l ↦ s (i + 1 + l)) s (j + 1)) +
+    (-1 : ℤ) ^ ((i + 1) * (q + 1)) • (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) 0 *
+          f fun j ↦ replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) (j + 1)) +
         (∑ k ∈ range i, (-1 : ℤ) ^ ((i + 1) * (q + 1)) • (-1 : ℤ) ^ (k + 1) •
-            f (fun j ↦ mulAt k (insAt (i + 1) q (g fun l ↦ s (i + 1 + l)) s) j) +
+            f (fun j ↦ replaceBlock (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l))) k 2
+              (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) k *
+                replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) (k + 1)) j) +
           (-1 : ℤ) ^ ((i + 1) * (q + 1)) • (-1 : ℤ) ^ (i + 1) •
-            f (fun j ↦ mulAt i (insAt (i + 1) q (g fun l ↦ s (i + 1 + l)) s) j) +
+            f (fun j ↦ replaceBlock (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l))) i 2
+              (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) i *
+                replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) (i + 1)) j) +
           (-1 : ℤ) ^ (i * (q + 1)) • (-1 : ℤ) ^ (i + 1) •
-            f (fun j ↦ mulAt i (insAt i q (g fun l ↦ s (i + l)) s) j) +
+            f (fun j ↦ replaceBlock (replaceBlock s i q (g fun l ↦ s (i + l))) i 2
+              (replaceBlock s i q (g fun l ↦ s (i + l)) i *
+                replaceBlock s i q (g fun l ↦ s (i + l)) (i + 1)) j) +
           ∑ t ∈ range (p - 1 - i), (-1 : ℤ) ^ (i * (q + 1)) • (-1 : ℤ) ^ (i + 1 + t + 1) •
-            f (fun j ↦ mulAt (i + 1 + t) (insAt i q (g fun l ↦ s (i + l)) s) j)) +
+            f (fun j ↦ replaceBlock (replaceBlock s i q (g fun l ↦ s (i + l))) (i + 1 + t) 2
+              (replaceBlock s i q (g fun l ↦ s (i + l)) (i + 1 + t) *
+                replaceBlock s i q (g fun l ↦ s (i + l)) (i + 1 + t + 1)) j)) +
         (-1 : ℤ) ^ (i * (q + 1)) • (-1 : ℤ) ^ (p + 1) •
-          (f (fun j ↦ insAt i q (g fun l ↦ s (i + l)) s j) *
-            insAt i q (g fun l ↦ s (i + l)) s p) +
+          (f (fun j ↦ replaceBlock s i q (g fun l ↦ s (i + l)) j) *
+            replaceBlock s i q (g fun l ↦ s (i + l)) p) +
       (-1 : ℤ) ^ q • (s 0 * ((-1 : ℤ) ^ (i * (q + 1)) •
-            f fun j ↦ insAt i q (g fun l ↦ s (i + l + 1)) (fun j ↦ s (j + 1)) j) +
+            f fun j ↦ replaceBlock (fun j ↦ s (j + 1)) i q (g fun l ↦ s (i + l + 1)) j) +
           ∑ k ∈ range n, (-1 : ℤ) ^ (k + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
-            f (fun j ↦ insAt i q (g fun l ↦ mulAt k s (i + l)) (mulAt k s) j) +
+            f (fun j ↦ replaceBlock (replaceBlock s k 2 (s k * s (k + 1))) i q
+              (g fun l ↦ replaceBlock s k 2 (s k * s (k + 1)) (i + l)) j) +
           (-1 : ℤ) ^ (n + 1) • (((-1 : ℤ) ^ (i * (q + 1)) •
-            f fun j ↦ insAt i q (g fun l ↦ s (i + l)) s j) * s n) -
+            f fun j ↦ replaceBlock s i q (g fun l ↦ s (i + l)) j) * s n) -
         (-1 : ℤ) ^ (i * (q + 1 + 1)) •
-          f fun j ↦ insAt i (q + 1) (s (i + 0) * (g fun l ↦ s (i + (l + 1))) +
-            ∑ k ∈ range q, (-1 : ℤ) ^ (k + 1) • g (fun l ↦ mulAt k (fun l ↦ s (i + l)) l) +
-              (-1 : ℤ) ^ (q + 1) • ((g fun l ↦ s (i + l)) * s (i + q))) s j) = 0 := by
-  obtain ⟨φ, hφ⟩ := exists_linearMap_apply_insAt (q := q) f hi s
+          f fun j ↦ replaceBlock s i (q + 1) (s (i + 0) * (g fun l ↦ s (i + (l + 1))) +
+            ∑ k ∈ range q, (-1 : ℤ) ^ (k + 1) •
+              g (fun l ↦ replaceBlock (fun l ↦ s (i + l)) k 2 (s (i + k) * s (i + (k + 1))) l) +
+              (-1 : ℤ) ^ (q + 1) • ((g fun l ↦ s (i + l)) * s (i + q))) j) = 0 := by
+  obtain ⟨φ, hφ⟩ := exists_linearMap_apply_replaceBlock (q := q) f hi s
   obtain ⟨r, rfl⟩ : ∃ r, p = i + 1 + r := ⟨p - (i + 1), by omega⟩
   obtain rfl : n = i + q + r := by omega
   -- Split the sum over the product terms of `δ(f ∘ g)` into the products before, inside and after
   -- the arguments of `g`.
   rw [show i + 1 + r - 1 - i = r by omega, sum_range_add, sum_range_add]
   have hbefore : ∀ k ∈ range i, (-1 : ℤ) ^ (k + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
-      f (fun j ↦ insAt i q (g fun l ↦ mulAt k s (i + l)) (mulAt k s) j) =
+      f (fun j ↦ replaceBlock (replaceBlock s k 2 (s k * s (k + 1))) i q
+        (g fun l ↦ replaceBlock s k 2 (s k * s (k + 1)) (i + l)) j) =
         (-1 : ℤ) ^ (k + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
-          f (fun j ↦ mulAt k (insAt (i + 1) q (g fun l ↦ s (i + 1 + l)) s) j) := fun k hk ↦ by
-    have hk := mem_range.1 hk
-    rw [mulAt_insAt_succ_of_lt hk, show (fun l : Fin q ↦ mulAt k s (i + l)) =
-      fun l : Fin q ↦ s (i + 1 + l) from funext fun l ↦ by
-        rw [mulAt_of_gt (by omega), Nat.add_right_comm]]
+          f (fun j ↦ replaceBlock (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l))) k 2
+            (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) k *
+              replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) (k + 1)) j) := fun k hk ↦ by
+    rw [replaceBlock_two_replaceBlock_succ_of_lt (mem_range.1 hk)]
+    simp only [replaceBlock_two_add_of_lt (mem_range.1 hk)]
   have hinside : ∀ m ∈ range q, (-1 : ℤ) ^ (i + m + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
-      f (fun j ↦ insAt i q (g fun l ↦ mulAt (i + m) s (i + l)) (mulAt (i + m) s) j) =
+      f (fun j ↦ replaceBlock (replaceBlock s (i + m) 2 (s (i + m) * s (i + m + 1))) i q
+        (g fun l ↦ replaceBlock s (i + m) 2 (s (i + m) * s (i + m + 1)) (i + l)) j) =
         (-1 : ℤ) ^ (i + m + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
-          φ (g fun l ↦ mulAt m (fun l ↦ s (i + l)) l) := fun m hm ↦ by
-    simp only [insAt_mulAt_add (mem_range.1 hm), hφ, mulAt_add_apply_add]
+          φ (g fun l ↦ replaceBlock (fun l ↦ s (i + l)) m 2 (s (i + m) * s (i + (m + 1))) l) :=
+      fun m hm ↦ by
+        simp only [replaceBlock_replaceBlock_two_add (mem_range.1 hm), hφ,
+          replaceBlock_two_add_apply_add]
   have hafter : ∀ t ∈ range r, (-1 : ℤ) ^ (i + q + t + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
-      f (fun j ↦ insAt i q (g fun l ↦ mulAt (i + q + t) s (i + l)) (mulAt (i + q + t) s) j) =
+      f (fun j ↦ replaceBlock (replaceBlock s (i + q + t) 2 (s (i + q + t) * s (i + q + t + 1))) i q
+        (g fun l ↦ replaceBlock s (i + q + t) 2 (s (i + q + t) * s (i + q + t + 1)) (i + l)) j) =
         (-1 : ℤ) ^ (i + q + t + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
-          f (fun j ↦ mulAt (i + 1 + t) (insAt i q (g fun l ↦ s (i + l)) s) j) := fun t _ ↦ by
-    rw [mulAt_insAt_add, show (fun l : Fin q ↦ mulAt (i + q + t) s (i + l)) =
-      fun l : Fin q ↦ s (i + l) from funext fun l ↦ mulAt_of_lt (by omega) s]
+          f (fun j ↦ replaceBlock (replaceBlock s i q (g fun l ↦ s (i + l))) (i + 1 + t) 2
+            (replaceBlock s i q (g fun l ↦ s (i + l)) (i + 1 + t) *
+              replaceBlock s i q (g fun l ↦ s (i + l)) (i + 1 + t + 1)) j) := fun t _ ↦ by
+    rw [replaceBlock_two_replaceBlock_add, replaceBlock_add_add_two]
   rw [sum_congr rfl hbefore, sum_congr rfl hinside, sum_congr rfl hafter]
   have hshift : (fun l : Fin q ↦ s (i + 1 + l)) = fun l : Fin q ↦ s (i + l + 1) :=
     funext fun l ↦ congrArg s (Nat.add_right_comm i 1 l)
-  have hlast : insAt i q (g fun l ↦ s (i + l)) s (i + 1 + r) = s (i + q + r) := by
-    rw [insAt_of_gt (by omega), show i + 1 + r + q - 1 = i + q + r by omega]
+  have hlast : replaceBlock s i q (g fun l ↦ s (i + l)) (i + 1 + r) = s (i + q + r) := by
+    rw [replaceBlock_of_gt _ _ _ _ (by omega), show i + 1 + r + q - 1 = i + q + r by omega]
   rw [hlast]
-  simp only [mulAt_insAt_succ_self, mulAt_insAt_self, hφ, hshift, insAt_succ_succ,
-    insAt_of_lt (Nat.succ_pos i), _root_.map_add, map_sum, map_zsmul, add_zero, ← add_assoc]
+  simp only [replaceBlock_two_replaceBlock_succ_self, replaceBlock_two_replaceBlock_self]
+  simp only [hφ, hshift, replaceBlock_succ_succ, replaceBlock_of_lt _ _ _ _ (Nat.succ_pos i),
+    _root_.map_add, map_sum, map_zsmul, add_zero, ← add_assoc]
   -- The remaining terms cancel in pairs, with signs that depend on the parities of `i`, `q`, `r`.
   simp only [smul_add, smul_sub, smul_sum, mul_smul_comm, smul_mul_assoc, smul_smul]
   have hsign (m : ℕ) : (-1 : ℤ) ^ m = 1 ∨ (-1 : ℤ) ^ m = -1 := neg_one_pow_eq_or ℤ m
@@ -304,19 +336,20 @@ theorem hochschildCupProduct_sub_smul_hochschildCupProduct (f : (Fin p → A) �
           f.gerstenhaberComp (hochschildBimoduleCoboundary R A A q g) (by omega)) := by
   ext a
   obtain ⟨s, rfl⟩ := exists_seq a
-  have hf (i : ℕ) := hochschildBimoduleCoboundary_apply_seq f (insAt i q (g fun l ↦ s (i + l)) s)
+  have hf (i : ℕ) :=
+    hochschildBimoduleCoboundary_apply_seq f (replaceBlock s i q (g fun l ↦ s (i + l)))
   have hg (i : ℕ) := hochschildBimoduleCoboundary_apply_seq g (fun l ↦ s (i + l))
   have hfg := gerstenhaberComp_apply_seq f g h (fun j ↦ s (j + 1))
   have hfirst : hochschildCupProduct R A q p (n + 1) ((add_comm q p).trans h) g f (fun j ↦ s j) =
-      insAt 0 q (g fun l ↦ s (0 + l)) s 0 *
-        f fun j ↦ insAt 0 q (g fun l ↦ s (0 + l)) s (j + 1) := by
-    simp only [hochschildCupProduct_apply, insAt_self, insAt_zero_succ, zero_add, Fin.val_cast,
-      Fin.val_castAdd, Fin.val_natAdd, add_comm q]
+      replaceBlock s 0 q (g fun l ↦ s (0 + l)) 0 *
+        f fun j ↦ replaceBlock s 0 q (g fun l ↦ s (0 + l)) (j + 1) := by
+    simp only [hochschildCupProduct_apply, replaceBlock_self, replaceBlock_zero_succ, zero_add,
+      Fin.val_cast, Fin.val_castAdd, Fin.val_natAdd, add_comm q]
   have hlast : hochschildCupProduct R A p q (n + 1) h f g (fun j ↦ s j) =
-      f (fun j ↦ insAt p q (g fun l ↦ s (p + l)) s j) *
-        insAt p q (g fun l ↦ s (p + l)) s p := by
-    simp only [hochschildCupProduct_apply, insAt_self, insAt_of_lt (Fin.is_lt _), Fin.val_cast,
-      Fin.val_castAdd, Fin.val_natAdd]
+      f (fun j ↦ replaceBlock s p q (g fun l ↦ s (p + l)) j) *
+        replaceBlock s p q (g fun l ↦ s (p + l)) p := by
+    simp only [hochschildCupProduct_apply, replaceBlock_self,
+      replaceBlock_of_lt _ _ _ _ (Fin.is_lt _), Fin.val_cast, Fin.val_castAdd, Fin.val_natAdd]
   have key := sum_eq_zero fun i (hi : i ∈ range p) ↦ homotopy_term f g h s (mem_range.1 hi)
   rw [sub_apply, smul_apply, hfirst, hlast,
     add_apply, smul_apply, sub_apply,
@@ -326,8 +359,8 @@ theorem hochschildCupProduct_sub_smul_hochschildCupProduct (f : (Fin p → A) �
   simp only [smul_add, smul_sub, sum_add_distrib, sum_sub_distrib, smul_sum, mul_sum, sum_mul]
     at key ⊢
   rw [sum_range_succ_sum_range, sum_range_succ', sum_range_succ (fun i ↦ (-1 : ℤ) ^ (i * (q + 1)) •
-    (-1 : ℤ) ^ (p + 1) • (f (fun j ↦ insAt i q (g fun l ↦ s (i + l)) s j) *
-            insAt i q (g fun l ↦ s (i + l)) s p)), sum_comm (s := range n)]
+    (-1 : ℤ) ^ (p + 1) • (f (fun j ↦ replaceBlock s i q (g fun l ↦ s (i + l)) j) *
+            replaceBlock s i q (g fun l ↦ s (i + l)) p)), sum_comm (s := range n)]
   simp only [sum_add_distrib]
   have hsign : (-1 : ℤ) ^ (p * (q + 1)) * (-1 : ℤ) ^ (p + 1) = -(-1 : ℤ) ^ (p * q) := by
     rw [mul_add_one, pow_add, pow_succ, mul_assoc, ← mul_assoc ((-1 : ℤ) ^ p), ← mul_pow]
@@ -343,11 +376,11 @@ theorem hochschildCupProduct_zero_zero_sub (f g : (Fin 0 → A) →ₘₗ[R] A) 
       (hochschildBimoduleCoboundary R A A 0 f).gerstenhaberComp g rfl := by
   ext a
   obtain ⟨s, rfl⟩ := exists_seq a
-  have hf := hochschildBimoduleCoboundary_apply_seq f (insAt 0 0 (g fun l ↦ s (0 + l)) s)
+  have hf := hochschildBimoduleCoboundary_apply_seq f (replaceBlock s 0 0 (g fun l ↦ s (0 + l)))
   have hz (φ : (Fin 0 → A) →ₘₗ[R] A) (u v : Fin 0 → A) : φ u = φ v :=
     congrArg φ (Subsingleton.elim u v)
   rw [sub_apply, hochschildCupProduct_apply, hochschildCupProduct_apply,
-    gerstenhaberComp_apply_seq, sum_range_one, hf, insAt_self]
+    gerstenhaberComp_apply_seq, sum_range_one, hf, replaceBlock_self]
   simp only [range_zero, sum_empty, zero_mul, pow_zero, one_smul, add_zero, zero_add, pow_one,
     neg_smul, ← sub_eq_add_neg]
   exact congrArg₂ (· - ·) (congrArg₂ (· * ·) (hz g _ _) (hz f _ _))

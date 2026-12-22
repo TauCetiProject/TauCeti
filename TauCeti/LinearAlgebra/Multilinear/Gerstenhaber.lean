@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.LinearAlgebra.Multilinear.Basic
+public import TauCeti.LinearAlgebra.Graded.Insertion
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FinCases
 
@@ -53,66 +54,6 @@ open Function
 
 namespace MultilinearMap
 
-section Tuple
-
-variable {M : Type*} {p q n : ℕ}
-
-/-- The tuple `(a₀, …, aᵢ₋₁, g(aᵢ, …, aᵢ₊q₋₁), aᵢ₊q, …, aₙ₋₁)`. -/
-private def compAtTuple (g : (Fin q → M) → M) (h : p + q = n + 1) (i : Fin p) (a : Fin n → M)
-    (j : Fin p) : M :=
-  if hj : (j : ℕ) < i then a ⟨j, by omega⟩
-  else if hj' : (j : ℕ) = i then g fun l ↦ a ⟨i + l, by omega⟩
-  else a ⟨j + q - 1, by omega⟩
-
-/-- The entry of `compAtTuple` in which the argument `aₗ` appears. -/
-private def compAtPos (h : p + q = n + 1) (i : Fin p) (l : Fin n) : Fin p :=
-  ⟨if (l : ℕ) < i then l else if (l : ℕ) < i + q then i else l + 1 - q, by split_ifs <;> omega⟩
-
-private theorem compAtTuple_update [DecidableEq (Fin n)] (g : (Fin q → M) → M)
-    (h : p + q = n + 1) (i : Fin p) (a : Fin n → M) (l : Fin n) (x : M) :
-    compAtTuple g h i (update a l x) =
-      update (compAtTuple g h i a) (compAtPos h i l)
-        (compAtTuple g h i (update a l x) (compAtPos h i l)) := by
-  funext j
-  by_cases hj : j = compAtPos h i l
-  · rw [hj, update_self]
-  · rw [update_of_ne hj]
-    replace hj : (j : ℕ) ≠ if (l : ℕ) < i then (l : ℕ) else if (l : ℕ) < i + q then i
-      else l + 1 - q := fun hj' ↦ hj (Fin.ext hj')
-    unfold compAtTuple
-    split_ifs at hj ⊢ <;>
-      first
-      | exact update_of_ne (Fin.ne_of_val_ne (by simp; omega)) _ _
-      | exact congrArg g (funext fun k ↦ update_of_ne (Fin.ne_of_val_ne (by simp; omega)) _ _)
-
-/-- The entry of `compAtTuple` in which the argument `aₗ` appears is a linear function of `aₗ`:
-the values of `g` with one argument replaced, or that argument. -/
-private theorem compAtTuple_update_compAtPos [DecidableEq (Fin n)] (g : (Fin q → M) → M)
-    (h : p + q = n + 1) (i : Fin p) (a : Fin n → M) (l : Fin n) :
-    (∃ k : Fin q, ∀ x, compAtTuple g h i (update a l x) (compAtPos h i l) =
-        g (update (fun k ↦ a ⟨i + k, by omega⟩) k x)) ∨
-      ∀ x, compAtTuple g h i (update a l x) (compAtPos h i l) = x := by
-  have hval : (compAtPos h i l : ℕ) =
-      if (l : ℕ) < i then (l : ℕ) else if (l : ℕ) < i + q then i else l + 1 - q := rfl
-  by_cases hl : (i : ℕ) ≤ l ∧ (l : ℕ) < i + q
-  · refine .inl ⟨⟨l - i, by omega⟩, fun x ↦ ?_⟩
-    have hpos : (compAtPos h i l : ℕ) = i := by rw [hval]; split_ifs <;> omega
-    rw [compAtTuple, dite_eq_right (by omega), dite_eq_left hpos]
-    refine congrArg g (funext fun k ↦ ?_)
-    simp only [update_apply, Fin.ext_iff]
-    exact if_congr (by omega) rfl rfl
-  · refine .inr fun x ↦ ?_
-    unfold compAtTuple
-    split_ifs with h₁ h₂
-    · rw [Fin.ext (a := ⟨_, _⟩) (b := l) (by simp only [hval] at h₁ ⊢; split_ifs at * <;> omega),
-        update_self]
-    · rw [hval] at h₂
-      split_ifs at h₂ <;> omega
-    · rw [Fin.ext (a := ⟨_, _⟩) (b := l) (by simp only [hval] at h₁ h₂ ⊢; split_ifs at * <;> omega),
-        update_self]
-
-end Tuple
-
 section CompAt
 
 variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
@@ -120,23 +61,14 @@ variable {R M N : Type*} [Semiring R] [AddCommMonoid M] [Module R M] [AddCommMon
 
 /-- The **partial composition** `f ∘ᵢ g` of multilinear maps, inserting the value of `g` as the
 `i`-th argument of `f`:
-`(f ∘ᵢ g)(a₀, …, aₙ₋₁) = f(a₀, …, aᵢ₋₁, g(aᵢ, …, aᵢ₊q₋₁), aᵢ₊q, …, aₙ₋₁)`. -/
+`(f ∘ᵢ g)(a₀, …, aₙ₋₁) = f(a₀, …, aᵢ₋₁, g(aᵢ, …, aᵢ₊q₋₁), aᵢ₊q, …, aₙ₋₁)`.
+It is the one-slot substitution `MultilinearMap.oneSlot`, with the `p` arguments of `f` split
+as `i + 1 + (p - 1 - i)` and the `n` arguments of the composite as `i + q + (p - 1 - i)`. -/
 def compAt (f : (Fin p → M) →ₘₗ[R] N) (i : Fin p) (g : (Fin q → M) →ₘₗ[R] M)
-    (h : p + q = n + 1) : (Fin n → M) →ₘₗ[R] N where
-  toFun a := f (compAtTuple g h i a)
-  map_update_add' a l x y := by
-    rw [compAtTuple_update, compAtTuple_update (x := x), compAtTuple_update (x := y),
-      ← f.map_update_add]
-    congr 2
-    obtain ⟨k, hk⟩ | hk := compAtTuple_update_compAtPos g h i a l
-    · simp only [hk, g.map_update_add]
-    · simp only [hk]
-  map_update_smul' a l c x := by
-    rw [compAtTuple_update, compAtTuple_update (x := x), ← f.map_update_smul]
-    congr 2
-    obtain ⟨k, hk⟩ | hk := compAtTuple_update_compAtPos g h i a l
-    · simp only [hk, g.map_update_smul, RingHom.id_apply]
-    · simp only [hk]
+    (h : p + q = n + 1) : (Fin n → M) →ₘₗ[R] N :=
+  ((f.domDomCongr ((finCongr (by omega : p = i + 1 + (p - 1 - i))).trans
+      (Fin.oneSlotEquiv i (p - 1 - i)).symm)).oneSlot g).domDomCongr
+    ((Fin.blockEquiv i q (p - 1 - i)).trans (finCongr (by omega)))
 
 /-- The partial composition evaluates `f` with the value of `g` inserted as the `i`-th argument. -/
 theorem compAt_apply (f : (Fin p → M) →ₘₗ[R] N) (i : Fin p) (g : (Fin q → M) →ₘₗ[R] M)
@@ -144,8 +76,27 @@ theorem compAt_apply (f : (Fin p → M) →ₘₗ[R] N) (i : Fin p) (g : (Fin q 
     f.compAt i g h a = f fun j ↦
       if hj : (j : ℕ) < i then a ⟨j, by omega⟩
       else if hj' : (j : ℕ) = i then g fun l ↦ a ⟨i + l, by omega⟩
-      else a ⟨j + q - 1, by omega⟩ :=
-  (rfl)
+      else a ⟨j + q - 1, by omega⟩ := by
+  rw [compAt, domDomCongr_apply, oneSlot_apply, domDomCongr_apply]
+  congr 1
+  funext j
+  obtain ⟨x, rfl⟩ := ((finCongr (by omega : p = i + 1 + (p - 1 - i))).trans
+    (Fin.oneSlotEquiv i (p - 1 - i)).symm).symm.surjective j
+  rcases x with x | (u | x)
+  · simp only [Equiv.trans_apply, finCongr_apply, Equiv.symm_trans, Equiv.symm_symm,
+      finCongr_symm, Fin.cast_cast, Fin.cast_eq_self, Equiv.symm_apply_apply, Sum.elim_inl,
+      Fin.val_cast, Fin.oneSlotEquiv_inl_val, Fin.is_lt, ↓reduceDIte]
+    exact congrArg a (Fin.ext (by simp))
+  · cases u
+    simp only [Equiv.trans_apply, finCongr_apply, Equiv.symm_trans, Equiv.symm_symm,
+      finCongr_symm, Fin.cast_cast, Fin.cast_eq_self, Equiv.symm_apply_apply, Sum.elim_inr,
+      Sum.elim_inl, Fin.val_cast, Fin.oneSlotEquiv_middle_val, lt_self_iff_false, ↓reduceDIte]
+    exact congrArg g (funext fun l ↦ congrArg a (Fin.ext (by simp)))
+  · simp only [Equiv.trans_apply, finCongr_apply, Equiv.symm_trans, Equiv.symm_symm,
+      finCongr_symm, Fin.cast_cast, Fin.cast_eq_self, Equiv.symm_apply_apply, Sum.elim_inr,
+      Fin.val_cast, Fin.oneSlotEquiv_suffix_val]
+    rw [dite_eq_right (by omega), dite_eq_right (by omega)]
+    exact congrArg a (Fin.ext (by simp; omega))
 
 end CompAt
 
@@ -158,14 +109,17 @@ variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [AddCom
 its `i`-th argument. -/
 private theorem compAt_apply_eq_update (f : (Fin p → M) →ₘₗ[R] N) (i : Fin p)
     (g : (Fin q → M) →ₘₗ[R] M) (h : p + q = n + 1) (a : Fin n → M) :
-    f.compAt i g h a = f (update (compAtTuple 0 h i a) i (g fun l ↦ a ⟨i + l, by omega⟩)) := by
+    f.compAt i g h a = f (update (fun j ↦
+      if hj : (j : ℕ) < i then a ⟨j, by omega⟩
+      else if hj' : (j : ℕ) = i then 0
+      else a ⟨j + q - 1, by omega⟩) i (g fun l ↦ a ⟨i + l, by omega⟩)) := by
   rw [compAt_apply]
   congr 1
   funext j
   rcases eq_or_ne j i with rfl | hj
   · simp
   · rw [update_of_ne hj]
-    simp [compAtTuple, Fin.val_ne_of_ne hj]
+    simp [Fin.val_ne_of_ne hj]
 
 variable (R M N) in
 /-- The partial composition `f ∘ᵢ g` as a bilinear map in `f` and `g`. -/
