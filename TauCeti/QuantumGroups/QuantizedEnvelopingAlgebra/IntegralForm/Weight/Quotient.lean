@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.WeightSpace
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.Weight.Space
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Parameter
 
 /-!
