@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.SpecialLinear.BinaryForm.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Basic
-import TauCeti.Algebra.Coalgebra.Comodule.CodRestrictOfInjective
 
 /-!
 # The standard representation of `SL₂` and the linear forms
@@ -29,8 +28,6 @@ linear forms are only the dual of the standard representation.
 
 ## Main results
 
-* `TauCeti.SpecialLinear.coe_binaryForms_one_eq`: a binary form of degree one is a combination of
-  `X₀` and `X₁`.
 * `TauCeti.SpecialLinear.standardToLinearForms_bijective`: the morphism is bijective.
 * `TauCeti.SpecialLinear.standardIsoLinearForms_inv_apply`: the inverse, by coefficients.
 -/
@@ -89,32 +86,18 @@ private theorem standardToPolynomial_apply (v : Fin 2 → R) :
 determinant form with first argument `v`. -/
 noncomputable def standardToLinearForms :
     Comodule.Hom R (coordinateHopfAlgebra R 2) (Fin 2 → R) (binaryForms R 1) :=
-  (standardToPolynomial R).codRestrictOfInjective (Subcomodule.subtype _)
-    (Subcomodule.subtype_injective _) fun v ↦ LinearMap.mem_range.mpr
-      ⟨⟨v 0 • X 1 - v 1 • X 0, mem_binaryForms.mpr <|
-        (MvPolynomial.homogeneousSubmodule (Fin 2) R 1).sub_mem
-          (Submodule.smul_mem _ _ (MvPolynomial.isHomogeneous_X R 1))
-          (Submodule.smul_mem _ _ (MvPolynomial.isHomogeneous_X R 0))⟩,
-        Subcomodule.subtype_apply _ _⟩
+  (standardToPolynomial R).codRestrict (binaryForms R 1) fun v ↦ mem_binaryForms.mpr <| by
+    rw [standardToPolynomial_apply]
+    exact (MvPolynomial.homogeneousSubmodule (Fin 2) R 1).sub_mem
+      (Submodule.smul_mem _ _ (MvPolynomial.isHomogeneous_X R 1))
+      (Submodule.smul_mem _ _ (MvPolynomial.isHomogeneous_X R 0))
 
 variable {R}
 
 @[simp]
 theorem coe_standardToLinearForms (v : Fin 2 → R) :
     (standardToLinearForms R v : MvPolynomial (Fin 2) R) = v 0 • X 1 - v 1 • X 0 := by
-  rw [← Subcomodule.subtype_apply, standardToLinearForms,
-    Comodule.Hom.codRestrictOfInjective_comp_apply, standardToPolynomial_apply]
-
-/-- A binary form of degree one is the combination of the two coordinate functions with its
-coefficients. -/
-theorem coe_binaryForms_one_eq (f : binaryForms R 1) :
-    (f : MvPolynomial (Fin 2) R) =
-      (f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 1) • X 0 +
-        (f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 1 1) • X 1 := by
-  have h := sum_coeff_smul_polynomialMonomial (mem_binaryForms.mp f.property)
-  rw [Finset.sum_range_succ, Finset.sum_range_one, polynomialMonomial_zero_right,
-    polynomialMonomial_self] at h
-  simpa using h.symm
+  rw [standardToLinearForms, Comodule.Hom.codRestrict_apply, standardToPolynomial_apply]
 
 private theorem standardToLinearForms_coeff (f : binaryForms R 1) :
     standardToLinearForms R ![(f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 1 1),
@@ -145,20 +128,26 @@ noncomputable def standardIsoLinearForms :
       FGComoduleCat.of (binaryForms R 1) :=
   FGComoduleCat.isoOfLinearEquiv
     (LinearEquiv.ofBijective (standardToLinearForms R).toLinearMap
-      (standardToLinearForms_bijective R)) (standardToLinearForms R).map_coact
+      (standardToLinearForms_bijective R)) (by
+        rw [show (LinearEquiv.ofBijective (standardToLinearForms R).toLinearMap
+          (standardToLinearForms_bijective R)).toLinearMap = (standardToLinearForms R).toLinearMap
+          from LinearMap.ext fun _ ↦ LinearEquiv.ofBijective_apply _ _]
+        exact (standardToLinearForms R).map_coact)
 
 @[simp]
 theorem coe_standardIsoLinearForms_hom_apply (v : Fin 2 → R) :
     (((standardIsoLinearForms R).hom v : binaryForms R 1) : MvPolynomial (Fin 2) R) =
-      v 0 • X 1 - v 1 • X 0 :=
-  coe_standardToLinearForms v
+      v 0 • X 1 - v 1 • X 0 := by
+  rw [standardIsoLinearForms, FGComoduleCat.isoOfLinearEquiv_hom_apply]
+  exact coe_standardToLinearForms v
 
 /-- The inverse isomorphism, by the coefficients of a linear form. -/
 @[simp]
 theorem standardIsoLinearForms_inv_apply (f : binaryForms R 1) :
     (standardIsoLinearForms R).inv f =
       ![(f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 1 1),
-        -(f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 1)] :=
-  (LinearEquiv.symm_apply_eq _).mpr (standardToLinearForms_coeff f).symm
+        -(f : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 1)] := by
+  rw [standardIsoLinearForms, FGComoduleCat.isoOfLinearEquiv_inv_apply]
+  exact (LinearEquiv.symm_apply_eq _).mpr (standardToLinearForms_coeff f).symm
 
 end TauCeti.SpecialLinear
