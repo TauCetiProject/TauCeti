@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
+public import TauCeti.Geometry.Manifold.PiecewisePath.Reparametrization
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.ChangeOfParameter
 import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Holder.Jet.Bounds
+import TauCeti.Geometry.Manifold.LipschitzCurve
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Interval
 import TauCeti.Order.Hom.Set
 import TauCeti.Topology.Order.OpenInterval
@@ -48,6 +50,9 @@ the reparametrization class.
 * `TauCeti.IsOrientedReparametrization.tendsto_atTop_iff` and
   `TauCeti.IsOrientedReparametrization.tendsto_atBot_iff`: endpoint limits.
 * `TauCeti.exists_contDiffOn_isOrientedChangeOfParameter_Ioo`: open intervals and `(-1, 1)`.
+* `TauCeti.Manifold.IsPiecewiseC1Reparam.isOrientedChangeOfParameter`: piecewise `C¹` changes of
+  parameter with positive one-sided derivatives are oriented changes of parameter.
+* `TauCeti.IsOrientedChangeOfParameter.ae_curveVelocity_comp_eq_smul`: the chain rule.
 * `TauCeti.IsOrientedReparametrization.ae_curveVelocityLift_mem_iff`: almost everywhere conditions
   on the velocity.
 -/
@@ -196,6 +201,26 @@ variable
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {γ δ : ℝ → M} {φ : ℝ → ℝ} {s t : Set ℝ}
 
+/-- An increasing piecewise `C¹` change of parameter of `[c, d]` with positive one-sided derivatives
+is an oriented change of parameter from `[c, d]` onto `[φ c, φ d]`. -/
+theorem Manifold.IsPiecewiseC1Reparam.isOrientedChangeOfParameter {c d : ℝ}
+    (h : IsPiecewiseC1Reparam φ c d) :
+    IsOrientedChangeOfParameter φ (Icc c d) (Icc (φ c) (φ d)) where
+  ordConnected := ordConnected_Icc
+  strictMonoOn := h.strictMonoOn
+  image_eq := h.bijOn.image_eq
+  locallyAbsolutelyContinuousOn := (isLocallyLipschitzCurveOn_modelSpace_iff.1
+    h.isPiecewiseContMDiffOn.isLocallyLipschitzCurveOn).locallyAbsolutelyContinuousOn
+  ae_deriv_pos := by
+    filter_upwards [(ae_restrict_iff' measurableSet_Icc).1
+      (h.isPiecewiseContMDiffOn.ae_mdifferentiableAt one_ne_zero)] with t hd ht
+    replace hd := (hd ht).differentiableAt
+    rcases ht.2.lt_or_eq with htd | rfl
+    · rw [← hd.derivWithin (uniqueDiffWithinAt_Ici t)]
+      exact h.derivWithin_Ici_pos t ⟨ht.1, htd⟩
+    · rw [← hd.derivWithin (uniqueDiffWithinAt_Iic t)]
+      exact h.derivWithin_Iic_pos t ⟨h.lt, le_rfl⟩
+
 /-- **The chain rule** for an oriented change of parameter: if `δ` is differentiable at almost every
 point of `t`, then `δ ∘ φ` is differentiable at almost every point of `s`, and there its velocity is
 the velocity of `δ` multiplied by the positive number `φ'`. -/
@@ -206,6 +231,28 @@ theorem IsOrientedChangeOfParameter.ae_curveVelocity_comp (h : IsOrientedChangeO
   filter_upwards [h.ae_hasDerivAt, h.ae_comp hδ] with x hx hδx hxs
   exact ⟨(hδx hxs).comp x (hx hxs).1.differentiableAt.mdifferentiableAt, (hx hxs).2,
     curveVelocity_comp (hx hxs).1 (hδx hxs)⟩
+
+/-- **The chain rule** for an oriented change of parameter `φ` and an arbitrary curve `δ`: the
+velocity of `δ ∘ φ` at almost every `x` is the velocity of `δ` at `φ x` multiplied by `φ' x`. Where
+`δ` is not differentiable at `φ x`, neither is `δ ∘ φ` at `x`, and both velocities are `0`. -/
+theorem IsOrientedChangeOfParameter.ae_curveVelocity_comp_eq_smul
+    (h : IsOrientedChangeOfParameter φ s t) (δ : ℝ → M) :
+    ∀ᵐ x, x ∈ s → curveVelocity I (δ ∘ φ) x = deriv φ x • curveVelocity I δ (φ x) := by
+  obtain ⟨ψ, hψ, hl, hr⟩ := h.exists_inverse
+  filter_upwards [h.ae_hasDerivAt, h.ae_comp hψ.ae_hasDerivAt,
+    h.ae_comp hψ.ordConnected.convex.ae_mem_interior] with x hx hψx hxi hxs
+  by_cases hd : MDifferentiableAt 𝓘(ℝ, ℝ) I δ (φ x)
+  · exact curveVelocity_comp (hx hxs).1 hd
+  have hd' : ¬MDifferentiableAt 𝓘(ℝ, ℝ) I (δ ∘ φ) x := fun hcon ↦ by
+    have hev : δ =ᶠ[𝓝 (φ x)] (δ ∘ φ) ∘ ψ := by
+      filter_upwards [mem_interior_iff_mem_nhds.1 (hxi hxs)] with y hy
+      rw [Function.comp_apply, Function.comp_apply, hr hy]
+    refine hd (MDifferentiableAt.congr_of_eventuallyEq ?_ hev)
+    exact MDifferentiableAt.comp (φ x) (by rwa [hl hxs])
+      (hψx hxs).1.differentiableAt.mdifferentiableAt
+  rw [curveVelocity_apply, curveVelocity_apply, mfderiv_zero_of_not_mdifferentiableAt hd,
+    mfderiv_zero_of_not_mdifferentiableAt hd']
+  exact (smul_zero _).symm
 
 /-- One direction of `TauCeti.IsOrientedReparametrization.ae_curveVelocityLift_mem_iff`. -/
 private theorem IsOrientedReparametrization.ae_curveVelocityLift_mem {C : Set (TangentBundle I M)}
