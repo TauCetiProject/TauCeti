@@ -84,6 +84,8 @@ Hilbert spaces this is the orthogonal direct sum of the `T i` on a finite Hilber
 coordinates and its action on coordinate inclusions are computed blockwise
 (`PiLp.proj_comp_piMap`, `PiLp.piMap_comp_singleCLM`), and for `p ≥ 1` its operator norm is at
 most any common bound on the norms of the blocks (`PiLp.norm_piMap_le`).
+For `p ≥ 1`, each coordinate projection `PiLp.proj p β i` has operator norm at most `1`
+(`PiLp.norm_proj_le_one`, `PiLp.nnNorm_proj_le_one`, `PiLp.eNorm_proj_le_one`).
 
 ## Source
 
@@ -866,6 +868,33 @@ theorem norm_piMap_le {T : ∀ i, E i →L[𝕜] F i} {C : ℝ} (hC : 0 ≤ C) (
   calc ‖piMap p T x‖ ≤ ‖C • WithLp.toLp p (fun i ↦ ‖x i‖)‖ := norm_mono fun i ↦ by
         simpa [abs_of_nonneg hC] using (T i).le_of_opNorm_le (hT i) (x i)
     _ = C * ‖x‖ := by rw [norm_smul, Real.norm_of_nonneg hC, norm_norm]
+
+end PiLp
+
+namespace PiLp
+
+variable {𝕜 ι : Type*} [Fintype ι] {β : ι → Type*} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+  [NontriviallyNormedField 𝕜] [∀ i, NormedAddCommGroup (β i)] [∀ i, NormedSpace 𝕜 (β i)]
+
+/-- For `p ≥ 1`, each coordinate projection `PiLp.proj p β i : PiLp p β →L[𝕜] β i` has operator
+norm at most `1`. -/
+theorem norm_proj_le_one (i : ι) :
+    ‖(proj p β i : PiLp p β →L[𝕜] β i)‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v ↦ by
+    simpa only [proj_apply, one_mul] using norm_apply_le v i
+
+/-- For `p ≥ 1`, each coordinate projection `PiLp.proj p β i : PiLp p β →L[𝕜] β i` has `ℝ≥0`
+operator norm at most `1`. -/
+theorem nnNorm_proj_le_one (i : ι) :
+    ‖(proj p β i : PiLp p β →L[𝕜] β i)‖₊ ≤ 1 := by
+  exact_mod_cast norm_proj_le_one (𝕜 := 𝕜) (β := β) (p := p) i
+
+/-- For `p ≥ 1`, each coordinate projection `PiLp.proj p β i : PiLp p β →L[𝕜] β i` has extended
+operator norm at most `1`. -/
+theorem eNorm_proj_le_one (i : ι) :
+    ‖(proj p β i : PiLp p β →L[𝕜] β i)‖ₑ ≤ 1 := by
+  rw [eNorm_eq_nnNorm]
+  exact ENNReal.coe_le_one_iff.mpr (nnNorm_proj_le_one (𝕜 := 𝕜) (β := β) (p := p) i)
 
 end PiLp
 

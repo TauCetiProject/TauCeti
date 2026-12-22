@@ -12,8 +12,8 @@ public import Mathlib.Analysis.InnerProductSpace.Symmetric
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 public import TauCeti.Topology.MetricSpace.Holder
 -- Private: the derivative sum and scalar rules, the symmetry of second derivatives, the norm of
--- iterated gradients, the local Lipschitz property of `C¹` maps and the `Lᵖ` postcomposition
--- bounds are used only inside the proofs below.
+-- iterated gradients, the local Lipschitz property of `C¹` maps, the `PiLp` projection norm
+-- bounds and the `Lᵖ` postcomposition bounds are used only inside the proofs below.
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Complex.Inner
 import Mathlib.Analysis.Calculus.FDeriv.Add
@@ -24,6 +24,7 @@ import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.IteratedGradient.Multilinear
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 
 /-!
@@ -714,8 +715,7 @@ theorem norm_gradient_piLp_apply_le_norm_fderiv {ι : Type*} [Fintype ι] {q : E
         (PiLp.proj q (fun _ : ι => 𝕜) i).norm_gradient_comp_le hu
     _ ≤ 1 * ‖fderiv 𝕜 u x‖ := by
         gcongr
-        exact ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v => by
-          simpa using PiLp.norm_apply_le v i
+        exact PiLp.norm_proj_le_one i
     _ = ‖fderiv 𝕜 u x‖ := one_mul _
 
 /-- Composing a `μ`-a.e. differentiable map `u` with a continuous linear functional `L` bounds
@@ -756,10 +756,7 @@ theorem eLpNorm_gradient_piLp_apply_le_eLpNorm_fderiv {ι : Type*} [Fintype ι] 
         (PiLp.proj q (fun _ : ι => 𝕜) i).eLpNorm_gradient_comp_le hu p
     _ ≤ 1 * MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := by
         gcongr
-        rw [← ofReal_norm, ← ENNReal.ofReal_one]
-        exact ENNReal.ofReal_le_ofReal <|
-          ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun v => by
-            simpa using PiLp.norm_apply_le v i
+        exact PiLp.eNorm_proj_le_one i
     _ = MeasureTheory.eLpNorm (fderiv 𝕜 u) p μ := one_mul _
 
 end TauCeti
