@@ -53,6 +53,8 @@ invariant of a global form.
 * `TauCeti.hilbertSymbol_unitAtFinitePlace_neg_one_natCast_eq_neg_one_iff`: for a prime
   `q ≡ 3 (mod 4)`, the symbol `(-1, q)` at the finite place of `ℚ` above `p` is `-1` exactly when
   `p` is `2` or `q`.
+* `TauCeti.hilbertSymbol_unitAtFinitePlace_neg_one_neg_one_eq_neg_one_iff`: the symbol `(-1, -1)`
+  at the finite place of `ℚ` above `p` is `-1` exactly when `p = 2`.
 
 ## References
 
@@ -219,6 +221,33 @@ theorem hilbertSymbol_unitAtFinitePlace_neg_one_natCast_eq_neg_one_iff {q : ℕ}
       convert TauCeti.Padic.hilbertSymbol_intCast_intCast_eq_one hp2 hdvd₁ hdvdq using 2 <;>
         ext <;> simp
     simp only [h, hp2, hpq, or_self, iff_false]
+    decide
+
+/-- **The Hilbert symbol `(-1, -1)` at the finite places of `ℚ`.** The Hilbert symbol `(-1, -1)`
+at the finite place of `ℚ` above a prime `p` is `-1` exactly when `p = 2`: `-1` is a sum of two
+squares in `ℚ_p` for every odd prime `p`, but not in `ℚ_2`. -/
+theorem hilbertSymbol_unitAtFinitePlace_neg_one_neg_one_eq_neg_one_iff
+    (v : HeightOneSpectrum (𝓞 ℚ)) :
+    hilbertSymbol (v.unitAtFinitePlace (-1)) (v.unitAtFinitePlace (-1)) = -1 ↔
+      (Rat.HeightOneSpectrum.primesEquiv v).val = 2 := by
+  obtain ⟨ℓ, rfl⟩ := (Rat.HeightOneSpectrum.primesEquiv (R := 𝓞 ℚ)).symm.surjective v
+  rw [Equiv.apply_symm_apply, hilbertSymbol_unitAtFinitePlace_rat]
+  have : Fact ℓ.val.Prime := ⟨ℓ.property⟩
+  have h₁ : Units.map (algebraMap ℚ ℚ_[ℓ]).toMonoidHom (-1) = -1 := by ext; simp
+  rw [h₁]
+  obtain ⟨p, hp⟩ := ℓ
+  dsimp only at this ⊢
+  rcases eq_or_ne p 2 with rfl | hp2
+  · -- At `2`, `-1` is not a sum of two squares in `ℚ_2`.
+    simpa using hilbertSymbol_neg_one_neg_one_padicTwo
+  · -- At an odd prime, `-1` is a unit of odd residue characteristic.
+    have hdvd : ¬ (p : ℤ) ∣ -1 := by
+      rw [Int.dvd_neg, Int.natCast_dvd_ofNat]
+      exact hp.not_dvd_one
+    have h : hilbertSymbol (-1 : ℚ_[p]ˣ) (-1) = 1 := by
+      convert TauCeti.Padic.hilbertSymbol_intCast_intCast_eq_one hp2 hdvd hdvd using 2 <;>
+        ext <;> simp
+    simp only [h, hp2, iff_false]
     decide
 
 end Rat
