@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Basic
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
-import TauCeti.Analysis.SpecialFunctions.Jacobi.PolynomialCase
+import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Jacobi
 import TauCeti.Analysis.SpecialFunctions.OrdinaryHypergeometric
 import TauCeti.Analysis.SpecialFunctions.SU11.BoostMatrixElement.Hypergeometric
 
@@ -43,6 +44,11 @@ matched with the hypergeometric form of the Jacobi polynomial
 `1 + 2u = cosh t`, `1 + u = cosh²(t/2)` and `u / (1 + u) = tanh²(t/2)`. The Pochhammer prefactors
 agree because `(j + 1)_k / k! = C(j + k, k) = (k + 1)_j / j!`.
 
+The `tanh²` form used here follows `SFVK/SU11/MatrixElementSpecialFunctions.lean` of B. Braams,
+`lean-SFVK` (<https://github.com/bjbraams/lean-SFVK>), and this file follows its approach of
+reading off special-function forms of `𝔓^τ_{mn}` from it. lean-SFVK has no Jacobi-polynomial form
+of the matrix elements; the proof here is independent.
+
 ## References
 
 * N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
@@ -74,12 +80,10 @@ theorem boostMatrixElement_eq_jacobi {τ : ℂ} {n : ℝ} {k j : ℕ} (hj : τ -
   have hc : c ≠ 0 := ofReal_ne_zero.2 (Real.cosh_pos _).ne'
   have hcs : 1 + s ^ 2 = c ^ 2 := by
     simp only [s, c]
-    exact_mod_cast (by rw [Real.cosh_sq]; ring : 1 + Real.sinh (t / 2) ^ 2 = Real.cosh (t / 2) ^ 2)
+    exact_mod_cast (Real.cosh_sq' (t / 2)).symm
   have hx : (Real.cosh t : ℂ) = 1 + 2 * s ^ 2 := by
     simp only [s]
-    exact_mod_cast (by
-      rw [show t = 2 * (t / 2) by ring, Real.cosh_two_mul, Real.cosh_sq]
-      ring_nf : Real.cosh t = 1 + 2 * Real.sinh (t / 2) ^ 2)
+    exact_mod_cast Real.cosh_eq_one_add_two_mul_sinh_half_sq t
   have htanh : (Real.tanh (t / 2) : ℂ) = s / c := by
     rw [Real.tanh_eq_sinh_div_cosh, ofReal_div]
   -- the parameters of the terminating `tanh²` form
