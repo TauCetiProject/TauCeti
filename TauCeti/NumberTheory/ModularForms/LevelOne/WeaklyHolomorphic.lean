@@ -96,6 +96,16 @@ theorem exists_laurentQExpansion_j_pow_coeff_eq_intCast (k : ℕ) (n : ℤ) :
     (pow_mem (laurentQExpansion_j_mem_map_rangeS (Int.castRingHom ℂ)) k) n
   exact ⟨m, hm.symm⟩
 
+/-- The integral lift of a Laurent coefficient of a power of `j`. -/
+noncomputable def jPowerCoefficient (n : ℕ) (k : ℤ) : ℤ :=
+  Classical.choose (exists_laurentQExpansion_j_pow_coeff_eq_intCast n k)
+
+/-- The integral lift `jPowerCoefficient n k` maps to the Laurent coefficient of `jⁿ` at `qᵏ`. -/
+@[simp]
+theorem intCast_jPowerCoefficient (n : ℕ) (k : ℤ) :
+    (jPowerCoefficient n k : ℂ) = (UpperHalfPlane.laurentQExpansion 1 j ^ n).coeff k :=
+  (Classical.choose_spec (exists_laurentQExpansion_j_pow_coeff_eq_intCast n k)).symm
+
 end TauCeti.ModularForm
 
 /-! ### Polynomials in `j` -/

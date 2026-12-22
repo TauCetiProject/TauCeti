@@ -24,16 +24,6 @@ namespace TauCeti.ModularForm
 
 local notation "Jq" => UpperHalfPlane.laurentQExpansion 1 j
 
-/-- The integral lift of a Laurent coefficient of a power of `j`. -/
-noncomputable def jPowerCoefficient (n : ℕ) (k : ℤ) : ℤ :=
-  Classical.choose (exists_laurentQExpansion_j_pow_coeff_eq_intCast n k)
-
-/-- The integral lift `jPowerCoefficient n k` maps to the Laurent coefficient of `jⁿ` at `qᵏ`. -/
-@[simp]
-theorem intCast_jPowerCoefficient (n : ℕ) (k : ℤ) :
-    (jPowerCoefficient n k : ℂ) = (Jq ^ n).coeff k :=
-  (Classical.choose_spec (exists_laurentQExpansion_j_pow_coeff_eq_intCast n k)).symm
-
 /-- The canonical integral Faber polynomial.  At stage `n + 1`, the already constructed
 polynomials remove, in increasing pole order, all coefficients from `q⁰` through `q⁻ⁿ`. -/
 noncomputable def faberPolynomial (n : ℕ) : ℤ[X] :=
@@ -354,25 +344,25 @@ theorem principalReconstruction_isWeakForm (N : ℕ) (c : Fin (N + 1) → ℂ) :
     IsWeakForm (⊤ : Subgroup (SL(2, ℤ))) 0 (principalReconstruction N c) :=
   (principalPolynomial N c).isWeakForm_aeval_j
 
-/-- Principal-part reconstruction as a complex-linear map to actual functions. -/
+/-- `principalReconstruction N c` is the `c`-linear combination of the Faber functions. -/
+theorem principalReconstruction_eq_sum (N : ℕ) (c : Fin (N + 1) → ℂ) :
+    principalReconstruction N c = ∑ r : Fin (N + 1), c r • faberFunction r.val := by
+  funext τ
+  simp [principalReconstruction, principalPolynomial, faberFunction]
+
+/-- Principal-part reconstruction as a complex-linear map to actual functions: the linear
+combination of the Faber functions. -/
 noncomputable def principalReconstructionLinear (N : ℕ) :
-    (Fin (N + 1) → ℂ) →ₗ[ℂ] (ℍ → ℂ) where
-  toFun := principalReconstruction N
-  map_add' c d := by
-    have hpoly : principalPolynomial N (c + d) =
-        principalPolynomial N c + principalPolynomial N d := by
-      simp [principalPolynomial, add_mul, Finset.sum_add_distrib]
-    funext τ
-    simp [principalReconstruction, hpoly]
-  map_smul' a c := by
-    funext τ
-    simp [principalReconstruction, principalPolynomial, Finset.mul_sum, mul_assoc]
+    (Fin (N + 1) → ℂ) →ₗ[ℂ] (ℍ → ℂ) :=
+  (Fintype.linearCombination ℂ fun r : Fin (N + 1) ↦ faberFunction r.val).copy
+    (principalReconstruction N) <| funext fun c ↦ by
+      rw [Fintype.linearCombination_apply, principalReconstruction_eq_sum]
 
 /-- The bundled reconstruction map evaluates to `principalReconstruction`. -/
 @[simp]
 theorem principalReconstructionLinear_apply (N : ℕ) (c : Fin (N + 1) → ℂ) :
     principalReconstructionLinear N c = principalReconstruction N c := by
-  simp [principalReconstructionLinear]
+  rw [principalReconstructionLinear, LinearMap.coe_copy]
 
 /-- Reconstruction is injective because its nonpositive Laurent coefficients recover the input. -/
 theorem principalReconstructionLinear_injective (N : ℕ) :
