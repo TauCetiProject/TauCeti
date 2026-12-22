@@ -66,16 +66,12 @@ variable {R}
 rows of `S` and the columns of `T`. -/
 theorem card_interedges_eq_sum_adjMatrix [AddCommMonoidWithOne R] (S T : Finset V) :
     (#(G.interedges S T) : R) = ∑ u ∈ S, ∑ v ∈ T, G.adjMatrix R u v := by
-  rw [card_eq_sum_card_fiberwise (f := fun e ↦ (G.src e, G.tgt e)) (t := S ×ˢ T)
-    fun e he ↦ mem_product.2 (mem_interedges.1 he), sum_product, Nat.cast_sum]
-  refine sum_congr rfl fun u hu ↦ ?_
-  rw [Nat.cast_sum]
-  refine sum_congr rfl fun v hv ↦ ?_
-  rw [adjMatrix_apply]
+  have h := sum_card_fiberwise_eq_card_filter univ (S ×ˢ T) fun e ↦ (G.src e, G.tgt e)
+  simp only [sum_product, Prod.mk.injEq, mem_product] at h
+  simp only [adjMatrix_apply, ← Nat.cast_sum, h]
   congr 2
-  ext e
-  simp only [mem_filter, mem_interedges, Prod.mk.injEq, mem_univ, true_and]
-  exact ⟨fun h ↦ h.2, fun h ↦ ⟨⟨h.1 ▸ hu, h.2 ▸ hv⟩, h⟩⟩
+  ext
+  simp
 
 section Fintype
 
@@ -96,26 +92,22 @@ theorem sum_adjMatrix_col [AddCommMonoidWithOne R] (v : V) :
 /-- Multiplying a vector by the adjacency matrix sums it over the targets of the out-edges. -/
 theorem adjMatrix_mulVec_apply [NonAssocSemiring R] (x : V → R) (u : V) :
     (G.adjMatrix R *ᵥ x) u = ∑ e ∈ G.outEdges u, x (G.tgt e) := by
-  rw [mulVec, dotProduct, ← sum_fiberwise_of_maps_to (s := G.outEdges u) (t := univ) (g := G.tgt)
-    fun _ _ ↦ mem_univ _]
+  rw [mulVec, dotProduct, ← sum_fiberwise' (G.outEdges u) G.tgt x]
   refine sum_congr rfl fun v _ ↦ ?_
-  rw [sum_congr rfl fun e he ↦ by rw [(mem_filter.1 he).2], sum_const, nsmul_eq_mul,
-    adjMatrix_apply]
-  congr 3
-  ext e
-  simp
+  have hv : {e ∈ G.outEdges u | G.tgt e = v} = ({e | G.src e = u ∧ G.tgt e = v} : Finset E) := by
+    ext
+    simp
+  rw [sum_const, nsmul_eq_mul, adjMatrix_apply, hv]
 
 /-- Multiplying a row vector by the adjacency matrix sums it over the sources of the in-edges. -/
 theorem vecMul_adjMatrix_apply [NonAssocSemiring R] (x : V → R) (v : V) :
     (x ᵥ* G.adjMatrix R) v = ∑ e ∈ G.inEdges v, x (G.src e) := by
-  rw [vecMul, dotProduct, ← sum_fiberwise_of_maps_to (s := G.inEdges v) (t := univ) (g := G.src)
-    fun _ _ ↦ mem_univ _]
+  rw [vecMul, dotProduct, ← sum_fiberwise' (G.inEdges v) G.src x]
   refine sum_congr rfl fun u _ ↦ ?_
-  rw [sum_congr rfl fun e he ↦ by rw [(mem_filter.1 he).2], sum_const, nsmul_eq_mul,
-    adjMatrix_apply, Nat.cast_comm]
-  congr 3
-  ext e
-  simp [and_comm]
+  have hu : {e ∈ G.inEdges v | G.src e = u} = ({e | G.src e = u ∧ G.tgt e = v} : Finset E) := by
+    ext
+    simp [and_comm]
+  rw [sum_const, nsmul_eq_mul, adjMatrix_apply, Nat.cast_comm, hu]
 
 /-- The adjacency matrix sends the constant vector `1` to the vector of out-degrees. -/
 @[simp]

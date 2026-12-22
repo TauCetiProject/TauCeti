@@ -77,17 +77,25 @@ variable (G)
 /-- The edges with source in `S` number `∑ v ∈ S, G.outDegree v`. -/
 theorem card_filter_src_mem (S : Finset V) :
     #{e | G.src e ∈ S} = ∑ v ∈ S, G.outDegree v := by
-  rw [card_eq_sum_card_fiberwise (f := G.src) (s := {e | G.src e ∈ S}) (t := S)
-    fun e he ↦ (mem_filter.1 he).2]
-  refine sum_congr rfl fun v hv ↦ ?_
+  rw [← sum_card_fiberwise_eq_card_filter]
+  refine sum_congr rfl fun v _ ↦ ?_
   rw [← card_outEdges]
   congr 1
-  ext e
-  simp only [mem_filter, mem_univ, true_and, mem_outEdges]
-  exact ⟨fun h ↦ h.2, fun h ↦ ⟨h ▸ hv, h⟩⟩
+  ext
+  simp
+
+/-- The edges with target in `T` number `∑ v ∈ T, G.inDegree v`. -/
+theorem card_filter_tgt_mem (T : Finset V) :
+    #{e | G.tgt e ∈ T} = ∑ v ∈ T, G.inDegree v := by
+  rw [← sum_card_fiberwise_eq_card_filter]
+  refine sum_congr rfl fun v _ ↦ ?_
+  rw [← card_inEdges]
+  congr 1
+  ext
+  simp
 
 /-- The edges from `S` to anywhere number `∑ v ∈ S, G.outDegree v`. -/
-theorem card_interedges_univ [Fintype V] (S : Finset V) :
+theorem card_interedges_univ_right [Fintype V] (S : Finset V) :
     #(G.interedges S univ) = ∑ v ∈ S, G.outDegree v := by
   rw [← card_filter_src_mem]
   congr 1
@@ -97,20 +105,17 @@ theorem card_interedges_univ [Fintype V] (S : Finset V) :
 /-- The edges with target in `T` number `∑ v ∈ T, G.inDegree v`. -/
 theorem card_interedges_univ_left [Fintype V] (T : Finset V) :
     #(G.interedges univ T) = ∑ v ∈ T, G.inDegree v := by
-  rw [card_eq_sum_card_fiberwise (f := G.tgt) (t := T) fun e he ↦ (mem_interedges.1 he).2]
-  refine sum_congr rfl fun v hv ↦ ?_
-  rw [← card_inEdges]
+  rw [← card_filter_tgt_mem]
   congr 1
   ext e
-  simp only [mem_filter, mem_interedges, mem_univ, true_and, mem_inEdges]
-  exact ⟨fun h ↦ h.2, fun h ↦ ⟨h ▸ hv, h⟩⟩
+  simp
 
 /-- Every edge with source in `S` either stays in `S` or leaves it, so the edges inside `S` and
 the edges leaving `S` together number `∑ v ∈ S, G.outDegree v`. More generally the same holds
 for the edges from `S` into `T` and into its complement. -/
 theorem card_interedges_add_card_interedges_compl [Fintype V] (S T : Finset V) :
     #(G.interedges S T) + #(G.interedges S Tᶜ) = ∑ v ∈ S, G.outDegree v := by
-  rw [← card_interedges_univ,
+  rw [← card_interedges_univ_right,
     ← card_filter_add_card_filter_not (s := G.interedges S univ) (fun e ↦ G.tgt e ∈ T)]
   congr 2 <;> ext e <;> simp
 
@@ -137,7 +142,8 @@ theorem mem_outNeighborFinset : w ∈ G.outNeighborFinset S ↔ ∃ e, G.src e �
 @[simp]
 theorem toFinset_outNeighborMultiset :
     (G.outNeighborMultiset S).toFinset = G.outNeighborFinset S := by
-  rw [outNeighborMultiset, outNeighborFinset, image, Multiset.toFinset]
+  ext
+  simp [outNeighborMultiset, outNeighborFinset]
 
 @[simp]
 theorem mem_outNeighborMultiset : w ∈ G.outNeighborMultiset S ↔ w ∈ G.outNeighborFinset S := by
@@ -187,15 +193,8 @@ theorem outNeighborFinset_empty : G.outNeighborFinset ∅ = ∅ := by
 
 theorem outNeighborFinset_union :
     G.outNeighborFinset (S ∪ T) = G.outNeighborFinset S ∪ G.outNeighborFinset T := by
-  ext w
-  simp only [mem_outNeighborFinset, mem_union]
-  constructor
-  · rintro ⟨e, he | he, rfl⟩
-    · exact Or.inl ⟨e, he, rfl⟩
-    · exact Or.inr ⟨e, he, rfl⟩
-  · rintro (⟨e, he, rfl⟩ | ⟨e, he, rfl⟩)
-    · exact ⟨e, Or.inl he, rfl⟩
-    · exact ⟨e, Or.inr he, rfl⟩
+  classical
+  simp only [outNeighborFinset, mem_union, filter_or, image_union]
 
 /-- The out-neighbourhood of a set is the union of the out-neighbourhoods of its vertices. -/
 theorem outNeighborFinset_eq_biUnion (S : Finset V) :

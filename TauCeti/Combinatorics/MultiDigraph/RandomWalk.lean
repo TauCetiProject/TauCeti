@@ -73,7 +73,7 @@ section Fintype
 variable [Fintype V]
 
 /-- Every row of the random walk matrix sums to one. -/
-theorem sum_randomWalkMatrix_row [Semifield K] [CharZero K] (u : V) :
+theorem sum_randomWalkMatrix_row [DivisionSemiring K] [CharZero K] (u : V) :
     ∑ v, G.randomWalkMatrix K u v = 1 := by
   by_cases hu : G.outDegree u = 0
   · simp [randomWalkMatrix_apply_of_outDegree_eq_zero hu]
@@ -108,7 +108,7 @@ theorem IsRegularOfDegree.randomWalkMatrix_eq_one [DivisionSemiring K]
 variable [Fintype V]
 
 /-- Every column of the random walk matrix of a regular multidigraph sums to one. -/
-theorem IsRegularOfDegree.sum_randomWalkMatrix_col [Semifield K] [CharZero K]
+theorem IsRegularOfDegree.sum_randomWalkMatrix_col [DivisionSemiring K] [CharZero K]
     (h : G.IsRegularOfDegree r) (v : V) : ∑ u, G.randomWalkMatrix K u v = 1 := by
   rcases eq_or_ne r 0 with rfl | hr
   · simp [randomWalkMatrix_apply_of_outDegree_eq_zero (h.outDegree_eq _)]
