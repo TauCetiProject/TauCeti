@@ -14,7 +14,15 @@ public import TauCeti.Algebra.Homology.UniversalCoefficient.Basic
 public import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
-# The Hom complex into an object placed in degree zero
+# Hom complexes from and into an object placed in degree zero
+
+In a preadditive category with a zero object, the Hom complex from an object in degree zero
+is the degreewise coyoneda complex (`CochainComplex.HomComplex.fromSingleZeroIsoPreadditiveCoyoneda`).
+This comparison is adapted from Paul-Lez/HodgeConjecture,
+commit 2ead713179628a3c738197d5996f51c8a9c886ac,
+HodgeConjecture/Mathlib/Algebra/Homology/HomComplexSingle.lean.
+
+## The dual complex
 
 Let `K` be a cochain complex indexed by `ℤ` in a `k`-linear abelian category `C`, and let `Y : C`.
 The `k`-linear Hom complex `Hom(K, Y[0])` (`CochainComplex.linearHomComplex`) into the complex `Y`
@@ -79,6 +87,49 @@ namespace CochainComplex
 open HomComplex
 
 variable {C : Type*} [Category* C]
+
+namespace HomComplex
+
+variable [Preadditive C] [HasZeroObject C]
+
+/-- The Hom complex from an object in degree zero is the degreewise coyoneda complex.
+Its differential is postcomposition with the differential of the target. -/
+noncomputable def fromSingleZeroIsoPreadditiveCoyoneda (X : C) (K : CochainComplex C ℤ) :
+    HomComplex ((singleFunctor C 0).obj X) K ≅
+      ((preadditiveCoyoneda.obj (Opposite.op X)).mapHomologicalComplex (.up ℤ)).obj K :=
+  HomologicalComplex.Hom.isoOfComponents
+    (fun n ↦ (Cochain.fromSingleEquiv (zero_add n)).toAddCommGrpIso)
+    (fun i j _ ↦ by
+      apply AddCommGrpCat.hom_ext
+      ext z
+      obtain ⟨f, rfl⟩ := Cochain.fromSingleMk_surjective z i (zero_add i)
+      -- These are the native morphism-group differential and the Hom-complex differential.
+      change Cochain.fromSingleEquiv (zero_add i) (Cochain.fromSingleMk f (zero_add i)) ≫
+          K.d i j =
+        Cochain.fromSingleEquiv (zero_add j) (δ i j (Cochain.fromSingleMk f (zero_add i)))
+      rw [Cochain.δ_fromSingleMk f (zero_add i) j j (zero_add j)]
+      simp only [Cochain.fromSingleEquiv_fromSingleMk])
+
+/-- The comparison evaluates the unique possible nonzero source component of a cochain. -/
+@[simp]
+lemma fromSingleZeroIsoPreadditiveCoyoneda_hom_f_apply
+    (X : C) (K : CochainComplex C ℤ) (n : ℤ)
+    (z : Cochain ((singleFunctor C 0).obj X) K n) :
+    DFunLike.coe (F := Cochain ((singleFunctor C 0).obj X) K n →+ (X ⟶ K.X n))
+      ((fromSingleZeroIsoPreadditiveCoyoneda X K).hom.f n).hom z =
+      Cochain.fromSingleEquiv (zero_add n) z := by
+  rfl
+
+/-- The inverse comparison forms a cochain supported on the degree-zero source term. -/
+@[simp]
+lemma fromSingleZeroIsoPreadditiveCoyoneda_inv_f_apply
+    (X : C) (K : CochainComplex C ℤ) (n : ℤ) (f : X ⟶ K.X n) :
+    DFunLike.coe (F := (X ⟶ K.X n) →+ Cochain ((singleFunctor C 0).obj X) K n)
+      ((fromSingleZeroIsoPreadditiveCoyoneda X K).inv.f n).hom f =
+      Cochain.fromSingleMk f (zero_add n) := by
+  rfl
+
+end HomComplex
 
 section Preadditive
 

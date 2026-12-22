@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.HomotopyCategory.HomComplex.Cohomology
+public import TauCeti.Algebra.Homology.LinearHomComplex.Single
 public import TauCeti.CategoryTheory.Sites.GlobalSections
 public import TauCeti.Algebra.Homology.DerivedCategory.Ext.Coyoneda
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Adjunction
