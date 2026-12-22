@@ -16,7 +16,7 @@ functor `F` out of it commutes with the bending of strands. Bending identifies t
 `n ⟶ m` with the morphisms `0 ⟶ n + m`. If `n + m = 2 * c` these are the endomorphisms of `c`, and
 if `n + m` is odd they are zero. So `F` is faithful as soon as it is injective on the
 Temperley–Lieb algebras `End (TLCat.of c)`, and it is fully faithful as soon as it is bijective on
-them and the target has no nonzero morphism from the image of `0` to the image of an odd number.
+them and the target has at most one morphism from the image of `0` to the image of any odd number.
 
 This reduces the comparison of diagrams with invariants of tensor powers to Schur–Weyl duality,
 which is a statement about endomorphism algebras.
@@ -24,8 +24,8 @@ which is a statement about endomorphism algebras.
 ## Main results
 
 * `TauCeti.TLCat.faithful_iff`: faithfulness is injectivity on endomorphisms.
-* `TauCeti.TLCat.full_iff`: fullness is surjectivity on endomorphisms and the vanishing of the
-  morphisms from the image of `0` to the image of an odd number.
+* `TauCeti.TLCat.full_iff`: fullness is surjectivity on endomorphisms, together with the
+  condition that there is at most one morphism from the image of `0` to the image of an odd number.
 -/
 
 public section
