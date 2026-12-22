@@ -78,13 +78,13 @@ theorem hasLeadingZPow_quantumBinomial (htm : t ∈ maximalIdeal O) {n k : ℕ} 
       have h0 := HasLeadingZPow.self (K := K) t (-(((k + 1 : ℕ) : ℤ) * ((n + 1 : ℕ) - (k + 1 : ℕ))))
       rw [ht, zero_zpow _ hd] at h0
       simpa [ht, show n - k ≠ 0 by omega] using h0
-    · have h1 := (HasLeadingZPow.self (K := K) t (-((n : ℤ) - k))).mul ht (ih (k := k) (by omega))
-      have h2 := (HasLeadingZPow.self (K := K) t ((k : ℤ) + 1)).mul ht (ih hkn)
-      have h3 := h1.add_of_lt ht htm (by push_cast; nlinarith) h2
+    · have hc : ((n - k : ℕ) : ℤ) = n - k := Nat.cast_sub (by omega)
+      have h1 := (HasLeadingZPow.self (K := K) t (n - k : ℕ)).inv.mul ht (ih (k := k) (by omega))
+      have h2 := (HasLeadingZPow.self (K := K) t (k + 1 : ℕ)).mul ht (ih hkn)
+      have h3 := h1.add_of_lt ht htm (by push_cast [hc]; nlinarith) h2
       convert h3 using 1
-      · push_cast; ring
-      · rw [zpow_neg, inv_pow, ← zpow_natCast, ← zpow_natCast, Nat.cast_sub (by omega),
-          Nat.cast_succ]
+      · push_cast [hc]; ring
+      · simp only [zpow_natCast, inv_pow]
 
 section Quantum
 

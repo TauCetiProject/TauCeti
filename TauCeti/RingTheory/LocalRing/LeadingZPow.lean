@@ -14,8 +14,9 @@ public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 Let `O` be a local ring with maximal ideal `𝔪`, let `K` be a field that is an `O`-algebra, and let
 `t ∈ O`. An element `x` of `K` has *leading term* `t ^ d`, for an integer `d`, if `x = t ^ d * u`
 with `u` the image of an element of the group `1 + 𝔪` of principal units. Leading terms multiply,
-and `x⁻¹` has leading term `t ^ (-d)`. If `t ∈ 𝔪`, an element with leading term `t ^ d` comes from
-`𝔪` when `d > 0`. The elements with leading term `t ^ 0` are the images of the elements of `1 + 𝔪`.
+and `x⁻¹` has leading term `t ^ (-d)`. The elements with leading term `t ^ 0` are the images of the
+elements of `1 + 𝔪`. If `t ∈ 𝔪` has nonzero image in `K`, an element with leading term `t ^ d` comes
+from `O` if and only if `d ≥ 0`, and from `𝔪` if and only if `d > 0`.
 
 ## Main definitions
 
@@ -27,8 +28,9 @@ and `x⁻¹` has leading term `t ^ (-d)`. If `t ∈ 𝔪`, an element with leadi
   `TauCeti.HasLeadingZPow.prod`: products, inverses and powers.
 * `TauCeti.HasLeadingZPow.add_of_lt`: adding a term with a larger exponent.
 * `TauCeti.HasLeadingZPow.unique`: the exponent is unique.
-* `TauCeti.HasLeadingZPow.exists_mem_maximalIdeal`, `TauCeti.hasLeadingZPow_zero_iff`: reduction
-  modulo `𝔪`.
+* `TauCeti.HasLeadingZPow.exists_algebraMap_eq_iff`,
+  `TauCeti.HasLeadingZPow.exists_mem_maximalIdeal_iff`, `TauCeti.hasLeadingZPow_zero_iff`: the
+  elements that come from `O`, from `𝔪` and from `1 + 𝔪`.
 -/
 
 public section
@@ -130,6 +132,36 @@ theorem exists_mem_maximalIdeal (htm : t ∈ maximalIdeal O) (hd : 0 < d)
   exact ⟨t ^ d * u, Ideal.mul_mem_right _ _ (Ideal.pow_mem_of_mem _ htm d (by exact_mod_cast hd)),
     by simp⟩
 
+/-- The image in `K` of an element of `𝔪` is not `1`. -/
+private theorem algebraMap_ne_one {a : O} (ha : a ∈ maximalIdeal O) : algebraMap O K a ≠ 1 := by
+  intro h
+  have hu := isUnit_one_sub_self_of_mem_nonunits a ((mem_maximalIdeal a).mp ha)
+  exact (hu.map (algebraMap O K)).ne_zero (by rw [map_sub, map_one, h, sub_self])
+
+/-- Let `t ∈ 𝔪` have nonzero image in `K`. An element with leading term `t ^ d` is the image of an
+element of `O` if and only if `d ≥ 0`. -/
+theorem exists_algebraMap_eq_iff (ht : algebraMap O K t ≠ 0) (htm : t ∈ maximalIdeal O)
+    (hx : HasLeadingZPow t d x) : (∃ a : O, algebraMap O K a = x) ↔ 0 ≤ d := by
+  refine ⟨fun ⟨a, ha⟩ => ?_, fun hd => ?_⟩
+  · by_contra! hd
+    obtain ⟨c, hc, hcx⟩ := hx.inv.exists_mem_maximalIdeal htm (neg_pos.mpr hd)
+    exact algebraMap_ne_one (K := K) (Ideal.mul_mem_left _ a hc)
+      (by rw [map_mul, ha, hcx, mul_inv_cancel₀ (hx.ne_zero ht)])
+  · obtain ⟨u, -, rfl⟩ := hx
+    lift d to ℕ using hd
+    exact ⟨t ^ d * u, by simp⟩
+
+/-- Let `t ∈ 𝔪` have nonzero image in `K`. An element with leading term `t ^ d` is the image of an
+element of `𝔪` if and only if `d > 0`. -/
+theorem exists_mem_maximalIdeal_iff (ht : algebraMap O K t ≠ 0) (htm : t ∈ maximalIdeal O)
+    (hx : HasLeadingZPow t d x) :
+    (∃ a ∈ maximalIdeal O, algebraMap O K a = x) ↔ 0 < d := by
+  refine ⟨fun ⟨a, ham, ha⟩ => ?_, fun hd => hx.exists_mem_maximalIdeal htm hd⟩
+  by_contra! hd
+  obtain ⟨c, hcx⟩ := (hx.inv.exists_algebraMap_eq_iff ht htm).mpr (neg_nonneg.mpr hd)
+  exact algebraMap_ne_one (K := K) (Ideal.mul_mem_right c _ ham)
+    (by rw [map_mul, ha, hcx, mul_inv_cancel₀ (hx.ne_zero ht)])
+
 /-- For `t ∈ 𝔪` with nonzero image in `K`, the exponent of a leading term is unique. -/
 theorem unique (ht : algebraMap O K t ≠ 0) (htm : t ∈ maximalIdeal O)
     (hd : HasLeadingZPow t d x) (he : HasLeadingZPow t e x) : d = e := by
@@ -138,9 +170,7 @@ theorem unique (ht : algebraMap O K t ≠ 0) (htm : t ∈ maximalIdeal O)
     · exact h
     · exact (this he hd h).symm
   obtain ⟨a, ha, hax⟩ := (hd.div ht he).exists_mem_maximalIdeal htm (sub_pos.mpr hde)
-  rw [div_self (hd.ne_zero ht)] at hax
-  have h := isUnit_one_sub_self_of_mem_nonunits a ((mem_maximalIdeal a).mp ha)
-  exact absurd (by rw [map_sub, map_one, hax, sub_self]) (h.map (algebraMap O K)).ne_zero
+  exact absurd (hax.trans (div_self (hd.ne_zero ht))) (algebraMap_ne_one ha)
 
 /-- Adding an element with a leading term of larger exponent does not change the leading term. -/
 theorem add_of_lt (ht : algebraMap O K t ≠ 0) (htm : t ∈ maximalIdeal O) (hde : d < e)
