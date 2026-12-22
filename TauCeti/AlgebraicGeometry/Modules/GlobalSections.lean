@@ -31,8 +31,9 @@ sheaf over the whole scheme are identified base-linearly with global functions b
 pullback respects the base-ring maps on global functions
 (`Scheme.Modules.ofHom_baseRingToGlobalSections_comp_appTop` and
 `Scheme.Hom.appTop_baseRingToGlobalSections_of_comp_eq`) and on local functions
-(`AlgebraicGeometry.Scheme.baseRingToStructurePresheaf_app_comp_appLE`), and in particular along a
-morphism over a fixed base
+(`AlgebraicGeometry.Scheme.baseRingToStructurePresheaf_app_comp_appLE`, with elementwise form
+`AlgebraicGeometry.Scheme.baseRingToStructurePresheaf_app_comp_appLE_apply`), and in particular
+along a morphism over a fixed base
 (`AlgebraicGeometry.Scheme.baseRingToStructurePresheaf_app_comp_appLE_of_isOver`,
 `AlgebraicGeometry.Scheme.Modules.app_baseRingToStructurePresheaf`, and
 `AlgebraicGeometry.Scheme.Hom.appTop_baseRingToGlobalSections`).
@@ -371,6 +372,19 @@ theorem baseRingToStructurePresheaf_app_comp_appLE
   -- to `W'` are the same map.
   exact Modules.ofHom_baseRingToGlobalSections_comp_appTop_assoc h (Y.presheaf.map W'.leTop.op)
 
+variable {R X} in
+/-- If `g` lies over the map induced by `φ`, pulling back the section defined by `r` from
+`W` to `W'` gives the section defined by `φ r`. -/
+theorem baseRingToStructurePresheaf_app_comp_appLE_apply
+    {S : Type u} [CommRing S] {Y : Scheme.{u}} [Y.Over (Spec (.of S))]
+    {g : Y ⟶ X} {φ : R →+* S}
+    (h : g ≫ (X ↘ Spec (.of R)) = (Y ↘ Spec (.of S)) ≫ Spec.map (CommRingCat.ofHom φ))
+    {W : X.Opens} {W' : Y.Opens} (hW : W' ≤ g ⁻¹ᵁ W) (r : R) :
+    g.appLE W W' hW ((X.baseRingToStructurePresheaf R).app (op W) r) =
+      (Y.baseRingToStructurePresheaf S).app (op W') (φ r) := by
+  rw [← CommRingCat.comp_apply, baseRingToStructurePresheaf_app_comp_appLE h hW,
+    CommRingCat.comp_apply, CommRingCat.ofHom_apply]
+
 variable {X} in
 /-- Pullback of sections along a morphism over `Spec R` is compatible with the base-ring maps. -/
 @[reassoc]
@@ -382,6 +396,16 @@ theorem baseRingToStructurePresheaf_app_comp_appLE_of_isOver
   simpa only [CommRingCat.ofHom_id, Category.id_comp] using
     baseRingToStructurePresheaf_app_comp_appLE (φ := RingHom.id R)
       (by rw [CommRingCat.ofHom_id, Spec.map_id, Category.comp_id, HomIsOver.comp_over]) hUV
+
+variable {X} in
+/-- Pullback along `f` over `Spec R` preserves the local section defined by `r : R`. -/
+theorem baseRingToStructurePresheaf_app_comp_appLE_of_isOver_apply
+    {Y : Scheme.{u}} [Y.Over (Spec (.of R))]
+    (f : X ⟶ Y) [f.IsOver (Spec (.of R))] {V : Y.Opens} {U : X.Opens} (hUV : U ≤ f ⁻¹ᵁ V)
+    (r : R) :
+    f.appLE V U hUV ((Y.baseRingToStructurePresheaf R).app (op V) r) =
+      (X.baseRingToStructurePresheaf R).app (op U) r := by
+  rw [← CommRingCat.comp_apply, baseRingToStructurePresheaf_app_comp_appLE_of_isOver R f hUV]
 
 variable {R X} in
 /-- **Morphisms to `Spec S` from a scheme whose global functions are constants.** If the global
@@ -411,12 +435,11 @@ theorem baseRingToStructurePresheaf_app_algebraMap
       (X ↘ Spec (.of R))) (U : X.Opens) (r : R) :
     (X.baseRingToStructurePresheaf S).app (op U) (algebraMap R S r) =
       (X.baseRingToStructurePresheaf R).app (op U) r := by
-  have hcomp := baseRingToStructurePresheaf_app_comp_appLE (g := 𝟙 X) (φ := algebraMap R S)
-    (by rw [Category.id_comp, h]) (W := U) (W' := U) le_rfl
   have hid : (𝟙 X : X ⟶ X).appLE U U le_rfl = 𝟙 _ :=
     (Scheme.Hom.appLE_eq_app (𝟙 X)).trans (Scheme.Hom.id_app U)
-  rw [hid, Category.comp_id] at hcomp
-  exact (ConcreteCategory.congr_hom hcomp r).symm
+  simpa only [hid, ConcreteCategory.id_apply] using
+    (baseRingToStructurePresheaf_app_comp_appLE_apply (g := 𝟙 X) (φ := algebraMap R S)
+      (by rw [Category.id_comp, h]) (W := U) (W' := U) le_rfl r).symm
 
 end AlgebraicGeometry.Scheme
 
@@ -460,9 +483,8 @@ lemma app_baseRingToStructurePresheaf {Y : Scheme.{u}} [Y.Over (Spec (.of R))]
     (f : X ⟶ Y) [f.IsOver (Spec (.of R))] (U : Y.Opens) (r : R) :
     f.app U ((Y.baseRingToStructurePresheaf R).app (op U) r) =
       (X.baseRingToStructurePresheaf R).app (op (f ⁻¹ᵁ U)) r := by
-  simpa only [Scheme.Hom.appLE_eq_app, CommRingCat.comp_apply] using
-    ConcreteCategory.congr_hom
-      (Scheme.baseRingToStructurePresheaf_app_comp_appLE_of_isOver R f le_rfl) r
+  simpa only [Scheme.Hom.appLE_eq_app] using
+    Scheme.baseRingToStructurePresheaf_app_comp_appLE_of_isOver_apply R f (V := U) le_rfl r
 
 /-- Global sections of a sheaf of modules on a scheme over a commutative ring form a module over
 the base ring. The priority is below the default so that the canonical action of

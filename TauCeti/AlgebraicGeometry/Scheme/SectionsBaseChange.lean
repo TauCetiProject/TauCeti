@@ -106,7 +106,7 @@ def sectionsBaseChange {W : X.Opens} {W' : Y.Opens} (hW : W' ≤ g ⁻¹ᵁ W) :
     map_smul' r s := by
       rw [Algebra.smul_def, map_mul, RingHom.id_apply]
       exact congrArg (· * _)
-        congr($(Scheme.baseRingToStructurePresheaf_app_comp_appLE H.w hW) r) }
+        (Scheme.baseRingToStructurePresheaf_app_comp_appLE_apply H.w hW r) }
 
 /-- `sectionsBaseChange` pulls back sections along `g`. -/
 @[simp]
@@ -136,7 +136,7 @@ theorem isBaseChange_sectionsBaseChange [Module.Flat R R'] {W : X.Opens}
   let : Algebra R Γ(Y, W') := ((algebraMap R' Γ(Y, W')).comp (algebraMap R R')).toAlgebra
   have : IsScalarTower R R' Γ(Y, W') := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower R Γ(X, W) Γ(Y, W') := IsScalarTower.of_algebraMap_eq fun r ↦
-    congr($(Scheme.baseRingToStructurePresheaf_app_comp_appLE H.w hW'eq.le) r).symm
+    (Scheme.baseRingToStructurePresheaf_app_comp_appLE_apply H.w hW'eq.le r).symm
   have := (CommRingCat.isPushout_iff_isPushout (R := R) (R' := Γ(X, W)) (S := R')
     (S' := Γ(Y, W'))).mp (isPushout_baseRingToStructurePresheaf_app_of_flat H hW hW' hW'eq)
   -- The `R`-module structure of the algebra `Γ(Y, W')` is the one restricted along `R → R'`.
