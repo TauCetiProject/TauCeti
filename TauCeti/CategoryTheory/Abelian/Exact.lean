@@ -52,11 +52,16 @@ lemma preservesFiniteLimits_of_preservesMonomorphisms {C D : Type*} [Category* C
 /-- The objectwise kernel `F` of a natural transformation `β : G ⟶ K` is left exact if `G` is left
 exact and `K` preserves monomorphisms. -/
 theorem preservesFiniteLimits_of_kernel {C D : Type*} [Category* C] [Category* D]
-    [Abelian C] [Abelian D] (F : C ⥤ D) [F.Additive] {G K : C ⥤ D} [PreservesFiniteLimits G]
+    [Abelian C] [Abelian D] (F : C ⥤ D) {G K : C ⥤ D} [PreservesFiniteLimits G]
     [K.PreservesMonomorphisms] {α : F ⟶ G} {β : G ⟶ K} [∀ X, Mono (α.app X)]
     {w : ∀ X, α.app X ≫ β.app X = 0}
     (hαβ : ∀ X, (ShortComplex.mk (α.app X) (β.app X) (w X)).Exact) :
     PreservesFiniteLimits F := by
+  -- `G` is additive because it preserves finite products, and `F` because `α` is a monomorphism.
+  have := G.additive_of_preserves_binary_products
+  have : F.Additive := ⟨fun {X Y f g} ↦ by
+    rw [← cancel_mono (α.app Y), Preadditive.add_comp, α.naturality, α.naturality, α.naturality,
+      G.map_add, Preadditive.comp_add]⟩
   refine F.preservesFiniteLimits_iff_forall_exact_map_and_mono.2 fun S hS ↦ ?_
   have := hS.mono_f
   have hG : (S.map G).Exact := hS.exact.map_of_mono_of_preservesKernel G inferInstance inferInstance
