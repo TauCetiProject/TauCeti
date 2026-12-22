@@ -82,8 +82,11 @@ def globalSectionsSmul
         rw [← hres]
         exact (M.map_comp_smul i.unop (X.presheaf.map U.unop.leTop.op r)).symm }
     fun U (s : Γ(X, U.unop)) (m : Γ(M, U.unop)) ↦ by
-      dsimp only [smul, ModuleCat.smul]
-      exact smul_comm (X.presheaf.map U.unop.leTop.op r) s m
+      let a := X.presheaf.map U.unop.leTop.op r
+      -- At U the component passed to `homMk` is `(M.smul a).asHom`. Write its underlying
+      -- additive map explicitly so that `smul_apply` matches both evaluations on sections.
+      change (M.smul a).asHom.hom (s • m) = s • (M.smul a).asHom.hom m
+      rw [smul_apply, smul_apply, smul_comm]
 
 @[simp]
 lemma globalSectionsSmul_app
@@ -539,9 +542,10 @@ lemma isScalarTower_baseRingToStructurePresheaf_app
   let : Algebra R Γ(Y, g ⁻¹ᵁ U) :=
     ((g.app U).hom.comp (algebraMap R Γ(X, U))).toAlgebra
   refine IsScalarTower.of_algebraMap_eq' ?_
-  have h := Scheme.baseRingToStructurePresheaf_app_comp_appLE C.w (W := U) le_rfl
-  rw [Scheme.Hom.appLE_eq_app] at h
-  exact congrArg CommRingCat.Hom.hom h
+  simpa only [RingHom.algebraMap_toAlgebra, Scheme.algebraMap_eq_baseRingToStructurePresheaf_app,
+    Scheme.Hom.appLE_eq_app, CommRingCat.hom_comp, CommRingCat.hom_ofHom] using
+    congrArg CommRingCat.Hom.hom
+      (Scheme.baseRingToStructurePresheaf_app_comp_appLE C.w (W := U) le_rfl)
 
 /-- For a morphism `f : X ⟶ Y` over `Spec R` and opens `V` of `Y` and `U ≤ f⁻¹ V` of `X`,
 `f.appLE V U hUV` makes `R → Γ(Y, V) → Γ(X, U)` a scalar tower. -/
@@ -556,9 +560,11 @@ lemma isScalarTower_baseRingToStructurePresheaf_appLE (R : Type u) [CommRing R]
   let : Algebra R Γ(Y, V) := Y.algebraOfOver R V
   let : Algebra R Γ(X, U) := X.algebraOfOver R U
   let : Algebra Γ(Y, V) Γ(X, U) := (f.appLE V U hUV).hom.toAlgebra
-  exact IsScalarTower.of_algebraMap_eq' <|
-    (congrArg CommRingCat.Hom.hom
-      (Scheme.baseRingToStructurePresheaf_app_comp_appLE_of_isOver R f hUV)).symm
+  refine IsScalarTower.of_algebraMap_eq' ?_
+  simpa only [RingHom.algebraMap_toAlgebra, Scheme.algebraMap_eq_baseRingToStructurePresheaf_app,
+    CommRingCat.hom_comp] using
+    congrArg CommRingCat.Hom.hom
+      (Scheme.baseRingToStructurePresheaf_app_comp_appLE_of_isOver R f hUV).symm
 
 end BaseScalars
 
