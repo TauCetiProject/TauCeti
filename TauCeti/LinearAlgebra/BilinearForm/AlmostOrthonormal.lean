@@ -18,11 +18,12 @@ import TauCeti.RingTheory.Valuation.FormallyReal
 /-!
 # Almost orthonormal families over a valued field
 
-Let `K` be a field with a valuation `v` whose residue field is formally real, and let `B` be a
-bilinear form on a `K`-vector space. Call a family `b` almost orthonormal if `B (b i) (b j)` is
-congruent to `1` for `i = j` and to `0` for `i ≠ j`, modulo the maximal ideal of `v`.
+Let `K` be a field with a valuation `v`, and let `B` be a bilinear form on a `K`-vector space. Call
+a family `b` almost orthonormal if `B (b i) (b j)` is congruent to `1` for `i = j` and to `0` for
+`i ≠ j`, modulo the maximal ideal of `v`. Such a family is linearly independent.
 
-**Theorem.** If `x = ∑ i, l i • b i`, then `v (B x x)` is the square of the largest `v (l i)`.
+**Theorem.** Suppose that the residue field of `v` is formally real. If `x = ∑ i, l i • b i`, then
+`v (B x x)` is the square of the largest `v (l i)`.
 
 So `x` is in the lattice spanned by `b` over the valuation ring exactly when `v (B x x) ≤ 1`. If
 moreover every coefficient `l i` with `v (l i) ≤ 1` is an integer, and `B x x` is congruent to `1`,
@@ -36,8 +37,10 @@ fixed by `q ↦ q⁻¹`, which are integers if they have no pole at `∞`
 ## Main results
 
 * `LinearMap.BilinForm.valuation_apply_self_eq_sup_sq`: the theorem.
+* `LinearMap.BilinForm.valuation_apply_self_le_one_iff`: the lattice spanned by `b` over the
+  valuation ring is given by `v (B x x) ≤ 1`.
 * `LinearMap.BilinForm.linearIndependent_of_valuation_apply_sub_lt_one`: an almost orthonormal
-  family is linearly independent.
+  family is linearly independent, for any residue field.
 * `LinearMap.BilinForm.exists_eq_or_eq_neg_of_valuation_apply_self_sub_one_lt_one`: the consequence
   for integral coefficients.
 
@@ -73,6 +76,26 @@ private theorem valuation_apply_self_sub_sum_lt_one [DecidableEq ι]
   refine v.map_sum_lt one_ne_zero fun i _ ↦ v.map_sum_lt one_ne_zero fun j _ ↦ ?_
   rw [map_mul, map_mul]
   exact (mul_le_of_le_one_left' (mul_le_one (hl i) (hl j))).trans_lt (hb i j)
+
+/-- An almost orthonormal family is linearly independent. The residue field of `v` is arbitrary. -/
+theorem linearIndependent_of_valuation_apply_sub_lt_one [DecidableEq ι]
+    (hb : ∀ i j, v (B (b i) (b j) - if i = j then 1 else 0) < 1) : LinearIndependent K b := by
+  refine linearIndependent_iff.2 fun l hl ↦ Finsupp.support_eq_empty.1 ?_
+  by_contra hne
+  -- Pair the relation with `b m`, where `l m` is a coefficient of largest value.
+  obtain ⟨m, hm, hmax⟩ :=
+    l.support.exists_max_image (fun i ↦ v (l i)) (Finset.ne_empty_iff_nonempty.1 hne)
+  have hpos : 0 < v (l m) := pos_iff_ne_zero.2 (v.ne_zero_iff.2 (Finsupp.mem_support_iff.1 hm))
+  have h : ∑ i ∈ l.support, l i * (B (b i) (b m) - if i = m then 1 else 0) = -l m := by
+    have h0 : ∑ i ∈ l.support, l i * B (b i) (b m) = 0 := by
+      simpa [Finsupp.linearCombination_apply, Finsupp.sum] using congr(B $hl (b m))
+    simp [mul_sub, Finset.sum_sub_distrib, h0, Finsupp.mem_support_iff.1 hm]
+  refine lt_irrefl (v (l m)) ?_
+  calc v (l m) = v (∑ i ∈ l.support, l i * (B (b i) (b m) - if i = m then 1 else 0)) := by
+        rw [h, v.map_neg]
+    _ < v (l m) := v.map_sum_lt hpos.ne' fun i hi ↦ by
+        rw [map_mul]
+        exact (mul_le_mul_left (hmax i hi) _).trans_lt (mul_lt_of_lt_one_right hpos (hb i m))
 
 variable [IsFormallyReal (IsLocalRing.ResidueField v.valuationSubring)]
 
@@ -114,15 +137,18 @@ theorem valuation_apply_self_eq_sup_sq [DecidableEq ι]
   rw [hsup, sq]
   rwa [inv_mul_eq_one₀ hvc.ne', eq_comm, inv_mul_eq_iff_eq_mul₀ hvc.ne'] at h
 
-/-- An almost orthonormal family is linearly independent, if the residue field of `v` is formally
-real. -/
-theorem linearIndependent_of_valuation_apply_sub_lt_one [DecidableEq ι]
-    (hb : ∀ i j, v (B (b i) (b j) - if i = j then 1 else 0) < 1) : LinearIndependent K b := by
-  refine linearIndependent_iff.2 fun l hl ↦ Finsupp.support_eq_empty.1 ?_
-  refine Finset.eq_empty_of_forall_notMem fun i hi ↦ Finsupp.mem_support_iff.1 hi ?_
-  have h := valuation_apply_self_eq_sup_sq hb l
-  rw [hl, map_zero, map_zero, eq_comm, sq_eq_zero_iff] at h
-  exact v.zero_iff.1 (nonpos_iff_eq_zero.1 (h ▸ Finset.le_sup (f := fun i ↦ v (l i)) hi))
+/-- **The lattice of an almost orthonormal family.** If the residue field of `v` is formally real,
+then `x = ∑ i, l i • b i` has `B x x` in the valuation ring exactly when every coefficient is in the
+valuation ring. -/
+theorem valuation_apply_self_le_one_iff [DecidableEq ι]
+    (hb : ∀ i j, v (B (b i) (b j) - if i = j then 1 else 0) < 1) (l : ι →₀ K) :
+    v (B (Finsupp.linearCombination K b l) (Finsupp.linearCombination K b l)) ≤ 1 ↔
+      ∀ i, v (l i) ≤ 1 := by
+  rw [valuation_apply_self_eq_sup_sq hb, pow_le_one_iff two_ne_zero, Finset.sup_le_iff]
+  refine ⟨fun h i ↦ ?_, fun h i _ ↦ h i⟩
+  by_cases hi : l i = 0
+  · simp [hi]
+  · exact h i (Finsupp.mem_support_iff.2 hi)
 
 /-- Let `b` be almost orthonormal, with formally real residue field. If `x` is a combination of the
 `b i` whose coefficients are integers as soon as their value is at most `1`, and `B x x ≡ 1` modulo
@@ -133,13 +159,8 @@ theorem exists_eq_or_eq_neg_of_valuation_apply_self_sub_one_lt_one [DecidableEq 
     (hx : v (B (Finsupp.linearCombination K b l) (Finsupp.linearCombination K b l) - 1) < 1) :
     ∃ i, Finsupp.linearCombination K b l = b i ∨ Finsupp.linearCombination K b l = -b i := by
   -- The coefficients are integral.
-  have h1 := v.map_eq_one_of_sub_one_lt_one hx
-  have hle (i : ι) : v (l i) ≤ 1 := by
-    by_cases hi : l i = 0
-    · simp [hi]
-    · rw [valuation_apply_self_eq_sup_sq hb, pow_eq_one_iff] at h1
-      rw [← h1.resolve_right two_ne_zero]
-      exact Finset.le_sup (f := fun i ↦ v (l i)) (Finsupp.mem_support_iff.2 hi)
+  have hle : ∀ i, v (l i) ≤ 1 :=
+    (valuation_apply_self_le_one_iff hb l).1 (v.map_eq_one_of_sub_one_lt_one hx).le
   choose n hn using fun i ↦ hl i (hle i)
   -- Their squares add up to `1`.
   have hsum : ∑ i : l.support, n i ^ 2 = 1 := by
