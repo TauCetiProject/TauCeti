@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.MvPolynomial
-public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
 public import TauCeti.RingTheory.MvPolynomial.Quotient.Truncated
 import Mathlib.Algebra.Order.BigOperators.Group.LocallyFinite
 import TauCeti.Algebra.MvPolynomial.Monomial
 import TauCeti.GroupTheory.Perm.Basic
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.FamilySubst
 import TauCeti.RingTheory.MvPolynomial.FrobeniusTopCoefficient
 import TauCeti.RingTheory.MvPolynomial.Ideal
+import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
 # The determinant transfer in positive characteristic
@@ -162,46 +164,36 @@ private theorem transfer_mem (hq : 0 < q) (F : MvPolynomial (Fin n × Fin n) R) 
       fun _ ↦ Nat.sub_lt hq one_pos]
     exact zero_mem _
 
-/-- Left multiplication of the generic matrix by `g`, on polynomials in the entries. -/
-private noncomputable abbrev leftSubst (g : Matrix (Fin n) (Fin n) R) :=
-  linearSubst (g ⊗ₖ (1 : Matrix (Fin n) (Fin n) R))
-
-private theorem leftSubst_X (g : Matrix (Fin n) (Fin n) R) (i j : Fin n) :
-    leftSubst g (X (i, j)) = ∑ l, C (g i l) * X (l, j) := by
-  have h := TauCeti.polynomialAction_blockDiagonal_X (fun _ : Fin n ↦ gᵀ) i j
-  rw [TauCeti.polynomialAction_eq_linearSubst_transpose, Matrix.blockDiagonal_transpose] at h
-  rw [leftSubst, Matrix.kronecker_one]
-  simpa only [Matrix.transpose_transpose, Matrix.transpose_apply] using h
-
-private theorem shift_leftSubst (g : Matrix (Fin n) (Fin n) R)
+private theorem shift_mulLeft (g : Matrix (Fin n) (Fin n) R)
     (P : MvPolynomial (Fin n × Fin n) R) :
-    shift (leftSubst g P) =
-      linearSubst (g.map C) (map (leftSubst g).toRingHom (shift P)) := by
-  have key : (shift.toRingHom.comp (leftSubst g).toRingHom :
+    shift (mvPolynomialMulLeft g P) =
+      linearSubst (g.map C) (map (mvPolynomialMulLeft g).toRingHom (shift P)) := by
+  have key : (shift.toRingHom.comp (mvPolynomialMulLeft g).toRingHom :
         MvPolynomial (Fin n × Fin n) R →+* _) =
       (linearSubst (g.map C)).toRingHom.comp
-        ((map (leftSubst g).toRingHom).comp shift.toRingHom) := by
+        ((map (mvPolynomialMulLeft g).toRingHom).comp shift.toRingHom) := by
     refine MvPolynomial.ringHom_ext (fun a ↦ ?_) fun ⟨i, j⟩ ↦ ?_
     · simp only [AlgHom.toRingHom_eq_coe, RingHom.comp_apply, RingHom.coe_coe]
-      rw [algHom_C (leftSubst g), algebraMap_eq, shift_C, map_C, algHom_C]
-      exact congrArg C (algHom_C (leftSubst g) a).symm
+      rw [algHom_C (mvPolynomialMulLeft g), algebraMap_eq, shift_C, map_C, algHom_C]
+      exact congrArg C (algHom_C (mvPolynomialMulLeft g) a).symm
     · simp only [AlgHom.toRingHom_eq_coe, RingHom.comp_apply, RingHom.coe_coe]
-      rw [leftSubst_X, map_sum, shift_X]
+      rw [mvPolynomialMulLeft_X, map_sum, shift_X]
       by_cases hj : j.val + 1 < n
       · simp only [dite_eq_left hj, map_C, algHom_C, MvPolynomial.algebraMap_apply,
-          RingHom.coe_coe, leftSubst_X, map_sum, map_mul, shift_X, Algebra.algebraMap_self_apply]
+          RingHom.coe_coe, mvPolynomialMulLeft_X, map_sum, map_mul, shift_X,
+          Algebra.algebraMap_self_apply]
       · simp only [dite_eq_right hj, map_X, linearSubst_X, map_mul, shift_X, shift_C,
           Matrix.map_apply]
   exact DFunLike.congr_fun key P
 
-private theorem transfer_leftSubst (p r : ℕ) [Fact p.Prime] [CharP R p]
+private theorem transfer_mulLeft (p r : ℕ) [Fact p.Prime] [CharP R p]
     (g : Matrix (Fin n) (Fin n) R) (F P : MvPolynomial (Fin n × Fin n) R) :
-    transfer (p ^ r) (leftSubst g F) (leftSubst g P) =
-      C (g.det ^ (p ^ r - 1)) * leftSubst g (transfer (p ^ r) F P) := by
+    transfer (p ^ r) (mvPolynomialMulLeft g F) (mvPolynomialMulLeft g P) =
+      C (g.det ^ (p ^ r - 1)) * mvPolynomialMulLeft g (transfer (p ^ r) F P) := by
   have hdet : (g.map C).det = (C g.det : MvPolynomial (Fin n × Fin n) R) :=
     (RingHom.map_det C g).symm
   simp only [transfer_apply]
-  rw [← map_mul, shift_leftSubst, coeff_linearSubst_eq_det_pow_mul, coeff_map, hdet, map_pow]
+  rw [← map_mul, shift_mulLeft, coeff_linearSubst_eq_det_pow_mul, coeff_map, hdet, map_pow]
   rfl
 
 end Transfer
@@ -299,9 +291,9 @@ private theorem transfer_det_stair (hq : 0 < q) (a : Fin n × Fin n → Fin q) :
     (truncatedExponent _ _ a) fun i ↦ (truncatedExponent_apply _ a i).trans_lt (a i).isLt
   have he (F P : MvPolynomial (Fin n × Fin n) R) : transfer q 1 (F * P) = transfer q F P := by
     simp only [transfer_apply, one_mul]
-  rw [sub_mul, map_sub, AddMonoidAlgebra.coeff_sub, sub_apply, sub_eq_zero, he, he] at h
-  rw [h, transfer_apply, shift_diagonal_mul_stair, coeff_C_mul, coeff_monomial,
-    ite_eq_left rfl, mul_one]
+  simp only [sub_mul, map_sub, AddMonoidAlgebra.coeff_sub, sub_apply, he] at h
+  rw [sub_eq_zero.mp h, transfer_apply, shift_diagonal_mul_stair]
+  simp only [coeff_C_mul, coeff_monomial, ↓reduceIte, mul_one]
 
 /-- For `0 < q` let `M` be the determinant transfer of the determinant power `det ^ (q - 1)`. Then
 the determinant of `1 - M` is zero, because `M` fixes a standard basis vector. -/
@@ -320,19 +312,27 @@ section Equivariant
 
 variable {n : ℕ} {R : Type*} [CommRing R] (p r : ℕ) [Fact p.Prime] [CharP R p]
 
-private theorem leftSubst_mem (g : Matrix (Fin n) (Fin n) R) :
+private theorem mulLeft_mem (g : Matrix (Fin n) (Fin n) R) :
     ∀ P ∈ Ideal.span (Set.range fun i ↦ (X i : MvPolynomial (Fin n × Fin n) R) ^ p ^ r),
-      (leftSubst g).toLinearMap P ∈
-        Ideal.span (Set.range fun i ↦ (X i : MvPolynomial (Fin n × Fin n) R) ^ p ^ r) :=
-  fun _ hP ↦ linearSubst_mem_ideal_span_range_X_pow p r _ hP
+      (mvPolynomialMulLeft (n := Fin n) g).toLinearMap P ∈
+        Ideal.span (Set.range fun i ↦ (X i : MvPolynomial (Fin n × Fin n) R) ^ p ^ r) := by
+  intro P hP
+  have h : mvPolynomialMulLeft (n := Fin n) g =
+      linearSubst (g ⊗ₖ (1 : Matrix (Fin n) (Fin n) R)ᵀ) := by
+    rw [← mvPolynomialSubst_eq_linearSubst]
+    exact algHom_ext fun a ↦ by
+      simp [mvPolynomialSubst_X, Matrix.mul_apply, Matrix.one_apply, apply_ite C]
+  rw [h]
+  exact linearSubst_mem_ideal_span_range_X_pow p r _ hP
 
-private theorem truncatedMatrix_leftSubst_mul {g h : Matrix (Fin n) (Fin n) R} (hgh : g * h = 1) :
-    truncatedMatrix (q := p ^ r) (leftSubst h).toLinearMap *
-      truncatedMatrix (leftSubst g).toLinearMap = 1 := by
-  have e (P : MvPolynomial (Fin n × Fin n) R) : leftSubst h (leftSubst g P) = P := by
-    rw [leftSubst, leftSubst, ← linearSubst_mul_apply, ← mul_kronecker_mul, hgh, one_mul,
-      one_kronecker_one, linearSubst_one, AlgHom.id_apply]
-  rw [truncatedMatrix_mul (leftSubst_mem p r h)]
+private theorem truncatedMatrix_mulLeft_mul {g h : Matrix (Fin n) (Fin n) R} (hgh : g * h = 1) :
+    truncatedMatrix (q := p ^ r) (mvPolynomialMulLeft (n := Fin n) h).toLinearMap *
+      truncatedMatrix (mvPolynomialMulLeft (n := Fin n) g).toLinearMap = 1 := by
+  have e (P : MvPolynomial (Fin n × Fin n) R) :
+      mvPolynomialMulLeft h (mvPolynomialMulLeft g P) = P := by
+    rw [← AlgHom.comp_apply, ← mvPolynomialMulLeft_mul, hgh, mvPolynomialMulLeft_one,
+      AlgHom.id_apply]
+  rw [truncatedMatrix_mul (mulLeft_mem p r h)]
   ext a b
   simp only [truncatedMatrix_apply, LinearMap.comp_apply, AlgHom.toLinearMap_apply, e,
     coeff_monomial, Matrix.one_apply]
@@ -344,22 +344,21 @@ matrix that depends only on `g`. -/
 theorem _root_.Matrix.GeneralLinearGroup.exists_detTransfer_mul_eq (g : GL (Fin n) R) :
     ∃ U : (Matrix (Fin n × Fin n → Fin (p ^ r)) (Fin n × Fin n → Fin (p ^ r)) R)ˣ,
       ∀ F H : MvPolynomial (Fin n × Fin n) R,
-        linearSubst (g.val ⊗ₖ (1 : Matrix (Fin n) (Fin n) R)) F =
-          C (g.val.det ^ (p ^ r - 1)) * H →
+        g.val.mvPolynomialMulLeft F = C (g.val.det ^ (p ^ r - 1)) * H →
         detTransfer (p ^ r) H * U.val = U.val * detTransfer (p ^ r) F := by
-  refine ⟨⟨truncatedMatrix (leftSubst g.val).toLinearMap,
-    truncatedMatrix (leftSubst g.inv).toLinearMap,
-    truncatedMatrix_leftSubst_mul p r g.inv_val, truncatedMatrix_leftSubst_mul p r g.val_inv⟩,
+  refine ⟨⟨truncatedMatrix (mvPolynomialMulLeft (n := Fin n) g.val).toLinearMap,
+    truncatedMatrix (mvPolynomialMulLeft (n := Fin n) g.inv).toLinearMap,
+    truncatedMatrix_mulLeft_mul p r g.inv_val, truncatedMatrix_mulLeft_mul p r g.val_inv⟩,
     fun F H he ↦ ?_⟩
   have hu : IsUnit (C (g.val.det ^ (p ^ r - 1)) : MvPolynomial (Fin n × Fin n) R) :=
     (((isUnit_iff_isUnit_det _).mp g.isUnit).pow _).map C
   simp only [detTransfer_eq]
   rw [truncatedMatrix_mul (transfer_mem (pow_pos (Fact.out : p.Prime).pos r) H),
-    truncatedMatrix_mul (leftSubst_mem p r g.val)]
+    truncatedMatrix_mul (mulLeft_mem p r g.val)]
   congr 1
   refine LinearMap.ext fun P ↦ hu.mul_left_cancel ?_
   simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply]
-  rw [← transfer_leftSubst, he]
+  rw [← transfer_mulLeft, he]
   simp only [← smul_eq_C_mul, map_smul, LinearMap.smul_apply]
 
 end Equivariant
