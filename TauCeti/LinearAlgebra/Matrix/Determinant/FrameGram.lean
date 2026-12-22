@@ -31,10 +31,10 @@ Then the Gram determinant of the `2n + 2` vectors `F ∪ F'` is `(-1) ^ (n + 1) 
 isometry `x` of the form and a second frame `F''`, so that `Z` is the matrix of the products
 `⟨F_a, x F''_b⟩` (`Matrix.det_conjTranspose_fromCols_mul_mul_fromCols_mul_of_frame`).
 
-For any two lists `F`, `G` of `n` vectors, removing the Gram matrix `Fᴴ * A * F` from the first
-diagonal block of the Gram matrix of `F ∪ G` leaves the block matrix `[[0, C], [Cᴴ, W]]` with
-`C = Fᴴ * A * G`, whose determinant is `(-1)ⁿ det C star (det C)` whatever the second diagonal
-block `W` (`Matrix.det_conjTranspose_fromCols_mul_mul_fromCols_sub_fromBlocks`).
+For any two lists `F`, `G` of `n` vectors and any `W`, subtracting `Fᴴ * A * F` and `W` from the
+two diagonal blocks of the Gram matrix of `F ∪ G` leaves `[[0, C], [Cᴴ, Gᴴ * A * G - W]]` with
+`C = Fᴴ * A * G`, whose determinant is `(-1)ⁿ det C star (det C)` whatever `W`
+(`Matrix.det_conjTranspose_fromCols_mul_mul_fromCols_sub_fromBlocks`).
 
 The Gram matrix of `F ∪ F'` is the block matrix `[[S, Z], [Zᴴ, S']]`, whose diagonal blocks `S`
 and `S'` each have one nonzero entry. Exchanging the two block columns gives

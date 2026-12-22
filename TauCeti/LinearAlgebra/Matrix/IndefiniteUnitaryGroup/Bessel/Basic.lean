@@ -63,6 +63,7 @@ products of the frame with its image under `γ`.
 * `Matrix.frameGram_one`: the frame Gram matrix of `1` has the single entry `T z z`.
 * `Matrix.frameColumns_gram`, `Matrix.frameColumns_gram_self`: the frame Gram matrices as
   pairings of selected columns of the identity and their translates.
+* `Matrix.frameColumns_submatrix_gram`: the same for the frame vectors picked by any `ι`.
 * `TauCeti.besselFrame_selfGram`: for the split form of `middleGram N`, the Gram matrix of the
   standard frame has the single entry `-N`.
 * `TauCeti.mem_frameFixingSubgroup_iff_mul_frameColumns`,
@@ -75,7 +76,9 @@ products of the frame with its image under `γ`.
   `TauCeti.vecMul_splitGram_apply_inl` and their `eStar` forms are the same for vectors, and
   `TauCeti.star_single_inl_dotProduct_splitGram_mulVec`,
   `TauCeti.star_single_eStar_dotProduct_splitGram_mulVec` give `h(e_a, w) = w(e*_a)` and
-  `h(e*_a, w) = w(e_a)` for the split form `h`.
+  `h(e*_a, w) = w(e_a)` for the split form `h`;
+  `TauCeti.splitGram_mulVec_apply_of_splitFloor_lt` states the exchange for vectors at any index
+  of floor below `ϱ`, through `TauCeti.oppositeSplitIndex`.
 * `TauCeti.vecMul_splitGram_apply_eq_zero_of_besselFloor_le`,
   `TauCeti.star_dotProduct_splitGram_mulVec_eq_zero_of_besselFloor`: for `a < ϱ`, the vectors
   supported on the floors above `a` are orthogonal to those supported on the floors at most `a`.
@@ -608,6 +611,15 @@ theorem splitGram_mulVec_apply_eStar (a : Fin ϱ) (w : SplitIndex ϱ μ → R) :
     (splitGram ϱ T *ᵥ w) (.inr (.inr a)) = w (.inl a) := by
   simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
 
+/-- Away from the middle block, that is, at an index `i` of floor below `ϱ`, the entry of `J w` is
+the entry of `w` at the opposite index, for the Gram matrix `J` of the split form. -/
+theorem splitGram_mulVec_apply_of_splitFloor_lt {i : SplitIndex ϱ μ} (hi : splitFloor i < ϱ)
+    (w : SplitIndex ϱ μ → R) : (splitGram ϱ T *ᵥ w) i = w (oppositeSplitIndex i) := by
+  rcases i with a | j | a
+  · simp
+  · simp at hi
+  · simp
+
 /-- The entry `e_a` of `x J` is the entry `e*_a` of `x`, for the Gram matrix `J` of the split
 form. -/
 @[simp]
@@ -735,14 +747,19 @@ local notation "E" => Matrix.submatrix (1 : Matrix (BesselIndex ϱ κ) (BesselIn
 
 variable [DecidableEq κ] [StarRing R]
 
+/-- The pairing of the frame columns picked by `ι` with their images under `γ` is the block
+`ι × ι` of the frame Gram matrix. -/
+theorem frameColumns_submatrix_gram {μ : Type*} (ι : μ → Fin (ϱ + 1)) :
+    ((1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id (besselFrame ∘ ι))ᴴ *
+        splitGram ϱ T * (γ * (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id
+          (besselFrame ∘ ι)) = (frameGram T γ).submatrix ι ι := by
+  ext a b
+  simp [Matrix.mul_apply, Matrix.one_apply]
+
 /-- The frame Gram matrix is the pairing of the selected identity columns with their images
 under `γ`. -/
 theorem frameColumns_gram : Eᴴ * splitGram ϱ T * (γ * E) = frameGram T γ := by
-  rw [Matrix.mul_assoc, ← Matrix.mul_assoc (splitGram ϱ T),
-    Matrix.mul_submatrix_one (Equiv.refl _), conjTranspose_submatrix, conjTranspose_one,
-    Matrix.one_submatrix_mul _ (Equiv.refl _)]
-  ext i j
-  simp
+  simpa using frameColumns_submatrix_gram T γ id
 
 /-- The Gram matrix of the standard frame has only the last entry `T z z`. -/
 theorem frameColumns_gram_self :

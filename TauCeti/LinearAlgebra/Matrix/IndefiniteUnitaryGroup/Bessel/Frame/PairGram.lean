@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
 
 /-!
@@ -14,7 +14,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.FrameGram
 For the split form of `diag(1_κ, -N)` and a list `F` of distinct vectors of the frame
 `(e₀, …, e_{ϱ-1}, z)`, the Gram matrix of `F` has the single entry `-N` at `z`, and for any
 matrix `γ` the products of `F` with `γ F` are the corresponding square block of
-`frameGram (middleGram N) γ` (`TauCeti.conjTranspose_submatrix_besselFrameMatrix_mul_mul`).
+`frameGram (middleGram N) γ` (`Matrix.frameColumns_submatrix_gram`).
 Adding `N` at the two entries of `z` and `γ z` makes the Gram determinant of the two lists
 `(-1)^m δ star δ`, `δ` the minor of the frame products of `F`
 (`Matrix.det_conjTranspose_fromCols_mul_mul_fromCols_sub_fromBlocks`). When `γ` preserves the
@@ -24,7 +24,7 @@ the lattice of a link in the count of the remaining terms of the second moment.
 
 ## Main results
 
-* `Matrix.det_conjTranspose_fromCols_mul_splitGram_mul_fromCols_add_fromBlocks`: the case of a
+* `TauCeti.det_conjTranspose_fromCols_mul_splitGram_mul_fromCols_add_fromBlocks`: the case of a
   list of frame vectors and its image under any `γ`, for the split form of `diag(1_κ, -N)`, with
   `N` added at `z` and `γ z`.
 
@@ -41,9 +41,9 @@ any matrix, and the statement is the determinant itself.
 
 public section
 
-open Matrix TauCeti
+open Matrix
 
-namespace Matrix
+namespace TauCeti
 
 variable {R : Type*} [CommRing R] [StarRing R]
 
@@ -57,7 +57,8 @@ theorem det_conjTranspose_fromCols_mul_splitGram_mul_fromCols_add_fromBlocks {ϱ
     [Fintype κ] [DecidableEq κ] {N : R} (hN : star N = N)
     (γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
     {μ : Type*} [Fintype μ] [DecidableEq μ] {ι : μ → Fin (ϱ + 1)} (hι : Function.Injective ι) :
-    let F : Matrix (BesselIndex ϱ κ) μ R := besselFrameMatrix.submatrix id ι
+    let F : Matrix (BesselIndex ϱ κ) μ R :=
+      (1 : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).submatrix id (besselFrame ∘ ι)
     let D : Matrix μ μ R := diagonal fun a ↦ if ι a = Fin.last ϱ then N else 0
     ((fromCols F (γ * F))ᴴ * splitGram ϱ (middleGram N) * fromCols F (γ * F) +
         fromBlocks D 0 0 D).det =
@@ -65,16 +66,21 @@ theorem det_conjTranspose_fromCols_mul_splitGram_mul_fromCols_add_fromBlocks {ϱ
         star ((frameGram (middleGram N) γ).submatrix ι ι).det := by
   intro F D
   have hD : Fᴴ * splitGram ϱ (middleGram N) * F = -D := by
-    have h1 := conjTranspose_submatrix_besselFrameMatrix_mul_mul (middleGram (κ := κ) N) 1 ι
+    have h1 := frameColumns_submatrix_gram (middleGram (κ := κ) N) 1 ι
     rw [Matrix.one_mul] at h1
-    rw [h1, frameGram_one]
+    rw [h1, frameGram_one, middleGram_inr_inr]
     ext a b
+    rw [submatrix_apply, Matrix.neg_apply, Matrix.single_apply]
     rcases eq_or_ne a b with rfl | hab
-    · by_cases h : ι a = Fin.last ϱ <;> simp [D, h, eq_comm (a := Fin.last ϱ)]
-    · simpa [D, Matrix.single_apply, hab] using fun h h' ↦ absurd (hι (h.symm.trans h')) hab
+    · rw [show D a a = if ι a = Fin.last ϱ then N else 0 from diagonal_apply_eq _ a]
+      by_cases ha : ι a = Fin.last ϱ
+      · rw [ite_eq_left ⟨ha.symm, ha.symm⟩, ite_eq_left ha]
+      · rw [ite_eq_right fun h ↦ ha h.1.symm, ite_eq_right ha, neg_zero]
+    · rw [show D a b = 0 from diagonal_apply_ne _ hab, neg_zero,
+        ite_eq_right fun h ↦ hab (hι (h.1.symm.trans h.2))]
   have h := det_conjTranspose_fromCols_mul_mul_fromCols_sub_fromBlocks
     (isHermitian_hyperbolicGram (isHermitian_middleGram hN)) F (γ * F) (-D)
-  rwa [conjTranspose_submatrix_besselFrameMatrix_mul_mul, hD, sub_eq_add_neg, fromBlocks_neg,
+  rwa [frameColumns_submatrix_gram, hD, sub_eq_add_neg, fromBlocks_neg,
     neg_neg, neg_zero] at h
 
-end Matrix
+end TauCeti
