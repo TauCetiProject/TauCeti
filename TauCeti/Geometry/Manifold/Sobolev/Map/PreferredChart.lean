@@ -53,19 +53,6 @@ section Source
 
 variable {θ : M' → M}
 
-/-- A continuous map that carries the inverse preferred charts of `M'` to those of `M` is
-differentiable: it reads as the identity in the preferred charts. -/
-private theorem mdifferentiableAt_of_extChartAt_symm_eq (hθ : Continuous θ)
-    (htarget : ∀ x, (extChartAt I x).target ⊆ (extChartAt I (θ x)).target)
-    (hsymm : ∀ x, ∀ y ∈ (extChartAt I x).target,
-      θ ((extChartAt I x).symm y) = (extChartAt I (θ x)).symm y) (x : M') :
-    MDifferentiableAt I I θ x := by
-  refine (hθ.continuousAt.hasMFDerivAt_of_writtenInExtChartAt_eventuallyEq
-    (ContinuousLinearMap.id ℝ E) ?_).mdifferentiableAt
-  filter_upwards [extChartAt_target_mem_nhdsWithin (I := I) x] with y hy
-  rw [writtenInExtChartAt, Function.comp_apply, Function.comp_apply, hsymm x y hy,
-    (extChartAt I (θ x)).right_inv (htarget x hy), ContinuousLinearMap.id_apply]
-
 /-- The chart expression of `x ↦ Df (θ x) ∘ dθ_x` in the preferred chart at `x` is that of `Df` in
 the preferred chart at `θ x`, when `θ` carries the inverse of the first chart to that of the
 second. -/
@@ -80,8 +67,12 @@ theorem chartTangentHom_comp_of_extChartAt_symm_eq [IsManifold I 1 M'] (hθ : Co
     Filter.eventuallyEq_of_mem (extChartAt_target_mem_nhdsWithin_of_mem hy) (hsymm x)
   have hyr : y ∈ range I := extChartAt_target_subset_range x hy
   have hmf := hev.mfderivWithin_eq (I := 𝓘(ℝ, E)) (I' := I) (hsymm x y hy)
-  rw [mfderiv_comp_mfderivWithin y (mdifferentiableAt_of_extChartAt_symm_eq hθ htarget hsymm _)
-    (mdifferentiableWithinAt_extChartAt_symm hy)
+  -- `θ` reads as the identity in the preferred charts, so it is differentiable.
+  have hθd : MDifferentiableAt I I θ ((extChartAt I x).symm y) :=
+    (hθ.continuousAt.hasMFDerivAt_of_writtenInExtChartAt_eqOn_id fun w hw ↦ by
+      rw [writtenInExtChartAt, Function.comp_apply, Function.comp_apply, hsymm _ w hw,
+        (extChartAt I (θ _)).right_inv (htarget _ hw), id_eq]).mdifferentiableAt
+  rw [mfderiv_comp_mfderivWithin y hθd (mdifferentiableWithinAt_extChartAt_symm hy)
     (I.uniqueMDiffOn y hyr)] at hmf
   ext v
   rw [chartTangentHom_apply, chartTangentHom_apply]
@@ -159,12 +150,10 @@ private theorem chartTangentHom_comp_of_extChartAt_eq [IsManifold J 1 N']
         (fun x ↦ (mfderiv J J ι (g x)).comp (Dg x)) y =
       chartTangentHom I J φ (chartAt H' y₀) g Dg y := by
   set b := g ((φ.extend I).symm y)
-  have hιb : MDifferentiableAt J J ι b := by
-    refine (hι.continuousAt.hasMFDerivAt_of_writtenInExtChartAt_eventuallyEq
-      (ContinuousLinearMap.id ℝ E') ?_).mdifferentiableAt
-    filter_upwards [extChartAt_target_mem_nhdsWithin (I := J) b] with w hw
-    rw [writtenInExtChartAt, Function.comp_apply, Function.comp_apply, hchart,
-      (extChartAt J b).right_inv hw, ContinuousLinearMap.id_apply]
+  have hιb : MDifferentiableAt J J ι b :=
+    (hι.continuousAt.hasMFDerivAt_of_writtenInExtChartAt_eqOn_id fun w hw ↦ by
+      rw [writtenInExtChartAt, Function.comp_apply, Function.comp_apply, hchart,
+        (extChartAt J b).right_inv hw, id_eq]).mdifferentiableAt
   have hb : ι b ∈ (chartAt H' (ι y₀)).source := by
     rw [← extChartAt_source (I := J)]
     exact (hsource y₀).ge hy

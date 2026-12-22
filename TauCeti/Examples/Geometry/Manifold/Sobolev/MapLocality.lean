@@ -55,9 +55,12 @@ def puncturedPlane : Opens (EuclideanSpace ℝ (Fin 2)) :=
   ⟨{0}ᶜ, isOpen_compl_singleton⟩
 
 /-- The curve `t ↦ (cos t, sin t)` avoids the origin. -/
-theorem circleCurve_mem_puncturedPlane (t : ℝ) : circleCurve t ∈ puncturedPlane := fun h ↦ by
-  have h0 : Real.cos t = 0 := congrArg (· 0) h
-  have h1 : Real.sin t = 0 := congrArg (· 1) h
+theorem circleCurve_mem_puncturedPlane (t : ℝ) : circleCurve t ∈ puncturedPlane := by
+  intro h
+  have h' : circleCurve t = 0 := Set.mem_singleton_iff.1 h
+  -- Read off the two coordinates of `circleCurve t = 0`.
+  have h0 : Real.cos t = 0 := by simpa [circleCurve] using congrArg (fun v ↦ v 0) h'
+  have h1 : Real.sin t = 0 := by simpa [circleCurve] using congrArg (fun v ↦ v 1) h'
   simpa [h0, h1] using Real.sin_sq_add_cos_sq t
 
 /-- The curve `t ↦ (cos t, sin t)` is in `W^{1,p}_loc(ℝ, ℝ² ∖ {0})` for every `p`. -/

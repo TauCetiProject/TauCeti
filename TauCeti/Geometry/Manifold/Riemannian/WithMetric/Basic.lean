@@ -244,6 +244,19 @@ theorem extChartAt_symm_apply (α : WithMetric g) (z : E) :
     (extChartAt I α).symm z = toWithMetric g ((extChartAt I α.ofWithMetric).symm z) :=
   (rfl)
 
+/-- The preferred extended charts of the copy have the targets of those of `M`. -/
+theorem extChartAt_target_ofWithMetric (α : WithMetric g) :
+    (extChartAt I α).target = (extChartAt I α.ofWithMetric).target := by
+  simp only [extChartAt_target, chartAt_eq, Homeomorph.transOpenPartialHomeomorph_target]
+
+variable (g) in
+/-- The preferred extended charts of the copy, read through `toWithMetric`, have the sources of
+those of `M`. -/
+theorem preimage_toWithMetric_extChartAt_source (α : M) :
+    toWithMetric g ⁻¹' (extChartAt I (toWithMetric g α)).source = (extChartAt I α).source := by
+  ext x
+  simp only [extChartAt_source, mem_preimage, mem_chartAt_source_iff]
+
 /-- The tangent trivializations of the copy read a tangent vector in the same coordinates as
 those of `M`. -/
 theorem trivializationAt_apply_snd (α x : WithMetric g) (v : TangentSpace I x) :

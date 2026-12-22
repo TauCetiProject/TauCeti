@@ -139,8 +139,26 @@ private theorem writtenInExtChartAt_comp_subtypeVal_eqOn {z : M} (hzU : z ∈ U)
       ((chartAt H' (f z)).extend J ∘ f ∘ (((chartAt H z).restr U).extend I).symm)
       (chartDomain I J (f ∘ ((↑) : U → M)) ⟨z, hzU⟩) := fun y hy ↦ by
   simp only [writtenInExtChartAt, Function.comp_apply,
-    U.extend_restr_chartAt_symm_apply hzU (chartDomain_subset hy).1]
-  rfl
+    U.extend_restr_chartAt_symm_apply hzU (chartDomain_subset hy).1, extChartAt]
+
+omit [MeasureSpace E] in
+/-- **Chart witness for locality.** For `z ∈ U`, the restricted chart `(chartAt H z).restr U` and
+the preferred chart at `f z` belong to the maximal atlases and contain `z` and `f z`, and the domain
+of the representative of `f` in them is that of the restriction of `f` to `U` at `z`. So a property
+`P` of this chart pair and the domain of the restriction gives a chart pair around `z` with `P`. -/
+private theorem exists_mem_maximalAtlas_of_comp_subtypeVal [IsManifold I 1 M] [IsManifold J 1 N]
+    {z : M} (hzU : z ∈ U)
+    (P : OpenPartialHomeomorph M H → OpenPartialHomeomorph N H' → Opens E → Prop)
+    (hP : P ((chartAt H z).restr U) (chartAt H' (f z))
+      (chartDomain I J (f ∘ ((↑) : U → M)) ⟨z, hzU⟩)) :
+    ∃ e ∈ IsManifold.maximalAtlas I 1 M, ∃ e' ∈ IsManifold.maximalAtlas J 1 N,
+      z ∈ e.source ∧ f z ∈ e'.source ∧ P e e' ⟨interior ((e.extend I).target ∩
+        (e.extend I).symm ⁻¹' (f ⁻¹' e'.source)), isOpen_interior⟩ := by
+  refine ⟨(chartAt H z).restr U,
+    restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas z) U.isOpen, chartAt H' (f z),
+    IsManifold.chart_mem_maximalAtlas (f z), by simp [U.isOpen.interior_eq, hzU],
+    mem_chart_source H' (f z), ?_⟩
+  rwa [← chartDomain_comp_subtypeVal_eq (J := J) (f := f) hzU]
 
 variable [FiniteDimensional ℝ E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
   [I.Boundaryless] [J.Boundaryless] [IsManifold I 1 M] [IsManifold J 1 N]
@@ -162,12 +180,9 @@ theorem IsSobolevMap.of_locally
   refine isSobolevMap_iff_forall_mem_maximalAtlas.2 ⟨hf, fun e he e' he' ↦
     memW1pLoc_extend_comp_extend_symm_of_forall_exists hf he he' fun z _ ↦ ?_⟩
   obtain ⟨U, hzU, hU⟩ := h z
-  refine ⟨(chartAt H z).restr U,
-    restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas z) U.isOpen, chartAt H' (f z),
-    IsManifold.chart_mem_maximalAtlas (f z), by simp [U.isOpen.interior_eq, hzU],
-    mem_chart_source H' (f z), ?_⟩
-  rw [← chartDomain_comp_subtypeVal_eq (J := J) (f := f) hzU]
-  exact (hU.memW1pLoc ⟨z, hzU⟩).congr (writtenInExtChartAt_comp_subtypeVal_eqOn hzU).symm
+  exact exists_mem_maximalAtlas_of_comp_subtypeVal hzU
+    (fun e e' Ω ↦ MemW1pLoc p Ω (e'.extend J ∘ f ∘ (e.extend I).symm))
+    ((hU.memW1pLoc ⟨z, hzU⟩).congr (writtenInExtChartAt_comp_subtypeVal_eqOn hzU).symm)
 
 /-- **Sheaf property.** Between boundaryless `C¹` manifolds, for open sets `U i` covering `M`, a map
 is in `W^{1,p}_loc(M, N)` exactly when each restriction is in `W^{1,p}_loc(U i, N)`. -/
@@ -193,11 +208,8 @@ theorem HasWeakMFDerivMap.of_locally (hf : Continuous f)
   refine (hasWeakMFDerivMap_iff_forall_mem_maximalAtlas hf).2 fun e he e' he' ↦
     hasWeakFDerivOn_extend_comp_extend_symm_of_forall_exists hf he he' fun z _ ↦ ?_
   obtain ⟨U, hzU, hU⟩ := h z
-  refine ⟨(chartAt H z).restr U,
-    restr_mem_maximalAtlas _ (IsManifold.chart_mem_maximalAtlas z) U.isOpen, chartAt H' (f z),
-    IsManifold.chart_mem_maximalAtlas (f z), by simp [U.isOpen.interior_eq, hzU],
-    mem_chart_source H' (f z), ?_⟩
-  rw [← chartDomain_comp_subtypeVal_eq (J := J) (f := f) hzU]
+  refine exists_mem_maximalAtlas_of_comp_subtypeVal hzU (fun e e' Ω ↦ HasWeakFDerivOn volume Ω
+    (e'.extend J ∘ f ∘ (e.extend I).symm) (chartTangentHom I J e e' f Df)) ?_
   have hΩ := (chartDomain I J (f ∘ ((↑) : U → M)) ⟨z, hzU⟩).isOpen.measurableSet
   refine ((hasWeakMFDerivMap_iff.1 hU ⟨z, hzU⟩).congr_ae (ae_restrict_of_forall_mem hΩ
     (writtenInExtChartAt_comp_subtypeVal_eqOn hzU))).congr_ae_deriv

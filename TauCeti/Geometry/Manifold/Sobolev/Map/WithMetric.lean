@@ -47,11 +47,6 @@ section Source
 
 variable [IsManifold I 1 M] (g : ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x))
 
-/-- The preferred charts of the copy of `M` carrying `g` have the targets of those of `M`. -/
-private theorem extChartAt_target_ofWithMetric (x : WithMetric g) :
-    (extChartAt I x).target = (extChartAt I x.ofWithMetric).target := by
-  simp only [extChartAt_target, chartAt_eq, Homeomorph.transOpenPartialHomeomorph_target]
-
 variable [MeasureTheory.MeasureSpace E] [OpensMeasurableSpace E]
 
 /-- A map out of the copy of `M` carrying `g` is in `W^{1,p}_loc` exactly when it is as a map out of
@@ -60,10 +55,10 @@ variable [MeasureTheory.MeasureSpace E] [OpensMeasurableSpace E]
 theorem isSobolevMap_comp_ofWithMetric_iff :
     IsSobolevMap I J p (f ∘ (ofWithMetric : WithMetric g → M)) ↔ IsSobolevMap I J p f :=
   ⟨fun hf ↦ hf.comp_of_extChartAt_symm_eq (θ := toWithMetric g) continuous_toWithMetric
-      (fun x ↦ (extChartAt_target_ofWithMetric g (toWithMetric g x)).ge)
+      (fun x ↦ (extChartAt_target_ofWithMetric (toWithMetric g x)).ge)
       fun _ _ _ ↦ (extChartAt_symm_apply _ _).symm,
     fun hf ↦ hf.comp_of_extChartAt_symm_eq continuous_ofWithMetric
-      (fun x ↦ (extChartAt_target_ofWithMetric g x).le)
+      (fun x ↦ (extChartAt_target_ofWithMetric x).le)
       fun _ _ _ ↦ congrArg ofWithMetric (extChartAt_symm_apply _ _)⟩
 
 /-- `Df` is a weak differential of `f` exactly when `Df`, preceded by the differential of
@@ -73,10 +68,10 @@ theorem hasWeakMFDerivMap_comp_ofWithMetric_iff :
         (fun x ↦ (Df x.ofWithMetric).comp (mfderiv I I ofWithMetric x)) ↔
       HasWeakMFDerivMap I J f Df := by
   refine ⟨fun hf ↦ ?_, fun hf ↦ hf.comp_of_extChartAt_symm_eq continuous_ofWithMetric
-    (fun x ↦ (extChartAt_target_ofWithMetric g x).le)
+    (fun x ↦ (extChartAt_target_ofWithMetric x).le)
     fun _ _ _ ↦ congrArg ofWithMetric (extChartAt_symm_apply _ _)⟩
   have hf' := hf.comp_of_extChartAt_symm_eq (θ := toWithMetric g) continuous_toWithMetric
-    (fun x ↦ (extChartAt_target_ofWithMetric g (toWithMetric g x)).ge)
+    (fun x ↦ (extChartAt_target_ofWithMetric (toWithMetric g x)).ge)
     fun _ _ _ ↦ (extChartAt_symm_apply _ _).symm
   have hD : (fun x : M ↦ ((Df (toWithMetric g x).ofWithMetric).comp
       (mfderiv I I ofWithMetric (toWithMetric g x))).comp (mfderiv I I (toWithMetric g) x)) = Df :=
@@ -92,12 +87,6 @@ end Source
 section Target
 
 variable [IsManifold J 1 N] (h : ContMDiffRiemannianMetric J m E' (fun y : N ↦ TangentSpace J y))
-
-/-- The preferred charts of the copy of `N` carrying `h` have the sources of those of `N`. -/
-private theorem preimage_toWithMetric_extChartAt_source (y : N) :
-    toWithMetric h ⁻¹' (extChartAt J (toWithMetric h y)).source = (extChartAt J y).source := by
-  ext z
-  simp only [extChartAt_source, mem_preimage, mem_chartAt_source_iff]
 
 variable [MeasureTheory.MeasureSpace E]
 
