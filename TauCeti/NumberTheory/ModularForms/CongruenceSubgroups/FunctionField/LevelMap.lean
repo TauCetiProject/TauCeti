@@ -196,20 +196,16 @@ theorem unop_modularFunctionFieldGLAction_modularFunctionFieldMap (h : M ∣ N)
     unop (modularFunctionFieldGLAction N γ) (modularFunctionFieldMap h F) =
       modularFunctionFieldMap h (unop (modularFunctionFieldGLAction M
         (Matrix.GeneralLinearGroup.map (ZMod.castHom h (ZMod M)) γ)) F) := by
-  have hsl : Matrix.GeneralLinearGroup.map (ZMod.castHom h (ZMod M))
-      (Matrix.SpecialLinearGroup.toGL γ.slFactor) =
-      Matrix.SpecialLinearGroup.toGL
-        (Matrix.SpecialLinearGroup.map (ZMod.castHom h (ZMod M)) γ.slFactor) := by
-    ext i j
-    simp [Matrix.GeneralLinearGroup.map_apply]
   have hdiag : Matrix.GeneralLinearGroup.map (ZMod.castHom h (ZMod M))
       (Matrix.GeneralLinearGroup.diagonal ![1, det γ]) =
       Matrix.GeneralLinearGroup.diagonal ![1, ZMod.unitsMap h (det γ)] := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [ZMod.unitsMap_val]
+    rw [TauCeti.map_diagGL]
+    congr 1
+    funext i
+    fin_cases i <;> simp [ZMod.unitsMap_def]
   rw [← Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL γ,
-    map_mul (Matrix.GeneralLinearGroup.map _), hsl, hdiag, map_mul, map_mul, unop_mul, unop_mul,
-    RingAut.mul_apply, RingAut.mul_apply,
+    map_mul (Matrix.GeneralLinearGroup.map _), ← Matrix.SpecialLinearGroup.toGL_map, hdiag,
+    map_mul, map_mul, unop_mul, unop_mul, RingAut.mul_apply, RingAut.mul_apply,
     unop_modularFunctionFieldGLAction_diagGL, unop_modularFunctionFieldGLAction_diagGL,
     modularFunctionFieldGLAction_toGL, modularFunctionFieldGLAction_toGL,
     unop_modularFunctionFieldActionZMod_modularFunctionFieldMap,
