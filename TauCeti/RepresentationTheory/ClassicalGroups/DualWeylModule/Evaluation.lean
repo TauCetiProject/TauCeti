@@ -41,6 +41,10 @@ be used to test linear maps on the Weyl module.
   `TauCeti.DualWeylModule.evalVector_one_eq_single_highestWeight`: upper triangular matrices scale
   `evalVector μ hμ 1` by the product of diagonal powers, and `evalVector μ hμ 1` is
   `Pi.single (highestWeight μ hμ) 1`.
+* `TauCeti.DualWeylModule.evalVector_transpose_highestWeight` and
+  `TauCeti.DualWeylModule.evalVector_apply_highestWeight_of_isLowerTriangular`: the highest-weight
+  entry is unchanged under transposition, and at a lower triangular matrix it is the product of
+  diagonal powers.
 * `TauCeti.DualWeylModule.span_range_evalVector_eq_top`,
   `TauCeti.DualWeylModule.span_range_evalVector_isUnit_det_eq_top`,
   `TauCeti.DualWeylModule.span_range_evalVector_map_eq_top`,
@@ -53,6 +57,9 @@ be used to test linear maps on the Weyl module.
 
 The evaluation criterion is the field case of `New.GL.ext_weylEval` in
 [lsernau/grh-lean][short-proof], using the standard bideterminant basis.
+The value at a lower triangular matrix follows the evaluation of the product of leading minors in
+`New.mem_uniformClosure_nablaEval`, in `src/Lib/GaloisRep/WeightCongruence.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6.
 
 [short-proof]: https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/GLn/SchurModule/WeylKernel.lean
 -/
@@ -222,6 +229,24 @@ theorem evalVector_apply_highestWeight_of_blockTriangular (hμ : μ.colLen 0 ≤
   refine Finset.prod_congr rfl fun a _ ↦ ?_
   rw [← Finset.prod_filter, μ.filter_range_lt_colLen le_rfl a,
     Finset.prod_const, Finset.card_range]
+
+/-- The highest-weight entry of the evaluation vector is a product of leading principal minors, so
+it is the same at a square matrix and at its transpose. -/
+theorem evalVector_transpose_highestWeight (hμ : μ.colLen 0 ≤ N) (M : Matrix (Fin N) (Fin N) R) :
+    evalVector μ hμ Mᵀ (BoundedSSYT.highestWeight μ hμ) =
+      evalVector μ hμ M (BoundedSSYT.highestWeight μ hμ) := by
+  simp only [evalVector_apply, bideterminant_eq_prod_univ, map_prod,
+    eval_columnMinor_highestWeight]
+  exact Finset.prod_congr rfl fun j _ ↦ by rw [← transpose_submatrix, det_transpose]
+
+/-- For a lower triangular matrix `M : Matrix (Fin N) (Fin N) R`, the highest-weight entry of
+`evalVector μ hμ M` is `∏ a, M a a ^ μ.rowLen a`. -/
+theorem evalVector_apply_highestWeight_of_isLowerTriangular (hμ : μ.colLen 0 ≤ N)
+    {M : Matrix (Fin N) (Fin N) R} (hM : M.IsLowerTriangular) :
+    evalVector μ hμ M (BoundedSSYT.highestWeight μ hμ) = ∏ a : Fin N, M a a ^ μ.rowLen a := by
+  rw [← evalVector_transpose_highestWeight,
+    evalVector_apply_highestWeight_of_blockTriangular hμ (M := Mᵀ) fun _ _ h ↦ hM h]
+  simp only [transpose_apply]
 
 /-- For an upper triangular matrix `M : Matrix (Fin N) (Fin N) R`, `evalVector μ hμ M` vanishes
 at every tableau other than `BoundedSSYT.highestWeight μ hμ`. -/
