@@ -19,9 +19,10 @@ objects `L X`. When `L` is fully faithful, that is, when the unit is an isomorph
 closed under subobjects, then this subcategory is everything: the counit is an isomorphism at each
 of them, and `R` restricts to an equivalence from the objects with epic counit to `C`.
 
-If `R` preserves epimorphisms, then closure under subobjects means that there is no nonzero map
-`N ⟶ Y` with `R N = 0` and `Y` of epic counit. So it holds if the objects with epic counit are one
-factor of a decomposition of `D` as a product of categories.
+If `D` is abelian, `C` has zero morphisms and `R` preserves epimorphisms, then closure under
+subobjects means that there is no nonzero map `N ⟶ Y` with `R N = 0` and `Y` of epic counit. So it
+holds if the objects with epic counit are one factor of a decomposition of `D` as a product of
+categories.
 
 The example in mind is the functor of `U`-invariants on smooth representations of a locally
 profinite group, for a compact open subgroup `U`, whose left adjoint is
@@ -103,15 +104,21 @@ variable (adj) in
 fully faithful with values in an abelian category, and suppose that the objects at which the counit
 is an epimorphism are closed under subobjects. Then the right adjoint `R` restricts to an
 equivalence from these objects to `C`, with inverse `L`. -/
-noncomputable def epiCounitEquivalence [L.Full] [L.Faithful]
-    [adj.epiCounit.IsClosedUnderSubobjects] : adj.epiCounit.FullSubcategory ≌ C :=
-  .mk (adj.epiCounit.ι ⋙ R) (adj.epiCounit.lift L adj.epiCounit_obj)
-    (NatIso.ofComponents
-      (F := (adj.epiCounit.ι ⋙ R) ⋙ adj.epiCounit.lift L adj.epiCounit_obj) (G := 𝟭 _)
-      (fun Y ↦ have := epiCounit.isIso_counit_app Y.property
-        adj.epiCounit.isoMk (asIso (adj.counit.app Y.obj)))
-      fun f ↦ ObjectProperty.hom_ext _ (adj.counit.naturality f.hom)).symm
-    (asIso adj.unit).symm
+-- The body is exposed because the types of the unit and counit lemmas below contain the functors.
+@[expose] noncomputable def epiCounitEquivalence [L.Full] [L.Faithful]
+    [adj.epiCounit.IsClosedUnderSubobjects] : adj.epiCounit.FullSubcategory ≌ C where
+  functor := adj.epiCounit.ι ⋙ R
+  inverse := adj.epiCounit.lift L adj.epiCounit_obj
+  unitIso := (NatIso.ofComponents
+    (F := (adj.epiCounit.ι ⋙ R) ⋙ adj.epiCounit.lift L adj.epiCounit_obj) (G := 𝟭 _)
+    (fun Y ↦ have := epiCounit.isIso_counit_app Y.property
+      adj.epiCounit.isoMk (asIso (adj.counit.app Y.obj)))
+    fun f ↦ ObjectProperty.hom_ext _ (adj.counit.naturality f.hom)).symm
+  counitIso := (asIso adj.unit).symm
+  functor_unitIso_comp Y := by
+    have := epiCounit.isIso_counit_app Y.property
+    -- This is the inverse of a triangle identity of the adjunction.
+    simp
 
 /-- The functor of `epiCounitEquivalence` is the restriction of the right adjoint. -/
 @[simp]
@@ -127,12 +134,28 @@ theorem epiCounitEquivalence_inverse [L.Full] [L.Faithful]
     adj.epiCounitEquivalence.inverse = adj.epiCounit.lift L adj.epiCounit_obj :=
   (rfl)
 
+/-- The unit of `epiCounitEquivalence` is inverse to the counit of the adjunction. -/
+@[simp]
+theorem epiCounitEquivalence_unitIso_inv_app_hom [L.Full] [L.Faithful]
+    [adj.epiCounit.IsClosedUnderSubobjects] (Y : adj.epiCounit.FullSubcategory) :
+    (adj.epiCounitEquivalence.unitIso.inv.app Y).hom = adj.counit.app Y.obj :=
+  (rfl)
+
+/-- The counit of `epiCounitEquivalence` is inverse to the unit of the adjunction. -/
+@[simp]
+theorem epiCounitEquivalence_counitIso_inv_app [L.Full] [L.Faithful]
+    [adj.epiCounit.IsClosedUnderSubobjects] (X : C) :
+    adj.epiCounitEquivalence.counitIso.inv.app X = adj.unit.app X :=
+  (rfl)
+
 end Equivalence
 
-/-- **Closure under subobjects.** Let `L ⊣ R` be an adjunction with values in an abelian category
-such that `R` preserves epimorphisms. The objects with epic counit are closed under subobjects
-exactly when each map `N ⟶ Y` with `R N = 0` and `Y` of epic counit is zero. -/
-theorem isClosedUnderSubobjects_epiCounit_iff [Abelian C] [Abelian D] [R.PreservesEpimorphisms] :
+/-- **Closure under subobjects.** Let `L ⊣ R` be an adjunction from a category with zero morphisms
+to an abelian category, such that `R` preserves epimorphisms. The objects with epic counit are
+closed under subobjects exactly when each map `N ⟶ Y` with `R N = 0` and `Y` of epic counit is
+zero. -/
+theorem isClosedUnderSubobjects_epiCounit_iff [HasZeroMorphisms C] [Abelian D]
+    [R.PreservesEpimorphisms] :
     adj.epiCounit.IsClosedUnderSubobjects ↔
       ∀ ⦃N Y : D⦄ (f : N ⟶ Y), IsZero (R.obj N) → adj.epiCounit Y → f = 0 := by
   have := adj.isRightAdjoint

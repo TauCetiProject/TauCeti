@@ -11,6 +11,7 @@ public import Mathlib.RepresentationTheory.Rep.Res
 public import TauCeti.Algebra.Category.ModuleCat.Algebra
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Basic
 public import TauCeti.RepresentationTheory.OfMulAction.Hecke.Level
+import TauCeti.RepresentationTheory.Subrepresentation.Comap
 
 /-!
 # Invariants as Hecke modules, and their left adjoint
@@ -46,7 +47,9 @@ tensor-hom adjunction for the `(G, H(G, U; A))`-bimodule `A[G ⧸ U]`: through
   `M ⊗_{H(G, U; A)} A[G ⧸ U] → V` are `H(G, U; A)`-linear maps `M → V^U`.
 * `TauCeti.HeckeAlgebraLevel.tensorRepUnit A U M`: the `H(G, U; A)`-linear map
   `M → (M ⊗_{H(G, U; A)} A[G ⧸ U])^U`, `m ↦ m ⊗ [U]`; the vectors `m ⊗ [U]` generate
-  `M ⊗_{H(G, U; A)} A[G ⧸ U]` (`TauCeti.HeckeAlgebraLevel.eq_top_of_forall_tmul_single_one_mem`).
+  `M ⊗_{H(G, U; A)} A[G ⧸ U]` (`TauCeti.HeckeAlgebraLevel.eq_top_of_forall_tmul_single_one_mem`),
+  and their images generate every quotient of it
+  (`TauCeti.HeckeAlgebraLevel.eq_top_of_surjective_of_forall_tmul_single_one_mem`).
 * `TauCeti.HeckeAlgebraLevel.tensorFunctor A U`: the functor `M ↦ M ⊗_{H(G, U; A)} A[G ⧸ U]`, the
   `A`-module structure of `M` being restriction of scalars (`ModuleCat.moduleOfAlgebra`).
 * `TauCeti.HeckeAlgebraLevel.tensorAdjunction A U`: `tensorFunctor A U ⊣ invariantsFunctor A U`,
@@ -204,6 +207,17 @@ theorem eq_top_of_forall_tmul_single_one_mem {T : Subrepresentation (tensorRep A
       rw [this]
       exact T.toSubmodule.smul_mem c (T.apply_mem_toSubmodule g (hT m))
   | ha x y hx hy => exact T.toSubmodule.add_mem hx hy
+
+/-- Let `φ` be a surjective intertwining map from `M ⊗_{H(G, U; A)} A[G ⧸ U]` to a representation
+`V`. A subrepresentation of `V` containing the vectors `φ (m ⊗ [U])` is everything. -/
+theorem eq_top_of_surjective_of_forall_tmul_single_one_mem {W : Type*} [AddCommGroup W]
+    [Module A W] {σ : Representation A G W} {φ : (tensorRep A U M).IntertwiningMap σ}
+    (hφ : Function.Surjective φ) {T : Subrepresentation σ}
+    (hT : ∀ m : M,
+      φ (BalancedTensorProduct.tmul A _ m (MonoidAlgebra.single ((1 : G) : G ⧸ U) 1)) ∈ T) :
+    T = ⊤ :=
+  (Subrepresentation.comap_eq_top_iff hφ).1 <|
+    eq_top_of_forall_tmul_single_one_mem U fun m ↦ Subrepresentation.mem_comap.2 (hT m)
 
 section Map
 

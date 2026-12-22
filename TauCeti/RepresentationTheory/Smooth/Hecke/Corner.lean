@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.Smooth.Averaging
 public import TauCeti.RepresentationTheory.Smooth.Hecke.Level
 import TauCeti.LinearAlgebra.TensorProduct.Balanced.Unit
+import TauCeti.RepresentationTheory.Subrepresentation.Comap
 import TauCeti.RepresentationTheory.Subrepresentation.Core
 import TauCeti.RepresentationTheory.Subrepresentation.Quotient
 
@@ -375,16 +376,9 @@ private theorem isIrreducible_quotient_averageComap {X : Type*} [AddCommGroup X]
     exact (Submodule.mem_bot k).2 (congrArg Subtype.val (hbij.1 hqy))
   · -- If `T` contains the `U`-invariants, its preimage contains `τ^U`, so `T` is everything.
     right
-    let T' : Subrepresentation τ := ⟨T.toSubmodule.comap q.toLinearMap, fun g x hx ↦ by
-      simpa [IntertwiningMap.isIntertwining] using T.apply_mem_toSubmodule g hx⟩
-    have hT' : T' = ⊤ := hgen T' fun x hx ↦ by
-      have : invariantsMap U q ⟨x, hx⟩ ∈ invariantsInf Y.quotient T := hT ▸ Submodule.mem_top
-      rwa [mem_invariantsInf, coe_invariantsMap_apply] at this
-    refine eq_top_iff.2 fun v _ ↦ ?_
-    obtain ⟨x, rfl⟩ := Y.mkQ_surjective v
-    have hx : x ∈ T' := hT' ▸ Subrepresentation.mem_top
-    rwa [← Subrepresentation.mem_toSubmodule, Submodule.mem_comap,
-      Subrepresentation.mem_toSubmodule] at hx
+    refine (Subrepresentation.comap_eq_top_iff Y.mkQ_surjective).1 (hgen _ fun x hx ↦ ?_)
+    have : invariantsMap U q ⟨x, hx⟩ ∈ invariantsInf Y.quotient T := hT ▸ Submodule.mem_top
+    rwa [mem_invariantsInf, coe_invariantsMap_apply, ← Subrepresentation.mem_comap] at this
 
 include hUo hU in
 /-- **Every simple Hecke module is the invariants of an irreducible smooth representation.** For a
