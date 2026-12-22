@@ -20,6 +20,7 @@ import Mathlib.Analysis.Calculus.Deriv.Star
 import TauCeti.Analysis.Calculus.FDeriv.Inv
 import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 import TauCeti.Analysis.Matrix.Normed
+import TauCeti.Topology.Instances.Matrix.Trace
 
 /-!
 # Differentiation of matrix curves
@@ -61,15 +62,10 @@ open scoped Matrix.Norms.Operator
 /-- The derivative of the trace of a matrix curve is the trace of its derivative. -/
 theorem HasDerivAt.matrix_trace {𝕜 ι : Type*} [NontriviallyNormedField 𝕜] [Fintype ι]
     {f : 𝕜 → Matrix ι ι 𝕜} {f' : Matrix ι ι 𝕜} {t : 𝕜} (hf : HasDerivAt f f' t) :
-    HasDerivAt (fun s ↦ (f s).trace) f'.trace t := by
-  let tr : Matrix ι ι 𝕜 →L[𝕜] 𝕜 :=
-    ⟨Matrix.traceLinearMap ι 𝕜 𝕜, continuous_id.matrix_trace⟩
-  have htr (A : Matrix ι ι 𝕜) : tr A = A.trace :=
-    (congrFun (ContinuousLinearMap.coe_mk' (Matrix.traceLinearMap ι 𝕜 𝕜)
-      continuous_id.matrix_trace) A).trans (Matrix.traceLinearMap_apply ι 𝕜 𝕜 A)
-  have h := tr.hasFDerivAt.comp_hasDerivAt t hf
-  exact (h.congr_deriv (htr f')).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall fun s ↦ (htr (f s)).symm)
+    HasDerivAt (fun s ↦ (f s).trace) f'.trace t :=
+  (((Matrix.traceCLM ι 𝕜 𝕜).hasFDerivAt.comp_hasDerivAt t hf).congr_deriv
+    (Matrix.traceCLM_apply 𝕜 f')).congr_of_eventuallyEq
+      (.of_forall fun s ↦ (Matrix.traceCLM_apply 𝕜 (f s)).symm)
 
 open scoped Matrix in
 /-- The derivative of the transpose of a matrix curve is the transpose of its derivative. -/

@@ -13,10 +13,12 @@ public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import TauCeti.Algebra.Polynomial.Star
-import TauCeti.Analysis.Calculus.Deriv.ChebyshevAeval
+import TauCeti.Analysis.Calculus.Deriv.Aeval
 import TauCeti.Analysis.Matrix.FunctionalCalculus
+import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 import TauCeti.LinearAlgebra.Matrix.Transpose
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.Covariance
+import TauCeti.Topology.Instances.Matrix.Trace
 
 /-!
 # Polynomial linear statistics of the Gaussian ensembles
@@ -86,8 +88,7 @@ theorem ofReal_re_trace_aeval_mul_gaussianEnsemble (g v : Fin n × Fin n → ℝ
       (aeval (gaussianEnsemble β n g) p * gaussianEnsemble β n v).trace := by
   have hp := ((isHermitian_gaussianEnsemble β n g).isSelfAdjoint.aeval p).isHermitian
   refine Complex.conj_eq_iff_re.1 ?_
-  rw [starRingEnd_apply, ← trace_conjTranspose, conjTranspose_mul, hp.eq,
-    (isHermitian_gaussianEnsemble β n v).eq, trace_mul_comm]
+  rw [starRingEnd_apply, (isHermitian_gaussianEnsemble β n v).star_trace_mul, hp.eq]
 
 section Growth
 
@@ -105,15 +106,27 @@ private theorem hasTemperateGrowth_aeval_gaussianEnsemble (p : ℝ[X]) :
     simp only [aeval_monomial]
     exact (Function.HasTemperateGrowth.const _).fun_mul (hH.fun_pow k)
 
-/-- The trace of a square complex matrix, as a real continuous linear map. -/
-private noncomputable def traceCLM (n : ℕ) : Matrix (Fin n) (Fin n) ℂ →L[ℝ] ℂ :=
-  ⟨traceLinearMap (Fin n) ℝ ℂ, continuous_id.matrix_trace⟩
-
 /-- For a fixed matrix `A` the statistic `tr (A p(H))` has temperate growth in the coordinates. -/
 theorem hasTemperateGrowth_trace_mul_aeval_gaussianEnsemble (A : Matrix (Fin n) (Fin n) ℂ)
     (p : ℝ[X]) : (fun g ↦ (A * aeval (gaussianEnsemble β n g) p).trace).HasTemperateGrowth :=
-  (traceCLM n).hasTemperateGrowth.comp
+  (traceCLM (Fin n) ℝ ℂ).hasTemperateGrowth.comp
     ((Function.HasTemperateGrowth.const A).fun_mul (hasTemperateGrowth_aeval_gaussianEnsemble p))
+
+private theorem hasDerivAt_gaussianEnsemble_add_smul (g v : Fin n × Fin n → ℝ) :
+    HasDerivAt (fun s : ℝ ↦ gaussianEnsemble β n g + s • gaussianEnsemble β n v)
+      (gaussianEnsemble β n v) 0 :=
+  (((hasDerivAt_id' (0 : ℝ)).smul_const (gaussianEnsemble β n v)).const_add
+    (gaussianEnsemble β n g)).congr_deriv (one_smul ℝ _)
+
+/-- The derivative in the direction `v` of a function of the matrix `H` is its derivative along the
+line `s ↦ H + s V`, with `V = gaussianEnsemble β n v`. -/
+private theorem fderiv_comp_gaussianEnsemble_eq_of_hasDerivAt {F : Matrix (Fin n) (Fin n) ℂ → ℂ}
+    {g v : Fin n × Fin n → ℝ} {F' : ℂ}
+    (hF : (fun g ↦ F (gaussianEnsemble β n g)).HasTemperateGrowth)
+    (h : HasDerivAt (fun s : ℝ ↦ F (gaussianEnsemble β n g + s • gaussianEnsemble β n v)) F' 0) :
+    fderiv ℝ (fun g ↦ F (gaussianEnsemble β n g)) g v = F' := by
+  rw [← (hF.1.differentiable (by simp) g).lineDeriv_eq_fderiv, lineDeriv]
+  simpa only [gaussianEnsemble_add, gaussianEnsemble_smul] using h.deriv
 
 /-- **The derivative of a Chebyshev polynomial of a Gaussian ensemble.** In the direction `v`, with
 `V = gaussianEnsemble β n v`, the derivative of `tr (A Sₖ₊₁(H))` is `∑ tr (A Sᵢ(H) V Sⱼ(H))` over
@@ -123,15 +136,13 @@ theorem fderiv_trace_mul_aeval_chebyshevS_succ_gaussianEnsemble (A : Matrix (Fin
     fderiv ℝ (fun g ↦ (A * aeval (gaussianEnsemble β n g) (S ℝ (k + 1 : ℕ))).trace) g v =
       ∑ p ∈ antidiagonal k, (A * (aeval (gaussianEnsemble β n g) (S ℝ p.1) *
         gaussianEnsemble β n v * aeval (gaussianEnsemble β n g) (S ℝ p.2))).trace := by
-  have hd := (hasTemperateGrowth_trace_mul_aeval_gaussianEnsemble (β := β) A
-    (S ℝ (k + 1 : ℕ))).1.differentiable (by simp) g
-  have hc := ((hasDerivAt_id' (0 : ℝ)).smul_const (gaussianEnsemble β n v)).const_add
-    (gaussianEnsemble β n g)
-  have h := (traceCLM n).hasFDerivAt.comp_hasDerivAt 0 ((hc.aeval_chebyshevS_succ k).const_mul A)
-  simp only [zero_smul, add_zero, one_smul] at h
-  rw [← hd.lineDeriv_eq_fderiv, lineDeriv, ← trace_sum, ← Finset.mul_sum]
-  simp only [gaussianEnsemble_add, gaussianEnsemble_smul]
-  exact h.deriv
+  have h := (traceCLM (Fin n) ℝ ℂ).hasFDerivAt.comp_hasDerivAt 0
+    (((hasDerivAt_gaussianEnsemble_add_smul (β := β) g v).aeval_chebyshevS_succ k).const_mul A)
+  simp only [zero_smul, add_zero] at h
+  rw [← trace_sum, ← Finset.mul_sum]
+  exact fderiv_comp_gaussianEnsemble_eq_of_hasDerivAt
+    (F := fun M ↦ (A * aeval M (S ℝ (k + 1 : ℕ))).trace)
+    (hasTemperateGrowth_trace_mul_aeval_gaussianEnsemble A _) h
 
 /-- The linear statistic `tr p(H)` has temperate growth in the coordinates. -/
 theorem hasTemperateGrowth_trace_aeval_gaussianEnsemble (p : ℝ[X]) :
@@ -143,15 +154,11 @@ theorem hasTemperateGrowth_trace_aeval_gaussianEnsemble (p : ℝ[X]) :
 theorem fderiv_trace_aeval_gaussianEnsemble (p : ℝ[X]) (g v : Fin n × Fin n → ℝ) :
     fderiv ℝ (fun g ↦ (aeval (gaussianEnsemble β n g) p).trace) g v =
       (aeval (gaussianEnsemble β n g) (derivative p) * gaussianEnsemble β n v).trace := by
-  have hd := (hasTemperateGrowth_trace_aeval_gaussianEnsemble (β := β) (n := n) p).1.differentiable
-    (by simp) g
-  have hc := ((hasDerivAt_id' (0 : ℝ)).smul_const (gaussianEnsemble β n v)).const_add
-    (gaussianEnsemble β n g)
-  have h := hc.map_aeval_of_map_mul_comm (traceCLM n) (fun a b ↦ trace_mul_comm a b) p
-  simp only [zero_smul, add_zero, one_smul] at h
-  rw [← hd.lineDeriv_eq_fderiv, lineDeriv]
-  simp only [gaussianEnsemble_add, gaussianEnsemble_smul]
-  exact h.deriv
+  have h := (hasDerivAt_gaussianEnsemble_add_smul (β := β) g v).map_aeval_of_map_mul_comm
+    (traceCLM (Fin n) ℝ ℂ) trace_mul_comm p
+  simp only [zero_smul, add_zero] at h
+  exact fderiv_comp_gaussianEnsemble_eq_of_hasDerivAt (F := fun M ↦ (aeval M p).trace)
+    (hasTemperateGrowth_trace_aeval_gaussianEnsemble p) h
 
 end Growth
 

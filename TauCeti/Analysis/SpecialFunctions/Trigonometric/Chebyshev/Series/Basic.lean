@@ -182,6 +182,13 @@ theorem chebyshevCoeff_add {f g : ℝ → E} (k : ℕ)
     chebyshevCoeff (f + g) k = chebyshevCoeff f k + chebyshevCoeff g k := by
   simp only [chebyshevCoeff_def, Pi.add_apply, smul_add, intervalIntegral.integral_add hf hg]
 
+/-- Chebyshev coefficients preserve finite sums when all weighted integrands are integrable. -/
+theorem chebyshevCoeff_finsetSum {ι : Type*} (s : Finset ι) {f : ι → ℝ → E} (k : ℕ)
+    (hf : ∀ i ∈ s, IntervalIntegrable (fun θ ↦ Real.cos (k * θ) • f i (Real.cos θ)) volume 0 π) :
+    chebyshevCoeff (∑ i ∈ s, f i) k = ∑ i ∈ s, chebyshevCoeff (f i) k := by
+  simp only [chebyshevCoeff_def, Finset.sum_apply, Finset.smul_sum]
+  rw [intervalIntegral.integral_finsetSum hf, Finset.smul_sum]
+
 /-- Chebyshev coefficients preserve subtraction when both weighted integrands are integrable. -/
 theorem chebyshevCoeff_sub {f g : ℝ → E} (k : ℕ)
     (hf : IntervalIntegrable (fun θ ↦ Real.cos (k * θ) • f (Real.cos θ)) volume 0 π)

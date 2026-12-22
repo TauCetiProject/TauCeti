@@ -112,9 +112,10 @@ private theorem integral_mul_trace_aeval_X_mul {φ : (Fin n × Fin n → ℝ) �
     integral_finsetSum _ fun ab _ ↦ h₁ ab, integral_finsetSum _ fun ab _ ↦ h₂ ab,
     ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun ab _ ↦ ?_
-  rw [(hφ.fun_mul (hF ab)).integral_smul_pi_gaussianReal_eq_integral_fderiv, ← integral_add (h₁ ab)
-    (h₂ ab)]
-  simp only [hd]
+  have hibp := (hφ.fun_mul
+    (hF ab)).integral_apply_sub_smul_eq_smul_integral_fderiv_pi_gaussianReal 0 1 ab
+  simp only [Pi.zero_apply, sub_zero, Pi.one_apply, NNReal.coe_one, one_smul, hd] at hibp
+  rw [hibp, integral_add (h₁ ab) (h₂ ab)]
 
 /-- **The first loop equation of the Gaussian ensembles.** For `φ` of temperate growth and
 `E ab = gaussianEnsemble β n (Pi.single ab 1)`, the expectation `E[φ tr H]` is the expectation of

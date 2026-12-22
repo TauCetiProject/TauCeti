@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Basic
 import Mathlib.Algebra.Polynomial.Eval.SMul
+import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.RingTheory.Polynomial.Chebyshev.Derivative
+import TauCeti.RingTheory.Polynomial.Chebyshev.Eval
 
 /-!
 # Chebyshev expansions on the interval `[-2, 2]`
@@ -20,7 +22,8 @@ and `Uₖ`. The coefficients of a function `p` in this variable are the Chebyshe
 `p = a₀ + ∑ (aₖ / 2) Cₖ` (`TauCeti.eq_C_add_sum_chebyshevC`), and differentiating it with
 `Cₖ' = k Sₖ₋₁` gives the expansion of `p'` in the polynomials `Sₖ`
 (`TauCeti.derivative_eq_sum_chebyshevS`). The polynomials `Cₘ` themselves have the single nonzero
-coefficient `2` (`TauCeti.chebyshevCoeff_eval_chebyshevC`).
+coefficient `2` (`TauCeti.chebyshevCoeff_eval_chebyshevC`). The coefficients are linear in `p`
+(`TauCeti.chebyshevCoeff_eval_two_mul_sum_smul`).
 
 ## References
 
@@ -33,17 +36,27 @@ open Finset Polynomial
 
 namespace TauCeti
 
-private theorem eval_chebyshevC_two_mul (k : ℕ) (x : ℝ) :
-    (Chebyshev.C ℝ k).eval (2 * x) = 2 * (Chebyshev.T ℝ k).eval x := by
-  simpa using congr(($(Chebyshev.C_comp_two_mul_X ℝ k)).eval x)
-
 /-- Since `Cₘ(2 cos θ) = 2 cos mθ`, the only nonzero coefficient of `Cₘ` on `[-2, 2]` is the one of
 index `m`, which is `2`. -/
 theorem chebyshevCoeff_eval_chebyshevC (m k : ℕ) :
     chebyshevCoeff (fun x ↦ (Chebyshev.C ℝ m).eval (2 * x)) k = if k = m then 2 else 0 := by
-  simp only [eval_chebyshevC_two_mul]
+  simp only [Chebyshev.C_eval_two_mul]
   refine (chebyshevCoeff_smul (2 : ℝ) (fun x ↦ (Chebyshev.T ℝ m).eval x) k).trans ?_
   simp
+
+/-- The coefficients on `[-2, 2]` of a linear combination of real polynomials are the linear
+combinations of their coefficients. -/
+theorem chebyshevCoeff_eval_two_mul_sum_smul {ι : Type*} (s : Finset ι) (t : ι → ℝ)
+    (p : ι → ℝ[X]) (k : ℕ) :
+    chebyshevCoeff (fun x ↦ (∑ i ∈ s, t i • p i).eval (2 * x)) k =
+      ∑ i ∈ s, t i * chebyshevCoeff (fun x ↦ (p i).eval (2 * x)) k := by
+  have h : (fun x ↦ (∑ i ∈ s, t i • p i).eval (2 * x)) =
+      ∑ i ∈ s, t i • fun x ↦ (p i).eval (2 * x) := by
+    ext x
+    simp [eval_finsetSum]
+  rw [h, chebyshevCoeff_finsetSum s k fun i _ ↦
+    Continuous.intervalIntegrable (by simp only [Pi.smul_apply]; fun_prop) _ _]
+  simp only [chebyshevCoeff_smul, smul_eq_mul]
 
 /-- The expansion `p = a₀ + ∑ (aₖ / 2) Cₖ` over `1 ≤ k ≤ d` of a real polynomial of degree at most
 `d`, where `p(2 cos θ) = a₀ + ∑ aₖ cos kθ`. -/
@@ -63,7 +76,7 @@ theorem eq_C_add_sum_chebyshevC (p : ℝ[X]) {d : ℕ} (hd : p.natDegree ≤ d) 
   rw [eval_add, eval_C, eval_finsetSum, ← h, add_comm]
   congr 1
   refine sum_congr rfl fun k _ ↦ ?_
-  have hk := eval_chebyshevC_two_mul (k + 1) (x / 2)
+  have hk := Chebyshev.C_eval_two_mul ℝ (k + 1 : ℕ) (x / 2)
   rw [mul_div_cancel₀ x two_ne_zero] at hk
   rw [eval_smul, smul_eq_mul, hk]
   ring

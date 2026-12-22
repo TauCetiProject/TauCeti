@@ -12,6 +12,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 import Mathlib.MeasureTheory.Measure.LevyConvergence
+import TauCeti.MeasureTheory.Measure.CharacteristicFunction.TaylorExpansion
 
 /-!
 # Convergence to the normal law from an approximate Stein equation
@@ -43,13 +44,6 @@ open Complex Filter MeasureTheory ProbabilityTheory
 open scoped NNReal Topology
 
 namespace TauCeti.Probability
-
-/-- The first derivative of the characteristic function of a law with a first moment. -/
-private theorem deriv_charFun {μ : Measure ℝ} [IsProbabilityMeasure μ] (hμ : Integrable id μ)
-    (t : ℝ) : deriv (charFun μ) t = I * ∫ x, x * cexp (t * x * I) ∂μ := by
-  have h := iteratedDeriv_charFun (μ := μ) (n := 1) (t := t)
-    (by simpa using memLp_one_iff_integrable.2 hμ)
-  simpa using h
 
 /-- If the characteristic functions `ψ i` of laws with bounded first absolute moments satisfy
 `ψ i' + v t ψ i → 0` for every `t`, they converge to the characteristic function

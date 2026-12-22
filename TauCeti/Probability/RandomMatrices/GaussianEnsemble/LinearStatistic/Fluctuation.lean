@@ -10,6 +10,7 @@ public import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatisti
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Probability.Distributions.Gaussian.Pi
 import TauCeti.Probability.Distributions.Gaussian.TemperateGrowth
+import TauCeti.Probability.Moments.Variance
 import TauCeti.Probability.RandomMatrices.GaussianEnsemble.LinearStatistic.Mean
 
 /-!
@@ -21,7 +22,9 @@ symmetric ensemble `β = 1` and `κ = 1` for the complex Hermitian one. The Gaus
 inequality therefore bounds the variance of `tr p(H)` by `κ E[N⁻¹ tr p'(H)²]`
 (`TauCeti.Probability.variance_re_trace_aeval_gaussianEnsemble_le`). This normalized mean converges
 as `N → ∞`, to `κ ∫ p'² dσ` with `σ` the standard semicircle law, so the variances are bounded in
-`N` (`TauCeti.Probability.exists_forall_variance_re_trace_aeval_gaussianEnsemble_le`): the sum
+`N` (`TauCeti.Probability.exists_forall_variance_re_trace_aeval_gaussianEnsemble_le`), and so are
+the mean absolute deviations
+(`TauCeti.Probability.exists_forall_integral_abs_re_trace_aeval_gaussianEnsemble_sub_le`): the sum
 `tr p(H)` of `N` terms fluctuates on the scale `1` and not `√N`, because of the repulsion of the
 eigenvalues.
 
@@ -65,5 +68,16 @@ theorem exists_forall_variance_re_trace_aeval_gaussianEnsemble_le (β : ℕ) (p 
   obtain ⟨C, hC⟩ := ((tendsto_inv_mul_integral_re_trace_aeval_gaussianEnsemble β
     (derivative p ^ 2)).const_mul (if β = 1 then 2 else 1 : ℝ)).bddAbove_range
   exact ⟨C, fun n ↦ (variance_re_trace_aeval_gaussianEnsemble_le p).trans (hC ⟨n, rfl⟩)⟩
+
+/-- The mean absolute deviation of a polynomial linear statistic of the Gaussian ensembles is
+bounded uniformly in the dimension, by the square root of a bound for the variances. -/
+theorem exists_forall_integral_abs_re_trace_aeval_gaussianEnsemble_sub_le (β : ℕ) (p : ℝ[X]) :
+    ∃ C, ∀ n : ℕ, ∫ g, |(aeval (gaussianEnsemble β (n + 1) g) p).trace.re -
+        ∫ g', (aeval (gaussianEnsemble β (n + 1) g') p).trace.re
+          ∂(Measure.pi fun _ ↦ gaussianReal 0 1)| ∂(Measure.pi fun _ ↦ gaussianReal 0 1) ≤ C := by
+  obtain ⟨C, hC⟩ := exists_forall_variance_re_trace_aeval_gaussianEnsemble_le β p
+  exact ⟨√C, fun n ↦ (integral_abs_sub_integral_le_sqrt_variance
+    ((hasTemperateGrowth_re_trace_aeval_gaussianEnsemble p).memLp_of_isGaussian _
+      ENNReal.ofNat_ne_top)).trans (Real.sqrt_le_sqrt (hC n))⟩
 
 end TauCeti.Probability

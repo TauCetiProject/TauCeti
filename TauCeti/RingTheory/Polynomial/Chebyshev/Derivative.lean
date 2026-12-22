@@ -13,11 +13,8 @@ import TauCeti.RingTheory.Polynomial.Chebyshev.Divisibility
 
 Mathlib's rescaled Chebyshev polynomials satisfy `Cₙ(2 cos θ) = 2 cos nθ` and
 `Sₙ(2 cos θ) sin θ = sin (n + 1)θ`. This file proves, over an arbitrary commutative ring and for
-all integer indices, the two identities that relate the families `C` and `S`:
-
-* `Cₙ = Sₙ - Sₙ₋₂`, which is `2 cos nθ sin θ = sin (n + 1)θ - sin (n - 1)θ`;
-* `Cₙ' = n Sₙ₋₁`, the analogue for the rescaled polynomials of Mathlib's
-  `Polynomial.Chebyshev.T_derivative_eq_U`.
+all integer indices, that `Cₙ' = n Sₙ₋₁` (`Polynomial.Chebyshev.C_derivative_eq_S`), the analogue
+for the rescaled polynomials of Mathlib's `Polynomial.Chebyshev.T_derivative_eq_U`.
 
 ## References
 
@@ -29,12 +26,6 @@ public section
 namespace Polynomial.Chebyshev
 
 variable (R : Type*) [CommRing R]
-
-/-- `Cₙ = Sₙ - Sₙ₋₂`: the rescaled Chebyshev polynomials of the first kind are differences of those
-of the second kind. -/
-theorem C_eq_S_sub_S (n : ℤ) : C R n = S R n - S R (n - 2) := by
-  have h := C_mul_S R n 0
-  rwa [S_zero, mul_one, zero_add, zero_sub, S_neg, ← sub_eq_add_neg] at h
 
 /-- The derivative of `Cₙ` is `n Sₙ₋₁`. -/
 theorem C_derivative_eq_S (n : ℤ) : derivative (C R n) = n * S R (n - 1) := by

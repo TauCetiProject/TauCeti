@@ -27,10 +27,11 @@ temperate growth:
 
 * `Function.HasTemperateGrowth.memLp_of_isGaussian`: `f` belongs to `Lᵖ(μ)` for every Gaussian
   measure `μ` and every finite `p`;
-* `Function.HasTemperateGrowth.integral_smul_pi_gaussianReal_eq_integral_fderiv`: Gaussian
-  integration by parts, `E[Xᵢ f(X)] = E[∂ᵢf(X)]` for independent standard Gaussian coordinates;
+* `Function.HasTemperateGrowth.integral_apply_sub_smul_eq_smul_integral_fderiv_pi_gaussianReal`:
+  Gaussian integration by parts, `E[(Xᵢ - mᵢ) f(X)] = vᵢ E[∂ᵢf(X)]` for independent Gaussian
+  coordinates with means `mᵢ` and variances `vᵢ`;
 * `Function.HasTemperateGrowth.variance_pi_gaussianReal_le`: the Gaussian Poincaré inequality,
-  `Var f(X) ≤ ∑ᵢ E[(∂ᵢf(X))²]`.
+  `Var f(X) ≤ ∑ᵢ E[(∂ᵢf(X))²]` for independent standard Gaussian coordinates.
 
 ## References
 
@@ -40,7 +41,7 @@ temperate growth:
 public section
 
 open MeasureTheory ProbabilityTheory
-open scoped ENNReal
+open scoped ENNReal NNReal
 
 namespace Function.HasTemperateGrowth
 
@@ -68,24 +69,22 @@ end IsGaussian
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- **Gaussian integration by parts** for a function `f` of temperate growth: if `X` has
-independent standard Gaussian coordinates then `E[Xᵢ f(X)] = E[∂ᵢf(X)]`. -/
-theorem integral_smul_pi_gaussianReal_eq_integral_fderiv {f : (ι → ℝ) → F}
-    (hf : f.HasTemperateGrowth) (i : ι) :
-    ∫ x, x i • f x ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1) =
-      ∫ x, _root_.fderiv ℝ f x (Pi.single i 1) ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
+independent Gaussian coordinates with means `mⱼ` and variances `vⱼ` then
+`E[(Xᵢ - mᵢ) f(X)] = vᵢ E[∂ᵢf(X)]`. -/
+theorem integral_apply_sub_smul_eq_smul_integral_fderiv_pi_gaussianReal {f : (ι → ℝ) → F}
+    (hf : f.HasTemperateGrowth) (m : ι → ℝ) (v : ι → ℝ≥0) (i : ι) :
+    ∫ x, (x i - m i) • f x ∂(Measure.pi fun j ↦ gaussianReal (m j) (v j)) =
+      (v i : ℝ) • ∫ x, _root_.fderiv ℝ f x (Pi.single i 1)
+        ∂(Measure.pi fun j ↦ gaussianReal (m j) (v j)) := by
   have hd (x : ι → ℝ) : DifferentiableAt ℝ f x := hf.1.differentiable (by simp) x
   have hline (x : ι → ℝ) : lineDeriv ℝ f x (Pi.single i 1) = _root_.fderiv ℝ f x (Pi.single i 1) :=
     (hd x).lineDeriv_eq_fderiv
-  have hcoord : (fun x : ι → ℝ ↦ x i).HasTemperateGrowth :=
-    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i).hasTemperateGrowth
-  have hxf : Integrable (fun x : ι → ℝ ↦ x i • f x) (Measure.pi fun _ ↦ gaussianReal 0 1) :=
-    (hcoord.smul hf).integrable_of_isGaussian _
-  have hdf := (hf.fderiv_apply (Pi.single i 1)).integrable_of_isGaussian
-    (Measure.pi fun _ ↦ gaussianReal 0 1)
+  have hcoord : (fun x : ι → ℝ ↦ x i - m i).HasTemperateGrowth :=
+    (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℝ) i).hasTemperateGrowth.fun_sub (.const _)
   have h := TauCeti.Probability.integral_apply_sub_smul_eq_smul_integral_lineDeriv_pi_gaussianReal
-    (fun _ ↦ 0) (fun _ ↦ 1) i (fun x ↦ (hd x).lineDifferentiableAt)
-    (by simpa using hxf) (by simpa only [hline] using hdf)
-  simpa only [sub_zero, NNReal.coe_one, one_smul, hline] using h
+    m v i (fun x ↦ (hd x).lineDifferentiableAt) ((hcoord.fun_smul hf).integrable_of_isGaussian _)
+    (by simpa only [hline] using (hf.fderiv_apply (Pi.single i 1)).integrable_of_isGaussian _)
+  simpa only [hline] using h
 
 /-- **The Gaussian Poincaré inequality** for a function `f` of temperate growth: if `X` has
 independent standard Gaussian coordinates then `Var f(X) ≤ ∑ᵢ E[(∂ᵢf(X))²]`. -/
@@ -95,7 +94,7 @@ theorem variance_pi_gaussianReal_le {f : (ι → ℝ) → ℝ} (hf : f.HasTemper
         ∂(Measure.pi fun _ : ι ↦ gaussianReal 0 1) := by
   set γ : Measure (ι → ℝ) := Measure.pi fun _ ↦ gaussianReal 0 1
   obtain ⟨e, he⟩ : ∃ e : EuclideanSpace ℝ ι ≃L[ℝ] (ι → ℝ), ∀ x, e x = x.ofLp :=
-    ⟨EuclideanSpace.equiv ι ℝ, fun _ ↦ rfl⟩
+    ⟨PiLp.continuousLinearEquiv 2 ℝ _, congrFun (PiLp.coe_continuousLinearEquiv 2 ℝ _)⟩
   have hfe : (f ∘ e).HasTemperateGrowth := hf.comp e.toContinuousLinearMap.hasTemperateGrowth
   have hd (x : ι → ℝ) : ‖_root_.fderiv ℝ (f ∘ e) (WithLp.toLp 2 x)‖ ^ 2 =
       ∑ i, _root_.fderiv ℝ f x (Pi.single i 1) ^ 2 := by

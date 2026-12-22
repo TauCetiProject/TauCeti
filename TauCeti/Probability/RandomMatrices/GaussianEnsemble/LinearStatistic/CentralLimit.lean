@@ -71,26 +71,6 @@ open scoped RealInnerProductSpace Topology
 
 namespace TauCeti.Probability
 
-section TestFunction
-
-variable {ι : Type*} [Fintype ι] {Z : (ι → ℝ) → ℝ}
-
-private theorem hasTemperateGrowth_cexp_mul_I (hZ : Z.HasTemperateGrowth) (t : ℝ) :
-    (fun g ↦ cexp (t * Z g * I)).HasTemperateGrowth := by
-  simpa only [Function.comp_def, Complex.ofReal_mul] using
-    Complex.hasTemperateGrowth_exp_mul_I.comp ((Function.HasTemperateGrowth.const t).fun_mul hZ)
-
-private theorem fderiv_cexp_mul_I (hZ : Z.HasTemperateGrowth) (t : ℝ) (g v : ι → ℝ) :
-    fderiv ℝ (fun g ↦ cexp (t * Z g * I)) g v =
-      t * I * (cexp (t * Z g * I) * (fderiv ℝ Z g v : ℝ)) := by
-  have hd := (hZ.1.differentiable (by simp) g).hasFDerivAt
-  have h := (((Complex.ofRealCLM.hasFDerivAt.comp g hd).const_mul (t : ℂ)).mul_const I).cexp
-  refine congr($(h.fderiv) v).trans ?_
-  simp
-  ring
-
-end TestFunction
-
 /-- The coefficient `aₖ` of `cos kθ` in `p(2 cos θ) = a₀ + ∑ aₖ cos kθ`. -/
 private abbrev cosCoeff (p : ℝ[X]) (k : ℕ) : ℝ := chebyshevCoeff (fun x ↦ p.eval (2 * x)) k
 
@@ -156,26 +136,13 @@ private theorem integral_sum_fderiv_cexp_centred (p q : ℝ[X]) (t : ℝ) :
     (sum_re_trace_aeval_mul_gaussianEnsemble_single (β := β) g (derivative p) q)
   simp only [Complex.ofReal_sum, Complex.ofReal_mul, Complex.ofReal_inv, Complex.ofReal_natCast,
     ofReal_re_trace_aeval_gaussianEnsemble] at h
-  simp only [fderiv_cexp_mul_I (hasTemperateGrowth_centred p), fderiv_centred]
+  have hd := (hasTemperateGrowth_centred (β := β) (n := n) p).1.differentiable (by simp) g
+  simp only [hd.fderiv_cexp_mul_I, fderiv_centred]
   rw [mul_left_comm ((if β = 1 then 2 else 1 : ℝ) : ℂ), ← h, Finset.mul_sum, Finset.mul_sum]
   refine sum_congr rfl fun ab _ ↦ ?_
   rw [trace_mul_comm (gaussianEnsemble β n (Pi.single ab 1)),
     ← ofReal_re_trace_aeval_mul_gaussianEnsemble g _ q, Complex.ofReal_re]
   ring
-
-/-- The semicircle law reads off the coefficients of `p(2 cos θ) = a₀ + ∑ aₖ cos kθ`:
-`∫ p' Sₖ dσ = (k + 1) aₖ₊₁ / 2`. -/
-private theorem integral_eval_derivative_mul_chebyshevS (p : ℝ[X]) (k : ℕ) :
-    ∫ x, (derivative p * S ℝ k).eval x ∂semicircleReal 0 1 = (k + 1) * cosCoeff p (k + 1) / 2 := by
-  have hint (j : ℕ) : Integrable (fun x ↦ (S ℝ j).eval x * (S ℝ k).eval x)
-      (semicircleReal 0 1) := by
-    simpa only [eval_mul] using integrable_eval_semicircleReal 0 1 (S ℝ j * S ℝ k)
-  rw [derivative_eq_sum_chebyshevS p (le_max_left p.natDegree (k + 1))]
-  simp only [Finset.sum_mul, eval_finsetSum, eval_mul, eval_smul, smul_eq_mul, mul_assoc]
-  rw [integral_finsetSum _ fun j _ ↦ (hint j).const_mul _]
-  simp only [integral_const_mul, integral_eval_S_mul_eval_S_semicircleReal]
-  rw [sum_eq_single k (fun j _ hj ↦ by simp [hj]) (fun hk ↦ by simp at hk)]
-  simp
 
 /-- The approximate Stein equation for the centred statistic `Z = tr p(H) - E tr p(H)`:
 `E[Z exp (i t Z)] - i t v E[exp (i t Z)] → 0` with `v = κ ∑ k (aₖ / 2)²`. -/
@@ -187,15 +154,15 @@ private theorem tendsto_integral_cexp_mul_centred_sub (β : ℕ) (p : ℝ[X]) {d
         t * ((if β = 1 then 2 else 1) * ∑ k ∈ range d, (k + 1) * (cosCoeff p (k + 1) / 2) ^ 2 : ℝ) *
           I * ∫ g, cexp (t * centred β (n + 1) p g * I) ∂(Measure.pi fun _ ↦ gaussianReal 0 1))
       atTop (𝓝 0) := by
-  have hφ (n : ℕ) := hasTemperateGrowth_cexp_mul_I
-    (hasTemperateGrowth_centred (β := β) (n := n + 1) p) t
+  have hφ (n : ℕ) := (hasTemperateGrowth_centred (β := β) (n := n + 1) p).cexp_mul_I t
   have hφ1 (n : ℕ) (g : Fin (n + 1) × Fin (n + 1) → ℝ) :
       ‖cexp (t * centred β (n + 1) p g * I)‖ ≤ 1 := by
     rw [← Complex.ofReal_mul, Complex.norm_exp_ofReal_mul_I]
   have h := tendsto_finsetSum (range d) fun k _ ↦
     ((tendsto_integral_mul_trace_aeval_chebyshevC_sub β k hφ hφ1).add
-      ((tendsto_integral_mul_inv_mul_trace_aeval_sub β (derivative p * S ℝ k) hφ hφ1).const_mul
-        (t * I * (if β = 1 then 2 else 1 : ℝ)))).const_mul ((cosCoeff p (k + 1) / 2 : ℝ) : ℂ)
+      ((tendsto_integral_mul_inv_mul_trace_aeval_sub β (derivative p * S ℝ k)
+        (fun n ↦ (hφ n).1.continuous.aestronglyMeasurable) hφ1).const_mul
+          (t * I * (if β = 1 then 2 else 1 : ℝ)))).const_mul ((cosCoeff p (k + 1) / 2 : ℝ) : ℂ)
   simp only [mul_zero, add_zero, sum_const_zero] at h
   refine h.congr fun n ↦ ?_
   have hint (k : ℕ) : Integrable (fun g ↦ cexp (t * centred β (n + 1) p g * I) *
@@ -217,13 +184,10 @@ private theorem tendsto_integral_cexp_mul_centred_sub (β : ℕ) (p : ℝ[X]) {d
   rw [hZ, Complex.ofReal_mul, Complex.ofReal_sum]
   simp only [Finset.mul_sum, Finset.sum_mul, ← sum_sub_distrib]
   refine sum_congr rfl fun k _ ↦ ?_
-  rw [integral_sum_fderiv_cexp_centred, integral_eval_derivative_mul_chebyshevS]
+  simp only [integral_sum_fderiv_cexp_centred, eval_mul,
+    integral_eval_derivative_mul_eval_S_semicircleReal]
   push_cast
   ring
-
-private theorem abs_le_one_add_sq (x : ℝ) : |x| ≤ 1 + x ^ 2 := by
-  rw [← sq_abs]
-  nlinarith [sq_nonneg (|x| - 1)]
 
 /-- The central limit theorem on the space of the Gaussian coordinates, with a common bound `d` for
 the degrees that enter. -/
@@ -233,7 +197,7 @@ private theorem tendstoInDistribution_centred (hβ : β = 1 ∨ β = 2) (p : ℝ
       (fun n ↦ Measure.pi fun _ : Fin (n + 1) × Fin (n + 1) ↦ gaussianReal 0 1)
       (gaussianReal 0 (Real.toNNReal
         ((2 * β : ℝ)⁻¹ * ∑ k ∈ Icc 1 d, (k : ℝ) * cosCoeff p k ^ 2))) := by
-  obtain ⟨B, hB⟩ := exists_forall_variance_re_trace_aeval_gaussianEnsemble_le β p
+  obtain ⟨B, hB⟩ := exists_forall_integral_abs_re_trace_aeval_gaussianEnsemble_sub_le β p
   have hv : (if β = 1 then 2 else 1 : ℝ) *
       ∑ k ∈ range d, (k + 1) * (cosCoeff p (k + 1) / 2) ^ 2 =
         (2 * β : ℝ)⁻¹ * ∑ k ∈ Icc 1 d, (k : ℝ) * cosCoeff p k ^ 2 := by
@@ -249,22 +213,10 @@ private theorem tendstoInDistribution_centred (hβ : β = 1 ∨ β = 2) (p : ℝ
       push_cast
       ring
   have hv0 : 0 ≤ (2 * β : ℝ)⁻¹ * ∑ k ∈ Icc 1 d, (k : ℝ) * cosCoeff p k ^ 2 := by positivity
-  refine tendstoInDistribution_of_tendsto_integral_cexp_mul_sub (M := 1 + B)
-    (fun n ↦ (hasTemperateGrowth_centred p).integrable_of_isGaussian _) (fun n ↦ ?_)
-    (fun t ↦ ?_) .id
-  · have hZ := hasTemperateGrowth_centred (β := β) (n := n + 1) p
-    have hsq := (hZ.fun_pow 2).integrable_of_isGaussian (Measure.pi fun _ ↦ gaussianReal 0 1)
-    calc _ ≤ ∫ g, (1 + centred β (n + 1) p g ^ 2) ∂(Measure.pi fun _ ↦ gaussianReal 0 1) :=
-          integral_mono (hZ.integrable_of_isGaussian _).abs ((integrable_const 1).add hsq)
-            fun g ↦ abs_le_one_add_sq _
-      _ ≤ 1 + B := by
-          rw [integral_add (integrable_const 1) hsq]
-          have hF := hasTemperateGrowth_re_trace_aeval_gaussianEnsemble (β := β) (n := n + 1) p
-          have hBn := hB n
-          rw [variance_eq_integral hF.1.continuous.aemeasurable] at hBn
-          simpa [centred] using hBn
-  · rw [Real.coe_toNNReal _ hv0, ← hv]
-    exact tendsto_integral_cexp_mul_centred_sub β p hd t
+  refine tendstoInDistribution_of_tendsto_integral_cexp_mul_sub (M := B)
+    (fun n ↦ (hasTemperateGrowth_centred p).integrable_of_isGaussian _) hB (fun t ↦ ?_) .id
+  rw [Real.coe_toNNReal _ hv0, ← hv]
+  exact tendsto_integral_cexp_mul_centred_sub β p hd t
 
 /-- The linear statistic `∑ p(λᵢ)` of the eigenvalues, on the space of the Gaussian coordinates. -/
 private theorem sum_eval_eigenvalues_eq (p : ℝ[X]) (g : Fin n × Fin n → ℝ) :
@@ -345,14 +297,6 @@ private theorem posSemidef_cosCoeff {ι : Type*} (β : ℕ) (f : ι → ℝ[X]) 
 
 variable {ι : Type*} [Fintype ι]
 
-private theorem cosCoeff_sum_smul (f : ι → ℝ[X]) (t : ι → ℝ) (k : ℕ) :
-    cosCoeff (∑ i, t i • f i) k = ∑ i, t i * cosCoeff (f i) k := by
-  simp only [chebyshevCoeff_def, eval_finsetSum, eval_smul, smul_eq_mul, Finset.mul_sum]
-  rw [intervalIntegral.integral_finsetSum fun i _ ↦
-    Continuous.intervalIntegrable (by fun_prop) _ _, Finset.mul_sum]
-  refine sum_congr rfl fun i _ ↦ ?_
-  simp only [mul_left_comm _ (t i), intervalIntegral.integral_const_mul]
-
 private theorem centred_sum_smul (f : ι → ℝ[X]) (t : ι → ℝ) (g : Fin n × Fin n → ℝ) :
     centred β n (∑ i, t i • f i) g = ∑ i, t i * centred β n (f i) g := by
   simp only [centred, map_sum, map_smul, trace_sum, trace_smul, Complex.re_sum, Complex.smul_re,
@@ -368,8 +312,8 @@ private theorem inner_toEuclideanLin_cosCoeff (β : ℕ) (f : ι → ℝ[X]) (d 
     ⟪t, (Matrix.of fun i j ↦ (2 * β : ℝ)⁻¹ * ∑ k ∈ Icc 1 d,
       (k : ℝ) * (cosCoeff (f i) k * cosCoeff (f j) k)).toEuclideanLin t⟫ =
         (2 * β : ℝ)⁻¹ * ∑ k ∈ Icc 1 d, (k : ℝ) * cosCoeff (∑ i, t i • f i) k ^ 2 := by
-  simp only [cosCoeff_sum_smul, PiLp.inner_apply, toLpLin_apply, mulVec, dotProduct, of_apply,
-    RCLike.inner_apply, conj_trivial, sq, Finset.mul_sum, Finset.sum_mul]
+  simp only [chebyshevCoeff_eval_two_mul_sum_smul, PiLp.inner_apply, toLpLin_apply, mulVec,
+    dotProduct, of_apply, RCLike.inner_apply, conj_trivial, sq, Finset.mul_sum, Finset.sum_mul]
   rw [sum_comm' (t' := univ) (s' := fun _ ↦ Icc 1 d) (by simp)]
   refine sum_congr rfl fun i _ ↦ ?_
   rw [sum_comm]

@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import TauCeti.Probability.Distributions.Semicircle.PDF
+import Mathlib.Algebra.Polynomial.Eval.Degree
 
 /-!
 # Semicircle laws with prescribed centre and variance
@@ -14,8 +16,8 @@ public import TauCeti.Probability.Distributions.Semicircle.PDF
 `x ↦ a + 2 * √v * x`. The factor two makes `v` the variance, rather than the squared radius.
 The construction includes the point mass at `a` when `v = 0`.
 
-We give normalization, measurability in the parameters, support, integrability, mean and
-variance, and transport under every real affine map. For positive variance its density is
+We give normalization, measurability in the parameters, support, integrability of polynomials, mean
+and variance, and transport under every real affine map. For positive variance its density is
 obtained from the existing unit-radius density by `affineDensity`; no new density is defined.
 These laws provide the centre/variance normalization used for limiting spectral distributions.
 The `ProbabilityTheory.HasLaw` interface transfers the carrier, natural-power integrability,
@@ -137,6 +139,12 @@ theorem integrable_pow_semicircleReal (a : ℝ) (v : ℝ≥0) (n : ℕ) :
     Integrable (fun x : ℝ ↦ x ^ n) (semicircleReal a v) := by
   apply integrable_pow_of_mem_interior_integrableExpSet (X := id) _ n
   simp
+
+/-- Every real polynomial is integrable against a semicircle law. -/
+theorem integrable_eval_semicircleReal (a : ℝ) (v : ℝ≥0) (p : Polynomial ℝ) :
+    Integrable (fun x ↦ p.eval x) (semicircleReal a v) := by
+  simp only [Polynomial.eval_eq_sum_range]
+  exact integrable_finsetSum _ fun k _ ↦ (integrable_pow_semicircleReal a v k).const_mul _
 
 /-- The mean of the centre/variance semicircle is its centre. -/
 @[simp]

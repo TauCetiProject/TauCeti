@@ -22,9 +22,14 @@ GOE (`β = 1`) or the GUE (`β = 2`). Realizations are Wigner matrices
 ## Main definitions
 
 * `TauCeti.Probability.gaussianEnsemble`: the matrix built from the array `g`.
+* `TauCeti.Probability.gaussianWignerUpper` and `TauCeti.Probability.gaussianWignerDiag`: the
+  entries, as functions of an array on `ℕ × ℕ`, of the Wigner matrix that gives the ensembles of
+  all dimensions.
 
 ## Main results
 
+* `TauCeti.Probability.gaussianEnsemble_corner_eq_wignerMatrix`: the ensembles of the corners of an
+  array on `ℕ × ℕ` are the normalized corners of one Wigner matrix.
 * `TauCeti.Probability.isHermitian_gaussianEnsemble`: the matrix is Hermitian.
 * `TauCeti.Probability.im_gaussianEnsemble_one`,
   `TauCeti.Probability.im_gaussianEnsemble_of_lt_of_ne_one`, and
@@ -66,6 +71,67 @@ namespace TauCeti
 
 namespace Probability
 
+section WignerEntries
+
+variable {β : ℕ}
+
+/-- The above-diagonal entry of the Wigner matrix of the Gaussian ensemble, as a function of the
+pair `(ω (i, j), ω (j, i))` of coordinates: the first coordinate `x` for `β = 1`, and
+`(x + I * y) / √2` otherwise. -/
+def gaussianWignerUpperEntry (β : ℕ) (p : ℝ × ℝ) : ℂ :=
+  if β = 1 then (p.1 : ℂ) else ((p.1 : ℂ) + Complex.I * p.2) / (Real.sqrt 2 : ℝ)
+
+/-- The diagonal entry of the Wigner matrix of the Gaussian ensemble, as a function of the
+coordinate `ω (i, i)`: it is `√2 * x` for `β = 1`, and `x` otherwise. -/
+def gaussianWignerDiagEntry (β : ℕ) (x : ℝ) : ℝ :=
+  if β = 1 then Real.sqrt 2 * x else x
+
+/-- For `β = 1` the above-diagonal entry is the first coordinate of the pair. -/
+@[simp]
+theorem gaussianWignerUpperEntry_one (p : ℝ × ℝ) : gaussianWignerUpperEntry 1 p = p.1 :=
+  ite_eq_left rfl
+
+/-- For `β ≠ 1` the above-diagonal entry is `(x + I * y) / √2` at the pair `(x, y)`. -/
+@[simp]
+theorem gaussianWignerUpperEntry_of_ne_one (hβ : β ≠ 1) (p : ℝ × ℝ) :
+    gaussianWignerUpperEntry β p = ((p.1 : ℂ) + Complex.I * p.2) / (Real.sqrt 2 : ℝ) :=
+  ite_eq_right hβ
+
+/-- For `β = 1` the diagonal entry is `√2` times the coordinate. -/
+@[simp]
+theorem gaussianWignerDiagEntry_one (x : ℝ) : gaussianWignerDiagEntry 1 x = Real.sqrt 2 * x :=
+  ite_eq_left rfl
+
+/-- For `β ≠ 1` the diagonal entry is the coordinate. -/
+@[simp]
+theorem gaussianWignerDiagEntry_of_ne_one (hβ : β ≠ 1) (x : ℝ) :
+    gaussianWignerDiagEntry β x = x :=
+  ite_eq_right hβ
+
+/-- The upper entries of the Wigner matrix whose corners are the Gaussian ensembles of the
+corners of `ω`. -/
+def gaussianWignerUpper (β : ℕ) (ij : StrictUpper) (ω : ℕ × ℕ → ℝ) : ℂ :=
+  gaussianWignerUpperEntry β (ω ij.val, ω (ij.val.2, ij.val.1))
+
+/-- The diagonal entries of the Wigner matrix whose corners are the Gaussian ensembles of the
+corners of `ω`. -/
+def gaussianWignerDiag (β : ℕ) (i : ℕ) (ω : ℕ × ℕ → ℝ) : ℝ :=
+  gaussianWignerDiagEntry β (ω (i, i))
+
+/-- The upper entry at `(i, j)` is the entry function at the pair `(ω (i, j), ω (j, i))`. -/
+@[simp]
+theorem gaussianWignerUpper_apply (β : ℕ) (ij : StrictUpper) (ω : ℕ × ℕ → ℝ) :
+    gaussianWignerUpper β ij ω = gaussianWignerUpperEntry β (ω ij.val, ω (ij.val.2, ij.val.1)) :=
+  (rfl)
+
+/-- The diagonal entry at `i` is the entry function at `ω (i, i)`. -/
+@[simp]
+theorem gaussianWignerDiag_apply (β i : ℕ) (ω : ℕ × ℕ → ℝ) :
+    gaussianWignerDiag β i ω = gaussianWignerDiagEntry β (ω (i, i)) :=
+  (rfl)
+
+end WignerEntries
+
 /-- The array `g`, extended to `ℕ × ℕ` by its `(0, 0)` entry outside its `n × n` corner when
 `n > 0`, and by `1` when `n = 0`. -/
 private def extendArray {Ω : Type*} (n : ℕ) (g : Fin n × Fin n → Ω → ℝ) (p : ℕ × ℕ)
@@ -79,14 +145,12 @@ private theorem extendArray_apply {Ω : Type*} {n : ℕ} (g : Fin n × Fin n →
 
 /-- The above-diagonal entries of the Wigner matrix equal to `gaussianEnsemble β n`. -/
 private def ensembleUpper {Ω : Type*} (β n : ℕ) (g : Fin n × Fin n → Ω → ℝ) :
-    StrictUpper → Ω → ℂ := fun ij ω ↦
-  if β = 1 then (extendArray n g ij.val ω : ℂ)
-  else ((extendArray n g ij.val ω : ℂ) + Complex.I * extendArray n g (ij.val.2, ij.val.1) ω) /
-    (Real.sqrt 2 : ℝ)
+    StrictUpper → Ω → ℂ :=
+  fun ij ω ↦ gaussianWignerUpper β ij fun p ↦ extendArray n g p ω
 
 /-- The diagonal entries of the Wigner matrix equal to `gaussianEnsemble β n`. -/
 private def ensembleDiag {Ω : Type*} (β n : ℕ) (g : Fin n × Fin n → Ω → ℝ) : ℕ → Ω → ℝ :=
-  fun i ω ↦ if β = 1 then Real.sqrt 2 * extendArray n g (i, i) ω else extendArray n g (i, i) ω
+  fun i ω ↦ gaussianWignerDiag β i fun p ↦ extendArray n g p ω
 
 /-- The Gaussian ensemble built from the array `g`: for `β = 1` the real symmetric matrix with
 entries `g (i, j)` for `i < j` and `√2 * g (i, i)` on the diagonal, and otherwise the Hermitian
@@ -316,6 +380,18 @@ private theorem gaussianEnsemble_eq_wignerMatrix {Ω : Type*} (β n : ℕ)
   apply wignerMatrix_congr
   · intro ij hij
     simp [ensembleUpper, extendArray, hij]
+  · intro i hi
+    simp [ensembleDiag, extendArray, hi]
+
+/-- The Gaussian ensemble of the `n × n` corner of an array `ω` on `ℕ × ℕ` is the `n`th normalized
+corner of one Wigner matrix, with the entries `gaussianWignerUpper` and `gaussianWignerDiag`. -/
+theorem gaussianEnsemble_corner_eq_wignerMatrix (β n : ℕ) (ω : ℕ × ℕ → ℝ) :
+    gaussianEnsemble β n (fun p ↦ ω (p.1.val, p.2.val)) =
+      wignerMatrix (gaussianWignerUpper β) (gaussianWignerDiag β) n ω := by
+  rw [gaussianEnsemble]
+  apply wignerMatrix_congr
+  · intro ij hij
+    simp [ensembleUpper, extendArray, hij, ij.property.trans hij]
   · intro i hi
     simp [ensembleDiag, extendArray, hi]
 

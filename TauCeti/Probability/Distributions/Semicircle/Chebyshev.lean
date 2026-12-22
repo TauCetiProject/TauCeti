@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Polynomial.Chebyshev
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Basic
 public import TauCeti.Probability.Distributions.Semicircle.LocationScale
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Orthogonality
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Series.Dilated
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.Orthogonality
 import TauCeti.Probability.Distributions.Semicircle.PDF
 
@@ -20,7 +22,9 @@ substitution `x = 2 cos θ` turns it into the law `(2 / π) sin² θ dθ` on `[0
 (`TauCeti.Probability.integral_semicircleReal_zero_one_eq_integral_cos`). The rescaled Chebyshev
 polynomials of the second kind satisfy `Sₙ(2 cos θ) sin θ = sin (n + 1)θ`, so they are orthonormal
 for the semicircle law (`TauCeti.Probability.integral_eval_S_mul_eval_S_semicircleReal`), and in
-particular every `Sₙ` with `n ≠ 0` has mean zero.
+particular every `Sₙ` with `n ≠ 0` has mean zero. Since `Cₙ' = n Sₙ₋₁`, the integral of `p' Sₖ` for
+a real polynomial `p` is a multiple of the coefficient of `cos (k + 1)θ` in `p(2 cos θ)`
+(`TauCeti.Probability.integral_eval_derivative_mul_eval_S_semicircleReal`).
 
 ## References
 
@@ -32,15 +36,8 @@ public section
 
 open MeasureTheory Real
 open Polynomial Polynomial.Chebyshev
-open scoped NNReal
 
 namespace TauCeti.Probability
-
-/-- Every real polynomial is integrable against a semicircle law. -/
-theorem integrable_eval_semicircleReal (a : ℝ) (v : ℝ≥0) (p : ℝ[X]) :
-    Integrable (fun x ↦ p.eval x) (semicircleReal a v) := by
-  simp only [eval_eq_sum_range]
-  exact integrable_finsetSum _ fun k _ ↦ (integrable_pow_semicircleReal a v k).const_mul _
 
 /-- **The semicircle law in the angular variable.** Under `x = 2 cos θ` the standard semicircle law
 becomes `(2 / π) sin² θ dθ` on `[0, π]`. -/
@@ -56,11 +53,8 @@ theorem integral_semicircleReal_zero_one_eq_integral_cos (f : ℝ → ℝ) :
     have h0 : 0 ≤ 1 - x ^ 2 := by nlinarith [hx.1, hx.2]
     rcases h0.eq_or_lt with h | h
     · simp [← h]
-    · have hs := mul_self_sqrt h0
-      have hs0 := (sqrt_pos.2 h).ne'
-      simp only [sqrt_inv]
-      field_simp
-      rw [sq, hs]
+    · rw [sqrt_inv, eq_mul_inv_iff_mul_eq₀ (sqrt_pos.2 h).ne']
+      linear_combination f (2 * x) * mul_self_sqrt h0
   rw [hscale, (measurableEmbedding_mulLeft₀ (two_ne_zero (α := ℝ))).integral_map,
     integral_semicircleMeasure_eq_intervalIntegral, smul_eq_mul]
   simp only [smul_eq_mul]
@@ -89,5 +83,21 @@ polynomial of the second kind has mean zero. -/
 theorem integral_eval_S_semicircleReal (n : ℕ) :
     ∫ x, (S ℝ n).eval x ∂semicircleReal 0 1 = if n = 0 then 1 else 0 := by
   simpa using integral_eval_S_mul_eval_S_semicircleReal n 0
+
+/-- The standard semicircle law reads off the coefficients of `p(2 cos θ) = a₀ + ∑ aₖ cos kθ` for a
+real polynomial `p`: `∫ p' Sₖ dσ = (k + 1) aₖ₊₁ / 2`. Here `aₖ` is the Chebyshev coefficient of the
+dilate `x ↦ p (2 x)`. -/
+theorem integral_eval_derivative_mul_eval_S_semicircleReal (p : ℝ[X]) (k : ℕ) :
+    ∫ x, (derivative p).eval x * (S ℝ k).eval x ∂semicircleReal 0 1 =
+      (k + 1) * chebyshevCoeff (fun x ↦ p.eval (2 * x)) (k + 1) / 2 := by
+  have hint (j : ℕ) : Integrable (fun x ↦ (S ℝ j).eval x * (S ℝ k).eval x)
+      (semicircleReal 0 1) := by
+    simpa only [eval_mul] using integrable_eval_semicircleReal 0 1 (S ℝ j * S ℝ k)
+  rw [derivative_eq_sum_chebyshevS p (le_max_left p.natDegree (k + 1))]
+  simp only [Finset.sum_mul, eval_finsetSum, eval_smul, smul_eq_mul, mul_assoc]
+  rw [integral_finsetSum _ fun j _ ↦ (hint j).const_mul _]
+  simp only [integral_const_mul, integral_eval_S_mul_eval_S_semicircleReal]
+  rw [Finset.sum_eq_single k (fun j _ hj ↦ by simp [hj]) (fun hk ↦ by simp at hk)]
+  simp
 
 end TauCeti.Probability
