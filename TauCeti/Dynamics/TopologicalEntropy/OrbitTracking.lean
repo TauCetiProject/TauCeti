@@ -127,8 +127,9 @@ section Compact
 variable {X : Type u} [PseudoMetricSpace X] [CompactSpace X] {T : X → X}
 
 /-- Let `P N` be a decreasing sequence of closed subsets of `X × X`. If for every `y` the set of
-points related to `y` by all of the `P N` has entropy less than `b`, then there is `N` such that the points related to any `x` by `P N` stay, for some time `1 ≤ m ≤ N`,
-`δ`-close to one of at most `exp b ^ m` orbit segments. -/
+points related to `y` by all of the `P N` has entropy less than `b`, then there is `N` such that the
+points related to any `x` by `P N` stay, for some time `1 ≤ m ≤ N`, `δ`-close to one of at most
+`exp b ^ m` orbit segments. -/
 private theorem exists_forall_exists_segments (hT : Continuous T) {P : ℕ → Set (X × X)}
     (hP : Antitone P) (hcl : ∀ N, IsClosed (P N)) {b : EReal}
     (hb : ∀ y, coverEntropy T {w | ∀ N, (y, w) ∈ P N} < b) {δ : ℝ} (hδ : 0 < δ) :
