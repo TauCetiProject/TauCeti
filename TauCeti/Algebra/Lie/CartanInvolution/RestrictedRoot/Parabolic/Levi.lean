@@ -68,7 +68,7 @@ variable {L : Type*} [LieRing L] [LieAlgebra ℝ L] {θ : L ≃ₗ⁅ℝ⁆ L} {
 /-! ### Reductivity of the Levi subalgebra -/
 
 /-- **The standard Levi subalgebra `𝔩_J` is reductive**: its radical is its centre. -/
-theorem hasCentralRadical_standardLevi : HasCentralRadical ℝ (standardLevi b J) :=
+instance hasCentralRadical_standardLevi : HasCentralRadical ℝ (standardLevi b J) :=
   hθ.hasCentralRadical_of_forall_apply_mem fun _ ↦ apply_mem_standardLevi_iff.mpr
 
 /-! ### The Langlands decomposition -/
@@ -187,9 +187,7 @@ theorem killingForm_eq_zero_of_mem_standardNilradical {x y : L} (hx : x ∈ stan
     (hy : y ∈ standardNilradical b J) : killingForm ℝ L x y = 0 := by
   obtain ⟨X, hX⟩ := exists_forall_root_apply_nonneg_and_eq_zero_iff b J
   rw [← LieSubalgebra.mem_toSubmodule,
-    toSubmodule_standardParabolic_eq_nonnegEigenspaces (fun j ↦ (hX j).1) fun j ↦ (hX j).2,
-    nonnegEigenspaces_ad_eq_iSup_restrictedRootSpace (hθ.iSup_restrictedRootSpace_eq_top
-      h𝔞.le_cartanP fun _ hx _ hy ↦ h𝔞.lie_eq_zero hx hy)] at hx
+    toSubmodule_standardParabolic_eq_iSup (fun j ↦ (hX j).1) fun j ↦ (hX j).2] at hx
   rw [standardNilradical_eq_positiveRestrictedRootSpace (fun j ↦ (hX j).1) fun j ↦ (hX j).2] at hy
   suffices ⨆ (μ : Dual ℝ 𝔞) (_ : 0 ≤ μ X), 𝔞.restrictedRootSpace μ ≤
       LinearMap.ker ((killingForm ℝ L).flip y) from this hx
