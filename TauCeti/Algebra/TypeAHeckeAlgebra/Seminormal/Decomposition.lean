@@ -63,34 +63,30 @@ theorem exists_injective_comp_seminormalBlockRep_eq_comp (μ : n.Partition)
       Function.Injective ι ∧ ∀ a, ι ∘ₗ seminormalBlockRep hn μ a = ρ a ∘ₗ ι := by
   classical
   -- Some path idempotent of shape `μ` acts nontrivially, since they sum to `z_μ`.
-  obtain ⟨u, hu⟩ : ∃ u, ρ (seminormalPathIdempotent hn ⟨μ, u⟩) ≠ 0 := by
-    by_contra! H
-    exact hμ (by
-      rw [← sum_seminormalPathIdempotent_eq_seminormalCentralIdempotent, map_sum]
-      simp [H])
+  rw [← sum_seminormalPathIdempotent_eq_seminormalCentralIdempotent, map_sum] at hμ
+  obtain ⟨u, -, hu⟩ := Finset.exists_ne_zero_of_sum_ne_zero hμ
   set t : Σ μ : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition μ) := ⟨μ, u⟩
   set e := seminormalPathIdempotent hn t
-  -- A nonzero vector fixed by `e_t`.
-  obtain ⟨w, hv, hew⟩ : ∃ w, w ≠ 0 ∧ ρ e w = w := by
-    obtain ⟨v, hv⟩ : ∃ v, ρ e v ≠ 0 := by
-      by_contra! H
-      exact hu (LinearMap.ext H)
-    refine ⟨ρ e v, hv, ?_⟩
-    rw [← mul_apply_eq_comp, ← map_mul,
-      ((completeOrthogonalIdempotents_seminormalPathIdempotent hn).idem t).eq]
-  -- The map `H e_t → V`, `x ↦ x • w`, is a nonzero map out of a simple module.
+  obtain ⟨v, hv⟩ := DFunLike.ne_iff.mp hu
+  rw [LinearMap.zero_apply] at hv
+  -- The map `H e_t → V`, `x ↦ x • v`, is a nonzero map out of a simple module.
   let := Module.compHom V ρ.toRingHom
   have := isSimpleModule_span_singleton_seminormalPathIdempotent hn t
   let ι₀ : Ideal.span {e} →ₗ[TypeAHeckeAlgebra K q n] V :=
-    LinearMap.toSpanSingleton _ V w ∘ₗ (Ideal.span {e}).subtype
-  have hι₀ : Function.Injective ι₀ := by
-    refine ι₀.injective_or_eq_zero.resolve_right fun h0 => hv ?_
-    have := LinearMap.congr_fun h0 ⟨e, Ideal.mem_span_singleton_self e⟩
-    rwa [← hew]
-  refine ⟨LinearMap.applyₗ w ∘ₗ ρ.toLinearMap ∘ₗ
+    LinearMap.toSpanSingleton _ V v ∘ₗ (Ideal.span {e}).subtype
+  have hι₀_apply (x : Ideal.span {e}) : ι₀ x = ρ x.val v := by
+    rw [LinearMap.comp_apply, LinearMap.toSpanSingleton_apply, Submodule.coe_subtype]
+    -- The action of `Module.compHom V ρ.toRingHom` is `x • v = ρ x v` by definition.
+    rfl
+  have hι₀ : Function.Injective ι₀ := LinearMap.injective_of_ne_zero fun h0 =>
+    hv (by rw [← hι₀_apply ⟨e, Ideal.mem_span_singleton_self e⟩, h0, LinearMap.zero_apply])
+  refine ⟨LinearMap.applyₗ v ∘ₗ ρ.toLinearMap ∘ₗ
       ((Ideal.span {e}).subtype.restrictScalars K) ∘ₗ
-        (seminormalPathIdealEquiv hn t).symm.toLinearMap, ?_, fun a => ?_⟩
-  · exact hι₀.comp (seminormalPathIdealEquiv hn t).symm.injective
+        (seminormalPathIdealEquiv hn t).symm.toLinearMap, fun f g hfg => ?_, fun a => ?_⟩
+  · refine (seminormalPathIdealEquiv hn t).symm.injective (hι₀ ?_)
+    simpa only [hι₀_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      Submodule.coe_subtype, LinearMap.restrictScalars_apply, AlgHom.toLinearMap_apply,
+      LinearMap.applyₗ_apply_apply] using hfg
   · refine LinearMap.ext fun f => ?_
     simp only [LinearMap.comp_apply]
     simp only [LinearEquiv.coe_toLinearMap, Submodule.coe_subtype,
@@ -155,7 +151,7 @@ theorem exists_linearEquiv_pi_seminormalBlockRep [FiniteDimensional K V]
   choose ι hιinj hιρ using fun μ : {μ // p μ} =>
     exists_injective_comp_seminormalBlockRep_eq_comp hn ρ μ.val (hne μ)
   -- The sum of the chosen copies of the blocks.
-  let ψ := ∑ μ, ι μ ∘ₗ LinearMap.proj μ
+  let ψ := LinearMap.lsum K _ K ι
   have hψ (w : Π μ : {μ // p μ}, StandardYoungTableau (YoungDiagram.ofPartition μ.val) → K) :
       ψ w = ∑ μ, ι μ (w μ) := by
     simp [ψ]
@@ -183,9 +179,7 @@ theorem exists_linearEquiv_pi_seminormalBlockRep [FiniteDimensional K V]
     · obtain ⟨f, hf⟩ : ρ (seminormalCentralIdempotent hn ν) v ∈ LinearMap.range (ι ⟨ν, hν⟩) :=
         range_seminormalCentralIdempotent_eq_range_of_comp_seminormalBlockRep_eq_comp hn ρ
           (hιρ ⟨ν, hν⟩) (hιinj _) ((hp ν).trans (ite_eq_left hν)) ▸ LinearMap.mem_range_self _ v
-      refine ⟨Pi.single ⟨ν, hν⟩ f, ?_⟩
-      rw [hψ, Finset.sum_eq_single ⟨ν, hν⟩ (fun μ _ hμ => by simp [hμ]) (by simp), ← hf]
-      simp
+      exact ⟨Pi.single ⟨ν, hν⟩ f, (LinearMap.lsum_piSingle K _ K ι _ f).trans hf⟩
     · have := hp ν
       rw [ite_eq_right hν, Submodule.finrank_eq_zero, LinearMap.range_eq_bot] at this
       simp [this]
