@@ -93,13 +93,17 @@ immersion form an open set, on which the local codimension is locally constant.
   `TauCeti.FormalScheme.isRegularImmersionAt_comp_iff_of_isOpenImmersion_left`,
   `TauCeti.FormalScheme.isRegularImmersionAt_iff_of_isOpenImmersion`: composing with open
   immersions does not change the condition.
-* `TauCeti.FormalScheme.IsRegularImmersionAt.eventually_nhds`,
-  `TauCeti.FormalScheme.isOpen_setOf_isRegularImmersionAt`: if `f` is given near `z` by
-  `Spf (A ⧸ 𝔞) → Spf A` and is a regular immersion at `z`, it is one of the same local codimension
-  at every point near `z`; so the points at which `f` is a regular immersion form an open set.
-* `TauCeti.FormalScheme.isLocallyConstant_localCodim_of_forall_isRegularImmersionAt`: the local
-  codimension of a regular immersion is locally constant. On a connected source it is the
-  codimension (`TauCeti.FormalScheme.codim_eq_localCodim_of_forall_isRegularImmersionAt`).
+* `TauCeti.FormalScheme.IsRegularImmersionAt.eventually_nhds_isRegularImmersionAt_and_localCodim_eq`
+  says that if `f` is given near `z` by `Spf (A ⧸ 𝔞) → Spf A` with `A` noetherian and is a regular
+  immersion at `z`, then it is one of the same local codimension at every point near `z`.
+* `TauCeti.FormalScheme.isOpen_setOf_isRegularImmersionAt`: if `f` is locally of the form
+  `Spf (A ⧸ 𝔞) → Spf A` with `A` noetherian, the points at which it is a regular immersion form an
+  open set.
+* `TauCeti.FormalScheme.isLocallyConstant_localCodim_of_forall_isRegularImmersionAt`: if `f` is
+  locally of the form `Spf (A ⧸ 𝔞) → Spf A` with `A` noetherian and is a regular immersion at every
+  point, its local codimension is locally constant.
+* `TauCeti.FormalScheme.codim_eq_localCodim_of_forall_isRegularImmersionAt`: if moreover the source
+  is preconnected, the codimension of `f` is its local codimension at any point.
 
 ## References
 
@@ -497,9 +501,10 @@ given near `z` by a closed formal subscheme `Spf (A ⧸ 𝔞) → Spf A` of a no
 there are open immersions `j : Spf (A ⧸ 𝔞) ⟶ Z`, with `z` in its image, and `i : Spf A ⟶ X` forming
 a commutative square with `f`. If `f` is a regular immersion at `z`, then at every point near `z` it
 is a regular immersion of the same local codimension. -/
-theorem IsRegularImmersionAt.eventually_nhds {f : Z ⟶ X} {z : Z} (h : IsRegularImmersionAt f z)
-    {A : Type u} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsAdicRing A]
-    [IsNoetherianRing A] {𝔞 : Ideal A} (j : ofSpf (A ⧸ 𝔞) ⟶ Z) (i : ofSpf A ⟶ X)
+theorem IsRegularImmersionAt.eventually_nhds_isRegularImmersionAt_and_localCodim_eq
+    {f : Z ⟶ X} {z : Z} (h : IsRegularImmersionAt f z) {A : Type u} [CommRing A]
+    [TopologicalSpace A] [IsTopologicalRing A] [IsAdicRing A] [IsNoetherianRing A] {𝔞 : Ideal A}
+    (j : ofSpf (A ⧸ 𝔞) ⟶ Z) (i : ofSpf A ⟶ X)
     [LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map j)]
     [LocallyRingedSpace.IsOpenImmersion (forgetToLocallyRingedSpace.map i)]
     (hsq : ofSpfMap (Ideal.Quotient.mk 𝔞) (QuotientRing.isOpenQuotientMap_mk 𝔞).continuous ≫ i =
@@ -534,7 +539,8 @@ which `f` is a regular immersion form an open set. -/
 theorem isOpen_setOf_isRegularImmersionAt : IsOpen {z | IsRegularImmersionAt f z} := by
   refine isOpen_iff_mem_nhds.mpr fun z hz ↦ ?_
   obtain ⟨A, _, _, _, _, _, 𝔞, j, i, _, _, hsq, hzj⟩ := hf z
-  exact (IsRegularImmersionAt.eventually_nhds hz j i hsq hzj).mono fun _ ↦ And.left
+  exact (IsRegularImmersionAt.eventually_nhds_isRegularImmersionAt_and_localCodim_eq hz j i hsq
+    hzj).mono fun _ ↦ And.left
 
 /-- **The codimension of a regular immersion is locally constant.** If `f : Z ⟶ X` is, locally on
 `Z` and `X`, a closed formal subscheme `Spf (A ⧸ 𝔞) → Spf A` of a noetherian formal spectrum, and
@@ -545,10 +551,12 @@ theorem isLocallyConstant_localCodim_of_forall_isRegularImmersionAt
     IsLocallyConstant (localCodim f) := by
   refine (IsLocallyConstant.iff_eventually_eq _).mpr fun z ↦ ?_
   obtain ⟨A, _, _, _, _, _, 𝔞, j, i, _, _, hsq, hzj⟩ := hf z
-  exact ((h z).eventually_nhds j i hsq hzj).mono fun _ ↦ And.right
+  exact ((h z).eventually_nhds_isRegularImmersionAt_and_localCodim_eq j i hsq hzj).mono
+    fun _ ↦ And.right
 
-/-- On a connected source, the codimension of a regular immersion is its local codimension at any
-point. -/
+/-- If `f : Z ⟶ X` is, locally on `Z` and `X`, a closed formal subscheme `Spf (A ⧸ 𝔞) → Spf A` of a
+noetherian formal spectrum, `f` is a regular immersion at every point, and `Z` is preconnected, then
+the codimension of `f` is its local codimension at any point `z` of `Z`. -/
 theorem codim_eq_localCodim_of_forall_isRegularImmersionAt [PreconnectedSpace Z]
     (h : ∀ z, IsRegularImmersionAt f z) (z : Z) :
     codim f = localCodim f z :=
