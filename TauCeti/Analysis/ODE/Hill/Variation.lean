@@ -41,6 +41,8 @@ the unit Wronskian gives the formulas (Levitan–Sargsjan (4.13)–(4.16) at `x 
 
 * `TauCeti.hasDerivAt_hillWI`, `TauCeti.hasDerivAt_deriv_hillWI`, `TauCeti.hasDerivAt_hillWII`,
   `TauCeti.hasDerivAt_deriv_hillWII`: the `λ`-derivatives of the Cauchy data of `w_I`, `w_II`.
+* `TauCeti.hasDerivAt_hillDiscriminant`: `Δ′(λ)` in terms of the monodromy entries and the
+  integrals `∫₀^π w_I²`, `∫₀^π w_I w_II`, `∫₀^π w_II²`.
 * `TauCeti.deriv_hillDiscriminant`: the variation formula for `Δ′(λ)`.
 
 ## References
@@ -159,40 +161,58 @@ private theorem hasDerivAt_of_isHillSolution (hQ : Continuous Q) {w : ℂ → �
       deriv (fun μ ↦ deriv (w μ) x) lam * hW
 
 /-- **The `λ`-derivative of `w_I`.** For continuous `Q`,
-`∂_λ w_I(x, λ) = w_I(x) ∫₀^x w_II w_I − w_II(x) ∫₀^x w_I²`. -/
+`∂_λ w_I(x, λ) = w_I(x) ∫₀^x w_I w_II − w_II(x) ∫₀^x w_I²`. -/
 theorem hasDerivAt_hillWI (hQ : Continuous Q) (lam : ℂ) (x : ℝ) :
     HasDerivAt (fun μ ↦ hillWI Q μ x)
-      (hillWI Q lam x * (∫ t in (0 : ℝ)..x, hillWII Q lam t * hillWI Q lam t) -
-        hillWII Q lam x * ∫ t in (0 : ℝ)..x, hillWI Q lam t * hillWI Q lam t) lam :=
-  (hasDerivAt_of_isHillSolution hQ (isHillSolution_hillWI Q) (hillWI_zero hQ)
-    (deriv_hillWI_zero Q) (differentiable_hillWI hQ) (differentiable_deriv_hillWI hQ) lam x).1
+      (hillWI Q lam x * (∫ t in (0 : ℝ)..x, hillWI Q lam t * hillWII Q lam t) -
+        hillWII Q lam x * ∫ t in (0 : ℝ)..x, hillWI Q lam t ^ 2) lam := by
+  simpa only [mul_comm (hillWII Q lam _) (hillWI Q lam _), ← sq] using
+    (hasDerivAt_of_isHillSolution hQ (isHillSolution_hillWI Q) (hillWI_zero hQ)
+      (deriv_hillWI_zero Q) (differentiable_hillWI hQ) (differentiable_deriv_hillWI hQ) lam x).1
 
 /-- **The `λ`-derivative of `w_I′`.** For continuous `Q`,
-`∂_λ w_I′(x, λ) = w_I′(x) ∫₀^x w_II w_I − w_II′(x) ∫₀^x w_I²`. -/
+`∂_λ w_I′(x, λ) = w_I′(x) ∫₀^x w_I w_II − w_II′(x) ∫₀^x w_I²`. -/
 theorem hasDerivAt_deriv_hillWI (hQ : Continuous Q) (lam : ℂ) (x : ℝ) :
     HasDerivAt (fun μ ↦ deriv (hillWI Q μ) x)
-      (deriv (hillWI Q lam) x * (∫ t in (0 : ℝ)..x, hillWII Q lam t * hillWI Q lam t) -
-        deriv (hillWII Q lam) x * ∫ t in (0 : ℝ)..x, hillWI Q lam t * hillWI Q lam t) lam :=
-  (hasDerivAt_of_isHillSolution hQ (isHillSolution_hillWI Q) (hillWI_zero hQ)
-    (deriv_hillWI_zero Q) (differentiable_hillWI hQ) (differentiable_deriv_hillWI hQ) lam x).2
+      (deriv (hillWI Q lam) x * (∫ t in (0 : ℝ)..x, hillWI Q lam t * hillWII Q lam t) -
+        deriv (hillWII Q lam) x * ∫ t in (0 : ℝ)..x, hillWI Q lam t ^ 2) lam := by
+  simpa only [mul_comm (hillWII Q lam _) (hillWI Q lam _), ← sq] using
+    (hasDerivAt_of_isHillSolution hQ (isHillSolution_hillWI Q) (hillWI_zero hQ)
+      (deriv_hillWI_zero Q) (differentiable_hillWI hQ) (differentiable_deriv_hillWI hQ) lam x).2
 
 /-- **The `λ`-derivative of `w_II`.** For continuous `Q`,
 `∂_λ w_II(x, λ) = w_I(x) ∫₀^x w_II² − w_II(x) ∫₀^x w_I w_II`. -/
 theorem hasDerivAt_hillWII (hQ : Continuous Q) (lam : ℂ) (x : ℝ) :
     HasDerivAt (fun μ ↦ hillWII Q μ x)
-      (hillWI Q lam x * (∫ t in (0 : ℝ)..x, hillWII Q lam t * hillWII Q lam t) -
-        hillWII Q lam x * ∫ t in (0 : ℝ)..x, hillWI Q lam t * hillWII Q lam t) lam :=
-  (hasDerivAt_of_isHillSolution hQ (isHillSolution_hillWII Q) (hillWII_zero Q)
-    (deriv_hillWII_zero hQ) (differentiable_hillWII hQ) (differentiable_deriv_hillWII hQ) lam x).1
+      (hillWI Q lam x * (∫ t in (0 : ℝ)..x, hillWII Q lam t ^ 2) -
+        hillWII Q lam x * ∫ t in (0 : ℝ)..x, hillWI Q lam t * hillWII Q lam t) lam := by
+  simpa only [← sq] using
+    (hasDerivAt_of_isHillSolution hQ (isHillSolution_hillWII Q) (hillWII_zero Q)
+      (deriv_hillWII_zero hQ) (differentiable_hillWII hQ) (differentiable_deriv_hillWII hQ) lam x).1
 
 /-- **The `λ`-derivative of `w_II′`.** For continuous `Q`,
 `∂_λ w_II′(x, λ) = w_I′(x) ∫₀^x w_II² − w_II′(x) ∫₀^x w_I w_II`. -/
 theorem hasDerivAt_deriv_hillWII (hQ : Continuous Q) (lam : ℂ) (x : ℝ) :
     HasDerivAt (fun μ ↦ deriv (hillWII Q μ) x)
-      (deriv (hillWI Q lam) x * (∫ t in (0 : ℝ)..x, hillWII Q lam t * hillWII Q lam t) -
-        deriv (hillWII Q lam) x * ∫ t in (0 : ℝ)..x, hillWI Q lam t * hillWII Q lam t) lam :=
-  (hasDerivAt_of_isHillSolution hQ (isHillSolution_hillWII Q) (hillWII_zero Q)
-    (deriv_hillWII_zero hQ) (differentiable_hillWII hQ) (differentiable_deriv_hillWII hQ) lam x).2
+      (deriv (hillWI Q lam) x * (∫ t in (0 : ℝ)..x, hillWII Q lam t ^ 2) -
+        deriv (hillWII Q lam) x * ∫ t in (0 : ℝ)..x, hillWI Q lam t * hillWII Q lam t) lam := by
+  simpa only [← sq] using
+    (hasDerivAt_of_isHillSolution hQ (isHillSolution_hillWII Q) (hillWII_zero Q)
+      (deriv_hillWII_zero hQ) (differentiable_hillWII hQ) (differentiable_deriv_hillWII hQ) lam x).2
+
+/-- **The `λ`-derivative of the discriminant.** For continuous `Q`, in terms of the entries
+`a = w_I(π)`, `b = w_II(π)`, `c = w_I′(π)`, `d = w_II′(π)` of the monodromy matrix,
+`Δ′(λ) = (a − d) ∫₀^π w_I w_II − b ∫₀^π w_I² + c ∫₀^π w_II²`. No periodicity of `Q` is needed. -/
+theorem hasDerivAt_hillDiscriminant (hQ : Continuous Q) (lam : ℂ) :
+    HasDerivAt (hillDiscriminant Q)
+      ((hillWI Q lam π - deriv (hillWII Q lam) π) *
+          (∫ x in (0 : ℝ)..π, hillWI Q lam x * hillWII Q lam x) -
+        hillWII Q lam π * (∫ x in (0 : ℝ)..π, hillWI Q lam x ^ 2) +
+        deriv (hillWI Q lam) π * ∫ x in (0 : ℝ)..π, hillWII Q lam x ^ 2) lam := by
+  rw [show hillDiscriminant Q = fun μ ↦ hillWI Q μ π + deriv (hillWII Q μ) π from
+    funext (hillDiscriminant_def Q)]
+  exact ((hasDerivAt_hillWI hQ lam π).add (hasDerivAt_deriv_hillWII hQ lam π)).congr_deriv
+    (by ring)
 
 /-- **The variation formula for the discriminant** (Levitan–Sargsjan (4.13)–(4.16)): for
 continuous `Q`,
@@ -205,25 +225,20 @@ theorem deriv_hillDiscriminant (hQ : Continuous Q) (lam : ℂ) :
         deriv (hillWI Q lam) π * hillWII Q lam x ^ 2) := by
   have cφ := (isHillSolution_hillWI Q lam).continuous
   have cψ := (isHillSolution_hillWII Q lam).continuous
-  have hint : ∀ {f g : ℝ → ℂ}, Continuous f → Continuous g →
-      IntervalIntegrable (fun x ↦ f x * g x) volume 0 π :=
-    fun hf hg ↦ (hf.mul hg).intervalIntegrable _ _
-  have hcomm : ∫ x in (0 : ℝ)..π, hillWI Q lam x * hillWII Q lam x =
-      ∫ x in (0 : ℝ)..π, hillWII Q lam x * hillWI Q lam x :=
-    intervalIntegral.integral_congr fun x _ ↦ mul_comm _ _
-  rw [show hillDiscriminant Q = fun μ ↦ hillWI Q μ π + deriv (hillWII Q μ) π from
-      funext (hillDiscriminant_def Q),
-    intervalIntegral.integral_congr (g := fun x ↦
-      hillWII Q lam π * (hillWI Q lam x * hillWI Q lam x) +
-        (deriv (hillWII Q lam) π - hillWI Q lam π) * (hillWII Q lam x * hillWI Q lam x) -
-        deriv (hillWI Q lam) π * (hillWII Q lam x * hillWII Q lam x)) fun x _ ↦ by ring,
-    intervalIntegral.integral_sub ((hint cφ cφ |>.const_mul _).add (hint cψ cφ |>.const_mul _))
-      (hint cψ cψ |>.const_mul _),
-    intervalIntegral.integral_add (hint cφ cφ |>.const_mul _) (hint cψ cφ |>.const_mul _),
+  have i1 : IntervalIntegrable (fun x ↦ hillWII Q lam π * hillWI Q lam x ^ 2) volume 0 π :=
+    (by fun_prop : Continuous _).intervalIntegrable _ _
+  have i2 : IntervalIntegrable (fun x ↦ (deriv (hillWII Q lam) π - hillWI Q lam π) *
+      (hillWI Q lam x * hillWII Q lam x)) volume 0 π :=
+    (by fun_prop : Continuous _).intervalIntegrable _ _
+  have i3 : IntervalIntegrable (fun x ↦ deriv (hillWI Q lam) π * hillWII Q lam x ^ 2) volume 0 π :=
+    (by fun_prop : Continuous _).intervalIntegrable _ _
+  rw [intervalIntegral.integral_congr (g := fun x ↦
+      hillWII Q lam π * hillWI Q lam x ^ 2 +
+        (deriv (hillWII Q lam) π - hillWI Q lam π) * (hillWI Q lam x * hillWII Q lam x) -
+        deriv (hillWI Q lam) π * hillWII Q lam x ^ 2) fun x _ ↦ by ring,
+    intervalIntegral.integral_sub (i1.add i2) i3, intervalIntegral.integral_add i1 i2,
     intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_const_mul,
-    (show HasDerivAt (fun μ ↦ hillWI Q μ π + deriv (hillWII Q μ) π) _ lam from
-      (hasDerivAt_hillWI hQ lam π).add (hasDerivAt_deriv_hillWII hQ lam π)).deriv, hcomm]
+    intervalIntegral.integral_const_mul, (hasDerivAt_hillDiscriminant hQ lam).deriv]
   ring
 
 end TauCeti

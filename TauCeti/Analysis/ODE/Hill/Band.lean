@@ -40,12 +40,13 @@ not used.
 
 ## Implementation notes
 
-All four statements come from the variation formula `TauCeti.deriv_hillDiscriminant`, which
+The first three statements come from the variation formula `TauCeti.deriv_hillDiscriminant`, which
 writes `Δ′(λ) = -∫₀^π F` with `F = b w_I² + (d - a) w_I w_II - c w_II²`, where
 `a, b, c, d` are the entries of the monodromy matrix. For real `λ`, the unit Wronskian
 `ad - bc = 1` gives `4bF = (2b w_I + (d - a) w_II)² + (4 - Δ²) w_II²`, so `F` has the sign of
 `b` on an open band, and on `Δ = ±2` a vanishing `Δ′` forces `b = c = 0` and `a = d`. There the
-`λ`-derivatives of the entries (`TauCeti.hasDerivAt_hillWI` and its companions) give `Δ′′`, whose
+`λ`-derivatives of the entries (`TauCeti.hasDerivAt_hillWI` and its companions) and of `Δ`
+(`TauCeti.hasDerivAt_hillDiscriminant`) give `Δ′′`, whose
 sign is that of a Gram determinant. The limit at `-∞` is the growth bound
 `TauCeti.norm_hillDiscriminant_sub_two_mul_cos_le` with `2 cos(π √λ) = 2 cosh(π √-λ)`.
 
@@ -124,6 +125,16 @@ private theorem integral_sq_pos {lam : ℝ} (hQ : Continuous Q) {f g : ℝ → �
   rw [show (p : ℂ) * f x + r * g x = ((p * f x + r * g x : ℝ) : ℂ) by push_cast; ring,
     Complex.norm_real, Real.norm_eq_abs, sq_abs]
 
+/-- If `∫₀^π F = 0` and `(p w_I + r w_II)² = k F` pointwise for real `λ`, then `p = r = 0`. -/
+private theorem eq_zero_and_eq_zero_of_sq_eq_const_mul {lam : ℝ} (hQ : Continuous Q)
+    {f g : ℝ → ℝ} (hf : ∀ x, hillWI Q lam x = f x) (hg : ∀ x, hillWII Q lam x = g x)
+    {F : ℝ → ℝ} (hF : ∫ x in (0 : ℝ)..π, F x = 0) {p r k : ℝ}
+    (h : ∀ x, (p * f x + r * g x) ^ 2 = k * F x) : p = 0 ∧ r = 0 := by
+  by_contra! hne
+  refine (integral_sq_pos hQ hf hg (p := p) (r := r) (not_and_or.1 fun h ↦ hne h.1 h.2)).ne' ?_
+  rw [intervalIntegral.integral_congr fun x _ ↦ h x, intervalIntegral.integral_const_mul, hF,
+    mul_zero]
+
 /-- `∫ (p f + r g)² = p² ∫ f² + 2pr ∫ fg + r² ∫ g²` for continuous `f`, `g`. -/
 private theorem integral_add_sq {f g : ℝ → ℝ} (hf : Continuous f) (hg : Continuous g)
     (p r : ℝ) :
@@ -184,7 +195,8 @@ theorem deriv_hillDiscriminant_ne_zero_of_norm_lt_two (hQ : Continuous Q) {lam :
 /-! ### Critical points on `Δ = ±2` -/
 
 /-- **Critical band edges.** For continuous `Q` and real `λ`, if `Δ(λ) = ±2` and `Δ′(λ) = 0`, the
-monodromy matrix is `±I`: every solution is then `π`-periodic or `π`-antiperiodic. -/
+monodromy matrix is `±I`: every solution `w` has `w(π) = ±w(0)` and `w′(π) = ±w′(0)`, so every
+solution is `π`-periodic (resp. `π`-antiperiodic) when `Q` is `π`-periodic. -/
 theorem hillMonodromy_eq_smul_of_deriv_hillDiscriminant_eq_zero (hQ : Continuous Q) {lam : ℝ}
     (h : hillDiscriminant Q lam ^ 2 = 4) (hd : deriv (hillDiscriminant Q) lam = 0) :
     hillMonodromy Q lam = (hillDiscriminant Q lam / 2) • (1 : Matrix (Fin 2) (Fin 2) ℂ) := by
@@ -193,22 +205,12 @@ theorem hillMonodromy_eq_smul_of_deriv_hillDiscriminant_eq_zero (hQ : Continuous
   have h' : (f π + g' π) ^ 2 = 4 := by exact_mod_cast h
   rw [hΔ', Complex.ofReal_eq_zero, neg_eq_zero] at hd
   -- `4 w_II(π) F` and `-4 w_I′(π) F` are squares, so both vanish identically.
-  have hb : 2 * g π = 0 ∧ g' π - f π = 0 := by
-    by_contra! hne
-    refine (integral_sq_pos hQ hf hg (p := 2 * g π) (r := g' π - f π)
-      (not_and_or.1 fun h ↦ hne h.1 h.2)).ne' ?_
-    rw [intervalIntegral.integral_congr (g := fun x ↦ 4 * g π *
-      (g π * f x ^ 2 + (g' π - f π) * f x * g x - f' π * g x ^ 2)) fun x _ ↦ by
-        linear_combination (g x ^ 2) * h' - (4 * g x ^ 2) * hW π,
-      intervalIntegral.integral_const_mul, hd, mul_zero]
-  have hc : 2 * f' π = 0 := by
-    by_contra hne
-    refine (integral_sq_pos hQ hf hg (p := -(g' π - f π)) (r := 2 * f' π)
-      (Or.inr hne)).ne' ?_
-    rw [intervalIntegral.integral_congr (g := fun x ↦ -4 * f' π *
-      (g π * f x ^ 2 + (g' π - f π) * f x * g x - f' π * g x ^ 2)) fun x _ ↦ by
-        linear_combination (f x ^ 2) * h' - (4 * f x ^ 2) * hW π,
-      intervalIntegral.integral_const_mul, hd, mul_zero]
+  have hb : 2 * g π = 0 ∧ g' π - f π = 0 :=
+    eq_zero_and_eq_zero_of_sq_eq_const_mul hQ hf hg hd (k := 4 * g π) fun x ↦ by
+      linear_combination (g x ^ 2) * h' - (4 * g x ^ 2) * hW π
+  have hc : 2 * f' π = 0 :=
+    (eq_zero_and_eq_zero_of_sq_eq_const_mul hQ hf hg hd (p := -(g' π - f π)) (k := -4 * f' π)
+      fun x ↦ by linear_combination (f x ^ 2) * h' - (4 * f x ^ 2) * hW π).2
   have hb' : g π = 0 := by linarith [hb.1]
   have hc' : f' π = 0 := by linarith
   have had : g' π = f π := by linarith [hb.2]
@@ -216,9 +218,9 @@ theorem hillMonodromy_eq_smul_of_deriv_hillDiscriminant_eq_zero (hQ : Continuous
   fin_cases i <;> fin_cases j <;>
     simp [hillMonodromy_def, hf, hg, hf', hg', hb', hc', had]
 
-/-- The calculus behind `Δ′′` at a coexistence point. Let `A, B, C, D` be entire functions with
+/-- The calculus behind `Δ′′` where `M(λ) = s I`. Let `A, B, C, D` be entire functions with
 `AD - CB = 1` whose derivatives are `A′ = AK - BI`, `B′ = AJ - BK`, `C′ = CK - DI`,
-`D′ = CJ - DK` (the entries of the monodromy matrix and the integrals of `w_I², w_II w_I, w_II²`).
+`D′ = CJ - DK` (the entries of the monodromy matrix and the integrals of `w_I², w_I w_II, w_II²`).
 Then `I, K, J` are combinations of `A, B, C, D` and their derivatives, hence differentiable, and
 where `A = D = s`, `B = C = 0`, `((A - D) K - B I + C J)′ = -2s (IJ - K²)`. -/
 private theorem hasDerivAt_sub_mul_sub_mul_add_mul {A B C D I K J : ℂ → ℂ} {lam s : ℂ}
@@ -256,7 +258,7 @@ private theorem hasDerivAt_sub_mul_sub_mul_add_mul {A B C D I K J : ℂ → ℂ}
   simp only [Pi.sub_apply, hA, hB, hC, hD]
   ring
 
-/-- **The second derivative of the discriminant at a coexistence point.** For continuous `Q`, if
+/-- **The second derivative of the discriminant where `M(λ) = s I`.** For continuous `Q`, if
 the monodromy matrix at `λ` is `s I`, then
 `Δ′′(λ) = -2s (∫₀^π w_I² ∫₀^π w_II² - (∫₀^π w_I w_II)²)`. -/
 theorem iteratedDeriv_two_hillDiscriminant_of_hillMonodromy_eq_smul (hQ : Continuous Q)
@@ -264,30 +266,16 @@ theorem iteratedDeriv_two_hillDiscriminant_of_hillMonodromy_eq_smul (hQ : Contin
     iteratedDeriv 2 (hillDiscriminant Q) lam =
       -2 * s * ((∫ x in (0 : ℝ)..π, hillWI Q lam x ^ 2) * (∫ x in (0 : ℝ)..π, hillWII Q lam x ^ 2) -
         (∫ x in (0 : ℝ)..π, hillWI Q lam x * hillWII Q lam x) ^ 2) := by
-  have hK μ : ∫ x in (0 : ℝ)..π, hillWI Q μ x * hillWII Q μ x =
-      ∫ x in (0 : ℝ)..π, hillWII Q μ x * hillWI Q μ x :=
-    intervalIntegral.integral_congr fun x _ ↦ mul_comm _ _
   -- `Δ′ = (A - D) K - B I + C J` in terms of the entries `A, B, C, D` of the monodromy matrix and
-  -- the integrals `I, K, J` of `w_I², w_II w_I, w_II²`.
-  have hΔ' : deriv (hillDiscriminant Q) = fun μ ↦
-      (hillWI Q μ π - deriv (hillWII Q μ) π) * (∫ x in (0 : ℝ)..π, hillWII Q μ x * hillWI Q μ x) -
-        hillWII Q μ π * (∫ x in (0 : ℝ)..π, hillWI Q μ x * hillWI Q μ x) +
-        deriv (hillWI Q μ) π * ∫ x in (0 : ℝ)..π, hillWII Q μ x * hillWII Q μ x :=
-    funext fun μ ↦ by
-      rw [show hillDiscriminant Q = fun μ ↦ hillWI Q μ π + deriv (hillWII Q μ) π from
-        funext (hillDiscriminant_def Q)]
-      refine ((hasDerivAt_hillWI hQ μ π).add (hasDerivAt_deriv_hillWII hQ μ π)).deriv.trans ?_
-      rw [hK]
-      ring
+  -- the integrals `I, K, J` of `w_I², w_I w_II, w_II²`.
   have hM' i j := congrFun (congrFun hM i) j
   simp only [hillMonodromy_def] at hM'
-  rw [iteratedDeriv_succ, iteratedDeriv_one, hΔ',
-    (hasDerivAt_sub_mul_sub_mul_add_mul (hasDerivAt_hillWI hQ · π)
-      (fun μ ↦ by simpa only [hK] using hasDerivAt_hillWII hQ μ π) (hasDerivAt_deriv_hillWI hQ · π)
-      (fun μ ↦ by simpa only [hK] using hasDerivAt_deriv_hillWII hQ μ π)
+  rw [iteratedDeriv_succ, iteratedDeriv_one,
+    funext fun μ ↦ (hasDerivAt_hillDiscriminant hQ μ).deriv,
+    (hasDerivAt_sub_mul_sub_mul_add_mul (hasDerivAt_hillWI hQ · π) (hasDerivAt_hillWII hQ · π)
+      (hasDerivAt_deriv_hillWI hQ · π) (hasDerivAt_deriv_hillWII hQ · π)
       (hillWI_mul_deriv_hillWII_sub hQ · π) (by simpa using hM' 0 0) (by simpa using hM' 0 1)
-      (by simpa using hM' 1 0) (by simpa using hM' 1 1)).deriv, hK]
-  simp only [sq]
+      (by simpa using hM' 1 0) (by simpa using hM' 1 1)).deriv]
 
 /-- For real `λ` with `Δ(λ) = ±2` and `Δ′(λ) = 0`, `Δ′′(λ) = -Δ(λ) G` with `G > 0` real. -/
 private theorem exists_iteratedDeriv_two_hillDiscriminant_eq (hQ : Continuous Q) {lam : ℝ}
@@ -341,7 +329,7 @@ theorem tendsto_hillDiscriminant_re_atBot_atTop (hQ : Continuous Q) :
     Real.tendsto_sqrt_atTop.comp tendsto_neg_atBot_atTop
   refine tendsto_atTop_mono' atBot ?_ hsqrt
   filter_upwards [hsqrt.eventually_ge_atTop (max 1 (2 * C))] with lam hlam
-  set t := √(-lam)
+  set t := √(-lam) with t_def
   have ht : 1 ≤ t := le_of_max_le_left hlam
   have htC : 2 * C ≤ t := le_of_max_le_right hlam
   have hlam0 : lam ≤ 0 := by
@@ -355,7 +343,7 @@ theorem tendsto_hillDiscriminant_re_atBot_atTop (hQ : Continuous Q) :
   have hcos : Complex.cos (π * Complex.sqrt lam) = (Real.cosh (π * t) : ℂ) := by
     rw [Complex.sqrt_ofReal_of_nonpos hlam0, ← mul_assoc, Complex.cos_mul_I, Complex.ofReal_cosh]
     push_cast
-    rfl
+    rw [t_def]
   rw [hcos, Complex.sqrt_ofReal_of_nonpos hlam0] at h
   simp only [Complex.mul_im, Complex.ofReal_re, Complex.I_im, mul_one, Complex.ofReal_im,
     Complex.I_re, mul_zero, add_zero, norm_mul, Complex.norm_real, Complex.norm_I,
