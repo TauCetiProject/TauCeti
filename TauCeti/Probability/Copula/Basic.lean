@@ -64,6 +64,9 @@ coordinatewise order, so that `Set.Iic x` is the lower orthant `{y | ∀ i, y i 
   properties and pitfalls*, preprint, ETH Zürich, November 1998
   (people.math.ethz.ch/~embrecht/ftp/pitfalls.pdf). (12), p. 13, and Thm 4, p. 24, for the
   bounds for joint laws; Thm 2, p. 14, for the attainment in two coordinates.
+* For a related formalization of the bounds for copulas and their attainment by the comonotone
+  and (in two coordinates) countermonotone copulas, see R. Coelho, formal-mathfin (Lean 4,
+  Apache-2.0), MathFin/Probability/Dependence/Copula.lean; nothing here is taken from it.
 -/
 
 public section

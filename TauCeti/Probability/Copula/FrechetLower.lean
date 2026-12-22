@@ -39,6 +39,9 @@ are orthants on which `W` vanishes, and all three lie in the orthant below `1`, 
 * P. Embrechts, A. McNeil and D. Straumann, *Correlation and dependency in risk management:
   properties and pitfalls*, preprint, ETH Zürich, November 1998
   (people.math.ethz.ch/~embrecht/ftp/pitfalls.pdf), p. 13, for `d = 2`.
+* For a related formalization, see R. Coelho, formal-mathfin (Lean 4, Apache-2.0),
+  MathFin/Probability/Dependence/Copula.lean, `MathFin.not_exists_isCopula_frechetLower`, for
+  `d ≥ 3`; nothing here is taken from it.
 -/
 
 public section
