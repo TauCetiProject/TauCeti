@@ -27,7 +27,7 @@ of opposite sign in the two algebras. The comparison uses sign operators `s_y`, 
 example is the operators acting on the weight `λ` by `(-1)^⟨λ, y⟩`. So let `ρ` be
 an algebra map from `QuantizedEnvelopingAlgebra D q` to an algebra `A` containing elements `s_y`
 with the same squares and commutation relations (`IsSignAction ρ s`).
-When no `qᵢ = q^(dᵢ)` is a root of unity, we construct an algebra map
+When `q` is nonzero and no `qᵢ = q^(dᵢ)` is a root of unity, we construct an algebra map
 `QuantizedEnvelopingAlgebra D (-q) → A` with
 * `K_y ↦ ρ(K_y) s_y`;
 * `Eᵢ ↦ ρ(Eᵢ) s_(dᵢhᵢ)` and `Fᵢ ↦ (-1)^(dᵢ) ρ(Fᵢ)` if `C i` is `true`;
@@ -403,10 +403,10 @@ private theorem serreSum_comparison {x : ι → QuantizedEnvelopingAlgebra D q}
     map_zero, zero_mul, smul_zero, smul_zero]
 
 /-- **The sign comparison.** Given an algebra map `ρ` out of the quantized enveloping algebra at
-`q`, sign operators `s_y` for it, and a colouring of the Dynkin diagram by two colours, when no
-`q^(dᵢ)` is a root of unity, this is the algebra map out of the quantized enveloping algebra at `-q`
-sending `K_y` to `ρ(K_y) s_y` and the `Eᵢ`, `Fᵢ` to the images under `ρ` of their namesakes, up to a
-sign and a factor `s_(dᵢhᵢ)`. -/
+`q`, sign operators `s_y` for it, and a colouring of the Dynkin diagram by two colours, this is the
+algebra map out of the quantized enveloping algebra at `-q` sending `K_y` to `ρ(K_y) s_y` and the
+`Eᵢ`, `Fᵢ` to the images under `ρ` of their namesakes, up to a sign and a factor `s_(dᵢhᵢ)`. The
+parameter `q` is nonzero and no `q^(dᵢ)` is a root of unity. -/
 def signComparison : QuantizedEnvelopingAlgebra D (-q) →ₐ[K] A :=
   lift (GeneratorTuple.ofSerre (fun i => isGenericQuantumParameter_neg_pow (hgen i))
     (comparisonTuple h C)

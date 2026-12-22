@@ -69,7 +69,7 @@ theorem quantumDividedPower_neg_pow {A : Type*} [Semiring A] [Algebra K A] (q : 
   rw [quantumDividedPower_def, quantumDividedPower_def, quantumFactorial_neg_pow, mul_inv, mul_smul,
     ← inv_pow, inv_neg_one]
 
-/-- Not being a root of unity is unchanged by a change of sign of the parameter. -/
+/-- Being nonzero and not a root of unity is unchanged by a change of sign of the parameter. -/
 theorem isGenericQuantumParameter_neg_pow {q : K} {d : ℕ}
     (h : IsGenericQuantumParameter (q ^ d)) : IsGenericQuantumParameter ((-q) ^ d) := by
   have h2 : ((-q) ^ d) ^ 2 = (q ^ d) ^ 2 := by rw [pow_right_comm, neg_sq, pow_right_comm]
