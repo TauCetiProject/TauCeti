@@ -7,6 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 
 /-!
 # The Chevalley twist of a module
@@ -21,8 +22,8 @@ modules into the corresponding one about the `Fᵢ`.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.ChevalleyTwist D q M`: the twisted module.
 * `TauCeti.QuantizedEnvelopingAlgebra.chevalleyTwist D q M`: the identity map from `M` to its twist.
-* `TauCeti.QuantizedEnvelopingAlgebra.chevalleyTwistMap`: the twist of a homomorphism.
 * `TauCeti.QuantizedEnvelopingAlgebra.chevalleyTwistTwistEquiv`: twisting twice gives back `M`.
+* `LinearMap.chevalleyTwistMap`: the twist of a homomorphism.
 
 ## Main results
 
@@ -52,19 +53,41 @@ and `K_y` with `K_(-y)`. -/
 
 variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [DecidableEq ι]
   (D : CartanDatum ι X Y) (q : K)
-  (M : Type*) [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
+  (M : Type*) [AddCommGroup M] [Module (QuantizedEnvelopingAlgebra D q) M]
 
 noncomputable instance : AddCommGroup (ChevalleyTwist D q M) := inferInstanceAs (AddCommGroup M)
-
-noncomputable instance : Module K (ChevalleyTwist D q M) := inferInstanceAs (Module K M)
 
 noncomputable instance : Module (QuantizedEnvelopingAlgebra D q) (ChevalleyTwist D q M) :=
   Module.compHom M (chevalleyInvolution D q).toAlgHom.toRingHom
 
+variable {D q}
+
+/-- **Twisting twice** gives back the module `M`. -/
+noncomputable def chevalleyTwistTwistEquiv :
+    M ≃ₗ[QuantizedEnvelopingAlgebra D q] ChevalleyTwist D q (ChevalleyTwist D q M) :=
+  (ModuleCat.restrictScalarsComp'App (chevalleyInvolution D q).toAlgHom.toRingHom
+    (chevalleyInvolution D q).toAlgHom.toRingHom (RingHom.id _)
+    (RingHom.ext fun u => (chevalleyInvolution_chevalleyInvolution (D := D) (q := q) u).symm)
+    (ModuleCat.of (QuantizedEnvelopingAlgebra D q) M)).toLinearEquiv
+
+variable {M} {N : Type*} [AddCommGroup N] [Module (QuantizedEnvelopingAlgebra D q) N]
+
+/-- A homomorphism of `U`-modules is a homomorphism of the Chevalley twists. -/
+noncomputable def _root_.LinearMap.chevalleyTwistMap
+    (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) :
+    ChevalleyTwist D q M →ₗ[QuantizedEnvelopingAlgebra D q] ChevalleyTwist D q N :=
+  ModuleCat.restrictScalarsLinearMap (M₁ := ModuleCat.of (QuantizedEnvelopingAlgebra D q) M)
+    (M₂ := ModuleCat.of (QuantizedEnvelopingAlgebra D q) N)
+    (chevalleyInvolution D q).toAlgHom.toRingHom (chevalleyInvolution D q).toAlgHom.toRingHom g
+    fun _ => rfl
+
+variable [Module K M] [Module K N]
+
+noncomputable instance : Module K (ChevalleyTwist D q M) := inferInstanceAs (Module K M)
+
+variable (D q M) in
 /-- The identity map from `M` to its Chevalley twist. -/
 def chevalleyTwist : M ≃ₗ[K] ChevalleyTwist D q M := LinearEquiv.refl K M
-
-variable {D q M}
 
 /-- An element `u` acts on the Chevalley twist as its image under the Chevalley involution acts
 on `M`. -/
@@ -77,34 +100,20 @@ theorem chevalleyTwist_symm_smul (u : QuantizedEnvelopingAlgebra D q) (x : Cheva
     (chevalleyTwist D q M).symm (u • x) =
       chevalleyInvolution D q u • (chevalleyTwist D q M).symm x := (rfl)
 
-variable (M) in
-/-- **Twisting twice** gives back the module `M`. -/
-noncomputable def chevalleyTwistTwistEquiv :
-    M ≃ₗ[QuantizedEnvelopingAlgebra D q] ChevalleyTwist D q (ChevalleyTwist D q M) where
-  __ := (chevalleyTwist D q M).toAddEquiv.trans (chevalleyTwist D q _).toAddEquiv
-  map_smul' u m := by simp
-
 @[simp]
 theorem chevalleyTwistTwistEquiv_apply (m : M) :
     chevalleyTwistTwistEquiv M m = chevalleyTwist D q _ (chevalleyTwist D q M m) := (rfl)
 
-section Map
-
-variable {N : Type*} [AddCommGroup N] [Module K N] [Module (QuantizedEnvelopingAlgebra D q) N]
-
-/-- A homomorphism of `U`-modules is a homomorphism of the Chevalley twists. -/
-noncomputable def chevalleyTwistMap (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) :
-    ChevalleyTwist D q M →ₗ[QuantizedEnvelopingAlgebra D q] ChevalleyTwist D q N where
-  toFun m := chevalleyTwist D q N (g ((chevalleyTwist D q M).symm m))
-  map_add' m n := by simp only [map_add]
-  map_smul' u m := by
-    rw [chevalleyTwist_symm_smul, map_smul, RingHom.id_apply, smul_chevalleyTwist]
+@[simp]
+theorem chevalleyTwistTwistEquiv_symm_apply (x : ChevalleyTwist D q (ChevalleyTwist D q M)) :
+    (chevalleyTwistTwistEquiv M).symm x =
+      (chevalleyTwist D q M).symm ((chevalleyTwist D q _).symm x) := (rfl)
 
 @[simp]
-theorem chevalleyTwistMap_chevalleyTwist (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) (m : M) :
-    chevalleyTwistMap g (chevalleyTwist D q M m) = chevalleyTwist D q N (g m) := (rfl)
-
-end Map
+theorem _root_.LinearMap.chevalleyTwistMap_chevalleyTwist
+    (g : M →ₗ[QuantizedEnvelopingAlgebra D q] N) (m : M) :
+    g.chevalleyTwistMap (chevalleyTwist D q M m) = chevalleyTwist D q N (g m) :=
+  ModuleCat.restrictScalarsLinearMap_apply _ _ _ _ _
 
 variable [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
@@ -112,6 +121,7 @@ instance : IsScalarTower K (QuantizedEnvelopingAlgebra D q) (ChevalleyTwist D q 
   (chevalleyInvolution D q).toAlgHom.isScalarTower_compHom (M := M)
 
 /-- A vector has weight `μ` in the Chevalley twist exactly when it has weight `-μ` in `M`. -/
+@[simp high]
 theorem chevalleyTwist_mem_weightSpace_iff {mu : X} {m : M} :
     chevalleyTwist D q M m ∈ weightSpace D q (ChevalleyTwist D q M) mu ↔
       m ∈ weightSpace D q M (-mu) := by
