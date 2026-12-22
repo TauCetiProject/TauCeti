@@ -293,39 +293,6 @@ theorem torsionLinkingPairing_symm (p q n : ℕ) (h : p + (q + 1) = n)
 
 section Nonsingular
 
-/-- Capping along the diagonal of `ULift ℤ` and the left unitor, into homology with chain
-coefficients `ULift ℤ`, is capping along the right unitors, into homology with chain coefficients
-`ℤ`, followed by the coefficient change `ℤ ≅ ULift ℤ`. -/
-private lemma singularCap_integralCoeffComul {p q n : ℕ} (h : q + p = n)
-    (b : X.integralCohomology q) :
-    X.singularCap ℤ integralCoeffComul (λ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).hom q p n h b =
-      X.singularCap ℤ (ρ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).inv (ρ_ (ModuleCat.of ℤ ℤ)).hom q p n h
-          b ≫ ((singularHomologyFunctor (ModuleCat.{0} ℤ) p).map integralCoeffIso.inv).app X := by
-  have := X.singularCap_coefficient_naturality ℤ (ρ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).inv
-    integralCoeffComul (ρ_ (ModuleCat.of ℤ ℤ)).hom (λ_ (ModuleCat.of ℤ (ULift.{0} ℤ))).hom
-    (𝟙 _) integralCoeffIso.hom (𝟙 _) (𝟙 (ModuleCat.of ℤ ℤ)) integralCoeffIso.inv ?_ ?_ q p n h b
-  · simpa using this
-  · -- The diagonal `n ↦ n (1 ⊗ 1)`, followed by `ULift ℤ ≅ ℤ` on the second factor, is `n ↦ n ⊗ 1`.
-    -- `simp` does not rewrite with the unitor, whiskering and `integralCoeffComul` evaluation
-    -- lemmas here (they are reported unused), so they are applied with `rw`.
-    ext x
-    rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, integralCoeffComul_apply,
-      map_smul, ModuleCat.MonoidalCategory.tensorHom_tmul,
-      ModuleCat.MonoidalCategory.rightUnitor_inv_apply, integralCoeffIso_hom_apply,
-      ConcreteCategory.id_apply, ConcreteCategory.id_apply, TensorProduct.smul_tmul']
-    congr 1
-    ext
-    simp
-  · -- Both pairings `ℤ ⊗ ULift ℤ ⟶ ULift ℤ` are the action `m ⊗ s ↦ m s`.
-    refine MonoidalCategory.tensor_ext fun m s ↦ ?_
-    simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
-    rw [ModuleCat.MonoidalCategory.whiskerRight_apply,
-      ModuleCat.MonoidalCategory.whiskerLeft_apply, ModuleCat.MonoidalCategory.leftUnitor_hom_apply,
-      ModuleCat.MonoidalCategory.rightUnitor_hom_apply, integralCoeffIso_hom_apply,
-      integralCoeffIso_inv_apply, ConcreteCategory.id_apply]
-    ext
-    simp [mul_comm]
-
 /-- **The torsion linking pairing is a Kronecker pairing with a cap product**: if `u ∈ Hᵖ(X; ℚ/ℤ)`
 has Bockstein `α`, then the torsion linking pairing of `α` and `b` against `z` is
 `(-1)^(p q) ⟨u, z ⌢ b⟩`, where `z ⌢ b ∈ Hₚ(X; ℤ)` is the cap product along the right unitors
@@ -350,9 +317,8 @@ theorem torsionLinkingPairing_eq_singularKronecker_singularCapAddHom (p q n : �
         (λ_ (ModuleCat.of ℤ (AddCircle (1 : ℚ)))).hom q p n (by omega) b u := by
     rw [X.singularCup_gradedComm ℤ integralCoeffComul_comm (braiding_leftUnitor _) h u
       (b : X.integralCohomology q), smul_smul, ← pow_add, Even.neg_one_pow ⟨p * q, rfl⟩, one_smul]
-  have hK := X.singularCap_comp_singularKronecker ℤ integralCoeffComul q p n (by omega)
+  have hK := X.singularCap_comp_singularKronecker_integralCoeffComul (by omega : q + p = n)
     (b : X.integralCohomology q) u
-  rw [singularCap_integralCoeffComul, Category.assoc] at hK
   rw [X.torsionLinkingPairing_apply p q n h z α b u hu, hC, map_zsmul, ModuleCat.hom_zsmul,
     LinearMap.smul_apply, ← hK, singularCapAddHom_apply]
   simp only [ModuleCat.hom_comp, LinearMap.comp_apply]
