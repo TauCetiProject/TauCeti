@@ -54,8 +54,7 @@ any `B`, for any `K` with the universal property of the kernel.
 public section
 
 open CategoryTheory AlgebraicGeometry TrivSqZeroExt
-open TauCeti.AlgebraicGeometry (specMap_fstHom_comp_specMap_inlHom dualNumberScale
-  specMap_fstHom_comp_dualNumberScale_left dualNumberScale_comp_homMk_specMap_inlHom_assoc)
+open TauCeti.AlgebraicGeometry (dualNumberScale dualNumberScale_comp_homMk_specMap_inlHom_assoc)
 open scoped CategoryTheory.MonObj
 
 universe u
@@ -75,8 +74,7 @@ theorem dualNumberScale_comp_mem_infinitesimalPoints {s : Spec B ⟶ S} (c : B)
     dualNumberScale s c ≫ v ∈ infinitesimalPoints G
       (Spec.map (CommRingCat.ofHom (fstHom B B B : TrivSqZeroExt B B →+* B)))
       (Spec.map (CommRingCat.ofHom (inlHom B B)) ≫ s) :=
-  comp_mem_infinitesimalPoints (k := 𝟙 _) hv _ (by
-    rw [specMap_fstHom_comp_dualNumberScale_left, Category.id_comp])
+  comp_mem_infinitesimalPoints (k := 𝟙 _) hv _ (by simp)
 
 variable (ρ) in
 /-- **Tangent lines.** Let `s : Spec B ⟶ S`. The tangent vectors at the unit over `B` are the
@@ -121,8 +119,6 @@ theorem IsTangentLine.exists_forall_eq_dualNumberScale_comp {s : Spec B ⟶ S} {
         ∃ e : B, v = dualNumberScale s e ≫ v₀ := by
   let ε := CommRingCat.ofHom (inlHom B B)
   let π := CommRingCat.ofHom (fstHom B B B : TrivSqZeroExt B B →+* B)
-  -- `π` is a `B`-algebra retraction of `ε`
-  have hπε : Spec.map π ≫ Spec.map ε = 𝟙 _ := specMap_fstHom_comp_specMap_inlHom B
   -- `p` is the constant tangent vector at `o`, and `v₀` lifts its translate by `L 1`.
   let p : Over.mk (Spec.map ε ≫ s) ⟶ G :=
     Over.homMk (U := Over.mk (Spec.map ε ≫ s)) (V := Over.mk s) (Spec.map ε) ≫ o ≫ j
@@ -136,7 +132,7 @@ theorem IsTangentLine.exists_forall_eq_dualNumberScale_comp {s : Spec B ⟶ S} {
     rw [div_mem_infinitesimalPoints_iff]
     ext : 1
     simp only [Over.comp_left, Over.homMk_left, p]
-    simp only [reassoc_of% hv, reassoc_of% hπε]
+    simp [π, ε, reassoc_of% hv]
   have hw_d : (v ≫ j / p) ≫ (ρ d).asHom.hom.hom.hom = 1 := by
     simp [GrpObj.div_comp, hj, hp]
   obtain ⟨e', he'⟩ := hL.exists_comp_asHom_eq _ hw_mem

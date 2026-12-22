@@ -103,6 +103,16 @@ lemma tangentTestReduction_comp (f : M →ₗ[K] N) :
   exact CommRingCat.hom_ext (RingHom.ext fun a ↦
     DFunLike.congr_fun (TrivSqZeroExt.fstHom_comp_map f) a)
 
+/-- The projections onto the base commute with the maps induced by a linear map, on underlying
+schemes: the form of `tangentTestReduction_comp` that `simp` reaches through `Spec.map_comp`. -/
+@[reassoc (attr := simp)]
+lemma specMap_fstHom_comp_specMap_map (f : M →ₗ[K] N) :
+    Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom K K N : TrivSqZeroExt K N →+* K)) ≫
+      Spec.map (CommRingCat.ofHom (TrivSqZeroExt.map f : TrivSqZeroExt K M →+* TrivSqZeroExt K N)) =
+        Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom K K M : TrivSqZeroExt K M →+* K)) := by
+  simpa only [Over.comp_left, tangentTestReduction_left, tangentTestMap_left,
+    AlgHom.toRingHom_eq_coe] using congrArg Over.Hom.left (tangentTestReduction_comp f)
+
 /-- The zero linear map factors through the base of the split thickening. -/
 @[simp, reassoc]
 lemma tangentTestMap_zero :
@@ -149,7 +159,7 @@ theorem dualNumberScale_one (s : Spec B ⟶ S) : dualNumberScale s 1 = 𝟙 _ :=
   rfl
 
 /-- The reduction `Spec B ⟶ Spec B[ε]` is a section of the projection `Spec B[ε] ⟶ Spec B`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem specMap_fstHom_comp_specMap_inlHom (B : CommRingCat.{u}) :
     Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom B B B : TrivSqZeroExt B B →+* B)) ≫
       Spec.map (CommRingCat.ofHom (TrivSqZeroExt.inlHom B B)) = 𝟙 _ := by
@@ -164,8 +174,7 @@ theorem dualNumberScale_zero (s : Spec B ⟶ S) :
         Over.mk (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.inlHom B B)) ≫ s) ⟶ Over.mk s) ≫
       Over.homMk (V := Over.mk (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.inlHom B B)) ≫ s))
         (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom B B B : TrivSqZeroExt B B →+* B))) (by
-          simp only [Over.mk_hom]
-          rw [specMap_fstHom_comp_specMap_inlHom_assoc]) := by
+          simp) := by
   ext : 1
   simpa only [Over.comp_left, Over.toUnit_left, tangentTestReduction_left, tangentTestMap_left,
     AlgHom.toRingHom_eq_coe, Over.mk_hom, TrivSqZeroExt.algebraMap_eq_inlHom, zero_smul,
@@ -200,9 +209,7 @@ theorem specMap_fstHom_comp_dualNumberScale_left (s : Spec B ⟶ S) (c : B) :
     Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom B B B : TrivSqZeroExt B B →+* B)) ≫
       (dualNumberScale s c).left =
         Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom B B B : TrivSqZeroExt B B →+* B)) := by
-  simpa only [Over.comp_left, tangentTestReduction_left, tangentTestMap_left, dualNumberScale_left,
-    AlgHom.toRingHom_eq_coe] using
-    congrArg Over.Hom.left (tangentTestReduction_comp (c • LinearMap.id : B →ₗ[B] B))
+  rw [dualNumberScale_left, specMap_fstHom_comp_specMap_map]
 
 end DualNumberScale
 
