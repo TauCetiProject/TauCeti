@@ -190,21 +190,23 @@ end DiffContOnCl
 
 omit [NormedSpace ℂ E] [CompleteSpace E] in
 /-- A series of suprema over `K` of norms is summable as soon as each norm is bounded on `K` by the
-corresponding term of a summable series of nonnegative reals. -/
+corresponding term of a summable real series. -/
 private theorem summable_iSup_norm_of_le {u : ℕ → ℂ → E} {g : ℕ → ℝ} {K : Set ℂ}
-    (hg : Summable g) (hg0 : ∀ n, 0 ≤ g n) (hu : ∀ n, ∀ z ∈ K, ‖u n z‖ ≤ g n) :
-    Summable fun n ↦ ⨆ z : K, ‖u n z‖ :=
-  hg.of_nonneg_of_le (fun _ ↦ Real.iSup_nonneg fun _ ↦ norm_nonneg _)
-    fun n ↦ Real.iSup_le (fun z ↦ hu n z z.property) (hg0 n)
+    (hg : Summable g) (hu : ∀ n, ∀ z ∈ K, ‖u n z‖ ≤ g n) :
+    Summable fun n ↦ ⨆ z : K, ‖u n z‖ := by
+  rcases K.eq_empty_or_nonempty with rfl | ⟨w, hw⟩
+  · simp
+  exact hg.of_nonneg_of_le (fun _ ↦ Real.iSup_nonneg fun _ ↦ norm_nonneg _)
+    fun n ↦ Real.iSup_le (fun z ↦ hu n z z.property) ((norm_nonneg _).trans (hu n w hw))
 
 omit [CompleteSpace E] in
 /-- For a nonempty compact subset `K` of an open disc on which `f` is holomorphic, there are a
-smaller disc `ball c ρ'` on whose closure `f` is holomorphic and continuous, a nonnegative bound
-`M` for `f` on its boundary circle, and a closed disc `closedBall c r`, `r < ρ'`, containing `K`. -/
+smaller disc `ball c ρ'` on whose closure `f` is holomorphic and continuous, a bound `M` for `f`
+on its boundary circle, and a closed disc `closedBall c r`, `r < ρ'`, containing `K`. -/
 private theorem exists_bound_closedBall_of_isCompact (hf : DifferentiableOn ℂ f (ball c ρ))
     {K : Set ℂ} (hK : IsCompact K) (hKρ : K ⊆ ball c ρ) (hne : K.Nonempty) :
-    ∃ ρ' M r : ℝ, 0 < ρ' ∧ DiffContOnCl ℂ f (ball c ρ') ∧ 0 ≤ M ∧
-      (∀ w ∈ sphere c ρ', ‖f w‖ ≤ M) ∧ 0 ≤ r ∧ r < ρ' ∧ K ⊆ closedBall c r := by
+    ∃ ρ' M r : ℝ, 0 < ρ' ∧ DiffContOnCl ℂ f (ball c ρ') ∧ (∀ w ∈ sphere c ρ', ‖f w‖ ≤ M) ∧
+      0 ≤ r ∧ r < ρ' ∧ K ⊆ closedBall c r := by
   obtain ⟨r, hrρ, hKr⟩ := exists_lt_subset_ball hK.isClosed hKρ
   obtain ⟨ρ', hrρ', hρ'ρ⟩ := exists_between hrρ
   obtain ⟨w, hw⟩ := hne
@@ -212,8 +214,7 @@ private theorem exists_bound_closedBall_of_isCompact (hf : DifferentiableOn ℂ 
   have hf' := hf.diffContOnCl_ball (closedBall_subset_ball hρ'ρ)
   obtain ⟨M, hM⟩ := (isCompact_sphere c ρ').exists_bound_of_continuousOn
     (hf'.continuousOn_ball.mono sphere_subset_closedBall)
-  exact ⟨ρ', max M 0, r, hr.trans hrρ', hf', le_max_right _ _,
-    fun w hw ↦ (hM w hw).trans (le_max_left _ _), hr.le, hrρ', hKr.trans ball_subset_closedBall⟩
+  exact ⟨ρ', M, r, hr.trans hrρ', hf', hM, hr.le, hrρ', hKr.trans ball_subset_closedBall⟩
 
 namespace DifferentiableOn
 
@@ -225,11 +226,10 @@ theorem summable_iSup_norm_taylorSeries_term (hf : DifferentiableOn ℂ f (ball 
     Summable fun n : ℕ ↦ ⨆ z : K, ‖(n ! : ℂ)⁻¹ • ((z : ℂ) - c) ^ n • iteratedDeriv n f c‖ := by
   rcases K.eq_empty_or_nonempty with rfl | hne
   · simp
-  obtain ⟨ρ', M, r, hρ', hf', hM0, hM, hr, hrρ', hKr⟩ :=
+  obtain ⟨ρ', M, r, hρ', hf', hM, hr, hrρ', hKr⟩ :=
     exists_bound_closedBall_of_isCompact hf hK hKρ hne
   exact summable_iSup_norm_of_le (u := fun n z ↦ (n ! : ℂ)⁻¹ • (z - c) ^ n • iteratedDeriv n f c)
     ((summable_geometric_of_lt_one (div_nonneg hr hρ'.le) ((div_lt_one hρ').2 hrρ')).mul_left M)
-    (fun n ↦ by positivity)
     fun n z hz ↦ hf'.norm_taylorSeries_term_le hρ' hM n (mem_closedBall_iff_norm.1 (hKr hz))
 
 /-- **Normal convergence of the differentiated Taylor series on compact sets.** If `f` is
@@ -242,7 +242,7 @@ theorem summable_iSup_norm_deriv_taylorSeries_term (hf : DifferentiableOn ℂ f 
       ⨆ z : K, ‖(n ! : ℂ)⁻¹ • ((n : ℂ) * ((z : ℂ) - c) ^ (n - 1)) • iteratedDeriv n f c‖ := by
   rcases K.eq_empty_or_nonempty with rfl | hne
   · simp
-  obtain ⟨ρ', M, r, hρ', hf', hM0, hM, hr, hrρ', hKr⟩ :=
+  obtain ⟨ρ', M, r, hρ', hf', hM, hr, hrρ', hKr⟩ :=
     exists_bound_closedBall_of_isCompact hf hK hKρ hne
   have ht0 : 0 ≤ r / ρ' := div_nonneg hr hρ'.le
   have hsum : Summable fun n : ℕ ↦ (n : ℝ) * (r / ρ') ^ (n - 1) := by
@@ -251,7 +251,7 @@ theorem summable_iSup_norm_deriv_taylorSeries_term (hf : DifferentiableOn ℂ f 
       (by rwa [Real.norm_of_nonneg ht0, div_lt_one hρ']) (1 : ℝ) 1).summable
   exact summable_iSup_norm_of_le
     (u := fun n z ↦ (n ! : ℂ)⁻¹ • ((n : ℂ) * (z - c) ^ (n - 1)) • iteratedDeriv n f c)
-    (hsum.mul_left (M / ρ')) (fun n ↦ by positivity)
+    (hsum.mul_left (M / ρ'))
     fun n z hz ↦ hf'.norm_deriv_taylorSeries_term_le hρ' hM n (mem_closedBall_iff_norm.1 (hKr hz))
 
 /-- **Uniform convergence of the Taylor partial sums.** If `f` is holomorphic on `ball c ρ`, then
