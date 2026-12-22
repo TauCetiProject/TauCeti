@@ -88,12 +88,12 @@ theorem exists_forall_vadd_one_eq_add {n : ℕ} {ι M : Type*} [AddCommMonoid M]
       ← sum_eq_sum_range_zmod_vadd g i₀, hg]
 
 /-- Shifting a sequence by `k` increases its first moment modulo `n` by `k` times its sum. -/
-theorem sum_mul_sub_shift {n : ℕ} [NeZero n] (f : ZMod n → ℤ) (k : ZMod n) :
-    ∑ i : ZMod n, i * ((f (i - k) - f i : ℤ) : ZMod n) = k * ((∑ i, f i : ℤ) : ZMod n) := by
-  simp only [Int.cast_sub, mul_sub, Finset.sum_sub_distrib]
-  rw [← Equiv.sum_comp (Equiv.addRight k) (fun i ↦ i * (f (i - k) : ZMod n))]
+theorem sum_mul_sub_shift {n : ℕ} [NeZero n] (f : ZMod n → ZMod n) (k : ZMod n) :
+    ∑ i, i * (f (i - k) - f i) = k * ∑ i, f i := by
+  simp only [mul_sub, Finset.sum_sub_distrib]
+  rw [← Equiv.sum_comp (Equiv.addRight k) (fun i ↦ i * f (i - k))]
   simp only [Equiv.coe_addRight, add_sub_cancel_right, add_mul, Finset.sum_add_distrib,
-    ← Finset.mul_sum, Int.cast_sum, add_sub_cancel_left]
+    ← Finset.mul_sum, add_sub_cancel_left]
 
 /-- A zero-sum integer sequence with vanishing first moment modulo `n` admits a zero-sum
 cyclic antiderivative. -/
@@ -111,8 +111,9 @@ theorem exists_sum_eq_zero_and_sub_sub_one_eq {n : ℕ} [NeZero n] (v : ZMod n �
   have hdvd : (n : ℤ) ∣ ∑ j : ZMod n, b0 j := by
     refine (ZMod.intCast_zmod_eq_zero_iff_dvd _ n).mp ?_
     have hneg (j : ZMod n) : b0 (j - 1) - b0 j = -v j := by rw [← hb0, neg_sub]
-    simpa only [hneg, Int.cast_neg, mul_neg, Finset.sum_neg_distrib, hw, neg_zero, one_mul]
-      using (sum_mul_sub_shift b0 1).symm
+    simpa only [← Int.cast_sum, ← Int.cast_sub, hneg, Int.cast_neg, mul_neg, Finset.sum_neg_distrib,
+      hw, neg_zero, one_mul]
+      using (sum_mul_sub_shift (fun j ↦ (b0 j : ZMod n)) 1).symm
   obtain ⟨q, hq⟩ := hdvd
   refine ⟨fun j ↦ b0 j - q, ?_, fun j ↦ by simpa using hb0 j⟩
   simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, ZMod.card,

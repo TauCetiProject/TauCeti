@@ -13,10 +13,9 @@ public import TauCeti.LinearAlgebra.IntegralLattice.SquareZeroCycle.WeightedPair
 # Realizing translations by isometries rotating a square-zero cycle
 
 Given `S : C.Splitting`, each even class `w` of the isotropic quotient gives an isometry
-rotating the components by
-`C.weightedPairing w` and translating the cycle orthogonal by the negative pairing with `w`.
-This realizes the image of the joint pairing restricted to the even submodule of the
-isotropic quotient by cycle-preserving isometries.
+rotating the components by `k = C.weightedPairing w` and translating the cycle orthogonal
+by the negative pairing with `w`. The isometry has the form
+`eichlerTransvection t * S.cyclicShiftHom (.ofAdd k)`.
 
 ## Main statements
 
@@ -54,7 +53,9 @@ theorem exists_mem_isotropicQuotientCycle_integralForm_add_eq
   have hm : ∑ j, j * (v j : ZMod n) = 0 := by
     unfold v
     simp_rw [Int.cast_sub _ ((E).integralForm _ w), mul_sub]
-    rw [Finset.sum_sub_distrib, sum_mul_sub_shift, hd, mul_one,
+    simp_rw [Int.cast_sub]
+    rw [Finset.sum_sub_distrib, sum_mul_sub_shift (fun j ↦ (d j : ZMod n)), ← Int.cast_sum,
+      hd, mul_one,
       ← C.weightedPairing_apply, sub_self]
   obtain ⟨u, hu, h⟩ := C.exists_mem_isotropicQuotientCycle_integralForm_eq v hs hm
   exact ⟨u, hu, fun j ↦ by rw [map_add, h]; exact add_sub_cancel _ _⟩
