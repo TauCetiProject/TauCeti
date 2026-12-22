@@ -11,7 +11,6 @@ public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.EquivariantLift
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Topology
 import TauCeti.MeasureTheory.Integral.Bochner.LocallyConstant
-import TauCeti.Topology.LocallyConstant.CompactSupport.Filtration
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.NumberTheory.LocalField.Haar.AdicCompletion
 import TauCeti.NumberTheory.LocalField.Topology
@@ -91,7 +90,8 @@ theorem isEquivariantLift_of_eq_integral (X : FramedHermitianSpace E s)
       simp only [distribHaarChar_kroneckerHom, map_one, one_pow, mul_one, Finset.prod_pow,
         distribHaarChar_adicCompletion_eq_nnnorm, hdet, NNReal.coe_pow, NNReal.coe_prod,
         coe_nnNorm]
-    rw [h𝒟 _ (hM' _ hΨ g hg), h𝒟 _ hΨ, finitePart_normPow_det_cutGL, Complex.cpow_natCast]
+    rw [h𝒟 _ (hM' _ hΨ g hg), h𝒟 _ hΨ, finitePart_normPow_det_cutGL, finprod_eq_prod_of_fintype,
+      Complex.cpow_natCast]
     simp only [compactlySupportedRep_apply_coe, integral_comp_smul_eq_inv_distribHaarChar_smul,
       map_inv, NNReal.coe_inv, inv_inv, hscale, Complex.real_smul, Complex.ofReal_pow]
 

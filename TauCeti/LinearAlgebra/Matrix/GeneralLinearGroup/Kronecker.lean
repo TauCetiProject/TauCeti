@@ -9,7 +9,6 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.TensorProduct
 
-import Mathlib.LinearAlgebra.Matrix.Vec
 import Mathlib.LinearAlgebra.TensorProduct.Matrix
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map

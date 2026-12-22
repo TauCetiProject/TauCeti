@@ -10,7 +10,6 @@ public import Mathlib.Topology.LocallyConstant.Basic
 public import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.MeasureTheory.Integral.Bochner.SimpleFunc
 public import TauCeti.Topology.LocallyConstant.CompactSupport.Filtration
-import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.Topology.Spectral.Prespectral
 
 /-!

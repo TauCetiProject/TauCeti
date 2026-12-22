@@ -32,7 +32,7 @@ a Hecke character `χ` of shift `σ`
 (`TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_mul_normPow_of_mem_integralUnits`), and
 `(χ |·|^{−1/2})(x) = χ(x) [x]^{1/2}`
 (`TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_mul_normPow_neg_half_apply`).
-At the determinant of a matrix cut at a finite set `S` of finite places, `|·|^s` is the `s`-th power
+At the determinant of a matrix cut at a set `S` of finite places, `|·|^s` is the `s`-th power
 of the product of the local absolute values over `S`
 (`TauCeti.GlobalNumberFields.HeckeCharacter.finitePart_normPow_det_cutGL`).
 A character unramified at every finite place outside a set `T` is trivial at the integral finite
@@ -154,13 +154,14 @@ theorem finitePart_normPow_apply (s : ℂ) (x : 𝔸ᶠ[K]ˣ) :
     Complex.inv_cpow _ _ h_arg, Complex.cpow_neg]
 
 /-- **`|·|^s` at the determinant of a cut matrix.** For an invertible matrix `g` over the finite
-adeles and a finite set `S` of finite places, `|det g_S|^s = (∏_{v ∈ S} |det g_v|)^s`, where `g_S`
-has the components of `g` at the places of `S` and `1` elsewhere. -/
+adeles and a set `S` of finite places, `|det g_S|^s = (∏_{v ∈ S} |det g_v|)^s`, where `g_S` has
+the components of `g` at the places of `S` and `1` elsewhere; the product has finitely many factors
+different from `1`. -/
 theorem finitePart_normPow_det_cutGL {n : Type*} [Fintype n] [DecidableEq n]
-    {S : Set (HeightOneSpectrum (𝓞 K))} [Fintype S] (s : ℂ) (g : GL n 𝔸ᶠ[K]) :
+    {S : Set (HeightOneSpectrum (𝓞 K))} (s : ℂ) (g : GL n 𝔸ᶠ[K]) :
     ((normPow K s).finitePart (Matrix.GeneralLinearGroup.det
       ((FiniteAdeleRing.isIdempotentElem_indicatorOne S).cutGL g)) : ℂ) =
-      ((∏ w : S, ‖(Matrix.GeneralLinearGroup.det g : 𝔸ᶠ[K]) w‖ : ℝ) : ℂ) ^ s := by
+      ((∏ᶠ w : S, ‖(Matrix.GeneralLinearGroup.det g : 𝔸ᶠ[K]) w‖ : ℝ) : ℂ) ^ s := by
   rw [finitePart_apply, normPow_apply, ideleClassNorm_mk, coe_ideleNorm_ofFiniteIdele,
     norm_det_cutGL_indicatorOne]
 

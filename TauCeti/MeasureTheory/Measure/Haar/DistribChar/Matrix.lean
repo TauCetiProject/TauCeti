@@ -14,7 +14,6 @@ public import TauCeti.Topology.Instances.Matrix
 import Mathlib.LinearAlgebra.Matrix.Transvection
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
-import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.FiniteProduct
 import Mathlib.MeasureTheory.Integral.Marginal
 
@@ -315,22 +314,18 @@ theorem distribHaarChar_pi_eq_prod_map_evalRingHom {κ ι : Type*} [Fintype κ] 
   have action_cont (w : κ) : ContinuousConstSMul (GL ι (∀ w, K w)) (ι → K w) :=
     ⟨fun g ↦ continuous_const_smul (ev w g)⟩
   let e : (ι → ∀ w, K w) ≃ₜ+ (∀ w, ι → K w) :=
-    { toFun x w i := x i w
-      invFun x i w := x w i
-      left_inv _ := rfl
-      right_inv _ := rfl
+    { toEquiv := Equiv.piComm (fun (_ : ι) (w : κ) ↦ K w)
       map_add' _ _ := rfl
-      continuous_toFun := by fun_prop
-      continuous_invFun := by fun_prop }
+      continuous_toFun := continuous_pi fun w ↦ continuous_pi fun i ↦
+        (continuous_apply w).comp (continuous_apply i)
+      continuous_invFun := continuous_pi fun i ↦ continuous_pi fun w ↦
+        (continuous_apply i).comp (continuous_apply w) }
   calc
     distribHaarChar (ι → ∀ w, K w) g = distribHaarChar (∀ w, ι → K w) g := by
       refine e.distribHaarChar_eq _ _ fun x ↦ ?_
       ext w i
-      simp only [e, Units.smul_def, Matrix.smul_eq_mulVec, Pi.smul_apply,
-        MulAction.compHom_smul_def, ev, GeneralLinearGroup.val_map_apply,
-        ContinuousAddEquiv.coe_mk, AddEquiv.coe_mk, Equiv.coe_fn_mk]
-      simpa only [Pi.evalRingHom_apply, Function.comp_def] using
-        (Pi.evalRingHom K w).map_mulVec (g : Matrix ι ι (∀ w, K w)) x i
+      simp only [e, Units.smul_def, Matrix.smul_eq_mulVec]
+      exact (Pi.evalRingHom K w).map_mulVec (g : Matrix ι ι (∀ w, K w)) x i
     _ = ∏ w, distribHaarChar (ι → K w) (ev w g) := by
       rw [distribHaarChar_pi]
       exact Finset.prod_congr rfl fun w _ ↦ distribHaarChar_compHom (ev w) g
