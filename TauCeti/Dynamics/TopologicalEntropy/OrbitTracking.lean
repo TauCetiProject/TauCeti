@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.LocalProduct
 public import Mathlib.Dynamics.TopologicalEntropy.CoverEntropy
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Dynamics.TopologicalEntropy.DynamicalEntourage
-import TauCeti.Topology.Compactness.DirectedFiber
+import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Homeomorph.Semiconj
 
 /-!
@@ -126,9 +126,9 @@ section Compact
 
 variable {X : Type u} [PseudoMetricSpace X] [CompactSpace X] {T : X → X}
 
-/-- If the sets `⋂ N, P N` tracking the orbit of a point have entropy less than `log K` at a scale
-`δ`, there is `N` such that the points related to any `x` by `P N` follow, for some time
-`1 ≤ m ≤ N`, one of at most `K ^ m` orbit segments. -/
+/-- If for every `y` the set of points related to `y` by all of the `P N` has entropy less than `b`,
+then there is `N` such that the points related to any `x` by `P N` stay, for some time `1 ≤ m ≤ N`,
+`δ`-close to one of at most `exp b ^ m` orbit segments. -/
 private theorem exists_forall_exists_segments (hT : Continuous T) {P : ℕ → Set (X × X)}
     (hP : Antitone P) (hcl : ∀ N, IsClosed (P N)) {b : EReal}
     (hb : ∀ y, coverEntropy T {w | ∀ N, (y, w) ∈ P N} < b) {δ : ℝ} (hδ : 0 < δ) :
@@ -180,8 +180,10 @@ private theorem exists_forall_hasCoding (hT : Continuous T) {δ : ℝ} (hδ : 0 
   exact ⟨ι, h, φ, hc.trans (by exact_mod_cast Nat.le_succ _), hφ⟩
 
 /-- **Coding along an orbit.** Let `A n x` be sets of points tracking the orbit of `x` for the time
-`n`, compatible with the map. If the points of `A n x`, for `n ≥ N`, follow one of at most `K ^ m`
-orbit segments for some time `1 ≤ m ≤ N`, then `A n x` is coded by at most `C * K ^ n` symbols. -/
+`n`, compatible with the map, and let `1 ≤ K`. If for every `x` there is a time `1 ≤ m ≤ N` such
+that the points of all `A n x` with `n ≥ N` stay `δ / 2`-close for the time `m` to one of at most
+`K ^ m` orbit segments, then every `A n x` is coded, at the scale `δ`, by at most `C * K ^ n`
+symbols. -/
 private theorem exists_forall_hasCoding_mul_pow (hT : Continuous T) {A : ℕ → X → Set X}
     (hA : ∀ m n x, MapsTo T^[m] (A (m + n) x) (A n (T^[m] x))) {K : ℝ≥0∞} (hK : 1 ≤ K) {δ : ℝ}
     (hδ : 0 < δ) {N : ℕ}
