@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import TauCeti.Analysis.Holder.OpenSet.Const
+public import TauCeti.Analysis.Holder.OpenSet.Zero
 
 /-!
 # The Laplacian on the Hölder space `C^{2,α}(Ω)`
@@ -62,6 +63,24 @@ theorem laplacianL_apply (u : CkHolderSpaceOn 2 α Ω F) (x : Ω) {g : E → F}
     (hg : u.extend =ᶠ[𝓝 (x : E)] g) :
     laplacianL α Ω F u x = Δ g x :=
   (laplacianL_apply_eq_laplacian_extend u x).trans (laplacian_congr_nhds hg).eq_of_nhds
+
+variable (α Ω F) in
+/-- The Laplacian with values in the order-zero Hölder space. -/
+def laplacianC0L : CkHolderSpaceOn 2 α Ω F →L[ℝ] CkHolderSpaceOn 0 α Ω F :=
+  zeroEquivHolderSpace.symm.toLinearIsometry.toContinuousLinearMap ∘L laplacianL α Ω F
+
+/-- The order-zero identification recovers the bounded Hölder Laplacian. -/
+@[simp]
+theorem zeroEquivHolderSpace_laplacianC0L (u : CkHolderSpaceOn 2 α Ω F) :
+    zeroEquivHolderSpace (laplacianC0L α Ω F u) = laplacianL α Ω F u :=
+  zeroEquivHolderSpace.apply_symm_apply _
+
+/-- The order-zero Laplacian acts pointwise by the Laplacian of the extension. -/
+@[simp]
+theorem laplacianC0L_apply (u : CkHolderSpaceOn 2 α Ω F) (x : Ω) :
+    laplacianC0L α Ω F u x = Δ u.extend x := by
+  exact (zeroEquivHolderSpace_symm_apply (laplacianL α Ω F u) x).trans
+    (laplacianL_apply_eq_laplacian_extend u x)
 
 /-- The Laplacian `C^{2,α}(Ω) → C^{0,α}(Ω)` has operator norm at most `dim E`. -/
 theorem norm_laplacianL_le : ‖laplacianL α Ω F‖ ≤ Module.finrank ℝ E := by

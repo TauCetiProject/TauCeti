@@ -159,6 +159,19 @@ theorem fderivL_apply_eq_fderiv (f : CkHolderSpaceOn (k + 1) α Ω F) {g : E →
   refine (Filter.eventuallyEq_of_mem (Ω.isOpen.mem_nhds x.property) fun y hy ↦ ?_).fderiv_eq
   rw [f.extend_apply_of_mem hy, hg ⟨y, hy⟩]
 
+variable (k α Ω F) in
+/-- The second Fréchet derivative, with values in curried continuous bilinear maps. -/
+def secondFDerivL : CkHolderSpaceOn (k + 2) α Ω F →L[ℝ]
+    CkHolderSpaceOn k α Ω (E →L[ℝ] E →L[ℝ] F) :=
+  fderivL k α Ω (E →L[ℝ] F) ∘L fderivL (k + 1) α Ω F
+
+/-- In the domain, the second derivative agrees with the second derivative of the extension. -/
+@[simp]
+theorem secondFDerivL_apply (u : CkHolderSpaceOn (k + 2) α Ω F) (x : Ω) :
+    secondFDerivL k α Ω F u x = fderiv ℝ (fderiv ℝ u.extend) x := by
+  rw [secondFDerivL, ContinuousLinearMap.comp_apply]
+  exact fderivL_apply_eq_fderiv _ (fun y ↦ (fderivL_apply u y).symm) x
+
 /-- The derivative fields of `fderivL f` are those of `f` of one order more, with the last
 variable separated. -/
 @[simp]
