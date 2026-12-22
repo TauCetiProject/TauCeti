@@ -684,6 +684,7 @@ theorem mdifferentiableAt_id_roundedChartedSpace_iff_depth_ne_two [IsManifold (�
     MDifferentiableAt (𝓡∂ (p + q + 1 + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) id z ↔
       ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))).depth z ≠ 2 := by
   let _ := roundedChartedSpace c d
+  -- `ModelWithCorners.depth_prod_eq_two_iff` is stated for a pair `(x, y)`.
   obtain ⟨x, y⟩ := z
   rw [mdifferentiableAt_id_roundedChartedSpace_iff c d hk]
   exact (not_congr ModelWithCorners.depth_prod_eq_two_iff).symm
