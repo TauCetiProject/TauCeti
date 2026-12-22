@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.RationalParabolic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ThetaKernel.Pair.ConstantTerm.Line
+import TauCeti.Algebra.Group.Units.Countable
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.FrameUnfolding
 
 /-!
@@ -35,6 +36,12 @@ is `0`, and the sum is over `c ∈ Eˣ`.
 * `TauCeti.IsotropicSplitting.integral_tsum_radicalThetaTerm_eq_integral_lineSum_of_unique`: the
   unfolding for one line, when `CT_0` vanishes; `TauCeti.IsotropicSplitting.lineSum_of_unique`
   writes the sum over `Eˣ`.
+
+## References
+
+S. Rallis, *On the Howe duality conjecture*, Compositio Math. 51 (1984), Theorem I.1.1, and, for
+unitary groups, C. Wu, *Irreducibility of theta lifting for unitary groups*, J. Number Theory 133
+(2013), Proposition 3.1.
 
 ## Attribution
 
@@ -99,16 +106,21 @@ theorem lineSum_of_unique [Unique p] (h : adelicUnitaryGroup E t') :
       ∑' u : Eˣ, θ₀ (A.lineTerm X W μ μ' θ θ₁ θ₀
         (of fun _ _ ↦ algebraMap E _ (u : E), of fun _ _ ↦ algebraMap E _ (u : E))
         (W.pairWeilRep s' t' a b h₄ h₇ (g, h) f)) := by
+  -- `Matrix.uniqueRingEquiv` multiplies matrices with the instance `Unique.fintype`, so the
+  -- `Fintype p` instance is replaced by it (they are equal, `Fintype p` being a subsingleton).
   obtain rfl : ‹Fintype p› = Unique.fintype := Subsingleton.elim _ _
   rw [lineSum_def, ← (Units.mapEquiv (uniqueRingEquiv (m := p) (A := E)).symm.toMulEquiv).tsum_eq]
-  -- The matrix of `u` under `uniqueRingEquiv.symm` is `of fun _ _ ↦ u` by definition, and
-  -- `Matrix.map` applies `algebraMap` entrywise, so both sides agree term by term.
-  rfl
+  refine tsum_congr fun u ↦ ?_
+  have hu (R : Type) [CommRing R] [Algebra E R] :
+      ((Units.mapEquiv (uniqueRingEquiv (m := p) (A := E)).symm.toMulEquiv).toEquiv u :
+        Matrix p p E).map (algebraMap E R) = of fun _ _ ↦ algebraMap E R (u : E) := by
+    ext i j
+    simp [Units.coe_mapEquiv, uniqueRingEquiv_symm_apply]
+  rw [hu, hu]
 
 /-- The sum of the terms along the frames of `X` is a measurable function on `G(t′)`. -/
 @[fun_prop]
 theorem measurable_lineSum : Measurable (A.lineSum X W h₄ h₇ a b μ μ' θ θ₁ θ₀ g f) := by
-  have : Countable (GL p E) := Units.val_injective.countable (β := Matrix p p E)
   simp only [funext (A.lineSum_def X W h₄ h₇ a b μ μ' θ θ₁ θ₀ g f)]
   exact .tsum fun c ↦ Continuous.measurable (by fun_prop)
 
@@ -134,12 +146,13 @@ theorem lineSum_eq_tsum_radicalThetaTerm (h : adelicUnitaryGroup E t') :
   tsum_congr fun c ↦
     (A.radicalThetaTerm_k_mul X W h₄ h₇ μ μ' hθ hθ₁ hθ₀ a b c.mul_inv _).symm
 
-omit [IsProbabilityMeasure μ'] in
+omit [IsProbabilityMeasure μ'] [IsProbabilityMeasure ν₀] in
 include hθ hθ₁ hθ₀ in
 /-- The sum of the terms along the frames of `X` is invariant under left multiplication by the
-adelic unipotent elements `n_X(c, z)` of `X`. The hypotheses on `θ`, `θ₁`, `θ₀` and `μ` are those of
-`TauCeti.IsotropicSplitting.lineSum_eq_tsum_radicalThetaTerm`, and `μ′` is right-invariant. -/
-theorem lineSum_adelicUnipotent_mul {j : Eˣ} (hj : star (j : E) = -j)
+adelic unipotent elements `n_X(c, z)` of `X`. The hypotheses on `θ`, `θ₁` and `μ` are those of
+`TauCeti.IsotropicSplitting.lineSum_eq_tsum_radicalThetaTerm`, `θ₀` is a theta functional for a
+finite right-invariant measure, and `μ′` is right-invariant. -/
+theorem lineSum_adelicUnipotent_mul [IsFiniteMeasure ν₀] {j : Eˣ} (hj : star (j : E) = -j)
     (c : Matrix m p (InfiniteAdeleRing E) × Matrix m p 𝔸ᶠ[E])
     (z : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) (h : adelicUnitaryGroup E t') :
     A.lineSum X W h₄ h₇ a b μ μ' θ θ₁ θ₀ g f (X.adelicUnipotent hj c z * h) =
