@@ -21,7 +21,8 @@ import TauCeti.MeasureTheory.Function.StronglyMeasurable.Basic
 Strongly predictable processes are stable under the pointwise algebraic operations, under
 continuous maps, and under multiplication by the indicator of an event known at the initial time;
 processes constant in time with a value known at the initial time are strongly predictable. The
-sample coordinate is measurable from the predictable sigma-algebra to the initial one. Truncating
+sample coordinate is measurable from the predictable sigma-algebra to the initial one, and the
+section of a predictable set at a time `t` is known at time `t`. Truncating
 a strongly predictable process where its norm exceeds a level gives strongly predictable processes
 that are bounded and converge pointwise to it, as needed to reduce statements to bounded
 integrands.
@@ -230,6 +231,21 @@ theorem MeasureTheory.IsStronglyPredictable.indicator_of_bot [TopologicalSpace E
   exact hH.indicator (measurableSet_predictable_univ_prod hA)
 
 end Initial
+
+/-- The section map `ω ↦ (t, ω)` at a fixed time `t` is measurable from `ℱ t` to the predictable
+sigma-algebra: the section of a predictable set at time `t` is known at time `t`. -/
+theorem MeasureTheory.Filtration.measurable_prodMk_predictable {ι Ω : Type*}
+    {m : MeasurableSpace Ω} [Preorder ι] [OrderBot ι] (ℱ : Filtration ι m) (t : ι) :
+    Measurable[ℱ t, ℱ.predictable] (Prod.mk t : Ω → ι × Ω) := by
+  classical
+  rw [measurable_iff_comap_le, MeasurableSpace.comap_le_iff_le_map]
+  refine measurableSpace_le_predictable_of_measurableSet (fun A hA ↦ ?_) (fun i A hA ↦ ?_)
+  · rw [MeasurableSpace.map_def, mk_preimage_prod_right_eq_if]
+    split_ifs
+    exacts [ℱ.mono bot_le _ hA, @MeasurableSet.empty _ (ℱ t)]
+  · rw [MeasurableSpace.map_def, mk_preimage_prod_right_eq_if]
+    split_ifs with hi
+    exacts [ℱ.mono (le_of_lt hi) _ hA, @MeasurableSet.empty _ (ℱ t)]
 
 /-- For an event `A` known at the initial time, the set `Iic i ×ˢ A` is predictable. -/
 theorem MeasureTheory.measurableSet_predictable_Iic_prod {ι Ω : Type*} {m : MeasurableSpace Ω}
