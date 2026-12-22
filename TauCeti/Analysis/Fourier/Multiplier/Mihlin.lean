@@ -29,6 +29,8 @@ faces of the cubes, and its derivatives of positive order may also jump across t
 derivatives at regular points has Rademacher `p`-bound `C A` (`TauCeti.RadBound`, tested with
 Steinhaus phases), and `∑ A, C A ≤ B`. Each Rademacher test varies the single dyadic scale `k`
 with `ξ` fixed. The empty set of coordinates gives the symbol itself.
+For `0 < p` the Fourier-symbol condition is automatic: it follows from the order-zero member of a
+Mihlin family, because the regular set is open and has full measure.
 
 This is a piecewise, orbitwise variant of the Mihlin class in the operator-valued Mihlin
 multiplier theorem on UMD spaces of Hytönen, van Neerven, Veraar and Weis (Definition 5.5.9 there).
@@ -59,6 +61,12 @@ vanish at regular points and each dyadic orbit is a single operator.
 * `TauCeti.IsMihlinFamily`: a family of piecewise mixed coordinate derivatives with Rademacher
   bounds on dyadic orbits.
 * `TauCeti.MihlinBound`: the isotropic Mihlin bound of an operator-valued symbol.
+* `TauCeti.isOpen_mihlinRegularSet`, `TauCeti.ae_mem_mihlinRegularSet`: the regular set is open
+  and, in positive dimension, has full measure.
+* `TauCeti.IsMihlinFamily.isFourierSymbol`: for `0 < p`, the order-zero member of a Mihlin family
+  is a Fourier symbol.
+* `TauCeti.MihlinBound.of_isMihlinFamily`: a Mihlin bound from a Mihlin family and continuity on
+  the open Whitney cubes, for `0 < p`.
 * `TauCeti.MihlinBound.add`, `TauCeti.MihlinBound.smul`, `TauCeti.MihlinBound.comp`: closure
   under sums, complex multiples and pointwise composition.
 * `TauCeti.IsMihlinFamily.comp`: the mixed-derivative Leibniz family for operator composition.
@@ -271,12 +279,13 @@ theorem smul (hm : MihlinBound p m B) (c : ℂ) : MihlinBound p (c • m) (‖c�
 
 end MihlinBound
 
-/-- The order-zero member of a Mihlin family is a Fourier symbol, for `0 < p`. In positive
-dimension it is bounded by the order-zero Rademacher bound and continuous on the regular set,
-which is open and has full measure; in dimension zero the frequency space is a point. -/
+/-- The order-zero member of a Mihlin family is a Fourier symbol, for `0 < p`. -/
 theorem IsMihlinFamily.isFourierSymbol {p : ℝ} {cuts : ℤ → (ι → Fin 4) → ι → Finset ℝ}
     {D : Finset ι → EuclideanSpace ℝ ι → X →L[ℂ] Y} {C : Finset ι → ℝ≥0} (hp : 0 < p)
     (hD : IsMihlinFamily p cuts D C) : IsFourierSymbol volume (D ∅) := by
+  -- In dimension zero the frequency space is a point. In positive dimension `D ∅` is bounded by
+  -- the order-zero Rademacher bound and continuous on the regular set, which is open and has
+  -- full measure.
   rcases isEmpty_or_nonempty ι with hι | hι
   · have h0 (ξ : EuclideanSpace ℝ ι) : ξ = 0 := by
       ext i
