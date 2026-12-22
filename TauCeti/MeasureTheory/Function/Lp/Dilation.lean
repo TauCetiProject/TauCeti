@@ -114,6 +114,31 @@ theorem eLpNorm_comp_inv_smul (u : E → G) {r : ℝ} (hr : r ≠ 0) (p : ℝ≥
       ENNReal.ofReal (|r| ^ ((finrank ℝ E : ℝ) / p.toReal)) * eLpNorm u p μ := by
   simpa [Set.smul_set_univ₀ hr] using eLpNorm_comp_inv_smul_restrict_smul μ u hr p Set.univ
 
+/-- Composing with `x ↦ a + r • x`, for `r ≠ 0`, scales the `Lᵖ` seminorm against an
+additive Haar measure by `|r⁻¹| ^ (n / p.toReal)`, where `n` is the domain's dimension.
+No measurability assumption on the function is needed, and the factor is `1` at
+`p = 0` and `p = ∞`. -/
+theorem eLpNorm_comp_add_smul (f : E → G) (a : E) {r : ℝ} (hr : r ≠ 0) (p : ℝ≥0∞) :
+    eLpNorm (fun x ↦ f (a + r • x)) p μ =
+      ENNReal.ofReal (|r⁻¹| ^ ((finrank ℝ E : ℝ) / p.toReal)) * eLpNorm f p μ := by
+  calc
+    _ = ENNReal.ofReal (|r⁻¹| ^ ((finrank ℝ E : ℝ) / p.toReal)) *
+        eLpNorm (fun x ↦ f (x + a)) p μ := by
+      simpa only [inv_inv, add_comm] using
+        eLpNorm_comp_inv_smul μ (fun x ↦ f (x + a)) (inv_ne_zero hr) p
+    _ = _ := by rw [eLpNorm_comp_add_right]
+
+/-- An affine change of variables with nonzero scalar slope preserves an `Lᵖ` inequality
+against an additive Haar measure with exactly the same constant, including infinite
+seminorms and exponents `0` and `∞`. The two functions may have different codomains. -/
+theorem eLpNorm_comp_add_smul_le_iff {H : Type*} [TopologicalSpace H] [ContinuousENorm H]
+    (F : E → G) (g : E → H) (a : E) {r : ℝ} (hr : r ≠ 0) (p C : ℝ≥0∞) :
+    eLpNorm (fun x ↦ F (a + r • x)) p μ ≤
+        C * eLpNorm (fun x ↦ g (a + r • x)) p μ ↔
+      eLpNorm F p μ ≤ C * eLpNorm g p μ := by
+  rw [eLpNorm_comp_add_smul μ F a hr, eLpNorm_comp_add_smul μ g a hr, mul_left_comm C]
+  exact ENNReal.mul_le_mul_iff_right (by positivity) (by finiteness)
+
 /-- **Linear change of variables in the `Lᵖ` seminorm on a set:** composing with a linear
 automorphism `e` multiplies the `Lᵖ` seminorm on `e ⁻¹' s`, against an additive Haar measure, by
 `|det e|^(-1 / p)` relative to the `Lᵖ` seminorm of the function on `s`. The set `s` need not be
@@ -451,34 +476,6 @@ end MeasureTheory.Measure
 namespace MeasureTheory
 
 open scoped ENNReal
-
-/-- Composing a function on the real line with `x ↦ a + r * x`, for `r ≠ 0`, scales its
-`Lᵖ` seminorm by `|r⁻¹| ^ (1 / p)`. No measurability assumption is needed, and the factor
-is `1` at `p = 0` and `p = ∞`. -/
-theorem eLpNorm_comp_add_mul {G : Type*} [TopologicalSpace G] [ContinuousENorm G]
-    (f : ℝ → G) (a : ℝ) {r : ℝ} (hr : r ≠ 0) (p : ℝ≥0∞) :
-    eLpNorm (fun x ↦ f (a + r * x)) p volume =
-      ENNReal.ofReal |r⁻¹| ^ (1 / p).toReal * eLpNorm f p volume := by
-  calc
-    _ = ENNReal.ofReal (|r⁻¹| ^ (1 / p.toReal)) *
-        eLpNorm (fun x ↦ f (x + a)) p volume := by
-      simpa only [inv_inv, smul_eq_mul, Module.finrank_self, Nat.cast_one, add_comm] using
-        Measure.eLpNorm_comp_inv_smul volume (fun x : ℝ ↦ f (x + a)) (inv_ne_zero hr) p
-    _ = _ := by
-      rw [eLpNorm_comp_add_right,
-        ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) (by positivity)]
-      simp only [ENNReal.toReal_div, ENNReal.toReal_one]
-
-/-- An affine change of variables with nonzero slope preserves an `Lᵖ` inequality with
-exactly the same constant, including infinite seminorms and exponents `0` and `∞`. -/
-theorem eLpNorm_comp_add_mul_le_iff {G H : Type*}
-    [TopologicalSpace G] [ContinuousENorm G] [TopologicalSpace H] [ContinuousENorm H]
-    (F : ℝ → G) (g : ℝ → H) (a : ℝ) {r : ℝ} (hr : r ≠ 0) (p C : ℝ≥0∞) :
-    eLpNorm (fun x ↦ F (a + r * x)) p volume ≤
-        C * eLpNorm (fun x ↦ g (a + r * x)) p volume ↔
-      eLpNorm F p volume ≤ C * eLpNorm g p volume := by
-  rw [eLpNorm_comp_add_mul F a hr, eLpNorm_comp_add_mul g a hr, mul_left_comm C]
-  exact ENNReal.mul_le_mul_iff_right (by positivity) (by finiteness)
 
 /-- Dilating the argument and multiplying by the inverse scale preserves `Lᵖ` and sends a
 function supported almost everywhere in `|x| ≤ t / c` to one supported in `|x| ≤ t`. -/

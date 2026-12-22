@@ -151,8 +151,8 @@ theorem eLpNorm_sum_smul_gridPiece_le_iff_affine {𝕜 ι : Type*} [SMul 𝕜 E]
     eLpNorm (fun x ↦ ∑ j ∈ s, c j •
       gridPiece (fun n ↦ a + (2 : ℝ) ^ m * b (n + m)) (i j) f x) p volume ≤
         C * eLpNorm f p volume := by
-  simpa only [gridPiece_comp_add_two_zpow_mul] using
-    eLpNorm_comp_add_mul_le_iff
+  simpa only [smul_eq_mul, gridPiece_comp_add_two_zpow_mul] using
+    Measure.eLpNorm_comp_add_smul_le_iff volume
       (fun x ↦ ∑ j ∈ s, c j •
         gridPiece (fun n ↦ a + (2 : ℝ) ^ m * b (n + m)) (i j) f x)
       f a (r := (2 : ℝ) ^ m) (by positivity) p C
@@ -168,8 +168,8 @@ theorem IsDyadicOffset.eLpNorm_sum_smul_gridPiece_le_iff_root {𝕜 ι : Type*} 
     eLpNorm (fun x ↦ ∑ j ∈ s, c j • gridPiece b
       (K + (i j).1, dyadicGridIndex b (K + (i j).1) (dyadicGridPoint b K J) + (i j).2)
         f x) p volume ≤ C * eLpNorm f p volume := by
-  simpa only [hb.gridPiece_comp_root] using
-    eLpNorm_comp_add_mul_le_iff
+  simpa only [smul_eq_mul, hb.gridPiece_comp_root] using
+    Measure.eLpNorm_comp_add_smul_le_iff volume
       (fun x ↦ ∑ j ∈ s, c j • gridPiece b
         (K + (i j).1, dyadicGridIndex b (K + (i j).1) (dyadicGridPoint b K J) + (i j).2) f x)
       f (dyadicGridPoint b K J) (r := (2 : ℝ) ^ (-K)) (by positivity) p C
