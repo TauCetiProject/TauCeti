@@ -102,8 +102,14 @@ private theorem gridTranslations_eq_preimage (ε : ℝ) (n : ℕ) :
   ext a
   simp
 
-private theorem gridTranslations_eq_empty (hε : ε ≤ 0) (j : Fin n) : gridTranslations ε n = ∅ :=
-  eq_empty_of_forall_notMem fun _ ha ↦ (((ha j).1.trans_le (ha j).2).trans_le hε).false
+/-- In positive dimension there are no translations of a grid of nonpositive side. -/
+theorem gridTranslations_eq_empty (hε : ε ≤ 0) (hn : n ≠ 0) : gridTranslations ε n = ∅ :=
+  eq_empty_of_forall_notMem fun _ ha ↦
+    (((ha ⟨0, Nat.pos_of_ne_zero hn⟩).1.trans_le (ha _).2).trans_le hε).false
+
+/-- The cube of translations of a grid of positive side is nonempty. -/
+theorem gridTranslations_nonempty (hε : 0 < ε) (n : ℕ) : (gridTranslations ε n).Nonempty :=
+  ⟨WithLp.toLp 2 fun _ ↦ ε, fun _ ↦ ⟨hε, le_rfl⟩⟩
 
 /-- The cube of translations is measurable. -/
 theorem measurableSet_gridTranslations (ε : ℝ) (n : ℕ) : MeasurableSet (gridTranslations ε n) := by
@@ -231,7 +237,7 @@ theorem ae_ae_gridDualDist_sub_pos (ε : ℝ) (j : Fin n)
     (μ : Measure (EuclideanSpace ℝ (Fin n))) [SFinite μ] :
     ∀ᵐ a ∂volume.restrict (gridTranslations ε n), ∀ᵐ x ∂μ, 0 < gridDualDist ε j (x - a) := by
   rcases le_or_gt ε 0 with hε | hε
-  · simp [gridTranslations_eq_empty hε j]
+  · simp [gridTranslations_eq_empty hε j.pos.ne']
   wlog hμ : IsFiniteMeasure μ generalizing μ
   · simpa only [ae_toFinite] using this μ.toFinite inferInstance
   -- The average of `(ε / ρ) ^ (1 / 2)` is finite, since `1 / 2 < j + 1` for every `j`; so
@@ -253,7 +259,7 @@ theorem ae_ae_differentiableAt_gridRetraction_sub (ε : ℝ) (j : Fin n)
     ∀ᵐ a ∂volume.restrict (gridTranslations ε n), ∀ᵐ x ∂μ,
       DifferentiableAt ℝ (gridRetraction ε j) (x - a) := by
   rcases le_or_gt ε 0 with hε | hε
-  · simp [gridTranslations_eq_empty hε j]
+  · simp [gridTranslations_eq_empty hε j.pos.ne']
   rw [Measure.ae_ae_comm (measurableSet_of_differentiableAt ℝ _ |>.preimage
     (measurable_snd.sub measurable_fst))]
   refine ae_of_all _ fun x ↦ ?_
@@ -266,10 +272,14 @@ theorem ae_ae_differentiableAt_gridRetraction_sub (ε : ℝ) (j : Fin n)
   filter_upwards [ae_restrict_of_ae hdiff, ae_ae_gridDualDist_sub_pos ε j (.dirac x)] with a h ha
   exact h (by simpa using ha)
 
-/-- A translation as in `TauCeti.exists_translate_lintegral_div_gridDualDist_rpow_le` can be chosen
-in any set of translations of full measure. -/
-private theorem exists_translate_of_ae {ι : Type*} [Fintype ι] (hε : 0 < ε)
-    (hp : 0 ≤ p) (hpj : p < j + 1) (μ : ι → Measure (EuclideanSpace ℝ (Fin n)))
+/-- **A good translation of the grid inside a set of full measure**: let `μᵢ`, `i ∈ ι`, be finitely
+many finite measures on `ℝⁿ` and `0 ≤ p < j + 1`. Given any property `Q` of almost every
+translation `a ∈ (0, ε]ⁿ`, there is a translation `a ∈ (0, ε]ⁿ` with `Q a` such that the integral
+of `(ε / ρ(x - a)) ^ p` against each `μᵢ`, where `ρ` is the sup-norm distance to the dual skeleton
+of codimension `j + 1`, is at most `#ι * TauCeti.gridAverageConst n j p` times the total mass of
+`μᵢ`. -/
+theorem exists_translate_lintegral_div_gridDualDist_rpow_le_of_ae {ι : Type*} [Fintype ι]
+    (hε : 0 < ε) (hp : 0 ≤ p) (hpj : p < j + 1) (μ : ι → Measure (EuclideanSpace ℝ (Fin n)))
     [∀ i, IsFiniteMeasure (μ i)] {Q : EuclideanSpace ℝ (Fin n) → Prop}
     (hQ : ∀ᵐ a ∂volume.restrict (gridTranslations ε n), Q a) :
     ∃ a ∈ gridTranslations ε n, Q a ∧ ∀ i,
@@ -324,8 +334,9 @@ theorem exists_translate_lintegral_div_gridDualDist_rpow_le {ι : Type*} [Fintyp
     ∃ a ∈ gridTranslations ε n, ∀ i, (∀ᵐ x ∂μ i, 0 < gridDualDist ε j (x - a)) ∧
       ∫⁻ x, (ENNReal.ofReal ε / ENNReal.ofReal (gridDualDist ε j (x - a))) ^ p ∂μ i ≤
         Fintype.card ι * ENNReal.ofReal (gridAverageConst n j p) * μ i univ := by
-  obtain ⟨a, ha, hpos, h⟩ := exists_translate_of_ae (j := j) hε hp hpj μ
-    (ae_all_iff.2 fun i ↦ ae_ae_gridDualDist_sub_pos ε j (μ i))
+  obtain ⟨a, ha, hpos, h⟩ :=
+    exists_translate_lintegral_div_gridDualDist_rpow_le_of_ae (j := j) hε hp hpj μ
+      (ae_all_iff.2 fun i ↦ ae_ae_gridDualDist_sub_pos ε j (μ i))
   exact ⟨a, ha, fun i ↦ ⟨hpos i, h i⟩⟩
 
 /-- **A good centre for the deformation**: let `μᵢ`, `i ∈ ι`, be finitely many finite measures on
@@ -343,9 +354,10 @@ theorem exists_translate_lintegral_enorm_fderiv_gridRetraction_rpow_le {ι : Typ
       ∫⁻ x, ‖fderiv ℝ (gridRetraction ε j) (x - a)‖ₑ ^ p ∂μ i ≤
         ENNReal.ofReal (√n ^ p) *
           (Fintype.card ι * ENNReal.ofReal (gridAverageConst n j p) * μ i univ) := by
-  obtain ⟨a, ha, hae, h⟩ := exists_translate_of_ae (j := j) hε hp hpj μ
-    (ae_all_iff.2 fun i ↦ (ae_ae_gridDualDist_sub_pos ε j (μ i)).and
-      (ae_ae_differentiableAt_gridRetraction_sub ε j (μ i)))
+  obtain ⟨a, ha, hae, h⟩ :=
+    exists_translate_lintegral_div_gridDualDist_rpow_le_of_ae (j := j) hε hp hpj μ
+      (ae_all_iff.2 fun i ↦ (ae_ae_gridDualDist_sub_pos ε j (μ i)).and
+        (ae_ae_differentiableAt_gridRetraction_sub ε j (μ i)))
   simp only [Filter.eventually_and] at hae ⊢
   refine ⟨a, ha, fun i ↦ ⟨hae i, ?_⟩⟩
   calc ∫⁻ x, ‖fderiv ℝ (gridRetraction ε j) (x - a)‖ₑ ^ p ∂μ i
