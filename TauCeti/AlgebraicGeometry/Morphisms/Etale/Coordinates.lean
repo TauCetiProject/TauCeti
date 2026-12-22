@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.AffineSpace.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Etale.FormallyEtale
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.EtaleCoordinates
 public import TauCeti.AlgebraicGeometry.Scheme.SectionValue
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 
 /-!
 # Étale coordinates on an open of a scheme
@@ -39,6 +40,8 @@ requires; for `d` coordinates use `ULift (Fin d)`.
   space are étale coordinates.
 * `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.mono`: étale coordinates restrict to étale
   coordinates on a smaller open.
+* `AlgebraicGeometry.Scheme.Hom.IsEtaleCoordinates.smoothOfRelativeDimension`: an open with `n`
+  étale coordinates is smooth of relative dimension `n`.
 * `AlgebraicGeometry.SmoothOfRelativeDimension.exists_isEtaleCoordinates`: if `f` is smooth of
   relative dimension `d`, every point of `X` has an affine open neighbourhood with `d` étale
   coordinates.
@@ -112,6 +115,23 @@ theorem IsEtaleCoordinates.mono {f : X ⟶ S} {U V : X.Opens} {z : n → Γ(X, U
     exact (X.homOfLE_appTop_topIso_inv h (z i)).symm
   rw [isEtaleCoordinates_iff] at hz ⊢
   rw [e]
+  infer_instance
+
+/-- An open with `n` étale coordinates is smooth of relative dimension `n`: if `f` is locally of
+finite presentation, the morphism `U ⟶ 𝔸(n; S)` with coordinates `z` is étale. -/
+theorem IsEtaleCoordinates.smoothOfRelativeDimension [Finite n] {f : X ⟶ S}
+    [LocallyOfFinitePresentation f] {U : X.Opens} {z : n → Γ(X, U)}
+    (hz : f.IsEtaleCoordinates U z) : SmoothOfRelativeDimension (Nat.card n) (U.ι ≫ f) := by
+  have hg := AffineSpace.homOfVector_over (U.ι ≫ f) fun i ↦ U.topIso.inv (z i)
+  have := (isEtaleCoordinates_iff f U z).1 hz
+  have : LocallyOfFinitePresentation
+      (AffineSpace.homOfVector (U.ι ≫ f) (fun i ↦ U.topIso.inv (z i)) ≫ 𝔸(n; S) ↘ S) := by
+    rw [hg]; infer_instance
+  have := locallyOfFinitePresentation_of_comp
+    (AffineSpace.homOfVector (U.ι ≫ f) fun i ↦ U.topIso.inv (z i)) (𝔸(n; S) ↘ S)
+  have := TauCeti.AlgebraicGeometry.etale_of_formallyEtale
+    (AffineSpace.homOfVector (U.ι ≫ f) fun i ↦ U.topIso.inv (z i))
+  rw [← hg, ← zero_add (Nat.card n)]
   infer_instance
 
 /-- The lifting property of étale coordinates `z` on `U`: let `ψ : C ⟶ C'` be a surjective ring

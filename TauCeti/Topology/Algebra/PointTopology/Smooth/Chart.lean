@@ -37,12 +37,12 @@ because the Jacobian minor is invertible at every point of a submersive presenta
 characteristic of `K` is needed, and the theorem applies over `ℝ`, `ℂ` and every nonarchimedean
 local field.
 
-In relative dimension one a single element gives a chart. An element `t` has *nonzero
-differential* at a point `x` if some point `y` with values in the dual numbers `K[ε]` over `x`, a
-tangent vector at `x`, has nonzero `ε`-part at `t`. A variable outside `Set.range P.map` has
-nonzero differential at every point, so smoothness gives a nonvanishing partial derivative. An
-element with nonzero differential completes the Jacobian matrix of the relations to an invertible
-one, so evaluation at it is a chart, and its inverse is analytic
+An element `t` has *nonzero differential* at a point `x` if some point `y` with values in the dual
+numbers `K[ε]` over `x`, a tangent vector at `x`, has nonzero `ε`-part at `t`. A variable outside
+`Set.range P.map` has nonzero differential at every point, so smoothness gives a nonvanishing
+partial derivative. As many elements as the relative dimension, with linearly independent
+differentials at `x`, complete the Jacobian matrix of the relations to an invertible one, so
+evaluation at them is a chart, and its inverse is analytic
 (`TauCeti.exists_openPartialHomeomorph_zeroSet_eval`).
 
 ## Main results
@@ -59,9 +59,9 @@ one, so evaluation at it is a chart, and its inverse is analytic
 * `Algebra.IsStandardSmoothOfRelativeDimension.exists_snd_ne_zero`: at every point of a standard
   smooth algebra of positive relative dimension, over any nontrivial commutative ring, some
   element has nonzero differential.
-* `Algebra.IsStandardSmoothOfRelativeDimension.exists_openPartialHomeomorph_apply`: in relative
-  dimension one, an element with nonzero differential at a point is a chart there, with analytic
-  inverse.
+* `Algebra.IsStandardSmoothOfRelativeDimension.exists_openPartialHomeomorph_apply_pi`: elements
+  with linearly independent differentials at a point, as many as the relative dimension, are a chart
+  there, with analytic inverse.
 
 ## References
 
@@ -161,6 +161,16 @@ private theorem snd_apply_aeval_val [Fintype ι] {x : S →ₐ[K] K} {y : S →�
   rw [MvPolynomial.comp_aeval_apply, funext hval, MvPolynomial.aeval_inl_add_inr, snd_add,
     snd_inl, snd_inr, zero_add]
 
+/-- For a point `y` with values in the dual numbers `K[ε]` over `x`, the Jacobian matrix at `x` of
+polynomials `q` maps the vector of `ε`-parts of `y` at the generators to the `ε`-parts of `y` at the
+elements given by the `q k`. -/
+private theorem mulVec_snd_apply_val [Fintype ι] {x : S →ₐ[K] K} {y : S →ₐ[K] K[ε]}
+    (hy : (fstHom K K K).comp y = x) {ρ : Type*} (q : ρ → MvPolynomial ι K) :
+    TauCeti.jacobiMatrixAt q (fun i ↦ x (P.val i)) *ᵥ (fun i ↦ (y (P.val i)).snd) =
+      fun k ↦ (y (aeval P.val (q k))).snd := funext fun k ↦ by
+  simp only [Matrix.mulVec, dotProduct, TauCeti.jacobiMatrixAt_apply]
+  exact (Finset.sum_congr rfl fun i _ ↦ mul_comm _ _).trans (P.snd_apply_aeval_val hy _).symm
+
 /-- At a point `x` of a submersive presentation, the kernel of the Jacobian matrix of the
 relations is complementary to the vectors vanishing outside `Set.range P.map`. -/
 private theorem isCompl_ker [Fintype ι] (x : S →ₐ[K] K) :
@@ -212,12 +222,13 @@ section Field
 variable {K S ι σ : Type*} [Field K] [CommRing S] [Algebra K S] [Finite σ]
   (P : SubmersivePresentation K S ι σ)
 
-/-- The kernel of the Jacobian matrix of a submersive presentation of dimension one at a point is
-at most a line: it meets the vectors vanishing at the single variable outside `Set.range P.map`
-only in `0`. -/
-private theorem finrank_ker_le_one [Fintype ι] (hP : P.dimension = 1) (x : S →ₐ[K] K) :
+/-- The kernel of the Jacobian matrix of a submersive presentation at a point has at most the
+dimension of the presentation: it meets the vectors vanishing at the variables outside
+`Set.range P.map` only in `0`. -/
+private theorem finrank_ker_le [Fintype ι] (x : S →ₐ[K] K) :
     Module.finrank K
-      (LinearMap.ker (TauCeti.jacobiMatrixAt P.relation fun i ↦ x (P.val i)).mulVecLin) ≤ 1 := by
+      (LinearMap.ker (TauCeti.jacobiMatrixAt P.relation fun i ↦ x (P.val i)).mulVecLin) ≤
+        P.dimension := by
   classical
   let g := (LinearMap.funLeft K K (Subtype.val : ↥(Set.range P.map)ᶜ → ι)).domRestrict
     (LinearMap.ker (TauCeti.jacobiMatrixAt P.relation fun i ↦ x (P.val i)).mulVecLin)
@@ -228,52 +239,67 @@ private theorem finrank_ker_le_one [Fintype ι] (hP : P.dimension = 1) (x : S �
   refine (LinearMap.finrank_le_finrank_of_injective hg).trans_eq ?_
   rw [Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq,
     Set.ncard_compl _ (Set.toFinite _), Set.ncard_range_of_injective P.map_inj]
-  exact hP
+  rfl
 
-/-- **An element with nonzero differential completes the Jacobian.** For a submersive presentation
-of dimension one, if a point `y` with values in the dual numbers over `x` has nonzero `ε`-part at
-`t`, then the Jacobian matrix of the relations at `x`, together with the gradient of the
-polynomial `P.σ t` lifting `t`, is invertible. -/
-private theorem bijective_mulVec [Fintype ι] (hP : P.dimension = 1) {x : S →ₐ[K] K} {t : S}
-    {y : S →ₐ[K] K[ε]} (hy : (fstHom K K K).comp y = x) (hyt : (y t).snd ≠ 0) :
+/-- If at a point `x` every nontrivial linear combination of the elements `t k` has nonzero
+differential, then the gradients of the polynomials `P.σ (t k)` lifting the `t k` map the kernel of
+the Jacobian matrix of the relations onto the full space `K` to the power `τ`. -/
+private theorem surjective_domRestrict_ker [Fintype ι] {τ : Type*} [Fintype τ] {x : S →ₐ[K] K}
+    {t : τ → S} (ht : ∀ c : τ → K, c ≠ 0 → ∃ y : S →ₐ[K] K[ε], (fstHom K K K).comp y = x ∧
+      ∑ k, c k * (y (t k)).snd ≠ 0) :
+    Function.Surjective
+      ((TauCeti.jacobiMatrixAt (fun k ↦ P.σ (t k)) fun i ↦ x (P.val i)).mulVecLin.domRestrict
+        (LinearMap.ker (TauCeti.jacobiMatrixAt P.relation fun i ↦ x (P.val i)).mulVecLin)) := by
+  classical
+  rw [← LinearMap.range_eq_top]
+  by_contra hne
+  -- a nonzero functional `φ` vanishing on the image is a combination of the `t k`
+  obtain ⟨φ, hφ, hle⟩ := Submodule.exists_le_ker_of_lt_top _ (lt_top_iff_ne_top.mpr hne)
+  obtain ⟨y, hy, hyt⟩ := ht (fun k ↦ φ (Pi.single k 1)) fun h0 ↦ hφ <|
+    LinearMap.pi_ext' fun k ↦ LinearMap.ext_ring (congr_fun h0 k)
+  have h0 : φ (fun k ↦ (y (t k)).snd) = 0 := hle
+    ⟨⟨fun i ↦ (y (P.val i)).snd, (P.mulVec_snd_apply_val hy _).trans <| funext fun j ↦ by
+      rw [P.aeval_val_relation, map_zero, snd_zero, Pi.zero_apply]⟩,
+      (P.mulVec_snd_apply_val hy _).trans <| funext fun k ↦ by rw [P.aeval_val_σ]⟩
+  rw [LinearMap.pi_apply_eq_sum_univ] at h0
+  refine hyt ((Finset.sum_congr rfl fun k _ ↦ ?_).trans h0)
+  rw [mul_comm, smul_eq_mul]
+  congr 2
+  ext j
+  simp [Pi.single_apply, eq_comm]
+
+/-- **Elements with independent differentials complete the Jacobian.** Let `t k` be as many
+elements as the dimension of a submersive presentation, and suppose that at the point `x` every
+nontrivial linear combination of the `t k` has nonzero differential: some point `y` with values in
+the dual numbers over `x` has nonzero `ε`-part at it. Then the Jacobian matrix of the relations at
+`x`, together with the gradients of the polynomials `P.σ (t k)` lifting the `t k`, is invertible. -/
+private theorem bijective_mulVec [Fintype ι] {τ : Type*} [Fintype τ]
+    (hP : P.dimension = Fintype.card τ) {x : S →ₐ[K] K} {t : τ → S}
+    (ht : ∀ c : τ → K, c ≠ 0 → ∃ y : S →ₐ[K] K[ε], (fstHom K K K).comp y = x ∧
+      ∑ k, c k * (y (t k)).snd ≠ 0) :
     Function.Bijective fun v ↦
       (TauCeti.jacobiMatrixAt P.relation (fun i ↦ x (P.val i)) *ᵥ v,
-        TauCeti.jacobiMatrixAt (fun _ : Unit ↦ P.σ t) (fun i ↦ x (P.val i)) *ᵥ v) := by
+        TauCeti.jacobiMatrixAt (fun k ↦ P.σ (t k)) (fun i ↦ x (P.val i)) *ᵥ v) := by
   let := Fintype.ofFinite σ
   set A := TauCeti.jacobiMatrixAt P.relation fun i ↦ x (P.val i)
-  set B := TauCeti.jacobiMatrixAt (fun _ : Unit ↦ P.σ t) fun i ↦ x (P.val i)
-  -- the `ε`-parts of `y` at the generators form a vector `u` with `A u = 0` and `B u ≠ 0`
-  set u : ι → K := fun i ↦ (y (P.val i)).snd
-  have hAu : A *ᵥ u = 0 := funext fun j ↦ by
-    have h := P.snd_apply_aeval_val hy (P.relation j)
-    rw [P.aeval_val_relation, map_zero, snd_zero] at h
-    simp only [A, u, Matrix.mulVec, dotProduct, TauCeti.jacobiMatrixAt_apply, Pi.zero_apply]
-    exact (Finset.sum_congr rfl fun i _ ↦ mul_comm _ _).trans h.symm
-  have hBu : B *ᵥ u ≠ 0 := fun h0 ↦ hyt <| by
-    have h := P.snd_apply_aeval_val hy (P.σ t)
-    rw [P.aeval_val_σ] at h
-    have h1 := congr_fun h0 ()
-    simp only [B, u, Matrix.mulVec, dotProduct, TauCeti.jacobiMatrixAt_apply, Pi.zero_apply] at h1
-    exact h.trans ((Finset.sum_congr rfl fun i _ ↦ mul_comm _ _).trans h1)
+  set B := TauCeti.jacobiMatrixAt (fun k ↦ P.σ (t k)) fun i ↦ x (P.val i)
+  -- `B` maps `ker A` onto a space of at least its dimension, so it is injective there
+  have hg : Function.Surjective (B.mulVecLin.domRestrict (LinearMap.ker A.mulVecLin)) :=
+    P.surjective_domRestrict_ker ht
+  have hgi := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank <| le_antisymm
+    ((P.finrank_ker_le x).trans_eq (by rw [Module.finrank_fintype_fun_eq_card, hP]))
+      (LinearMap.finrank_le_finrank_of_surjective hg)).mpr hg
   let M := A.mulVecLin.prod B.mulVecLin
   have hinj : Function.Injective M := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro v hv
     have hAv : A *ᵥ v = 0 := congrArg Prod.fst hv
     have hBv : B *ᵥ v = 0 := congrArg Prod.snd hv
-    -- `u` and `v` both lie on the line `ker A`, and `B u ≠ 0 = B v`
-    obtain ⟨v₀, hv₀⟩ := finrank_le_one_iff.mp (P.finrank_ker_le_one hP x)
-    obtain ⟨a, ha⟩ := hv₀ ⟨u, hAu⟩
-    obtain ⟨b, hb⟩ := hv₀ ⟨v, hAv⟩
-    have hu : u = a • v₀.val := congrArg Subtype.val ha.symm
-    have hv' : v = b • v₀.val := congrArg Subtype.val hb.symm
-    rw [hu, Matrix.mulVec_smul] at hBu
-    rw [hv', Matrix.mulVec_smul] at hBv
-    rw [hv', (smul_eq_zero.mp hBv).resolve_right (right_ne_zero_of_smul hBu), zero_smul]
+    exact congrArg Subtype.val (hgi (a₁ := ⟨v, hAv⟩) (a₂ := 0) (hBv.trans (map_zero _).symm))
   refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).mp hinj⟩
   have hle := P.card_relations_le_card_vars_of_isFinite
   rw [Presentation.dimension] at hP
-  simp only [Module.finrank_prod, Module.finrank_fintype_fun_eq_card, Fintype.card_unit,
+  simp only [Module.finrank_prod, Module.finrank_fintype_fun_eq_card,
     Nat.card_eq_fintype_card] at hle hP ⊢
   omega
 
@@ -357,46 +383,43 @@ theorem Smooth.exists_openPartialHomeomorph_points [Smooth K A] (x : A →ₐ[K]
   · rw [OpenPartialHomeomorph.liftOpenEmbedding_apply, heb]
 
 
-section Uniformizer
+section IndependentDifferentials
 
 open TrivSqZeroExt
 open scoped DualNumber
 
-/-- **An element with nonzero differential is a chart with analytic inverse.** Let `A` be a
-standard smooth `K`-algebra of relative dimension one and `x` a point of `A`. If `t ∈ A` has
-nonzero differential at `x`, that is `(y t).snd ≠ 0` for some point `y` with values in the dual
-numbers `K[ε]` over `x`, then `z ↦ z t` is a chart of the points at `x`, and the inverse chart is
-analytic: `w ↦ e.symm w a` is analytic on the target for every `a ∈ A`. -/
-theorem IsStandardSmoothOfRelativeDimension.exists_openPartialHomeomorph_apply
-    [IsStandardSmoothOfRelativeDimension 1 K A] {x : A →ₐ[K] K} {t : A}
-    (ht : ∃ y : A →ₐ[K] K[ε], (fstHom K K K).comp y = x ∧ (y t).snd ≠ 0) :
-    ∃ e : OpenPartialHomeomorph (A →ₐ[K] K) K, x ∈ e.source ∧ (∀ z, e z = z t) ∧
+/-- **Elements with independent differentials are a chart with analytic inverse.** Let `A` be a
+standard smooth `K`-algebra, `x` a point of `A`, and `t k` as many elements of `A` as its relative
+dimension, such that every nontrivial linear combination of the `t k` has nonzero differential at
+`x`: some point `y` with values in the dual numbers `K[ε]` over `x` has nonzero `ε`-part at it. Then
+`z ↦ (z (t k))ₖ` is a chart of the points at `x`, and the inverse chart is analytic:
+`w ↦ e.symm w a` is analytic on the target for every `a ∈ A`. -/
+theorem IsStandardSmoothOfRelativeDimension.exists_openPartialHomeomorph_apply_pi {τ : Type*}
+    [Fintype τ] [IsStandardSmoothOfRelativeDimension (Nat.card τ) K A] {x : A →ₐ[K] K} {t : τ → A}
+    (ht : ∀ c : τ → K, c ≠ 0 → ∃ y : A →ₐ[K] K[ε], (fstHom K K K).comp y = x ∧
+      ∑ k, c k * (y (t k)).snd ≠ 0) :
+    ∃ e : OpenPartialHomeomorph (A →ₐ[K] K) (τ → K), x ∈ e.source ∧ (∀ z k, e z k = z (t k)) ∧
       ∀ w ∈ e.target, ∀ a : A, AnalyticAt K (fun w ↦ e.symm w a) w := by
-  obtain ⟨ι, σ, _, _, P, hP⟩ := ‹IsStandardSmoothOfRelativeDimension 1 K A›.out
+  obtain ⟨ι, σ, _, _, P, hP⟩ := ‹IsStandardSmoothOfRelativeDimension (Nat.card τ) K A›.out
   let := Fintype.ofFinite ι
-  obtain ⟨y, hy, hyt⟩ := ht
   let h := P.toPresentation.pointsHomeomorphZeroSet (K := K)
   obtain ⟨e, hx, he, han⟩ := TauCeti.exists_openPartialHomeomorph_zeroSet_eval P.relation
-    (fun _ : Unit ↦ P.σ t) (h x) (by
+    (fun k ↦ P.σ (t k)) (h x) (by
       simpa only [h, Presentation.coe_pointsHomeomorphZeroSet_apply] using
-        P.bijective_mulVec hP hy hyt)
+        P.bijective_mulVec (hP.trans Nat.card_eq_fintype_card) ht)
   -- a point takes at `a` the value of the polynomial `P.σ a` at its zero of the relations
   have hval (z : A →ₐ[K] K) (a : A) : z a = eval (h z).val (P.σ a) := by
     rw [Presentation.coe_pointsHomeomorphZeroSet_apply, ← P.apply_aeval_val, P.aeval_val_σ]
-  let u := ContinuousLinearEquiv.funUnique Unit K K
-  refine ⟨(h.toOpenPartialHomeomorph.trans e).trans u.toHomeomorph.toOpenPartialHomeomorph,
-    by simpa using hx, fun z ↦ (he (h z) ()).trans (hval z t).symm, fun w hw a ↦ ?_⟩
-  have hw' : u.symm w ∈ e.target := by simpa using hw
+  refine ⟨h.toOpenPartialHomeomorph.trans e, by simpa using hx,
+    fun z k ↦ (he (h z) k).trans (hval z (t k)).symm, fun w hw a ↦ ?_⟩
   -- the inverse chart is the analytic inverse of `e` followed by the polynomial `P.σ a`
-  have hcoord : AnalyticAt K (fun w ↦ (e.symm (u.symm w)).val) w :=
-    (han _ hw').comp ((u.symm : K →L[K] Unit → K).analyticAt w)
+  have hcoord : AnalyticAt K (fun w ↦ (e.symm w).val) w := han w (by simpa using hw)
   refine (AnalyticAt.aeval_mvPolynomial (fun i ↦ analyticAt_pi_iff.mp hcoord i) (P.σ a)).congr
     (Filter.Eventually.of_forall fun w ↦ ?_)
   simp only [OpenPartialHomeomorph.coe_trans_symm, Function.comp_apply,
     Homeomorph.toOpenPartialHomeomorph_symm_apply]
-  rw [hval _ a, Homeomorph.apply_symm_apply, MvPolynomial.aeval_eq_eval,
-    ContinuousLinearEquiv.coe_symm_toHomeomorph]
+  rw [hval _ a, Homeomorph.apply_symm_apply, MvPolynomial.aeval_eq_eval]
 
-end Uniformizer
+end IndependentDifferentials
 
 end Algebra
