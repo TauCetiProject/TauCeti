@@ -24,7 +24,8 @@ public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Flow
 A complete connected Riemannian manifold with a smooth unit gradient and
 vanishing Hessian is the Riemannian product of the real line and its complete
 connected zero level. This is the parallel-gradient splitting criterion in
-Morgan–Tian, Lemma 2.14.
+Morgan–Tian, Lemma 2.14. The proposition `ContMDiff.HasRiemannianZeroLevelProduct` records
+the common conclusion, including the induced metric and coordinate identities.
 
 Source references: https://github.com/frenzymath/lean-eval-submissions and
 https://github.com/frenzymath/PoincareConjecture.
@@ -106,7 +107,9 @@ end FlowMetric
 
 end TauCeti.Manifold
 
-namespace TauCeti.Manifold
+namespace ContMDiff
+
+open TauCeti TauCeti.Manifold
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] {H : Type*} [TopologicalSpace H]
@@ -117,13 +120,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [IsRiemannianManifold I M] [CompleteSpace M] [ConnectedSpace M]
   {f : M → ℝ}
 
-/-- **Parallel gradient splitting.** A complete connected Riemannian manifold with a smooth
-unit gradient and vanishing Hessian is the metric product of its actual complete connected
-zero level and the real line. -/
-theorem exists_riemannianIsometry_prod_zeroLevel
+/-- The proposition that the zero level of a smooth function with unit gradient carries a
+complete connected induced Riemannian metric and a Riemannian product isometry identifying
+the function with the real coordinate and the zero level with the zero slice. -/
+def HasRiemannianZeroLevelProduct
     (hf : ContMDiff I 𝓘(ℝ) ∞ f)
-    (hunit : ∀ x, inner ℝ (mgradient I f x) (mgradient I f x) = 1)
-    (hzero : ∀ x (v w : TangentSpace I x), hessian I f x v w = 0) :
+    (hunit : ∀ x, inner ℝ (mgradient I f x) (mgradient I f x) = 1) : Prop :=
     let hreg := isRegularValue_of_unit_mgradient hunit 0
     let hn : Module.finrank ℝ E - Module.finrank ℝ ℝ = Module.finrank ℝ E - 1 := by simp
     letI := regularLevelChartedSpace
@@ -150,7 +152,67 @@ theorem exists_riemannianIsometry_prod_zeroLevel
        letI : RiemannianBundle (TangentSpace (𝓘(ℝ).prod J) : ℝ × L → Type _) :=
          ⟨gP.toRiemannianMetric⟩
        ∃ e : RiemannianIsometry (𝓘(ℝ).prod J) I (ℝ × L) M,
-         (∀ z, f (e z) = z.1) ∧ (∀ z : L, e (0, z) = z) ∧ ∀ x, (e.symm x).1 = f x) := by
+         (∀ z, f (e z) = z.1) ∧ (∀ z : L, e (0, z) = z) ∧ ∀ x, (e.symm x).1 = f x)
+
+omit [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)] [IsRiemannianManifold I M]
+  [CompleteSpace M] [ConnectedSpace M] in
+/-- Characterization of a zero-level product by its induced metric, completeness,
+connectedness and coordinate-preserving Riemannian isometry. -/
+theorem hasRiemannianZeroLevelProduct_iff
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hunit : ∀ x, inner ℝ (mgradient I f x) (mgradient I f x) = 1) :
+    hf.HasRiemannianZeroLevelProduct hunit ↔
+    let hreg := isRegularValue_of_unit_mgradient hunit 0
+    let hn : Module.finrank ℝ E - Module.finrank ℝ ℝ = Module.finrank ℝ E - 1 := by simp
+    letI := regularLevelChartedSpace
+      (fun _ _ ↦ hf.contMDiffAt.of_le (by simp)) hreg hn
+    letI := isManifold_regularLevel (by simp) (fun _ _ ↦ hf.contMDiffAt) hreg hn
+    let L := {x : M // f x = 0}
+    let J := 𝓘(ℝ, Fin (Module.finrank ℝ E - 1) → ℝ)
+    ∃ gL : ContMDiffRiemannianMetric J ∞ (Fin (Module.finrank ℝ E - 1) → ℝ)
+        (TangentSpace J : L → Type _),
+      (∀ z (v w : TangentSpace J z), gL.inner z v w =
+        inner ℝ (mfderiv J I (Subtype.val : L → M) z v)
+          (mfderiv J I (Subtype.val : L → M) z w)) ∧
+      ConnectedSpace L ∧
+      (letI : RiemannianBundle (TangentSpace J : L → Type _) := ⟨gL.toRiemannianMetric⟩
+       letI := Bundle.instIsContMDiffRiemannianBundle gL
+       letI := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
+         (IB := J) (n := ∞) (F := Fin (Module.finrank ℝ E - 1) → ℝ)
+         (V := (TangentSpace J : L → Type _))
+       let eL := EMetricSpace.ofRiemannianMetric J L
+       @CompleteSpace L eL.toUniformSpace) ∧
+      (let gR := ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
+          (IB := 𝓘(ℝ)) (n := ∞) (F := ℝ) (V := (TangentSpace 𝓘(ℝ) : ℝ → Type _))
+       let gP := gR.prodTangentSpace gL
+       letI : RiemannianBundle (TangentSpace (𝓘(ℝ).prod J) : ℝ × L → Type _) :=
+         ⟨gP.toRiemannianMetric⟩
+       ∃ e : RiemannianIsometry (𝓘(ℝ).prod J) I (ℝ × L) M,
+         (∀ z, f (e z) = z.1) ∧ (∀ z : L, e (0, z) = z) ∧ ∀ x, (e.symm x).1 = f x) := Iff.rfl
+
+omit [IsContMDiffRiemannianBundle I ∞ E (TangentSpace I : M → Type _)] [IsRiemannianManifold I M]
+  [CompleteSpace M] [ConnectedSpace M] in
+/-- A function identifying the real coordinate of a complete connected zero-level product
+is surjective. -/
+theorem HasRiemannianZeroLevelProduct.surjective
+    {hf : ContMDiff I 𝓘(ℝ) ∞ f}
+    {hunit : ∀ x, inner ℝ (mgradient I f x) (mgradient I f x) = 1}
+    (h : hf.HasRiemannianZeroLevelProduct hunit) : Function.Surjective f := by
+  obtain ⟨_, _, hconn, _, e, he, _, _⟩ := (hf.hasRiemannianZeroLevelProduct_iff hunit).mp h
+  let : ConnectedSpace {x : M // f x = 0} := hconn
+  intro t
+  obtain ⟨z⟩ := (inferInstance : Nonempty {x : M // f x = 0})
+  exact ⟨e (t, z), he (t, z)⟩
+
+/-- **Parallel gradient splitting.** A complete connected Riemannian manifold with a smooth
+unit gradient and vanishing Hessian is the metric product of its actual complete connected
+zero level and the real line. -/
+theorem hasRiemannianZeroLevelProduct_of_hessian_eq_zero
+    (hf : ContMDiff I 𝓘(ℝ) ∞ f)
+    (hunit : ∀ x, inner ℝ (mgradient I f x) (mgradient I f x) = 1)
+    (hzero : ∀ x (v w : TangentSpace I x), hessian I f x v w = 0) :
+    hf.HasRiemannianZeroLevelProduct hunit := by
+  unfold HasRiemannianZeroLevelProduct
   let : IsManifold I ((∞ : ℕ∞ω) + 1) M := by
     simpa using (inferInstance : IsManifold I ∞ M)
   let hreg := isRegularValue_of_unit_mgradient hunit 0
@@ -194,4 +256,4 @@ theorem exists_riemannianIsometry_prod_zeroLevel
       rw [Subtype.range_coe_subtype]
       exact isClosed_singleton.preimage hf.continuous⟩
 
-end TauCeti.Manifold
+end ContMDiff
