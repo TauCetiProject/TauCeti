@@ -31,6 +31,8 @@ and records its basic properties:
   in the point at which it is evaluated;
 * the Taylor polynomial of degree two is written in terms of `fderiv`, and the Taylor polynomials of
   a function of a real variable are Mathlib's `taylorWithinEval`;
+* the second-order remainder of a `C²` function, written in terms of `fderiv`, is jointly continuous
+  in the centre and in the evaluation point;
 * on `EuclideanSpace ℝ ι`, `T^m_y u` is a polynomial function of total degree at most `m`, for
   every real-valued `u : EuclideanSpace ℝ ι → ℝ` and every `y`;
 * a polynomial function of total degree at most `m` is its own Taylor polynomial of degree `m` at
@@ -46,9 +48,10 @@ integral remainder is the starting point of the Sobolev representation formula f
 * `TauCeti.sub_taylorPolynomial_eq_integral`: the integral form of the remainder.
 * `TauCeti.sub_taylorPolynomial_eq_integral_rev`: the reversed integral form of the remainder.
 * `TauCeti.eNorm_sub_taylorPolynomial_le_lintegral`: the pointwise norm bound for the remainder.
-* `TauCeti.continuousOn_taylorPolynomial`, `ContDiff.continuous_taylorPolynomial`: joint continuity
-  in the centre and in the evaluation point.
-* `TauCeti.continuousOn_taylorPolynomial_center`: continuity in the centre.
+* `ContDiffOn.continuousOn_taylorPolynomial`, `ContDiff.continuous_taylorPolynomial`: joint
+  continuity in the centre and in the evaluation point.
+* `ContDiff.continuous_taylorRemainder_fderiv`: joint continuity of the second-order remainder.
+* `ContDiffOn.continuousOn_taylorPolynomial_center`: continuity in the centre.
 * `TauCeti.taylorPolynomial_two`: the Taylor polynomial of degree two in terms of `fderiv`.
 * `TauCeti.taylorPolynomial_eq_taylorWithinEval`: the comparison with Mathlib's Taylor polynomials
   of a function of a real variable.
@@ -135,8 +138,8 @@ theorem sub_taylorPolynomial_eq_integral [CompleteSpace F] {m : ℕ} {u : E → 
 
 /-- If `u` is `C^m` on an open set, the Taylor polynomial of degree `m` is jointly continuous in its
 centre, on that set, and in the point at which it is evaluated. -/
-theorem continuousOn_taylorPolynomial {m : ℕ} {u : E → F} {s : Set E}
-    (hs : IsOpen s) (hu : ContDiffOn ℝ m u s) :
+theorem _root_.ContDiffOn.continuousOn_taylorPolynomial {m : ℕ} {u : E → F} {s : Set E}
+    (hu : ContDiffOn ℝ m u s) (hs : IsOpen s) :
     ContinuousOn (fun p : E × E ↦ taylorPolynomial m u p.1 p.2) (s ×ˢ univ) := by
   simp only [taylorPolynomial_apply]
   refine continuousOn_finsetSum _ fun j hj ↦ ContinuousOn.const_smul ?_ _
@@ -151,14 +154,23 @@ the point at which it is evaluated. -/
 theorem _root_.ContDiff.continuous_taylorPolynomial {m : ℕ} {u : E → F} (hu : ContDiff ℝ m u) :
     Continuous fun p : E × E ↦ taylorPolynomial m u p.1 p.2 := by
   rw [← continuousOn_univ, ← univ_prod_univ]
-  exact continuousOn_taylorPolynomial isOpen_univ hu.contDiffOn
+  exact hu.contDiffOn.continuousOn_taylorPolynomial isOpen_univ
+
+/-- The second-order Taylor remainder of a map of class `C²` is a continuous function of the base
+point and of the evaluation point. -/
+theorem _root_.ContDiff.continuous_taylorRemainder_fderiv {u : E → F} (hu : ContDiff ℝ 2 u) :
+    Continuous fun p : E × E ↦ u p.2 - u p.1 - fderiv ℝ u p.1 (p.2 - p.1) -
+      (2⁻¹ : ℝ) • fderiv ℝ (fderiv ℝ u) p.1 (p.2 - p.1) (p.2 - p.1) := by
+  refine ((hu.continuous.comp continuous_snd).sub
+    (hu.continuous_taylorPolynomial (m := 2))).congr fun p ↦ ?_
+  simp only [Pi.sub_apply, Function.comp_apply, taylorPolynomial_two, ← sub_sub]
 
 /-- If `u` is `C^m` on an open set, the Taylor polynomial evaluated at a fixed
 point depends continuously on its centre. -/
-theorem continuousOn_taylorPolynomial_center {m : ℕ} {u : E → F} {s : Set E}
-    (hs : IsOpen s) (hu : ContDiffOn ℝ m u s) (x : E) :
+theorem _root_.ContDiffOn.continuousOn_taylorPolynomial_center {m : ℕ} {u : E → F} {s : Set E}
+    (hu : ContDiffOn ℝ m u s) (hs : IsOpen s) (x : E) :
     ContinuousOn (fun y ↦ taylorPolynomial m u y x) s :=
-  (continuousOn_taylorPolynomial hs hu).comp (f := fun y ↦ (y, x)) (by fun_prop)
+  (hu.continuousOn_taylorPolynomial hs).comp (f := fun y ↦ (y, x)) (by fun_prop)
     fun _ hy ↦ ⟨hy, mem_univ x⟩
 
 /-- The Taylor remainder, integrated along the segment starting at the evaluation point

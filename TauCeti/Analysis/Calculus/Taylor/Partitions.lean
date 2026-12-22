@@ -153,7 +153,7 @@ private theorem exists_pos_forall_abs_sub_taylorWithinEval_two_le {f : ℝ → �
     (hs : IsCompact s) (hf : ∀ z ∈ s, ContDiffAt ℝ 2 f z) {ε : ℝ} (hε : 0 < ε) :
     ∃ η > 0, ∀ x ∈ s, ∀ y, |y - x| < η →
       |f y - taylorWithinEval f 2 univ x y| ≤ ε * (y - x) ^ 2 := by
-  obtain ⟨η, hη, h⟩ := exists_pos_forall_norm_sub_taylorWithinEval_le_of_isCompact hs hf hε
+  obtain ⟨η, hη, h⟩ := hs.exists_pos_forall_norm_sub_taylorWithinEval_le hf hε
   exact ⟨η, hη, fun x hx y hxy ↦ by simpa using h x hx y hxy.le⟩
 
 /-- The sum of the first- and second-order Taylor terms approximates the endpoint increment
