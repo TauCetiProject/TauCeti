@@ -9,6 +9,9 @@ public import TauCeti.AlgebraicGeometry.AffineGrassmannian.FunctorOfLattices
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Comparison.PointsFunctor.Basic
 public import TauCeti.CategoryTheory.Functor.OfSequence
 
+import TauCeti.CategoryTheory.Functor.InverseSystem
+import TauCeti.Topology.Algebra.PointTopology.Scheme.Basic
+
 /-!
 # The diagram of lattice charts and its functors of points
 
@@ -78,17 +81,13 @@ theorem latticeChartDiagram_map_homOfLE_succ_left (N : ℕ) :
 
 /-- Every map of the diagram of lattice charts is a closed immersion. -/
 instance isClosedImmersion_latticeChartDiagram_map_left {N M : ℕ} (f : N ⟶ M) :
-    IsClosedImmersion ((latticeChartDiagram R n).map f).left := by
-  have h : N ≤ M := leOfHom f
-  induction M, h using Nat.le_induction with
-  | base =>
-    rw [Subsingleton.elim f (𝟙 N), CategoryTheory.Functor.map_id, Over.id_left]
-    infer_instance
-  | succ M h ih =>
-    have := ih (homOfLE h)
-    rw [Subsingleton.elim f (homOfLE h ≫ homOfLE M.le_succ), Functor.map_comp, Over.comp_left,
-      latticeChartDiagram_map_homOfLE_succ_left]
-    exact IsClosedImmersion.comp _ _
+    IsClosedImmersion ((latticeChartDiagram R n).map f).left :=
+  have := MorphismProperty.IsMultiplicative.op (C := Scheme.{u}) @IsClosedImmersion
+  Functor.map_homOfLE_op_mem (F := (latticeChartDiagram R n ⋙ Over.forget _).op)
+    (MorphismProperty.op (C := Scheme.{u}) @IsClosedImmersion) (leOfHom f) fun m _ _ ↦ by
+      change IsClosedImmersion ((latticeChartDiagram R n).map (homOfLE m.le_succ)).left
+      rw [latticeChartDiagram_map_homOfLE_succ_left]
+      infer_instance
 
 end Diagram
 
@@ -102,14 +101,13 @@ theorem latticeChartEquiv_comp_latticeChartDiagram_map {N M : ℕ} (h : N ≤ M)
     (Λ : {Λ : ProjectiveLattice A⟦X⟧ A⸨X⸩ (Fin n → A⸨X⸩) // Λ.IsBounded N}) :
     (latticeChartEquiv R n N A Λ).val ≫ ((latticeChartDiagram R n).map (homOfLE h)).left =
       (latticeChartEquiv R n M A ⟨Λ.val, Λ.property.mono h⟩).val := by
+  unfold latticeChartDiagram
   induction M, h using Nat.le_induction with
   | base =>
-    rw [Subsingleton.elim (homOfLE _) (𝟙 N), CategoryTheory.Functor.map_id, Over.id_left]
-    exact Category.comp_id _
+    simp
   | succ M h ih =>
-    rw [Subsingleton.elim (homOfLE _) (homOfLE h ≫ homOfLE M.le_succ), Functor.map_comp,
-      Over.comp_left, latticeChartDiagram_map_homOfLE_succ_left, reassoc_of% ih,
-      latticeChartEquiv_comp_latticeChartTransition]
+    rw [Functor.ofSequence_map_homOfLE_le_succ _ h, Over.comp_left, reassoc_of% ih]
+    exact latticeChartEquiv_comp_latticeChartTransition _
 
 /-- **The bounded lattices are the points of the chart.** The subfunctor of lattices of pole order
 at most `N` is isomorphic to the functor of points of the chart of pole order `N` over `Spec R`.
@@ -119,15 +117,15 @@ noncomputable def boundedLatticeSubfunctorIso (N : ℕ) :
       opOp (CommAlgCat.{u} R) ⋙
         (CommAlgCat.pointsFunctor R).obj (Over.mk (latticeChartToSpec R n N)) :=
   NatIso.ofComponents
-    (fun A ↦ Equiv.toIso
-      { toFun Λ :=
-          Over.homMk (latticeChartEquiv R n N A Λ).val (latticeChartEquiv R n N A Λ).property
-        invFun x := (latticeChartEquiv R n N A).symm ⟨x.left, Over.w x⟩
-        left_inv Λ := (latticeChartEquiv R n N A).symm_apply_apply Λ
-        right_inv x := Over.OverMorphism.ext <|
-          congrArg Subtype.val ((latticeChartEquiv R n N A).apply_symm_apply ⟨x.left, Over.w x⟩) })
+    (fun A ↦ ((latticeChartEquiv R n N A).trans
+      (SchemePointTopology.overHomEquiv A (Over.mk (latticeChartToSpec R n N))).symm).toIso)
     fun f ↦ ConcreteCategory.hom_ext _ _ fun Λ ↦
-      Over.OverMorphism.ext (latticeChartEquiv_latticeMap n f Λ)
+      Over.OverMorphism.ext <|
+        (SchemePointTopology.overHomEquiv_symm_apply_left
+          (X := Over.mk (latticeChartToSpec R n N)) _).trans <|
+        (latticeChartEquiv_latticeMap n f Λ).trans <| congrArg (_ ≫ ·)
+          (SchemePointTopology.overHomEquiv_symm_apply_left
+            (X := Over.mk (latticeChartToSpec R n N)) (latticeChartEquiv R n N _ Λ)).symm
 
 variable {R n} {N : ℕ}
 
@@ -137,7 +135,8 @@ theorem boundedLatticeSubfunctorIso_hom_app_left {A : CommAlgCat.{u} R}
     (Λ : (boundedLatticeSubfunctor R n N).toFunctor.obj A) :
     dsimp% Over.Hom.left ((boundedLatticeSubfunctorIso R n N).hom.app A Λ) =
       (latticeChartEquiv R n N A Λ).val :=
-  (rfl)
+  SchemePointTopology.overHomEquiv_symm_apply_left (X := Over.mk (latticeChartToSpec R n N))
+    (latticeChartEquiv R n N A Λ)
 
 /-- The bounded lattice of a point of the chart is the one given by the inverse of
 `latticeChartEquiv`. -/
@@ -146,21 +145,9 @@ theorem boundedLatticeSubfunctorIso_inv_app {A : CommAlgCat.{u} R}
     (x : (algSpec (.of R)).obj (.op A) ⟶ Over.mk (latticeChartToSpec R n N)) :
     dsimp% (boundedLatticeSubfunctorIso R n N).inv.app A x =
       (latticeChartEquiv R n N A).symm ⟨x.left, Over.w x⟩ :=
-  (rfl)
-
-variable (R n N) in
-/-- **The chart transition on functors of points.** Raising the pole order from `N` to `N + 1` on
-charts induces on points the inclusion of the bounded subfunctors. -/
-@[reassoc]
-theorem homOfLe_succ_comp_boundedLatticeSubfunctorIso_hom :
-    Subfunctor.homOfLe (boundedLatticeSubfunctor_monotone R n N.le_succ) ≫
-        (boundedLatticeSubfunctorIso R n (N + 1)).hom =
-      (boundedLatticeSubfunctorIso R n N).hom ≫
-        Functor.whiskerLeft (opOp (CommAlgCat.{u} R)) ((CommAlgCat.pointsFunctor R).map
-          (Over.homMk (V := Over.mk (latticeChartToSpec R n (N + 1)))
-            (latticeChartTransition R n N) latticeChartTransition_toSpec)) :=
-  NatTrans.ext <| funext fun _ ↦ ConcreteCategory.hom_ext _ _ fun Λ ↦
-    Over.OverMorphism.ext (latticeChartEquiv_comp_latticeChartTransition Λ).symm
+  congrArg (latticeChartEquiv R n N A).symm <|
+    Subtype.ext (a1 := SchemePointTopology.overHomEquiv A (Over.mk (latticeChartToSpec R n N)) x)
+      (SchemePointTopology.overHomEquiv_apply_val x)
 
 /-- **The diagram of charts on functors of points.** For `N ≤ M`, the map of the diagram from the
 chart of pole order `N` to the chart of pole order `M` induces on points the inclusion of the
@@ -173,7 +160,9 @@ theorem homOfLe_comp_boundedLatticeSubfunctorIso_hom {M : ℕ} (h : N ≤ M) :
         Functor.whiskerLeft (opOp (CommAlgCat.{u} R))
           ((CommAlgCat.pointsFunctor R).map ((latticeChartDiagram R n).map (homOfLE h))) :=
   NatTrans.ext <| funext fun _ ↦ ConcreteCategory.hom_ext _ _ fun Λ ↦
-    Over.OverMorphism.ext (latticeChartEquiv_comp_latticeChartDiagram_map h Λ).symm
+    Over.OverMorphism.ext <| (boundedLatticeSubfunctorIso_hom_app_left _).trans <|
+      (latticeChartEquiv_comp_latticeChartDiagram_map h Λ).symm.trans <|
+        congrArg (· ≫ _) (boundedLatticeSubfunctorIso_hom_app_left Λ).symm
 
 end Points
 
