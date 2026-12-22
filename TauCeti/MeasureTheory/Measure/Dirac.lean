@@ -13,7 +13,6 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Probability.UniformOn
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
-import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Dirac measures: cumulative masses, pushforwards, additive rigidity and finite convex combinations
@@ -68,10 +67,6 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   the closure of the set of the points.
 * `MeasureTheory.Measure.support_finset_sum_smul_dirac` — in a T1 space, a finite sum of Dirac
   masses with nonzero weights has as support its finite set of points.
-* `MeasureTheory.Measure.lintegral_sum_indicator_dirac`,
-  `MeasureTheory.Measure.sum_indicator_dirac_apply` — a sum of Dirac masses at the values of a
-  family over a set `S` of indices integrates as a sum over `S`, and, for a countable index type,
-  gives every set the number of indices of `S` it receives.
 * `TauCeti.MeasureTheory.measurePreserving_const_dirac` — a constant map out of a probability
   space onto a point `b` is measure preserving onto `Measure.dirac b`.
 * `MeasureTheory.Measure.eq_smul_dirac_of_forall_notMem` — a measure vanishing on measurable sets
@@ -102,6 +97,8 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
   for a nonzero constant weight the finite Boltzmann measure is the uniform measure on `S`.
 * `TauCeti.finiteBoltzmannMeasure_const_mul` — scaling the weight by a nonzero constant does not
   change the finite Boltzmann measure.
+* `TauCeti.map_finiteBoltzmannMeasure_of_bijOn` — a measurable map carrying `S` bijectively onto
+  `T` and the weight on `S` to the weight on `T` carries one finite Boltzmann measure to the other.
 * `TauCeti.isProbabilityMeasure_finiteBoltzmannMeasure`,
   `TauCeti.finiteBoltzmannMeasure_singleton`, `TauCeti.finiteBoltzmannMeasure_compl_eq_zero` —
   for a weight nonnegative on `S` with positive sum the finite Boltzmann measure is a probability
@@ -274,29 +271,6 @@ theorem support_finset_sum_smul_dirac [OpensMeasurableSpace X] [T1Space X] (s : 
     s.finite_toSet.isClosed.closure_eq
 
 end SumDirac
-
-section IndicatorDirac
-
-variable {ι : Type*} [MeasurableSingletonClass X]
-
-/-- Integration against the sum of the Dirac masses at the values of `F` over a set `S` of
-indices is a sum over `S`. -/
-theorem lintegral_sum_indicator_dirac (S : Set ι) (F : ι → X) (g : X → ℝ≥0∞) :
-    ∫⁻ x, g x ∂sum (fun i ↦ S.indicator (fun i ↦ dirac (F i)) i) =
-      ∑' i, S.indicator (fun i ↦ g (F i)) i := by
-  rw [lintegral_sum_measure]
-  congr 1 with i
-  by_cases hi : i ∈ S <;> simp [hi, lintegral_dirac]
-
-/-- Over a countable index type, the sum of the Dirac masses at the values of `F` over a set `S`
-of indices gives every set `s`, measurable or not, the number of indices of `S` sent into `s`. -/
-theorem sum_indicator_dirac_apply [Countable ι] (S : Set ι) (F : ι → X) (s : Set X) :
-    sum (fun i ↦ S.indicator (fun i ↦ dirac (F i)) i) s = {i | i ∈ S ∧ F i ∈ s}.encard := by
-  rw [sum_apply_of_countable, ← ENNReal.tsum_indicator_one]
-  congr 1 with i
-  by_cases hi : i ∈ S <;> by_cases hs : F i ∈ s <;> simp [hi, hs]
-
-end IndicatorDirac
 
 end MeasureTheory.Measure
 
@@ -561,6 +535,26 @@ theorem finiteBoltzmannMeasure_apply' {S : Set α} (hS : S.Finite) (f : α → �
   refine Finset.sum_congr rfl fun ω _ => ?_
   rw [_root_.smul_apply, Measure.dirac_apply' _ hA, smul_eq_mul]
   by_cases hω : ω ∈ A <;> simp [hω]
+
+/-- **Transport of a finite Boltzmann measure.** A measurable map `e` that restricts to a bijection
+of `S` onto `T` and carries the weight `f` on `S` to the weight `g` on `T` maps the finite Boltzmann
+measure of `S` for `f` to that of `T` for `g`. -/
+theorem map_finiteBoltzmannMeasure_of_bijOn {β : Type*} [MeasurableSpace β] {S : Set α} {T : Set β}
+    (hS : S.Finite) (hT : T.Finite) {f : α → ℝ} {g : β → ℝ} {e : α → β} (he : Measurable e)
+    (hbij : Set.BijOn e S T) (hfg : ∀ x ∈ S, g (e x) = f x) :
+    (finiteBoltzmannMeasure hS f).map e = finiteBoltzmannMeasure hT g := by
+  -- Sums over `T` are sums over `S`.
+  have hsum {M : Type} [AddCommMonoid M] {u : α → M} {v : β → M} (huv : ∀ x ∈ S, u x = v (e x)) :
+      ∑ x ∈ hS.toFinset, u x = ∑ y ∈ hT.toFinset, v y :=
+    Finset.sum_nbij e (fun x hx => hT.mem_toFinset.2 (hbij.mapsTo (hS.mem_toFinset.1 hx)))
+      (by simpa only [Set.Finite.coe_toFinset] using hbij.injOn)
+      (by simpa only [Set.Finite.coe_toFinset] using hbij.surjOn)
+      fun x hx => huv x (hS.mem_toFinset.1 hx)
+  ext A hA
+  rw [Measure.map_apply he hA, finiteBoltzmannMeasure_apply' _ _ (he hA),
+    finiteBoltzmannMeasure_apply' _ _ hA, ← hsum fun x hx => (hfg x hx).symm]
+  refine hsum fun x hx => ?_
+  by_cases hxA : e x ∈ A <;> simp [hxA, hfg x hx]
 
 variable [MeasurableSingletonClass α]
 
