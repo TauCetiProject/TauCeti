@@ -47,6 +47,7 @@ The quotient is defined for every `q : K` (forcing `Eᵢ = Fᵢ = 0` at `q = 0`)
   `normalizedF`, `kUnitsHom`: generators, normalized root operators, and toral units.
 * `TauCeti.QuantizedEnvelopingAlgebra.positiveHalf`, `negativeHalf`, `torusAlgHom`: the algebra
   maps from `f`, `θᵢ ↦ Eᵢ` and `θᵢ ↦ Fᵢ`, and from the group algebra `K[Y]`, `e_y ↦ K_y`.
+* `TauCeti.QuantizedEnvelopingAlgebra.conjK`: conjugation by `K_y`, as an algebra endomorphism.
 * `TauCeti.QuantizedEnvelopingAlgebra.quantumDividedPower_e_succ_mul_f_sub`: the rank-one
   commutator `[Eᵢ^(m+1), Fᵢ] = Eᵢ^(m) (qᵢ^m Kᵢ - qᵢ^(-m) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)`, and
   `TauCeti.QuantizedEnvelopingAlgebra.e_mul_f_pow_succ_sub`:

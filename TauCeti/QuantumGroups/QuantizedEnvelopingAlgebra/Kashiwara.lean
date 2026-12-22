@@ -20,6 +20,10 @@ products. One fixes the root generators and inverts the torus, while the other e
 the raising and lowering operators and fixes the torus.
 
 * `kashiwaraEquiv` combines `reverseOpEquiv` with `antipodeEquiv` and a sign change.
+* `kashiwaraEquiv_quantumDividedPower_e` and `kashiwaraEquiv_quantumDividedPower_f` give the images
+  of the divided powers `Eᵢ^(n)` and `Fᵢ^(n)`.
+* `kashiwaraEquiv_reverse_chevalleyInvolution_kashiwaraEquiv` is `Φ ∘ τ ∘ Φ = τ` for
+  `Φ = kashiwaraEquiv` and the anti-automorphism `τ` that exchanges `Eᵢ` and `Fᵢ` and fixes `K_y`.
 * `kashiwaraStar` and `kashiwaraPhi` are Kashiwara's `*` and `φ`, bundled as algebra
   equivalences to the opposite algebra. Apply `MulOpposite.unop` to read their values in `U`.
 
