@@ -23,8 +23,10 @@ choice is `f(μ + β) = (β, β) + 2(ρ, β) + 2(μ, β)`, where `(αᵢ, ν) = 
 
 * `TauCeti.CartanDatum.exists_isCasimirExponent`: existence.
 * `TauCeti.CartanDatum.IsCasimirExponent.sub_eq_sub`: uniqueness up to a constant on each coset.
-* `TauCeti.CartanDatum.IsCasimirExponent.sub_nsmul_root`: the values along a root string. In
-  particular `f(λ) = f(λ - (n + 1)αᵢ)` if `⟨λ, hᵢ⟩ = n`.
+* `TauCeti.CartanDatum.IsCasimirExponent.add_linearCombination_root`: the values on a coset.
+* `TauCeti.CartanDatum.IsCasimirExponent.sub_zsmul_root`: the values along a root string.
+* `TauCeti.CartanDatum.IsCasimirExponent.sub_pairing_add_one_zsmul_root`: invariance under the dot
+  action of the simple reflections.
 * `TauCeti.CartanDatum.IsCasimirExponent.lt_of_isDominant`: `f(μ) < f(λ)` for dominant `λ ≠ μ`
   with `λ - μ` a sum of simple roots.
 
@@ -58,25 +60,6 @@ private theorem pairing_root_linearCombination (i : ι) (c : ι →₀ ℤ) :
   | add a b ha hb => simp only [map_add, LinearMap.add_apply, ha, hb]
   | single j n => simp [D.pairing_root_simpleTorus_comm i j]
 
-private theorem pairing_root_degreeTorus (i : ι) (c : ι →₀ ℕ) :
-    D.pairing (D.root i) (D.degreeTorus c) =
-      D.pairing (Finsupp.linearCombination ℕ D.root c) (D.simpleTorus i) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add a b ha hb => simp only [D.degreeTorus_add, map_add, LinearMap.add_apply, ha, hb]
-  | single j n => simp [D.pairing_root_simpleTorus_comm i j]
-
-private theorem pairing_degreeTorus_nonneg {lam : X} (h : D.IsDominant lam) (c : ι →₀ ℕ) :
-    0 ≤ D.pairing lam (D.degreeTorus c) := by
-  induction c using Finsupp.induction_linear with
-  | zero => simp
-  | add a b ha hb => rw [D.degreeTorus_add, map_add]; exact add_nonneg ha hb
-  | single i n =>
-    have := D.isDominant_iff.mp h i
-    rw [D.coweight_def] at this
-    rw [D.degreeTorus_single, simpleTorus_def, map_nsmul, map_nsmul]
-    exact nsmul_nonneg (nsmul_nonneg this _) _
-
 /-- The exponent `(β, β) + 2(ρ, β) + 2(μ, β)` at `μ + β`, `β = ∑ cᵢ αᵢ`. -/
 private noncomputable def cosetExponent (mu : X) (c : ι →₀ ℤ) : ℤ :=
   D.pairing (Finsupp.linearCombination ℤ D.root c) (Finsupp.linearCombination ℤ D.simpleTorus c) +
@@ -90,6 +73,19 @@ private theorem cosetExponent_sub (mu : X) (c : ι →₀ ℤ) (i : ι) :
   simp only [cosetExponent, map_sub, map_add, LinearMap.sub_apply, LinearMap.add_apply,
     Finsupp.linearCombination_single, one_smul, h, D.pairing_root_simpleTorus_self]
   ring
+
+private theorem eq_apply_zero_of_sub_single (g : (ι →₀ ℤ) → ℤ)
+    (h : ∀ c i, g (c - Finsupp.single i 1) = g c) (c : ι →₀ ℤ) : g c = g 0 := by
+  suffices ∀ a, g (a + c) = g a by simpa using this 0
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add b c hb hc => intro a; rw [← add_assoc, hc, hb]
+  | single i n =>
+    intro a
+    induction n using Int.induction_on with
+    | zero => simp
+    | succ n ih => rw [← ih, ← h _ i, Finsupp.single_add, ← add_assoc, add_sub_cancel_right]
+    | pred n ih => rw [← ih, Finsupp.single_sub, ← add_sub_assoc, h]
 
 /-- Every Cartan datum has a Casimir exponent. -/
 theorem exists_isCasimirExponent : ∃ f, D.IsCasimirExponent f := by
@@ -135,65 +131,44 @@ theorem sub_eq_sub (hf : D.IsCasimirExponent f) (hg : D.IsCasimirExponent g) {la
   | add a b _ _ ha hb => rw [← add_assoc, hb, ha]
   | neg a _ ha => simpa using (ha (mu := mu + -a)).symm
 
-/-- The values along a root string: `f(λ - nαᵢ) = f(λ) - 2 dᵢ n (⟨λ, hᵢ⟩ - n + 1)`. -/
-theorem sub_nsmul_root (hf : D.IsCasimirExponent f) (lam : X) (i : ι) (n : ℕ) :
-    f (lam - n • D.root i) =
-      f lam - 2 * D.symmetrizer i * n * (D.pairing lam (D.coroot i) - n + 1) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [succ_nsmul, ← sub_sub, hf.sub_root, ih, simpleTorus_def, map_nsmul,
-      D.pairing_sub_nsmul_root_coroot_self]
-    push_cast
-    ring
-
-/-- If `⟨λ, hᵢ⟩ = n ≥ 0`, then `f` agrees at `λ` and at the weight `λ - (n + 1)αᵢ` of the
-singular vector `Fᵢ^(n+1) v_λ`. -/
-theorem sub_succ_nsmul_root (hf : D.IsCasimirExponent f) {lam : X} {i : ι} {n : ℕ}
-    (hn : D.pairing lam (D.coroot i) = n) : f (lam - (n + 1) • D.root i) = f lam := by
-  rw [hf.sub_nsmul_root, hn]
-  push_cast
-  ring
-
-private theorem add_linearCombination_root_step (hf : D.IsCasimirExponent f) (mu : X)
-    (c : ι →₀ ℕ) (i : ι)
-    (h : f (mu + Finsupp.linearCombination ℕ D.root c) =
-      f mu + D.pairing (mu + (mu + Finsupp.linearCombination ℕ D.root c)) (D.degreeTorus c) +
-        2 * (Finsupp.linearCombination ℕ D.symmetrizer c : ℕ)) :
-    f (mu + Finsupp.linearCombination ℕ D.root (c + Finsupp.single i 1)) =
-      f mu + D.pairing (mu + (mu + Finsupp.linearCombination ℕ D.root (c + Finsupp.single i 1)))
-          (D.degreeTorus (c + Finsupp.single i 1)) +
-        2 * (Finsupp.linearCombination ℕ D.symmetrizer (c + Finsupp.single i 1) : ℕ) := by
-  have h₁ : Finsupp.linearCombination ℕ D.root (c + Finsupp.single i 1) =
-      Finsupp.linearCombination ℕ D.root c + D.root i := by simp
-  have h₂ : D.degreeTorus (c + Finsupp.single i 1) = D.degreeTorus c + D.simpleTorus i := by simp
-  have h₃ : Finsupp.linearCombination ℕ D.symmetrizer (c + Finsupp.single i 1) =
-      Finsupp.linearCombination ℕ D.symmetrizer c + D.symmetrizer i := by simp
-  have h₄ := D.pairing_root_degreeTorus i c
-  have h₅ := D.pairing_root_simpleTorus_self i
-  rw [h₁, h₂, h₃, ← add_assoc mu, hf.add_root, h]
-  generalize Finsupp.linearCombination ℕ D.root c = b at h₄ ⊢
-  generalize D.degreeTorus c = t at h₄ ⊢
-  simp only [map_add, LinearMap.add_apply, Nat.cast_add]
+/-- The increment of a Casimir exponent along `β = ∑ cᵢ αᵢ`:
+`f(μ + β) = f(μ) + (2μ + β, β) + 2(ρ, β)`. -/
+theorem add_linearCombination_root (hf : D.IsCasimirExponent f) (mu : X) (c : ι →₀ ℤ) :
+    f (mu + Finsupp.linearCombination ℤ D.root c) =
+      f mu + D.pairing (mu + (mu + Finsupp.linearCombination ℤ D.root c))
+          (Finsupp.linearCombination ℤ D.simpleTorus c) +
+        2 * Finsupp.linearCombination ℤ (fun i => (D.symmetrizer i : ℤ)) c := by
+  have key := eq_apply_zero_of_sub_single
+    (fun c => f (mu + Finsupp.linearCombination ℤ D.root c) - D.cosetExponent mu c)
+    (fun c i => by
+      have h₁ := hf (mu + Finsupp.linearCombination ℤ D.root c) i
+      have h₂ := D.cosetExponent_sub mu c i
+      simp only [map_sub, Finsupp.linearCombination_single, one_smul, ← add_sub_assoc]
+      linarith) c
+  simp only [cosetExponent, map_zero, add_zero, mul_zero, sub_zero] at key
+  simp only [map_add, LinearMap.add_apply]
   linarith
 
-/-- The increment of a Casimir exponent along `β = ∑ nᵢ αᵢ` with `nᵢ ≥ 0`:
-`f(μ + β) = f(μ) + (2μ + β, β) + 2(ρ, β)`. -/
-theorem add_linearCombination_root (hf : D.IsCasimirExponent f) (mu : X) (c : ι →₀ ℕ) :
-    f (mu + Finsupp.linearCombination ℕ D.root c) =
-      f mu + D.pairing (mu + (mu + Finsupp.linearCombination ℕ D.root c)) (D.degreeTorus c) +
-        2 * (Finsupp.linearCombination ℕ D.symmetrizer c : ℕ) := by
-  classical
-  induction c using Finsupp.induction with
-  | zero => simp
-  | single_add i n c _ hn ih =>
-    clear hn
-    rw [add_comm (Finsupp.single i n) c]
-    induction n with
-    | zero => simpa using ih
-    | succ n hn =>
-      rw [Finsupp.single_add, ← add_assoc]
-      exact hf.add_linearCombination_root_step mu _ i hn
+/-- The values along a root string: `f(λ - nαᵢ) = f(λ) - 2 dᵢ n (⟨λ, hᵢ⟩ - n + 1)` for every
+integer `n`. -/
+theorem sub_zsmul_root (hf : D.IsCasimirExponent f) (lam : X) (i : ι) (n : ℤ) :
+    f (lam - n • D.root i) =
+      f lam - 2 * D.symmetrizer i * n * (D.pairing lam (D.coroot i) - n + 1) := by
+  have h := hf.add_linearCombination_root lam (Finsupp.single i (-n))
+  simp only [Finsupp.linearCombination_single, neg_smul, ← sub_eq_add_neg, map_neg, map_zsmul,
+    map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply, LinearMap.smul_apply,
+    simpleTorus_def, map_nsmul] at h
+  rw [h]
+  simp only [smul_eq_mul, nsmul_eq_mul, D.pairing_root_coroot, D.cartan_apply_self]
+  ring
+
+/-- A Casimir exponent is invariant under the dot action of every simple reflection,
+`sᵢ · λ = λ - (⟨λ, hᵢ⟩ + 1)αᵢ`. If `⟨λ, hᵢ⟩ = n ≥ 0`, then `sᵢ · λ` is the weight of the singular
+vector `Fᵢ^(n+1) v_λ`. -/
+theorem sub_pairing_add_one_zsmul_root (hf : D.IsCasimirExponent f) (lam : X) (i : ι) :
+    f (lam - (D.pairing lam (D.coroot i) + 1) • D.root i) = f lam := by
+  rw [hf.sub_zsmul_root]
+  ring
 
 /-- **Casimir exponents are strictly increasing on dominant weights**: if `λ ≠ μ` are dominant and
 `λ - μ` is a sum of simple roots, then `f(μ) < f(λ)`. Indeed
@@ -201,21 +176,35 @@ theorem add_linearCombination_root (hf : D.IsCasimirExponent f) (mu : X) (c : ι
 theorem lt_of_isDominant (hf : D.IsCasimirExponent f) {lam mu : X} (hlam : D.IsDominant lam)
     (hmu : D.IsDominant mu) (h : lam - mu ∈ AddSubmonoid.closure (Set.range D.root))
     (hne : lam ≠ mu) : f mu < f lam := by
-  rw [← Submodule.span_nat_eq_addSubmonoidClosure, Submodule.mem_toAddSubmonoid,
-    Finsupp.mem_span_range_iff_exists_finsupp] at h
-  obtain ⟨c, hc⟩ := h
-  rw [← Finsupp.linearCombination_apply] at hc
-  obtain rfl : lam = mu + Finsupp.linearCombination ℕ D.root c := by rw [hc]; abel
-  have hc0 : c ≠ 0 := by rintro rfl; simp at hne
-  have h₁ : 0 ≤ D.pairing (mu + (mu + Finsupp.linearCombination ℕ D.root c)) (D.degreeTorus c) :=
-    D.pairing_degreeTorus_nonneg (hmu.add hlam) c
-  have h₂ : Finsupp.linearCombination ℕ D.symmetrizer c ≠ 0 := by
-    obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp hc0
-    rw [Finsupp.linearCombination_apply, Finsupp.sum]
-    exact fun h0 => mul_ne_zero hi (D.symmetrizer_pos i).ne'
-      (Finset.sum_eq_zero_iff.mp h0 i (Finsupp.mem_support_iff.mpr hi))
-  rw [hf.add_linearCombination_root]
-  omega
+  obtain ⟨c, hc0, hc⟩ : ∃ c : ι →₀ ℤ, 0 ≤ c ∧ Finsupp.linearCombination ℤ D.root c = lam - mu := by
+    clear hne
+    generalize lam - mu = b at h ⊢
+    induction h using AddSubmonoid.closure_induction with
+    | mem _ h => obtain ⟨i, rfl⟩ := h; exact ⟨Finsupp.single i 1, by simp, by simp⟩
+    | zero => exact ⟨0, le_rfl, map_zero _⟩
+    | add _ _ _ _ ha hb =>
+      obtain ⟨a, ha, rfl⟩ := ha
+      obtain ⟨b, hb, rfl⟩ := hb
+      exact ⟨a + b, add_nonneg ha hb, map_add _ _ _⟩
+  obtain rfl : lam = mu + Finsupp.linearCombination ℤ D.root c := by rw [hc]; abel
+  have hne' : c.support.Nonempty := by
+    rw [Finsupp.support_nonempty_iff]
+    rintro rfl
+    simp at hne
+  have hdom := D.isDominant_iff.mp (hmu.add hlam)
+  have hsum : 0 < ∑ i ∈ c.support, c i * (D.symmetrizer i *
+      (D.pairing (mu + (mu + Finsupp.linearCombination ℤ D.root c)) (D.coroot i) + 2)) := by
+    refine Finset.sum_pos (fun i hi => ?_) hne'
+    have h₁ : 0 < c i := (hc0 i).lt_of_ne' (Finsupp.mem_support_iff.mp hi)
+    have h₂ : (0 : ℤ) < D.symmetrizer i := mod_cast D.symmetrizer_pos i
+    have h₃ := hdom i
+    rw [D.coweight_def] at h₃
+    exact mul_pos h₁ (mul_pos h₂ (by linarith))
+  rw [hf.add_linearCombination_root, add_assoc, lt_add_iff_pos_right]
+  convert hsum using 1
+  simp only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, map_zsmul, simpleTorus_def,
+    map_nsmul, Finset.mul_sum, ← Finset.sum_add_distrib, smul_eq_mul, nsmul_eq_mul]
+  exact Finset.sum_congr rfl fun i _ => by ring
 
 end IsCasimirExponent
 
