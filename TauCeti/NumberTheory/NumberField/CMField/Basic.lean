@@ -110,6 +110,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
   subfield of a degree-`2` CM field has degree `1` over `ℚ`.
 * `NumberField.IsCMField.map_mem_unitaryGroup`: a matrix with `γᴴ * γ = 1` over a CM field is
   unitary at every complex embedding.
+* `TauCeti.NumberField.IsCMField.instIsProperStarMatrix`: the conjugate transpose on square
+  matrices over a CM field is proper, so `star M * M = 0` forces `M = 0`.
 * `NumberField.IsCMField.apply_conjTranspose_mul_self_apply` (and its `embedding_` form),
   `NumberField.IsCMField.sum_sq_mulVec_eq_of_conjTranspose_mul_eq_diagonal`: `w ((yᴴ y) i i)` is
   the squared length at `w` of the column `y i`, and if `yᴴ y = diagonal q`, then
@@ -595,6 +597,25 @@ theorem NumberField.IsCMField.map_mem_unitaryGroup {E : Type*} [Field E] [CharZe
     γ.map φ ∈ Matrix.unitaryGroup n ℂ :=
   Matrix.map_mem_unitary φ (fun x ↦ complexEmbedding_complexConj E φ x)
     (Matrix.mem_unitaryGroup_iff'.mpr (by simpa only [Matrix.star_eq_conjTranspose] using hγ))
+
+open Matrix in
+open scoped ComplexOrder in
+/-- Over a CM field `E`, the conjugate transpose on square matrices is proper: `star M * M = 0`
+forces `M = 0`, since this holds under a complex embedding. -/
+instance TauCeti.NumberField.IsCMField.instIsProperStarMatrix {E : Type*} [Field E] [CharZero E]
+    [IsCMField E] [Algebra.IsIntegral ℚ E] {n : Type*} [Fintype n] :
+    IsProperStar (Matrix n n E) where
+  eq_zero_of_star_mul_self_eq_zero {M} hM := by
+    -- Under a complex embedding `φ`, `star M * M` becomes `(M.map φ)ᴴ * M.map φ`.
+    let φ : E →+* ℂ := (IsAlgClosed.lift : E →ₐ[ℚ] ℂ).toRingHom
+    have hφ : Function.Semiconj φ star star := fun x ↦ by
+      rw [_root_.NumberField.IsCMField.star_eq_complexConj,
+        _root_.NumberField.IsCMField.complexEmbedding_complexConj, Complex.star_def]
+    have h0 : (M.map φ)ᴴ * M.map φ = 0 := by
+      rw [← conjTranspose_map _ hφ, ← Matrix.map_mul, ← star_eq_conjTranspose, hM,
+        Matrix.map_zero _ (map_zero φ)]
+    exact map_injective φ.injective <| (conjTranspose_mul_self_eq_zero.mp h0).trans
+      (Matrix.map_zero _ (map_zero φ)).symm
 
 namespace NumberField.InfinitePlace
 
