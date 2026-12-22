@@ -55,13 +55,13 @@ theorem coe_compactRankOne (x y : H) :
 theorem continuous_compactRankOne_self : Continuous fun x : H ↦ compactRankOne x x :=
   (continuous_id.rankOne continuous_id).subtype_mk _
 
+variable [CompleteSpace H]
+
 /-- The product of two rank-one operators is a multiple of a rank-one operator. -/
 @[simp]
 theorem compactRankOne_mul_compactRankOne (x y u v : H) :
     compactRankOne x y * compactRankOne u v = inner ℂ y u • compactRankOne x v :=
   Subtype.ext (rankOne_comp_rankOne x y u v)
-
-variable [CompleteSpace H]
 
 /-- The adjoint of the rank-one operator `x ⊗ y*` is `y ⊗ x*`. -/
 @[simp]
