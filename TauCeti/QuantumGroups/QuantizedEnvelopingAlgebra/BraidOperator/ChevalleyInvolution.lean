@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.RootLattice
 
 /-!
 # Lusztig's braid operators and the Chevalley involution
@@ -94,13 +95,8 @@ theorem braidOperator_symm_chevalleyInvolution (i : ι) (hu : u ∈ gradedPiece 
         chevalleyInvolution D q ((braidOperator hgen i).symm u) := by
   have ht : -q ^ D.symmetrizer i ≠ 0 := neg_ne_zero.mpr (hgen i).ne_zero
   have h := braidOperator_chevalleyInvolution hgen i (braidOperator_symm_mem_gradedPiece hgen i hu)
-  have hc : Finsupp.linearCombination ℤ (D.cartan i) (D.rootLatticeReflection i c) =
-      -Finsupp.linearCombination ℤ (D.cartan i) c := by
-    rw [D.rootLatticeReflection_apply, map_sub, map_smul, Finsupp.linearCombination_single,
-      one_smul, D.cartan_apply_self, smul_eq_mul]
-    ring
-  rw [AlgEquiv.symm_apply_eq, map_smul, h, AlgEquiv.apply_symm_apply, hc, smul_smul,
-    ← zpow_add₀ ht]
+  rw [AlgEquiv.symm_apply_eq, map_smul, h, AlgEquiv.apply_symm_apply,
+    D.linearCombination_cartan_rootLatticeReflection, smul_smul, ← zpow_add₀ ht]
   simp
 
 /-- A word in the braid operators commutes with the Chevalley involution up to a nonzero scalar on
