@@ -19,10 +19,10 @@ such comparisons through changes of coordinates.
 * `TauCeti.exists_bounds_comp_continuousLinearEquiv`: a function bounded above and below by
   positive multiples of the norm of `F` stays so bounded after precomposition with a continuous
   linear equivalence `G ≃L[𝕜] F`.
-* `TauCeti.eventually_abs_sub_le_comp_continuousLinearMap`: if seminorms `N x` on `F` converge to
-  `N₀` uniformly on the unit ball, and continuous linear maps `T x : G →L[𝕜] F` converge to `T₀`,
-  then the seminorms `v ↦ N x (T x v)` converge to `v ↦ N₀ (T₀ v)` uniformly on the unit ball
-  of `G`.
+* `TauCeti.eventually_abs_sub_le_comp_continuousLinearMap`: if a seminorm `N₀` on `F` is bounded
+  by a multiple of the norm, seminorms `N x` on `F` converge to `N₀` uniformly on the unit ball,
+  and continuous linear maps `T x : G →L[𝕜] F` converge to `T₀`, then the seminorms
+  `v ↦ N x (T x v)` converge to `v ↦ N₀ (T₀ v)` uniformly on the unit ball of `G`.
 -/
 
 public section
@@ -57,9 +57,10 @@ theorem exists_bounds_comp_continuousLinearEquiv {N : F → ℝ} {c C : ℝ} (hc
       _ = max C 0 * ‖(T : G →L[𝕜] F)‖ * ‖v‖ := by ring
 
 /-- Uniform convergence of seminorms on the unit ball survives precomposition with a convergent
-family of continuous linear maps: if along a filter `l` the seminorm `N x` is eventually within
-`δ * ‖w‖` of `N₀`, for every `δ > 0`, and `T x` tends to `T₀`, then for every `ε > 0`, eventually
-`v ↦ N x (T x v)` is within `ε * ‖v‖` of `v ↦ N₀ (T₀ v)`. -/
+family of continuous linear maps: if `N₀ w ≤ C * ‖w‖` for all `w`, along a filter `l` the
+seminorm `N x` is eventually within `δ * ‖w‖` of `N₀`, for every `δ > 0`, and `T x` tends to
+`T₀`, then for every `ε > 0`, eventually `v ↦ N x (T x v)` is within `ε * ‖v‖` of
+`v ↦ N₀ (T₀ v)`. -/
 theorem eventually_abs_sub_le_comp_continuousLinearMap {X : Type*} {l : Filter X}
     {N : X → Seminorm 𝕜 F} {N₀ : Seminorm 𝕜 F} {C : ℝ} (hC : ∀ w, N₀ w ≤ C * ‖w‖)
     (hN : ∀ δ > 0, ∀ᶠ x in l, ∀ w, |N x w - N₀ w| ≤ δ * ‖w‖)
