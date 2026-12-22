@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.Cocycle
-public import TauCeti.AlgebraicGeometry.LineBundle.GeneratingSection
+public import TauCeti.AlgebraicGeometry.Sites.Big.Module
 
 /-!
 # Generators of the line bundle of a unit cocycle
@@ -40,29 +40,22 @@ noncomputable section
 
 variable {ι : Type*} {S : Scheme.{u}} {X : ι → Scheme.{u}} {f : ∀ i, X i ⟶ S} {c : UnitCocycle f}
 
-section Component
+section Inv
 
 variable {M N : QuasicoherentSheaf S}
   (e : (qcohPseudofunctor.toDescentData f).obj M ≅
     c.twist ((qcohPseudofunctor.toDescentData f).obj N))
 
--- The component at `i` of the inverse of `e`, as an isomorphism of modules.
-private def component (i : ι) : (pullback (f i)).obj N.obj ≅ (pullback (f i)).obj M.obj where
-  hom := (e.inv.hom i).hom
-  inv := (e.hom.hom i).hom
-  hom_inv_id := congrArg (fun φ ↦ (φ.hom i).hom) e.inv_hom_id
-  inv_hom_id := congrArg (fun φ ↦ (φ.hom i).hom) e.hom_inv_id
-
-private theorem modulesPullHom_component {Y : Scheme.{u}} (q : Y ⟶ S) {i₁ i₂ : ι} (a₁ : Y ⟶ X i₁)
+private theorem modulesPullHom_inv_hom {Y : Scheme.{u}} (q : Y ⟶ S) {i₁ i₂ : ι} (a₁ : Y ⟶ X i₁)
     (a₂ : Y ⟶ X i₂) (h₁ : a₁ ≫ f i₁ = q) (h₂ : a₂ ≫ f i₂ = q) :
-    modulesPullHom (component e i₁).hom a₁ q q h₁ h₁ =
+    modulesPullHom (e.inv.hom i₁).hom a₁ q q h₁ h₁ =
       globalSectionsSmul _ (c.val a₁ a₂ (h₁.trans h₂.symm)) ≫
-        modulesPullHom (component e i₂).hom a₂ q q h₂ h₂ :=
+        modulesPullHom (e.inv.hom i₂).hom a₂ q q h₂ h₂ :=
   ((modulesPullHom_eq_pullHom ..).trans
     (c.pullHom_hom_eq_globalSectionsSmul_comp N M e.inv q a₁ a₂ h₁ h₂)).trans
       (congrArg (globalSectionsSmul _ _ ≫ ·) (modulesPullHom_eq_pullHom ..).symm)
 
-end Component
+end Inv
 
 -- Restrictions of values of two morphisms of modules differing by a function after restriction.
 private theorem bigSectionsRestrictLE_app_of_modulesPullHom_eq {U₁ U₂ Y : Scheme.{u}}
@@ -86,7 +79,7 @@ variable {M : QuasicoherentSheaf S}
 the twist by `c` of the descent datum of `𝒪_S`, through `e`, this is the global section of
 `(f i)^* M` corresponding to `1` under the component of `e` at `i`. -/
 def generator (i : ι) : Γ((pullback (f i)).obj M.obj, ⊤) :=
-  (component e i).hom.app ⊤
+  (e.inv.hom i).hom.app ⊤
     ((f i).pullbackSectionsLE (𝟙_ S.Modules) ⊤ ⊤ (f i).preimage_top.ge
       (show Γ(𝟙_ S.Modules, ⊤) from (1 : Γ(S, ⊤))))
 
@@ -96,7 +89,12 @@ theorem isIso_unitHomEquivTop_symm_generator (i : ι) :
       (((pullback (f i)).obj M.obj).unitHomEquivTop.symm (generator e i)) := by
   have := isIso_unitHomEquivTop_symm_pullbackSectionsLE (f i) (M := 𝟙_ S.Modules) _
     (hs := isIso_unitHomEquivTop_symm_one)
-  exact isIso_unitHomEquivTop_symm_app (component e i).hom _
+  let φ : (pullback (f i)).obj (𝟙_ S.Modules) ⟶ (pullback (f i)).obj M.obj := (e.inv.hom i).hom
+  have : IsIso φ := by
+    dsimp only [φ]
+    rw [← DescentData.isoApp_inv]
+    exact ((CategoryTheory.ObjectProperty.ι _).mapIso (DescentData.isoApp e i)).isIso_inv
+  exact isIso_unitHomEquivTop_symm_app φ _
 
 /-- **The transition formula.** Over a scheme `Y` with maps `a₁ : Y ⟶ X i₁` and `a₂ : Y ⟶ X i₂`
 agreeing over `S`, the restrictions of the generators satisfy `s i₁ = c(a₁, a₂) s i₂`. -/
@@ -106,7 +104,7 @@ theorem bigSectionsRestrictLE_generator {Y : Scheme.{u}} {q : Y ⟶ S} {i₁ i�
       c.val a₁ a₂ (h₁.trans h₂.symm) •
         bigSectionsRestrictLE M.obj a₂ h₂ ⊤ ⊤ a₂.preimage_top.ge (generator e i₂) :=
   bigSectionsRestrictLE_app_of_modulesPullHom_eq _ _ a₁ a₂ h₁ h₂ _
-    (modulesPullHom_component e q a₁ a₂ h₁ h₂) _
+    (modulesPullHom_inv_hom e q a₁ a₂ h₁ h₂) _
 
 end
 
