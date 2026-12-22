@@ -7,7 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara.AdString
 
 /-!
 # Saito's braid automorphisms
@@ -27,6 +27,7 @@ there is no finiteness assumption on the Cartan datum.
 
 ## Main results
 
+* `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_def`: `Tᵢ^S` as a bundled conjugate.
 * `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_normalizedE_self`,
   `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_normalizedF_self`,
   `TauCeti.QuantizedEnvelopingAlgebra.saitoBraidOperator_normalizedE_of_ne`,
@@ -64,14 +65,20 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 generic: the conjugate of Lusztig's `Tᵢ` by the automorphism `Eᵢ ↦ eᵢ`, `Fᵢ ↦ fᵢ`, `K_y ↦ K_y`. -/
 noncomputable def saitoBraidOperator (i : ι) :
     QuantizedEnvelopingAlgebra D q ≃ₐ[K] QuantizedEnvelopingAlgebra D q :=
-  ((kashiwaraEquiv D q).symm.trans (braidOperator hgen i)).trans (kashiwaraEquiv D q)
+  (kashiwaraEquiv D q).autCongr (braidOperator hgen i)
+
+/-- `Tᵢ^S` is the image of Lusztig's `Tᵢ` under conjugation by `kashiwaraEquiv`, as an isomorphism
+of the group of automorphisms. -/
+theorem saitoBraidOperator_def (i : ι) :
+    saitoBraidOperator hgen i = (kashiwaraEquiv D q).autCongr (braidOperator hgen i) :=
+  (rfl)
 
 /-- Saito's `Tᵢ^S` corresponds to Lusztig's `Tᵢ` under `Eᵢ ↦ eᵢ`, `Fᵢ ↦ fᵢ`, `K_y ↦ K_y`. -/
 @[simp]
 theorem saitoBraidOperator_kashiwaraEquiv (i : ι) (x : QuantizedEnvelopingAlgebra D q) :
     saitoBraidOperator hgen i (kashiwaraEquiv D q x) =
       kashiwaraEquiv D q (braidOperator hgen i x) := by
-  simp [saitoBraidOperator]
+  simp [saitoBraidOperator_def]
 
 @[simp]
 theorem saitoBraidOperator_symm_kashiwaraEquiv (i : ι) (x : QuantizedEnvelopingAlgebra D q) :
@@ -144,131 +151,52 @@ theorem saitoBraidOperator_normalizedF_of_ne {i j : ι} (hij : i ≠ j) :
       reverse D q ((braidOperator hgen i).symm (f D q j)) := by
     rw [braidOperator_symm_apply, reverse_reverse, reverse_f]
   rw [← kashiwaraEquiv_f, saitoBraidOperator_kashiwaraEquiv, h, braidOperator_symm_f_of_ne hgen hij]
-  simp only [reverse_apply, quantumDividedPower_def, map_sum, map_smul, map_mul, map_pow,
-    reverseOpEquiv_f, unop_mul, unop_pow, unop_op, kashiwaraEquiv_f,
-    mul_smul_comm, smul_mul_assoc, mul_assoc]
-  exact sum_congr rfl fun r _ ↦ by rw [smul_comm (quantumFactorial _ r)⁻¹]
+  simp only [reverse_apply, map_sum, map_smul, map_mul, map_quantumDividedPower, reverseOpEquiv_f,
+    unop_mul, unop_quantumDividedPower, unop_op, kashiwaraEquiv_f, mul_assoc]
 
 /-! ### Comparison with Lusztig's braid operators -/
 
 omit [DecidableEq ι] in
-private theorem zpow_pairing_toral (i j : ι) (r : ℕ) :
-    q ^ D.pairing (D.root i) (D.simpleTorus j + r • D.simpleTorus i) =
-      (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * r) := by
-  rw [map_add, map_nsmul, D.pairing_root_simpleTorus, D.pairing_root_simpleTorus_self,
-    ← zpow_natCast, ← zpow_mul]
-  congr 1; simp only [nsmul_eq_mul]; ring
+/-- For `j ≠ i`, `sᵢ(dⱼhⱼ) = dⱼhⱼ + n dᵢhᵢ` with `n = -aᵢⱼ`. -/
+private theorem coreflection_simpleTorus_of_ne {i j : ι} (hij : i ≠ j) :
+    D.coreflection i (D.simpleTorus j) =
+      D.simpleTorus j + (-D.cartan i j).toNat • D.simpleTorus i := by
+  rw [D.coreflection_simpleTorus, ← natCast_zsmul, D.natCast_toNat_neg_cartan hij, neg_smul,
+    sub_eq_add_neg]
 
-private theorem smul_mul_sub_smul_mul {A : Type*} [Ring A] [Algebra K A] {c m m' n : K}
-    {u x y z : A} (h : x - m • y = n • z) :
-    c • m' • (u * x) - m • c • m' • (u * y) = n • (c * m') • (u * z) := by
-  rw [smul_comm n, ← mul_smul_comm n, ← h, mul_sub, mul_smul_comm]
-  module
+/-- `Tᵢ^S(eⱼ) = qᵢ^(aᵢⱼ) Tᵢ(eⱼ)` for `j ≠ i`. -/
+private theorem saitoBraidOperator_normalizedE_eq_smul {i j : ι} (hij : i ≠ j) :
+    saitoBraidOperator hgen i (normalizedE D q j) =
+      (q ^ D.symmetrizer i) ^ D.cartan i j • braidOperator hgen i (normalizedE D q j) := by
+  have hT : braidOperator hgen i (normalizedE D q j) =
+      k D q (-(D.simpleTorus j + (-D.cartan i j).toNat • D.simpleTorus i)) *
+        adStringE D q i j (-D.cartan i j).toNat := by
+    rw [normalizedE_def, map_mul, simpleKInv_def, braidOperator_k, map_neg,
+      coreflection_simpleTorus_of_ne hij, braidOperator_e_of_ne hgen hij]
+  rw [hT, ← kashiwaraEquiv_e, saitoBraidOperator_kashiwaraEquiv, braidOperator_e_of_ne hgen hij,
+    kashiwaraEquiv_adStringE, D.natCast_toNat_neg_cartan hij]
+  congr 2
+  ring
 
-private theorem smul_mul_sub_smul_mul' {A : Type*} [Ring A] [Algebra K A] {c m m' n : K}
-    {u x y z : A} (h : x - m • y = n • z) :
-    c • m' • (x * u) - m • c • m' • (y * u) = n • (c * m') • (z * u) := by
-  rw [smul_comm n, ← smul_mul_assoc n, ← h, sub_mul, smul_mul_assoc]
-  module
-
-/-- The automorphism `Eᵢ ↦ eᵢ`, `Fᵢ ↦ fᵢ` multiplies the raising string of `Eᵢ` and `Eⱼ` by a
-scalar and a torus element. -/
-private theorem kashiwaraEquiv_adStringE {i : ι}
-    (hi : IsGenericQuantumParameter (q ^ D.symmetrizer i)) (j : ι) (r : ℕ) :
-    kashiwaraEquiv D q (adStringE D q i j r) =
-      (q ^ D.symmetrizer i) ^ (r * (D.cartan i j + r - 1)) •
-        (k D q (-(D.simpleTorus j + r • D.simpleTorus i)) * adStringE D q i j r) := by
-  have hp : q ^ D.symmetrizer i ≠ 0 := hi.ne_zero
-  induction r with
-  | zero => simp [normalizedE_def, simpleKInv_def]
-  | succ r ih =>
-    have hr := quantumFactorial_ne_zero hi (r + 1)
-    have h := mul_qCommString_sub (a := D.cartan i j) (e D q i) (e D q j) hr
-    rw [← adStringE_def, ← adStringE_def] at h
-    have h₁ : normalizedE D q i *
-        (k D q (-(D.simpleTorus j + r • D.simpleTorus i)) * adStringE D q i j r) =
-          (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * r) •
-            (k D q (-(D.simpleTorus j + (r + 1) • D.simpleTorus i)) *
-              (e D q i * adStringE D q i j r)) := by
-      rw [normalizedE_def, mul_assoc, ← mul_assoc (e D q i), e_mul_k, map_neg, neg_neg,
-        zpow_pairing_toral, smul_mul_assoc, mul_smul_comm, mul_assoc,
-        ← mul_assoc (simpleKInv D q i), simpleKInv_def, k_mul_k]
-      congr 4
-      module
-    have h₂ : k D q (-(D.simpleTorus j + r • D.simpleTorus i)) * adStringE D q i j r *
-        normalizedE D q i = (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * r) •
-          (k D q (-(D.simpleTorus j + (r + 1) • D.simpleTorus i)) *
-            (adStringE D q i j r * e D q i)) := by
-      have h₃ : adStringE D q i j r * simpleKInv D q i =
-          (q ^ D.symmetrizer i) ^ (D.cartan i j + 2 * r) •
-            (simpleKInv D q i * adStringE D q i j r) := by
-        rw [simpleKInv_mul_adStringE, smul_smul, ← zpow_add₀ hp, add_neg_cancel, zpow_zero,
-          one_smul]
-      rw [normalizedE_def, mul_assoc, ← mul_assoc (adStringE D q i j r), h₃, smul_mul_assoc,
-        mul_smul_comm, mul_assoc, ← mul_assoc (k D q _) (simpleKInv D q i), simpleKInv_def, k_mul_k]
-      congr 4
-      module
-    refine smul_right_injective _ (quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hr) ?_
-    dsimp only
-    have hc : ((r + 1 : ℕ) : ℤ) * (D.cartan i j + (r + 1 : ℕ) - 1) =
-        r * (D.cartan i j + r - 1) + (D.cartan i j + 2 * r) := by push_cast; ring
-    rw [← map_smul, ← h, map_sub, map_smul, map_mul, map_mul, kashiwaraEquiv_e, ih, mul_smul_comm,
-      smul_mul_assoc, h₁, h₂, hc, zpow_add₀ hp (r * (D.cartan i j + r - 1))]
-    exact smul_mul_sub_smul_mul h
-
-/-- The automorphism `Eᵢ ↦ eᵢ`, `Fᵢ ↦ fᵢ` multiplies the lowering string of `Fᵢ` and `Fⱼ` by a
-scalar and a torus element. -/
-private theorem kashiwaraEquiv_adStringF {i : ι}
-    (hi : IsGenericQuantumParameter (q ^ D.symmetrizer i)) (j : ι) (r : ℕ) :
-    kashiwaraEquiv D q (adStringF D q i j r) =
-      (q ^ D.symmetrizer i) ^ (-(r * (D.cartan i j + r - 1))) •
-        (adStringF D q i j r * k D q (D.simpleTorus j + r • D.simpleTorus i)) := by
-  have hp : q ^ D.symmetrizer i ≠ 0 := hi.ne_zero
-  induction r with
-  | zero => simp [normalizedF_def, simpleK_def]
-  | succ r ih =>
-    have hr := quantumFactorial_ne_zero hi (r + 1)
-    have h := mul_qCommString_sub (a := D.cartan i j) (f D q i) (f D q j) hr
-    rw [← adStringF_def, ← adStringF_def] at h
-    have h₁ : normalizedF D q i *
-        (adStringF D q i j r * k D q (D.simpleTorus j + r • D.simpleTorus i)) =
-          (q ^ D.symmetrizer i) ^ (-(D.cartan i j + 2 * r)) •
-            (f D q i * adStringF D q i j r *
-              k D q (D.simpleTorus j + (r + 1) • D.simpleTorus i)) := by
-      rw [normalizedF_def, mul_assoc, ← mul_assoc (simpleK D q i), simpleK_mul_adStringF,
-        smul_mul_assoc, mul_smul_comm, mul_assoc (adStringF D q i j r), simpleK_def, k_mul_k,
-        ← mul_assoc]
-      congr 3
-      module
-    have h₂ : adStringF D q i j r * k D q (D.simpleTorus j + r • D.simpleTorus i) *
-        normalizedF D q i = (q ^ D.symmetrizer i) ^ (-(D.cartan i j + 2 * r)) •
-          (adStringF D q i j r * f D q i *
-            k D q (D.simpleTorus j + (r + 1) • D.simpleTorus i)) := by
-      rw [normalizedF_def, mul_assoc, ← mul_assoc (k D q _), k_mul_f, zpow_neg, zpow_pairing_toral,
-        ← zpow_neg, smul_mul_assoc, mul_smul_comm, mul_assoc (f D q i), simpleK_def, k_mul_k,
-        ← mul_assoc]
-      congr 3
-      module
-    refine smul_right_injective _ (quantumInteger_succ_ne_zero_of_quantumFactorial_ne_zero hr) ?_
-    dsimp only
-    have hc : -(((r + 1 : ℕ) : ℤ) * (D.cartan i j + (r + 1 : ℕ) - 1)) =
-        -(r * (D.cartan i j + r - 1)) + -(D.cartan i j + 2 * r) := by push_cast; ring
-    rw [← map_smul, ← h, map_sub, map_smul, map_mul, map_mul, kashiwaraEquiv_f, ih, mul_smul_comm,
-      smul_mul_assoc, h₁, h₂, hc, zpow_add₀ hp (-(r * (D.cartan i j + r - 1)))]
-    exact smul_mul_sub_smul_mul' h
+/-- `Tᵢ^S(fⱼ) = qᵢ^(-aᵢⱼ) Tᵢ(fⱼ)` for `j ≠ i`. -/
+private theorem saitoBraidOperator_normalizedF_eq_smul {i j : ι} (hij : i ≠ j) :
+    saitoBraidOperator hgen i (normalizedF D q j) =
+      (q ^ D.symmetrizer i) ^ (-D.cartan i j) • braidOperator hgen i (normalizedF D q j) := by
+  have hT : braidOperator hgen i (normalizedF D q j) =
+      (-q ^ D.symmetrizer i) ^ (-D.cartan i j).toNat • (adStringF D q i j (-D.cartan i j).toNat *
+        k D q (D.simpleTorus j + (-D.cartan i j).toNat • D.simpleTorus i)) := by
+    rw [normalizedF_def, map_mul, simpleK_def, braidOperator_k,
+      coreflection_simpleTorus_of_ne hij, braidOperator_f_of_ne hgen hij, smul_mul_assoc]
+  rw [hT, ← kashiwaraEquiv_f, saitoBraidOperator_kashiwaraEquiv, braidOperator_f_of_ne hgen hij,
+    map_smul, kashiwaraEquiv_adStringF, D.natCast_toNat_neg_cartan hij, smul_comm]
+  congr 3
+  ring
 
 /-- **Saito's and Lusztig's braid automorphisms**: `Tᵢ^S(x) = Tᵢ(Kᵢ x Kᵢ⁻¹)`, for every `qᵢ`
 generic. -/
 theorem saitoBraidOperator_eq_braidOperator_conj (i : ι) (x : QuantizedEnvelopingAlgebra D q) :
     saitoBraidOperator hgen i x =
       braidOperator hgen i (simpleK D q i * x * simpleKInv D q i) := by
-  have hn {j : ι} (hij : i ≠ j) : ((-D.cartan i j).toNat : ℤ) = -D.cartan i j :=
-    D.natCast_toNat_neg_cartan hij
-  have hT {j : ι} (hij : i ≠ j) : D.coreflection i (D.simpleTorus j) =
-      D.simpleTorus j + (-D.cartan i j).toNat • D.simpleTorus i := by
-    rw [D.coreflection_simpleTorus, ← natCast_zsmul, hn hij, neg_smul, sub_eq_add_neg]
-  have hc {j : ι} (hij : i ≠ j) : ((-D.cartan i j).toNat : ℤ) *
-      (D.cartan i j + (-D.cartan i j).toNat - 1) = D.cartan i j := by rw [hn hij]; ring
   induction x using normalized_induction D q with
   | algebraMap' c => simp [← Algebra.commutes c (simpleK D q i), mul_assoc]
   | e j =>
@@ -276,38 +204,19 @@ theorem saitoBraidOperator_eq_braidOperator_conj (i : ι) (x : QuantizedEnvelopi
     · rw [saitoBraidOperator_normalizedE_self, normalizedE_def, simpleK_mul_simpleKInv_assoc]
       simp [normalizedF_def, simpleK_def, simpleKInv_def, D.coreflection_simpleTorus_self,
         mul_assoc]
-    · have hS : saitoBraidOperator hgen i (normalizedE D q j) =
-          (q ^ D.symmetrizer i) ^ D.cartan i j •
-            (k D q (-(D.simpleTorus j + (-D.cartan i j).toNat • D.simpleTorus i)) *
-              adStringE D q i j (-D.cartan i j).toNat) := by
-        rw [← kashiwaraEquiv_e, saitoBraidOperator_kashiwaraEquiv, braidOperator_e_of_ne hgen hij,
-          kashiwaraEquiv_adStringE (hgen i), hc hij]
-      rw [hS, simpleK_def, simpleKInv_def, k_mul_normalizedE_mul_k_neg, zpow_pairing_simpleTorus,
-        map_smul, normalizedE_def, map_mul, simpleKInv_def, braidOperator_k, map_neg, hT hij,
-        braidOperator_e_of_ne hgen hij]
+    · rw [saitoBraidOperator_normalizedE_eq_smul hgen hij, simpleK_def, simpleKInv_def,
+        k_mul_normalizedE_mul_k_neg, zpow_pairing_simpleTorus, map_smul]
   | f j =>
     rcases eq_or_ne i j with rfl | hij
     · rw [saitoBraidOperator_normalizedF_self, normalizedF_def, ← mul_assoc,
         mul_assoc _ (simpleK D q i), simpleK_mul_simpleKInv, mul_one]
       simp [normalizedE_def, simpleK_def, simpleKInv_def, D.coreflection_simpleTorus_self]
-    · have hS : saitoBraidOperator hgen i (normalizedF D q j) =
-          (-q ^ D.symmetrizer i) ^ (-D.cartan i j).toNat •
-            (q ^ D.symmetrizer i) ^ (-D.cartan i j) •
-              (adStringF D q i j (-D.cartan i j).toNat *
-                k D q (D.simpleTorus j + (-D.cartan i j).toNat • D.simpleTorus i)) := by
-        rw [← kashiwaraEquiv_f, saitoBraidOperator_kashiwaraEquiv, braidOperator_f_of_ne hgen hij,
-          map_smul, kashiwaraEquiv_adStringF (hgen i), hc hij]
-      have hs : q ^ (-D.pairing (D.root j) (D.simpleTorus i)) =
-          (q ^ D.symmetrizer i) ^ (-D.cartan i j) := by
-        rw [zpow_neg, zpow_pairing_simpleTorus, ← zpow_neg]
-      rw [hS, simpleK_def, simpleKInv_def, k_mul_normalizedF_mul_k_neg, hs, map_smul,
-        normalizedF_def, map_mul, simpleK_def, braidOperator_k, hT hij,
-        braidOperator_f_of_ne hgen hij, smul_mul_assoc, smul_comm]
+    · rw [saitoBraidOperator_normalizedF_eq_smul hgen hij, simpleK_def, simpleKInv_def,
+        k_mul_normalizedF_mul_k_neg, zpow_neg_pairing_simpleTorus, map_smul]
   | k y => simp [simpleK_def, simpleKInv_def]
   | add a b ha hb => rw [map_add, ha, hb, ← map_add, mul_add, add_mul]
   | mul a b ha hb =>
     rw [map_mul, ha, hb, ← map_mul]
-    congr 1
     simp only [mul_assoc, simpleKInv_mul_simpleK_assoc]
 
 /-- On the elements of weight `β`, Saito's braid automorphism is `q^⟨β, dᵢ hᵢ⟩` times
@@ -335,7 +244,7 @@ theorem prod_map_saitoBraidOperator_eq_iff (ω ω' : List ι) :
   have h (ω : List ι) : (ω.map (saitoBraidOperator hgen)).prod =
       (kashiwaraEquiv D q).autCongr (ω.map (braidOperator hgen)).prod := by
     rw [map_list_prod, List.map_map]
-    rfl
+    exact congrArg List.prod (List.map_congr_left fun i _ ↦ saitoBraidOperator_def hgen i)
   rw [h, h, EmbeddingLike.apply_eq_iff_eq]
 
 end TauCeti.QuantizedEnvelopingAlgebra

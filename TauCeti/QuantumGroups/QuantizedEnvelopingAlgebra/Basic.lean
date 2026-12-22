@@ -281,11 +281,6 @@ theorem f_mul_k (y : Y) (i : ι) :
     f D q i * k D q y = q ^ D.pairing (D.root i) y • (k D q y * f D q i) := by
   simpa using congrArg (ofWithoutSerre D q) (WithoutSerre.f_mul_k D q y i)
 
-omit [DecidableEq ι] in
-private theorem zpow_neg_pairing_simpleTorus (i j : ι) :
-    q ^ (-D.pairing (D.root j) (D.simpleTorus i)) = (q ^ D.symmetrizer i) ^ (-D.cartan i j) := by
-  rw [zpow_neg, zpow_pairing_simpleTorus, ← zpow_neg]
-
 theorem simpleK_mul_e (i j : ι) : simpleK D q i * e D q j =
     (q ^ D.symmetrizer i) ^ D.cartan i j • (e D q j * simpleK D q i) := by
   rw [simpleK_def, k_mul_e, zpow_pairing_simpleTorus]
