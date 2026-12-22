@@ -188,9 +188,10 @@ private theorem hasDerivAt_modelMeasureMap_two_apply (x w : simplexTangent (Fin 
     HasDerivAt (fun t : ℝ => modelMeasureMap 2 (x + t • w) i)
       (∑ j, ⟪w, modelInterfaceNormal i j⟫ * (modelInterfaceArea 2 i j x).toReal) 0 := by
   obtain ⟨s, rfl⟩ : ∃ s : ℝ, x = s • modelInterfaceNormal 1 0 :=
-    ⟨_, (inner_smul_modelInterfaceNormal_one_zero x).symm⟩
+    ⟨_, (inner_modelInterfaceNormal_one_zero_smul_self x).symm⟩
   set r := ⟪w, modelInterfaceNormal 1 0⟫ with hr
-  have hw : w = r • modelInterfaceNormal 1 0 := (inner_smul_modelInterfaceNormal_one_zero w).symm
+  have hw : w = r • modelInterfaceNormal 1 0 :=
+    (inner_modelInterfaceNormal_one_zero_smul_self w).symm
   have hr' : ⟪w, modelInterfaceNormal 0 1⟫ = -r := by
     rw [hr, ← neg_modelInterfaceNormal, inner_neg_right]
   have hline (t : ℝ) : s • modelInterfaceNormal (1 : Fin 2) 0 + t • w =

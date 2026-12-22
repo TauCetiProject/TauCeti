@@ -28,7 +28,7 @@ model interface areas. Off the range of `Ψ` the value is `0`.
 * `TauCeti.modelProfile_modelMeasureMap_eq_toReal_perimeter`: `I_m(Ψ(x)) = P_γ(x + Ω^m)`, for
   `2 ≤ q`;
 * `TauCeti.modelProfile_pos`: for `2 ≤ q` the model profile is positive on the open simplex;
-* `TauCeti.modelProfile_of_le_one`: for `q ≤ 1` it vanishes;
+* `TauCeti.modelProfile_eq_zero_of_le_one`: for `q ≤ 1` it vanishes;
 * `TauCeti.modelProfile_two_eq_gaussianIsoperimetricProfile`: for two cells it is the Gaussian
   isoperimetric function, `I_m(v) = I(v_0)`, that is `I_m(Φ(−t), Φ(t)) = φ(t)`
   (`TauCeti.modelProfile_two_cdf`).
@@ -108,7 +108,7 @@ theorem modelProfile_pos (hq : 2 ≤ q) {v : EuclideanSpace ℝ (Fin q)} (hv : �
       ⟨_, Finset.mem_Ioi.2 h01⟩⟩
 
 /-- With at most one cell there are no interfaces, and the model profile vanishes. -/
-theorem modelProfile_of_le_one (hq : q ≤ 1) (v : EuclideanSpace ℝ (Fin q)) :
+theorem modelProfile_eq_zero_of_le_one (hq : q ≤ 1) (v : EuclideanSpace ℝ (Fin q)) :
     modelProfile q v = 0 := by
   have := Fin.subsingleton_iff_le_one.2 hq
   have h (i : Fin q) : Finset.Ioi i = ∅ := by
@@ -125,7 +125,7 @@ theorem modelProfile_two_eq_gaussianIsoperimetricProfile {v : EuclideanSpace ℝ
   by_cases hv : ∀ i, 0 < v i
   · obtain ⟨x, rfl⟩ := (range_modelMeasureMap two_pos).ge ⟨hv, hv1⟩
     rw [modelProfile_modelMeasureMap_eq_toReal_perimeter le_rfl, modelCluster_two_perimeter,
-      ← inner_smul_modelInterfaceNormal_one_zero x, modelInterfaceArea_two_smul,
+      ← inner_modelInterfaceNormal_one_zero_smul_self x, modelInterfaceArea_two_smul,
       ENNReal.toReal_ofReal (gaussianPDFReal_nonneg 0 1 _), modelMeasureMap_two_smul_apply_zero,
       gaussianIsoperimetricProfile_cdf, gaussianPDFReal_zero_neg]
   · rw [modelProfile_eq_zero fun h => hv h.1, gaussianIsoperimetricProfile_of_notMem_Ioo]

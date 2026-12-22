@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.MeasureMap.Derivative
+import Mathlib.Analysis.Calculus.FDeriv.OfCompLeft
 import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ContDiff
 import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.CellTail
 import TauCeti.Analysis.BoundedVariation.Weighted.Cluster.Gaussian.Model.Perimeter
@@ -27,7 +28,8 @@ simplex. For `0 < q` this file proves that `Ψ` is a diffeomorphism onto the ope
   (`TauCeti.existsUnique_modelMeasureMap_eq`);
 * the inverse `Function.invFun Ψ` (`TauCeti.modelMeasureMap_invFun`,
   `TauCeti.invFun_modelMeasureMap`) is `C^∞` on the open simplex
-  (`TauCeti.contDiffOn_invFun_modelMeasureMap`).
+  (`TauCeti.contDiffOn_invFun_modelMeasureMap`). Its derivative at `Ψ(x)`, along the tangent
+  space, is `−√2 L_{A^m(x)}⁻¹` (`TauCeti.hasStrictFDerivAt_invFun_modelMeasureMap`).
 
 The image lies in the open simplex, which is connected, and is open there by the inverse function
 theorem. It is also relatively closed: if the measures `Ψ_i(x)` are bounded below by a positive
@@ -153,25 +155,6 @@ private theorem exists_isCompact_of_lt_modelMeasureMap {ε : Fin q → ℝ}
       simp
   linarith
 
-/-- The vectors of the tangent space whose translate by `c` has positive coordinates form a
-preconnected set. -/
-private theorem isPreconnected_setOf_forall_add_pos (c : EuclideanSpace ℝ (Fin q)) :
-    IsPreconnected {t : simplexTangent (Fin q) | ∀ i, 0 < (t.val + c) i} := by
-  -- The set is an intersection of open half-spaces.
-  let f (i : Fin q) : simplexTangent (Fin q) →ₗ[ℝ] ℝ :=
-    (EuclideanSpace.proj i : EuclideanSpace ℝ (Fin q) →L[ℝ] ℝ).toLinearMap ∘ₗ
-      (simplexTangent (Fin q)).subtype
-  have h : {t : simplexTangent (Fin q) | ∀ i, 0 < (t.val + c) i} = ⋂ i, {t | -c i < f i t} := by
-    ext t
-    simp [f, neg_lt_iff_pos_add]
-  rw [h]
-  exact (convex_iInter fun i => convex_halfSpace_gt (f i).isLinear (-c i)).isPreconnected
-
-private theorem pos_of_sum_eq_one {v : EuclideanSpace ℝ (Fin q)} (hv1 : ∑ i, v i = 1) : 0 < q := by
-  refine Nat.pos_of_ne_zero ?_
-  rintro rfl
-  simp at hv1
-
 /-- **The image of the measure map is the open simplex.** For `0 < q`, the vectors of cell measures
 of the translated model clusters are exactly the vectors of positive numbers with sum `1`. -/
 theorem range_modelMeasureMap (hq0 : 0 < q) :
@@ -199,7 +182,7 @@ theorem range_modelMeasureMap (hq0 : 0 < q) :
       (isOpenMap_of_hasStrictFDerivAt_equiv
         hasStrictFDerivAt_orthogonalProjectionOnto_modelMeasureMap)).isOpen_range
   let S : Set (simplexTangent (Fin q)) := {t | ∀ i, 0 < (t.val + c) i}
-  have hS : IsPreconnected S := isPreconnected_setOf_forall_add_pos c
+  have hS : IsPreconnected S := (simplexTangent.convex_setOf_forall_add_pos c).isPreconnected
   have hsub : S ⊆ range Φ := by
     refine hS.subset_of_closure_inter_subset hopen ⟨0, fun i => ?_, 0, ?_⟩ ?_
     · simpa [c, -modelMeasureMap_apply] using modelMeasureMap_pos (0 : simplexTangent (Fin q)) i
@@ -226,7 +209,8 @@ theorem range_modelMeasureMap (hq0 : 0 < q) :
 translated model cluster. -/
 theorem existsUnique_modelMeasureMap_eq {v : EuclideanSpace ℝ (Fin q)} (hv : ∀ i, 0 < v i)
     (hv1 : ∑ i, v i = 1) : ∃! x, modelMeasureMap q x = v := by
-  obtain ⟨x, hx⟩ := (range_modelMeasureMap (pos_of_sum_eq_one hv1)).ge ⟨hv, hv1⟩
+  have hq0 : 0 < q := Nat.pos_of_ne_zero (by rintro rfl; simp at hv1)
+  obtain ⟨x, hx⟩ := (range_modelMeasureMap hq0).ge ⟨hv, hv1⟩
   exact ⟨x, hx, fun y hy => modelMeasureMap_injective q (hy.trans hx.symm)⟩
 
 /-! ### The inverse -/
@@ -242,14 +226,14 @@ map. It is a left inverse everywhere (`TauCeti.invFun_modelMeasureMap`). -/
 theorem modelMeasureMap_invFun {v : EuclideanSpace ℝ (Fin q)} (hv : ∀ i, 0 < v i)
     (hv1 : ∑ i, v i = 1) :
     modelMeasureMap q (Function.invFun (modelMeasureMap q) v) = v :=
-  Function.invFun_eq ((range_modelMeasureMap (pos_of_sum_eq_one hv1)).ge ⟨hv, hv1⟩)
+  Function.invFun_eq (existsUnique_modelMeasureMap_eq hv hv1).exists
 
 /-- **The inverse of the measure map is `C^∞`** on the open simplex. -/
 theorem contDiffOn_invFun_modelMeasureMap (q : ℕ) :
     ContDiffOn ℝ ∞ (Function.invFun (modelMeasureMap q)) {v | (∀ i, 0 < v i) ∧ ∑ i, v i = 1} := by
   let P := (simplexTangent (Fin q)).orthogonalProjectionOnto
   intro v hv
-  have hq0 : 0 < q := pos_of_sum_eq_one hv.2
+  have hq0 : 0 < q := Nat.pos_of_ne_zero (by rintro rfl; simp at hv)
   obtain ⟨x, rfl⟩ := (range_modelMeasureMap hq0).ge hv
   have hA := hasStrictFDerivAt_orthogonalProjectionOnto_modelMeasureMap x
   have hF : ContDiffAt ℝ ∞ (fun y => P (modelMeasureMap q y)) x :=
@@ -282,6 +266,55 @@ theorem contDiffOn_invFun_modelMeasureMap (q : ℕ) :
   refine hg.contDiffWithinAt.congr_of_eventuallyEq ?_ (heq hv.2 hev.self_of_nhds)
   filter_upwards [hev.filter_mono nhdsWithin_le_nhds, self_mem_nhdsWithin] with w hw hwS
   exact heq hwS.2 hw
+
+/-- **The derivative of the inverse of the measure map.** At `Ψ(x)`, in the directions of the
+tangent space, the inverse of the measure map has the strict derivative `−√2 L_{A^m(x)}⁻¹`, where
+`L_{A^m(x)}` is the interface operator of the model areas as an automorphism of the tangent space
+(`TauCeti.modelInterfaceOperatorEquiv`). -/
+theorem hasStrictFDerivAt_invFun_modelMeasureMap (x : simplexTangent (Fin q)) :
+    HasStrictFDerivAt
+      (fun w : simplexTangent (Fin q) =>
+        Function.invFun (modelMeasureMap q) (modelMeasureMap q x + w))
+      (-√2 • ((modelInterfaceOperatorEquiv x).symm :
+        simplexTangent (Fin q) →L[ℝ] simplexTangent (Fin q))) 0 := by
+  obtain rfl | hq0 := q.eq_zero_or_pos
+  · exact ((hasStrictFDerivAt_const x 0).congr_of_eventuallyEq
+      (.of_forall fun _ => Subsingleton.elim _ _)).congr_fderiv (Subsingleton.elim _ _)
+  let P := (simplexTangent (Fin q)).orthogonalProjectionOnto
+  let T (w : simplexTangent (Fin q)) : EuclideanSpace ℝ (Fin q) := modelMeasureMap q x + w
+  have hT : Continuous T := by fun_prop
+  have hT0 : T 0 = modelMeasureMap q x := by simp [T, -modelMeasureMap_apply]
+  -- Near `0`, the points `Ψ(x) + w` lie in the open simplex.
+  have hmem : ∀ᶠ w in 𝓝 0, T w ∈ {v | (∀ i, 0 < v i) ∧ ∑ i, v i = 1} := by
+    have hpos : ∀ᶠ w in 𝓝 0, ∀ i, 0 < T w i := Filter.eventually_all.2 fun i =>
+      (show Continuous fun w => T w i by fun_prop).continuousAt.eventually_const_lt
+        (by beta_reduce; rw [hT0]; exact modelMeasureMap_pos x i)
+    filter_upwards [hpos] with w hw
+    refine ⟨hw, ?_⟩
+    simp [T, Finset.sum_add_distrib, sum_modelMeasureMap hq0 x, mem_simplexTangent.1 w.property,
+      -modelMeasureMap_apply]
+  have hcont : ContinuousAt (fun w => Function.invFun (modelMeasureMap q) (T w)) 0 :=
+    ((contDiffOn_invFun_modelMeasureMap q).continuousOn _ hmem.self_of_nhds).tendsto.comp
+      (tendsto_nhdsWithin_iff.2 ⟨hT.continuousAt, hmem⟩)
+  -- There `w` is recovered from `Ψ⁻¹(Ψ(x) + w)` by the projected measure map.
+  have hinv : ∀ᶠ w in 𝓝 0,
+      P (modelMeasureMap q (Function.invFun (modelMeasureMap q) (T w))) -
+        P (modelMeasureMap q x) = w := by
+    filter_upwards [hmem] with w hw
+    rw [modelMeasureMap_invFun hw.1 hw.2, map_add, add_sub_cancel_left]
+    exact (simplexTangent (Fin q)).orthogonalProjectionOnto_mem_subspace_eq_self w
+  have hx : Function.invFun (modelMeasureMap q) (T 0) = x := by rw [hT0, invFun_modelMeasureMap]
+  let e : simplexTangent (Fin q) ≃L[ℝ] simplexTangent (Fin q) :=
+    (modelInterfaceOperatorEquiv x).trans
+      (ContinuousLinearEquiv.smulLeft (Units.mk0 (-(√2)⁻¹) (by simp)))
+  have hA : HasStrictFDerivAt (fun y => P (modelMeasureMap q y) - P (modelMeasureMap q x))
+      (e : simplexTangent (Fin q) →L[ℝ] simplexTangent (Fin q))
+      (Function.invFun (modelMeasureMap q) (T 0)) := by
+    rw [hx]
+    exact (hasStrictFDerivAt_orthogonalProjectionOnto_modelMeasureMap x).sub_const _
+  refine (HasStrictFDerivAt.of_local_left_inverse hcont hA hinv).congr_fderiv ?_
+  refine ContinuousLinearMap.ext fun w => (ContinuousLinearEquiv.symm_apply_eq _).2 ?_
+  simp [e, Units.smul_def]
 
 /-- **The measure map is a diffeomorphism onto the open simplex.** For `0 < q`, `Ψ` is injective
 with image the open simplex, and `Ψ` and its inverse on the open simplex are `C^∞`. At every apex

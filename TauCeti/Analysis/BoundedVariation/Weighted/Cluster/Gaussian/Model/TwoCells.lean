@@ -48,7 +48,7 @@ open scoped ENNReal Pointwise RealInnerProductSpace
 namespace TauCeti
 
 /-- For two cells, every vector of the tangent space is a multiple of `u = (e_0 − e_1)/√2`. -/
-theorem inner_smul_modelInterfaceNormal_one_zero (z : simplexTangent (Fin 2)) :
+theorem inner_modelInterfaceNormal_one_zero_smul_self (z : simplexTangent (Fin 2)) :
     ⟪z, modelInterfaceNormal 1 0⟫ • modelInterfaceNormal 1 0 = z := by
   have hs := mem_simplexTangent.1 z.property
   rw [Fin.sum_univ_two] at hs
@@ -157,7 +157,7 @@ theorem modelInterfaceArea_two_smul (t : ℝ) :
 /-- The total Gaussian perimeter of the model cluster with two cells is its interface area. -/
 theorem modelCluster_two_perimeter (x : simplexTangent (Fin 2)) :
     (modelCluster le_rfl x).perimeter = modelInterfaceArea 2 0 1 x := by
-  rw [← inner_smul_modelInterfaceNormal_one_zero x]
+  rw [← inner_modelInterfaceNormal_one_zero_smul_self x]
   set t := ⟪x, modelInterfaceNormal 1 0⟫
   have hn : ‖(modelInterfaceNormal 0 1 : simplexTangent (Fin 2))‖ = 1 := by
     rw [← Submodule.norm_coe, norm_modelInterfaceNormal zero_ne_one]
