@@ -188,27 +188,19 @@ theorem exists_partialDiffeomorph_mfderiv_eq_const [I.Boundaryless] {m : ℕ∞}
   obtain ⟨e, u, he, hxe, hu, heu⟩ :=
     exists_chart_mfderiv_eq_const hm hmn BoundarylessManifold.isInteriorPoint hv hU hx
   -- Follow the extended chart by the translation sending the image of `x` to `0`.
-  set Φ₀ := e.toPartialDiffeomorphOfMemMaximalAtlas he
-  let T : PartialDiffeomorph 𝓘(ℝ, E) 𝓘(ℝ, E) E E m :=
-    { toPartialEquiv := (Homeomorph.subRight (Φ₀ x)).toPartialEquiv
-      open_source := isOpen_univ
-      open_target := isOpen_univ
-      contMDiffOn_toFun := (contDiff_id.sub contDiff_const).contMDiff.contMDiffOn
-      contMDiffOn_invFun := (contDiff_id.add contDiff_const).contMDiff.contMDiffOn }
-  have hT (z : E) : T z = z - Φ₀ x := rfl
-  have hsource : (Φ₀.trans T).source = e.source := by
-    simp [Φ₀, T]
-  refine ⟨Φ₀.trans T, u, hsource ▸ hxe, by simp [hT], hu, fun y hy ↦ ?_⟩
-  rw [hsource] at hy
-  have hcomp : ⇑(Φ₀.trans T) = (fun z ↦ z - Φ₀ x) ∘ (I ∘ e) := by
+  refine ⟨e.centeredPartialDiffeomorph he x, u, by rwa [e.centeredPartialDiffeomorph_source],
+    e.centeredPartialDiffeomorph_self he x, hu, fun y hy ↦ ?_⟩
+  rw [e.centeredPartialDiffeomorph_source] at hy
+  have hcomp : ⇑(e.centeredPartialDiffeomorph he x) = (fun z ↦ z - e.extend I x) ∘ (I ∘ e) := by
     ext z
-    simp [hT, Φ₀]
+    simp only [OpenPartialHomeomorph.centeredPartialDiffeomorph_apply,
+      OpenPartialHomeomorph.extend_coe, Function.comp_apply]
   have hd : MDifferentiableAt I 𝓘(ℝ, E) (I ∘ e) y := by
     rw [← OpenPartialHomeomorph.coe_toPartialDiffeomorphOfMemMaximalAtlas e he]
-    exact Φ₀.mdifferentiableAt (by simpa using (zero_lt_one.trans_le hm).ne')
-      (by simpa [Φ₀] using hy)
+    exact (e.toPartialDiffeomorphOfMemMaximalAtlas he).mdifferentiableAt
+      (by simpa using (zero_lt_one.trans_le hm).ne') (by simpa using hy)
   -- The translation has derivative the identity, so it does not change the image of `v y`.
-  have hsub : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) (fun z : E ↦ z - Φ₀ x) (I (e y))
+  have hsub : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E) (fun z : E ↦ z - e.extend I x) (I (e y))
       (ContinuousLinearMap.id ℝ E) :=
     ((hasFDerivAt_id _).sub_const _).hasMFDerivAt
   rw [hcomp, (hsub.comp y hd.hasMFDerivAt).mfderiv]

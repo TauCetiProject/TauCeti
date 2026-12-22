@@ -170,6 +170,36 @@ theorem blowupChart_blowupToBase {U : X.Opens} (hU : IsAffineOpen U) :
       ((Category.assoc _ _ _).symm.trans
         (congrArg (· ≫ hU.fromSpec) (I.map_reesAlgebraSectionsGradedHom_toSpecCoeff hU))))
 
+/-- A point of a standard affine blowup chart lies over `ξ` exactly when its prime ideal
+contracts to the prime corresponding to `ξ` in the base chart. -/
+theorem blowupToBase_affineBlowupι_blowupChart_apply_eq_iff {ξ : X}
+    (U : X.affineOpens) (hξU : ξ ∈ U.val)
+    {a : Γ(X, U)} (S : Type u) [CommRing S] [Algebra Γ(X, U) S] [IsLocalization.Away a S]
+    (ha : a ∈ I.ideal U) (p : Spec (.of ((I.ideal U).affineBlowup a S))) :
+    I.blowupToBase ((affineBlowupι S ha ≫ I.blowupChart U.property) p) = ξ ↔
+      p.asIdeal.comap (algebraMap Γ(X, U) ((I.ideal U).affineBlowup a S)) =
+        (U.property.primeIdealOf ⟨ξ, hξU⟩).asIdeal := by
+  have hU : IsAffineOpen U.val := U.property
+  have hcomp : (affineBlowupι S ha ≫ I.blowupChart hU) ≫
+      I.blowupToBase = Spec.map (CommRingCat.ofHom
+        (algebraMap Γ(X, U) ((I.ideal U).affineBlowup a S))) ≫
+        hU.fromSpec := by
+    rw [Category.assoc, I.blowupChart_blowupToBase hU, affineBlowupι_toSpecCoeff_assoc]
+  rw [← Scheme.Hom.comp_apply, hcomp, Scheme.Hom.comp_apply]
+  have hξ : hU.fromSpec (hU.primeIdealOf ⟨ξ, hξU⟩) = ξ := hU.fromSpec_primeIdealOf ⟨ξ, hξU⟩
+  let f := algebraMap Γ(X, U) ((I.ideal U).affineBlowup a S)
+  have hp : (Spec.map (CommRingCat.ofHom f)) p = PrimeSpectrum.comap f p := by
+    rw [Spec.map_apply, CommRingCat.hom_ofHom]
+  calc
+    _ ↔ hU.fromSpec (PrimeSpectrum.comap f p) = hU.fromSpec (hU.primeIdealOf ⟨ξ, hξU⟩) := by
+      rw [hp, hξ]
+    _ ↔ PrimeSpectrum.comap f p = hU.primeIdealOf ⟨ξ, hξU⟩ :=
+      hU.fromSpec.isOpenEmbedding.injective.eq_iff
+    _ ↔ _ := by
+      rw [PrimeSpectrum.ext_iff]
+      exact (congrArg (· = (hU.primeIdealOf ⟨ξ, hξU⟩).asIdeal)
+        (PrimeSpectrum.comap_asIdeal f p)).to_iff
+
 /-- **Pullback of an ideal sheaf to an affine blowup chart.** Over an affine open `U` of `X` and
 `a ∈ I(U)`, pulling back an arbitrary ideal sheaf `L` on `X` to the chart `Spec Γ(X, U)[I(U)/a]`
 extends `L(U)` along `Γ(X, U) → Γ(X, U)[I(U)/a]`. -/

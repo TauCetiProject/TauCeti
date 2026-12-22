@@ -49,6 +49,13 @@ theorem truncated_wall (k : ℕ) (n : Γ) (m : Λ →+ ℤ) :
       (H.wall n m).map (d.degreeIdeal ℒ k).mkQ.toLinearMap := by
   rw [truncated, map_wall]
 
+/-- Finite-order truncation commutes with spatial projection of directed wall spaces. -/
+@[simp]
+theorem truncated_mapTangent {Λ' : Type*} [AddCommMonoid Λ'] (π : Λ →+ Λ') (k : ℕ) :
+    (H.mapTangent π).truncated d k = (H.truncated d k).mapTangent π := by
+  unfold truncated
+  exact H.map_mapTangent π _ _ _
+
 /-- The canonical graded quotient homomorphism preserves directed wall spaces. -/
 theorem mkQ_mem_truncated_wall (k : ℕ) {n : Γ} {m : Λ →+ ℤ} {x : L}
     (hx : x ∈ H.wall n m) :

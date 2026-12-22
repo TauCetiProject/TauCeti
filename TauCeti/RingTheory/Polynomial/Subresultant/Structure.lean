@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Polynomial.Subresultant.Scaling
+import TauCeti.Data.List.GetElem
 
 /-!
 # The structure theorem for subresultants
@@ -81,7 +82,7 @@ theorem exists_subresultant_natDegree_sub_one_eq_C_mul_of_getElem?_sturmSeq
     {p q s t : K[X]} {m i : ℕ} (hp : p.natDegree ≤ m) (hq : i = 0 → q.natDegree ≤ m)
     (hs : (sturmSeq p q)[i + 1]? = some s) (ht : (sturmSeq p q)[i + 2]? = some t) :
     ∃ c : K, c ≠ 0 ∧ subresultant p q m q.natDegree (s.natDegree - 1) = C c * t := by
-  obtain ⟨a, ha⟩ := exists_getElem?_sturmSeq_of_succ hs
+  obtain ⟨a, ha⟩ := List.exists_getElem?_of_le (Nat.le_succ i) hs
   refine ⟨_, neg_ne_zero.mpr (mul_ne_zero
     (sturmSubresultantFactor_ne_zero ha m (s.natDegree - 1))
     (pow_ne_zero _ (neg_ne_zero.mpr (leadingCoeff_ne_zero.mpr
@@ -96,7 +97,7 @@ theorem exists_subresultant_natDegree_eq_C_mul_of_getElem?_sturmSeq
     {p q s t : K[X]} {m i : ℕ} (hp : p.natDegree ≤ m) (hq : i = 0 → q.natDegree ≤ m)
     (hs : (sturmSeq p q)[i + 1]? = some s) (ht : (sturmSeq p q)[i + 2]? = some t) :
     ∃ c : K, c ≠ 0 ∧ subresultant p q m q.natDegree t.natDegree = C c * t := by
-  obtain ⟨a, ha⟩ := exists_getElem?_sturmSeq_of_succ hs
+  obtain ⟨a, ha⟩ := List.exists_getElem?_of_le (Nat.le_succ i) hs
   refine ⟨_, neg_ne_zero.mpr (mul_ne_zero
     (sturmSubresultantFactor_ne_zero ha m t.natDegree)
     (mul_ne_zero (mul_ne_zero (pow_ne_zero _ (by norm_num))
@@ -114,7 +115,7 @@ theorem subresultant_eq_zero_of_getElem?_sturmSeq
     (hs : (sturmSeq p q)[i + 1]? = some s) (ht : (sturmSeq p q)[i + 2]? = some t)
     (htj : t.natDegree < j) (hjs : j + 1 < s.natDegree) :
     subresultant p q m q.natDegree j = 0 := by
-  obtain ⟨a, ha⟩ := exists_getElem?_sturmSeq_of_succ hs
+  obtain ⟨a, ha⟩ := List.exists_getElem?_of_le (Nat.le_succ i) hs
   have hma := natDegree_le_ite_of_getElem?_sturmSeq hp ha
   have hrec : t = -(a % s) := by
     rw [eq_neg_mod_of_getElem?_sturmSeq ha hs ht, neg_mod]

@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Homology.ShortComplex.Exact
 public import Mathlib.Algebra.Group.End
 public import Mathlib.Algebra.Order.Interval.Finset.SuccPred
 public import Mathlib.Data.Int.Interval
+import Mathlib.SetTheory.Cardinal.NatCard
 public import Mathlib.Order.SuccPred.Int
 
 /-!
@@ -510,6 +511,14 @@ def isLimitOfIsLimitSigma {C : Type*} [Category* C] {α : Type*} {β : α → Ty
 end CategoryTheory.Limits.Fan
 
 namespace CategoryTheory.Limits.Sigma
+
+/-- Reindex a finite coproduct in a specified index universe, preserving the injections. -/
+theorem exists_fintype_sigma_iso_reindex.{w} {C : Type*} [Category* C] [HasFiniteCoproducts C]
+    {ι : Type*} [Finite ι] (X : ι → C) :
+    ∃ (κ : Type w) (_ : Fintype κ) (e : κ ≃ ι) (iso : ∐ (X ∘ e) ≅ ∐ X),
+      ∀ j, Sigma.ι (X ∘ e) j ≫ iso.hom = Sigma.ι X (e j) := by
+  let e : ULift.{w} (Fin (Nat.card ι)) ≃ ι := Equiv.ulift.trans (Finite.equivFin ι).symm
+  exact ⟨_, inferInstance, e, Sigma.reindex e X, Sigma.ι_reindex_hom _ _⟩
 
 section Subtype
 

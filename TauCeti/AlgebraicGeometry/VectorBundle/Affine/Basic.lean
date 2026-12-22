@@ -12,6 +12,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Dual
 public import TauCeti.AlgebraicGeometry.VectorBundle.Dual.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Rank
+public import TauCeti.AlgebraicGeometry.VectorBundle.Quasicoherent
+public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
+import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Modules.Localization
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 
@@ -381,3 +384,38 @@ end
 end AlgebraicGeometry
 
 end TauCeti
+
+namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
+
+open _root_.AlgebraicGeometry
+
+variable (k : Type u) [CommRing k] [IsLocalRing k] {X : Scheme.{u}} {r : ℕ}
+  (E : FiniteLocallyFreeSheaf X)
+
+/-- Noncanonical semilinear coordinates on sections over a local-ring-valued point,
+obtained by choosing a basis of the pullback. The rank is measured at the closed point. -/
+noncomputable def pullbackSectionsBasisEquiv (p : Spec (.of k) ⟶ X)
+    (hr : E.rank (p (IsLocalRing.closedPoint k)) = r) :
+    ((Scheme.Modules.sectionsFunctor (⊤ : (Spec (.of k)).Opens)).obj
+      ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)).obj) ≃ₛₗ[
+        (ΓSpecRingEquiv k : Γ(Spec (.of k), ⊤) →+* k)] (Fin r → k) := by
+  let F := (FiniteLocallyFreeSheaf.pullback p).obj E
+  have := (finite_projective_moduleSpecΓ F).1
+  letI : Module.Free k (moduleSpecΓFunctor.obj F.obj) := free_moduleSpecΓ F
+  let b := Module.finBasisOfFinrankEq k (moduleSpecΓFunctor.obj F.obj)
+    ((finrank_moduleSpecΓ F _).trans ((rank_pullback_apply p E _).trans hr))
+  have hF : F.obj = ((QuasicoherentSheaf.pullback p).obj ((toQuasicoherent X).obj E)).obj := by
+    rw [QuasicoherentSheaf.pullback_obj_obj, toQuasicoherent_obj_obj]
+    exact FiniteLocallyFreeSheaf.pullback_obj_obj p E
+  let e : Γ(F.obj, ⊤) ≃ₛₗ[(ΓSpecRingEquiv k : Γ(Spec (.of k), ⊤) →+* k)]
+      moduleSpecΓFunctor.obj F.obj :=
+    { F.obj.moduleSpecΓAddEquiv.symm with
+      map_smul' := fun a y ↦ by
+        have h := F.obj.moduleSpecΓAddEquiv_symm_smul ((Scheme.ΓSpecIso (.of k)).hom a) y
+        rw [← ConcreteCategory.comp_apply, Iso.hom_inv_id, ConcreteCategory.id_apply] at h
+        rw [← ΓSpecRingEquiv_apply] at h
+        exact h }
+  exact (Scheme.Modules.sectionsFunctor (⊤ : (Spec (.of k)).Opens)).mapIso
+    (eqToIso hF.symm) |>.toLinearEquiv.trans (e.trans b.equivFun)
+
+end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
