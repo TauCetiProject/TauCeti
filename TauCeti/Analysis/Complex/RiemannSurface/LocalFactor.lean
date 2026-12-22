@@ -95,40 +95,6 @@ theorem const_mul (hf : IsLocalFactor ρ f V) {c : ℂ} (hc : ‖c‖ = 1) :
   · intro x hx
     rw [norm_mul, hc, one_mul, hf.norm_eq x hx]
 
-omit [IsManifold 𝓘(ℂ) 1 X] in
-theorem continuousOn (hf : IsLocalFactor ρ f V) : ContinuousOn f V :=
-  hf.mdifferentiableOn.continuousOn
-
-omit [IsManifold 𝓘(ℂ) 1 X] in
-/-- Every point of the domain of a local factor has a preconnected open neighbourhood inside the
-domain. -/
-theorem exists_preconnected_subset (hf : IsLocalFactor ρ f V) {x : X} (hx : x ∈ V) :
-    ∃ W : Set X, IsOpen W ∧ x ∈ W ∧ IsPreconnected W ∧ W ⊆ V := by
-  classical
-  set c := chartAt ℂ x
-  have hcx : x ∈ c.source := mem_chart_source ℂ x
-  have hVc_open : IsOpen (c '' (V ∩ c.source)) :=
-    c.isOpen_image_of_subset_source (hf.isOpen.inter c.open_source) inter_subset_right
-  have hcx_mem : c x ∈ c '' (V ∩ c.source) :=
-    ⟨x, ⟨hx, hcx⟩, rfl⟩
-  obtain ⟨r, hr, hballsub⟩ := Metric.isOpen_iff.1 hVc_open (c x) hcx_mem
-  have hballtarget : Metric.ball (c x) r ⊆ c.target := by
-    intro z hz
-    rcases hballsub hz with ⟨y, hy, rfl⟩
-    exact c.map_source hy.2
-  let W : Set X := c.symm '' Metric.ball (c x) r
-  refine ⟨W, c.isOpen_image_symm_of_subset_target Metric.isOpen_ball hballtarget, ?_, ?_, ?_⟩
-  · exact ⟨c x, Metric.mem_ball_self hr, c.left_inv hcx⟩
-  · have hcont : ContinuousOn c.symm (Metric.ball (c x) r) :=
-      c.continuousOn_symm.mono hballtarget
-    simpa [W] using (convex_ball (c x) r).isPreconnected.image c.symm hcont
-  · rintro y ⟨z, hz, rfl⟩
-    rcases hballsub hz with ⟨y₀, hy₀, hyz⟩
-    have h : c.symm z = y₀ := by
-      rw [← hyz, c.left_inv hy₀.2]
-    rw [h]
-    exact hy₀.1
-
 section Comp
 
 variable {Y : Type*} [TopologicalSpace Y] [ChartedSpace ℂ Y] [IsManifold 𝓘(ℂ) 1 Y]
@@ -258,29 +224,32 @@ theorem eventuallyEq_of_eq (hρ : ∀ x, 0 < ρ x)
     (hf : IsLocalFactor ρ f V) (hg : IsLocalFactor ρ g W) {x : X}
     (hxV : x ∈ V) (hxW : x ∈ W) (hfg : f x = g x) :
     f =ᶠ[𝓝 x] g := by
-  have hVW : V ∩ W ∈ 𝓝 x := (hf.isOpen.inter hg.isOpen).mem_nhds ⟨hxV, hxW⟩
-  have hVWopen : IsOpen (V ∩ W) := hf.isOpen.inter hg.isOpen
-  let h : X → ℂ := fun y => g y / f y
-  have hh : MDifferentiableOn 𝓘(ℂ) 𝓘(ℂ) h (V ∩ W) := by
-    rintro y ⟨hyV, hyW⟩
-    have hfy : f y ≠ 0 := hf.nonzero hρ hyV
-    exact ((hg.mdifferentiableOn y hyW).mono inter_subset_right).div
-      ((hf.mdifferentiableOn y hyV).mono inter_subset_left) hfy
-  have hnorm : ∀ y ∈ V ∩ W, ‖h y‖ = 1 := by
-    rintro y ⟨hyV, hyW⟩
-    rw [show h y = g y / f y from rfl, norm_div, hg.norm_eq y hyW, hf.norm_eq y hyV,
-      div_self (hρ y).ne']
+  classical
   have hxVW : x ∈ V ∩ W := ⟨hxV, hxW⟩
-  have hev := eventually_eq_of_mdifferentiableOn_norm_eq_one hVWopen hh hnorm hxVW
-  have hxval : h x = 1 := by
-    rw [show h x = g x / f x from rfl, ← hfg]
-    exact div_self (hf.nonzero hρ hxV)
-  filter_upwards [hev, hVW] with y hy hyVW
-  have hfy : f y ≠ 0 := hf.nonzero hρ hyVW.1
-  rw [hxval] at hy
-  change g y / f y = 1 at hy
-  field_simp [hfy] at hy
-  exact hy.symm
+  have : LocallyConnectedSpace X := ChartedSpace.locallyConnectedSpace ℂ X
+  let C : Set X := connectedComponentIn (V ∩ W) x
+  have hCopen : IsOpen C := (hf.isOpen.inter hg.isOpen).connectedComponentIn
+  have hCpre : IsPreconnected C := isPreconnected_connectedComponentIn
+  have hCsub : C ⊆ V ∩ W := connectedComponentIn_subset _ _
+  have hxC : x ∈ C := mem_connectedComponentIn hxVW
+  have hfC : IsLocalFactor ρ f C := hf.mono hCopen (fun y hy => (hCsub hy).1)
+  have hgC : IsLocalFactor ρ g C := hg.mono hCopen (fun y hy => (hCsub hy).2)
+  obtain ⟨c, _, hgc⟩ := eqOn_const_mul hρ hCpre hfC hgC
+  have hcx : c = 1 := by
+    have h1 := hgc hxC
+    change g x = c * f x at h1
+    rw [hfg] at h1
+    have hgx : g x ≠ 0 := by
+      rw [← hfg]
+      exact hf.nonzero hρ hxV
+    have h2 : c * g x = 1 * g x := by simpa using h1.symm
+    exact mul_right_cancel₀ hgx h2
+  have hCmem : C ∈ 𝓝 x := hCopen.mem_nhds hxC
+  filter_upwards [hCmem] with y hy
+  have hgy := hgc hy
+  change g y = c * f y at hgy
+  rw [hcx, one_mul] at hgy
+  exact hgy.symm
 
 end IsLocalFactor
 
