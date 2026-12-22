@@ -49,6 +49,8 @@ extension. On the polynomial side, the `r`-th Weil power of a Weil `q`-polynomia
 * `TauCeti.aroots_weilPower`, `TauCeti.weilPowerSum_eq`: over an algebraically closed field the
   roots of the Weil power are the `r`-th powers of the roots of `P`, and the power sum is their
   sum, with multiplicity.
+* `TauCeti.splits_map_weilPower`, `TauCeti.rootSet_weilPower_of_splits`: if `P` splits, so does
+  its Weil power, and the set of its roots is the set of the `r`-th powers.
 * `TauCeti.prod_nthRootsFinset_comp_weilPower`: for `0 < r`,
   `∏_{μ ^ r = 1} P(μ X) = (-1) ^ ((r - 1) n) P⁽ʳ⁾(X ^ r)` over any field containing a primitive
   `r`-th root of unity, such as `ℂ`, where `n = natDegree P`.
@@ -244,6 +246,19 @@ theorem aroots_weilPower_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K))
   have h := roots_multiset_prod_X_sub_C ((P.aroots K).map (· ^ r))
   rw [Multiset.map_map, Function.comp_def] at h
   rw [aroots_def, map_weilPower_of_splits hP hs, h]
+
+/-- If `P` splits over a field `K`, so does its `r`-th Weil power. -/
+theorem splits_map_weilPower (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits) (r : ℕ) :
+    ((weilPower hP r).map (algebraMap R K)).Splits := by
+  rw [map_weilPower_of_splits hP hs]
+  exact Splits.multisetProd <| Multiset.forall_mem_map_iff.2 fun α _ ↦ Splits.X_sub_C _
+
+/-- If `P` splits over a field `K`, the set of roots in `K` of the `r`-th Weil power of `P` is the
+set of the `r`-th powers of the roots of `P`. -/
+theorem rootSet_weilPower_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits)
+    (r : ℕ) : (weilPower hP r).rootSet K = (· ^ r) '' P.rootSet K := by
+  classical
+  simp [rootSet_def, aroots_weilPower_of_splits hP hs, Multiset.toFinset_map]
 
 /-- If `P` splits over a field `K`, the `r`-th power sum of `P` is the sum in `K` of the `r`-th
 powers of the roots of `P`, with multiplicity. -/
