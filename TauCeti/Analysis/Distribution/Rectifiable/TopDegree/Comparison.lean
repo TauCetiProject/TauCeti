@@ -109,16 +109,9 @@ theorem massMeasure_weightedIntegrationCurrent_comp_extDerivCLM_eq_variationMeas
   have hfin := o.hasLocallyFiniteMass_weightedIntegrationCurrent_comp_extDerivCLM_iff (Ω := Ω) hu
   by_cases hT : HasLocallyFiniteMass (o.weightedIntegrationCurrent u ∘L
       (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _))
-  · refine Measure.OuterRegular.ext_isOpen fun U hU ↦ ?_
-    let W : Opens E := ⟨Subtype.val '' U, Ω.isOpen.isOpenEmbedding_subtypeVal.isOpenMap U hU⟩
-    have hW : W ≤ Ω := by
-      rintro _ ⟨x, _, rfl⟩
-      exact x.property
-    have hUW : ((↑) : Ω → E) ⁻¹' (W : Set E) = U :=
-      preimage_image_eq _ Subtype.val_injective
-    rw [← hUW, massMeasure_preimage_coe hT W.isOpen,
-      o.localMass_weightedIntegrationCurrent_comp_extDerivCLM_eq_totalVariationOn hu hW,
-      TauCeti.variationMeasure_preimage_coe hu (hfin.mp hT) hW]
+  · refine TauCeti.eq_variationMeasure hu (hfin.mp hT) fun W hW ↦ ?_
+    rw [massMeasure_preimage_coe hT W.isOpen,
+      o.localMass_weightedIntegrationCurrent_comp_extDerivCLM_eq_totalVariationOn hu hW]
   · rw [massMeasure_of_not_hasLocallyFiniteMass hT,
       TauCeti.variationMeasure_eq_zero_of_not (fun h ↦ hT (hfin.mpr h.2))]
 
