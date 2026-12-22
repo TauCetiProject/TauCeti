@@ -72,11 +72,16 @@ section RestrictSupport
 variable [IsTopologicalGroup G] {σ : Representation A (K.subgroupOf H) V} (hKH : K ≤ H)
 
 /-- Restriction to `H` of a function in the coinduction of `σ` from `K` to `G`, as a function in the
-coinduction from `K.subgroupOf H` to `H`. -/
-private def coindVRestrict
-    (f : coindV K.subtype (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)) :
-    σ.coindV (K.subgroupOf H).subtype :=
-  ⟨fun x ↦ f.val x, fun k x ↦ f.property ⟨k, k.property⟩ x⟩
+coinduction from `K.subgroupOf H` to `H`. It commutes with the action of `H`. -/
+private def coindVRestrict :
+    IntertwiningMap ((coind K.subtype (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)).comp
+      H.subtype) (σ.coind (K.subgroupOf H).subtype) :=
+  { toFun f := ⟨fun x ↦ f.val x, fun k x ↦ f.property ⟨k, k.property⟩ x⟩
+    map_add' _ _ := rfl
+    map_smul' _ _ := rfl
+    isIntertwining' h := LinearMap.ext fun f ↦ Subtype.ext (funext fun x ↦ by
+      simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, MonoidHom.comp_apply,
+        coe_coind_apply, Subgroup.subtype_apply, Subgroup.coe_mul]) }
 
 omit [TopologicalSpace G] [IsTopologicalGroup G] in
 private theorem coindVRestrict_apply
@@ -100,13 +105,10 @@ private theorem coindVRestrict_mem_compactInduction (hH : IsClosed (H : Set G))
     (hf : f ∈ compactInduction (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)) :
     coindVRestrict hKH f ∈ σ.compactInduction := by
   obtain ⟨hs, hc⟩ := mem_compactInduction_iff.1 hf
-  refine mem_compactInduction_iff.2 ⟨mem_smoothVectors_iff.2 ?_, ?_⟩
-  · refine Subgroup.isOpen_mono (H₁ := (stabilizer _ f).comap H.subtype) (fun h hh ↦ ?_)
-      ((mem_smoothVectors_iff.1 hs).preimage continuous_subtypeVal)
-    refine mem_stabilizer.2 (Subtype.ext (funext fun x ↦ ?_))
-    simpa only [coe_coind_apply, coindVRestrict_apply, Subgroup.coe_mul,
-      Subgroup.subtype_apply] using
-      congrArg (fun u ↦ u.val (x : G)) (mem_stabilizer.1 (Subgroup.mem_comap.1 hh))
+  refine mem_compactInduction_iff.2 ⟨(coindVRestrict hKH).apply_mem_smoothVectors ?_, ?_⟩
+  · -- A vector smooth for `G` is smooth for the restriction to `H`.
+    rw [mem_smoothVectors_iff, stabilizer_comp]
+    exact (mem_smoothVectors_iff.1 hs).preimage continuous_subtypeVal
   · rw [coindSupport_coindVRestrict]
     exact (Subgroup.isClosedEmbedding_quotientSubgroupOfToQuotient hKH hH).isCompact_preimage hc
 
@@ -132,16 +134,22 @@ variable [NonarchimedeanGroup G] [WeaklyLocallyCompactSpace G]
   {σ : Representation A (K.subgroupOf H) V} {τ : Representation A (K.subgroupOf H) W}
   (hKH : K ≤ H)
 
-/-- The function `g ↦ F(g)(1)` attached to a vector `F` of `c-Ind_H^G (c-Ind_K^H σ)`. -/
-private def coindVEvalOne (F : σ.compactInduction.toRepresentation.coindV H.subtype) :
-    coindV K.subtype (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom) :=
-  ⟨fun g ↦ (F.val g).val.val 1, fun k g ↦ by
-    have h₁ : F.val (k * g) = _ := F.property ⟨k, hKH k.property⟩ g
-    have h₂ := (F.val g).val.property ⟨⟨k, hKH k.property⟩, k.property⟩ 1
-    rw [mul_one] at h₂
-    refine (congrArg (fun v ↦ v.val.val 1) h₁).trans ?_
-    rw [compactInduction_apply_apply, one_mul]
-    exact h₂⟩
+/-- The function `g ↦ F(g)(1)` attached to a vector `F` of `c-Ind_H^G (c-Ind_K^H σ)`. It commutes
+with the action of `G`. -/
+private def coindVEvalOne :
+    (σ.compactInduction.toRepresentation.coind H.subtype).IntertwiningMap
+      (coind K.subtype (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)) :=
+  { toFun F := ⟨fun g ↦ (F.val g).val.val 1, fun k g ↦ by
+      have h₁ : F.val (k * g) = _ := F.property ⟨k, hKH k.property⟩ g
+      have h₂ := (F.val g).val.property ⟨⟨k, hKH k.property⟩, k.property⟩ 1
+      rw [mul_one] at h₂
+      refine (congrArg (fun v ↦ v.val.val 1) h₁).trans ?_
+      rw [compactInduction_apply_apply, one_mul]
+      exact h₂⟩
+    map_add' _ _ := rfl
+    map_smul' _ _ := rfl
+    isIntertwining' g := LinearMap.ext fun F ↦ Subtype.ext (funext fun x ↦ by
+      simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, coe_coind_apply]) }
 
 omit [WeaklyLocallyCompactSpace G] in
 private theorem coindVEvalOne_apply (F : σ.compactInduction.toRepresentation.coindV H.subtype)
@@ -164,13 +172,7 @@ private theorem coindVEvalOne_mem_compactInduction
     coindVEvalOne hKH F ∈
       compactInduction (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom) := by
   obtain ⟨hs, hc⟩ := mem_compactInduction_iff.1 hF
-  have hs' : coindVEvalOne hKH F ∈
-      (coind K.subtype (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)).smoothVectors := by
-    refine mem_smoothVectors_iff.2 (Subgroup.isOpen_mono (fun g hg ↦ ?_)
-      (mem_smoothVectors_iff.1 hs))
-    refine mem_stabilizer.2 (Subtype.ext (funext fun x ↦ ?_))
-    simpa only [coe_coind_apply, coindVEvalOne_apply] using
-      congrArg (fun u ↦ (u.val x).val.val 1) (mem_stabilizer.1 hg)
+  have hs' := (coindVEvalOne hKH).apply_mem_smoothVectors hs
   refine mem_compactInduction_iff.2 ⟨hs', ?_⟩
   -- `F` is right invariant under a compact open subgroup `U`.
   obtain ⟨U, hUc, hU⟩ := mem_smoothVectors_iff_exists_isCompact_openSubgroup.1 hs
@@ -209,16 +211,24 @@ private theorem coindVEvalOne_mem_compactInduction
   simp [h, mul_assoc]
 
 /-- The function `g ↦ (x ↦ f(x g))` on `G` with values in `c-Ind_K^H σ` attached to a vector `f` of
-`c-Ind_K^G σ`. -/
-private def compactInductionCurry (hH : IsClosed (H : Set G))
-    (f : (compactInduction (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)).toSubmodule) :
-    σ.compactInduction.toRepresentation.coindV H.subtype :=
-  ⟨fun g ↦ compactInductionRestrict hKH σ hH
+`c-Ind_K^G σ`. It commutes with the action of `G`. -/
+private def compactInductionCurry (hH : IsClosed (H : Set G)) :
+    IntertwiningMap
+      (compactInduction (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)).toRepresentation
+      (σ.compactInduction.toRepresentation.coind H.subtype) where
+  toFun f := ⟨fun g ↦ compactInductionRestrict hKH σ hH
       ((compactInduction (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)).toRepresentation g f),
     fun h g ↦ Subtype.ext (Subtype.ext (funext fun x ↦ by
       rw [compactInduction_apply_apply, compactInductionRestrict_apply,
         compactInductionRestrict_apply, compactInduction_apply_apply, compactInduction_apply_apply,
         Subgroup.coe_mul, Subgroup.subtype_apply, mul_assoc]))⟩
+  map_add' _ _ := Subtype.ext (funext fun _ ↦ by
+    simp only [map_add, Submodule.coe_add, Pi.add_apply])
+  map_smul' _ _ := Subtype.ext (funext fun _ ↦ by
+    simp only [map_smul, Submodule.coe_smul, Pi.smul_apply, RingHom.id_apply])
+  isIntertwining' g := LinearMap.ext fun f ↦ Subtype.ext (funext fun y ↦ by
+    simp only [LinearMap.comp_apply, LinearMap.coe_mk, AddHom.coe_mk, coe_coind_apply, map_mul,
+      mul_apply_eq_comp])
 
 omit [WeaklyLocallyCompactSpace G] in
 private theorem compactInductionCurry_apply (hH : IsClosed (H : Set G))
@@ -230,16 +240,8 @@ omit [WeaklyLocallyCompactSpace G] in
 private theorem compactInductionCurry_mem_compactInduction (hH : IsClosed (H : Set G))
     (f : (compactInduction (σ.comp (subgroupOfEquivOfLe hKH).symm.toMonoidHom)).toSubmodule) :
     compactInductionCurry hKH hH f ∈ σ.compactInduction.toRepresentation.compactInduction := by
-  obtain ⟨hs, hc⟩ := mem_compactInduction_iff.1 f.property
-  have hs' : compactInductionCurry hKH hH f ∈
-      (σ.compactInduction.toRepresentation.coind H.subtype).smoothVectors := by
-    refine mem_smoothVectors_iff.2 (Subgroup.isOpen_mono (fun g hg ↦ ?_)
-      (mem_smoothVectors_iff.1 hs))
-    refine mem_stabilizer.2 (Subtype.ext (funext fun y ↦ Subtype.ext (Subtype.ext
-      (funext fun x ↦ ?_))))
-    have := congrArg (fun u ↦ u.val (x * y : G)) (mem_stabilizer.1 hg)
-    rw [coe_coind_apply, compactInductionCurry_apply, compactInductionCurry_apply]
-    simpa only [coe_coind_apply, mul_assoc] using this
+  obtain ⟨-, hc⟩ := mem_compactInduction_iff.1 f.property
+  have hs' := (compactInductionCurry hKH hH).apply_mem_smoothVectors (IsSmooth.mem_smoothVectors f)
   -- The support modulo `H` is contained in the image of the support modulo `K`.
   refine mem_compactInduction_iff.2 ⟨hs', (hc.image
     (f := Subgroup.quotientMapOfLE hKH) (QuotientGroup.continuous_mk.quotient_lift _)
@@ -335,7 +337,8 @@ theorem compactInductionCompactInductionEquiv_compactInductionOfSmooth (hH : IsO
     by_cases hgK : g ∈ K
     · rw [dite_eq_left hgK, dite_eq_left (Subgroup.mem_subgroupOf.2 hgK),
         MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
-      congr 2
+      exact congrArg (fun k ↦ σ k w) (Subtype.ext (Subtype.ext
+        (Subgroup.subgroupOfEquivOfLe_symm_apply_coe_coe hKH ⟨g, hgK⟩).symm))
     · rw [dite_eq_right hgK, dite_eq_right (mt Subgroup.mem_subgroupOf.1 hgK)]
   · rw [dite_eq_right hgH, dite_eq_right (mt (@hKH g) hgH)]
     simp

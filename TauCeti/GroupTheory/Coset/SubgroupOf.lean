@@ -24,7 +24,10 @@ namespace Subgroup
 
 variable {G : Type*} [Group G]
 
-/-- The map `H ⧸ K.subgroupOf H → G ⧸ K` induced by the inclusion of a subgroup `H` of `G`. -/
+/-- The map `H ⧸ K.subgroupOf H → G ⧸ K` induced by the inclusion of a subgroup `H` of `G`. Its
+body is exposed so that Mathlib's lemmas about `Quotient.map'`, such as `Continuous.quotient_map'`,
+apply to it. -/
+@[expose]
 def quotientSubgroupOfToQuotient (K H : Subgroup G) (q : H ⧸ K.subgroupOf H) : G ⧸ K :=
   Quotient.map' (fun h : H ↦ (h : G)) (fun a b h ↦ by
     rw [QuotientGroup.leftRel_apply] at h ⊢
