@@ -21,8 +21,9 @@ The *sign twist* of `σ` is the algebra automorphism `τ_σ` of `U` with
 It is `u ↦ χ_σ(u₁) u₂` in Sweedler notation, so a module pulled back along `τ_σ` is the tensor
 product of `k_σ` with the module.
 
-The values of `σ` must be signs, at least on the elements `dᵢ hᵢ`: the commutator relation for `Eᵢ`
-and `Fᵢ` forces a one-dimensional character of `U` to take the same value on `Kᵢ` and `Kᵢ⁻¹`.
+When `qᵢ ≠ qᵢ⁻¹`, for `qᵢ = q^(dᵢ)`, the value of `σ` on `dᵢ hᵢ` must be a sign: the commutator
+relation for `Eᵢ` and `Fᵢ` then forces a one-dimensional character of `U` to take the same value on
+`Kᵢ` and `Kᵢ⁻¹`.
 The signs are defined on the whole of `Y`, not only on the coroots. A character `σ` with
 `σ(dᵢ hᵢ) = 1` for every `i` fixes all the `Eᵢ`, `Fᵢ` and `Kᵢ`, and is seen only by the other `K_y`.
 

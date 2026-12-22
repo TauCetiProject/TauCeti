@@ -142,6 +142,13 @@ theorem isSignedWeightModule_congr {N : Type*} [AddCommGroup N] [Module K N]
     IsSignedWeightModule D q M σ ↔ IsSignedWeightModule D q N σ :=
   ⟨.of_surjective g.toLinearMap g.surjective, .of_surjective g.symm.toLinearMap g.symm.surjective⟩
 
+/-- Being a type-1 weight module depends only on the isomorphism class of the module. -/
+theorem isTypeOneWeightModule_congr {N : Type*} [AddCommGroup N] [Module K N]
+    [Module (QuantizedEnvelopingAlgebra D q) N] [IsScalarTower K (QuantizedEnvelopingAlgebra D q) N]
+    (g : M ≃ₗ[QuantizedEnvelopingAlgebra D q] N) :
+    IsTypeOneWeightModule D q M ↔ IsTypeOneWeightModule D q N := by
+  rw [← isSignedWeightModule_one, ← isSignedWeightModule_one, isSignedWeightModule_congr g]
+
 end Basic
 
 /-! ### The pullback along the sign twist -/
@@ -398,6 +405,9 @@ theorem typeOneProperty_iff (M : ModuleCat.{v} (QuantizedEnvelopingAlgebra D q))
 theorem signedProperty_iff (σ : Multiplicative Y →* ℤˣ)
     (M : ModuleCat.{v} (QuantizedEnvelopingAlgebra D q)) :
     signedProperty D q σ M ↔ IsSignedWeightModule D q M σ := Iff.rfl
+
+instance : (typeOneProperty.{v} D q).IsClosedUnderIsomorphisms where
+  of_iso {_ _} e h := (isTypeOneWeightModule_congr (Iso.toLinearEquiv e)).mp h
 
 instance (σ : Multiplicative Y →* ℤˣ) :
     (signedProperty.{v} D q σ).IsClosedUnderIsomorphisms where
