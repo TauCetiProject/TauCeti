@@ -73,9 +73,10 @@ commit `3d2e9c869ee44c41ae9c7b5c6e2042898430d0ca` (Apache 2.0).
   submodule stable under it whose coefficient semiring carries a compatible `ℚ`-action.
 * `Module.End.exp_apply_of_apply_eq_zero`: the exponential of a nilpotent endomorphism fixes the
   vectors in its kernel.
-* `IsNilpotent.exp_smul_eq_sum_range_finrank`: on a finite-dimensional vector space, the
-  exponential of a multiple `x • N` of a nilpotent endomorphism is its exponential series
-  truncated at the dimension.
+* `IsNilpotent.exp_eq_sum_range_finrank`: on a finite-dimensional vector space, the exponential of
+  a nilpotent endomorphism `N` is its exponential series truncated at the dimension;
+  `IsNilpotent.exp_smul_eq_sum_range_finrank` is the form for `x • N`, with coefficients
+  `x ^ i / i!` in the base field.
 * `LinearMap.exp_bilinear_of_leibniz`: a Leibniz-compatible bilinear pairing intertwines the
   exponentials of nilpotent endomorphisms.
 -/
@@ -531,16 +532,27 @@ end RestrictScalars
 
 end Module.End
 
+section FiniteDimensional
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+  [Module ℚ V] {N : Module.End K V}
+
+/-- On a finite-dimensional vector space, the exponential of a nilpotent endomorphism `N` is the
+sum of `(i!)⁻¹ • N ^ i` over `i < finrank K V`. -/
+theorem IsNilpotent.exp_eq_sum_range_finrank (hN : IsNilpotent N) :
+    IsNilpotent.exp N =
+      ∑ i ∈ range (Module.finrank K V), (i.factorial : ℚ)⁻¹ • N ^ i := by
+  refine IsNilpotent.exp_eq_sum ?_
+  have h := N.aeval_self_charpoly
+  rwa [hN.charpoly_eq_X_pow_finrank, map_pow, Polynomial.aeval_X] at h
+
 /-- On a finite-dimensional vector space, the exponential of a multiple `x • N` of a nilpotent
 endomorphism `N` is the sum of `(x ^ i / i!) • N ^ i` over `i < finrank K V`. -/
-theorem IsNilpotent.exp_smul_eq_sum_range_finrank {K V : Type*} [Field K] [Algebra ℚ K]
-    [AddCommGroup V] [Module K V] [FiniteDimensional K V] [Module ℚ V]
-    {N : Module.End K V} (hN : IsNilpotent N) (x : K) :
+theorem IsNilpotent.exp_smul_eq_sum_range_finrank (hN : IsNilpotent N) (x : K) :
     IsNilpotent.exp (x • N) =
       ∑ i ∈ range (Module.finrank K V), (x ^ i / (i.factorial : K)) • N ^ i := by
-  have h0 : (x • N) ^ Module.finrank K V = 0 := by
-    have h := (x • N).aeval_self_charpoly
-    rwa [(hN.smul x).charpoly_eq_X_pow_finrank, map_pow, Polynomial.aeval_X] at h
-  rw [IsNilpotent.exp_eq_sum h0]
+  rw [(hN.smul x).exp_eq_sum_range_finrank]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [smul_pow, ← algebraMap_smul K, smul_smul, map_inv₀, map_natCast, div_eq_inv_mul]
+  rw [smul_pow, inv_natCast_smul_eq ℚ K, smul_smul, div_eq_inv_mul]
+
+end FiniteDimensional

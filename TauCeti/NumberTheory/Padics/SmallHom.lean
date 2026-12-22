@@ -19,9 +19,9 @@ extension of `ℚ_ℓ`, and let `f` be a homomorphism from a group `G` to the mu
 uniformly in `g`, since `x ^ ℓ - 1 = ℓ (x - 1) + ∑_{i < ℓ} (x ^ i - 1) (x - 1)`. It follows that
 
 * `f` is trivial at the elements with an `ℓ ^ n`-th root for each `n`
-  (`MonoidHom.eq_one_of_forall_exists_pow`);
+  (`MonoidHom.apply_eq_one_of_forall_exists_pow`);
 * if `f` is continuous, then it is trivial at the elements `x` such that `x ^ p ^ n` tends to `1`,
-  for `p` prime to `ℓ` (`MonoidHom.eq_one_of_tendsto_pow_pow`), and so on pro-`p` subgroups.
+  for `p` prime to `ℓ` (`MonoidHom.apply_eq_one_of_tendsto_pow_pow`), and so on pro-`p` subgroups.
 
 These are the properties of the small congruence subgroups of `GL_n` that Grothendieck's `ℓ`-adic
 monodromy theorem uses. The residue field of the coefficients may be infinite, and `A` need not be
@@ -101,7 +101,7 @@ theorem tendsto_apply_pow_pow (hε : ε ≤ 1 / (4 * ℓ)) (hf : ∀ g, ‖f g -
 /-- **No infinitely `ℓ`-divisible elements.** Let `f` be a homomorphism whose values are within
 `ε ≤ 1 / (4 ℓ)` of `1`. If `f x` is for each `n` the value of `f` at an `ℓ ^ n`-th power, then
 `f x = 1`. -/
-theorem eq_one_of_forall_exists_pow (hε : ε ≤ 1 / (4 * ℓ)) (hf : ∀ g, ‖f g - 1‖ ≤ ε) {x : G}
+theorem apply_eq_one_of_forall_exists_pow (hε : ε ≤ 1 / (4 * ℓ)) (hf : ∀ g, ‖f g - 1‖ ≤ ε) {x : G}
     (hx : ∀ n : ℕ, ∃ y : G, f (y ^ ℓ ^ n) = f x) : f x = 1 := by
   choose y hy using hx
   exact tendsto_nhds_unique (l := atTop) (tendsto_const_nhds.congr fun n ↦ (hy n).symm)
@@ -112,7 +112,7 @@ end Monoid
 /-- **Pro-`p` elements act trivially for `p ≠ ℓ`.** Let `f` be a continuous homomorphism whose
 values are within `ε ≤ 1 / (4 ℓ)` of `1`. If `x ^ p ^ n` tends to `1` and `p` is prime to `ℓ`, then
 `f x = 1`. -/
-theorem eq_one_of_tendsto_pow_pow {G : Type*} [Group G] [TopologicalSpace G] {f : G →* A}
+theorem apply_eq_one_of_tendsto_pow_pow {G : Type*} [Group G] [TopologicalSpace G] {f : G →* A}
     (hfc : Continuous f) (hε : ε ≤ 1 / (4 * ℓ)) (hf : ∀ g, ‖f g - 1‖ ≤ ε) {p : ℕ}
     (hp : p.Coprime ℓ) {x : G} (hx : Tendsto (fun n ↦ x ^ p ^ n) atTop (𝓝 1)) : f x = 1 := by
   have hdvd (n : ℕ) : (ℓ ^ n : ℤ) ∣ 1 - (p : ℤ) ^ (n * (ℓ ^ n).totient) := by
