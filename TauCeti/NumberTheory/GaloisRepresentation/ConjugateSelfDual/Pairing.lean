@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.NumberTheory.GaloisRepresentation.ConjugateSelfDual.Contragredient
 import TauCeti.LinearAlgebra.Matrix.BilinearForm.Invariant
+import TauCeti.Algebra.Lie.GeneralLinear.UpperTriangularTraceForm
 
 /-!
 # Conjugate self-duality from an invariant pairing
@@ -16,7 +17,7 @@ Let `G` be a group with an automorphism `c`, `K` a field, `χ : G →* K` a char
 `R : G →* Matrix ι ι K` a matrix representation. A *pairing realising conjugate self-duality with
 twist `t`* is a nondegenerate bilinear form `B` on `ι → K` with
 `B (R(g) v₁) (R(g^c) v₂) = χ(g)^(t - 1) B v₁ v₂` for all `g`, `v₁`, `v₂`, as a polarisation of `R`
-gives one, its multiplier restricted to `G` being `χ^(t - 1)`. Its Gram matrix `P` then satisfies
+whose multiplier restricts to `χ^(t - 1)` on `G` gives one. Its Gram matrix `P` then satisfies
 `ᵀR(g) P R(g^c) = χ(g)^(t - 1) P`, which says that `P⁻¹` conjugates `g ↦ R(g^c)` to the twisted
 contragredient `g ↦ χ(g)^(t - 1) • ᵀR(g⁻¹)`. So, in characteristic zero, a continuous semisimple
 representation with such a pairing is conjugate self-dual in the sense of
@@ -34,17 +35,17 @@ relation for `t = 2`, but its image does not commute, so it is not conjugate sel
 
 ## Main results
 
-* `TauCeti.ConjSelfDual.IsConjSelfDual.of_bilinForm`: a continuous semisimple representation with
-  a nondegenerate pairing `B (R(g) v₁) (R(g^c) v₂) = χ(g)^(t - 1) B v₁ v₂` is conjugate self-dual.
+* `TauCeti.ConjSelfDual.IsConjSelfDual.of_bilinForm`: over a field of characteristic zero, a
+  continuous semisimple representation with a nondegenerate pairing
+  `B (R(g) v₁) (R(g^c) v₂) = χ(g)^(t - 1) B v₁ v₂` is conjugate self-dual.
 * `TauCeti.ConjSelfDual.isConjSelfDual_iff_exists_bilinForm`: in characteristic zero, conjugate
   self-duality is continuity, semisimplicity and such a pairing.
-* `TauCeti.ConjSelfDual.commute_of_isUpperTriangular`: a representation by upper triangular
-  matrices whose trace form is nondegenerate on the span of its image has commutative image.
 * `TauCeti.ConjSelfDual.IsConjSelfDual.commute_of_isUpperTriangular`: a conjugate self-dual
   representation by upper triangular matrices has commutative image.
 
 The Gram matrix computations are `LinearMap.BilinForm.transpose_mul_toMatrix'_mul_eq_smul_iff`
-and `Matrix.GeneralLinearGroup.transpose_mul_mul_eq_smul_iff`.
+and `Matrix.GeneralLinearGroup.transpose_mul_mul_eq_smul_iff`, and the commutation of upper
+triangular representations is `TauCeti.commute_of_isUpperTriangular`.
 
 ## References
 
@@ -67,38 +68,15 @@ section Triangular
 
 variable [CommRing K]
 
-/-- **Upper triangular representations with a nondegenerate trace form have commutative image.**
-If every `R(g)` is upper triangular and the trace form is nondegenerate on the span of the image
-of `R`, then any two `R(g)`, `R(h)` commute. -/
-theorem commute_of_isUpperTriangular [LinearOrder ι] (R : G →* Matrix ι ι K)
-    (hnd : ((traceBilinForm K ι).restrict (Submodule.span K (Set.range R))).Nondegenerate)
-    (hR : ∀ g, (R g).IsUpperTriangular) (g₁ g₂ : G) : Commute (R g₁) (R g₂) := by
-  have hnd := (traceBilinForm_restrict_span_range_nondegenerate_iff R).mp hnd
-  have hN : R (g₁ * g₂) - R (g₂ * g₁) ∈ Submodule.span K (Set.range R) :=
-    sub_mem (Submodule.subset_span ⟨_, rfl⟩) (Submodule.subset_span ⟨_, rfl⟩)
-  rw [map_mul, map_mul] at hN
-  -- the commutator is strictly upper triangular: the diagonals of the two products agree
-  have hstrict : (R g₁ * R g₂ - R g₂ * R g₁).IsStrictlyUpperTriangular := by
-    refine strictBlockTriangular_iff_blockTriangular_and_eq_zero.2
-      ⟨((hR g₁).mul (hR g₂)).sub ((hR g₂).mul (hR g₁)), fun i j (hij : i = j) ↦ ?_⟩
-    subst hij
-    have h₁ := congrFun (IsUpperTriangular.diag_mul (hR g₁) (hR g₂)) i
-    have h₂ := congrFun (IsUpperTriangular.diag_mul (hR g₂) (hR g₁)) i
-    simp only [diag_apply, Pi.mul_apply] at h₁ h₂
-    rw [Matrix.sub_apply, h₁, h₂, mul_comm, sub_self]
-  -- the commutator is orthogonal to every `R(x)` for the trace form
-  refine sub_eq_zero.mp (hnd _ hN fun x ↦ ?_)
-  exact (hstrict.mul_blockTriangular (hR x)).trace_eq_zero
-
 /-- **Upper triangular conjugate self-dual representations have commutative image.** If `R` is
-conjugate self-dual and every `R(g)` is upper triangular, then any two `R(g)`, `R(h)` commute. So
-the clause on the trace form in `IsConjSelfDual` is not implied by the trace relation: a non-split
-extension of a nontrivial character by the trivial character has the traces of their sum, but
-its image does not commute, so it is not conjugate self-dual. -/
+conjugate self-dual and every `R(g)` is upper triangular, then any two `R(g)`, `R(h)` commute.
+For instance, over a field, a non-split extension of a character `χ` with `χ(g^c) = χ(g)` by the
+trivial character has the traces of `1 ⊕ χ`, so it satisfies the trace relation for `χ` and
+`t = 2`; when its image does not commute, it is not conjugate self-dual. -/
 theorem IsConjSelfDual.commute_of_isUpperTriangular [TopologicalSpace G] [TopologicalSpace K]
     [LinearOrder ι] {χ : G →* K} {R : G →* Matrix ι ι K} (h : IsConjSelfDual c χ t R)
     (hR : ∀ g, (R g).IsUpperTriangular) (g₁ g₂ : G) : Commute (R g₁) (R g₂) :=
-  ConjSelfDual.commute_of_isUpperTriangular R h.nondegenerate hR g₁ g₂
+  TauCeti.commute_of_isUpperTriangular R h.nondegenerate hR g₁ g₂
 
 end Triangular
 

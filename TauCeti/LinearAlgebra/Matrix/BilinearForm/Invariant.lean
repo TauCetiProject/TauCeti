@@ -11,8 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 /-!
 # Gram matrices of forms with a twisted invariance
 
-Let `K` be a commutative ring and `B` a bilinear form on `ι → K` with Gram matrix `P`. For matrices
-`M`, `X` and a scalar `a`, `B (M v₁) (X v₂) = a B v₁ v₂` for all `v₁`, `v₂` exactly when
+Let `K` be a commutative semiring and `B` a bilinear form on `ι → K` with Gram matrix `P`. For
+matrices `M`, `X` and a scalar `a`, `B (M v₁) (X v₂) = a B v₁ v₂` for all `v₁`, `v₂` exactly when
 `ᵀM P X = a P`. When `M` and `P` are invertible, this says that `P⁻¹` conjugates `X` to
 `a • ᵀ(M⁻¹)`: `X P⁻¹ = P⁻¹ (a • ᵀ(M⁻¹))`. For `M = R(g)` and `X = R(g^c)`, for a representation `R`
 and an automorphism `g ↦ g^c`, a pairing with this invariance conjugates `g ↦ R(g^c)` to a twist of
@@ -30,7 +30,7 @@ public section
 
 open Matrix
 
-variable {K ι : Type*} [CommRing K] [Fintype ι] [DecidableEq ι]
+variable {K ι : Type*} [CommSemiring K] [Fintype ι] [DecidableEq ι]
 
 namespace LinearMap.BilinForm
 
