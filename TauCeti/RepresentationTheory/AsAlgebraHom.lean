@@ -70,6 +70,8 @@ the group algebra to the vanishing of the norm map.
   vector is `Σ_{g'} a_{g'} ρ(g g') x`.
 * `Representation.mem_annihilator_asModule_iff`: the annihilator of the module of `ρ` consists of
   the elements that act by zero.
+* `Representation.asAlgebraHom_eq_one_iff_forall_smul_eq_self`: an element acts as the identity
+  exactly when it fixes every element of the module of `ρ`.
 * `Representation.asAlgebraHom_mem_of_coeff_mem`: this action preserves membership in a
   submodule over a smaller scalar semiring when the coefficients and translates on the support
   belong to that semiring and submodule, respectively.
@@ -258,6 +260,15 @@ theorem mem_annihilator_asModule_iff (ρ : Representation k G V) {a : MonoidAlge
   · rw [← ρ.asModuleEquiv.apply_symm_apply v, ← ρ.asModuleEquiv_map_smul, h, map_zero,
       LinearMap.zero_apply]
   · rw [ρ.asModuleEquiv_map_smul, h, LinearMap.zero_apply, map_zero]
+
+/-- An element of the monoid algebra acts as the identity exactly when it fixes every element of the
+module of the representation. -/
+theorem asAlgebraHom_eq_one_iff_forall_smul_eq_self (ρ : Representation k G V)
+    {a : MonoidAlgebra k G} : ρ.asAlgebraHom a = 1 ↔ ∀ m : ρ.asModule, a • m = m := by
+  refine ⟨fun h m ↦ ρ.asModuleEquiv.injective ?_, fun h ↦ LinearMap.ext fun v ↦ ?_⟩
+  · rw [ρ.asModuleEquiv_map_smul, h, one_apply_eq_self]
+  · obtain ⟨m, rfl⟩ := ρ.asModuleEquiv.surjective v
+    rw [← ρ.asModuleEquiv_map_smul, h, one_apply_eq_self]
 
 /-- The translate by `g` of the action of `a` on `x` is `Σ_{g'} a_{g'} ρ(g g') x`. -/
 theorem apply_asAlgebraHom_apply (ρ : Representation k G V) (a : MonoidAlgebra k G) (g : G)

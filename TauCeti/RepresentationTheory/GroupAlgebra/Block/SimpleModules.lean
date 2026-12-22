@@ -12,7 +12,7 @@ import TauCeti.RepresentationTheory.AsAlgebraHom
 import TauCeti.RepresentationTheory.AsModule
 import TauCeti.RepresentationTheory.FDRep.Basic
 import TauCeti.RepresentationTheory.Irreducible
-import TauCeti.RepresentationTheory.OfModule
+import TauCeti.RepresentationTheory.Simple.OfModule
 import TauCeti.RingTheory.Idempotents.Jacobson
 import TauCeti.RingTheory.Idempotents.Module
 import TauCeti.RingTheory.KrullSchmidt.Indecomposable
@@ -47,8 +47,10 @@ those of `k[G]` by reduction, and corresponding blocks have the same simple modu
 * `TauCeti.mk_mem_blockSimpleClasses_iff`: membership of the class of a simple representation.
 * `TauCeti.blockSimpleClasses_nonempty`: every nonzero central idempotent of `k[G]`, in particular
   every block idempotent, has a simple module.
-* `TauCeti.blockSimpleClasses_partition`: the sets of simple modules of the blocks of `k[G]` are
-  nonempty and partition the isomorphism classes of simple modules.
+* `TauCeti.existsUnique_isBlockIdempotent_mem_blockSimpleClasses`: every simple module lies in
+  exactly one block of `k[G]`, so the sets of simple modules of the blocks partition the isomorphism
+  classes of simple modules.
+* `TauCeti.injOn_blockSimpleClasses`: a block of `k[G]` is determined by its simple modules.
 * `TauCeti.blockSimpleClasses_centerMapRingHom`: a central element of `O[G]` and its reduction to
   `k[G]` have the same simple modules.
 * `TauCeti.blockSimpleClasses_partition_of_henselianRing`: the partition by the blocks of `O[G]`.
@@ -115,6 +117,7 @@ theorem blockSimpleClasses_zero : blockSimpleClasses k (0 : O[G]) = ∅ := by
     simp
 
 /-- The simple modules of `b ∈ O[G]` are those of its image in `k[G]`. -/
+@[simp]
 theorem blockSimpleClasses_mapRingHom (b : O[G]) :
     blockSimpleClasses k (mapRingHom G (algebraMap O k) b) = blockSimpleClasses k b := by
   ext c
@@ -123,8 +126,7 @@ theorem blockSimpleClasses_mapRingHom (b : O[G]) :
 
 /-- **A central element and its image in `k[G]` have the same simple modules**, for instance a block
 idempotent of `O[G]` and its reduction to the residue field. -/
-theorem blockSimpleClasses_centerMapRingHom {O G : Type*} [CommRing O] [Group G] [Algebra O k]
-    (b : Subalgebra.center O O[G]) :
+theorem blockSimpleClasses_centerMapRingHom (b : Subalgebra.center O O[G]) :
     blockSimpleClasses k (centerMapRingHom G (algebraMap O k) b : k[G]) =
       blockSimpleClasses k (b : O[G]) := by
   rw [coe_centerMapRingHom, blockSimpleClasses_mapRingHom]
@@ -149,17 +151,7 @@ end Defs
 
 section Field
 
-variable {k : Type u} {G : Type v} [Field k] [Group G] {b b' : Subalgebra.center k k[G]}
-
-/-- An element of `k[G]` acts on a representation as the identity exactly when it fixes every
-element of the corresponding `k[G]`-module. -/
-private theorem asAlgebraHom_eq_one_iff_forall_smul_eq_self {V : Type*} [AddCommGroup V]
-    [Module k V] (ρ : Representation k G V) (x : k[G]) :
-    ρ.asAlgebraHom x = 1 ↔ ∀ m : ρ.asModule, x • m = m := by
-  refine ⟨fun h m ↦ ρ.asModuleEquiv.injective ?_, fun h ↦ LinearMap.ext fun v ↦ ?_⟩
-  · rw [Representation.asModuleEquiv_map_smul, h, one_apply_eq_self]
-  · obtain ⟨m, rfl⟩ := ρ.asModuleEquiv.surjective v
-    rw [← Representation.asModuleEquiv_map_smul, h, one_apply_eq_self]
+variable {k : Type u} {G : Type v} [Field k] [Monoid G] {b b' : Subalgebra.center k k[G]}
 
 /-- The class of a simple representation `X` belongs to `b ∈ k[G]` exactly when `b` fixes every
 element of the `k[G]`-module of `X`. -/
@@ -167,7 +159,7 @@ theorem mk_mem_blockSimpleClasses_iff_forall_smul_eq_self {b : k[G]} (X : FDRep 
     SimpleFDRepClasses.mk X ∈ blockSimpleClasses k b ↔
       ∀ m : Representation.asModule X.ρ, b • m = m := by
   rw [mk_mem_blockSimpleClasses_iff, Algebra.algebraMap_self, mapRingHom_id, RingHom.id_apply,
-    asAlgebraHom_eq_one_iff_forall_smul_eq_self]
+    Representation.asAlgebraHom_eq_one_iff_forall_smul_eq_self]
 
 /-- **Distinct blocks have no simple module in common.** -/
 theorem IsBlockIdempotent.disjoint_blockSimpleClasses (hb : IsBlockIdempotent b)
@@ -191,36 +183,16 @@ variable [Finite G]
 every block idempotent, acts as the identity on some simple module. -/
 theorem blockSimpleClasses_nonempty (hb : IsIdempotentElem b) (h0 : b ≠ 0) :
     (blockSimpleClasses k (b : k[G])).Nonempty := by
-  have hb' : IsIdempotentElem (b : k[G]) := hb.map (Subalgebra.center k k[G]).val
-  -- A maximal left ideal `I` with `b ∉ I`.
-  obtain ⟨I, hI, hbI⟩ : ∃ I : Submodule k[G] k[G], IsCoatom I ∧ (b : k[G]) ∉ I := by
-    by_contra! h
-    exact h0 (Subtype.ext (hb'.eq_zero_of_mem_jacobson (Submodule.mem_sInf.2 fun I hI ↦ h I hI)))
-  let M := k[G] ⧸ I
-  have : IsSimpleModule k[G] M := isSimpleModule_iff_isCoatom.2 hI
-  -- The endomorphism `b` of `M` is idempotent and nonzero, hence the identity.
-  let φ : Module.End k[G] M := .smulLeft (b : k[G]) b.property
-  have hφ (m : M) : φ m = (b : k[G]) • m := Module.End.smulLeft_apply ..
-  have hφi : IsIdempotentElem φ := LinearMap.ext fun m ↦ by
-    rw [mul_apply_eq_comp, hφ, hφ, smul_smul, hb'.eq]
-  have hφ1 : φ = 1 := by
-    refine ((IsSimpleModule.isIndecomposableModule (A := k[G])
-      (M := M)).eq_zero_or_eq_one_of_isIdempotentElem hφi).resolve_left fun h ↦ hbI ?_
-    have := (hφ (Submodule.Quotient.mk 1)).symm.trans (by rw [h, LinearMap.zero_apply])
-    rwa [← Submodule.Quotient.mk_smul, smul_eq_mul, mul_one, Submodule.Quotient.mk_eq_zero] at this
-  -- Carry `M` over to an object of `FDRep k G`.
-  have : Module.Finite k M := Module.Finite.trans k[G] M
-  let ρ := _root_.Representation.ofModule' (k := k) (G := G) M
-  let X := FDRep.ofShrink ρ
-  let e : _root_.Representation.asModule X.ρ ≃ₗ[k[G]] M :=
-    (Representation.asModuleLinearEquivOfEquiv (FDRep.ofShrinkEquiv ρ)).trans
-      (Representation.ofModule'AsModuleEquiv M)
-  have : IsSimpleModule k[G] (_root_.Representation.asModule X.ρ) := .congr e
-  have : Simple X := (FDRep.simple_iff_isIrreducible X).mpr
-    ((_root_.Representation.irreducible_iff_isSimpleModule_asModule X.ρ).mpr inferInstance)
+  obtain ⟨I, hI, hbI⟩ := (hb.map (Subalgebra.center k k[G]).val).exists_isCoatom_forall_smul_eq_self
+    (fun x ↦ (Subalgebra.mem_center_iff.1 b.property x).symm) (by simpa using h0)
+  have : IsSimpleModule k[G] (k[G] ⧸ I) := isSimpleModule_iff_isCoatom.2 hI
+  have : Module.Finite k (k[G] ⧸ I) := Module.Finite.trans k[G] _
+  obtain ⟨X, _, ⟨e⟩⟩ :=
+    FDRep.exists_simple_nonempty_asModule_linearEquiv (k := k) (G := G) (k[G] ⧸ I)
   refine ⟨.mk X, (mk_mem_blockSimpleClasses_iff_forall_smul_eq_self X).mpr fun m ↦
     e.injective ?_⟩
-  rw [map_smul, ← hφ, hφ1, one_apply_eq_self]
+  rw [map_smul]
+  exact hbI (e m)
 
 /-- **Every simple module lies in exactly one block** of `k[G]`. -/
 theorem existsUnique_isBlockIdempotent_mem_blockSimpleClasses (c : SimpleFDRepClasses k G) :
@@ -237,25 +209,12 @@ theorem existsUnique_isBlockIdempotent_mem_blockSimpleClasses (c : SimpleFDRepCl
   exact ⟨e i, ⟨hep i, hi⟩, fun b hb ↦ by_contra fun hne ↦
     Set.disjoint_left.mp (hb.1.disjoint_blockSimpleClasses (hep i) hne) hb.2 hi⟩
 
-variable (k G) in
-/-- **The simple modules of the blocks partition the simple modules.** For a field `k` and a finite
-group `G`, the set `IBr(B) = blockSimpleClasses k e_B` is nonempty for every block idempotent `e_B`
-of `k[G]`, and every isomorphism class of simple `k[G]`-modules lies in `blockSimpleClasses k e_B`
-for exactly one `e_B`. -/
-theorem blockSimpleClasses_partition :
-    (∀ b : Subalgebra.center k k[G], IsBlockIdempotent b →
-        (blockSimpleClasses k (b : k[G])).Nonempty) ∧
-      ∀ c : SimpleFDRepClasses k G, ∃! b : Subalgebra.center k k[G],
-        IsBlockIdempotent b ∧ c ∈ blockSimpleClasses k (b : k[G]) :=
-  ⟨fun _ hb ↦ blockSimpleClasses_nonempty hb.isIdempotentElem hb.ne_zero,
-    existsUnique_isBlockIdempotent_mem_blockSimpleClasses⟩
-
 /-- **A block is determined by its simple modules.** -/
 theorem injOn_blockSimpleClasses :
     Set.InjOn (fun b : Subalgebra.center k k[G] ↦ blockSimpleClasses k (b : k[G]))
       {b | IsBlockIdempotent b} := by
   intro b hb b' hb' h
-  obtain ⟨c, hc⟩ := (blockSimpleClasses_partition k G).1 b hb
+  obtain ⟨c, hc⟩ := blockSimpleClasses_nonempty hb.isIdempotentElem hb.ne_zero
   have hc' : c ∈ blockSimpleClasses k (b' : k[G]) := Eq.subset h hc
   exact (existsUnique_isBlockIdempotent_mem_blockSimpleClasses c).unique ⟨hb, hc⟩ ⟨hb', hc'⟩
 
@@ -292,7 +251,7 @@ theorem blockSimpleClasses_partition_of_henselianRing
   have hbij := bijOn_centerMapRingHom_isBlockIdempotent (G := G) I hπ hker
   refine ⟨fun b hb ↦ ?_, fun c ↦ ?_⟩
   · rw [← blockSimpleClasses_centerMapRingHom]
-    exact (blockSimpleClasses_partition k G).1 _ (hbij.mapsTo hb)
+    exact blockSimpleClasses_nonempty (hbij.mapsTo hb).isIdempotentElem (hbij.mapsTo hb).ne_zero
   · obtain ⟨b₀, ⟨hb₀, hc⟩, huniq⟩ := existsUnique_isBlockIdempotent_mem_blockSimpleClasses c
     obtain ⟨b, hb, rfl⟩ := hbij.surjOn hb₀
     rw [blockSimpleClasses_centerMapRingHom] at hc

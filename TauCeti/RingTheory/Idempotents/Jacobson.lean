@@ -43,6 +43,8 @@ modulo `1 - e` to the image of some `x ∈ A`, so that `b e = x e`
   `Ring.jacobson R` of a not necessarily commutative ring is zero.
 * `IsIdempotentElem.mem_jacobson_iff`: an idempotent lies in `Ring.jacobson R` if and only if it is
   zero.
+* `IsIdempotentElem.exists_isCoatom_forall_smul_eq_self`: a nonzero central idempotent of a ring `R`
+  acts as the identity on `R ⧸ I` for some maximal left ideal `I`.
 * `IsIdempotentElem.eq_of_commute_of_sub_mem_jacobson`: in a not necessarily commutative ring,
   commuting idempotents whose difference lies in the Jacobson radical are equal.
 * `Ideal.injOn_quotient_mk_isIdempotentElem`: modulo an ideal in the Jacobson radical of a
@@ -82,6 +84,31 @@ theorem IsIdempotentElem.eq_zero_of_mem_jacobson {R : Type*} [Ring R] {e : R}
 theorem IsIdempotentElem.mem_jacobson_iff {R : Type*} [Ring R] {e : R}
     (he : IsIdempotentElem e) : e ∈ Ring.jacobson R ↔ e = 0 :=
   ⟨he.eq_zero_of_mem_jacobson, fun h ↦ h ▸ zero_mem _⟩
+
+/-- **A nonzero central idempotent acts as the identity on some simple module**, namely on `R ⧸ I`
+for some maximal left ideal `I` of `R`. -/
+theorem IsIdempotentElem.exists_isCoatom_forall_smul_eq_self {R : Type*} [Ring R] {e : R}
+    (he : IsIdempotentElem e) (hc : ∀ x, Commute e x) (h0 : e ≠ 0) :
+    ∃ I : Submodule R R, IsCoatom I ∧ ∀ m : R ⧸ I, e • m = m := by
+  obtain ⟨I, hI, heI⟩ : ∃ I : Submodule R R, IsCoatom I ∧ e ∉ I := by
+    by_contra! h
+    exact h0 (he.eq_zero_of_mem_jacobson (Submodule.mem_sInf.2 h))
+  -- `1 = i + r e` with `i ∈ I`, so `1 - e = (1 - e) i` lies in `I`.
+  have h1 : 1 - e ∈ I := by
+    have htop : I ⊔ Submodule.span R {e} = ⊤ :=
+      hI.2 _ (left_lt_sup.2 fun h ↦ heI (h (Submodule.mem_span_singleton_self e)))
+    obtain ⟨i, hi, y, hy, hiy⟩ := Submodule.mem_sup.1 (htop ▸ Submodule.mem_top (x := (1 : R)))
+    obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 hy
+    have : 1 - e = (1 - e) * i := calc
+      1 - e = (1 - e) * (i + e * r) := by rw [(hc r).eq, ← smul_eq_mul r e, hiy, mul_one]
+      _ = (1 - e) * i := by rw [mul_add, ← mul_assoc, he.one_sub_mul_self, zero_mul, add_zero]
+    rw [this]
+    exact I.smul_mem (1 - e) hi
+  refine ⟨I, hI, fun m ↦ ?_⟩
+  obtain ⟨x, rfl⟩ := Submodule.Quotient.mk_surjective I m
+  rw [← Submodule.Quotient.mk_smul, eq_comm, Submodule.Quotient.eq, smul_eq_mul, (hc x).eq,
+    ← mul_one_sub]
+  exact I.smul_mem x h1
 
 /-- **Idempotent lifts are unique modulo the Jacobson radical.** In a (not necessarily
 commutative) ring, commuting idempotents whose difference lies in the Jacobson radical are
