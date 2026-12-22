@@ -35,7 +35,7 @@ matters only up to isomorphism.
   representations.
 * `TauCeti.WeilDeligneParameter.Iso.algebraicComp`: the isomorphism `ρ(g)` given by an isomorphism
   `g` of parameters.
-* `TauCeti.WeilDeligneParameter.isoAlgebraicCompStandard`: composition with the standard
+* `TauCeti.WeilDeligneParameter.algebraicCompStandardIso`: composition with the standard
   representation is the identity, up to isomorphism.
 
 ## Main results
@@ -79,6 +79,14 @@ theorem coe_matrixHom (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (
     (w : W) : (D.matrixHom b w : Matrix (Fin n) (Fin n) E) = LinearMap.toMatrix b b (D.r w) :=
   (rfl)
 
+omit [SeparatelyContinuousMul W] in
+/-- The kernel of the Weil action acts trivially on coordinates. -/
+theorem ker_r_le_ker_matrixHom (D : WeilDeligneParameter E W V deg q)
+    (b : Module.Basis (Fin n) E V) : D.r.ker ≤ (D.matrixHom b).ker := fun w hw ↦ by
+  rw [MonoidHom.mem_ker]
+  ext i j
+  simp [MonoidHom.mem_ker.1 hw]
+
 section Composition
 
 variable (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V)
@@ -92,10 +100,8 @@ def algebraicComp : WeilDeligneParameter E W M deg q where
   r := (matrixAction M).comp (D.matrixHom b)
   isOpen_ker := by
     refine Subgroup.isOpen_mono (fun w hw ↦ ?_) D.isOpen_ker
-    have hw' : D.matrixHom b w = 1 := by
-      ext i j
-      simp [MonoidHom.mem_ker.1 hw]
-    rw [MonoidHom.mem_ker, MonoidHom.comp_apply, hw', map_one]
+    rw [MonoidHom.mem_ker, MonoidHom.comp_apply,
+      MonoidHom.mem_ker.1 (D.ker_r_le_ker_matrixHom b hw), map_one]
   N := matrixDifferential M (LinearMap.toMatrix b b D.N)
   isNilpotent_N := isNilpotent_matrixDifferential M
     (D.isNilpotent_N.map (LinearMap.toMatrixAlgEquiv b))
@@ -118,10 +124,8 @@ theorem algebraicComp_N :
 
 /-- The kernel of the Weil action of the composite contains that of the parameter. -/
 theorem ker_r_le_ker_algebraicComp_r : D.r.ker ≤ (D.algebraicComp b M).r.ker := fun w hw ↦ by
-  have hw' : D.matrixHom b w = 1 := by
-    ext i j
-    simp [MonoidHom.mem_ker.1 hw]
-  rw [MonoidHom.mem_ker, algebraicComp_r, hw', map_one]
+  rw [MonoidHom.mem_ker, algebraicComp_r,
+    MonoidHom.mem_ker.1 (D.ker_r_le_ker_matrixHom b hw), map_one]
 
 /-- **The monodromy of the composite through exponentials**: `ρ(exp(tN)) = exp(t dρ(N))` for every
 `t` in the coefficient field. -/
@@ -134,11 +138,8 @@ theorem exp_smul_algebraicComp_N [Algebra ℚ E] [Module ℚ V] [Module ℚ M] (
     D.isNilpotent_N.map (LinearMap.toMatrixAlgEquiv b)
   rw [algebraicComp_N, ← matrixAction_expSMulHom M hN]
   congr 1
-  refine Units.ext ?_
-  rw [Units.coe_map, coe_expSMulHom, coe_expSMulHom, toAdd_ofAdd]
-  exact ((IsNilpotent.map_exp (D.isNilpotent_N.smul t)
-    (LinearMap.toMatrixAlgEquiv b).toRingEquiv.toRingHom).trans
-    (congrArg IsNilpotent.exp (map_smul (LinearMap.toMatrixAlgEquiv b) t D.N))).symm
+  exact (map_expSMulHom E D.isNilpotent_N (LinearMap.toMatrixAlgEquiv b).toRingHom (RingHom.id E)
+    (fun r a ↦ map_smul (LinearMap.toMatrixAlgEquiv b) r a) (Multiplicative.ofAdd t)).symm
 
 /-- **Composition preserves Frobenius semisimplicity**, over a perfect field. -/
 theorem IsFrobeniusSemisimple.algebraicComp [PerfectField E]
@@ -167,8 +168,12 @@ a morphism between the composites. -/
 def algebraicCompMap (f : Comodule.Hom E (coordinateHopfAlgebra E n) M M') :
     Hom (D.algebraicComp b M) (D.algebraicComp b M') where
   toLinearMap := f.toLinearMap
-  isIntertwining' w := LinearMap.ext fun m ↦ f.map_matrixAction (D.matrixHom b w) m
-  comp_N := LinearMap.ext fun m ↦ f.map_matrixDifferential _ m
+  isIntertwining' w := LinearMap.ext fun m ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, algebraicComp_r, algebraicComp_r]
+    exact f.map_matrixAction (D.matrixHom b w) m
+  comp_N := LinearMap.ext fun m ↦ by
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, algebraicComp_N, algebraicComp_N]
+    exact f.map_matrixDifferential _ m
 
 @[simp]
 theorem algebraicCompMap_apply (f : Comodule.Hom E (coordinateHopfAlgebra E n) M M') (m : M) :
@@ -239,7 +244,7 @@ variable (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V)
 
 /-- **Composition with the standard representation of `GLₙ` is the identity**: the coordinates in
 the basis are an isomorphism onto the composite. -/
-def isoAlgebraicCompStandard : Iso D (D.algebraicComp b (Fin n → E)) :=
+def algebraicCompStandardIso : Iso D (D.algebraicComp b (Fin n → E)) :=
   Iso.ofBijective
     { toLinearMap := b.equivFun.toLinearMap
       isIntertwining' w := LinearMap.ext fun v ↦ by
@@ -251,8 +256,8 @@ def isoAlgebraicCompStandard : Iso D (D.algebraicComp b (Fin n → E)) :=
     b.equivFun.bijective
 
 @[simp]
-theorem isoAlgebraicCompStandard_apply (v : V) :
-    D.isoAlgebraicCompStandard b v = b.equivFun v :=
+theorem algebraicCompStandardIso_apply (v : V) :
+    D.algebraicCompStandardIso b v = b.equivFun v :=
   congrFun (Iso.coe_ofBijective _ _) v
 
 end Standard
@@ -293,15 +298,21 @@ variable (D : WeilDeligneParameter E W V deg q) (b : Module.Basis (Fin n) E V)
 theorem algebraicComp_prod :
     letI : Comodule E (coordinateHopfAlgebra E n) (M × M') := Comodule.Prod
     D.algebraicComp b (M × M') = (D.algebraicComp b M).prod (D.algebraicComp b M') :=
-  WeilDeligneParameter.ext (MonoidHom.ext fun _ ↦ by rw [prod_r]; exact matrixAction_prod _)
-    (by rw [prod_N]; exact matrixDifferential_prod _)
+  WeilDeligneParameter.ext
+    (MonoidHom.ext fun w ↦ by
+      rw [prod_r, algebraicComp_r, matrixAction_prod, ← algebraicComp_r, ← algebraicComp_r,
+        Representation.prod_apply])
+    (by rw [prod_N, algebraicComp_N, algebraicComp_N, algebraicComp_N, matrixDifferential_prod])
 
 /-- Composition with a tensor product of representations is the tensor product of the composites. -/
 theorem algebraicComp_tensor :
     letI : Comodule E (coordinateHopfAlgebra E n) (M ⊗[E] M') := Comodule.tensor _ _ _ _
     D.algebraicComp b (M ⊗[E] M') = (D.algebraicComp b M).tensor (D.algebraicComp b M') :=
-  WeilDeligneParameter.ext (MonoidHom.ext fun _ ↦ by rw [tensor_r]; exact matrixAction_tensor _)
-    (by rw [tensor_N]; exact matrixDifferential_tensor _)
+  WeilDeligneParameter.ext
+    (MonoidHom.ext fun w ↦ by
+      rw [tensor_r, algebraicComp_r, matrixAction_tensor, ← algebraicComp_r, ← algebraicComp_r,
+        Representation.tprod_apply])
+    (by rw [tensor_N, algebraicComp_N, algebraicComp_N, algebraicComp_N, matrixDifferential_tensor])
 
 /-- Composition with the dual of a representation is the dual of the composite. -/
 theorem algebraicComp_dual :
@@ -311,7 +322,7 @@ theorem algebraicComp_dual :
     (MonoidHom.ext fun w ↦ by
       rw [dual_r, algebraicComp_r, matrixAction_dual, ← map_inv, ← algebraicComp_r,
         Representation.dual_apply, LinearMap.dualMap_def])
-    (by rw [dual_N]; exact matrixDifferential_dual _)
+    (by rw [dual_N, algebraicComp_N, algebraicComp_N, matrixDifferential_dual])
 
 end Operations
 

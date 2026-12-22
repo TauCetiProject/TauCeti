@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Representation.Differential
+public import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Basic
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation
 
 /-!
@@ -19,6 +21,11 @@ it is a morphism of representations `𝔤 ⊗ V → V`, where `𝔤 ⊗ V` carri
 This file proves the statement in coordinates, as a morphism of comodules
 (`TauCeti.Comodule.differentialHom`).
 
+For a base-valued point `g`, the same equivariance holds with no finiteness of the cotangent space:
+`ρ(g) dρ(d) ρ(g)⁻¹ = dρ(Ad(g) d)`, where `Ad(g) d` is the convolution conjugate `g ⋆ d ⋆ g⁻¹`
+(`TauCeti.Comodule.basePointsRepresentation_mul_differential_mul`). Both sides are read in the
+convolution algebra of linear maps `H → R`, which acts on `V`.
+
 The coordinate form of the adjoint coaction that the proof uses is the conjugation formula
 `Derivation.matrixCoefficient_eval_adjointComodule`: evaluating the adjoint coaction of `x`
 at `f ∈ H` gives `∑ f₁ x(f₂) S(f₃)`, the convolution `id ⋆ x ⋆ S` evaluated at `f`.
@@ -29,6 +36,8 @@ roots.
 
 ## Main declarations
 
+* `TauCeti.Comodule.basePointsRepresentation_mul_differential_mul`: conjugating the differentiated
+  action by a base-valued point is the adjoint action.
 * `Derivation.matrixCoefficient_eval_adjointComodule`: the adjoint coaction as convolution
   conjugation by the universal point.
 * `TauCeti.Comodule.differentialHom`: the differentiated action as a morphism of comodules
@@ -113,6 +122,27 @@ end Derivation
 namespace TauCeti.Comodule
 
 universe u v w
+
+section BasePoints
+
+variable {R H M : Type*} [CommRing R] [CommRing H] [HopfAlgebra R H]
+  [AddCommGroup M] [Module R M] [Comodule R H M]
+
+/-- **Conjugation by a point is the adjoint action**: `ρ(g) dρ(d) ρ(g)⁻¹ = dρ(Ad(g) d)`. -/
+theorem basePointsRepresentation_mul_differential_mul (g : WithConv (H →ₐ[R] R))
+    (d : Derivation R H (Bialgebra.CounitAlgebra R H R)) :
+    basePointsRepresentation (H := H) M g * differential (R := R) (H := H) (M := M) d *
+        basePointsRepresentation (H := H) M g⁻¹ =
+      differential (R := R) (H := H) (M := M)
+        (Derivation.adDerivation R ((Bialgebra.CounitAlgebra.pointsMulEquiv R H R).symm g) d) := by
+  have h (e : Derivation R H (Bialgebra.CounitAlgebra R H R)) :
+      differential (R := R) (H := H) (M := M) e = convolutionAction (R := R) (C := H) (M := M)
+        (toConv ((Bialgebra.CounitAlgebra.algEquivSelf R H R).toLinearMap ∘ₗ e.toLinearMap)) :=
+    LinearMap.ext fun m ↦ by rw [differential_apply, convolutionAction_apply, ofConv_toConv]
+  rw [h, h, Derivation.toConv_algEquivSelf_comp_adDerivation, map_mul, map_mul,
+    basePointsRepresentation_eq_convolutionAction, basePointsRepresentation_eq_convolutionAction]
+
+end BasePoints
 
 variable {R : Type u} {H : Type v} [CommRing R] [CommRing H] [HopfAlgebra R H]
 variable [Module.Finite R (Bialgebra.CotangentSpace R H)]

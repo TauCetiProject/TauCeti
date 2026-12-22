@@ -117,20 +117,24 @@ variable [AddCommGroup M] [Module R M] [Comodule R H M] [Module.Finite R M] [Mod
 
 attribute [local instance] dual
 
+omit [Comodule R H M] [Module.Finite R M] [Module.Projective R M] in
+/-- Contracting the coefficient factor of an element of `Dual R M ⊗ H` against a functional commutes
+with evaluating its dual factor at `m`. -/
+private theorem tensorComponent_dual_apply (f : H →ₗ[R] R) (t : Module.Dual R M ⊗[R] H) (m : M) :
+    LinearMap.tensorComponent f t m = f (dualTensorHom R M H t m) := by
+  induction t using TensorProduct.inductionOn with
+  | tmul ψ h => simp [dualTensorHom_apply, mul_comm]
+  | add t t' ht ht' => simp only [map_add, LinearMap.add_apply, ht, ht']
+
 /-- **The contragredient representation on base-valued points.** A point acts on the dual comodule
 by the transpose of the action of its inverse: `(g • φ) m = φ (g⁻¹ • m)`. -/
 theorem basePointsRepresentation_dual_apply (g : WithConv (H →ₐ[R] R)) (φ : Module.Dual R M)
     (m : M) :
     basePointsRepresentation (H := H) (Module.Dual R M) g φ m =
       φ (basePointsRepresentation (H := H) M g⁻¹ m) := by
-  -- Contracting the coefficient factor commutes with evaluating the dual factor at `m`.
-  have key (t : Module.Dual R M ⊗[R] H) :
-      LinearMap.tensorComponent g.ofConv.toLinearMap t m = g.ofConv (dualTensorHom R M H t m) := by
-    induction t using TensorProduct.inductionOn with
-    | tmul ψ h => simp [dualTensorHom_apply, mul_comm]
-    | add t t' ht ht' => simp only [map_add, LinearMap.add_apply, ht, ht']
-  rw [basePointsRepresentation_apply_eq_tensorComponent, key, dual_coact,
-    dualTensorHom_dualCoact_apply, ← apply_matrixCoefficient, WithConv.algHom_inv_apply]
+  rw [basePointsRepresentation_apply_eq_tensorComponent, tensorComponent_dual_apply, dual_coact,
+    dualTensorHom_dualCoact_apply, ← apply_matrixCoefficient, WithConv.algHom_inv_apply,
+    AlgHom.toLinearMap_apply]
 
 /-- **The differentiated contragredient representation.** A tangent vector at the identity acts
 on the dual comodule by the negative transpose of its action on the comodule:
@@ -139,16 +143,9 @@ theorem differential_dual_apply (d : Derivation R H (Bialgebra.CounitAlgebra R H
     (φ : Module.Dual R M) (m : M) :
     differential (R := R) (H := H) (M := Module.Dual R M) d φ m =
       -φ (differential (R := R) (H := H) d m) := by
-  let δ := (Bialgebra.CounitAlgebra.algEquivSelf R H R).toLinearMap ∘ₗ d.toLinearMap
-  -- Contracting the coefficient factor commutes with evaluating the dual factor at `m`.
-  have key (t : Module.Dual R M ⊗[R] H) :
-      LinearMap.tensorComponent δ t m = δ (dualTensorHom R M H t m) := by
-    induction t using TensorProduct.inductionOn with
-    | tmul ψ h => simp [dualTensorHom_apply, mul_comm]
-    | add t t' ht ht' => simp only [map_add, LinearMap.add_apply, ht, ht']
-  rw [differential_apply, key, dual_coact, dualTensorHom_dualCoact_apply,
+  rw [differential_apply, tensorComponent_dual_apply, dual_coact, dualTensorHom_dualCoact_apply,
     ← Derivation.apply_matrixCoefficient]
-  simp only [δ, LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply,
+  simp only [LinearMap.comp_apply, Derivation.coeFn_coe, AlgEquiv.toLinearMap_apply,
     Derivation.apply_antipode, map_neg]
 
 end TauCeti.Comodule

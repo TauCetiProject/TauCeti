@@ -40,7 +40,7 @@ example :
   let _ : Comodule E (coordinateHopfAlgebra E n) (Module.Dual E (Fin n → E)) :=
     Comodule.dual _ _ _
   rw [algebraicComp_dual]
-  exact ⟨(D.isoAlgebraicCompStandard b).dual⟩
+  exact ⟨(D.algebraicCompStandardIso b).dual⟩
 
 /-- Zero monodromy is kept by every composition. -/
 example (hD : D.N = 0) (M : Type*) [AddCommGroup M] [Module E M]

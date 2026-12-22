@@ -28,6 +28,7 @@ It also describes bases of `ι → k` as translates of the standard basis by inv
 
 ## Main statements
 
+* `LinearEquiv.toMatrixGL_trans`: the matrix of a composite is the product of the matrices.
 * `Matrix.GeneralLinearGroup.smul_basisFun_repr_mulVec` computes coordinates of a matrix action.
 * `Matrix.GeneralLinearGroup.smul_basisFun_repr_smul_basisFun` computes changes of basis.
 * `Matrix.GeneralLinearGroup.smul_basisFun_surjective`: each basis of `ι → k` is the translate
@@ -197,8 +198,10 @@ end Module.Basis
 
 namespace LinearEquiv
 
-variable {k V V' ι : Type*} [CommRing k] [AddCommGroup V] [Module k V] [AddCommGroup V']
-  [Module k V'] [Fintype ι] [DecidableEq ι]
+section Semiring
+
+variable {k V V' V'' ι : Type*} [CommSemiring k] [AddCommMonoid V] [Module k V] [AddCommMonoid V']
+  [Module k V'] [AddCommMonoid V''] [Module k V''] [Fintype ι] [DecidableEq ι]
 
 /-- The invertible matrix of a linear equivalence `e : V ≃ₗ[k] V'` in bases of `V` and `V'` with the
 same index type. -/
@@ -221,10 +224,31 @@ theorem inv_toMatrixGL (b : Module.Basis ι k V) (b' : Module.Basis ι k V') (e 
     (e.toMatrixGL b b')⁻¹ = e.symm.toMatrixGL b' b :=
   Units.ext (rfl)
 
+/-- The matrix of a composite is the product of the matrices. -/
+theorem toMatrixGL_trans (b : Module.Basis ι k V) (b' : Module.Basis ι k V')
+    (b'' : Module.Basis ι k V'') (e : V ≃ₗ[k] V') (e' : V' ≃ₗ[k] V'') :
+    (e.trans e').toMatrixGL b b'' = e'.toMatrixGL b' b'' * e.toMatrixGL b b' :=
+  Units.ext (by
+    rw [Units.val_mul, coe_toMatrixGL, coe_toMatrixGL, coe_toMatrixGL, coe_trans,
+      LinearMap.toMatrix_comp b b' b''])
+
+/-- The matrix of the identity in one basis is `1`. -/
+@[simp]
+theorem toMatrixGL_refl (b : Module.Basis ι k V) : (refl k V).toMatrixGL b b = 1 :=
+  Units.ext (by rw [coe_toMatrixGL, refl_toLinearMap, LinearMap.toMatrix_id, Units.val_one])
+
+end Semiring
+
+section Ring
+
+variable {k V ι : Type*} [CommRing k] [AddCommGroup V] [Module k V] [Fintype ι] [DecidableEq ι]
+
 /-- For an automorphism and a single basis `b`, the invertible matrix is `b.toGL e`. -/
 @[simp]
 theorem toMatrixGL_self (b : Module.Basis ι k V) (e : V ≃ₗ[k] V) : e.toMatrixGL b b = b.toGL e :=
   Units.ext (by rw [coe_toMatrixGL, Module.Basis.coe_toGL])
+
+end Ring
 
 end LinearEquiv
 

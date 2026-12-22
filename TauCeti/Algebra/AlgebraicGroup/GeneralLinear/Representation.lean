@@ -22,7 +22,7 @@ import TauCeti.Algebra.AlgebraicGroup.Representation.PointsAction.Hom
 import TauCeti.Algebra.AlgebraicGroup.Representation.SemisimplePoint.Basic
 import TauCeti.Algebra.AlgebraicGroup.Representation.TensorProduct
 import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Representation
-import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.Adjoint
+import TauCeti.Algebra.AlgebraicGroup.Tangent.Representation.Equivariance
 
 /-!
 # Algebraic representations of `GLₙ` on invertible matrices and on matrices
@@ -163,14 +163,14 @@ variable {M M' : Type*} [AddCommGroup M] [Module R M] [Comodule R (coordinateHop
 /-- Morphisms of representations intertwine the actions of invertible matrices. -/
 theorem _root_.TauCeti.Comodule.Hom.map_matrixAction
     (f : Hom R (coordinateHopfAlgebra R n) M M') (g : Matrix.GeneralLinearGroup (Fin n) R) (m : M) :
-    f (matrixAction M g m) = matrixAction M' g (f m) :=
-  f.map_basePointsRepresentation _ m
+    f (matrixAction M g m) = matrixAction M' g (f m) := by
+  rw [matrixAction_apply, matrixAction_apply, f.map_basePointsRepresentation]
 
 /-- Morphisms of representations intertwine the differentials. -/
 theorem _root_.TauCeti.Comodule.Hom.map_matrixDifferential
     (f : Hom R (coordinateHopfAlgebra R n) M M') (X : Matrix (Fin n) (Fin n) R) (m : M) :
-    f (matrixDifferential M X m) = matrixDifferential M' X (f m) :=
-  f.map_differential _ m
+    f (matrixDifferential M X m) = matrixDifferential M' X (f m) := by
+  rw [matrixDifferential_apply, matrixDifferential_apply, f.map_differential]
 
 end Hom
 
@@ -188,18 +188,17 @@ theorem matrixAction_prod (g : Matrix.GeneralLinearGroup (Fin n) R) :
     letI : Comodule R (coordinateHopfAlgebra R n) (M × M') := Comodule.Prod
     matrixAction (M × M') g = (matrixAction M g).prodMap (matrixAction M' g) := by
   let _ : Comodule R (coordinateHopfAlgebra R n) (M × M') := Comodule.Prod
-  refine LinearMap.ext fun x ↦ Prod.ext ?_ ?_
-  · simpa only [prodFst_apply, LinearMap.prodMap_apply] using
-      (prodFst (R := R) (C := coordinateHopfAlgebra R n) (M := M) (N := M')).map_matrixAction g x
-  · simpa only [prodSnd_apply, LinearMap.prodMap_apply] using
-      (prodSnd (R := R) (C := coordinateHopfAlgebra R n) (M := M) (N := M')).map_matrixAction g x
+  rw [matrixAction_apply, matrixAction_apply, matrixAction_apply, basePointsRepresentation_prod]
 
 /-- A matrix acts componentwise on a direct sum. -/
 theorem matrixDifferential_prod (X : Matrix (Fin n) (Fin n) R) :
     letI : Comodule R (coordinateHopfAlgebra R n) (M × M') := Comodule.Prod
     matrixDifferential (M × M') X =
-      (matrixDifferential M X).prodMap (matrixDifferential M' X) :=
-  LinearMap.ext fun x ↦ differential_prod _ x
+      (matrixDifferential M X).prodMap (matrixDifferential M' X) := by
+  let _ : Comodule R (coordinateHopfAlgebra R n) (M × M') := Comodule.Prod
+  refine LinearMap.ext fun x ↦ ?_
+  rw [matrixDifferential_apply, matrixDifferential_apply, matrixDifferential_apply,
+    differential_prod, LinearMap.prodMap_apply]
 
 /-- An invertible matrix acts diagonally on a tensor product. -/
 theorem matrixAction_tensor (g : Matrix.GeneralLinearGroup (Fin n) R) :
@@ -214,8 +213,10 @@ theorem matrixAction_tensor (g : Matrix.GeneralLinearGroup (Fin n) R) :
 theorem matrixDifferential_tensor (X : Matrix (Fin n) (Fin n) R) :
     letI : Comodule R (coordinateHopfAlgebra R n) (M ⊗[R] M') := tensor _ _ _ _
     matrixDifferential (M ⊗[R] M') X =
-      (matrixDifferential M X).rTensor M' + (matrixDifferential M' X).lTensor M :=
-  differential_tensor _
+      (matrixDifferential M X).rTensor M' + (matrixDifferential M' X).lTensor M := by
+  let _ : Comodule R (coordinateHopfAlgebra R n) (M ⊗[R] M') := tensor _ _ _ _
+  rw [matrixDifferential_apply, matrixDifferential_apply, matrixDifferential_apply,
+    differential_tensor]
 
 variable [Module.Finite R M] [Module.Projective R M]
 
@@ -231,8 +232,11 @@ theorem matrixAction_dual (g : Matrix.GeneralLinearGroup (Fin n) R) :
 /-- A matrix acts on the dual by the negative of its transposed action. -/
 theorem matrixDifferential_dual (X : Matrix (Fin n) (Fin n) R) :
     letI : Comodule R (coordinateHopfAlgebra R n) (Module.Dual R M) := dual _ _ _
-    matrixDifferential (Module.Dual R M) X = -(matrixDifferential M X).dualMap :=
-  LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦ differential_dual_apply _ φ x
+    matrixDifferential (Module.Dual R M) X = -(matrixDifferential M X).dualMap := by
+  let _ : Comodule R (coordinateHopfAlgebra R n) (Module.Dual R M) := dual _ _ _
+  refine LinearMap.ext fun φ ↦ LinearMap.ext fun x ↦ ?_
+  rw [matrixDifferential_apply, matrixDifferential_apply, differential_dual_apply,
+    LinearMap.neg_apply, LinearMap.neg_apply, LinearMap.dualMap_apply]
 
 end Operations
 
@@ -241,6 +245,7 @@ section Standard
 attribute [local instance] standardComodule
 
 /-- On the standard representation an invertible matrix acts by multiplication. -/
+@[simp]
 theorem matrixAction_standardComodule (g : Matrix.GeneralLinearGroup (Fin n) R) :
     matrixAction (Fin n → R) g =
       (g : Matrix (Fin n) (Fin n) R).mulVecLin := by
@@ -249,6 +254,7 @@ theorem matrixAction_standardComodule (g : Matrix.GeneralLinearGroup (Fin n) R) 
     pointToGeneralLinear_generalLinearToPoint, Matrix.mulVecLin_apply]
 
 /-- On the standard representation a matrix acts by multiplication. -/
+@[simp]
 theorem matrixDifferential_standardComodule (X : Matrix (Fin n) (Fin n) R) :
     matrixDifferential (Fin n → R) X = X.mulVecLin := by
   obtain ⟨d, rfl⟩ := tangentMatrix_surjective (R := R) (B := R) n X
@@ -309,8 +315,8 @@ end Composition
 
 section Semisimple
 
-/-- **An algebraic representation carries semisimple matrices to semisimple operators**, over a
-perfect field. -/
+/-- **A finite-dimensional algebraic representation carries semisimple matrices to semisimple
+operators**, over a perfect field. -/
 theorem isSemisimple_matrixAction {k : Type*} (M : Type*) [Field k] [PerfectField k]
     [AddCommGroup M] [Module k M] [Comodule k (coordinateHopfAlgebra k n) M] [Module.Finite k M]
     {g : Matrix.GeneralLinearGroup (Fin n) k}
