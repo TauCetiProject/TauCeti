@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
+import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
@@ -569,7 +570,6 @@ theorem tendsto_inner_of_tendsto_toLp {g : ℕ → SobolevH1 I M} {g₀ : Sobole
     (hb : IsBounded (range g)) (hg : Tendsto (fun k ↦ toLp (g k)) atTop (𝓝 (toLp g₀)))
     (w : SobolevH1 I M) : Tendsto (fun k ↦ ⟪w, g k⟫_ℝ) atTop (𝓝 ⟪w, g₀⟫_ℝ) := by
   obtain ⟨B, hB⟩ := isBounded_iff_forall_norm_le.1 hb
-  have hB0 : 0 ≤ B := (norm_nonneg _).trans (hB _ (mem_range_self 0))
   -- Against a smooth function `φ`, the `H¹` pairing is the `L²` pairing of the values with
   -- `φ - Δφ`, which is continuous in the value.
   have hsmooth (φ : C^∞⟮I, M; ℝ⟯) :
@@ -579,30 +579,13 @@ theorem tendsto_inner_of_tendsto_toLp {g : ℕ → SobolevH1 I M} {g₀ : Sobole
       rw [real_inner_comm, inner_ofSmooth_right_eq_inner]
     simp_rw [h]
     exact hg.inner tendsto_const_nhds
-  -- Approximate `w` by a smooth function, uniformly against the bounded sequence.
-  rw [Metric.tendsto_atTop]
-  intro ε hε
-  set C := B + ‖g₀‖ + 1
-  have hC : 0 < C := by have := norm_nonneg g₀; linarith
-  obtain ⟨φ, hφ⟩ := denseRange_ofSmooth.exists_dist_lt w (div_pos hε (mul_pos two_pos hC))
-  obtain ⟨N, hN⟩ := Metric.tendsto_atTop.1 (hsmooth φ) (ε / 2) (half_pos hε)
-  refine ⟨N, fun k hk ↦ ?_⟩
-  have hsplit : ⟪w, g k⟫_ℝ - ⟪w, g₀⟫_ℝ = ⟪w - ofSmooth φ, g k - g₀⟫_ℝ +
-      (⟪ofSmooth φ, g k⟫_ℝ - ⟪ofSmooth φ, g₀⟫_ℝ) := by
-    simp only [inner_sub_left, inner_sub_right]
-    ring
-  have hgk : ‖g k - g₀‖ ≤ C :=
-    (norm_sub_le _ _).trans (by linarith [hB _ (mem_range_self k)])
-  have hw : ‖w - ofSmooth φ‖ < ε / (2 * C) := by rwa [← dist_eq_norm]
-  have h1 : |⟪w - ofSmooth φ, g k - g₀⟫_ℝ| ≤ ε / (2 * C) * C :=
-    (abs_real_inner_le_norm _ _).trans (mul_le_mul hw.le hgk (norm_nonneg _) (by positivity))
-  have h2 := hN k hk
-  rw [Real.dist_eq] at h2 ⊢
-  rw [hsplit]
-  calc _ ≤ |⟪w - ofSmooth φ, g k - g₀⟫_ℝ| + |⟪ofSmooth φ, g k⟫_ℝ - ⟪ofSmooth φ, g₀⟫_ℝ| :=
-        abs_add_le _ _
-    _ < ε / (2 * C) * C + ε / 2 := add_lt_add_of_le_of_lt h1 h2
-    _ = ε := by field_simp; ring
+  -- The pairings with the bounded sequence converge on the dense smooth functions, hence
+  -- everywhere.
+  simpa only [innerSL_apply_apply, real_inner_comm] using
+    ContinuousLinearMap.tendsto_apply_of_dense (f := fun k ↦ innerSL ℝ (g k))
+      (g := innerSL ℝ g₀) denseRange_ofSmooth
+      (.of_forall fun k ↦ (innerSL_apply_norm ℝ (g k)).trans_le (hB _ (mem_range_self k)))
+      (by rintro _ ⟨φ, rfl⟩; simpa only [innerSL_apply_apply, real_inner_comm] using hsmooth φ) w
 
 /-- **The Dirichlet form along a strongly and a weakly convergent sequence.** If `vₖ → w` in
 `H¹(M)`, and `gₖ` is bounded in `H¹(M)` with values converging in `L²(M)` to the value of `g`, then

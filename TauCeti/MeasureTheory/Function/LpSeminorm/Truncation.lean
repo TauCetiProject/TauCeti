@@ -29,11 +29,12 @@ values above increasing real norm levels makes the integral of the `p`-th power 
 norm tend to zero. This supplies bounded approximations without requiring the underlying measure
 to be finite. For `p = 2` this says that the discarded second absolute moment
 `E[‖X‖²; R < ‖X‖]` tends to zero as the cutoff `R` tends to infinity
-(`MeasureTheory.MemLp.tendsto_integral_indicator_norm_sq`). For `f ∈ Lᵖ`, the part
-`(‖f‖ - L)⁺` above a level `L` likewise has `p`-th power integral tending to zero
-(`MeasureTheory.MemLp.tendsto_integral_max_norm_sub_rpow`). The cut-off function is bounded by
+(`MeasureTheory.MemLp.tendsto_integral_indicator_norm_sq`). The cut-off function is bounded by
 the level itself (`TauCeti.norm_indicator_setOf_norm_le_le`), and is measurable when the original
 function is (`Measurable.indicator_setOf_norm_le`).
+
+Similarly, for `f ∈ Lᵖ` the part `(‖f‖ - L)⁺` of `‖f‖` above a level `L` has `p`-th power
+integral tending to zero as `L → ∞` (`MeasureTheory.MemLp.tendsto_integral_max_norm_sub_rpow`).
 
 The integral of a norm cutoff also tends to the original integral for any integrable function
 (`MeasureTheory.Integrable.tendsto_integral_ite_norm_le`). For a function of integral zero with
