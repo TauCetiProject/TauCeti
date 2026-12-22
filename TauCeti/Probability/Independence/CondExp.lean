@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.Prod
 public import Mathlib.Probability.Independence.Basic
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.FactorsThrough
+import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.Probability.ConditionalExpectation
 import TauCeti.Probability.Independence.Integration
 
@@ -58,6 +59,8 @@ module.
   `ProbabilityTheory.Indep.condExp_smul_sup_sub_eq`: **conditioning a product with an
   independent bounded factor.** If `a` is known to `m₁` and `g` is bounded and known to `m₂`, then
   `μ[a • g | m ⊔ m₂] = μ[a | m] • g` and `μ[a • g | m] = μ[a | m] • E g`.
+* `ProbabilityTheory.Indep.condExp_bilin_sup_eq`: a bilinear product of independent
+  observables conditioned on separate sub-σ-algebras factors into the two predictions.
 
 ## References
 
@@ -275,5 +278,56 @@ theorem condExp_smul_sup_sub_eq [IsFiniteMeasure μ] (h : Indep m₁ m₂ μ) (h
   rw [Pi.sub_apply, hω₁, hω₂, Pi.smul_apply', smul_sub]
 
 end Smul
+
+end ProbabilityTheory.Indep
+
+namespace ProbabilityTheory.Indep
+
+variable {Ω E F G : Type*} {m n m₁ m₂ mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+  [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+
+open scoped ENNReal
+
+/-- Conditioning a bilinear product of independent observables on separate sub-σ-algebras
+factors into the bilinear product of the two conditional expectations. The first observable
+is integrable and the second essentially bounded. -/
+theorem condExp_bilin_sup_eq (h : Indep m₁ m₂ μ) (hm : m ≤ m₁) (hn : n ≤ m₂)
+    (h₁ : m₁ ≤ mΩ) (h₂ : m₂ ≤ mΩ) (B : E →L[ℝ] F →L[ℝ] G)
+    {f : Ω → E} {g : Ω → F} (hf : AEStronglyMeasurable[m₁] f μ) (hfi : Integrable f μ)
+    (hg : AEStronglyMeasurable[m₂] g μ) (hgb : MemLp g ∞ μ) :
+    μ[fun ω ↦ B (f ω) (g ω) | m ⊔ n] =ᵐ[μ]
+      fun ω ↦ B (μ[f | m] ω) (μ[g | n] ω) := by
+  by_cases hμ : μ Set.univ = ∞
+  · have hf0 := h.ae_eq_zero_of_measure_univ_eq_top hμ hfi hf
+    have hfg0 : (fun ω ↦ B (f ω) (g ω)) =ᵐ[μ] 0 :=
+      hf0.mono fun ω hω ↦ by simp [hω]
+    filter_upwards [condExp_congr_ae (m := m ⊔ n) hfg0,
+      condExp_congr_ae (m := m) hf0] with ω hp hfω
+    simp only [condExp_zero, Pi.zero_apply] at hp hfω
+    rw [hp, hfω]
+    simp
+  have : IsFiniteMeasure μ := ⟨lt_top_iff_ne_top.mpr hμ⟩
+  have hfg : Integrable (fun ω ↦ B (f ω) (g ω)) μ :=
+    (B.memLp_of_bilin 1 (memLp_one_iff_integrable.mpr hfi) hgb).integrable le_rfl
+  have hcg : Integrable (fun ω ↦ B (μ[f | m] ω) (g ω)) μ :=
+    (B.memLp_of_bilin 1 (memLp_one_iff_integrable.mpr integrable_condExp) hgb).integrable le_rfl
+  have hbig : μ[fun ω ↦ B (f ω) (g ω) | m ⊔ m₂] =ᵐ[μ]
+      fun ω ↦ B (μ[f | m] ω) (g ω) := by
+    filter_upwards [condExp_bilin_of_aestronglyMeasurable_right (m := m ⊔ m₂) B
+      (hg.mono le_sup_right) hfg hfi, h.condExp_sup_eq hm h₁ h₂ hf] with ω hp hc
+    rw [hp, hc]
+  have hsmall : μ[g | m ⊔ n] =ᵐ[μ] μ[g | n] := by
+    rw [sup_comm]
+    exact (indep_of_indep_of_le_right h.symm hm).condExp_sup_eq hn h₂ (hm.trans h₁) hg
+  have htower := condExp_condExp_of_le (μ := μ) (f := fun ω ↦ B (f ω) (g ω))
+    (sup_le_sup_left hn m) (sup_le (hm.trans h₁) h₂)
+  have hpull := condExp_bilin_of_aestronglyMeasurable_left (m := m ⊔ n) B
+    (stronglyMeasurable_condExp.aestronglyMeasurable.mono le_sup_left) hcg
+    (hgb.integrable le_top)
+  filter_upwards [htower, condExp_congr_ae (m := m ⊔ n) hbig, hpull, hsmall]
+    with ω ht hb hp hs
+  rw [← ht, hb, hp, hs]
 
 end ProbabilityTheory.Indep
