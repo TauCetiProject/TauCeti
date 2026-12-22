@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.WeilDeligne.Basic
 import TauCeti.LinearAlgebra.End.FiniteOrder
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Semisimple
 import TauCeti.Topology.Algebra.Group.LocallyConstant
+import TauCeti.Topology.LocallyConstant.Compact
 
 /-!
 # Central powers for Weil actions with finite inertia image
@@ -42,11 +43,8 @@ variable {E W V : Type*} [Field E] [Group W] [TopologicalSpace W]
 is finite. -/
 theorem finite_image_ker_of_isCompact [SeparatelyContinuousMul W]
     (D : WeilDeligneParameter E W V deg q) (hdeg : IsCompact (deg.ker : Set W)) :
-    (D.r '' (deg.ker : Set W)).Finite := by
-  let : TopologicalSpace (Module.End E V) := ⊥
-  have : DiscreteTopology (Module.End E V) := ⟨rfl⟩
-  have hr : IsLocallyConstant D.r := D.r.isLocallyConstant_of_isOpen_ker D.isOpen_ker
-  exact (hdeg.image hr.continuous).finite_of_discrete
+    (D.r '' (deg.ker : Set W)).Finite :=
+  (D.r.isLocallyConstant_of_isOpen_ker D.isOpen_ker).finite_image_of_isCompact hdeg
 
 /-- **A power of `r(Φ)` commuting with the inertia image.** If the image under `r` of the kernel
 of the degree is finite, then for every `Φ` some nonzero power `r(Φ ^ d)` commutes with every

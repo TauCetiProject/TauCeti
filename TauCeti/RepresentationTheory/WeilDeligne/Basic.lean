@@ -97,6 +97,13 @@ variable {E W V V' V'' V''' : Type*} [Field E] [Group W] [TopologicalSpace W]
   [AddCommGroup V''] [Module E V''] [AddCommGroup V'''] [Module E V''']
   {deg : W →* Multiplicative ℤ} {q : ℕ}
 
+/-- Two parameters with the same Weil action, as homomorphisms to the general linear group, and the
+same monodromy are equal. -/
+theorem ext_toHomUnits {D D' : WeilDeligneParameter E W V deg q}
+    (hr : ∀ w, D.r.toHomUnits w = D'.r.toHomUnits w) (hN : D.N = D'.N) : D = D' :=
+  WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ by
+    simpa only [MonoidHom.coe_toHomUnits] using congrArg Units.val (hr w)) hN
+
 /-- For a continuous degree map, a homomorphism factoring through the degree has open kernel,
 because `Multiplicative ℤ` is discrete. -/
 theorem isOpen_ker_comp_deg {G : Type*} [MulOneClass G] (hdeg : Continuous deg)

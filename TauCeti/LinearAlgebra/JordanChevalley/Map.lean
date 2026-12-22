@@ -10,6 +10,7 @@ public import TauCeti.RepresentationTheory.SymmetricPower
 public import Mathlib.RepresentationTheory.Basic
 import TauCeti.LinearAlgebra.Dual.Exp
 import TauCeti.LinearAlgebra.Dual.Semisimple
+import TauCeti.LinearAlgebra.SymmetricPower.Derivation
 import TauCeti.LinearAlgebra.SymmetricPower.Semisimple
 
 /-!
@@ -21,14 +22,14 @@ preserves the multiplicative Jordan decomposition
 fields: homomorphisms induced by an algebra homomorphism between endomorphism algebras, such as
 scalar extension along a field extension; the contragredient `g ↦ (g⁻¹)ᵗ` from `GL(V)` to
 `GL(V^∨)`, which is the dual of the tautological representation,
-`(Representation.dual (Units.coeHom _)).toHomUnits`; and, in characteristic zero, the symmetric
-powers `(Representation.symmetricPower (Units.coeHom _) m).toHomUnits`.
+`(Representation.dual (Units.coeHom _)).toHomUnits`; and the symmetric powers
+`(Representation.symmetricPower (Units.coeHom _) m).toHomUnits`.
 
 ## Main results
 
 * `LinearMap.GeneralLinearGroup.semisimplePart_unitsMap`, `.unipotentPart_unitsMap`: algebra
   homomorphisms.
-* `LinearMap.GeneralLinearGroup.semisimplePart_contragredient`, `.unipotentPart_contragredient`:
+* `LinearMap.GeneralLinearGroup.semisimplePart_dual_toHomUnits`, `.unipotentPart_dual_toHomUnits`:
   contragredients.
 * `LinearMap.GeneralLinearGroup.semisimplePart_symmetricPower`, `.unipotentPart_symmetricPower`:
   symmetric powers.
@@ -72,6 +73,7 @@ variable (φ : End K V →ₐ[K] End L W) (g : GeneralLinearGroup K V)
 
 /-- **Semisimple parts are preserved by algebra homomorphisms** between endomorphism algebras,
 for instance by scalar extension. -/
+@[simp]
 theorem semisimplePart_unitsMap :
     semisimplePart (Units.map (φ : End K V →* End L W) g) =
       Units.map (φ : End K V →* End L W) (semisimplePart g) :=
@@ -79,6 +81,7 @@ theorem semisimplePart_unitsMap :
 
 /-- **Unipotent parts are preserved by algebra homomorphisms** between endomorphism algebras,
 for instance by scalar extension. -/
+@[simp]
 theorem unipotentPart_unitsMap :
     unipotentPart (Units.map (φ : End K V →* End L W) g) =
       Units.map (φ : End K V →* End L W) (unipotentPart g) :=
@@ -86,20 +89,20 @@ theorem unipotentPart_unitsMap :
 
 end AlgHom
 
-section Contragredient
+section Dual
 
 variable (g : GeneralLinearGroup K V)
 
 omit [PerfectField K] in
 /-- The contragredient of a semisimple automorphism is semisimple. -/
-theorem IsSemisimple.contragredient {g : GeneralLinearGroup K V} (hg : IsSemisimple g) :
+theorem IsSemisimple.dual_toHomUnits {g : GeneralLinearGroup K V} (hg : IsSemisimple g) :
     IsSemisimple ((Representation.dual (Units.coeHom (End K V))).toHomUnits g) := by
   rw [isSemisimple_def, MonoidHom.coe_toHomUnits, Representation.dual_apply]
   exact ((isSemisimple_def _).1 hg.inv).dualMap
 
 omit [PerfectField K] [FiniteDimensional K V] in
 /-- The contragredient of a unipotent automorphism is unipotent. -/
-theorem IsUnipotent.contragredient {g : GeneralLinearGroup K V} (hg : IsUnipotent g) :
+theorem IsUnipotent.dual_toHomUnits {g : GeneralLinearGroup K V} (hg : IsUnipotent g) :
     IsUnipotent ((Representation.dual (Units.coeHom (End K V))).toHomUnits g) := by
   rw [isUnipotent_def, MonoidHom.coe_toHomUnits, Representation.dual_apply]
   convert ((isUnipotent_def _).1 hg.inv).dualMap using 1
@@ -108,39 +111,39 @@ theorem IsUnipotent.contragredient {g : GeneralLinearGroup K V} (hg : IsUnipoten
 
 /-- The semisimple part of the contragredient is the contragredient of the semisimple part. -/
 @[simp]
-theorem semisimplePart_contragredient :
+theorem semisimplePart_dual_toHomUnits :
     semisimplePart ((Representation.dual (Units.coeHom (End K V))).toHomUnits g) =
       (Representation.dual (Units.coeHom (End K V))).toHomUnits (semisimplePart g) :=
-  semisimplePart_map _ (fun h ↦ h.contragredient) (fun h ↦ h.contragredient) g
+  semisimplePart_map _ (fun h ↦ h.dual_toHomUnits) (fun h ↦ h.dual_toHomUnits) g
 
 /-- The unipotent part of the contragredient is the contragredient of the unipotent part. -/
 @[simp]
-theorem unipotentPart_contragredient :
+theorem unipotentPart_dual_toHomUnits :
     unipotentPart ((Representation.dual (Units.coeHom (End K V))).toHomUnits g) =
       (Representation.dual (Units.coeHom (End K V))).toHomUnits (unipotentPart g) :=
-  unipotentPart_map _ (fun h ↦ h.contragredient) (fun h ↦ h.contragredient) g
+  unipotentPart_map _ (fun h ↦ h.dual_toHomUnits) (fun h ↦ h.dual_toHomUnits) g
 
-end Contragredient
+end Dual
 
 section SymmetricPower
 
 variable {K : Type} {V : Type*} [Field K] [AddCommGroup V] [Module K V] (m : ℕ)
 
-/-- In characteristic zero, the symmetric powers of a unipotent automorphism are unipotent. -/
-theorem IsUnipotent.symmetricPower [CharZero K] {g : GeneralLinearGroup K V}
-    (hg : IsUnipotent g) :
+/-- The symmetric powers of a unipotent automorphism are unipotent. -/
+theorem IsUnipotent.symmetricPower {g : GeneralLinearGroup K V} (hg : IsUnipotent g) :
     IsUnipotent ((Representation.symmetricPower (Units.coeHom (End K V)) m).toHomUnits g) := by
   rw [isUnipotent_def, MonoidHom.coe_toHomUnits, Representation.symmetricPower_apply]
-  exact ((isUnipotent_def g).1 hg).symmetricPower_map_sub_one m
+  exact SymmetricPower.isNilpotent_map_sub_one ((isUnipotent_def g).1 hg) m
+
+variable [PerfectField K] [FiniteDimensional K V]
 
 /-- The symmetric powers of a semisimple automorphism are semisimple. -/
-theorem IsSemisimple.symmetricPower [PerfectField K] [FiniteDimensional K V]
-    {g : GeneralLinearGroup K V} (hg : IsSemisimple g) :
+theorem IsSemisimple.symmetricPower {g : GeneralLinearGroup K V} (hg : IsSemisimple g) :
     IsSemisimple ((Representation.symmetricPower (Units.coeHom (End K V)) m).toHomUnits g) := by
   rw [isSemisimple_def, MonoidHom.coe_toHomUnits, Representation.symmetricPower_apply]
   exact ((isSemisimple_def g).1 hg).symmetricPower m
 
-variable [CharZero K] [FiniteDimensional K V] (g : GeneralLinearGroup K V)
+variable (g : GeneralLinearGroup K V)
 
 /-- The semisimple part of a symmetric power is the symmetric power of the semisimple part. -/
 @[simp]

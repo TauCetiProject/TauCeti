@@ -106,13 +106,8 @@ theorem jordanDecomposition_mapValue (f : K →ₐ[R] L)
     (g : GeneralLinearGroup K (K ⊗[R] V)) :
     jordanDecomposition (Module.End.mapValueGL f g) =
       (Module.End.mapValueGL f (semisimplePart g),
-        Module.End.mapValueGL f (unipotentPart g)) := by
-  symm
-  apply (eq_jordanDecomposition_iff (Module.End.mapValueGL f g) _ _).2
-  refine ⟨(isSemisimple_semisimplePart g).mapValue f,
-    (isUnipotent_unipotentPart g).mapValue f, ?_, ?_⟩
-  · exact (commute_semisimplePart_unipotentPart g).map (Module.End.mapValueGL f)
-  · rw [← map_mul, semisimplePart_mul_unipotentPart]
+        Module.End.mapValueGL f (unipotentPart g)) :=
+  jordanDecomposition_map _ (fun h ↦ h.mapValue f) (fun h ↦ h.mapValue f) g
 
 /-- The semisimple factor of an automorphism commutes with extension between perfect value
 fields. -/
@@ -120,9 +115,8 @@ fields. -/
 theorem semisimplePart_mapValue (f : K →ₐ[R] L)
     (g : GeneralLinearGroup K (K ⊗[R] V)) :
     semisimplePart (Module.End.mapValueGL f g) =
-      Module.End.mapValueGL f (semisimplePart g) := by
-  simpa only [semisimplePart_def] using
-    congrArg Prod.fst (jordanDecomposition_mapValue f g)
+      Module.End.mapValueGL f (semisimplePart g) :=
+  semisimplePart_map _ (fun h ↦ h.mapValue f) (fun h ↦ h.mapValue f) g
 
 /-- The unipotent factor of an automorphism commutes with extension between perfect value
 fields. -/
@@ -130,9 +124,8 @@ fields. -/
 theorem unipotentPart_mapValue (f : K →ₐ[R] L)
     (g : GeneralLinearGroup K (K ⊗[R] V)) :
     unipotentPart (Module.End.mapValueGL f g) =
-      Module.End.mapValueGL f (unipotentPart g) := by
-  simpa only [unipotentPart_def] using
-    congrArg Prod.snd (jordanDecomposition_mapValue f g)
+      Module.End.mapValueGL f (unipotentPart g) :=
+  unipotentPart_map _ (fun h ↦ h.mapValue f) (fun h ↦ h.mapValue f) g
 
 end PerfectFields
 

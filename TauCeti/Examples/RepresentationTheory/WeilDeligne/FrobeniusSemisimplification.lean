@@ -15,8 +15,7 @@ public import TauCeti.RepresentationTheory.WeilDeligne.FrobeniusSemisimplificati
 * `Sp(n)` is fixed, and keeps its nonzero monodromy for `n ≥ 2`.
 * The direct sum of `Sp(2)` and the unramified parameter of a unipotent `A ≠ 1` is not isomorphic to
   its Frobenius semisimplification `Sp(2) ⊕ 1`. The latter has nonzero monodromy, so it is not
-  isomorphic to a parameter with `N = 0`, such as the ordinary semisimplification. The full
-  parameter, its Frobenius semisimplification and its ordinary semisimplification are distinct.
+  isomorphic to any parameter with `N = 0`.
 -/
 
 public section
@@ -62,7 +61,7 @@ example (hA : IsUnipotent A) (hA₁ : A ≠ 1) {w : W} (hw : (deg w).toAdd ≠ 0
     ((Hom.inr _ _).isFrobeniusSemisimple_of_injective (fun x y hxy ↦ by simpa using hxy) hss)
 
 /-- The Frobenius semisimplification of `Sp(2)` plus an unramified block is not isomorphic to a
-parameter with zero monodromy, such as the ordinary semisimplification. -/
+parameter with zero monodromy. -/
 example {V' : Type*} [AddCommGroup V'] [Module E V'] (D : WeilDeligneParameter E W V' deg q)
     (hD : D.N = 0) :
     IsEmpty (Iso (((special q 2 hdeg hq).prod

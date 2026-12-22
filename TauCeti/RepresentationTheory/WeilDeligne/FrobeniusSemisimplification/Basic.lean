@@ -106,7 +106,7 @@ theorem unipotentPart_r_of_deg_eq_zpow {Φ : W} (hΦ : deg.range = Subgroup.zpow
       (inv_mul_cancel_right _ _).symm⟩)).symm
 
 /-- An element of degree zero acts semisimply. -/
-theorem unipotentPart_r_of_mem_ker {w : W} (hw : w ∈ deg.ker) :
+theorem unipotentPart_r_eq_one_of_mem_ker {w : W} (hw : w ∈ deg.ker) :
     unipotentPart (D.r.toHomUnits w) = 1 := by
   obtain ⟨Φ, hΦ⟩ := deg.exists_range_eq_zpowers
   rw [D.unipotentPart_r_of_deg_eq_zpow hI hΦ (m := 0) (by simpa using hw), zpow_zero]
@@ -159,18 +159,31 @@ theorem semisimplePart_r_mul (w w' : W) :
   have h (x : W) : semisimplePart (D.r.toHomUnits x) =
       D.r.toHomUnits x * (unipotentPart (D.r.toHomUnits x))⁻¹ :=
     eq_mul_inv_of_mul_eq (semisimplePart_mul_unipotentPart _)
-  have hc := (D.commute_unipotentPart_r hI w w').inv_left
-  rw [h, h, h, D.unipotentPart_r_mul hI, map_mul, mul_assoc, mul_assoc, mul_inv_rev,
-    ← mul_assoc _⁻¹ (D.r.toHomUnits w'), hc.eq, mul_assoc]
-  congr 2
-  exact (commute_unipotentPart_left_of_commute
+  -- The unipotent factor of `r(w)` commutes with `r(w')` and with its unipotent factor.
+  have hc := (D.commute_unipotentPart_r hI w w').inv_left.eq
+  have hu := (commute_unipotentPart_left_of_commute
     (D.commute_unipotentPart_r hI w w').symm).inv_inv.eq
+  rw [h, h, h, D.unipotentPart_r_mul hI, map_mul]
+  set g := D.r.toHomUnits w
+  set g' := D.r.toHomUnits w'
+  calc g * g' * (unipotentPart g * unipotentPart g')⁻¹
+      = g * g' * ((unipotentPart g')⁻¹ * (unipotentPart g)⁻¹) := by rw [mul_inv_rev]
+    _ = g * (g' * (unipotentPart g)⁻¹) * (unipotentPart g')⁻¹ := by
+        rw [hu]
+        simp only [mul_assoc]
+    _ = g * (unipotentPart g)⁻¹ * (g' * (unipotentPart g')⁻¹) := by
+        rw [← hc]
+        simp only [mul_assoc]
 
 /-- The semisimple factors of the Weil action, as a homomorphism to the general linear group. -/
 private def semisimplePartHom : W →* LinearMap.GeneralLinearGroup E V where
   toFun w := semisimplePart (D.r.toHomUnits w)
   map_one' := by rw [map_one, semisimplePart_eq_self isSemisimple_one]
   map_mul' := D.semisimplePart_r_mul hI
+
+private theorem semisimplePartHom_apply (w : W) :
+    D.semisimplePartHom hI w = semisimplePart (D.r.toHomUnits w) :=
+  rfl
 
 end UnipotentFactor
 
@@ -190,21 +203,24 @@ def frobeniusSemisimplification : WeilDeligneParameter E W V deg q where
   isOpen_ker := by
     refine Subgroup.isOpen_mono (fun w hw ↦ ?_) D.isOpen_ker
     have hw' : D.r.toHomUnits w = 1 := Units.ext (MonoidHom.mem_ker.1 hw)
-    simp [MonoidHom.mem_ker, semisimplePartHom, hw']
+    simp [MonoidHom.mem_ker, semisimplePartHom_apply, hw']
   N := D.N
   isNilpotent_N := D.isNilpotent_N
   conj_N w := by
-    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, map_inv (D.semisimplePartHom hI)]
+    rw [MonoidHom.comp_apply, MonoidHom.comp_apply, map_inv (D.semisimplePartHom hI),
+      Units.coeHom_apply, Units.coeHom_apply, semisimplePartHom_apply]
     exact D.semisimplePart_r_conj_N w
 
 /-- The Weil action of the Frobenius semisimplification is given by the semisimple factors of the
 multiplicative Jordan–Chevalley decomposition. -/
+@[simp]
 theorem toHomUnits_frobeniusSemisimplification_r (w : W) :
     (D.frobeniusSemisimplification hI).r.toHomUnits w = semisimplePart (D.r.toHomUnits w) :=
   Units.ext rfl
 
 /-- The Weil action of the Frobenius semisimplification is given by the semisimple factors of the
 multiplicative Jordan–Chevalley decomposition. -/
+@[simp]
 theorem frobeniusSemisimplification_r (w : W) :
     (D.frobeniusSemisimplification hI).r w =
       (semisimplePart (D.r.toHomUnits w) : Module.End E V) :=
@@ -232,7 +248,7 @@ theorem frobeniusSemisimplification_r_of_deg_eq_zpow {Φ : W}
 theorem frobeniusSemisimplification_r_of_mem_ker {w : W} (hw : w ∈ deg.ker) :
     (D.frobeniusSemisimplification hI).r w = D.r w := by
   have h := semisimplePart_mul_unipotentPart (D.r.toHomUnits w)
-  rw [D.unipotentPart_r_of_mem_ker hI hw, mul_one] at h
+  rw [D.unipotentPart_r_eq_one_of_mem_ker hI hw, mul_one] at h
   rw [frobeniusSemisimplification_r, h, MonoidHom.coe_toHomUnits]
 
 /-- The Frobenius semisimplification has the same inertia image, so it has finite inertia image. -/
@@ -241,7 +257,6 @@ theorem image_frobeniusSemisimplification_r_ker :
   Set.image_congr fun _ hw ↦ D.frobeniusSemisimplification_r_of_mem_ker hI hw
 
 /-- **Frobenius semisimplification does not change characteristic polynomials.** -/
-@[simp]
 theorem charpoly_frobeniusSemisimplification_r (w : W) :
     ((D.frobeniusSemisimplification hI).r w).charpoly = (D.r w).charpoly := by
   rw [frobeniusSemisimplification_r, charpoly_semisimplePart, MonoidHom.coe_toHomUnits]
@@ -291,7 +306,10 @@ between the Frobenius semisimplifications. -/
 def Hom.frobeniusSemisimplification (f : Hom D D') :
     Hom (D.frobeniusSemisimplification hI) (D'.frobeniusSemisimplification hI') where
   toLinearMap := f.toLinearMap
-  isIntertwining' w := comp_semisimplePart_eq_of_comp_eq _ _ _ (f.comp_r w)
+  isIntertwining' w := by
+    rw [frobeniusSemisimplification_r, frobeniusSemisimplification_r]
+    exact comp_semisimplePart_eq_of_comp_eq _ _ _
+      (by simpa only [MonoidHom.coe_toHomUnits] using f.comp_r w)
   comp_N := f.comp_N
 
 @[simp]

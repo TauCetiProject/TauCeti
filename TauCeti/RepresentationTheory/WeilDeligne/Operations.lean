@@ -12,6 +12,8 @@ public import TauCeti.RepresentationTheory.Dual
 public import TauCeti.RepresentationTheory.Stabilizer
 public import TauCeti.LinearAlgebra.Dual.Exp
 public import TauCeti.LinearAlgebra.End.Prod
+public import TauCeti.LinearAlgebra.GeneralLinearGroup.Prod
+public import TauCeti.LinearAlgebra.GeneralLinearGroup.TensorProduct
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import Mathlib.RingTheory.TensorProduct.Maps
 public import Mathlib.Topology.Algebra.OpenSubgroup
@@ -101,6 +103,21 @@ theorem prod_r : (D.prod D').r = D.r.prod D'.r :=
 @[simp]
 theorem prod_N : (D.prod D').N = D.N.prodMap D'.N :=
   (rfl)
+
+/-- The Weil action on a direct sum, with values in the general linear group. -/
+theorem toHomUnits_prod_r (w : W) :
+    (D.prod D').r.toHomUnits w =
+      LinearMap.GeneralLinearGroup.prodMap (D.r.toHomUnits w) (D'.r.toHomUnits w) :=
+  Units.ext <| by
+    simp only [LinearMap.GeneralLinearGroup.coe_prodMap, MonoidHom.coe_toHomUnits, prod_r,
+      Representation.prod_apply]
+
+/-- A direct sum of parameters with finite inertia image has finite inertia image. -/
+theorem finite_image_prod_r_ker (hD : (D.r '' (deg.ker : Set W)).Finite)
+    (hD' : (D'.r '' (deg.ker : Set W)).Finite) : ((D.prod D').r '' (deg.ker : Set W)).Finite := by
+  refine (hD.image2 LinearMap.prodMap hD').subset ?_
+  rintro _ ⟨w, hw, rfl⟩
+  exact ⟨_, ⟨w, hw, rfl⟩, _, ⟨w, hw, rfl⟩, by rw [prod_r, Representation.prod_apply]⟩
 
 variable {D₁ : WeilDeligneParameter E W V₁ deg q} {D₂ : WeilDeligneParameter E W V₂ deg q}
   {D₁' : WeilDeligneParameter E W V₁' deg q} {D₂' : WeilDeligneParameter E W V₂' deg q}
@@ -301,6 +318,22 @@ theorem dual_r : D.dual.r = D.r.dual :=
 theorem dual_N : D.dual.N = -D.N.dualMap :=
   (rfl)
 
+/-- The Weil action on the dual, with values in the general linear group, is the contragredient of
+the Weil action. -/
+theorem toHomUnits_dual_r (w : W) :
+    D.dual.r.toHomUnits w =
+      (Representation.dual (Units.coeHom (Module.End E V))).toHomUnits (D.r.toHomUnits w) :=
+  Units.ext <| by
+    simp only [MonoidHom.coe_toHomUnits, dual_r, Representation.dual_apply, ← map_inv,
+      Units.coeHom_apply]
+
+/-- The dual of a parameter with finite inertia image has finite inertia image. -/
+theorem finite_image_dual_r_ker (hD : (D.r '' (deg.ker : Set W)).Finite) :
+    (D.dual.r '' (deg.ker : Set W)).Finite := by
+  refine (hD.image Module.Dual.transpose).subset ?_
+  rintro _ ⟨w, hw, rfl⟩
+  exact ⟨_, ⟨w⁻¹, inv_mem hw, rfl⟩, by rw [dual_r, Representation.dual_apply]⟩
+
 /-- The transpose of a morphism of parameters, a morphism between the duals in the opposite
 direction. -/
 def Hom.dual (f : Hom D₁ D₂) : Hom D₂.dual D₁.dual where
@@ -395,6 +428,15 @@ theorem twist_r : (D.twist χ hχ).r = Representation.charTwist χ D.r :=
 @[simp]
 theorem twist_N : (D.twist χ hχ).N = D.N :=
   (rfl)
+
+/-- The twist of a parameter with finite inertia image by a character with finite image on the
+inertia has finite inertia image. -/
+theorem finite_image_twist_r_ker (hD : (D.r '' (deg.ker : Set W)).Finite)
+    (hχI : (χ '' (deg.ker : Set W)).Finite) :
+    ((D.twist χ hχ).r '' (deg.ker : Set W)).Finite := by
+  refine (hχI.image2 (fun (c : Eˣ) (f : Module.End E V) ↦ (c : E) • f) hD).subset ?_
+  rintro _ ⟨w, hw, rfl⟩
+  exact ⟨_, ⟨w, hw, rfl⟩, _, ⟨w, hw, rfl⟩, by ext v; simp⟩
 
 /-- Twisting by the trivial character changes nothing. -/
 @[simp]
@@ -506,6 +548,22 @@ theorem tensor_r : (D.tensor D').r = D.r.tprod D'.r :=
 @[simp]
 theorem tensor_N : (D.tensor D').N = D.N.rTensor V' + D'.N.lTensor V :=
   (rfl)
+
+/-- The Weil action on a tensor product, with values in the general linear group. -/
+theorem toHomUnits_tensor_r (w : W) :
+    (D.tensor D').r.toHomUnits w =
+      LinearMap.GeneralLinearGroup.tensorProduct (D.r.toHomUnits w) (D'.r.toHomUnits w) :=
+  Units.ext <| by
+    simp only [LinearMap.GeneralLinearGroup.coe_tensorProduct, MonoidHom.coe_toHomUnits, tensor_r,
+      Representation.tprod_apply]
+
+/-- A tensor product of parameters with finite inertia image has finite inertia image. -/
+theorem finite_image_tensor_r_ker (hD : (D.r '' (deg.ker : Set W)).Finite)
+    (hD' : (D'.r '' (deg.ker : Set W)).Finite) :
+    ((D.tensor D').r '' (deg.ker : Set W)).Finite := by
+  refine (hD.image2 TensorProduct.map hD').subset ?_
+  rintro _ ⟨w, hw, rfl⟩
+  exact ⟨_, ⟨w, hw, rfl⟩, _, ⟨w, hw, rfl⟩, by rw [tensor_r, Representation.tprod_apply]⟩
 
 /-- The tensor product of two morphisms of parameters. -/
 def Hom.tensor (f : Hom D₁ D₂) (g : Hom D₁' D₂') : Hom (D₁.tensor D₁') (D₂.tensor D₂') where
