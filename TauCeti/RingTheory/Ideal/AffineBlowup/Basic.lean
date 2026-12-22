@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Ideal.Span.Pair
 import TauCeti.RingTheory.Regular.RegularSequence
 import Mathlib.RingTheory.Flat.Localization
 
@@ -473,26 +474,15 @@ theorem _root_.TauCeti.exists_natDegree_le_algebraMap_pow_mul_aeval_affineBlowup
       algebraMap A ((Ideal.span {x, y}).affineBlowup x T) x ^ k *
           aeval (affineBlowupChartRatio T x y) q =
         algebraMap A ((Ideal.span {x, y}).affineBlowup x T) a := by
-  induction k generalizing a with
-  | zero => exact ⟨C a, by simp, by simp⟩
-  | succ k ih =>
-    rw [pow_succ] at ha
-    induction ha using Submodule.mul_induction_on' with
-    | mem_mul_mem b hb z hz =>
-      obtain ⟨q, hqk, hq⟩ := ih hb
-      obtain ⟨u, v, rfl⟩ := Ideal.mem_span_pair.mp hz
-      refine ⟨q * (C u + C v * X), ?_, ?_⟩
-      · refine (natDegree_mul_le).trans (add_le_add hqk ?_)
-        exact (natDegree_add_le _ _).trans
-          (max_le (by simp) ((natDegree_C_mul_le _ _).trans natDegree_X_le))
-      · simp only [map_mul, map_add, aeval_C, aeval_X, pow_succ, ← hq,
-          ← algebraMap_mul_affineBlowupChartRatio T x y]
-        ring
-    | add b _ c _ hb hc =>
-      obtain ⟨q, hqk, hq⟩ := hb
-      obtain ⟨q', hqk', hq'⟩ := hc
-      exact ⟨q + q', (natDegree_add_le _ _).trans (max_le hqk hqk'), by
-        rw [map_add, mul_add, hq, hq', map_add]⟩
+  obtain ⟨c, rfl⟩ := Ideal.mem_span_pair_pow_iff.mp ha
+  have hq : (∑ i ∈ Finset.range (k + 1), C (c i) * X ^ i).natDegree ≤ k :=
+    natDegree_sum_le_of_forall_le _ _ fun i hi ↦
+      (natDegree_C_mul_X_pow_le _ _).trans (by simpa [Nat.lt_succ_iff] using hi)
+  refine ⟨_, hq, ?_⟩
+  rw [algebraMap_pow_mul_aeval_affineBlowupChartRatio T hq]
+  refine congrArg _ (Finset.sum_congr rfl fun i hi ↦ ?_)
+  have hi' : i < k + 1 := Finset.mem_range.mp hi
+  simp [coeff_X_pow, hi']
 
 end ChartRatioPolynomial
 

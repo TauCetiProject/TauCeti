@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Order
 public import Mathlib.Data.Matrix.ColumnRowPartitioned
 public import TauCeti.LinearAlgebra.Matrix.Block
+public import TauCeti.LinearAlgebra.Matrix.Block.DiagonalPart
 import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import Mathlib.Tactic.Linarith
 import TauCeti.LinearAlgebra.BilinearForm.PosSemidef
@@ -100,6 +101,8 @@ is used in the affine Dynkin classification.
 * `Matrix.PosSemidef.posDef_add_smul_one`: adding `t • 1` with `t > 0` to a positive-semidefinite
   matrix makes it positive definite.
 * `Matrix.posSemidef_fromBlocks_zero₁₂_zero₂₁_iff`: positivity of a block diagonal matrix.
+* `Matrix.PosSemidef.blockDiagonalPart`, `Matrix.PosDef.blockDiagonalPart`: positivity of the
+  block diagonal part for a labelling of the indices.
 * `Matrix.fromBlocks_le_fromBlocks_iff`: the Loewner order between block matrices with equal
   off-diagonal blocks.
 
@@ -662,3 +665,55 @@ theorem posSemidef_smul_one_sub_of_pos_eigenvector {ι K : Type*}
     hM.dotProduct_smul_one_sub_mulVec_nonneg_of_pos_eigenvector hn hδ heig x
 
 end Matrix.IsSymm
+
+/-! ### Block diagonal parts -/
+
+namespace Matrix
+
+variable {n α R : Type*} [DecidableEq α] [Ring R] [PartialOrder R] [StarRing R]
+
+omit [PartialOrder R] in
+/-- The quadratic form of the block diagonal part is the sum over the blocks `a` of the quadratic
+form at the restriction of the vector to `a`. -/
+private theorem star_dotProduct_blockDiagonalPart_mulVec [Fintype n] (A : Matrix n n R)
+    (b : n → α) (x : n → R) :
+    star x ⬝ᵥ A.blockDiagonalPart b *ᵥ x = ∑ a ∈ Finset.univ.image b,
+      star (fun i ↦ if b i = a then x i else 0) ⬝ᵥ A *ᵥ fun i ↦ if b i = a then x i else 0 := by
+  simp only [dotProduct, mulVec, Finset.mul_sum, blockDiagonalPart_apply, Pi.star_apply]
+  rw [Finset.sum_comm (s := Finset.univ.image b)]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Finset.sum_comm]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [Finset.sum_eq_single (b i) (fun a _ ha ↦ by simp [ha.symm])
+    fun h ↦ absurd (Finset.mem_image_of_mem b (Finset.mem_univ i)) h]
+  by_cases h : b i = b j <;> simp [h, eq_comm]
+
+/-- The block diagonal part of a positive semidefinite matrix is positive semidefinite, for every
+labelling `b` of the indices. -/
+theorem PosSemidef.blockDiagonalPart [AddLeftMono R] {A : Matrix n n R} (hA : A.PosSemidef)
+    (b : n → α) : (A.blockDiagonalPart b).PosSemidef := by
+  refine posSemidef_iff_submatrix_finset.2 fun s ↦ ?_
+  have h : (A.blockDiagonalPart b).submatrix ((↑) : s → n) (↑) =
+      (A.submatrix ((↑) : s → n) (↑)).blockDiagonalPart (b ∘ (↑)) := by
+    ext i j
+    simp
+  rw [h]
+  have hs := hA.submatrix ((↑) : s → n)
+  refine .of_dotProduct_mulVec_nonneg (hs.isHermitian.blockDiagonalPart _) fun x ↦ ?_
+  rw [star_dotProduct_blockDiagonalPart_mulVec]
+  exact Finset.sum_nonneg fun a _ ↦ hs.dotProduct_mulVec_nonneg _
+
+/-- The block diagonal part of a positive definite matrix is positive definite, for every labelling
+`b` of the indices. -/
+theorem PosDef.blockDiagonalPart [Finite n] [IsOrderedCancelAddMonoid R] {A : Matrix n n R}
+    (hA : A.PosDef) (b : n → α) : (A.blockDiagonalPart b).PosDef := by
+  have := Fintype.ofFinite n
+  refine .of_dotProduct_mulVec_pos (hA.isHermitian.blockDiagonalPart b) fun x hx ↦ ?_
+  obtain ⟨i, hi⟩ := Function.ne_iff.1 hx
+  rw [star_dotProduct_blockDiagonalPart_mulVec]
+  -- The block of an index `i` with `x i ≠ 0` contributes a positive term.
+  refine Finset.sum_pos' (fun a _ ↦ hA.posSemidef.dotProduct_mulVec_nonneg _)
+    ⟨b i, Finset.mem_image_of_mem b (Finset.mem_univ i), hA.dotProduct_mulVec_pos ?_⟩
+  exact Function.ne_iff.2 ⟨i, by simpa using hi⟩
+
+end Matrix

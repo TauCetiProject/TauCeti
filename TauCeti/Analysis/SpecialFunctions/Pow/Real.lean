@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Quasiconvex
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Order.Monotone.Basic
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Data.Nat.Choose.Cast
@@ -997,7 +998,7 @@ theorem quasiconvexOn_rpow_Ioi (t : ℝ) : QuasiconvexOn ℝ (Set.Ioi 0) fun u :
 
 /-- For `0 ≤ q`, the function `t ↦ (max t 0) ^ q` is monotone. -/
 theorem monotone_max_zero_rpow {q : ℝ} (hq : 0 ≤ q) : Monotone fun t : ℝ ↦ max t 0 ^ q :=
-  fun _ _ hst ↦ rpow_le_rpow (le_max_right _ _) (max_le_max hst le_rfl) hq
+  (monotoneOn_rpow_Ici_of_exponent_nonneg hq).comp_sup_right
 
 /-- For `1 ≤ q`, the function `t ↦ (max t 0) ^ q` is convex, as the composition of the convex
 function `t ↦ max t 0` with the monotone convex function `t ↦ t ^ q` on `[0, ∞)`. -/
@@ -1083,6 +1084,16 @@ theorem Finsupp.prod_pow_rpow {σ : Type*} (μ : σ →₀ ℕ) {c : σ → ℝ}
   refine Finset.prod_congr rfl fun i hi ↦ ?_
   rw [← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul (hc i hi),
     ← Real.rpow_mul (hc i hi), mul_comm]
+
+open scoped Real in
+/-- Write the square root of `2^(n-1)` using natural powers, including when `n = 0`. -/
+theorem Nat.sqrt_two_rpow_natCast_sub_one (n : ℕ) :
+    √(2 ^ ((n : ℝ) - 1)) = √2 ^ (n + 1) / 2 := by
+  have h : (2 : ℝ) ^ ((n : ℝ) - 1) = (√2 ^ (n + 1) / 2) ^ 2 := by
+    rw [div_pow, ← pow_mul, mul_comm (n + 1), pow_mul, Real.sq_sqrt zero_le_two,
+      Real.rpow_sub_one two_ne_zero, Real.rpow_natCast]
+    ring
+  rw [h, Real.sqrt_sq (by positivity)]
 
 /-! ### Two-sided exponential decay -/
 
