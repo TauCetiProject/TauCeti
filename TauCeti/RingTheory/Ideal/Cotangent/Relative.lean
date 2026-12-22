@@ -41,6 +41,8 @@ space of `B`.
 * `IsLocalRing.toRelativeCotangentSpace A B`: the quotient map from `𝔪_B`.
 * `IsLocalRing.relativeCotangentSpaceMap f g hfg`: the semilinear map induced by a commutative
   square of local homomorphisms.
+* `Derivation.toCotangentSpaceDual`: a derivation `B → k` as a `k`-linear functional on the
+  cotangent space `𝔪_B ⧸ 𝔪_B ^ 2`.
 * `IsLocalRing.RelativeCotangentSpace.derivationEquivDual`: the identification
   `Der_A(B, k) ≃ₗ[k] Hom_k(𝔪_B ⧸ (𝔪_B ^ 2 + 𝔪_A B), k)`.
 
@@ -51,8 +53,8 @@ space of `B`.
 * `IsLocalRing.subsingleton_relativeCotangentSpace_iff_surjective`: for `A` precomplete for `𝔪_A`
   and `B` Noetherian, with `A` onto the residue field of `B`, the relative cotangent space vanishes
   exactly when `A → B` is surjective.
-* `IsLocalRing.relativeCotangentSpaceMap_id_apply` and
-  `IsLocalRing.relativeCotangentSpaceMap_comp_apply`: functoriality.
+* `IsLocalRing.relativeCotangentSpaceMap_id` and `IsLocalRing.relativeCotangentSpaceMap_comp`:
+  functoriality.
 * `IsLocalRing.ker_relativeCotangentSpaceMap_of_surjective`: the quotient formula.
 
 ## References
@@ -205,7 +207,7 @@ theorem relativeCotangentSubmodule_le_comap (f : A →+* A') [IsLocalHom f] (g :
       (maximalIdeal A').map (algebraMap A' B') := by
     rw [Ideal.map_map, show g.comp (algebraMap A B) = (algebraMap A' B').comp f from
       RingHom.ext hfg, ← Ideal.map_map]
-    exact Ideal.map_mono (Ideal.map_le_iff_le_comap.mpr (maximalIdeal_comap f).ge)
+    exact Ideal.map_mono (map_maximalIdeal_le f)
   refine Submodule.span_le.mpr ?_
   rintro _ ⟨x, hx, rfl⟩
   rw [SetLike.mem_coe, Submodule.mem_comap, cotangentSpaceMap_toCotangent,
@@ -231,16 +233,36 @@ theorem relativeCotangentSpaceMap_toRelativeCotangentSpace (f : A →+* A') [IsL
     cotangentSpaceMap_toCotangent, toRelativeCotangentSpace_apply]
 
 /-- The identity square induces the identity of the relative cotangent space. -/
+theorem relativeCotangentSpaceMap_id
+    (h : ∀ a, RingHom.id B (algebraMap A B a) = algebraMap A B (RingHom.id A a)) :
+    relativeCotangentSpaceMap (RingHom.id A) (RingHom.id B) h =
+      (LinearMap.id' : RelativeCotangentSpace A B →ₛₗ[ResidueField.map (RingHom.id B)]
+        RelativeCotangentSpace A B) := by
+  refine LinearMap.ext fun v ↦ ?_
+  obtain ⟨x, rfl⟩ := toRelativeCotangentSpace_surjective A B v
+  simp
+
+/-- Pointwise, the identity square induces the identity of the relative cotangent space. -/
 @[simp]
 theorem relativeCotangentSpaceMap_id_apply
     (h : ∀ a, RingHom.id B (algebraMap A B a) = algebraMap A B (RingHom.id A a))
     (v : RelativeCotangentSpace A B) :
-    relativeCotangentSpaceMap (RingHom.id A) (RingHom.id B) h v = v := by
+    relativeCotangentSpaceMap (RingHom.id A) (RingHom.id B) h v = v :=
+  DFunLike.congr_fun (relativeCotangentSpaceMap_id h) v
+
+/-- The induced maps of relative cotangent spaces compose. -/
+theorem relativeCotangentSpaceMap_comp (f : A →+* A') [IsLocalHom f] (g : B →+* B')
+    [IsLocalHom g] (f' : A' →+* A'') [IsLocalHom f'] (g' : B' →+* B'') [IsLocalHom g']
+    (hfg : ∀ a, g (algebraMap A B a) = algebraMap A' B' (f a))
+    (hfg' : ∀ a, g' (algebraMap A' B' a) = algebraMap A'' B'' (f' a))
+    (h : ∀ a, (g'.comp g) (algebraMap A B a) = algebraMap A'' B'' ((f'.comp f) a)) :
+    relativeCotangentSpaceMap (f'.comp f) (g'.comp g) h =
+      (relativeCotangentSpaceMap f' g' hfg').comp (relativeCotangentSpaceMap f g hfg) := by
+  refine LinearMap.ext fun v ↦ ?_
   obtain ⟨x, rfl⟩ := toRelativeCotangentSpace_surjective A B v
   simp
 
-/-- The induced maps of relative cotangent spaces compose. -/
-@[simp]
+/-- Pointwise, the induced maps of relative cotangent spaces compose. -/
 theorem relativeCotangentSpaceMap_comp_apply (f : A →+* A') [IsLocalHom f] (g : B →+* B')
     [IsLocalHom g] (f' : A' →+* A'') [IsLocalHom f'] (g' : B' →+* B'') [IsLocalHom g']
     (hfg : ∀ a, g (algebraMap A B a) = algebraMap A' B' (f a))
@@ -248,9 +270,8 @@ theorem relativeCotangentSpaceMap_comp_apply (f : A →+* A') [IsLocalHom f] (g 
     (h : ∀ a, (g'.comp g) (algebraMap A B a) = algebraMap A'' B'' ((f'.comp f) a))
     (v : RelativeCotangentSpace A B) :
     relativeCotangentSpaceMap (f'.comp f) (g'.comp g) h v =
-      relativeCotangentSpaceMap f' g' hfg' (relativeCotangentSpaceMap f g hfg v) := by
-  obtain ⟨x, rfl⟩ := toRelativeCotangentSpace_surjective A B v
-  simp
+      relativeCotangentSpaceMap f' g' hfg' (relativeCotangentSpaceMap f g hfg v) :=
+  DFunLike.congr_fun (relativeCotangentSpaceMap_comp f g f' g' hfg hfg' h) v
 
 /-- A surjective `g` induces a surjective map of relative cotangent spaces. -/
 theorem relativeCotangentSpaceMap_surjective (f : A →+* A') [IsLocalHom f] {g : B →+* B'}
@@ -258,11 +279,9 @@ theorem relativeCotangentSpaceMap_surjective (f : A →+* A') [IsLocalHom f] {g 
     (hg : Function.Surjective g) :
     Function.Surjective (relativeCotangentSpaceMap f g hfg) := by
   intro v
-  obtain ⟨⟨y, hy⟩, rfl⟩ := toRelativeCotangentSpace_surjective A' B' v
-  obtain ⟨x, rfl⟩ := hg y
-  have hx : x ∈ maximalIdeal B := fun hu ↦ hy (hu.map g)
-  exact ⟨toRelativeCotangentSpace A B ⟨x, hx⟩,
-    relativeCotangentSpaceMap_toRelativeCotangentSpace f g hfg ⟨x, hx⟩⟩
+  obtain ⟨w, rfl⟩ := Submodule.mkQ_surjective _ v
+  obtain ⟨u, rfl⟩ := cotangentSpaceMap_surjective hg w
+  exact ⟨Submodule.Quotient.mk u, rfl⟩
 
 /-- **The quotient formula.** Let `g : B → B'` be a surjective homomorphism of local `A`-algebras.
 The class of `x ∈ 𝔪_B` is killed by the induced map of relative cotangent spaces exactly when
@@ -318,20 +337,23 @@ section Derivation
 
 variable {A B : Type*} [CommRing A] [CommRing B] [IsLocalRing A] [IsLocalRing B] [Algebra A B]
 
+/-- An element of `𝔪_B` acts by zero on the residue field of `B`. -/
+private theorem smul_residueField_eq_zero {x : B} (hx : x ∈ maximalIdeal B)
+    (v : ResidueField B) : x • v = 0 := by
+  rw [Algebra.smul_def, ResidueField.algebraMap_eq, (residue_eq_zero_iff x).mpr hx, zero_mul]
+
 /-- An `A`-linear derivation of a local `A`-algebra `B` into its residue field vanishes on the
 extended ideal `𝔪_A B`, when `A → B` is local. -/
 theorem _root_.Derivation.map_eq_zero_of_mem_map_maximalIdeal [IsLocalHom (algebraMap A B)]
     (D : Derivation A B (ResidueField B)) {x : B}
     (hx : x ∈ (maximalIdeal A).map (algebraMap A B)) : D x = 0 := by
-  have hI : (maximalIdeal A).map (algebraMap A B) ≤ maximalIdeal B :=
-    Ideal.map_le_iff_le_comap.mpr (maximalIdeal_comap (algebraMap A B)).ge
   refine Submodule.span_induction (fun y hy ↦ ?_) D.map_zero (fun y z _ _ hy hz ↦ ?_)
     (fun b y hy ihy ↦ ?_) hx
   · obtain ⟨a, -, rfl⟩ := hy
     exact D.map_algebraMap a
   · rw [D.map_add, hy, hz, add_zero]
-  · rw [smul_eq_mul, D.leibniz, ihy, smul_zero, zero_add, Algebra.smul_def,
-      ResidueField.algebraMap_eq, (residue_eq_zero_iff y).mpr (hI hy), zero_mul]
+  · rw [smul_eq_mul, D.leibniz, ihy, smul_zero, zero_add,
+      smul_residueField_eq_zero (map_maximalIdeal_le (algebraMap A B) hy)]
 
 /-- The restriction of a derivation `D : B → k` to `𝔪_B` is `B`-linear. -/
 private noncomputable def restrictMaximalIdeal (D : Derivation A B (ResidueField B)) :
@@ -339,8 +361,7 @@ private noncomputable def restrictMaximalIdeal (D : Derivation A B (ResidueField
   toFun x := D x
   map_add' x y := D.map_add x y
   map_smul' b x := by
-    rw [Submodule.coe_smul, smul_eq_mul, D.leibniz, Algebra.smul_def (x : B),
-      ResidueField.algebraMap_eq, (residue_eq_zero_iff _).mpr x.property, zero_mul, add_zero,
+    rw [Submodule.coe_smul, smul_eq_mul, D.leibniz, smul_residueField_eq_zero x.property, add_zero,
       RingHom.id_apply]
 
 omit [IsLocalRing A] in
@@ -351,25 +372,40 @@ omit [IsLocalRing A] in
 /-- A derivation `D : B → k` vanishes on products of two elements of `𝔪_B`. -/
 private theorem restrictMaximalIdeal_mul (D : Derivation A B (ResidueField B))
     (x y : maximalIdeal B) : restrictMaximalIdeal D (x * y) = 0 := by
-  rw [restrictMaximalIdeal_apply, MulMemClass.coe_mul, D.leibniz, Algebra.smul_def (x : B),
-    Algebra.smul_def (y : B), ResidueField.algebraMap_eq, (residue_eq_zero_iff _).mpr x.property,
-    (residue_eq_zero_iff _).mpr y.property, zero_mul, zero_mul, add_zero]
+  rw [restrictMaximalIdeal_apply, MulMemClass.coe_mul, D.leibniz,
+    smul_residueField_eq_zero x.property, smul_residueField_eq_zero y.property, add_zero]
+
+/-- A derivation `D : B → k` into the residue field, as a `k`-linear functional on the cotangent
+space `𝔪_B ⧸ 𝔪_B ^ 2`: the class of `x ∈ 𝔪_B` goes to `D x`. -/
+noncomputable def _root_.Derivation.toCotangentSpaceDual (D : Derivation A B (ResidueField B)) :
+    Module.Dual (ResidueField B) (CotangentSpace B) :=
+  (Ideal.Cotangent.lift (restrictMaximalIdeal D)
+    (restrictMaximalIdeal_mul D)).extendScalarsOfSurjective
+      (by rw [ResidueField.algebraMap_eq]; exact residue_surjective)
+
+omit [IsLocalRing A] in
+/-- The functional attached to a derivation `D : B → k` takes the class of `x ∈ 𝔪_B` to `D x`. -/
+@[simp]
+theorem _root_.Derivation.toCotangentSpaceDual_toCotangent (D : Derivation A B (ResidueField B))
+    (x : maximalIdeal B) : D.toCotangentSpaceDual ((maximalIdeal B).toCotangent x) = D x := by
+  rw [Derivation.toCotangentSpaceDual, LinearMap.extendScalarsOfSurjective_apply,
+    Ideal.Cotangent.lift_toCotangent, restrictMaximalIdeal_apply]
 
 /-- The functional on the relative cotangent space induced by a derivation `D : B → k`. -/
 private noncomputable def dualOfDerivation [IsLocalHom (algebraMap A B)]
     (D : Derivation A B (ResidueField B)) :
     Module.Dual (ResidueField B) (RelativeCotangentSpace A B) :=
-  (relativeCotangentSubmodule A B).liftQ
-    ((Ideal.Cotangent.lift (restrictMaximalIdeal D)
-      (restrictMaximalIdeal_mul D)).extendScalarsOfSurjective Ideal.Quotient.mk_surjective)
-    (Submodule.span_le.mpr <| by
-      rintro _ ⟨x, hx, rfl⟩
-      exact D.map_eq_zero_of_mem_map_maximalIdeal hx)
+  (relativeCotangentSubmodule A B).liftQ D.toCotangentSpaceDual <| by
+    rw [relativeCotangentSubmodule, Submodule.span_le]
+    rintro _ ⟨x, hx, rfl⟩
+    rw [SetLike.mem_coe, LinearMap.mem_ker, Derivation.toCotangentSpaceDual_toCotangent]
+    exact D.map_eq_zero_of_mem_map_maximalIdeal hx
 
 private theorem dualOfDerivation_toRelativeCotangentSpace [IsLocalHom (algebraMap A B)]
     (D : Derivation A B (ResidueField B)) (x : maximalIdeal B) :
-    dualOfDerivation D (toRelativeCotangentSpace A B x) = D x :=
-  Ideal.Cotangent.lift_toCotangent (restrictMaximalIdeal D) (restrictMaximalIdeal_mul D) x
+    dualOfDerivation D (toRelativeCotangentSpace A B x) = D x := by
+  rw [toRelativeCotangentSpace_apply, dualOfDerivation, Submodule.liftQ_apply,
+    Derivation.toCotangentSpaceDual_toCotangent]
 
 /-- A `k`-linear functional on the relative cotangent space is `B`-linear on classes. -/
 private theorem dual_toRelativeCotangentSpace_smul
