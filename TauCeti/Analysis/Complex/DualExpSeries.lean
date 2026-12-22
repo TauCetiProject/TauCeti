@@ -25,7 +25,8 @@ series of constants. Indeed `‖exp (ℓ i y) • c i‖ = exp (re (ℓ i y)) * 
 real-linear function `re ∘ ℓ i` is at most its value at some vertex, so the sum of the norms of
 the terms at the finitely many vertices bounds the `i`-th term on the whole simplex. No
 condition on the exponents is needed. Hence the sum is holomorphic near `x` and can be
-differentiated termwise, also along curves in `E`.
+differentiated termwise, also along curves in `E` that are complex-differentiable at the point of
+evaluation.
 
 The products of two intertwining operators of a vertex operator algebra have matrix coefficients
 of the form `∑ i, c i * z₁ ^ a i * z₂ ^ b i` on `0 < ‖z₂‖ < ‖z₁‖`, with complex exponents. In the
@@ -34,16 +35,19 @@ logarithmic coordinates `u = log z₁`, `v = log z₂` the terms are `exp (a i *
 
 ## Main results
 
-* `TauCeti.exists_summable_bound_cexp_smul`: absolute convergence near a point gives a summable
-  bound for the terms that is uniform near the point.
-* `TauCeti.hasFDerivAt_tsum_cexp_smul`, `TauCeti.hasDerivAt_tsum_cexp_comp_smul`: termwise
-  differentiation of `∑ i, exp (ℓ i y) • c i`, and of its composition with a curve.
+* `Filter.Eventually.exists_summable_bound_cexp_smul`: absolute convergence near a point
+  gives a summable bound for the terms that is uniform near the point.
+* `Filter.Eventually.hasFDerivAt_tsum_cexp_smul`, `HasDerivAt.tsum_cexp_comp_smul`: termwise
+  differentiation of `∑ i, exp (ℓ i y) • c i`, and of its composition with a curve that is
+  complex-differentiable at the point of evaluation.
 * `TauCeti.hasDerivAt_tsum_cexp_add_smul_of_re_lt`: termwise differentiation of
-  `∑ i, exp (a i * u + b i * v) • c i` along curves in the region `re v < re u`.
+  `∑ i, exp (a i * u + b i * v) • c i` along two functions `u`, `v` that are complex-differentiable
+  at a point where `re v < re u`.
 * `TauCeti.hasDerivAt_tsum_cpow_smul`: termwise differentiation of `∑ i, z ^ a i • c i` on the
   slit plane, for the principal branch of the powers.
 * `TauCeti.hasDerivAt_tsum_one_add_cpow_smul`, `TauCeti.hasDerivAt_tsum_one_add_ofReal_cpow_smul`:
-  the series `∑ i, (1 + z) ^ a i • c i` for `1 < ‖1 + z‖`, and at real `t > 0`.
+  the series `∑ i, (1 + z) ^ a i • c i` at complex `z` with `1 < ‖1 + z‖` and `1 + z` in the slit
+  plane, and at real `t > 0`.
 
 ## Provenance
 
@@ -63,8 +67,8 @@ variable {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] {c : ι → F
 /-- If a series `∑ i, exp (ℓ i y) • c i` of exponentials of real-linear maps `ℓ i : E → ℂ` on a
 finite-dimensional space converges absolutely at every `y` near `x`, then near `x` its terms are
 bounded by a summable family of constants. -/
-theorem exists_summable_bound_cexp_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-    [FiniteDimensional ℝ E] {ℓ : ι → E →ₗ[ℝ] ℂ} {x : E}
+theorem _root_.Filter.Eventually.exists_summable_bound_cexp_smul {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] {ℓ : ι → E →ₗ[ℝ] ℂ} {x : E}
     (h : ∀ᶠ y in 𝓝 x, Summable fun i ↦ ‖cexp (ℓ i y) • c i‖) :
     ∃ u : ι → ℝ, Summable u ∧ ∀ᶠ y in 𝓝 x, ∀ i, ‖cexp (ℓ i y) • c i‖ ≤ u i := by
   obtain ⟨b, hxb, hb⟩ := exists_mem_interior_convexHull_affineBasis h
@@ -93,7 +97,7 @@ variable [CompleteSpace F] {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E
 /-- If `∑ i, exp (ℓ i y) • c i` converges absolutely at every `y` near `x`, then the series of
 Fréchet derivatives of its terms at `x` converges absolutely, and its sum is the Fréchet derivative
 of the sum at `x`. -/
-theorem hasFDerivAt_tsum_cexp_smul {x : E}
+theorem _root_.Filter.Eventually.hasFDerivAt_tsum_cexp_smul {x : E}
     (h : ∀ᶠ y in 𝓝 x, Summable fun i ↦ ‖cexp (ℓ i y) • c i‖) :
     (Summable fun i ↦ ‖(ℓ i).smulRight (cexp (ℓ i x) • c i)‖) ∧
       HasFDerivAt (fun y ↦ ∑' i, cexp (ℓ i y) • c i)
@@ -101,33 +105,33 @@ theorem hasFDerivAt_tsum_cexp_smul {x : E}
   let _ : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ ℂ E
   have : FiniteDimensional ℝ E := Module.Finite.trans ℂ E
   obtain ⟨u, hu, hle⟩ :=
-    exists_summable_bound_cexp_smul (ℓ := fun i ↦ (ℓ i).toLinearMap.restrictScalars ℝ) h
+    h.exists_summable_bound_cexp_smul (ℓ := fun i ↦ (ℓ i).toLinearMap.restrictScalars ℝ)
   obtain ⟨U, hUle, hU, hxU⟩ := eventually_nhds_iff.mp hle
   have hd (i : ι) : DifferentiableOn ℂ (fun y ↦ cexp (ℓ i y) • c i) U := fun y _ ↦
     (hasFDerivAt_cexp_smul (ℓ i) (c i) y).differentiableAt.differentiableWithinAt
   have hle' (i : ι) (y : E) (hy : y ∈ U) : ‖cexp (ℓ i y) • c i‖ ≤ u i := hUle y hy i
   simp only [← fun i ↦ (hasFDerivAt_cexp_smul (ℓ i) (c i) x).fderiv]
-  exact ⟨summable_norm_fderiv_of_summable_norm hu hd hU hle' hxU,
-    hasFDerivAt_tsum_of_summable_norm hu hd hU hle' hxU⟩
+  exact ⟨hu.summable_norm_fderiv_of_norm_le hd hU hle' hxU,
+    hu.hasFDerivAt_tsum_of_norm_le hd hU hle' hxU⟩
 
 /-- If `∑ i, exp (ℓ i y) • c i` converges absolutely at every `y` near `γ z`, and the curve `γ` has
 derivative `γ'` at `z`, then `∑ i, exp (ℓ i (γ w)) • c i` can be differentiated termwise at
 `w = z`, and the series of derivatives converges absolutely. -/
-theorem hasDerivAt_tsum_cexp_comp_smul {γ : ℂ → E} {γ' : E} {z : ℂ} (hγ : HasDerivAt γ γ' z)
+theorem _root_.HasDerivAt.tsum_cexp_comp_smul {γ : ℂ → E} {γ' : E} {z : ℂ} (hγ : HasDerivAt γ γ' z)
     (h : ∀ᶠ y in 𝓝 (γ z), Summable fun i ↦ ‖cexp (ℓ i y) • c i‖) :
     (Summable fun i ↦ ‖(ℓ i γ' * cexp (ℓ i (γ z))) • c i‖) ∧
       HasDerivAt (fun w ↦ ∑' i, cexp (ℓ i (γ w)) • c i)
         (∑' i, (ℓ i γ' * cexp (ℓ i (γ z))) • c i) z := by
-  obtain ⟨hs, hd⟩ := hasFDerivAt_tsum_cexp_smul h
+  obtain ⟨hs, hd⟩ := h.hasFDerivAt_tsum_cexp_smul
   refine ⟨(hs.mul_right ‖γ'‖).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun i ↦ ?_, ?_⟩
   · simpa [smul_smul] using ((ℓ i).smulRight (cexp (ℓ i (γ z)) • c i)).le_opNorm γ'
   · refine (hd.comp_hasDerivAt z hγ).congr_deriv ?_
     simpa [smul_smul] using (ContinuousLinearMap.apply ℂ F γ').map_tsum hs.of_norm
 
 /-- **Products in logarithmic coordinates.** If `∑ i, exp (a i * u + b i * v) • c i` converges
-absolutely whenever `re v < re u`, then along curves `f`, `g` with `re (g z) < re (f z)` the series
-`∑ i, exp (a i * f w + b i * g w) • c i` can be differentiated termwise at `w = z`, and the series
-of derivatives converges absolutely. -/
+absolutely whenever `re v < re u`, and `f`, `g` are complex-differentiable at `z` with
+`re (g z) < re (f z)`, then `∑ i, exp (a i * f w + b i * g w) • c i` can be differentiated termwise
+at `w = z`, and the series of derivatives converges absolutely. -/
 theorem hasDerivAt_tsum_cexp_add_smul_of_re_lt {a b : ι → ℂ}
     (h : ∀ u v : ℂ, v.re < u.re → Summable fun i ↦ ‖cexp (a i * u + b i * v) • c i‖)
     {f g : ℂ → ℂ} {f' g' z : ℂ} (hf : HasDerivAt f f' z) (hg : HasDerivAt g g' z)
@@ -137,9 +141,9 @@ theorem hasDerivAt_tsum_cexp_add_smul_of_re_lt {a b : ι → ℂ}
         (∑' i, ((a i * f' + b i * g') * cexp (a i * f z + b i * g z)) • c i) z := by
   have hU : ∀ᶠ p : ℂ × ℂ in 𝓝 (f z, g z), p.2.re < p.1.re :=
     (isOpen_lt (continuous_re.comp continuous_snd) (continuous_re.comp continuous_fst)).mem_nhds hlt
-  simpa using hasDerivAt_tsum_cexp_comp_smul (c := c)
+  simpa using (hf.prodMk hg).tsum_cexp_comp_smul (c := c)
     (ℓ := fun i ↦ a i • ContinuousLinearMap.fst ℂ ℂ ℂ + b i • ContinuousLinearMap.snd ℂ ℂ ℂ)
-    (hf.prodMk hg) (hU.mono fun p hp ↦ by simpa using h p.1 p.2 hp)
+    (hU.mono fun p hp ↦ by simpa using h p.1 p.2 hp)
 
 /-- If the series `∑ i, z ^ a i • c i` of principal powers with complex exponents converges
 absolutely at every `z` near a point `z₀` of the slit plane, then it can be differentiated termwise
@@ -150,17 +154,14 @@ theorem hasDerivAt_tsum_cpow_smul {a : ι → ℂ} {z₀ : ℂ} (hz₀ : z₀ �
       HasDerivAt (fun z ↦ ∑' i, z ^ a i • c i) (∑' i, (a i * z₀ ^ (a i - 1)) • c i) z₀ := by
   have hz₀' : z₀ ≠ 0 := slitPlane_ne_zero hz₀
   have hexp : ∀ᶠ u in 𝓝 (log z₀), Summable fun i ↦ ‖cexp (a i * u) • c i‖ := by
-    have h₁ : ∀ᶠ u in 𝓝 (log z₀), log (cexp u) = u := by
-      filter_upwards [(isOpen_Ioo.preimage continuous_im).mem_nhds
-        ⟨neg_pi_lt_log_im z₀, (log_im_le_pi z₀).lt_of_ne (by
-          simpa [log_im] using (mem_slitPlane_iff_arg.mp hz₀).1)⟩] with u hu
-      exact log_exp hu.1 hu.2.le
-    have h₂ : Tendsto cexp (𝓝 (log z₀)) (𝓝 z₀) := by
-      simpa [exp_log hz₀'] using continuous_exp.tendsto (log z₀)
+    have h₁ : ∀ᶠ u in 𝓝 (log z₀), log (cexp u) = u :=
+      expOpenPartialHomeomorph.eventually_left_inverse' hz₀
+    have h₂ : Tendsto cexp (𝓝 (log z₀)) (𝓝 z₀) :=
+      expOpenPartialHomeomorph.symm.tendsto_symm hz₀
     filter_upwards [h₁, h₂.eventually h] with u hu hs
     simpa [cpow_def_of_ne_zero (exp_ne_zero u), hu, mul_comm] using hs
-  have key := hasDerivAt_tsum_cexp_comp_smul (c := c)
-    (ℓ := fun i ↦ a i • ContinuousLinearMap.id ℂ ℂ) (hasDerivAt_log hz₀) hexp
+  have key := (hasDerivAt_log hz₀).tsum_cexp_comp_smul (c := c)
+    (ℓ := fun i ↦ a i • ContinuousLinearMap.id ℂ ℂ) hexp
   have hterm (i : ι) : a i * z₀⁻¹ * cexp (a i * log z₀) = a i * z₀ ^ (a i - 1) := by
     rw [cpow_sub _ _ hz₀', cpow_one, cpow_def_of_ne_zero hz₀', mul_comm (log z₀)]
     ring

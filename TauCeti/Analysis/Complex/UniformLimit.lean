@@ -39,8 +39,8 @@ produced by Montel's theorem in several variables.
   holomorphic.
 * `TendstoLocallyUniformlyOn.differentiableOn_of_locallyCompactSpace`: on a locally compact
   complex normed space, a locally uniform limit of holomorphic maps on an open set is holomorphic.
-* `TauCeti.summable_norm_fderiv_of_summable_norm`, `TauCeti.hasFDerivAt_tsum_of_summable_norm`: a
-  series of holomorphic maps dominated on an open set by a summable series of constants can be
+* `Summable.summable_norm_fderiv_of_norm_le`, `Summable.hasFDerivAt_tsum_of_norm_le`: a series of
+  holomorphic maps dominated on an open set by a summable series of constants can be
   differentiated termwise.
 * `IsOpen.differentiableOn_tsum_pow_smul_of_bound`: a power series with holomorphic coefficients
   and a uniform coefficient bound is jointly holomorphic on a common disc.
@@ -181,7 +181,7 @@ theorem _root_.IsOpen.differentiableOn_tsum_pow_smul_of_bound [CompleteSpace E]
 /-- If holomorphic maps `F i` on an open subset `U` of a complex normed space satisfy a summable
 norm bound `‖F i y‖ ≤ u i`, then their Fréchet derivatives are absolutely summable at every point
 of `U`. -/
-theorem summable_norm_fderiv_of_summable_norm {F : ι → V → E} {U : Set V} {u : ι → ℝ}
+theorem _root_.Summable.summable_norm_fderiv_of_norm_le {F : ι → V → E} {U : Set V} {u : ι → ℝ}
     (hu : Summable u) (hF : ∀ i, DifferentiableOn ℂ (F i) U) (hU : IsOpen U)
     (hF_le : ∀ i, ∀ y ∈ U, ‖F i y‖ ≤ u i) {x : V} (hx : x ∈ U) :
     Summable fun i ↦ ‖fderiv ℂ (F i) x‖ := by
@@ -193,14 +193,14 @@ theorem summable_norm_fderiv_of_summable_norm {F : ι → V → E} {U : Set V} {
 `U` of a complex normed space satisfy a summable norm bound `‖F i y‖ ≤ u i`, then their sum has
 Fréchet derivative `∑' i, fderiv ℂ (F i) x` at every `x ∈ U`. For `V = ℂ` this is
 `Complex.hasDerivAt_tsum_of_summable_norm`. -/
-theorem hasFDerivAt_tsum_of_summable_norm [CompleteSpace E] {F : ι → V → E} {U : Set V}
+theorem _root_.Summable.hasFDerivAt_tsum_of_norm_le [CompleteSpace E] {F : ι → V → E} {U : Set V}
     {u : ι → ℝ} (hu : Summable u) (hF : ∀ i, DifferentiableOn ℂ (F i) U) (hU : IsOpen U)
     (hF_le : ∀ i, ∀ y ∈ U, ‖F i y‖ ≤ u i) {x : V} (hx : x ∈ U) :
     HasFDerivAt (fun y ↦ ∑' i, F i y) (∑' i, fderiv ℂ (F i) x) x := by
   obtain ⟨r, hr, hrU⟩ := Metric.isOpen_iff.mp hU x hx
   have hr2 : 0 < r / 2 := half_pos hr
   have hball {y : V} (hy : y ∈ ball x (r / 2)) : ball y (r / 2) ⊆ U :=
-    (ball_subset_ball' (by linarith [mem_ball.mp hy])).trans hrU
+    (ball_half_subset y hy).trans hrU
   let _ : NormedSpace ℝ V := NormedSpace.restrictScalars ℝ ℂ V
   refine hasFDerivAt_tsum_of_isPreconnected ((hu.mul_left 2).div_const (r / 2)) isOpen_ball
     (convex_ball x (r / 2)).isPreconnected (fun i y hy ↦ ?_) (fun i y hy ↦ ?_)
