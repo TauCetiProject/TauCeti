@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Expand
 public import Mathlib.Algebra.Polynomial.Inductions
 public import Mathlib.Algebra.Polynomial.Laurent
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
@@ -37,8 +38,16 @@ of `T⁻¹`.
   algebra homomorphism to factor through `Polynomial.toLaurentAlg`.
 * `LaurentPolynomial.isScalarTower_polynomial`: the scalar tower `R → R[X] → R[T;T⁻¹]` along
   `Polynomial.toLaurent`.
+* `LaurentPolynomial.faithfulSMul_polynomial`: polynomials act faithfully on Laurent
+  polynomials.
 * `LaurentPolynomial.smul_eq_toLaurent_mul`: polynomials act on Laurent polynomials by
   multiplication.
+* `LaurentPolynomial.invert_toLaurent_expand`: inverting the variable in `p(T ^ k)` gives
+  `T ^ (-k N)` times the reflection of `p` at `T ^ k`.
+* `LaurentPolynomial.toLaurent_reflect`: the reflection of `p` at a bound `N` on its degree is
+  `T ^ N p(T⁻¹)`.
+* `Polynomial.toLaurent_expand_X_pow_mul`: under `X ↦ T ^ k`, multiplication by `X ^ n`
+  becomes multiplication by `T (k n)`.
 * `LaurentPolynomial.toLaurent_comp_mapRingHom`: the inclusion of polynomials commutes with maps
   of coefficient rings.
 * `Polynomial.toLaurent_mul_T_neg_one`: `p T⁻¹ = divX p + p(0) T⁻¹`.
@@ -103,6 +112,11 @@ instance isScalarTower_polynomial (R : Type*) [CommSemiring R] :
     IsScalarTower R R[X] R[T;T⁻¹] :=
   .of_algebraMap_eq fun r ↦ by simp [← C_eq_algebraMap]
 
+/-- Polynomials act faithfully on Laurent polynomials: `Polynomial.toLaurent` is injective. -/
+instance faithfulSMul_polynomial (R : Type*) [CommSemiring R] : FaithfulSMul R[X] R[T;T⁻¹] :=
+  (faithfulSMul_iff_algebraMap_injective _ _).mpr fun _ _ h ↦
+    toLaurent_injective (by simpa [algebraMap_eq_toLaurent] using h)
+
 section CommSemiring
 
 variable {R : Type*} [CommSemiring R]
@@ -118,6 +132,34 @@ theorem algebraLinearMap_toAddMonoidHom :
     (Algebra.linearMap R[X] R[T;T⁻¹]).toAddMonoidHom =
       (toLaurent : R[X] →+* R[T;T⁻¹]).toAddMonoidHom :=
   AddMonoidHom.ext algebraMap_eq_toLaurent
+
+/-- Inverting the variable in `p(T ^ k)` gives the reflection `T ^ N p(T ^ (-1))` at `T ^ k`,
+times `T ^ (-k N)`, for `N` at least the degree of `p`. This is the substitution form of
+`LaurentPolynomial.toLaurent_reverse`. -/
+theorem invert_toLaurent_expand {p : R[X]} {N : ℕ} (hp : p.natDegree ≤ N) (k : ℕ) :
+    invert (toLaurent (expand R k p)) = toLaurent (expand R k (reflect N p)) * T (-k) ^ N := by
+  -- Both sides are evaluations of polynomials, at `T k` and at `T (-k)`.
+  have h₁ (q : R[X]) : toLaurent (expand R k q) = q.eval₂ (algebraMap R R[T;T⁻¹]) (T k) := by
+    simpa using eval_unique ((toLaurentAlg (R := R)).comp (expand R k)) q
+  have h₂ : invert (toLaurent (expand R k p)) = p.eval₂ (algebraMap R R[T;T⁻¹]) (T (-k)) := by
+    simpa using eval_unique
+      ((invert (R := R)).toAlgHom.comp ((toLaurentAlg (R := R)).comp (expand R k))) p
+  rw [h₂, h₁, ← eval₂_reflect_mul_pow _ _ N p hp, invOf_T, neg_neg]
+
+/-- The reflection of `p` at a bound `N` on its degree is `T ^ N p(T⁻¹)`. This is the
+fixed-bound form of `LaurentPolynomial.toLaurent_reverse`. -/
+theorem toLaurent_reflect {p : R[X]} {N : ℕ} (hp : p.natDegree ≤ N) :
+    toLaurent (reflect N p) = T N * invert (toLaurent p) := by
+  rw [← expand_one p, invert_toLaurent_expand hp 1, expand_one, T_pow, mul_left_comm, ← T_add]
+  simp
+
+/-- Under the substitution `X ↦ T ^ k`, multiplication by `X ^ n` becomes multiplication by
+`T (k n)`. -/
+theorem _root_.Polynomial.toLaurent_expand_X_pow_mul (k n : ℕ) (p : R[X]) :
+    toLaurent (expand R k (X ^ n * p)) = T (k * n) * toLaurent (expand R k p) := by
+  rw [map_mul, map_mul, map_pow, expand_X, ← pow_mul, toLaurent_X_pow]
+  push_cast
+  rfl
 
 end CommSemiring
 

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 public import TauCeti.Statistics.Semiparametric.ModelPaths
 import Mathlib.Analysis.Calculus.TangentCone.Real
+import TauCeti.Analysis.InnerProductSpace.Projection.Inner
 
 /-!
 # Pathwise derivatives and efficient influence functions
@@ -105,15 +106,10 @@ theorem efficientInfluence_mem (F : PathFamily 𝓜 P ν ι)
   rw [← ClosedSubmodule.mem_toSubmodule_iff, efficientInfluence_def]
   exact starProjection_apply_mem _ _
 
-private theorem inner_starProjection_tangentSpace_of_mem (v : Lp ℝ 2 P)
-    {g : Lp ℝ 2 P} (hg : g ∈ F.tangentSpace) :
-    ⟪F.tangentSpace.toSubmodule.starProjection v, g⟫_ℝ = ⟪v, g⟫_ℝ := by
-  rw [inner_starProjection_left_eq_right, starProjection_eq_self_iff.mpr hg]
-
 /-- The canonical gradient represents the derivative in every tangent direction. -/
 theorem inner_efficientInfluence_of_mem {g : Lp ℝ 2 P} (hg : g ∈ F.tangentSpace) (j : κ) :
     ⟪efficientInfluence F ψ' j, g⟫_ℝ = ψ' g j := by
-  rw [efficientInfluence_def, inner_starProjection_tangentSpace_of_mem _ hg,
+  rw [efficientInfluence_def, inner_starProjection_left_of_mem hg,
     InnerProductSpace.toDual_symm_apply, ContinuousLinearMap.comp_apply, EuclideanSpace.coe_proj]
 
 /-- The canonical gradient is an influence function. -/
@@ -139,14 +135,14 @@ theorem isInfluenceFunction_iff_starProjection :
     refine isInfluenceFunction_iff.mpr fun i j ↦ ?_
     have hi := F.score_mem_tangentSpace i
     rw [← inner_efficientInfluence_of_mem hi j, ← hφ j,
-      inner_starProjection_tangentSpace_of_mem _ hi]
+      inner_starProjection_left_of_mem hi]
 
 /-- Every influence function represents the derivative on the entire tangent space. -/
 theorem IsInfluenceFunction.apply_eq_inner (hφ : IsInfluenceFunction F ψ' φ)
     {g : Lp ℝ 2 P} (hg : g ∈ F.tangentSpace) (j : κ) :
     ψ' g j = ⟪φ j, g⟫_ℝ := by
   rw [← inner_efficientInfluence_of_mem hg j, ← isInfluenceFunction_iff_starProjection.mp hφ j,
-    inner_starProjection_tangentSpace_of_mem _ hg]
+    inner_starProjection_left_of_mem hg]
 
 /-- An influence function taking values in the tangent space is the canonical gradient. -/
 theorem IsInfluenceFunction.eq_efficientInfluence (hφ : IsInfluenceFunction F ψ' φ)

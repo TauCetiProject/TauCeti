@@ -21,7 +21,9 @@ the coset space is compact. `Representation.IntertwiningMap.compactInductionLift
 The extension is characterized by its values on `Representation.compactInductionOfSmooth`
 via `Representation.IntertwiningMap.compactInductionLift_unique`.
 The decomposition `Representation.compactInduction_eq_sum_translate_compactInductionOfSmooth`
-writes every compactly induced vector as a sum of translates of these identity-coset vectors.
+writes every compactly induced vector as a sum of translates of these identity-coset vectors;
+hence compact induction of a torsion module is torsion
+(`Representation.isTorsion_compactInduction`).
 `TauCeti.SmoothRep.cIndFunctor` acts by postcomposition and is linear over commutative rings.
 
 ## References
@@ -277,6 +279,39 @@ theorem compactInductionOfSmooth_apply (hH : IsOpen (H : Set G)) {w : W}
   · simp only [dite_eq_left hx]
   · simp only [dite_eq_right hx]
 
+/-- Scalar multiplication commutes with taking identity-coset vectors: `c` times the
+identity-coset vector of `w` is the identity-coset vector of `c • w`. -/
+theorem compactInductionOfSmooth_smul (hH : IsOpen (H : Set G)) {w : W}
+    (hw : IsOpen (τ.stabilizer w : Set H)) (c : A) (hcw : IsOpen (τ.stabilizer (c • w) : Set H)) :
+    c • compactInductionOfSmooth hH hw = compactInductionOfSmooth hH hcw := by
+  classical
+  refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
+  simp only [Submodule.coe_smul, Pi.smul_apply, compactInductionOfSmooth_apply]
+  by_cases hx : x ∈ H <;> simp [hx]
+
+/-- Compact induction of an intertwining map `φ` sends the identity-coset vector of `v` to that of
+`φ v`. The representations need not be smooth. -/
+theorem compactInductionMap_compactInductionOfSmooth (hH : IsOpen (H : Set G))
+    (φ : σ.IntertwiningMap τ) {v : V} (hv : IsOpen (σ.stabilizer v : Set H))
+    (hφv : IsOpen (τ.stabilizer (φ v) : Set H)) :
+    compactInductionMap φ (compactInductionOfSmooth hH hv) = compactInductionOfSmooth hH hφv := by
+  classical
+  refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
+  rw [compactInductionMap_apply_apply, compactInductionOfSmooth_apply,
+    compactInductionOfSmooth_apply]
+  by_cases hx : x ∈ H
+  · rw [dite_eq_left hx, dite_eq_left hx, φ.isIntertwining]
+  · rw [dite_eq_right hx, dite_eq_right hx, map_zero]
+
+/-- The identity-coset vector of the zero vector is zero. -/
+theorem compactInductionOfSmooth_eq_zero (hH : IsOpen (H : Set G)) {w : W}
+    (hw : IsOpen (τ.stabilizer w : Set H)) (h : w = 0) : compactInductionOfSmooth hH hw = 0 := by
+  classical
+  subst h
+  refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
+  simp only [compactInductionOfSmooth_apply, map_zero, dite_eq_ite, ite_self,
+    ZeroMemClass.coe_zero, Pi.zero_apply]
+
 /-- The compact induction lift restricts to the original map on identity-coset vectors. -/
 @[simp]
 theorem IntertwiningMap.compactInductionLift_apply_compactInductionOfSmooth
@@ -394,6 +429,34 @@ theorem IntertwiningMap.compactInductionLift_unique
       F (compactInductionOfSmooth hH hw) = f w) : F = f.compactInductionLift hH :=
   compactInduction_ext hH fun w hw ↦ (h w hw).trans
     (f.compactInductionLift_apply_compactInductionOfSmooth hH hw).symm
+
+end Representation
+
+namespace Representation
+
+variable {A G W : Type*} [CommSemiring A] [Group G] [TopologicalSpace G]
+  [SeparatelyContinuousMul G] [AddCommMonoid W] [Module A W] {H : Subgroup G}
+
+/-- Compact induction from an open subgroup of a torsion representation is torsion: each vector is
+a finite sum of translates of identity-coset vectors, each killed by an annihilator of its
+value. -/
+theorem isTorsion_compactInduction (hH : IsOpen (H : Set G)) (τ : Representation A H W)
+    (hW : Module.IsTorsion A W) :
+    Module.IsTorsion A τ.compactInduction.toSubmodule := by
+  classical
+  have htop : Submodule.torsion A τ.compactInduction.toSubmodule = ⊤ := by
+    refine eq_top_iff.2 fun v _ ↦ ?_
+    rw [compactInduction_eq_sum_translate_compactInductionOfSmooth hH v]
+    refine Submodule.sum_mem _ fun q _ ↦ ?_
+    obtain ⟨a, ha⟩ := hW (x := v.val.val q.out⁻¹)
+    refine (Submodule.mem_torsion_iff _).2 ⟨a, ?_⟩
+    rw [Submonoid.smul_def] at ha ⊢
+    have hcw : IsOpen (τ.stabilizer ((a : A) • v.val.val q.out⁻¹) : Set H) := by
+      rw [ha, stabilizer_zero, Subgroup.coe_top]
+      exact isOpen_univ
+    rw [← map_smul, compactInductionOfSmooth_smul hH _ _ hcw,
+      compactInductionOfSmooth_eq_zero hH hcw ha, map_zero]
+  exact fun x ↦ (Submodule.mem_torsion_iff x).1 (htop ▸ Submodule.mem_top)
 
 end Representation
 

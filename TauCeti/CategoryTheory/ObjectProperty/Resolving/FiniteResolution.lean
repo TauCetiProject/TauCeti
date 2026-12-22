@@ -36,7 +36,7 @@ public section
 
 namespace CategoryTheory.ObjectProperty
 
-open Abelian Limits Opposite
+open Limits Opposite
 
 universe w v u
 
@@ -52,19 +52,11 @@ theorem prop_and_extRightOrthogonal_of_hasFiniteCoresolutionOfLength_inf_positiv
     {n : ℕ} {M : Cᵒᵖ}
     (h : (P ⊓ P.positiveExtRightOrthogonal.{w}).op.hasFiniteResolutionOfLength n M) :
     P M.unop ∧ P.extRightOrthogonal.{w} (n + 1) M.unop := by
+  refine ⟨?_, P.extRightOrthogonal_of_hasFiniteCoresolutionOfLength h inf_le_right
+    (Nat.lt_succ_self n)⟩
   induction h with
-  | zero M hM =>
-    rw [op_iff, prop_inf_iff] at hM
-    exact ⟨hM.1, positiveExtRightOrthogonal_iff.1 hM.2 0⟩
-  | succ S n hS h₂ _ ih =>
-    rw [op_iff, prop_inf_iff] at h₂
-    refine ⟨IsARResolving.prop_X₁_of_shortExact hS.unop h₂.1 ih.1, ?_⟩
-    rw [extRightOrthogonal_iff]
-    intro X hX e
-    obtain ⟨a, rfl⟩ := Ext.covariant_sequence_exact₁ X hS.unop e
-      (extRightOrthogonal_iff.1 (positiveExtRightOrthogonal_iff.1 h₂.2 (n + 1)) hX _)
-      (n₀ := n + 1) rfl
-    rw [extRightOrthogonal_iff.1 ih.2 hX a, Ext.zero_comp]
+  | zero M hM => exact hM.1
+  | succ _ _ hS h₂ _ ih => exact IsARResolving.prop_X₁_of_shortExact hS.unop h₂.1 ih
 
 variable
   (hstep : ∀ M, P M → ∃ (X Y : C) (f : M ⟶ Y) (g : Y ⟶ X) (zero : f ≫ g = 0),
@@ -178,16 +170,11 @@ theorem prop_and_extLeftOrthogonal_of_hasFiniteResolutionOfLength_inf_positiveEx
     {n : ℕ} {M : C}
     (h : (P ⊓ P.positiveExtLeftOrthogonal.{w}).hasFiniteResolutionOfLength n M) :
     P M ∧ P.extLeftOrthogonal.{w} (n + 1) M := by
+  refine ⟨?_, P.extLeftOrthogonal_of_hasFiniteResolutionOfLength h inf_le_right
+    (Nat.lt_succ_self n)⟩
   induction h with
-  | zero M hM => exact ⟨hM.1, positiveExtLeftOrthogonal_iff.1 hM.2 0⟩
-  | succ S n hS h₂ _ ih =>
-    refine ⟨IsARCoresolving.prop_X₃_of_shortExact hS ih.1 h₂.1, ?_⟩
-    rw [extLeftOrthogonal_iff]
-    intro X hX e
-    obtain ⟨a, rfl⟩ := Ext.contravariant_sequence_exact₃ hS X e
-      (extLeftOrthogonal_iff.1 (positiveExtLeftOrthogonal_iff.1 h₂.2 (n + 1)) hX _)
-      (Nat.one_add (n + 1))
-    rw [extLeftOrthogonal_iff.1 ih.2 hX a, Ext.comp_zero]
+  | zero M hM => exact hM.1
+  | succ _ _ hS h₂ _ ih => exact IsARCoresolving.prop_X₃_of_shortExact hS ih h₂.1
 
 variable
   (hstep : ∀ M, P M → ∃ (X Y : C) (f : Y ⟶ X) (g : X ⟶ M) (zero : f ≫ g = 0),

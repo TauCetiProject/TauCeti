@@ -7,18 +7,18 @@ module
 
 public import Mathlib.Analysis.Normed.Lp.lpHolder
 public import TauCeti.Analysis.Normed.Module.Quotient
-import TauCeti.Analysis.Normed.Lp.MapCLM
+import TauCeti.Analysis.LocallyConvex.NullSequence
 
 /-!
 # Summation operators out of scalar `ℓ¹` and `ℓ^q` spaces
 
 Given a complete normed space `E` and any family `v : ι → E` whose norms are bounded above,
 `TauCeti.lpOneSummation 𝕜 v hv : lp (fun _ : ι ↦ 𝕜) 1 →L[𝕜] E` sums `α ↦ ∑' i, α i • v i`
-by composing `lp.tsumCLM` with `lp.mapCLM` of `ContinuousLinearMap.toSpanSingleton 𝕜 (v i)`. By
-the coordinate extensionality and `ℓ¹` operator-norm formulas in `TauCeti.Analysis.Normed.Lp.Basic`,
-it is the unique bounded linear map sending each unit coordinate vector `lp.single 1 i 1` to `v i`
-(`ContinuousLinearMap.eq_lpOneSummation_iff`), and its operator norm is `⨆ i, ‖v i‖`
-(`TauCeti.norm_lpOneSummation`).
+as the normed case of the `ℓ¹` sum map `WithSeminorms.lpOneTsumCLM` of a bounded family in a
+complete space defined by seminorms. It is the unique bounded linear map sending each unit
+coordinate vector `lp.single 1 i 1` to `v i` (`ContinuousLinearMap.eq_lpOneSummation_iff`), and by
+the `ℓ¹` operator-norm formulas in `TauCeti.Analysis.Normed.Lp.Basic` its operator norm is
+`⨆ i, ‖v i‖` (`TauCeti.norm_lpOneSummation`).
 
 Specializing `v` to the inclusion of the closed unit ball `Metric.closedBall (0 : E) 1` of a
 complete normed space `E` produces the canonical summation surjection
@@ -73,10 +73,9 @@ noncomputable def lpOneSummation (𝕜 : Type*) {ι E : Type*} [NontriviallyNorm
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
     (v : ι → E) (hv : BddAbove (Set.range fun i ↦ ‖v i‖)) :
     lp (fun _ : ι ↦ 𝕜) 1 →L[𝕜] E :=
-  lp.tsumCLM 𝕜 ι E ∘L
-    lp.mapCLM 1 (fun i ↦ ContinuousLinearMap.toSpanSingleton 𝕜 (v i))
-      (Real.iSup_nonneg fun _ ↦ norm_nonneg _)
-      (fun i ↦ (ContinuousLinearMap.norm_toSpanSingleton (v i)).trans_le (le_ciSup hv i))
+  (norm_withSeminorms 𝕜 E).lpOneTsumCLM <| (NormedSpace.isVonNBounded_iff' 𝕜).2 <| by
+    obtain ⟨r, hr⟩ := hv
+    exact ⟨r, Set.forall_mem_range.2 fun i ↦ hr (Set.mem_range_self i)⟩
 
 variable {𝕜 ι E F : Type*} [NontriviallyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E] [CompleteSpace E]
@@ -85,29 +84,22 @@ variable {𝕜 ι E F : Type*} [NontriviallyNormedField 𝕜]
 @[simp]
 theorem lpOneSummation_apply (v : ι → E) (hv : BddAbove (Set.range fun i ↦ ‖v i‖))
     (α : lp (fun _ : ι ↦ 𝕜) 1) :
-    lpOneSummation 𝕜 v hv α = ∑' i : ι, α i • v i := by
-  simp [lpOneSummation]
+    lpOneSummation 𝕜 v hv α = ∑' i : ι, α i • v i :=
+  WithSeminorms.lpOneTsumCLM_apply _ _ α
 
 /-- On a coordinate vector `lp.single 1 i c`, `lpOneSummation 𝕜 v hv` evaluates to `c • v i`. -/
 @[simp high] -- Apply before `lpOneSummation_apply` expands the evaluation into a `tsum`.
 theorem lpOneSummation_single [DecidableEq ι] (v : ι → E)
     (hv : BddAbove (Set.range fun i ↦ ‖v i‖)) (i : ι) (c : 𝕜) :
-    lpOneSummation 𝕜 v hv (lp.single 1 i c) = c • v i := by
-  simp only [lpOneSummation, ContinuousLinearMap.comp_apply, lp.mapCLM_single,
-    ContinuousLinearMap.toSpanSingleton_apply, lp.tsumCLM_apply]
-  rw [tsum_eq_single i]
-  · simp
-  · intro j hj
-    simp [hj]
+    lpOneSummation 𝕜 v hv (lp.single 1 i c) = c • v i :=
+  WithSeminorms.lpOneTsumCLM_single _ _ i c
 
 /-- For every `α : lp (fun _ : ι ↦ 𝕜) 1`, the family `i ↦ α i • v i` is unconditionally summable to
 `lpOneSummation 𝕜 v hv α`. -/
 theorem hasSum_lpOneSummation (v : ι → E) (hv : BddAbove (Set.range fun i ↦ ‖v i‖))
     (α : lp (fun _ : ι ↦ 𝕜) 1) :
-    HasSum (fun i ↦ α i • v i) (lpOneSummation 𝕜 v hv α) := by
-  classical
-  have h := (lpOneSummation 𝕜 v hv).hasSum_smul_lp_single ENNReal.one_ne_top α
-  simpa only [lpOneSummation_single, one_smul] using h
+    HasSum (fun i ↦ α i • v i) (lpOneSummation 𝕜 v hv α) :=
+  WithSeminorms.hasSum_lpOneTsumCLM _ _ α
 
 /-- **Universal property of `TauCeti.lpOneSummation`.** A bounded linear map out of scalar `ℓ¹`
 equals `TauCeti.lpOneSummation 𝕜 v hv` if and only if it maps each unit coordinate vector
@@ -115,9 +107,8 @@ equals `TauCeti.lpOneSummation 𝕜 v hv` if and only if it maps each unit coord
 theorem _root_.ContinuousLinearMap.eq_lpOneSummation_iff [DecidableEq ι]
     (U : lp (fun _ : ι ↦ 𝕜) 1 →L[𝕜] E) (v : ι → E)
     (hv : BddAbove (Set.range fun i ↦ ‖v i‖)) :
-    U = lpOneSummation 𝕜 v hv ↔ ∀ i : ι, U (lp.single 1 i 1) = v i := by
-  refine ⟨fun h i ↦ by simp [h], fun h ↦ U.ext_lp_of_ne_top ENNReal.one_ne_top fun i ↦ ?_⟩
-  simp [h i]
+    U = lpOneSummation 𝕜 v hv ↔ ∀ i : ι, U (lp.single 1 i 1) = v i :=
+  U.eq_lpOneTsumCLM_iff _ _
 
 /-- Two summation operators on scalar `ℓ¹` agree if and only if their underlying families agree. -/
 theorem lpOneSummation_inj {v w : ι → E} (hv : BddAbove (Set.range fun i ↦ ‖v i‖))
@@ -210,11 +201,11 @@ noncomputable def lpSummation (𝕜 : Type*) {ι E : Type*} [NormedField 𝕜]
     lp (fun _ : ι ↦ 𝕜) q →ₗᵢ[𝕜] E where
   toFun α := ∑' i, α i • v i
   map_add' α β := by
-    simp only [lp.coeFn_add, Pi.add_apply, add_smul]
+    simp only [FunLike.coe_add, Pi.add_apply, add_smul]
     exact (summable_smul_of_norm_sum_smul_eq v hv α).tsum_add
       (summable_smul_of_norm_sum_smul_eq v hv β)
   map_smul' c α := by
-    simp only [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply]
+    simp only [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_smul, RingHom.id_apply]
     exact (summable_smul_of_norm_sum_smul_eq v hv α).tsum_const_smul c
   norm_map' α := by
     have hq := toReal_pos_of_norm_sum_smul_eq v hv

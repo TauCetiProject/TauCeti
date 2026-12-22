@@ -67,6 +67,8 @@ the link of a simplex need not contain every vertex even when `K` does.
 * `PreAbstractSimplicialComplex.insert_mem_deletion_of_notMem` and
   `PreAbstractSimplicialComplex.deletion_deletion_singleton_of_mem`: deleting a face `σ` preserves
   domination of `v` by a vertex `w ∉ σ`, and does not affect a later deletion of `v ∈ σ`.
+* `PreAbstractSimplicialComplex.link_deletion_insert`: deleting the face `insert v σ`, for
+  `v ∉ σ`, deletes `σ` from the link of `v`.
 * `PreAbstractSimplicialComplex.closedStar_inf_deletion_singleton`,
   `PreAbstractSimplicialComplex.map_closedStar`, `PreAbstractSimplicialComplex.map_link`, and
   `PreAbstractSimplicialComplex.map_deletion`: the boundary of a vertex star is the vertex link, and
@@ -74,6 +76,10 @@ the link of a simplex need not contain every vertex even when `K` does.
   For closed stars, it suffices to separate starred vertices from vertices used by `K`;
   distinct vertices outside the starred set may have the same image.
 * monotonicity of all three constructions in `K`.
+* `PreAbstractSimplicialComplex.closedStar_eq_inf_of_isFullAt` and `link_eq_inf_of_isFullAt`:
+  in a subcomplex `P ≤ K` full at a vertex `v` (`PreAbstractSimplicialComplex.IsFullAt`), the
+  closed star and link of any face of `P` through `v` are those in `K` intersected with `P`.
+  Without fullness this fails, already for the two endpoints of an edge.
 -/
 
 public section
@@ -291,6 +297,13 @@ theorem closedStar_closedStar {σ τ : Finset ι} :
     union_comm τ σ]
   exact ⟨fun h => ⟨h.1, h.2.2⟩, fun h => ⟨h.1, h.1.mono subset_union_left, h.2⟩⟩
 
+/-- Restricting to the closed star of `σ` does not change the link of `σ`. -/
+@[simp]
+theorem link_closedStar_self : link (closedStar K σ) σ = link K σ := by
+  refine SetLike.ext fun ρ => ?_
+  simp only [mem_link, mem_closedStar, union_assoc, union_self]
+  tauto
+
 /-- The link at the empty simplex is the whole complex. -/
 @[simp]
 theorem link_empty : link K ∅ = K := by
@@ -366,6 +379,19 @@ theorem deletion_deletion_singleton_of_mem {v : ι} (hvσ : v ∈ σ) :
   · exact fun h => ⟨h.1.1, h.2⟩
   · rintro ⟨hτ, hvτ⟩
     exact ⟨⟨hτ, fun hστ => hvτ (hστ hvσ)⟩, hvτ⟩
+
+/-- Deleting the face `insert v σ` from `K`, for `v ∉ σ`, deletes `σ` from the link of `v`. -/
+theorem link_deletion_insert {v : ι} (hvσ : v ∉ σ) :
+    link (deletion K (insert v σ)) {v} = deletion (link K {v}) σ := by
+  refine SetLike.ext fun ρ => ?_
+  simp only [mem_link, mem_deletion, Finset.disjoint_singleton_right, Finset.union_singleton,
+    Finset.insert_subset_iff, Finset.mem_insert_self, true_and,
+    Finset.subset_insert_iff_of_notMem hvσ]
+  constructor
+  · rintro ⟨⟨hρ, -⟩, hvρ, hρv, hσρ⟩
+    exact ⟨⟨hρ, hvρ, hρv⟩, hσρ⟩
+  · rintro ⟨⟨hρ, hvρ, hρv⟩, hσρ⟩
+    exact ⟨⟨hρ, fun h => hvρ h.1⟩, hvρ, hρv, hσρ⟩
 
 variable {ρ : Finset ι}
 
@@ -511,6 +537,38 @@ theorem isCone_deletion (h : IsCone K v) (hσ : σ.Nonempty) (hv : v ∉ σ) :
       hω.2 ((Finset.subset_insert_iff_of_notMem hv).mp hsub)⟩
 
 end IsCone
+
+section IsFullAt
+
+variable {v : ι}
+
+/-- **The closed star of a face in a subcomplex.** If `P ≤ K` is full at a vertex `v` of the
+face `σ` of `P`, the closed star of `σ` in `P` is the part of the closed star of `σ` in `K` lying
+in `P`.
+
+Fullness cannot be dropped. Let `K` be the edge `{a, b}` with its two vertices, and `P` the two
+vertices `{a}` and `{b}` alone. Then `{b}` lies in `P` and in the closed star of `a` in `K`, but
+not in the closed star of `a` in `P`, which is just `{a}`. -/
+theorem closedStar_eq_inf_of_isFullAt {P : PreAbstractSimplicialComplex ι} (hPK : P ≤ K)
+    (hfull : IsFullAt P K v) (hσ : σ ∈ P) (hvσ : v ∈ σ) :
+    closedStar P σ = closedStar K σ ⊓ P := by
+  refine le_antisymm (le_inf (closedStar_mono hPK) closedStar_le) fun ρ hρ => ?_
+  obtain ⟨hρK, hρP⟩ := mem_inf.mp hρ
+  exact mem_closedStar.mpr ⟨hρP, hfull.union_mem hσ hvσ hρP (mem_closedStar.mp hρK).2⟩
+
+/-- **The link of a face in a subcomplex.** If `P ≤ K` is full at a vertex `v` of the face `σ` of
+`P`, the link of `σ` in `P` is the part of the link of `σ` in `K` lying in `P`. The edge `{a, b}`
+and its two vertices show again that fullness is needed: `{b}` lies in the link of `a` in `K`
+and in `P`, but the link of `a` in `P` is void. -/
+theorem link_eq_inf_of_isFullAt {P : PreAbstractSimplicialComplex ι} (hPK : P ≤ K)
+    (hfull : IsFullAt P K v) (hσ : σ ∈ P) (hvσ : v ∈ σ) :
+    link P σ = link K σ ⊓ P := by
+  refine le_antisymm (le_inf (link_mono hPK) link_le) fun ρ hρ => ?_
+  obtain ⟨hρK, hρP⟩ := mem_inf.mp hρ
+  obtain ⟨-, hdis, hρσ⟩ := mem_link.mp hρK
+  exact mem_link.mpr ⟨hρP, hdis, hfull.union_mem hσ hvσ hρP hρσ⟩
+
+end IsFullAt
 
 end PreAbstractSimplicialComplex
 

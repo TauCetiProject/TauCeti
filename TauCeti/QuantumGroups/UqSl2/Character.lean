@@ -117,9 +117,9 @@ theorem _root_.Module.Basis.uqSl2FormalCharacter_eq_sum {ι : Type*} [Fintype ι
   refine MonoidAlgebra.coeff_injective (Finsupp.ext fun μ ↦ ?_)
   have hf (i : ι) : Algebra.lsmul ℂ ℂ V (k q) (b i) = wt i • b i := mem_weightSpace_iff.mp (hb i)
   rw [formalCharacter_coeff, weightSpace_def, b.finrank_eigenspace_eq_card hf μ,
-    MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, Nat.card_eq_fintype_card,
+    MonoidAlgebra.coeff_sum, sum_apply, Nat.card_eq_fintype_card,
     Fintype.card_subtype]
-  simp [MonoidAlgebra.coeff_single, Finsupp.single_apply]
+  simp [MonoidAlgebra.coeff_single, Finsupp.single_apply, eq_comm]
 
 /-- Isomorphic modules have equal characters. -/
 theorem formalCharacter_congr (e : V ≃ₗ[UqSl2 q] W) :
@@ -136,7 +136,7 @@ theorem formalCharacter_pi {ι : Type*} [Fintype ι] {N : ι → Type*} [∀ i, 
     [∀ i, FiniteDimensional ℂ (N i)] :
     formalCharacter q (∀ i, N i) = ∑ i, formalCharacter q (N i) := by
   refine MonoidAlgebra.coeff_injective (Finsupp.ext fun μ ↦ ?_)
-  rw [formalCharacter_coeff, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [formalCharacter_coeff, MonoidAlgebra.coeff_sum, sum_apply]
   simp only [formalCharacter_coeff]
   -- The weight space of the product is the product of the weight spaces.
   let e : weightSpace q (∀ i, N i) μ ≃ₗ[ℂ] ∀ i, weightSpace q (N i) μ :=
@@ -154,7 +154,7 @@ theorem formalCharacter_pi {ι : Type*} [Fintype ι] {N : ι → Type*} [∀ i, 
 theorem formalCharacter_prod :
     formalCharacter q (V × W) = formalCharacter q V + formalCharacter q W := by
   refine MonoidAlgebra.coeff_injective (Finsupp.ext fun μ ↦ ?_)
-  rw [MonoidAlgebra.coeff_add, Finsupp.add_apply]
+  rw [MonoidAlgebra.coeff_add, add_apply]
   simp only [formalCharacter_coeff]
   -- The weight space of the product is the product of the weight spaces.
   let e : weightSpace q (V × W) μ ≃ₗ[ℂ] weightSpace q V μ × weightSpace q W μ :=
@@ -231,10 +231,10 @@ theorem formalCharacter_ladderModule_coeff_units_mul_zpow (hq : IsGenericQuantum
     (formalCharacter q (LadderModule q n δ)).coeff ((ε : ℂ) * q ^ c) =
       ∑ j ∈ Finset.range (n + 1), if δ = ε ∧ (n : ℤ) - 2 * j = c then 1 else 0 := by
   classical
-  rw [formalCharacter_ladderModule, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply]
+  rw [formalCharacter_ladderModule, MonoidAlgebra.coeff_sum, sum_apply]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [MonoidAlgebra.coeff_single, Finsupp.single_apply]
-  exact if_congr (hq.units_mul_zpow_inj (K := ℂ)) rfl rfl
+  exact if_congr (eq_comm.trans (hq.units_mul_zpow_inj (K := ℂ))) rfl rfl
 
 /-- At a generic parameter, the coefficients of `ch L_n^δ` at `ε q^m` and `ε q^(m+2)` differ
 by one when `L_n^δ = L_m^ε`, and agree otherwise. -/
@@ -268,7 +268,7 @@ theorem formalCharacter_ladderModule_coeff_inv (m : ℕ) (ε : ℤˣ) (μ : ℂ)
       (formalCharacter q (LadderModule q m ε)).coeff μ := by
   classical
   simp only [formalCharacter_ladderModule, MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_single,
-    Finsupp.finsetSum_apply, Finsupp.single_apply]
+    sum_apply, Finsupp.single_apply]
   rw [← Finset.sum_range_reflect]
   refine Finset.sum_congr rfl fun j hj ↦ if_congr ?_ rfl rfl
   have hj : j ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hj)
@@ -310,10 +310,16 @@ theorem finrank_linearMap_ladderModule_eq_formalCharacter_coeff_sub
       (formalCharacter q V).coeff (ε * q ^ m) - (formalCharacter q V).coeff (ε * q ^ (m + 2)) := by
   classical
   obtain ⟨n, m', ε', ⟨e''⟩⟩ := exists_linearEquiv_pi_ladderModule hq (V := V)
-  have := LadderModule.isSimpleModule hq (q := q) (m := m) (ε := ε)
-  have (i : Fin n) := LadderModule.isSimpleModule hq (q := q) (m := m' i) (ε := ε' i)
+  have :=
+    LadderModule.isSimpleModule
+      (quantumFactorial_ne_zero hq _)
+      (q := q) (m := m) (ε := ε)
+  have (i : Fin n) :=
+    LadderModule.isSimpleModule
+      (quantumFactorial_ne_zero hq _)
+      (q := q) (m := m' i) (ε := ε' i)
   rw [finrank_linearMap_eq_natCard_of_linearEquiv_pi (k := ℂ) e'', formalCharacter_congr e'',
-    formalCharacter_pi, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply, Finsupp.finsetSum_apply,
+    formalCharacter_pi, MonoidAlgebra.coeff_sum, sum_apply, sum_apply,
     ← Finset.sum_sub_distrib]
   simp only [formalCharacter_ladderModule_coeff_sub hq, LadderModule.nonempty_linearEquiv_iff hq,
     Nat.card_eq_fintype_card, Fintype.card_subtype, Finset.sum_boole]
@@ -330,14 +336,11 @@ theorem nonempty_linearEquiv_iff_formalCharacter_eq (hq : IsGenericQuantumParame
     have hV := finrank_linearMap_ladderModule_eq_formalCharacter_coeff_sub hq (V := V) p.1 p.2
     rw [h, ← finrank_linearMap_ladderModule_eq_formalCharacter_coeff_sub hq] at hV
     exact_mod_cast hV
-  have (p : ℕ × ℤˣ) := LadderModule.isSimpleModule hq (q := q) (m := p.1) (ε := p.2)
-  -- A space of `UqSl2 q`-linear maps embeds in the finite-dimensional space of linear maps.
-  have (p : ℕ × ℤˣ) : FiniteDimensional ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] V) :=
-    .of_injective (LinearMap.restrictScalarsₗ (R := ℂ) (S := UqSl2 q) (R₁ := ℂ)
-      (M := LadderModule q p.1 p.2) (N := V)) (LinearMap.restrictScalars_injective ℂ)
-  have (p : ℕ × ℤˣ) : FiniteDimensional ℂ (LadderModule q p.1 p.2 →ₗ[UqSl2 q] W) :=
-    .of_injective (LinearMap.restrictScalarsₗ (R := ℂ) (S := UqSl2 q) (R₁ := ℂ)
-      (M := LadderModule q p.1 p.2) (N := W)) (LinearMap.restrictScalars_injective ℂ)
+  have (p : ℕ × ℤˣ) :=
+    LadderModule.isSimpleModule
+      (quantumFactorial_ne_zero hq _)
+      (q := q) (m := p.1) (ε := p.2)
+  -- Mathlib supplies finite-dimensionality of the multiplicity spaces directly.
   exact ⟨(ladderModuleTensorHomEquiv hq).symm.trans ((DFinsupp.mapRange.linearEquiv fun p ↦
     TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl _ _)
       (LinearEquiv.ofFinrankEq _ _ (hdim p))).trans (ladderModuleTensorHomEquiv hq))⟩
@@ -350,8 +353,8 @@ theorem finrank_weightSpace_inv (hq : IsGenericQuantumParameter q) (μ : ℂ) :
   obtain ⟨n, m, ε, ⟨e⟩⟩ := exists_linearEquiv_pi_ladderModule hq (V := V)
   have h : (finrank ℂ (weightSpace q V μ⁻¹) : ℤ) = finrank ℂ (weightSpace q V μ) := by
     rw [← formalCharacter_coeff, ← formalCharacter_coeff, formalCharacter_congr e,
-      formalCharacter_pi, MonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
-      Finsupp.finsetSum_apply]
+      formalCharacter_pi, MonoidAlgebra.coeff_sum, sum_apply,
+      sum_apply]
     simp only [formalCharacter_ladderModule_coeff_inv]
   exact_mod_cast h
 

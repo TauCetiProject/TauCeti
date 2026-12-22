@@ -125,7 +125,7 @@ theorem supermartingale_paleyWalshProcess (hU : ZigzagConcave 𝕂 U)
       exact hU.condExp_comap_bitPrefix_ae_le n (measurable_bitPrefix (n := n) (fun i ↦ hr i)) (hr n)
         (by simpa only [← bitPrefix_apply] using hind.indepFun_prefix hr n)
         (hfair n) X Y (v n) (c n) (hc n)
-  refine ⟨fun j ↦ ?_, fun i j hij ↦ ?_, fun j ↦ ?_⟩
+  refine ⟨fun j ↦ ?_, fun hij ↦ ?_, fun j ↦ ?_⟩
   · rw [binaryFiltration_apply]
     have hj := hnat.stronglyAdapted j.toNat
     rw [Filtration.stronglyMeasurable_comp_iff, binaryFiltration_apply] at hj

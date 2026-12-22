@@ -10,7 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.Solvable.Radical.Semisimple
 import TauCeti.Algebra.AlgebraicGroup.Connected.ComponentGroup.TrivialIdentity
 import TauCeti.Algebra.AlgebraicGroup.Connected.Finite
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.RationalPoint
-import TauCeti.Algebra.AlgebraicGroup.Smooth.AlgebraicallyClosed
+import TauCeti.Algebra.AlgebraicGroup.Smooth.PerfectField
 import TauCeti.Algebra.AlgebraicGroup.Smooth.IdentityComponent
 import TauCeti.Algebra.AlgebraicGroup.Solvable.Extension
 import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Reduction
@@ -106,7 +106,7 @@ private abbrev reducedIdentityComponentIso :
 /-- Over an algebraically closed field, the reduced group `P_red` is smooth. -/
 private instance : Algebra.Smooth k (reducedQuotient G P) :=
   (smoothCommHopfAlgProperty_iff _).mp
-    (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k (reducedQuotient G P).obj)
+    (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k (reducedQuotient G P).obj)
 
 private instance : Algebra.Smooth k
     (FiniteTypeCommHopfAlgCat.identityComponent (reducedQuotient G P)).obj :=
@@ -283,13 +283,7 @@ private theorem eq_augmentation_of_moduleFinite_reducedQuotient
     obtain ⟨n, hn⟩ := hz
     rw [← map_pow, ← map_pow, CommHopfAlgCat.mkQuotient_eq_zero_iff] at hn
     -- Faithful flatness: `J` is the contraction of its extension `P`.
-    let _ : Algebra Q G := f.hom.toAlgHom.toRingHom.toAlgebra
-    let _ : Module.FaithfullyFlat Q G := hf
-    have hyn : y ^ n ∈ J := by
-      rw [← HopfIdeal.mem_toIdeal,
-        ← Ideal.comap_map_eq_self_of_faithfullyFlat (A := Q) (B := G) J.toIdeal, Ideal.mem_comap]
-      rw [← HopfIdeal.mem_toIdeal, HopfIdeal.map_toIdeal] at hn
-      exact hn
+    have hyn : y ^ n ∈ J := (HopfIdeal.mem_map_iff_of_faithfullyFlat f.hom hf).mp hn
     apply IsNilpotent.eq_zero
     exact ⟨n, by rw [← map_pow, CommHopfAlgCat.mkQuotient_eq_zero_iff]; exact hyn⟩
   let _ : Module.Finite k (quotient Q J) := Module.Finite.of_injective j.hom.toLinearMap hj

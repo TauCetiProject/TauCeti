@@ -64,6 +64,8 @@ coordinates of a Cauchy filter then form a compatible system, its limit in `B♭
 * `TauCeti.Perfectoid.uniformTilt.commRing`: its commutative ring structure (the instance
   `uniformTilt.instCommRing`), with the multiplication of `Perfection B p` and the limit addition.
 * `TauCeti.Perfectoid.uniformTilt.coeff n : uniformTilt p B →* B`: the `n`-th coordinate.
+* `TauCeti.Perfectoid.uniformTilt.coeffMonoidWithZeroHom n : uniformTilt p B →*₀ B`: the `n`-th
+  coordinate as a monoid-with-zero homomorphism.
 * `TauCeti.Perfectoid.uniformTilt.mk`: the element with a given compatible system of coordinates.
 * `TauCeti.Perfectoid.uniformTilt.map g hg : uniformTilt p B →+* uniformTilt p C`: the ring
   homomorphism `g♭`, `(x⁽ⁿ⁾)ₙ ↦ (g x⁽ⁿ⁾)ₙ`, induced by a continuous ring homomorphism `g : B → C`.
@@ -664,6 +666,16 @@ theorem coeff_pow_p_pow (x : uniformTilt p B) (n m : ℕ) :
 /-- The coordinates of zero are zero. -/
 @[simp]
 theorem coeff_zero (n : ℕ) : coeff p B n 0 = 0 := (rfl)
+
+variable (p B) in
+/-- The `n`-th coordinate `x ↦ x⁽ⁿ⁾` of the tilt as a monoid-with-zero homomorphism to `B`, so that
+lemmas such as `map_div₀` apply to it. -/
+noncomputable def coeffMonoidWithZeroHom (n : ℕ) : uniformTilt p B →*₀ B :=
+  { coeff p B n with map_zero' := coeff_zero n }
+
+@[simp]
+theorem coe_coeffMonoidWithZeroHom (n : ℕ) : ⇑(coeffMonoidWithZeroHom p B n) = coeff p B n :=
+  (rfl)
 
 /-- An element of the tilt is a unit exactly when its zeroth coordinate is a unit. -/
 @[simp]

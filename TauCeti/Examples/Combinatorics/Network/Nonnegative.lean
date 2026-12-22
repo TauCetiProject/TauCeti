@@ -49,7 +49,7 @@ example :
   intro cap
   let f : NNRatFlow cap false true :=
     { toFun := cap.map NNRat.coeHom
-      mem_Icc := ⟨fun _ _ e ↦ (cap e).property, le_rfl⟩
+      mem_Icc := ⟨fun _ _ e ↦ (cap e).val_nonneg, le_rfl⟩
       conserve v hvs hvt := by cases v <;> simp_all
       excessAt_sink_nonneg := by norm_num [excessAt_def, cap, Assignment.map] }
   refine ⟨f, f.toNNRat_eq_iff.mpr rfl, f.toNNRat_le, ?_, ?_⟩
@@ -71,7 +71,7 @@ example :
   intro cap
   let f : NNRealFlow cap false true :=
     { toFun := cap.map NNReal.toRealHom
-      mem_Icc := ⟨fun _ _ e ↦ (cap e).property, le_rfl⟩
+      mem_Icc := ⟨fun _ _ e ↦ (cap e).val_nonneg, le_rfl⟩
       conserve v hvs hvt := by cases v <;> simp_all
       excessAt_sink_nonneg := by norm_num [excessAt_def, cap, Assignment.map] }
   refine ⟨f, f.toNNReal_eq_iff.mpr rfl, f.toNNReal_le, ?_, ?_⟩

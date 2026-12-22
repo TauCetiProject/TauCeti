@@ -11,6 +11,7 @@ import Mathlib.Algebra.Module.Submodule.Union
 import TauCeti.Algebra.Lie.Basic
 import TauCeti.Algebra.Lie.Submodule.Finrank
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.Dimension.DirectSum
 
 /-!
 # Elementary identities for Lie algebra weights
@@ -20,6 +21,7 @@ weight-space theory. The transport and finrank identities hold over any commutat
 
 ## Main results
 
+* `LieModule.toSubmodule_weightSpace`: a weight space is the joint eigenspace of the action.
 * `LieModule.weightSpace_zero`: the zero-weight space is the submodule of invariant vectors.
 * `LieModule.map_weightSpace_le`: a Lie-module homomorphism preserves each weight space.
 * `LieModule.map_iSup_weightSpace_le`: a Lie-module homomorphism sends the sum of the weight
@@ -39,6 +41,8 @@ weight-space theory. The transport and finrank identities hold over any commutat
 * `LieModule.genWeightSpaceOf_eq_iSup_genWeightSpace`: for a finite-dimensional triangularizable
   module, a generalized eigenspace of one element is the sum of the generalized weight spaces of
   the weights taking that eigenvalue there.
+* `LieModule.finrank_genWeightSpaceOf_eq_sum`: the dimension of a generalized eigenspace is the
+  sum of the dimensions of the matching generalized weight spaces.
 * `LieModule.genWeightSpace_le_posFittingComp_of_ne_zero`: a generalized weight space of a nonzero
   weight lies in the positive Fitting component.
 * `LieModuleEquiv.finrank_weightSpace_eq`: equivalent Lie modules have weight spaces of equal
@@ -105,6 +109,12 @@ namespace LieModule
 variable {R L M M₂ : Type*} [CommRing R] [LieRing L] [LieAlgebra R L]
   [AddCommGroup M] [Module R M] [LieRingModule L M] [LieModule R L M]
   [AddCommGroup M₂] [Module R M₂] [LieRingModule L M₂] [LieModule R L M₂]
+
+variable (M) in
+/-- The weight space of `χ` is the joint eigenspace of the action of `L` with eigenvalues `χ`. -/
+theorem toSubmodule_weightSpace (χ : L → R) :
+    (weightSpace M χ).toSubmodule = ⨅ x : L, (toEnd R L M x).eigenspace (χ x) :=
+  (rfl)
 
 variable (M) in
 /-- The zero-weight space is the submodule of invariant vectors. -/
@@ -227,6 +237,25 @@ theorem genWeightSpaceOf_eq_iSup_genWeightSpace (μ : K) (x : L) :
   · have hdisj := (disjoint_genWeightSpaceOf K L M (Ne.symm hχ)).mono_right
       (genWeightSpace_le_genWeightSpaceOf M x χ)
     exact hdisj.eq_bot.le.trans bot_le
+
+open scoped Classical in
+/-- The dimension of a generalized eigenspace is the sum of the dimensions of the generalized
+weight spaces whose weights take that eigenvalue at the given element. -/
+theorem finrank_genWeightSpaceOf_eq_sum (x : L) (μ : K) :
+    Module.finrank K (genWeightSpaceOf M μ x) =
+      ∑ χ : Weight K L M with χ x = μ, Module.finrank K (genWeightSpace M χ) := by
+  classical
+  have hspace : (genWeightSpaceOf M μ x).toSubmodule =
+      ⨆ χ ∈ Finset.univ.filter (fun χ : Weight K L M ↦ χ x = μ),
+        (genWeightSpace M χ).toSubmodule := by
+    rw [genWeightSpaceOf_eq_iSup_genWeightSpace]
+    simp only [LieSubmodule.iSup_toSubmodule, Finset.mem_filter_univ]
+  have hindep : iSupIndep fun χ : Weight K L M ↦ (genWeightSpace M χ).toSubmodule := by
+    rw [LieSubmodule.iSupIndep_toSubmodule]
+    exact iSupIndep_genWeightSpace' K L M
+  rw [← LieSubmodule.finrank_toSubmodule, hspace,
+    TauCeti.finrank_biSup_eq_sum_finrank_of_iSupIndep hindep]
+  simp only [LieSubmodule.finrank_toSubmodule]
 
 end Field
 
