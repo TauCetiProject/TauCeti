@@ -20,7 +20,9 @@ and their images both converge along a nontrivial filter. On first-countable spa
 sequences suffice, and this sequential condition characterises closed partial maps,
 `LinearPMap.isClosed_iff_forall_tendsto`. Dually, a closed set
 containing the graph of the restriction of a partial map to a core contains its
-whole graph, `LinearPMap.HasCore.graph_subset_of_isClosed`, so on first-countable spaces every
+whole graph, `LinearPMap.HasCore.graph_subset_of_isClosed`. In particular a closed submodule of
+the graph that has a pair over every vector of a core is the whole graph,
+`LinearPMap.HasCore.graph_eq_of_isClosed`. On first-countable spaces every
 vector of the domain is approached from the core together with its image,
 `LinearPMap.HasCore.exists_seq_tendsto`. For a closed partial map
 this characterises cores: a submodule of its domain is a core exactly when the closure of
@@ -118,6 +120,17 @@ theorem HasCore.graph_subset_of_isClosed {A : E →ₗ.[R] F} {S : Submodule R E
   · rw [← hT.graph_closure_eq_closure_graph, Submodule.topologicalClosure_coe]
     exact closure_minimal h hs
   · rwa [closure_def' hT]
+
+/-- A closed submodule `G` of the graph of `A` is the whole graph once it contains, over every
+vector of a core `S`, some pair: the graph of `A` restricted to `S` then lies in `G`. -/
+theorem HasCore.graph_eq_of_isClosed {A : E →ₗ.[R] F} {S : Submodule R E} (hS : A.HasCore S)
+    {G : Submodule R (E × F)} (hG : _root_.IsClosed (G : Set (E × F))) (hGA : G ≤ A.graph)
+    (hSG : S ≤ G.map (LinearMap.fst R E F)) : A.graph = G := by
+  refine le_antisymm (fun p hp ↦ hS.graph_subset_of_isClosed hG (fun p hp ↦ ?_) hp) hGA
+  obtain ⟨q, hq, hqp⟩ := hSG (mem_domain_of_mem_graph hp).1
+  convert hq
+  exact Prod.ext hqp.symm
+    (A.mem_graph_snd_inj' (le_graph_of_le domRestrict_le hp) (hGA hq) hqp.symm)
 
 /-- **Approximation from a core.** On first-countable spaces, every vector `x` of the domain of
 `A` is the limit of vectors `z n` of a core `S` with `A (z n) → A x`. -/
