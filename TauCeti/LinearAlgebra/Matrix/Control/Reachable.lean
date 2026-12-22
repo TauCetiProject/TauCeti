@@ -205,7 +205,7 @@ theorem range_mulVecLin_extendedCtrbMatrix_eq_iSup (t : ℕ) :
   simp only [range_mulVecLin]
 
 /-- The column space of every extended controllability matrix lies in the reachable subspace. -/
-theorem range_mulVecLin_extendedCtrbMatrix_le (t : ℕ) :
+theorem range_mulVecLin_extendedCtrbMatrix_le_reachableSubspace (t : ℕ) :
     LinearMap.range (extendedCtrbMatrix A B t).mulVecLin ≤ reachableSubspace A B := by
   rw [range_mulVecLin_extendedCtrbMatrix_eq_iSup]
   exact iSup_le fun k => range_mulVecLin_pow_mul_le_reachableSubspace (k : ℕ)
@@ -282,7 +282,7 @@ theorem reachableSubspace_eq_iSup_fin_card :
 controllability matrix is the reachable subspace. -/
 theorem range_mulVecLin_extendedCtrbMatrix {t : ℕ} (ht : Fintype.card n ≤ t) :
     LinearMap.range (extendedCtrbMatrix A B t).mulVecLin = reachableSubspace A B := by
-  refine le_antisymm (range_mulVecLin_extendedCtrbMatrix_le t) ?_
+  refine le_antisymm (range_mulVecLin_extendedCtrbMatrix_le_reachableSubspace t) ?_
   rw [reachableSubspace_eq_iSup_fin_card, range_mulVecLin_extendedCtrbMatrix_eq_iSup]
   exact iSup_le fun k => le_iSup_of_le (Fin.castLE ht k) le_rfl
 
