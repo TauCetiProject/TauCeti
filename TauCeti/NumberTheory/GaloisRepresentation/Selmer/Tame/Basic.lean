@@ -33,7 +33,9 @@ It also gives the conjugate place form of tame detection for cocycles:
 * `TauCeti.GaloisRep.apply_eq_zero_of_mem_inertiaAbove_conjPlace_of_isTameGeneratorAt`: for `G_E`
   acting on `V` through a homomorphism `ρ`, with the inertia above `conj P` acting trivially and
   `V` killed by an integer prime to `P`, a locally constant cocycle vanishing at `(γ^c)⁻¹` for a
-  tame generator `γ` above `P` vanishes on the inertia above `conj P`.
+  tame generator `γ` above `P` vanishes on the inertia above `conj P`. This is the case of complex
+  conjugation of
+  `TauCeti.GaloisRep.apply_eq_zero_of_mem_inertiaAbove_equivOfRingEquiv_of_isTameGeneratorAt`.
 
 ## References
 
@@ -185,13 +187,10 @@ theorem apply_eq_zero_of_mem_inertiaAbove_conjPlace_of_isTameGeneratorAt
     (hzγ : z ((complexConj E).toRingEquiv.algAutCongr c hc γ)⁻¹ = 0)
     {g : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E}
     (hg : g ∈ inertiaAbove E (AlgebraicClosure E) {v.conjPlace}) : z g = 0 := by
-  -- `c • A` lies above `conj v`, and `(γ^c)⁻¹` is a tame generator there
-  have hcA := hA.ringEquiv_smul_equivOfRingEquiv (τ := (complexConj E).toRingEquiv) hc
-  rw [HeightOneSpectrum.coe_equivOfRingEquiv_complexConj] at hcA
-  exact apply_eq_zero_of_mem_inertiaAbove_of_isTameGeneratorAt
-    ((HeightOneSpectrum.natCast_mem_asIdeal_conjPlace_iff v N).not.mpr hN) hV hρ hlc hz hcA
-    (hγ.of_semiconj (τ := (complexConj E).toRingEquiv) hc (fun x ↦ v.valuation_conjPlace x)
-      ((complexConj E).toRingEquiv.semiconj_algAutCongr c hc γ)).inv hzγ hg
+  -- `conj v` is the image of `v` under the automorphism `complexConj E`
+  rw [← HeightOneSpectrum.coe_equivOfRingEquiv_complexConj] at hρ hg
+  exact apply_eq_zero_of_mem_inertiaAbove_equivOfRingEquiv_of_isTameGeneratorAt
+    (τ := (complexConj E).toRingEquiv) hc hN hV hρ hlc hz hA hγ hzγ hg
 
 end CMTameAbove
 

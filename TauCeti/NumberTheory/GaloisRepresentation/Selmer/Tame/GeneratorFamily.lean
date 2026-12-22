@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.Cyclotomic.CyclotomicCharacter
 public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.Module
 public import TauCeti.NumberTheory.GaloisRepresentation.Selmer.Tame.Basic
 
+import TauCeti.Algebra.Ring.Units
 import TauCeti.NumberTheory.Cyclotomic.CyclotomicCharacter
 
 /-!
@@ -19,6 +20,9 @@ generator family** for a prime `ℓ` and `ν ≥ 0` (`TauCeti.GaloisRep.IsTameGe
 consists of finite places `w j` of `E` not above `ℓ`, a tame generator `τ j` of inertia at some
 place of `E^alg` above `w j`, and elements `φ j` of `G_E` with `cyc(φ j) ≡ 1 mod ℓ^ν`, that is
 fixing the roots of unity of order `ℓ^ν`.
+
+At `φ j`, and at the inverses of its conjugates by the ring automorphisms of `E^alg` preserving `E`,
+every power of the cyclotomic character is `≡ 1 mod ℓ^ν`.
 
 For a CM field `E`, let `c` be a ring automorphism of `E^alg` restricting to complex conjugation
 and `g^c = c g c⁻¹`. Let `V` be killed by a power of `ℓ`, with `G_E` acting through a homomorphism
@@ -39,7 +43,8 @@ outside `S` as soon as it vanishes at `τ j` whenever `w j ∉ S` and at `(τ j 
   tame generators removes ramification.**
 * `TauCeti.GaloisRep.IsTameGeneratorFamily.pow_dvd_cyclotomicCharacter_pow_sub_one`,
   `TauCeti.GaloisRep.IsTameGeneratorFamily.pow_dvd_cyclotomicCharacter_algAutCongr_inv_pow_sub_one`:
-  every power of the cyclotomic character is `≡ 1 mod ℓ^ν` at `φ j` and at `(φ j ^ c)⁻¹`.
+  every power of the cyclotomic character is `≡ 1 mod ℓ^ν` at `φ j` and at `(c (φ j) c⁻¹)⁻¹`, for a
+  ring automorphism `c` of `E^alg` restricting to an automorphism of `E`.
 
 ## Provenance
 
@@ -52,7 +57,8 @@ statements at `φ j` and `(φ j ^ c)⁻¹` are ported, and
 `New.Selmer.IsTameGeneratorFamily.mem_selmerModule_of_tame_eq_zero`).
 The places `w j` are height-one primes of `𝓞 E` here, the tame generators are
 `ValuationSubring.IsTameGeneratorAt`, and the family is stated without `withConjInv`, the
-conjugate inverses being written out where they are used. There the vanishing at the tame
+conjugate inverses being written out where they are used; the statement at `(φ j ^ c)⁻¹` is for any
+automorphism of `E` in place of complex conjugation. There the vanishing at the tame
 generators and at their conjugate inverses is assumed at all indices; here it is assumed only
 where the place is outside `S`.
 -/
@@ -102,37 +108,28 @@ theorem IsTameGeneratorFamily.natCast_pow_notMem (hw : IsTameGeneratorFamily ℓ
     (e : ℕ) : ((ℓ ^ e : ℕ) : 𝓞 E) ∉ (w j).asIdeal := fun h ↦
   hw.natCast_notMem j ((w j).isPrime.mem_of_pow_mem e (by simpa using h))
 
-/-- In a tame generator family over a CM field, every power of the cyclotomic character is also
-`≡ 1 mod ℓ^ν` at the conjugate inverses `(φ j ^ c)⁻¹`, where `c` is a ring automorphism of `E^alg`
-restricting to complex conjugation and `φ j ^ c = c (φ j) c⁻¹`. -/
+/-- In a tame generator family, every power of the cyclotomic character is also `≡ 1 mod ℓ^ν` at
+the elements `(c (φ j) c⁻¹)⁻¹`, for a ring automorphism `c` of `E^alg` restricting to an
+automorphism `σ` of `E`: the cyclotomic character is invariant under conjugation by `c`. For a CM
+field `E` and `σ` its complex conjugation, these are the conjugate inverses `(φ j ^ c)⁻¹`. -/
 theorem IsTameGeneratorFamily.pow_dvd_cyclotomicCharacter_algAutCongr_inv_pow_sub_one
-    [IsCMField E] {c : AlgebraicClosure E ≃+* AlgebraicClosure E}
-    (hc : ∀ x, c (algebraMap E (AlgebraicClosure E) x) =
-      algebraMap E (AlgebraicClosure E) (complexConj E x))
+    {σ : E ≃+* E} {c : AlgebraicClosure E ≃+* AlgebraicClosure E}
+    (hc : ∀ x, c (algebraMap E (AlgebraicClosure E) x) = algebraMap E (AlgebraicClosure E) (σ x))
     (hw : IsTameGeneratorFamily ℓ ν w τ φ) (j : J) (e : ℕ) :
     (ℓ : ℤ_[ℓ]) ^ ν ∣
       ((cyclotomicCharacter (AlgebraicClosure E) ℓ
-          ((complexConj E).toRingEquiv.algAutCongr c hc (φ j))⁻¹.toRingEquiv ^ e : ℤ_[ℓ]ˣ) :
-        ℤ_[ℓ]) - 1 := by
-  set u := cyclotomicCharacter (AlgebraicClosure E) ℓ (φ j).toRingEquiv
-  -- `cyc((φ^c)⁻¹) = cyc(φ)⁻¹`, as `cyc` is a character invariant under conjugation
+          (σ.algAutCongr c hc (φ j))⁻¹.toRingEquiv ^ e : ℤ_[ℓ]ˣ) : ℤ_[ℓ]) - 1 := by
+  -- the inverse in `G_E` is the inverse of ring automorphisms
+  have htoRing (g : AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E) :
+      g⁻¹.toRingEquiv = g.toRingEquiv⁻¹ := RingEquiv.ext fun x ↦ by simp
+  -- so `cyc((c φ c⁻¹)⁻¹) = cyc(φ)⁻¹`, as `cyc` is a character invariant under conjugation by `c`
   have hinv : cyclotomicCharacter (AlgebraicClosure E) ℓ
-      ((complexConj E).toRingEquiv.algAutCongr c hc (φ j))⁻¹.toRingEquiv = u⁻¹ := by
-    have hu : u = cyclotomicCharacter (AlgebraicClosure E) ℓ
-        ((complexConj E).toRingEquiv.algAutCongr c hc (φ j)).toRingEquiv :=
-      (TauCeti.cyclotomicCharacter_algAutCongr ℓ (complexConj E).toRingEquiv c hc (φ j)).symm
-    rw [hu]
-    exact map_inv ((cyclotomicCharacter (AlgebraicClosure E) ℓ).comp
-      (MulSemiringAction.toRingAut (AlgebraicClosure E ≃ₐ[E] AlgebraicClosure E)
-        (AlgebraicClosure E))) _
-  -- `u⁻¹ - 1 = -u⁻¹ (u - 1)`
-  have hsub : ((u⁻¹ : ℤ_[ℓ]ˣ) : ℤ_[ℓ]) - 1 = -(((u⁻¹ : ℤ_[ℓ]ˣ) : ℤ_[ℓ]) * ((u : ℤ_[ℓ]) - 1)) := by
-    rw [mul_sub, Units.inv_mul, mul_one, neg_sub]
-  have h1 : (ℓ : ℤ_[ℓ]) ^ ν ∣ ((u⁻¹ : ℤ_[ℓ]ˣ) : ℤ_[ℓ]) - 1 := by
-    rw [hsub]
-    exact dvd_neg.mpr ((hw.pow_dvd_cyclotomicCharacter_sub_one j).mul_left _)
+      (σ.algAutCongr c hc (φ j))⁻¹.toRingEquiv =
+        (cyclotomicCharacter (AlgebraicClosure E) ℓ (φ j).toRingEquiv)⁻¹ := by
+    rw [htoRing, map_inv, TauCeti.cyclotomicCharacter_algAutCongr ℓ σ c hc (φ j)]
   rw [hinv, Units.val_pow_eq_pow_val]
-  exact h1.trans (sub_one_dvd_pow_sub_one _ e)
+  exact (Units.dvd_val_inv_sub_one_iff.mpr (hw.pow_dvd_cyclotomicCharacter_sub_one j)).trans
+    (sub_one_dvd_pow_sub_one _ e)
 
 end Family
 
