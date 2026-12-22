@@ -67,12 +67,15 @@ linear representation `V` of the compact group `K` and an open `K`-invariant nei
   subset of a preconnected set whose traces near every point are preconnected is preconnected
   (`IsPreconnected.of_subset_closure_of_isPreconnected_inter`).
 
+So every orbit has arbitrarily small neighbourhoods in `M / G` in which the principal orbits form a
+preconnected set (`ProperSMul.exists_mem_nhds_subset_isPreconnected_inter_image_principalPoints`).
 If `M / G` is preconnected, the same argument, applied to the whole orbit space, shows that the
 orbits through `P` form a preconnected set. The orbit type is locally constant on them, so it is
-constant on `P`. The stabilizer `H` of a principal point is then principal, as every stabilizer
-contains the stabilizer of some principal point
-(`ProperSMul.exists_mem_principalPoints_stabilizer_le`). If `G` is connected, `P` is the preimage
-of a preconnected set of orbits under the open quotient map, whose fibres are the connected orbits
+constant on `P` (`TauCeti.MulAction.exists_stabilizer_smul_eq_of_isPreconnected_image`). The
+stabilizer `H` of a principal point is then principal, as every stabilizer contains the stabilizer
+of some principal point (`ProperSMul.exists_mem_principalPoints_stabilizer_le`). If `G` is
+connected, `P` is the preimage of a preconnected set of orbits under the open quotient map, whose
+fibres are the connected orbits
 (`IsOpenMap.isPreconnected_preimage`).
 
 Lerman, Meinrenken, Tolman and Woodward use the principal orbit type, in its infinitesimal form,
@@ -82,6 +85,9 @@ connected.
 
 ## Main results
 
+* `ProperSMul.exists_mem_nhds_subset_isPreconnected_inter_image_principalPoints`: every orbit has
+  arbitrarily small neighbourhoods in the orbit space in which the principal orbits form a
+  preconnected set.
 * `ProperSMul.isPreconnected_image_quotientMk_principalPoints`: the principal orbits form a
   preconnected subset of a preconnected orbit space.
 * `ProperSMul.exists_stabilizer_smul_eq_of_mem_principalPoints`: on a preconnected orbit space, the
@@ -347,6 +353,26 @@ private theorem exists_isOpen_isPreconnected_image_quotientMk_inter (x : M) :
       hfix hDW hD hDcov hU fun y ↦ Iff.rfl⟩
 
 include I I' in
+/-- **The principal orbits are locally preconnected.** For a proper smooth action of a
+finite-dimensional real Lie group on a manifold without boundary, every orbit has arbitrarily small
+neighbourhoods in the orbit space in which the principal orbits form a preconnected set. -/
+theorem _root_.ProperSMul.exists_mem_nhds_subset_isPreconnected_inter_image_principalPoints
+    (x : M) {O : Set (orbitRel.Quotient G M)} (hO : O ∈ 𝓝 (Quotient.mk (orbitRel G M) x)) :
+    ∃ U ∈ 𝓝 (Quotient.mk (orbitRel G M) x), U ⊆ O ∧
+      IsPreconnected (U ∩ Quotient.mk (orbitRel G M) '' principalPoints G M) := by
+  have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
+  have hπ : IsOpenQuotientMap (Quotient.mk (orbitRel G M)) := isOpenQuotientMap_quotientMk
+  obtain ⟨U, hU, hUG, hxU, hUO, hpre⟩ := exists_isOpen_isPreconnected_image_quotientMk_inter I I'
+    (G := G) x _ (isOpen_interior.preimage hπ.continuous)
+    (fun g y hy ↦ by rwa [mem_preimage, Quotient.sound (mem_orbit y g)])
+    (mem_interior_iff_mem_nhds.2 hO)
+  -- `U` is invariant, so it is the preimage of its set of orbits.
+  exact ⟨_, hπ.isOpenMap.image_mem_nhds (hU.mem_nhds hxU),
+    image_subset_iff.2 fun y hy ↦ interior_subset (s := O) (hUO hy), by
+    rwa [← image_preimage_inter, isInvariantBlock_iff_preimage_image_quotientMk.1
+      fun g ↦ smul_set_subset_iff.2 (hUG g)]⟩
+
+include I I' in
 /-- **The principal orbits form a preconnected set.** For a proper smooth action of a
 finite-dimensional real Lie group on a manifold without boundary with preconnected orbit space,
 the orbits through the principal points form a preconnected set: they are dense in the orbit
@@ -360,49 +386,22 @@ theorem _root_.ProperSMul.isPreconnected_image_quotientMk_principalPoints
     (fun q _ ↦ hπ.surjective.denseRange.dense_image hπ.continuous
       (ProperSMul.dense_principalPoints I I' (G := G)) q) fun q _ ↦ ?_
   obtain ⟨y, rfl⟩ := hπ.surjective q
-  obtain ⟨U, hU, hUG, hyU, -, hpre⟩ := exists_isOpen_isPreconnected_image_quotientMk_inter I I'
-    (G := G) y univ isOpen_univ (fun _ _ _ ↦ mem_univ _) (mem_univ y)
-  -- `U` is invariant, so it is the preimage of its set of orbits.
-  exact ⟨_, hπ.isOpenMap.image_mem_nhds (hU.mem_nhds hyU), by
-    rwa [← image_preimage_inter, isInvariantBlock_iff_preimage_image_quotientMk.1
-      fun g ↦ smul_set_subset_iff.2 (hUG g)]⟩
+  obtain ⟨U, hU, -, hUc⟩ :=
+    ProperSMul.exists_mem_nhds_subset_isPreconnected_inter_image_principalPoints I I' (G := G) y
+      univ_mem
+  exact ⟨U, hU, hUc⟩
 
 include I I' in
 /-- **The orbit type is constant on the principal points.** For a proper smooth action of a
 finite-dimensional real Lie group on a manifold without boundary with preconnected orbit space,
-any two principal points have conjugate stabilizers: having conjugate stabilizers is an
-equivalence relation between orbits, which holds near every principal orbit, and the principal
-orbits form a preconnected set. -/
+any two principal points have conjugate stabilizers, since the principal orbits form a
+preconnected set (`TauCeti.MulAction.exists_stabilizer_smul_eq_of_isPreconnected_image`). -/
 theorem _root_.ProperSMul.exists_stabilizer_smul_eq_of_mem_principalPoints
     [PreconnectedSpace (orbitRel.Quotient G M)] {x y : M} (hx : x ∈ principalPoints G M)
     (hy : y ∈ principalPoints G M) : ∃ g : G, stabilizer G (g • y) = stabilizer G x := by
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
-  have hπ : IsOpenQuotientMap (Quotient.mk (orbitRel G M)) := isOpenQuotientMap_quotientMk
-  -- Having conjugate stabilizers only depends on the orbits.
-  have hT {x y : M} (h : ∃ g : G, stabilizer G (g • y) = stabilizer G x) (x' y' : M)
-      (hx' : Quotient.mk (orbitRel G M) x' = Quotient.mk (orbitRel G M) x)
-      (hy' : Quotient.mk (orbitRel G M) y' = Quotient.mk (orbitRel G M) y) :
-      ∃ g : G, stabilizer G (g • y') = stabilizer G x' := by
-    obtain ⟨a, rfl⟩ := orbitRel_apply.1 (Quotient.exact hx')
-    obtain ⟨b, rfl⟩ := orbitRel_apply.1 (Quotient.exact hy')
-    obtain ⟨g, hg⟩ := h
-    exact ⟨a * g * b⁻¹,
-      stabilizer_mul_smul_eq (stabilizer_mul_smul_eq rfl hg) (by rw [inv_smul_smul])⟩
-  refine (ProperSMul.isPreconnected_image_quotientMk_principalPoints I I').induction₂
-    (fun q q' ↦ ∀ x' y' : M, Quotient.mk (orbitRel G M) x' = q →
-      Quotient.mk (orbitRel G M) y' = q' → ∃ g : G, stabilizer G (g • y') = stabilizer G x')
-    ?_ ?_ ?_ (mem_image_of_mem _ hx) (mem_image_of_mem _ hy) x y rfl rfl
-  · rintro _ ⟨z, hz, rfl⟩
-    filter_upwards [nhdsWithin_le_nhds (hπ.isOpenMap.image_mem_nhds (mem_principalPoints.1 hz))]
-      with _ ⟨w, hw, hwq⟩
-    exact hwq ▸ hT hw
-  · rintro _ _ _ - ⟨w, -, rfl⟩ - h₁ h₂ x' y' hx' hy'
-    obtain ⟨g, hg⟩ := h₁ x' w hx' rfl
-    obtain ⟨h, hh⟩ := h₂ w y' rfl hy'
-    exact ⟨g * h, stabilizer_mul_smul_eq hg hh⟩
-  · rintro _ _ - - h x' y' hx' hy'
-    obtain ⟨g, hg⟩ := h y' x' hy' hx'
-    exact ⟨g⁻¹, stabilizer_inv_smul_eq hg⟩
+  exact exists_stabilizer_smul_eq_of_isPreconnected_image
+    (ProperSMul.isPreconnected_image_quotientMk_principalPoints I I') subset_rfl hx hy
 
 include I I' in
 /-- **The principal points of a connected group form a preconnected set.** For a proper smooth
