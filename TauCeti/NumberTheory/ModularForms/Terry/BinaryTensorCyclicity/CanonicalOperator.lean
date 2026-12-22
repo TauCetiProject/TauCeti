@@ -25,7 +25,8 @@ namespace TauCeti.BinaryTensorCyclicity
 variable {R : Type*}
 
 /-- The pointwise canonical coefficient row `-C₄ C⁻¹` on the cyclic locus. -/
-def canonicalSerreCoefficientRow (a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ : ℍ → ℂ) (z : ℍ) : Fin 4 → ℂ :=
+@[expose] def canonicalSerreCoefficientRow (a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ : ℍ → ℂ) (z : ℍ) :
+    Fin 4 → ℂ :=
   -((fun j ↦ cyclicRowFour thirdCyclicRowDerivative a₁ a₀ b₁ b₀ da₁ da₀ db₁ db₀ j z) ᵥ*
     (cyclicMatrix (a₁ z) (a₀ z) (b₁ z) (b₀ z) (da₁ z) (da₀ z) (db₁ z) (db₀ z))⁻¹)
 
@@ -462,7 +463,7 @@ end
       (Derivative.serreDerivative (K + 2) (Derivative.serreDerivative K y)) z]
 /-- The ordinary first-order companion matrix of the canonical Serre equation.  Its diagonal terms
 convert the changing-weight Serre derivatives back to ordinary derivatives. -/
-def canonicalSerreCompanionMatrix (K E : ℂ) (c : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
+@[expose] def canonicalSerreCompanionMatrix (K E : ℂ) (c : Fin 4 → ℂ) : Matrix (Fin 4) (Fin 4) ℂ :=
   !![K * 12⁻¹ * E, 1, 0, 0;
      0, (K + 2) * 12⁻¹ * E, 1, 0;
      0, 0, (K + 4) * 12⁻¹ * E, 1;
@@ -839,7 +840,7 @@ Euler derivative of the coefficient has zero constant term. -/
 @[expose] def cuspSerreDerivative (w x : ℂ) : ℂ := -w * 12⁻¹ * x
 
 /-- The cusp specialization of the derivative used to form the fourth cyclic row. -/
-def cuspThirdCyclicRowDerivative : Fin 4 → ℂ → ℂ :=
+@[expose] def cuspThirdCyclicRowDerivative : Fin 4 → ℂ → ℂ :=
   fun j ↦ cuspSerreDerivative (thirdCyclicCoefficientWeight j)
 
 /-- The cyclic matrix specialized to the constant terms of the four coefficient functions. -/
@@ -850,7 +851,7 @@ def cuspThirdCyclicRowDerivative : Fin 4 → ℂ → ℂ :=
 
 /-- The canonical scalar coefficients specialized at the cusp.  Both the derivatives of the original
 coefficients and those of the third cyclic row use their actual Serre weights. -/
-def cuspCanonicalCoefficientRow (a₁ a₀ b₁ b₀ : ℂ) : Fin 4 → ℂ :=
+@[expose] def cuspCanonicalCoefficientRow (a₁ a₀ b₁ b₀ : ℂ) : Fin 4 → ℂ :=
   canonicalCoefficientRow cuspThirdCyclicRowDerivative a₁ a₀ b₁ b₀
     (cuspSerreDerivative 2 a₁) (cuspSerreDerivative 4 a₀)
     (cuspSerreDerivative 2 b₁) (cuspSerreDerivative 4 b₀)

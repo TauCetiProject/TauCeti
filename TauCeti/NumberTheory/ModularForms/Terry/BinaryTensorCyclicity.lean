@@ -72,21 +72,23 @@ theorem orderedProductSolutions_orderedFrameRightAction [CommSemiring R] {X : Ty
     ring
 
 /-- Actual analytic continuations of two factor frames along the same path induce analytic
-continuations of their four products. At two endpoints on that path, the given factor transition
-matrices act on the product frame through their tensor product. -/
+continuations of their four products. If at the terminal parameter `b` the germs of the two factor
+frames at `γ b` are those of the frames at `a` transformed by `A` and `B`, then the germ of the
+product frame at `γ b` is the product frame at `a` transformed by their tensor product. Only germs
+at `γ b` enter, so the transition law does not depend on the choice of representatives. -/
 theorem orderedProductSolutions_continuation {X : Type*} [TopologicalSpace X]
     (γ : X → ℂ) (s : Set X) (f g : X → Fin 2 → ℂ → ℂ) (a b : s) (A B : Matrix (Fin 2) (Fin 2) ℂ)
     (hf : ∀ i, TauCeti.IsAnalyticContinuationAlong (fun t ↦ f t i) γ s)
     (hg : ∀ j, TauCeti.IsAnalyticContinuationAlong (fun t ↦ g t j) γ s)
-    (hF : f b = orderedFrameRightAction (f a) A) (hG : g b = orderedFrameRightAction (g a) B) :
+    (hF : ∀ i, f b i =ᶠ[nhds (γ b)] orderedFrameRightAction (f a) A i)
+    (hG : ∀ j, g b j =ᶠ[nhds (γ b)] orderedFrameRightAction (g a) B j) :
     (∀ m, TauCeti.IsAnalyticContinuationAlong (fun t ↦ orderedProductSolutions (f t) (g t) m) γ s) ∧
-      orderedProductSolutions (f b) (g b) =
-        orderedFrameRightAction (orderedProductSolutions (f a) (g a)) (tensorJetFrame A B) := by
-  refine ⟨?_, ?_⟩
-  · intro m
-    fin_cases m <;> exact (hf _).mul (hg _)
-  · rw [hF, hG]
-    exact orderedProductSolutions_orderedFrameRightAction (f a) (g a) A B
+      ∀ m, orderedProductSolutions (f b) (g b) m =ᶠ[nhds (γ b)]
+        orderedFrameRightAction (orderedProductSolutions (f a) (g a)) (tensorJetFrame A B) m := by
+  refine ⟨fun m ↦ by fin_cases m <;> exact (hf _).mul (hg _), fun m ↦ ?_⟩
+  filter_upwards [hF 0, hF 1, hG 0, hG 1] with x h0 h1 h2 h3
+  rw [← orderedProductSolutions_orderedFrameRightAction (f a) (g a) A B]
+  fin_cases m <;> simp [orderedProductSolutions, h0, h1, h2, h3]
 
 /-- The actual changing-weight Serre Wronskian of the four ordered products. -/
 def orderedProductSerreWronskian (k l : ℂ) (f g : Fin 2 → ℍ → ℂ) (z : ℍ) : Matrix (Fin 4) (Fin 4) ℂ
@@ -604,11 +606,122 @@ theorem exists_eqOn_orderedProductLinearCombination_of_canonicalSerreOperator (k
   exact ⟨q, hq⟩
 end
 
-/-- The scalar indicial polynomial obtained from the actual limiting coefficients of the canonical
-fourth-order Serre operator. -/
+/-- The scalar indicial polynomial of the canonical fourth-order Serre operator, defined
+algebraically from the constant terms `a₁, a₀, b₁, b₀` of the four factor coefficients at a cusp:
+it is the characteristic polynomial of the companion matrix with `E₂ = 1` and the specialized row
+`cuspCanonicalCoefficientRow`. Its interpretation as the limit of the actual operator is
+`tendsto_canonicalSerreCompanionMatrix`, which needs a nonzero limiting obstruction and the limits
+of the Serre derivatives of the coefficients and of the third cyclic row. -/
 def canonicalSerreScalarIndicialPolynomial (K a₁ a₀ b₁ b₀ : ℂ) : Polynomial ℂ :=
   (canonicalSerreCompanionMatrix K 1
     (cuspCanonicalCoefficientRow a₁ a₀ b₁ b₀)).charpoly
+
+/-- The canonical coefficient row as a function of the eight coefficient values `v` and the four
+values `d` of the coordinatewise derivatives of the third cyclic row. -/
+private def canonicalRowOfValues (v : Fin 8 → ℂ) (d : Fin 4 → ℂ) : Fin 4 → ℂ :=
+  -((fun j ↦ d j + (cyclicRowThree (v 0) (v 1) (v 2) (v 3) (v 4) (v 5) (v 6) (v 7) ᵥ*
+      tensorSystemMatrix (v 0) (v 1) (v 2) (v 3)) j) ᵥ*
+    (cyclicMatrix (v 0) (v 1) (v 2) (v 3) (v 4) (v 5) (v 6) (v 7))⁻¹)
+
+private theorem continuousAt_canonicalRowOfValues (v : Fin 8 → ℂ) (d : Fin 4 → ℂ)
+    (hδ : cyclicityDelta (v 0) (v 1) (v 2) (v 3) (v 4) (v 6) ≠ 0) :
+    ContinuousAt (fun p : (Fin 8 → ℂ) × (Fin 4 → ℂ) ↦ canonicalRowOfValues p.1 p.2) (v, d) := by
+  have hM : Continuous fun p : (Fin 8 → ℂ) × (Fin 4 → ℂ) ↦ cyclicMatrix (p.1 0) (p.1 1) (p.1 2)
+      (p.1 3) (p.1 4) (p.1 5) (p.1 6) (p.1 7) := by
+    refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
+    fin_cases i <;> fin_cases j <;>
+      simp only [cyclicMatrix, cyclicRowZero, cyclicRowOne, cyclicRowTwo, Fin.isValue, neg_add_rev,
+        cyclicRowThree, neg_mul, Fin.zero_eta, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
+        Fin.mk_one, cons_val_one, Fin.reduceFinMk, cons_val, continuous_fun_neg_iff] <;>
+      fun_prop
+  have hr : Continuous fun p : (Fin 8 → ℂ) × (Fin 4 → ℂ) ↦ fun j ↦ p.2 j +
+      (cyclicRowThree (p.1 0) (p.1 1) (p.1 2) (p.1 3) (p.1 4) (p.1 5) (p.1 6) (p.1 7) ᵥ*
+        tensorSystemMatrix (p.1 0) (p.1 1) (p.1 2) (p.1 3)) j := by
+    refine continuous_pi fun j ↦ ?_
+    fin_cases j <;>
+      simp only [Fin.zero_eta, Fin.isValue, vecMul, dotProduct, cyclicRowThree, neg_mul,
+        tensorSystemMatrix, neg_add_rev, of_apply, cons_val', cons_val_zero, cons_val_fin_one,
+        Fin.sum_univ_four, mul_zero, cons_val_one, mul_neg, zero_add, cons_val, add_zero,
+        Fin.mk_one, mul_one, neg_neg, Fin.reduceFinMk] <;>
+      fun_prop
+  have hinv : ContinuousAt (fun p : (Fin 8 → ℂ) × (Fin 4 → ℂ) ↦ (cyclicMatrix (p.1 0) (p.1 1)
+      (p.1 2) (p.1 3) (p.1 4) (p.1 5) (p.1 6) (p.1 7))⁻¹) (v, d) := by
+    simp_rw [Matrix.inv_def, Ring.inverse_eq_inv']
+    refine (hM.matrix_det.continuousAt.inv₀ ?_).smul hM.matrix_adjugate.continuousAt
+    simpa [det_cyclicMatrix] using hδ
+  exact ((continuous_fst.matrix_vecMul continuous_snd).continuousAt.comp
+    (hr.continuousAt.prodMk hinv)).neg
+
+/-- **Limiting interpretation of the cusp coefficient row.** Along a filter `L` on `ℍ` (for
+instance `atImInfty`), suppose the four coefficients converge to `a₁₀, a₀₀, b₁₀, b₀₀`, their Serre
+derivatives converge to the cusp values `cuspSerreDerivative w x = -(w / 12) x` (as happens when
+`E₂ → 1` and the Euler derivatives of the coefficients tend to `0`), and likewise the Serre
+derivatives of the entries of the third cyclic row converge to their cusp values. If the limiting
+obstruction is nonzero, the actual canonical coefficient row converges to
+`cuspCanonicalCoefficientRow`. -/
+theorem tendsto_actualCanonicalSerreCoefficientRow {L : Filter ℍ} {a₁ a₀ b₁ b₀ : ℍ → ℂ}
+    {a₁₀ a₀₀ b₁₀ b₀₀ : ℂ} (ha₁ : Filter.Tendsto a₁ L (nhds a₁₀))
+    (ha₀ : Filter.Tendsto a₀ L (nhds a₀₀)) (hb₁ : Filter.Tendsto b₁ L (nhds b₁₀))
+    (hb₀ : Filter.Tendsto b₀ L (nhds b₀₀))
+    (hda₁ : Filter.Tendsto (Derivative.serreDerivative 2 a₁) L
+      (nhds (cuspSerreDerivative 2 a₁₀)))
+    (hda₀ : Filter.Tendsto (Derivative.serreDerivative 4 a₀) L
+      (nhds (cuspSerreDerivative 4 a₀₀)))
+    (hdb₁ : Filter.Tendsto (Derivative.serreDerivative 2 b₁) L
+      (nhds (cuspSerreDerivative 2 b₁₀)))
+    (hdb₀ : Filter.Tendsto (Derivative.serreDerivative 4 b₀) L
+      (nhds (cuspSerreDerivative 4 b₀₀)))
+    (hthird : ∀ j, Filter.Tendsto (thirdCyclicRowDerivative j (actualThirdCyclicRow a₁ a₀ b₁ b₀ j))
+      L (nhds (cuspThirdCyclicRowDerivative j (cyclicRowThree a₁₀ a₀₀ b₁₀ b₀₀
+        (cuspSerreDerivative 2 a₁₀) (cuspSerreDerivative 4 a₀₀) (cuspSerreDerivative 2 b₁₀)
+        (cuspSerreDerivative 4 b₀₀) j))))
+    (hδ : cyclicityDelta a₁₀ a₀₀ b₁₀ b₀₀ (cuspSerreDerivative 2 a₁₀)
+      (cuspSerreDerivative 2 b₁₀) ≠ 0) :
+    Filter.Tendsto (actualCanonicalSerreCoefficientRow a₁ a₀ b₁ b₀) L
+      (nhds (cuspCanonicalCoefficientRow a₁₀ a₀₀ b₁₀ b₀₀)) := by
+  let v₀ : Fin 8 → ℂ := ![a₁₀, a₀₀, b₁₀, b₀₀, cuspSerreDerivative 2 a₁₀,
+    cuspSerreDerivative 4 a₀₀, cuspSerreDerivative 2 b₁₀, cuspSerreDerivative 4 b₀₀]
+  let d₀ : Fin 4 → ℂ := fun j ↦ cuspThirdCyclicRowDerivative j (cyclicRowThree a₁₀ a₀₀ b₁₀ b₀₀
+    (cuspSerreDerivative 2 a₁₀) (cuspSerreDerivative 4 a₀₀) (cuspSerreDerivative 2 b₁₀)
+    (cuspSerreDerivative 4 b₀₀) j)
+  have hv : Filter.Tendsto (fun z ↦ ((![a₁ z, a₀ z, b₁ z, b₀ z,
+      Derivative.serreDerivative 2 a₁ z, Derivative.serreDerivative 4 a₀ z,
+      Derivative.serreDerivative 2 b₁ z, Derivative.serreDerivative 4 b₀ z] : Fin 8 → ℂ),
+      fun j ↦ thirdCyclicRowDerivative j (actualThirdCyclicRow a₁ a₀ b₁ b₀ j) z)) L
+      (nhds (v₀, d₀)) := by
+    refine Filter.Tendsto.prodMk_nhds (tendsto_pi_nhds.2 fun i ↦ ?_) (tendsto_pi_nhds.2 hthird)
+    fin_cases i <;> assumption
+  have h := (continuousAt_canonicalRowOfValues v₀ d₀ (by simpa [v₀] using hδ)).tendsto.comp hv
+  convert h using 1
+  · funext z
+    simp only [Function.comp_apply, canonicalRowOfValues]
+    rw [actualCanonicalSerreCoefficientRow, canonicalSerreCoefficientRow]
+    congr 2
+    funext j
+    fin_cases j <;>
+      simp [cyclicRowFour, nextCyclicRow, actualThirdCyclicRow, cyclicRowThree,
+        tensorSystemMatrix, Matrix.vecMul, dotProduct, Fin.sum_univ_four]
+  · rfl
+
+/-- **Limiting interpretation of the scalar indicial polynomial.** Under the hypotheses of
+`tendsto_actualCanonicalSerreCoefficientRow` and `E → 1` (for `E = E₂`), the companion matrices of
+the actual canonical operator converge to the companion matrix whose characteristic polynomial is
+`canonicalSerreScalarIndicialPolynomial`. -/
+theorem tendsto_canonicalSerreCompanionMatrix (K : ℂ) {L : Filter ℍ} {E a₁ a₀ b₁ b₀ : ℍ → ℂ}
+    {a₁₀ a₀₀ b₁₀ b₀₀ : ℂ} (hE : Filter.Tendsto E L (nhds 1))
+    (hrow : Filter.Tendsto (actualCanonicalSerreCoefficientRow a₁ a₀ b₁ b₀) L
+      (nhds (cuspCanonicalCoefficientRow a₁₀ a₀₀ b₁₀ b₀₀))) :
+    Filter.Tendsto (fun z ↦ canonicalSerreCompanionMatrix K (E z)
+      (actualCanonicalSerreCoefficientRow a₁ a₀ b₁ b₀ z)) L
+      (nhds (canonicalSerreCompanionMatrix K 1 (cuspCanonicalCoefficientRow a₁₀ a₀₀ b₁₀ b₀₀))) := by
+  have hc : Continuous fun p : ℂ × (Fin 4 → ℂ) ↦ canonicalSerreCompanionMatrix K p.1 p.2 := by
+    refine continuous_pi fun i ↦ continuous_pi fun j ↦ ?_
+    fin_cases i <;> fin_cases j <;>
+      simp only [canonicalSerreCompanionMatrix, Fin.isValue, Fin.zero_eta, of_apply, cons_val',
+        cons_val_zero, cons_val_fin_one, Fin.mk_one, cons_val_one, Fin.reduceFinMk, cons_val,
+        continuous_fun_neg_iff] <;>
+      fun_prop
+  exact (hc.tendsto _).comp (hE.prodMk_nhds hrow)
 
 /-- The cyclic scalar-to-tensor indicial bridge needs no semisimple factor eigenframes. -/
 theorem canonicalSerreScalarIndicialPolynomial_eq_tensorCharpoly (k l a₁ a₀ b₁ b₀ : ℂ)
@@ -745,119 +858,11 @@ theorem hasSum_tensorCuspCoefficient (a b : ℕ → ℂ) (q : ℂ) (ha : Summabl
   rw [← hpow]
   ring
 
-/-- Actual shifted factor expansions on a common cusp domain multiply to the four ordered product
-solutions there.  The functions `shiftF` and `shiftG` carry the chosen branches of the two indicial
-powers; the hypotheses identify the remaining analytic factors with their convergent series.  Thus
-the conclusion is about the actual functions, rather than only two unattached coefficient sequences.
--/
-theorem hasSum_orderedProductSolutions_of_shifted_cusp_expansions {X : Type*} (U : Set X) (q : X →
-    ℂ) (shiftF shiftG f g : Fin 2 → X → ℂ) (a b : Fin 2 → ℕ → ℂ) (ha : ∀ i z, z ∈ U → HasSum (fun n
-    ↦ a i n * q z ^ n) (f i z)) (hb : ∀ j z, z ∈ U → HasSum (fun n ↦ b j n * q z ^ n) (g j z)) (m :
-    Fin 4) (z : X) (hz : z ∈ U) : HasSum (fun n ↦ (shiftF (tensorLeftIndex m) z * shiftG
-    (tensorRightIndex m) z) * tensorCuspCoefficient (a (tensorLeftIndex m)) (b (tensorRightIndex m))
-    n * q z ^ n) (orderedProductSolutions (fun i z ↦ shiftF i z * f i z) (fun j z ↦ shiftG j z * g j
-    z) m z) := by
-  have h := hasSum_tensorCuspCoefficient
-    (a (tensorLeftIndex m)) (b (tensorRightIndex m)) (q z)
-      (ha _ z hz).summable (hb _ z hz).summable
-  rw [(ha _ z hz).tsum_eq, (hb _ z hz).tsum_eq] at h
-  have hs := h.const_smul
-    (shiftF (tensorLeftIndex m) z * shiftG (tensorRightIndex m) z)
-  fin_cases m <;>
-    simpa [orderedProductSolutions, tensorLeftIndex, tensorRightIndex, smul_eq_mul,
-      mul_assoc, mul_left_comm, mul_comm] using hs
-
-/-- On a common cusp domain, actual shifted solutions of the two second-order Serre equations give
-holomorphic solutions of the canonical fourth-order equation, and their coefficient convolutions
-converge to those same product solutions.  Nonvanishing of `δ` is required only at the point where
-the canonical equation is evaluated. -/
-theorem orderedProductSolutions_cusp_regular_of_shifted_expansions (k l : ℂ) (U : Set ℍ) (q : ℍ → ℂ)
-    (shiftF shiftG u v : Fin 2 → ℍ → ℂ) (a b : Fin 2 → ℕ → ℂ) (a₁ a₀ b₁ b₀ : ℍ → ℂ) (hFdiff : ∀ i,
-    MDiff (fun z ↦ shiftF i z * u i z)) (hGdiff : ∀ j, MDiff (fun z ↦ shiftG j z * v j z)) (ha₁ :
-    MDiff a₁) (ha₀ : MDiff a₀) (hb₁ : MDiff b₁) (hb₀ : MDiff b₀) (hFode : ∀ i,
-    Derivative.serreDerivative (k + 2) (Derivative.serreDerivative k (fun z ↦ shiftF i z * u i z)) =
-    -a₁ * Derivative.serreDerivative k (fun z ↦ shiftF i z * u i z) - a₀ * (fun z ↦ shiftF i z * u i
-    z)) (hGode : ∀ j, Derivative.serreDerivative (l + 2) (Derivative.serreDerivative l (fun z ↦
-    shiftG j z * v j z)) = -b₁ * Derivative.serreDerivative l (fun z ↦ shiftG j z * v j z) - b₀ *
-    (fun z ↦ shiftG j z * v j z)) (hδ : ∀ z ∈ U, serreCyclicityDelta a₁ a₀ b₁ b₀ z ≠ 0) (ha : ∀ i z,
-    z ∈ U → HasSum (fun n ↦ a i n * q z ^ n) (u i z)) (hb : ∀ j z, z ∈ U → HasSum (fun n ↦ b j n * q
-    z ^ n) (v j z)) : ∀ m, MDiff (orderedProductSolutions (fun i z ↦ shiftF i z * u i z) (fun j z ↦
-    shiftG j z * v j z) m) ∧ (∀ z ∈ U, canonicalSerreOperator k l a₁ a₀ b₁ b₀
-    (Derivative.serreDerivative 2 a₁) (Derivative.serreDerivative 4 a₀) (Derivative.serreDerivative
-    2 b₁) (Derivative.serreDerivative 4 b₀) (orderedProductSolutions (fun i z ↦ shiftF i z * u i z)
-    (fun j z ↦ shiftG j z * v j z) m) z = 0) ∧ ∀ z ∈ U, HasSum (fun n ↦ (shiftF (tensorLeftIndex m)
-    z * shiftG (tensorRightIndex m) z) * tensorCuspCoefficient (a (tensorLeftIndex m)) (b
-    (tensorRightIndex m)) n * q z ^ n) (orderedProductSolutions (fun i z ↦ shiftF i z * u i z) (fun
-    j z ↦ shiftG j z * v j z) m z) := by
-  let F : Fin 2 → ℍ → ℂ := fun i z ↦ shiftF i z * u i z
-  let G : Fin 2 → ℍ → ℂ := fun j z ↦ shiftG j z * v j z
-  have hFm : ∀ i, MDiff (F i) := by simpa [F] using hFdiff
-  have hGm : ∀ j, MDiff (G j) := by simpa [G] using hGdiff
-  have hFeq : ∀ i, Derivative.serreDerivative (k + 2) (Derivative.serreDerivative k (F i)) =
-      -a₁ * Derivative.serreDerivative k (F i) - a₀ * F i := by simpa [F] using hFode
-  have hGeq : ∀ j, Derivative.serreDerivative (l + 2) (Derivative.serreDerivative l (G j)) =
-      -b₁ * Derivative.serreDerivative l (G j) - b₀ * G j := by simpa [G] using hGode
-  have hop (i j : Fin 2) (z : ℍ) (hz : z ∈ U) :
-      canonicalSerreOperator k l a₁ a₀ b₁ b₀
-        (Derivative.serreDerivative 2 a₁) (Derivative.serreDerivative 4 a₀)
-        (Derivative.serreDerivative 2 b₁) (Derivative.serreDerivative 4 b₀) (F i * G j) z = 0 :=
-    canonicalSerreOperator_product k l (F i) (G j) a₁ a₀ b₁ b₀
-      (Derivative.serreDerivative 2 a₁) (Derivative.serreDerivative 4 a₀)
-      (Derivative.serreDerivative 2 b₁) (Derivative.serreDerivative 4 b₀)
-      (hFm i) (hGm j) ha₁ ha₀ hb₁ hb₀ (hFeq i) (hGeq j)
-      (by rfl) (by rfl) (by rfl) (by rfl) z (by simpa [serreCyclicityDelta] using hδ z hz)
-  intro m
-  refine ⟨by simpa [F, G] using orderedProductSolutions_mdifferentiable F G hFm hGm m, ?_, ?_⟩
-  · intro z hz
-    fin_cases m
-    · simpa [F, G, orderedProductSolutions] using hop 0 0 z hz
-    · simpa [F, G, orderedProductSolutions] using hop 1 0 z hz
-    · simpa [F, G, orderedProductSolutions] using hop 0 1 z hz
-    · simpa [F, G, orderedProductSolutions] using hop 1 1 z hz
-  · intro z hz
-    exact hasSum_orderedProductSolutions_of_shifted_cusp_expansions
-      U q shiftF shiftG u v a b ha hb m z hz
-
-/-- Actual factor solutions on the upper half-plane inherit their convergent regular parts from one
-common cusp coordinate.  Unlike the coefficient-only Cauchy-product lemma, this statement uses the
-same regular factors in the two genuine second-order Serre equations and in the product expansion,
-so the resulting sums are solutions of the canonical operator. -/
-theorem orderedProductSolutions_cusp_regular_of_actual_factor_expansions (k l : ℂ) (U : Set ℍ) (q :
-    ℍ → ℂ) (Uq : Set ℂ) (shiftF shiftG : Fin 2 → ℍ → ℂ) (u v : Fin 2 → ℂ → ℂ) (a b : Fin 2 → ℕ → ℂ)
-    (a₁ a₀ b₁ b₀ : ℍ → ℂ) (hq : ∀ z ∈ U, q z ∈ Uq) (ha : ∀ i z, z ∈ Uq → Summable (fun n ↦ a i n * z
-    ^ n)) (hb : ∀ j z, z ∈ Uq → Summable (fun n ↦ b j n * z ^ n)) (hua : ∀ i z, z ∈ Uq → u i z = ∑'
-    n, a i n * z ^ n) (hvb : ∀ j z, z ∈ Uq → v j z = ∑' n, b j n * z ^ n) (hFdiff : ∀ i, MDiff (fun
-    z ↦ shiftF i z * u i (q z))) (hGdiff : ∀ j, MDiff (fun z ↦ shiftG j z * v j (q z))) (ha₁ : MDiff
-    a₁) (ha₀ : MDiff a₀) (hb₁ : MDiff b₁) (hb₀ : MDiff b₀) (hFode : ∀ i, Derivative.serreDerivative
-    (k + 2) (Derivative.serreDerivative k (fun z ↦ shiftF i z * u i (q z))) = -a₁ *
-    Derivative.serreDerivative k (fun z ↦ shiftF i z * u i (q z)) - a₀ * (fun z ↦ shiftF i z * u i
-    (q z))) (hGode : ∀ j, Derivative.serreDerivative (l + 2) (Derivative.serreDerivative l (fun z ↦
-    shiftG j z * v j (q z))) = -b₁ * Derivative.serreDerivative l (fun z ↦ shiftG j z * v j (q z)) -
-    b₀ * (fun z ↦ shiftG j z * v j (q z))) (hδ : ∀ z ∈ U, serreCyclicityDelta a₁ a₀ b₁ b₀ z ≠ 0) : ∀
-    m, MDiff (orderedProductSolutions (fun i z ↦ shiftF i z * u i (q z)) (fun j z ↦ shiftG j z * v j
-    (q z)) m) ∧ (∀ z ∈ U, canonicalSerreOperator k l a₁ a₀ b₁ b₀ (Derivative.serreDerivative 2 a₁)
-    (Derivative.serreDerivative 4 a₀) (Derivative.serreDerivative 2 b₁) (Derivative.serreDerivative
-    4 b₀) (orderedProductSolutions (fun i z ↦ shiftF i z * u i (q z)) (fun j z ↦ shiftG j z * v j (q
-    z)) m) z = 0) ∧ ∀ z ∈ U, HasSum (fun n ↦ (shiftF (tensorLeftIndex m) z * shiftG
-    (tensorRightIndex m) z) * tensorCuspCoefficient (a (tensorLeftIndex m)) (b (tensorRightIndex m))
-    n * q z ^ n) (orderedProductSolutions (fun i z ↦ shiftF i z * u i (q z)) (fun j z ↦ shiftG j z *
-    v j (q z)) m z) := by
-  have haU (i : Fin 2) (z : ℍ) (hz : z ∈ U) :
-      HasSum (fun n ↦ a i n * q z ^ n) (u i (q z)) := by
-    rw [hua i (q z) (hq z hz)]
-    exact (ha i (q z) (hq z hz)).hasSum
-  have hbU (j : Fin 2) (z : ℍ) (hz : z ∈ U) :
-      HasSum (fun n ↦ b j n * q z ^ n) (v j (q z)) := by
-    rw [hvb j (q z) (hq z hz)]
-    exact (hb j (q z) (hq z hz)).hasSum
-  exact orderedProductSolutions_cusp_regular_of_shifted_expansions
-    k l U q shiftF shiftG (fun i z ↦ u i (q z)) (fun j z ↦ v j (q z))
-      a b a₁ a₀ b₁ b₀ hFdiff hGdiff ha₁ ha₀ hb₁ hb₀ hFode hGode hδ haU hbU
-
-/-- Regularized factor equations, their actual convergent series, and invertible limiting jets
-identify the canonical scalar indicial polynomial and show that every regular factor is nonzero near
-the cusp.  The complete endpoint below combines this result with the upper-half-plane equations and
-their actual Cauchy products. -/
+/-- An algebraic statement in a disc coordinate `q` around `0`: regularized factor equations at
+`q = 0`, convergent series for their regular parts and invertible limiting jets identify the
+canonical scalar indicial polynomial at the constant terms, and show that every regular part is
+nonzero near `0`.  The coefficient functions here are functions of `q`; this lemma does not by
+itself identify them with the coefficients of an equation on the upper half-plane. -/
 theorem actualShiftedFactorSolutions_indicialPolynomial_and_eventually_ne_zero (k l : ℂ) (alpha beta
     : Fin 2 → ℂ) (E₂q a₁ a₀ b₁ b₀ : ℂ → ℂ) (u v : Fin 2 → ℂ → ℂ) (a b : Fin 2 → ℕ → ℂ) (U : Set ℂ)
     (hU : U ∈ nhds (0 : ℂ)) (hE₂ : E₂q 0 = 1) (hfu : ∀ i, shiftedSecondOrderSerreExpression k (alpha
@@ -884,80 +889,11 @@ theorem actualShiftedFactorSolutions_indicialPolynomial_and_eventually_ne_zero (
       (b j) (v j) U hU (hb j) (hvb j)
         (factorCuspSerreFrame_const_ne_zero_of_det_ne_zero l beta v hGdet j)
 
-/-- The complete cusp endpoint keeps the limiting residues, the indicial polynomial, the full factor
-equations, and the actual convergent products in one statement.  The same regular factors occur in
-the limiting frames and in the upper-half-plane solutions.  Nonvanishing of the actual obstruction
-near the cusp is derived from convergence to its nonzero limiting value. -/
-theorem actualShiftedFactorSolutions_cuspTensorSpectrum_and_expansions (k l : ℂ) (alpha beta : Fin 2
-    → ℂ) (E₂q a₁q a₀q b₁q b₀q : ℂ → ℂ) (cusp : Filter ℍ) (q : ℍ → ℂ) (Uq : Set ℂ) (shiftF shiftG :
-    Fin 2 → ℍ → ℂ) (u v : Fin 2 → ℂ → ℂ) (a b : Fin 2 → ℕ → ℂ) (a₁ a₀ b₁ b₀ : ℍ → ℂ) (hUq : Uq ∈
-    nhds (0 : ℂ)) (hq : Filter.Tendsto q cusp (nhds 0)) (hE₂ : E₂q 0 = 1) (hfu : ∀ i,
-    shiftedSecondOrderSerreExpression k (alpha i) E₂q a₁q a₀q (u i) 0 = 0) (hgv : ∀ j,
-    shiftedSecondOrderSerreExpression l (beta j) E₂q b₁q b₀q (v j) 0 = 0) (hFdet :
-    (factorCuspSerreFrame k alpha u).det ≠ 0) (hGdet : (factorCuspSerreFrame l beta v).det ≠ 0) (hδ₀
-    : cyclicityDelta (a₁q 0) (a₀q 0) (b₁q 0) (b₀q 0) (cuspSerreDerivative 2 (a₁q 0))
-    (cuspSerreDerivative 2 (b₁q 0)) ≠ 0) (ha : ∀ i z, z ∈ Uq → Summable (fun n ↦ a i n * z ^ n)) (hb
-    : ∀ j z, z ∈ Uq → Summable (fun n ↦ b j n * z ^ n)) (hua : ∀ i z, z ∈ Uq → u i z = ∑' n, a i n *
-    z ^ n) (hvb : ∀ j z, z ∈ Uq → v j z = ∑' n, b j n * z ^ n) (hFdiff : ∀ i, MDiff (fun z ↦ shiftF
-    i z * u i (q z))) (hGdiff : ∀ j, MDiff (fun z ↦ shiftG j z * v j (q z))) (ha₁ : MDiff a₁) (ha₀ :
-    MDiff a₀) (hb₁ : MDiff b₁) (hb₀ : MDiff b₀) (hFode : ∀ i, Derivative.serreDerivative (k + 2)
-    (Derivative.serreDerivative k (fun z ↦ shiftF i z * u i (q z))) = -a₁ *
-    Derivative.serreDerivative k (fun z ↦ shiftF i z * u i (q z)) - a₀ * (fun z ↦ shiftF i z * u i
-    (q z))) (hGode : ∀ j, Derivative.serreDerivative (l + 2) (Derivative.serreDerivative l (fun z ↦
-    shiftG j z * v j (q z))) = -b₁ * Derivative.serreDerivative l (fun z ↦ shiftG j z * v j (q z)) -
-    b₀ * (fun z ↦ shiftG j z * v j (q z))) (hδlim : Filter.Tendsto (serreCyclicityDelta a₁ a₀ b₁ b₀)
-    cusp (nhds (cyclicityDelta (a₁q 0) (a₀q 0) (b₁q 0) (b₀q 0) (cuspSerreDerivative 2 (a₁q 0))
-    (cuspSerreDerivative 2 (b₁q 0))))) : secondOrderSerreEulerResidueAt (E₂q 0) k (a₁q 0) (a₀q 0) =
-    secondOrderSerreEulerResidue k (a₁q 0) (a₀q 0) ∧ secondOrderSerreEulerResidueAt (E₂q 0) l (b₁q
-    0) (b₀q 0) = secondOrderSerreEulerResidue l (b₁q 0) (b₀q 0) ∧ tensorSerreEulerResidueAt (E₂q 0)
-    k l (a₁q 0) (a₀q 0) (b₁q 0) (b₀q 0) = tensorSerreEulerResidue k l (a₁q 0) (a₀q 0) (b₁q 0) (b₀q
-    0) ∧ (cuspCyclicMatrix (a₁q 0) (a₀q 0) (b₁q 0) (b₀q 0) * tensorJetFrame (factorCuspSerreFrame k
-    alpha u) (factorCuspSerreFrame l beta v)).Nonsingular ∧ canonicalSerreScalarIndicialPolynomial
-    (k + l) (a₁q 0) (a₀q 0) (b₁q 0) (b₀q 0) = tensorSerreIndicialPolynomial alpha beta ∧ (∀ i, ∀ᶠ z
-    in nhds (0 : ℂ), u i z ≠ 0) ∧ (∀ j, ∀ᶠ z in nhds (0 : ℂ), v j z ≠ 0) ∧ ∀ m, MDiff
-    (orderedProductSolutions (fun i z ↦ shiftF i z * u i (q z)) (fun j z ↦ shiftG j z * v j (q z))
-    m) ∧ ∀ᶠ z in cusp, canonicalSerreOperator k l a₁ a₀ b₁ b₀ (Derivative.serreDerivative 2 a₁)
-    (Derivative.serreDerivative 4 a₀) (Derivative.serreDerivative 2 b₁) (Derivative.serreDerivative
-    4 b₀) (orderedProductSolutions (fun i z ↦ shiftF i z * u i (q z)) (fun j z ↦ shiftG j z * v j (q
-    z)) m) z = 0 ∧ HasSum (fun n ↦ (shiftF (tensorLeftIndex m) z * shiftG (tensorRightIndex m) z) *
-    tensorCuspCoefficient (a (tensorLeftIndex m)) (b (tensorRightIndex m)) n * q z ^ n)
-    (orderedProductSolutions (fun i z ↦ shiftF i z * u i (q z)) (fun j z ↦ shiftG j z * v j (q z)) m
-    z) := by
-  obtain ⟨hpoly, hu, hv⟩ :=
-    actualShiftedFactorSolutions_indicialPolynomial_and_eventually_ne_zero
-      k l alpha beta E₂q a₁q a₀q b₁q b₀q u v a b Uq hUq hE₂
-        hfu hgv hFdet hGdet hδ₀ ha hb hua hvb
-  have hcyclic : (cuspCyclicMatrix (a₁q 0) (a₀q 0) (b₁q 0) (b₀q 0) *
-      tensorJetFrame (factorCuspSerreFrame k alpha u)
-        (factorCuspSerreFrame l beta v)).Nonsingular := by
-    rw [Matrix.nonsingular_iff_det_ne_zero, cuspCyclicMatrix,
-      det_cyclicMatrix_mul_tensorJetFrame]
-    exact mul_ne_zero (mul_ne_zero hδ₀ (pow_ne_zero 2 hFdet)) (pow_ne_zero 2 hGdet)
-  have hqU : ∀ᶠ z in cusp, q z ∈ Uq := hq hUq
-  have hδne : ∀ᶠ z in cusp, serreCyclicityDelta a₁ a₀ b₁ b₀ z ≠ 0 :=
-    hδlim.eventually_ne hδ₀
-  let W := {z | q z ∈ Uq ∧ serreCyclicityDelta a₁ a₀ b₁ b₀ z ≠ 0}
-  have hW : W ∈ cusp := by
-    filter_upwards [hqU, hδne] with z hz hδz
-    exact ⟨hz, hδz⟩
-  have hactual := orderedProductSolutions_cusp_regular_of_actual_factor_expansions
-    k l W q Uq shiftF shiftG u v a b a₁ a₀ b₁ b₀ (fun z hz ↦ hz.1)
-      ha hb hua hvb hFdiff hGdiff ha₁ ha₀ hb₁ hb₀ hFode hGode (fun z hz ↦ hz.2)
-  refine ⟨by simpa only [hE₂] using (secondOrderSerreEulerResidueAt_one
-      k (a₁q 0) (a₀q 0)),
-    by simpa only [hE₂] using (secondOrderSerreEulerResidueAt_one l (b₁q 0) (b₀q 0)),
-    by simpa only [hE₂] using (tensorSerreEulerResidueAt_one
-      k l (a₁q 0) (a₀q 0) (b₁q 0) (b₀q 0)),
-    hcyclic, hpoly, hu, hv, fun m ↦
-      ⟨(hactual m).1, by
-        filter_upwards [hW] with z hz
-        exact ⟨(hactual m).2.1 z hz, (hactual m).2.2 z hz⟩⟩⟩
-
 /-- The corrected spectral and Cauchy-product components of the cusp calculation.  The spectrum uses
 the ordinary Euler residues (including the Serre weight corrections), and its characteristic
-polynomial is the scalar canonical indicial polynomial.  The final `HasSum` field is deliberately
-only the algebraic Cauchy-product lemma; the analytic cusp endpoint must add the connection to
-actual shifted factor solutions on their common domain. -/
+polynomial is the scalar canonical indicial polynomial.  The final `HasSum` field is only the
+algebraic Cauchy-product lemma for two coefficient sequences; it is not a statement about solutions
+on the upper half-plane. -/
 theorem cuspTensorSpectrum_and_expansions (k l : ℂ) (alpha beta : Fin 2 → ℂ) (a b : Fin 2 → ℕ → ℂ)
     (q : ℂ) (a₁₀ a₀₀ b₁₀ b₀₀ : ℂ) (F G : Matrix (Fin 2) (Fin 2) ℂ) (hδ₀ : cyclicityDelta a₁₀ a₀₀ b₁₀
     b₀₀ (cuspSerreDerivative 2 a₁₀) (cuspSerreDerivative 2 b₁₀) ≠ 0) (hF : ∀ i,
