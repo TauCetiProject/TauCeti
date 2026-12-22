@@ -12,6 +12,7 @@ import Mathlib.Analysis.Convex.Integral
 import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.Probability.Cdf
+import TauCeti.Probability.Distributions.Gaussian.Integrable
 
 /-!
 # Topological support of Gaussian measures
@@ -147,12 +148,6 @@ theorem coe_supportSubmodule (hμ : μ[id] = 0) : (supportSubmodule hμ : Set E)
 @[simp]
 theorem mem_supportSubmodule (hμ : μ[id] = 0) {x : E} :
     x ∈ supportSubmodule hμ ↔ x ∈ μ.support := Iff.rfl
-
-/-- The product of a continuous linear functional with the identity is integrable for a Gaussian
-measure. -/
-theorem integrable_dual_smul_id (μ : Measure E) [IsGaussian μ] (L : StrongDual ℝ E) :
-    Integrable (fun x ↦ L x • x) μ :=
-  memLp_one_iff_integrable.1 ((memLp_dual μ L 2 (by simp)).smul (memLp_two_fun_id (μ := μ)))
 
 /-- The support of a centred Gaussian measure contains the covariance vectors
 `∫ x, L x • x ∂μ` of the continuous linear functionals `L`. -/

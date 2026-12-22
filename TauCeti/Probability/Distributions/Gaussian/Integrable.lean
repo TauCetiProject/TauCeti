@@ -19,7 +19,9 @@ theorem (Mathlib's `ProbabilityTheory.IsGaussian.memLp_id`). In particular every
 strongly measurable function bounded by `a + b ‖x‖ + c ‖x‖²` is integrable
 (`ProbabilityTheory.IsGaussian.integrable_of_norm_le_quadratic`). This covers the test functions
 with bounded second derivative of Gaussian integration by parts and interpolation, and their first
-and second derivatives.
+and second derivatives. The products `L x • x` with a continuous linear functional `L`, whose
+integrals are the covariance vectors of the measure, are integrable as well
+(`ProbabilityTheory.IsGaussian.integrable_dual_smul_id`).
 
 More generally, `ProbabilityTheory.HasGaussianLaw.memLp_comp_of_norm_le` shows that a function
 of polynomial growth of a Gaussian random variable has moments of every finite order; in particular
@@ -56,6 +58,12 @@ theorem integrable_of_norm_le_quadratic {g : E → F} (hg : AEStronglyMeasurable
     simpa using (IsGaussian.memLp_two_id (μ := μ)).integrable_norm_pow (p := 2) (by norm_num)
   exact Integrable.mono' (((integrable_const a).add (h₁.const_mul b)).add (h₂.const_mul c))
     hg (ae_of_all _ h)
+
+/-- The product of a continuous linear functional with the identity is integrable for a Gaussian
+measure. -/
+theorem integrable_dual_smul_id (μ : Measure E) [IsGaussian μ] (L : StrongDual ℝ E) :
+    Integrable (fun x ↦ L x • x) μ :=
+  memLp_one_iff_integrable.1 ((memLp_dual μ L 2 (by simp)).smul (memLp_two_fun_id (μ := μ)))
 
 /-- A Lipschitz function is integrable under a Gaussian measure. -/
 theorem integrable_of_lipschitzWith {K : ℝ≥0} {g : E → F} (hg : LipschitzWith K g) :
