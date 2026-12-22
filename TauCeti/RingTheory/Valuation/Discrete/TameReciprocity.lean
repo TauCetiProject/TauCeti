@@ -7,13 +7,13 @@ module
 
 public import Mathlib.RingTheory.Ideal.Height
 public import Mathlib.RingTheory.OrderOfVanishing.Noetherian
+public import TauCeti.RingTheory.KrullDimension.Quotient
 public import TauCeti.RingTheory.Valuation.Discrete.LocalizationAtCenter
 public import TauCeti.RingTheory.Valuation.Discrete.TameSymbol
 public import TauCeti.RingTheory.Valuation.LocalizationAtCenter
-import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
-import TauCeti.RingTheory.DiscreteValuationRing.IntegrallyClosed
+import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.Ideal.Height
-import TauCeti.RingTheory.KrullDimension.Quotient
+import TauCeti.RingTheory.Ideal.PrimeAvoidance
 import TauCeti.RingTheory.Length.PrincipalDivisor
 import TauCeti.RingTheory.Valuation.Discrete.SteinbergPairing
 
@@ -62,15 +62,6 @@ namespace TauCeti
 variable {A : Type*} [CommRing A] [IsDomain A] [IsNoetherianRing A]
 
 omit [IsNoetherianRing A] in
-/-- In a domain of dimension at most two, the quotient by a prime of height one has dimension at
-most one. -/
-instance krullDimLE_one_quotient_of_height_eq_one [Ring.KrullDimLE 2 A]
-    (q : {q : PrimeSpectrum A // q.asIdeal.height = 1}) :
-    Ring.KrullDimLE 1 (A ⧸ q.val.asIdeal) := by
-  obtain ⟨a, haq, ha⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (ne_bot_of_height_eq_one q.property)
-  exact krullDimLE_quotient_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero ha) haq
-
-omit [IsNoetherianRing A] in
 private lemma forall_mem_minimalPrimes_notMem {a : A} (ha : a ≠ 0) :
     ∀ q ∈ minimalPrimes A, a ∉ q := by
   simpa [IsDomain.minimalPrimes_eq_singleton_bot] using ha
@@ -78,12 +69,8 @@ private lemma forall_mem_minimalPrimes_notMem {a : A} (ha : a ≠ 0) :
 /-- Only finitely many primes of height one contain a given nonzero element. -/
 private lemma finite_setOf_mem {a : A} (ha : a ≠ 0) :
     {q : {q : PrimeSpectrum A // q.asIdeal.height = 1} | a ∈ q.val.asIdeal}.Finite :=
-  Set.Finite.of_finite_image (f := fun q ↦ q.val.asIdeal)
-    ((finite_minimalPrimes_of_isNoetherianRing A (span {a})).subset <| by
-      rintro _ ⟨q, hq, rfl⟩
-      exact mem_minimalPrimes_span_singleton_of_height_eq_one
-        (forall_mem_minimalPrimes_notMem ha) hq q.property)
-    fun q _ q' _ h ↦ Subtype.ext (PrimeSpectrum.ext h)
+  ((finite_setOf_mem_of_height_eq_one ha).preimage Subtype.val_injective.injOn).subset
+    fun q hq ↦ ⟨q.property, hq⟩
 
 /-- The term `ord_{A_q}(a) · ord_{A/q}(b)` at a prime `q` of the intersection number of the
 divisors of `a` and `b`. -/
@@ -109,8 +96,7 @@ private lemma finsum_divisorTerm {a : A} (ha : a ≠ 0) (b : A) :
       (Localization.AtPrime p.asIdeal ⧸
         (span {a}).map (algebraMap A (Localization.AtPrime p.asIdeal))) *
       Ring.ord (A ⧸ p.asIdeal) (Ideal.Quotient.mk p.asIdeal b) = divisorTerm a b p := by
-    rw [divisorTerm, Ideal.map_span, Set.image_singleton]
-    rfl
+    rw [divisorTerm, Ideal.map_span, Set.image_singleton, Ring.ord, Ring.ord]
   simp_rw [h]
   have hmin := forall_mem_minimalPrimes_notMem ha
   refine (finsum_set_coe_eq_finsum_mem {q : PrimeSpectrum A | q.asIdeal.height = 1}).trans
@@ -198,11 +184,7 @@ private lemma residueOrd_unitGroupToResidueFieldUnits (q) {a : A} (ha : a ∉ q.
       algebraMap (A ⧸ q.val.asIdeal) q.val.asIdeal.ResidueField (Ideal.Quotient.mk _ a) := by
     refine Eq.trans ?_ ((hv q).residueFieldEquiv_symm_residue_algebraMap a)
     exact congrArg _ (congrArg (residue _) (Subtype.ext hu))
-  have ha' : Ideal.Quotient.mk q.val.asIdeal a ∈ (A ⧸ q.val.asIdeal)⁰ :=
-    mem_nonZeroDivisors_of_ne_zero (mt Ideal.Quotient.eq_zero_iff_mem.1 ha)
-  rw [residueOrd, h, Ring.ordFrac_eq_ord, Ring.ordMonoidWithZeroHom_eq_coe _ ha'
-    (ENat.natCast_toNat (Ring.ord_ne_top ha')).symm]
-  rfl
+  rw [residueOrd, h, Ring.log_ordFrac_algebraMap (mt Ideal.Quotient.eq_zero_iff_mem.1 ha)]
 
 omit [Ring.KrullDimLE 2 A] [∀ q : {q : PrimeSpectrum A // q.asIdeal.height = 1},
     IsDiscreteValuationRing (Localization.AtPrime q.val.asIdeal)] in
@@ -278,28 +260,6 @@ private lemma finsum_residueOrd_tameSymbol_of_disjoint (hsurj : ∀ q, Function.
   · exact (hfin hb a).subset fun q hq h ↦ hq (by simpa using h)
   · exact (hfin ha b).subset fun q hq h ↦ hq (by simpa using h)
 
-omit [IsDomain A] [IsNoetherianRing A] [Ring.KrullDimLE 2 A]
-  [∀ q : {q : PrimeSpectrum A // q.asIdeal.height = 1},
-    IsDiscreteValuationRing (Localization.AtPrime q.val.asIdeal)] in
-/-- Prime avoidance for one further ideal, which need not be prime. -/
-private lemma exists_mem_notMem_of_finite {I J : Ideal A}
-    {T : Set {q : PrimeSpectrum A // q.asIdeal.height = 1}} (hT : T.Finite) (hJ : ¬ I ≤ J)
-    (hI : ∀ q ∈ T, ¬ I ≤ q.val.asIdeal) : ∃ a ∈ I, a ∉ J ∧ ∀ q ∈ T, a ∉ q.val.asIdeal := by
-  classical
-  let f : Option {q : PrimeSpectrum A // q.asIdeal.height = 1} → Ideal A :=
-    fun o ↦ o.elim J fun q ↦ q.val.asIdeal
-  have h : ¬ (I : Set A) ⊆ ⋃ i ∈ (↑(Finset.insertNone hT.toFinset) : Set (Option _)), f i := by
-    rw [Ideal.subset_union_prime (f := f) none none (fun i _ hi _ ↦ by
-      cases i with
-      | none => exact absurd rfl hi
-      | some q => exact q.val.isPrime)]
-    rintro ⟨_ | q, hq, hle⟩
-    · exact hJ hle
-    · exact hI q (by simpa using hq) hle
-  obtain ⟨a, ha, ha'⟩ := Set.not_subset.1 h
-  simp only [Set.mem_iUnion, not_exists] at ha'
-  exact ⟨a, ha, ha' none (by simp), fun q hq ↦ ha' (some q) (by simpa using hq)⟩
-
 omit [Ring.KrullDimLE 2 A] [IsNoetherianRing A] in
 include hv in
 /-- An element of `K` without zeros or poles at finitely many given primes is a fraction of
@@ -313,24 +273,22 @@ private lemma exists_eq_fracUnit_div (x : Kˣ)
     rw [(v q).valuation_eq_exp_neg_ord ((v q).ne_zero_iff.2 x.ne_zero), hx q hq, neg_zero,
       WithZero.exp_zero]
   -- the ideal of denominators of `x`
-  let I : Ideal A :=
-    { carrier := {b | ∃ a, (x : K) * algebraMap A K b = algebraMap A K a}
-      add_mem' := by
-        rintro b b' ⟨a, ha⟩ ⟨a', ha'⟩
-        exact ⟨a + a', by rw [map_add, map_add, mul_add, ha, ha']⟩
-      zero_mem' := ⟨0, by simp⟩
-      smul_mem' := by
-        rintro c b ⟨a, ha⟩
-        exact ⟨c * a, by rw [smul_eq_mul, map_mul, map_mul, mul_left_comm, ha]⟩ }
+  let I : Ideal A := (1 : Submodule A K).colon {(x : K)}
+  have hI {b : A} : b ∈ I ↔ ∃ a, algebraMap A K a = (x : K) * algebraMap A K b := by
+    rw [Submodule.mem_colon_singleton, Submodule.mem_one, Algebra.smul_def, mul_comm]
   have hfrac {a s : A} (hs : s ≠ 0) (h : (x : K) = algebraMap A K a / algebraMap A K s) :
-      s ∈ I := ⟨a, (eq_div_iff ((map_ne_zero_iff _ (IsFractionRing.injective A K)).2 hs)).1 h⟩
+      s ∈ I :=
+    hI.2 ⟨a, ((eq_div_iff ((map_ne_zero_iff _ (IsFractionRing.injective A K)).2 hs)).1 h).symm⟩
   -- it is contained neither in zero nor in the given primes
-  obtain ⟨b, ⟨a, hab⟩, hb₀, hbT⟩ := exists_mem_notMem_of_finite (I := I) (J := ⊥) hT (fun hle ↦ by
+  obtain ⟨b, hbI, hb₀, hbT⟩ := exists_mem_notMem_of_finite (I := I) (J := ⊥) hT
+    (fun q _ ↦ q.val.isPrime) (fun hle ↦ by
       obtain ⟨a, s, hs, h⟩ := IsFractionRing.div_surjective (A := A) (x : K)
       exact nonZeroDivisors.ne_zero hs (hle (hfrac (nonZeroDivisors.ne_zero hs) h.symm)))
     fun q hq hle ↦ by
       obtain ⟨a, s, hs, h⟩ := (hv q).exists_eq_mul_inv (hv1 q hq).le
       exact hs (hle (hfrac (fun h ↦ hs (h ▸ zero_mem _)) (h.trans (div_eq_mul_inv _ _).symm)))
+  obtain ⟨a, hab⟩ := hI.1 hbI
+  replace hab := hab.symm
   have hbK : algebraMap A K b ≠ 0 := (map_ne_zero_iff _ (IsFractionRing.injective A K)).2 hb₀
   have ha₀ : a ≠ 0 := by
     rintro rfl
@@ -362,7 +320,7 @@ private lemma exists_fracUnit_ord_eq_one (hsurj : ∀ q, Function.Surjective (v 
         exact (mul_le_of_le_one_left' ((hv q).apply_algebraMap_le_one c)).trans_lt ha }
   -- `q` is contained neither in `I` nor in the other primes
   obtain ⟨a, haq, haI, haT⟩ := exists_mem_notMem_of_finite (I := q.val.asIdeal) (J := I)
-    (hT.subset Set.sdiff_subset : (T \ {q}).Finite) (fun hle ↦ by
+    (hT.subset Set.sdiff_subset : (T \ {q}).Finite) (fun p _ ↦ p.val.isPrime) (fun hle ↦ by
       obtain ⟨x, hx⟩ := hsurj q (WithZero.exp (-1))
       have hx1 : v q x < 1 := by rw [hx, ← WithZero.exp_zero, WithZero.exp_lt_exp]; omega
       obtain ⟨a, s, hs, rfl⟩ := (hv q).exists_eq_mul_inv hx1.le
@@ -435,18 +393,10 @@ theorem finsum_log_ordFrac_tameSymbol_eq_zero (hsurj : ∀ q, Function.Surjectiv
 
 end Reciprocity
 
-omit [Ring.KrullDimLE 2 A] in
-/-- The localization of a Noetherian integrally closed domain at a prime of height one is a
-discrete valuation ring. -/
-instance isDiscreteValuationRing_localization_of_height_eq_one [IsIntegrallyClosed A]
-    (q : {q : PrimeSpectrum A // q.asIdeal.height = 1}) :
-    IsDiscreteValuationRing (Localization.AtPrime q.val.asIdeal) :=
-  IsLocalization.AtPrime.isDiscreteValuationRing_of_height_eq_one q.property _
-
 /-- **Tame reciprocity on a two-dimensional domain, for the valuations of the local rings.** This
 is `TauCeti.finsum_log_ordFrac_tameSymbol_eq_zero` with `K = FractionRing A` and `v q` the
 valuation of the discrete valuation ring `A_q`. The hypothesis on the local rings holds when `A`
-is integrally closed (`TauCeti.isDiscreteValuationRing_localization_of_height_eq_one`). -/
+is integrally closed (`IsDiscreteValuationRing.localization_of_height_eq_one`). -/
 theorem finsum_log_ordFrac_tameSymbol_fractionRing_eq_zero
     [∀ q : {q : PrimeSpectrum A // q.asIdeal.height = 1},
       IsDiscreteValuationRing (Localization.AtPrime q.val.asIdeal)] (x y : (FractionRing A)ˣ) :

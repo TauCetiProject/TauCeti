@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.OrderOfVanishing.Noetherian
 public import Mathlib.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.RingTheory.Valuation.Center
 public import TauCeti.RingTheory.Valuation.Discrete.Order
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Basic
 import TauCeti.RingTheory.Valuation.LocalizationAtCenter
 import TauCeti.RingTheory.Valuation.Surjective
 
@@ -29,6 +30,7 @@ discrete valuation ring `A_P` it comes from.
 * `Valuation.isCenteredAt_valuationSubring_of_isLocalization`: the valuation of a discrete valuation
   ring `B = A_P` is centred at `P`.
 * `Valuation.eq_valuation_of_isCenteredAt`: a surjective valuation centred at `P` is that of `A_P`.
+* `Ring.log_ordFrac_algebraMap`: `Ring.ordFrac` on elements of the ring, as an integer.
 * `Valuation.ord_algebraMap_eq_toNat_ringOrd`: its order on `A` is the order of vanishing along `P`.
 -/
 
@@ -47,16 +49,10 @@ variable (K P) in
 theorem isCenteredAt_valuationSubring_of_isLocalization (B : Type*) [CommRing B] [IsDomain B]
     [IsDiscreteValuationRing B] [Algebra A B] [Algebra B K] [IsScalarTower A B K]
     [IsFractionRing B K] [IsLocalization.AtPrime B P] :
-    ((IsDiscreteValuationRing.maximalIdeal B).valuation K).valuationSubring.IsCenteredAt P where
-  algebraMap_mem a := by
-    rw [IsScalarTower.algebraMap_apply A B K]
-    exact IsDedekindDomain.HeightOneSpectrum.valuation_le_one _ _
-  algebraMap_mem_nonunits_iff a := by
-    rw [ValuationSubring.mem_nonunits_iff,
-      ← (isEquiv_valuation_valuationSubring _).lt_one_iff_lt_one,
-      IsScalarTower.algebraMap_apply A B K,
-      IsDedekindDomain.HeightOneSpectrum.valuation_lt_one_iff_mem]
-    exact IsLocalization.AtPrime.to_map_mem_maximal_iff B P a
+    ((IsDiscreteValuationRing.maximalIdeal B).valuation K).valuationSubring.IsCenteredAt P := by
+  have h : (IsDiscreteValuationRing.maximalIdeal B).asIdeal.under A = P :=
+    IsLocalization.AtPrime.under_maximalIdeal B P
+  exact h ▸ ((IsDiscreteValuationRing.maximalIdeal B).isCenteredAt_valuationSubring (K := K)).under
 
 /-- A surjective valuation `K → ℤᵐ⁰` centred at `P` is the valuation of `A_P`, if this is a
 discrete valuation ring. -/
@@ -70,8 +66,18 @@ theorem eq_valuation_of_isCenteredAt {v : Valuation K ℤᵐ⁰} (hv : Function.
       (Localization.AtPrime P) : B →ₙ* _) (AlgEquiv.surjective _)
   refine eq_of_isEquiv_of_surjective hv
     (IsDedekindDomain.HeightOneSpectrum.valuation_surjective _ _) ?_
-  rw [isEquiv_iff_valuationSubring, h.eq_valuationSubringAtPrime,
-    (isCenteredAt_valuationSubring_of_isLocalization K P B).eq_valuationSubringAtPrime]
+  rw [isEquiv_iff_valuationSubring]
+  exact h.eq (isCenteredAt_valuationSubring_of_isLocalization K P B)
+
+/-- The logarithm of the order of vanishing of a nonzero element of a Noetherian domain of dimension
+at most one is the length of the quotient by it. -/
+theorem _root_.Ring.log_ordFrac_algebraMap {R L : Type*} [CommRing R] [IsDomain R]
+    [IsNoetherianRing R] [Ring.KrullDimLE 1 R] [Field L] [Algebra R L] [IsFractionRing R L] {a : R}
+    (ha : a ≠ 0) :
+    WithZero.log (Ring.ordFrac R (algebraMap R L a)) = ((Ring.ord R a).toNat : ℤ) := by
+  have ha' := mem_nonZeroDivisors_of_ne_zero ha
+  rw [Ring.ordFrac_eq_ord, Ring.ordMonoidWithZeroHom_eq_coe _ ha'
+    (ENat.natCast_toNat (Ring.ord_ne_top ha')).symm, ← WithZero.exp_eq_coe_ofAdd, WithZero.log_exp]
 
 /-- **The order at `P` as an order of vanishing.** For a surjective valuation `v : K → ℤᵐ⁰`
 centred at `P`, where `A_P` is a discrete valuation ring, the order of a nonzero `a ∈ A` is the
@@ -88,13 +94,10 @@ theorem ord_algebraMap_eq_toNat_ringOrd [IsDomain A] {v : Valuation K ℤᵐ⁰}
     (Localization.AtPrime P) K P.primeCompl A⁰ P.primeCompl_le_nonZeroDivisors
   have := IsFractionRing.isFractionRing_of_isDomain_of_isLocalization P.primeCompl
     (Localization.AtPrime P) K
-  have ha' : algebraMap A (Localization.AtPrime P) a ∈ (Localization.AtPrime P)⁰ :=
-    mem_nonZeroDivisors_of_ne_zero <|
-      (map_ne_zero_iff _ (IsLocalization.injective _ P.primeCompl_le_nonZeroDivisors)).2 ha
+  have ha' : algebraMap A (Localization.AtPrime P) a ≠ 0 :=
+    (map_ne_zero_iff _ (IsLocalization.injective _ P.primeCompl_le_nonZeroDivisors)).2 ha
   rw [eq_valuation_of_isCenteredAt hv h (Localization.AtPrime P), ord_def,
     IsScalarTower.algebraMap_apply A (Localization.AtPrime P) K, ← WithZero.log_inv,
-    ← Ring.ordFrac_eq_valuation_inv, Ring.ordFrac_eq_ord,
-    Ring.ordMonoidWithZeroHom_eq_coe _ ha' (ENat.natCast_toNat (Ring.ord_ne_top ha')).symm]
-  rfl
+    ← Ring.ordFrac_eq_valuation_inv, Ring.log_ordFrac_algebraMap ha']
 
 end Valuation

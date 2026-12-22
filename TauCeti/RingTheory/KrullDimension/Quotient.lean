@@ -113,6 +113,8 @@ many.
   minimal primes `q ≤ p`.
 * `Ideal.krullDimLE_quotient_of_mem_nonZeroDivisors`: the quotient by an ideal containing a
   non-zero-divisor has smaller Krull dimension.
+* `Ideal.krullDimLE_one_quotient_of_height_eq_one`: the case of a prime of height one in a domain
+  of dimension at most two.
 * `Ideal.height_add_ringKrullDim_quotient_le`: `ht p + dim (R ⧸ p) ≤ dim R` for an ideal `p`.
 * `Ideal.ringKrullDim_quotient_span_pair_add_two_le_of_isRelPrime`: in a unique factorization
   domain, two relatively prime elements cut out a quotient of codimension at least two.
@@ -590,6 +592,14 @@ theorem krullDimLE_quotient_of_mem_nonZeroDivisors {n : ℕ} [Ring.KrullDimLE (n
     (ringKrullDim_succ_le_of_surjective (Quotient.mk I) Quotient.mk_surjective hr
       (Quotient.eq_zero_iff_mem.mpr hrI)).trans <| by
         simpa using Ring.krullDimLE_iff.mp ‹Ring.KrullDimLE (n + 1) R›
+
+/-- In a domain of dimension at most two, the quotient by a prime of height one has dimension at
+most one. -/
+instance krullDimLE_one_quotient_of_height_eq_one [IsDomain R] [Ring.KrullDimLE 2 R]
+    (q : {q : PrimeSpectrum R // q.asIdeal.height = 1}) :
+    Ring.KrullDimLE 1 (R ⧸ q.val.asIdeal) := by
+  obtain ⟨a, haq, ha⟩ := Submodule.exists_mem_ne_zero_of_ne_bot (ne_bot_of_height_eq_one q.property)
+  exact krullDimLE_quotient_of_mem_nonZeroDivisors (mem_nonZeroDivisors_of_ne_zero ha) haq
 
 /-- For an ideal `p` of a commutative ring `R`, `ht p + dim (R ⧸ p) ≤ dim R`. -/
 theorem height_add_ringKrullDim_quotient_le (p : Ideal R) :

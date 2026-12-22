@@ -38,6 +38,13 @@ intersection of two effective Cartier divisors without common components at that
 * `TauCeti.length_quotient_span_singleton_sup_span_singleton`: the length of `R ⧸ (a, b)`.
 * `TauCeti.finsum_length_mul_ord_comm`: the intersection of the divisors of `a` and `b` is
   commutative.
+
+## References
+
+* W. Fulton, *Intersection Theory*, Theorem 2.4, for the commutativity of the intersection of
+  divisors.
+* [Stacks, Section 42.3 (02QF)](https://stacks.math.columbia.edu/tag/02QF), Lemma 42.3.1, for the
+  length of a quotient by an element as a sum over minimal primes.
 -/
 
 public section
@@ -82,7 +89,8 @@ private lemma length_torsionBy_quotient_self (I : Ideal R) (b : R) :
   rw [← Module.length_eq_of_surjective (S := R) (R := R ⧸ I) Ideal.Quotient.mk_surjective]
   exact LinearEquiv.length_eq
     { toFun x := ⟨x, x.property⟩, invFun x := ⟨x, x.property⟩
-      map_add' _ _ := rfl, map_smul' _ _ := rfl }
+      map_add' _ _ := rfl
+      map_smul' r x := Subtype.ext (algebraMap_smul (R ⧸ I) r (x : R ⧸ I)) }
 
 /-- **The length of `R ⧸ (a, b)`.** Let `R` be a Noetherian ring and `a`, `b` elements such that
 `R ⧸ aR` has dimension at most one and `b` lies in no minimal prime of `aR`. Then

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 public import Mathlib.RingTheory.UniqueFactorizationDomain.Ideal
 
+import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
 import Mathlib.RingTheory.Ideal.Quotient.Noetherian
 import TauCeti.RingTheory.Ideal.Quotient.Operations
 
@@ -62,6 +63,8 @@ a chain of primes below a minimal prime `Q` over `P` contracts to a chain of the
   prime over the principal ideal of an element lying in no minimal prime has height one.
 * `Ideal.mem_minimalPrimes_span_singleton_of_height_eq_one`: conversely, a prime of height one
   containing an element lying in no minimal prime is minimal over its principal ideal.
+* `Ideal.finite_setOf_mem_of_height_eq_one`: in a Noetherian domain, only finitely many primes of
+  height one contain a given nonzero element.
 * `Ideal.exists_le_isPrime_height_eq_one`: a prime of finite positive height contains a prime of
   height one.
 * `Ideal.exists_isPrime_height_eq_one_of_not_isField`: a domain which is not a field and whose
@@ -157,6 +160,18 @@ theorem mem_minimalPrimes_span_singleton_of_height_eq_one {R : Type*} [CommRing 
   -- Every minimal prime over `f` contains `f`, so it is not a minimal prime of `R`.
   rw [height_eq_inf_minimalPrimes]
   exact le_iInf₂ fun q hq ↦ one_le_height_of_mem_minimalPrimes_span_singleton hf hq
+
+/-- In a Noetherian domain, only finitely many primes of height one contain a given nonzero
+element. -/
+theorem finite_setOf_mem_of_height_eq_one {R : Type*} [CommRing R] [IsDomain R]
+    [IsNoetherianRing R] {a : R} (ha : a ≠ 0) :
+    {q : PrimeSpectrum R | q.asIdeal.height = 1 ∧ a ∈ q.asIdeal}.Finite :=
+  Set.Finite.of_finite_image (f := PrimeSpectrum.asIdeal)
+    ((finite_minimalPrimes_of_isNoetherianRing R (span {a})).subset <| by
+      rintro _ ⟨q, hq, rfl⟩
+      exact mem_minimalPrimes_span_singleton_of_height_eq_one
+        (by simpa [IsDomain.minimalPrimes_eq_singleton_bot] using ha) hq.2 hq.1)
+    fun q _ q' _ h ↦ PrimeSpectrum.ext h
 
 /-- A prime `p` of finite positive height contains a prime of height one. In a domain, every
 nonzero prime has positive height, see `Ideal.height_eq_zero_iff_eq_bot`. -/

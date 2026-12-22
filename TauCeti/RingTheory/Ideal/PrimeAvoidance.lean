@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Ideal.Operations
 
 /-!
-# Prime avoidance for a coset of an ideal
+# Prime avoidance
 
 Mathlib's `Ideal.subset_union_prime` is prime avoidance for an ideal: an ideal contained in a
 finite union of primes is contained in one of them. This file proves the version for a coset
@@ -22,6 +22,8 @@ commutative noetherian ring by its Krull dimension.
 ## Main results
 
 * `Ideal.exists_mem_forall_add_notMem`: coset prime avoidance.
+* `Ideal.exists_mem_notMem_of_finite`: an ideal contained neither in an ideal `J` nor in any prime
+  of a finite family has an element outside all of them.
 
 ## References
 
@@ -69,5 +71,20 @@ theorem exists_mem_forall_add_notMem {S : Set (Ideal R)} (hS : S.Finite)
   · exact hyA m (Finset.mem_filter.mpr ⟨hmM, ham⟩) ((m.add_mem_iff_right ham).mp (hpm hayp))
   · exact ham ((m.add_mem_iff_left (Submodule.mem_finsetInf.mp hyB m
       (Finset.mem_filter.mpr ⟨hmM, ham⟩))).mp (hpm hayp))
+
+/-- **Prime avoidance with one further ideal**, which need not be prime. If `I` is contained neither
+in `J` nor in any of the primes `f i`, `i ∈ T`, with `T` finite, then some element of `I` lies
+outside all of them. -/
+theorem exists_mem_notMem_of_finite {ι : Type*} {f : ι → Ideal R} {T : Set ι} (hT : T.Finite)
+    (hf : ∀ i ∈ T, (f i).IsPrime) {I J : Ideal R} (hJ : ¬I ≤ J) (hI : ∀ i ∈ T, ¬I ≤ f i) :
+    ∃ a ∈ I, a ∉ J ∧ ∀ i ∈ T, a ∉ f i := by
+  classical
+  have h : ¬(I : Set R) ⊆ J ∪ J ∪ ⋃ p ∈ (↑(hT.toFinset.image f) : Set (Ideal R)), p := by
+    refine mt (subset_union_prime' (f := id) (a := J) (b := J) ?_).mp ?_
+    · simpa using hf
+    · simpa [hJ] using hI
+  obtain ⟨a, ha, ha'⟩ := Set.not_subset.mp h
+  simp only [Set.mem_union, Set.mem_iUnion, not_or, not_exists] at ha'
+  exact ⟨a, ha, ha'.1.1, fun i hi ↦ ha'.2 (f i) (by simpa using ⟨i, hi, rfl⟩)⟩
 
 end Ideal
