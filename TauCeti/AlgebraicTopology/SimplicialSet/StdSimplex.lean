@@ -622,4 +622,10 @@ lemma exists_yonedaEquiv_lift_eq {U V : SSet.{u}} {d : ℕ} (x : (U ⊗ V) _⦋d
   obtain ⟨g, rfl⟩ := yonedaEquiv.surjective x
   exact ⟨g ≫ fst _ _, g ≫ snd _ _, by simp⟩
 
+/-- A commuting triangle carries each represented simplex to the same simplex of the base. -/
+lemma yonedaEquiv_symm_comp_of_triangle {X Y S : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S}
+    {f : X ⟶ Y} (hf : f ≫ q = p) {n : ℕ} (x : X _⦋n⦌) :
+    yonedaEquiv.symm (f.app _ x) ≫ q = yonedaEquiv.symm (p.app _ x) := by
+  rw [yonedaEquiv_symm_comp, ← hf, NatTrans.comp_app, types_comp_apply]
+
 end SSet

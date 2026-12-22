@@ -51,6 +51,21 @@ theorem proj_compl_eq_id_of_proj_eq_zero (P : ProjValMeasure X H)
     P.proj Bᶜ hB.compl = ContinuousLinearMap.id ℂ H := by
   rw [P.proj_compl B hB, hzero, sub_zero]
 
+/-- The spectral projection of the whole space vanishes exactly when the Hilbert space is
+trivial, because that projection is the identity. -/
+theorem proj_univ_eq_zero_iff (P : ProjValMeasure X H) :
+    P.proj Set.univ MeasurableSet.univ = 0 ↔ Subsingleton H := by
+  constructor
+  · intro hzero
+    have hid : (ContinuousLinearMap.id ℂ H) = 0 := by
+      simpa only [P.proj_univ] using hzero
+    have hall : ∀ x : H, x = 0 := fun x => by
+      simpa using congrArg (fun C : H →L[ℂ] H => C x) hid
+    exact ⟨fun a b => by rw [hall a, hall b]⟩
+  · intro _
+    ext x
+    exact Subsingleton.elim _ _
+
 /-- The filter of sets conull for every diagonal measure of the PVM. -/
 noncomputable def ae (P : ProjValMeasure X H) : Filter X :=
   ⨆ ξ : H, MeasureTheory.ae (P.diag ξ)
@@ -102,6 +117,49 @@ theorem proj_eq_zero_iff_compl_mem_ae (P : ProjValMeasure X H)
     (s : Set X) (hs : MeasurableSet s) :
     P.proj s hs = 0 ↔ sᶜ ∈ P.ae := by
   rw [P.proj_eq_zero_iff_forall_diag_apply_eq_zero s hs, P.compl_mem_ae_iff]
+
+/-- Two measurable sets with the same spectral projection differ only on a PVM-null set:
+everything in the first and not the second is PVM-null. -/
+private theorem compl_diff_mem_ae_of_proj_eq (P : ProjValMeasure X H) {A B : Set X}
+    (hA : MeasurableSet A) (hB : MeasurableSet B) (h : P.proj A hA = P.proj B hB) :
+    (A \ B)ᶜ ∈ P.ae := by
+  refine (P.proj_eq_zero_iff_compl_mem_ae _ (hA.diff hB)).mp ?_
+  rw [P.proj_congr (Set.sdiff_eq A B) (hA.diff hB) (hA.inter hB.compl),
+    ← P.proj_inter A Bᶜ hA hB.compl, h,
+    P.proj_mul_eq_zero_of_disjoint hB hB.compl disjoint_compl_right]
+
+/-- Splitting a measurable set along another one adds its projections. -/
+private theorem proj_eq_proj_inter_add_proj_sdiff (P : ProjValMeasure X H) {A B : Set X}
+    (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    P.proj A hA = P.proj (A ∩ B) (hA.inter hB) + P.proj (A \ B) (hA.diff hB) := by
+  rw [← P.proj_union (hA.inter hB) (hA.diff hB) (Set.disjoint_sdiff_right.mono_left
+    Set.inter_subset_right)]
+  exact P.proj_congr (Set.inter_union_sdiff A B).symm hA _
+
+/-- **Two measurable sets have the same spectral projection exactly when they agree
+PVM-almost everywhere.** -/
+theorem proj_eq_proj_iff_ae_eq (P : ProjValMeasure X H) {A B : Set X}
+    (hA : MeasurableSet A) (hB : MeasurableSet B) :
+    P.proj A hA = P.proj B hB ↔ A =ᶠ[P.ae] B := by
+  constructor
+  · intro h
+    rw [Filter.eventuallyEqSet_iff]
+    filter_upwards [P.compl_diff_mem_ae_of_proj_eq hA hB h,
+      P.compl_diff_mem_ae_of_proj_eq hB hA h.symm] with x hx hx'
+    simp only [Set.mem_compl_iff, Set.mem_sdiff, not_and, not_not] at hx hx'
+    exact ⟨hx, hx'⟩
+  · intro h
+    have hnull : ∀ {C D : Set X} (hC : MeasurableSet C) (hD : MeasurableSet D),
+        C =ᶠ[P.ae] D → P.proj (C \ D) (hC.diff hD) = 0 := by
+      intro C D hC hD hCD
+      refine (P.proj_eq_zero_iff_compl_mem_ae _ (hC.diff hD)).mpr ?_
+      rw [Filter.eventuallyEqSet_iff] at hCD
+      filter_upwards [hCD] with x hx
+      simp only [Set.mem_compl_iff, Set.mem_sdiff, not_and, not_not]
+      exact hx.mp
+    rw [P.proj_eq_proj_inter_add_proj_sdiff hA hB, P.proj_eq_proj_inter_add_proj_sdiff hB hA,
+      hnull hA hB h, hnull hB hA h.symm, add_zero, add_zero]
+    exact P.proj_congr (Set.inter_comm A B) _ _
 
 /-- PVM-null measurable sets are downward closed. -/
 theorem proj_eq_zero_of_subset (P : ProjValMeasure X H)
@@ -186,6 +244,13 @@ theorem proj_apply_eq_self_iff (P : ProjValMeasure X H) {B : Set X} (hB : Measur
   rw [P.diag_apply_eq_zero_iff hB.compl, P.proj_compl, sub_apply, ContinuousLinearMap.id_apply,
     sub_eq_zero, eq_comm]
 
+/-- A vector lies in the range of the spectral projection of `B` exactly when its diagonal measure
+does not charge the complement of `B`. -/
+theorem mem_range_proj_iff (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B) (ξ : H) :
+    ξ ∈ (P.proj B hB).range ↔ P.diag ξ Bᶜ = 0 := by
+  rw [← P.proj_apply_eq_self_iff hB]
+  exact ⟨fun ⟨η, hη⟩ ↦ by rw [← hη]; exact P.proj_apply_proj B hB η, fun h ↦ ⟨ξ, h⟩⟩
+
 /-- If the spectral projection of a measurable set `B` is nonzero, then `B` is charged by the
 diagonal measure of a vector carried by `B`. -/
 theorem exists_diag_compl_eq_zero_and_ne_zero (P : ProjValMeasure X H) {B : Set X}
@@ -218,6 +283,11 @@ theorem inner_proj_eq_zero_of_mutuallySingular (P : ProjValMeasure X H) {ξ η :
         (disjoint_compl_left.mono_right Set.inter_subset_right :
           Disjoint h.nullSetᶜ (B ∩ h.nullSet)),
         zero_apply, inner_zero_right]
+
+/-- Vectors with mutually singular diagonal measures are orthogonal. -/
+theorem inner_eq_zero_of_mutuallySingular (P : ProjValMeasure X H) {ξ η : H}
+    (h : P.diag ξ ⟂ₘ P.diag η) : ⟪ξ, η⟫_ℂ = 0 := by
+  simpa using P.inner_proj_eq_zero_of_mutuallySingular h Set.univ .univ
 
 /-- **Spectral orthogonality of mutually singular vectors.** If the diagonal measures of `ξ` and
 `η` are mutually singular, the diagonal measure of `ξ + η` is their sum. -/

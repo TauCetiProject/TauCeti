@@ -22,6 +22,7 @@ import Mathlib.Topology.Compactness.LocallyFinite
 import Mathlib.Topology.DiscreteSubset
 import Mathlib.Topology.Homeomorph.Lemmas
 import Mathlib.Topology.Order.IntermediateValue
+import TauCeti.Topology.Clopen
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Connected.Basic
 
@@ -133,8 +134,6 @@ space by them.
   irreducible components implies finiteness of the connected components.
 * `Continuous.finite_connectedComponents_of_surjective`: a continuous surjection preserves
   finiteness of the connected-component quotient.
-* `TauCeti.isClopen_of_finite_pairwiseDisjoint_closed_cover`: each member of a finite pairwise
-  disjoint closed cover is clopen.
 * `TauCeti.natCard_connectedComponents_eq_of_iUnion_eq_univ`: a space covered by finitely many
   pairwise disjoint closed connected sets has exactly as many connected components as sets.
 * `TauCeti.connectedComponentIn_eq_of_natCard_eq_two`: if a set with exactly two connected
@@ -326,7 +325,7 @@ only finitely many distinct ambient component sets. -/
 theorem _root_.TauCeti.finite_connectedComponents_iff_finite_image_connectedComponentIn
     {s : Set X} : Finite (ConnectedComponents s) ↔ (connectedComponentIn s '' s).Finite := by
   rw [← finite_range_iff (carrierIn_injective (s := s)),
-    ← (surjective_coe (α := s)).range_comp carrierIn, image_eq_range]
+    ← (surjective_coe (X := s)).range_comp carrierIn, image_eq_range]
   simp [Function.comp_def]
 
 /-- A clopen subset is saturated for the connected-components equivalence relation: pulling its
@@ -751,6 +750,18 @@ protected theorem _root_.IsClosed.connectedComponentIn {F : Set X} {x : X} (hF :
       (closure_minimal (connectedComponentIn_subset F x) hF) hy
   · rw [connectedComponentIn_eq_empty hx, closure_empty] at hy
     exact hy.elim
+
+/-- Removing a connected component from a closed, locally connected subspace leaves a
+closed set in the ambient space. -/
+protected theorem _root_.IsClosed.sdiff_connectedComponentIn {D : Set X} (hD : IsClosed D)
+    [LocallyConnectedSpace D] (p : X) : IsClosed (D \ connectedComponentIn D p) := by
+  by_cases hp : p ∈ D
+  · let pD : D := ⟨p, hp⟩
+    have himage := image_compl_eq_range_sdiff_image Subtype.val_injective (connectedComponent pD)
+    rw [Subtype.range_coe, ← connectedComponentIn_eq_image hp] at himage
+    rw [← himage]
+    exact hD.isClosedMap_subtypeVal _ isOpen_connectedComponent.isClosed_compl
+  · simpa only [connectedComponentIn_eq_empty hp, sdiff_empty] using hD
 
 /-- In a compact Hausdorff space, a clopen set sits between the connected component of a point and
 any open set containing that component. -/
@@ -1249,17 +1260,6 @@ theorem finite_connectedComponents_of_finite_irreducibleComponents
     obtain ⟨x, rfl⟩ := ConnectedComponents.surjective_coe c
     exact Set.mem_biUnion (irreducibleComponent_mem_irreducibleComponents x)
       ⟨x, mem_irreducibleComponent, rfl⟩
-
-/-- Every member of a finite pairwise disjoint closed cover is clopen. -/
-theorem isClopen_of_finite_pairwiseDisjoint_closed_cover {ι : Type*} [Finite ι] {U : ι → Set X}
-    (hclosed : ∀ i, IsClosed (U i)) (hdisj : Pairwise (Disjoint on U))
-    (hunion : ⋃ i, U i = univ) (i : ι) : IsClopen (U i) := by
-  refine ⟨hclosed i, ?_⟩
-  rw [← isClosed_compl_iff, compl_eq_univ_sdiff, ← hunion, iUnion_sdiff]
-  refine isClosed_iUnion_of_finite fun j ↦ ?_
-  rcases eq_or_ne j i with rfl | hne
-  · simp
-  · simpa only [(hdisj hne).sdiff_eq_left] using hclosed j
 
 /-- A space covered by finitely many pairwise disjoint closed connected sets has exactly as many
 connected components as sets: the sets are its connected components. -/

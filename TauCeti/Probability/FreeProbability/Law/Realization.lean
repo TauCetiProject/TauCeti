@@ -33,6 +33,8 @@ convolutions of compactly supported measures well defined.
   give equal laws of selfadjoint polynomial evaluations.
 * `TauCeti.IsFreelyIndependentElements.law_lift_eq_law_lift`: free families with equal individual
   laws give equal laws of selfadjoint polynomial evaluations.
+* `TauCeti.IsFreelyIndependentElements.apply_lift_eq_apply_lift`: free families with equal
+  individual laws give equal values of the states on all polynomial evaluations.
 * `TauCeti.IsFreelyIndependentElements.integral_id_law_mul_mul`: for free selfadjoint `a` and
   `b`, the law of `a b a` has mean `∫ x dμ_{a²} · ∫ x dμ_b`.
 * `TauCeti.exists_isFreelyIndependentElements_law_eq`: free realization of a family of compactly
@@ -90,6 +92,23 @@ theorem IsFreelyIndependentElements.law_lift_eq_law_lift {A B ι : Type*} [CStar
   law_lift_eq_law_lift_of_jointDistribution_eq
     (hfa.jointDistribution_eq_of_forall_pow hfb hφ hψ fun i =>
       (law_eq_law_iff_forall_apply_pow φ ψ (ha i) (hb i)).1 (hlaw i)) hpa hpb
+
+/-- **Free families have realization-independent mixed moments.** Let `a` and `b` be freely
+independent families of selfadjoint elements for states `φ` and `ψ` on possibly different
+C⋆-algebras, with `μ_{a i} = μ_{b i}` for every `i`. Then `φ (p(a)) = ψ (p(b))` for every
+noncommutative polynomial `p`, selfadjoint or not; for instance
+`φ ((a i * a j) ^ n) = ψ ((b i * b j) ^ n)`. -/
+theorem IsFreelyIndependentElements.apply_lift_eq_apply_lift {A B ι : Type*} [CStarAlgebra A]
+    [PartialOrder A] [StarOrderedRing A] [CStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
+    {φ : A →ₚ[ℂ] ℂ} {ψ : B →ₚ[ℂ] ℂ} {a : ι → A} {b : ι → B}
+    (hfa : IsFreelyIndependentElements φ.toLinearMap a)
+    (hfb : IsFreelyIndependentElements ψ.toLinearMap b) (hφ : φ 1 = 1) (hψ : ψ 1 = 1)
+    (ha : ∀ i, IsSelfAdjoint (a i)) (hb : ∀ i, IsSelfAdjoint (b i))
+    (hlaw : ∀ i, law φ (a i) = law ψ (b i)) (p : FreeAlgebra ℂ ι) :
+    φ (FreeAlgebra.lift ℂ a p) = ψ (FreeAlgebra.lift ℂ b p) := by
+  simpa [jointDistribution_apply] using LinearMap.congr_fun
+    (hfa.jointDistribution_eq_of_forall_pow hfb hφ hψ fun i =>
+      (law_eq_law_iff_forall_apply_pow φ ψ (ha i) (hb i)).1 (hlaw i)) p
 
 /-- **The mean of `a b a` for free selfadjoint `a` and `b`.** If `c i` and `c j`, for `i ≠ j`, are
 selfadjoint members of a freely independent family for a state `φ` on a C⋆-algebra, then the law

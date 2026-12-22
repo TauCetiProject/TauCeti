@@ -49,6 +49,9 @@ The main results are the laws of these elements:
   `n(c, b) n(c', b') = n(c + c', b + j cᴴ A₀ c' + b')`;
 * `TauCeti.IsotropicSplitting.levi_mul_unipotent_mul_inv_levi`:
   `m(a, g₀) n(c, b) m(a, g₀)⁻¹ = n(g₀ c aᴴ, a b aᴴ)`;
+* `TauCeti.IsotropicSplitting.shear_fromBlocks`: if columns `u` of the core form the frame `ι u` of
+  a second splitting, a shear along the frame `(ι u, k)` is the product of a shear along `k`, the
+  element `n(u b, 0)` and a shear along `ι u`;
 * the **Levi decomposition** `TauCeti.IsotropicSplitting.exists_eq_unipotent_mul_levi`: an element
   `g` of the unitary group with `g k = k a` is `n(c, b) m(a, g₀)`, where `g₀ = A₀⁻¹ ιᴴ A g ι` is its
   block on the core;
@@ -79,7 +82,9 @@ opposite parabolic. The **shear** `TauCeti.IsotropicSplitting.shear` by a skew-h
 `X : Matrix p p R` is the element `1 + k X lCoord`; it fixes `k` and `ι`, sends `l` to `l + k X`,
 and needs no inverse of `2`. The shears form a group, lie in the parabolic subgroup, and are the
 unipotent elements `n(0, -j X)` when `2` is invertible
-(`TauCeti.IsotropicSplitting.shear_eq_unipotent`).
+(`TauCeti.IsotropicSplitting.shear_eq_unipotent`). An element `g` of the unitary group with
+`g k = k a` conjugates the shear by `X` into the shear by `a X aᴴ`
+(`TauCeti.IsotropicSplitting.mul_shear_of_mul_k`).
 
 The Siegel parabolic of a doubled space, the case of a frame without core in polarization
 coordinates, is treated in module form in
@@ -114,6 +119,12 @@ The determinant identity `TauCeti.IsotropicSplitting.det_eq_of_mul_k` is
 community Riemann Hypothesis repository (https://github.com/leanprover-community/riemann-hypothesis,
 commit `bc0e48a9c6`, Apache 2.0; it descends from https://github.com/lsernau/grh-lean), where it is
 stated for adelic frames; here it is stated over a commutative ring with involution.
+
+The conjugation law `TauCeti.IsotropicSplitting.mul_shear_of_mul_k` is the algebraic step of
+`New.Space.Splitting.centreCoeff_rat_mul` (file
+`src/Lib/SiegelWeil/SingularForms/CentreCoefficients.lean`) of the same repository and commit, and
+`TauCeti.IsotropicSplitting.shear_fromBlocks` that of
+`New.Space.Splitting.radicalCentre_comp_fromBlocks` in the same file.
 
 ## References
 
@@ -163,6 +174,13 @@ structure IsotropicSplitting (A : Matrix n n R) (A₀ : Matrix n₀ n₀ R) (p :
   gram_ιl : ιᴴ * A * l = 0
   /-- The rank of the ambient space is the rank of the core plus twice the size of the frames. -/
   card_eq : Fintype.card n = Fintype.card n₀ + 2 * Fintype.card p
+
+/-- A **complete splitting** of the hermitian matrix `A` into `p` hyperbolic planes: an isotropic
+splitting of `A` along `p` with empty core, that is dual isotropic frames `k, l : Matrix n p R`
+with `R^n = l R^p ⊕ k R^p` and `Fintype.card n = 2 * Fintype.card p`. -/
+abbrev _root_.Matrix.CompleteSplitting (A : Matrix n n R) (p : Type*) [Fintype p] [DecidableEq p] :
+    Type _ :=
+  IsotropicSplitting A (1 : Matrix Empty Empty R) p
 
 namespace IsotropicSplitting
 
@@ -391,8 +409,8 @@ def swap : IsotropicSplitting A A₀ p where
 
 /-- The coordinates `(kCoord, ιCoord, lCoord)`, stacked as rows, are a left inverse of the frames
 `(k, ι, l)`, stacked as columns. -/
-private theorem fromRows_coord_mul_fromCols_frame :
-    fromRows (fromRows D.kCoord D.ιCoord) D.lCoord * fromCols (fromCols D.k D.ι) D.l = 1 := by
+theorem fromRows_coord_mul_fromCols_frame :
+    fromRows D.kCoord (fromRows D.ιCoord D.lCoord) * fromCols D.k (fromCols D.ι D.l) = 1 := by
   rw [fromRows_mul_fromCols, fromRows_mul_fromCols, fromRows_mul, mul_fromCols]
   simp
 
@@ -402,11 +420,12 @@ theorem k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord [DecidableEq n] :
     D.k * D.kCoord + D.ι * D.ιCoord + D.l * D.lCoord = 1 := by
   -- The coordinates, stacked as rows, are a left inverse of the frames, stacked as columns; both
   -- are square by `card_eq`, so they are also a right inverse.
-  have h_card : Fintype.card ((p ⊕ n₀) ⊕ p) = Fintype.card n := by
+  have h_card : Fintype.card (p ⊕ n₀ ⊕ p) = Fintype.card n := by
     simp only [Fintype.card_sum, D.card_eq]
     ring
   have h := D.fromRows_coord_mul_fromCols_frame
-  rwa [mul_eq_one_comm_of_card_eq _ _ _ h_card, fromCols_mul_fromRows, fromCols_mul_fromRows] at h
+  rwa [mul_eq_one_comm_of_card_eq _ _ _ h_card, fromCols_mul_fromRows, fromCols_mul_fromRows,
+    ← add_assoc] at h
 
 /-- Every matrix `M` with `n` rows is `k (kCoord M) + ι (ιCoord M) + l (lCoord M)`. -/
 theorem k_mul_kCoord_mul_add_ι_mul_ιCoord_mul_add_l_mul_lCoord_mul {m : Type*}
@@ -474,6 +493,12 @@ theorem k_mul_kCoord_mul_add_l_mul_lCoord_mul [IsEmpty n₀] {m : Type*} (M : Ma
     D.k * (D.kCoord * M) + D.l * (D.lCoord * M) = M := by
   classical
   simp only [← Matrix.mul_assoc, ← Matrix.add_mul, k_mul_kCoord_add_l_mul_lCoord, Matrix.one_mul]
+
+/-- For an empty `n₀`, every vector `y` is `k (kCoord y) + l (lCoord y)`. -/
+theorem k_mulVec_kCoord_mulVec_add_l_mulVec_lCoord_mulVec [IsEmpty n₀] (y : n → R) :
+    D.k *ᵥ (D.kCoord *ᵥ y) + D.l *ᵥ (D.lCoord *ᵥ y) = y := by
+  classical
+  simp only [mulVec_mulVec, ← add_mulVec, k_mul_kCoord_add_l_mul_lCoord, one_mulVec]
 
 include D in
 /-- The ambient Gram matrix of a splitting is invertible. -/
@@ -586,6 +611,13 @@ theorem levi_mul_ι :
 theorem levi_mul_l :
     ((D.levi x : GL n R) : Matrix n n R) * D.l = D.l * (x.1 : Matrix p p R)⁻¹ᴴ :=
   D.val_levi_eq_leviMatrix x ▸ D.leviMatrix_mul_l x.1 _
+
+/-- The Levi element of `(a, g₀)` acts on the coordinate along `k` by `a`:
+`kCoord m(a, g₀) = a kCoord`. -/
+@[simp]
+theorem kCoord_mul_levi :
+    D.kCoord * ((D.levi x : GL n R) : Matrix n n R) = (x.1 : Matrix p p R) * D.kCoord := by
+  simp [val_levi, Matrix.mul_add, ← Matrix.mul_assoc]
 
 end LeviAction
 
@@ -815,6 +847,23 @@ theorem lCoord_mul_inv_of_mul_k :
     Matrix.mul_assoc]
 
 omit hk in
+/-- **Conjugating a shear.** If `g` in the unitary group acts on the frame `k` by `a`, that is
+`g k = k a`, then `g (1 + k X k* A) g⁻¹` is the shear by `a X a*`. -/
+theorem mul_shear_of_mul_k {g : unitaryGroupOf A} {a : Matrix p p R}
+    (hk : ((g : GL n R) : Matrix n n R) * D.k = D.k * a) {X : Matrix p p R} (hX : Xᴴ = -X) :
+    g * D.shear X hX =
+      D.shear (a * X * aᴴ) (by simp [conjTranspose_mul, hX, Matrix.mul_assoc]) * g := by
+  obtain ⟨t, rfl⟩ := D.isUnit_of_mul_k hk
+  refine unitaryGroupOf.ext ?_
+  have hl := D.lCoord_mul_of_mul_k g t hk
+  have ht (Y : Matrix p n R) : (t : Matrix p p R)ᴴ * ((t : Matrix p p R)⁻¹ᴴ * Y) = Y := by
+    rw [← Matrix.mul_assoc, ← conjTranspose_mul, nonsing_inv_mul _ (isUnits_det_units t),
+      conjTranspose_one, Matrix.one_mul]
+  simp only [Subgroup.coe_mul, Units.val_mul, val_shear, Matrix.mul_add, Matrix.add_mul,
+    Matrix.mul_one, Matrix.one_mul, ← Matrix.mul_assoc, hk]
+  simp only [Matrix.mul_assoc, hl, ht]
+
+omit hk in
 /-- A frame-preserving unitary element sends the core into the sum of the frame and the core. -/
 theorem mul_ι_of_mul_k {a : Matrix p p R}
     (hframe : ((g : GL n R) : Matrix n n R) * D.k = D.k * a) :
@@ -859,16 +908,16 @@ theorem det_eq_of_mul_k :
   -- The coordinates `(kCoord, ιCoord, lCoord)`, stacked as rows, invert the frames `(k, ι, l)`,
   -- stacked as columns.
   have hQP := D.fromRows_coord_mul_fromCols_frame
-  have hPQ : fromCols (fromCols D.k D.ι) D.l * fromRows (fromRows D.kCoord D.ιCoord) D.lCoord =
+  have hPQ : fromCols D.k (fromCols D.ι D.l) * fromRows D.kCoord (fromRows D.ιCoord D.lCoord) =
       1 := by
-    simp [fromCols_mul_fromRows, D.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord]
+    simp [fromCols_mul_fromRows, ← add_assoc, D.k_mul_kCoord_add_ι_mul_ιCoord_add_l_mul_lCoord]
   have hl : D.lCoord * G = (t : Matrix p p R)⁻¹ᴴ * D.lCoord := D.lCoord_mul_of_mul_k g t hk
-  rw [← det_conj_of_mul_eq_one hQP hPQ, fromRows_mul (fromRows D.kCoord D.ιCoord) D.lCoord G,
-    fromRows_mul D.kCoord D.ιCoord G, fromRows_mul_fromCols, fromRows_mul_fromCols, fromRows_mul,
+  rw [← det_conj_of_mul_eq_one hQP hPQ, fromRows_mul D.kCoord (fromRows D.ιCoord D.lCoord) G,
+    fromRows_mul D.ιCoord D.lCoord G, fromRows_mul_fromCols, fromRows_mul_fromCols, fromRows_mul,
     mul_fromCols]
   -- In the frames `(k, ι, l)` the matrix of `g` is block upper triangular with diagonal blocks
   -- `t`, `ιCoord g ι` and `(t⁻¹)ᴴ`.
-  simp [Matrix.mul_assoc, hk, hl]
+  simp [Matrix.mul_assoc, hk, hl, mul_assoc]
 
 end ParabolicAction
 
@@ -1125,6 +1174,40 @@ theorem commutatorElement_unipotent (c d : Matrix n₀ p R) (b e : Matrix p p R)
   refine ⟨add_comm c d, ?_⟩
   apply congrArg (fun X : Matrix p p R ↦ X + Xᴴ)
   rw [smul_sub, neg_sub]
+  abel
+
+variable {q n₁ n₂ : Type*} [Fintype q] [DecidableEq q] [Fintype n₁] [DecidableEq n₁]
+  [Fintype n₂] [DecidableEq n₂] {A₁ : Matrix n₁ n₁ R} {A₂ : Matrix n₂ n₂ R} in
+/-- **Shears along a frame with two blocks.** Let `u` be columns of the core of `D`, and let `D₁`
+and `C` be splittings with frames `ι u` and `(ι u, k)`. The shear of `C` by the skew-hermitian
+matrix with blocks `x`, `-b`, `b*`, `y` is the product of the shear of `D` by `y`, the unipotent
+element `n(u b, 0)` of `D` and the shear of `D₁` by `x`. -/
+theorem shear_fromBlocks {u : Matrix n₀ q R} {D₁ : IsotropicSplitting A A₁ q}
+    {C : IsotropicSplitting A A₂ (q ⊕ p)} (h₁ : D₁.k = D.ι * u)
+    (hC : C.k = fromCols (D.ι * u) D.k) {x : Matrix q q R} (hx : xᴴ = -x) (b : Matrix q p R)
+    {y : Matrix p p R} (hy : yᴴ = -y) :
+    C.shear (fromBlocks x (-b) bᴴ y) (by simp [fromBlocks_conjTranspose, fromBlocks_neg, hx, hy]) =
+      D.shear y hy * D.unipotent hj (u * b) 0 * D₁.shear x hx := by
+  have hu : uᴴ * (A₀ * u) = 0 := by
+    have h := D₁.gram_kk
+    rw [h₁] at h
+    simpa [conjTranspose_mul, Matrix.mul_assoc] using h
+  have hu' (Y : Matrix q n R) : uᴴ * (A₀ * (u * Y)) = 0 := by
+    simpa [Matrix.mul_assoc] using congrArg (· * Y) hu
+  have hub : uᴴ * (A₀ * (u * b)) = 0 := by
+    simpa [Matrix.mul_assoc] using congrArg (· * b) hu
+  have hl₁ : D₁.lCoord = uᴴ * (A₀ * D.ιCoord) := by
+    rw [lCoord_def, h₁, conjTranspose_mul, Matrix.mul_assoc, conjTranspose_ι_mul]
+  have hlC : C.lCoord = fromRows (uᴴ * (A₀ * D.ιCoord)) D.lCoord := by
+    rw [lCoord_def, hC, conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul,
+      conjTranspose_mul, Matrix.mul_assoc, conjTranspose_ι_mul, conjTranspose_k_mul]
+  refine unitaryGroupOf.ext ?_
+  simp only [Subgroup.coe_mul, Units.val_mul, val_shear, val_unipotent, h₁, hC, hl₁, hlC,
+    fromCols_mul_fromBlocks, fromCols_mul_fromRows, conjTranspose_mul, conjTranspose_zero, add_zero,
+    smul_zero, Matrix.zero_mul, Matrix.mul_assoc, hu', hub, Matrix.mul_zero, sub_zero,
+    Matrix.add_mul, Matrix.mul_add, Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one,
+    lCoord_mul_k_mul, lCoord_mul_ι_mul, ιCoord_mul_ι_mul, Matrix.mul_neg,
+    Matrix.neg_mul]
   abel
 
 /-- **The Levi elements normalize the unipotent elements**:

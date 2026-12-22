@@ -17,6 +17,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Basis
 import Mathlib.RingTheory.Localization.Free
 import Mathlib.RingTheory.TensorProduct.IsBaseChangePi
 import TauCeti.RingTheory.Flat.Pi
+import TauCeti.RingTheory.Flat.TensorProduct
 import TauCeti.RingTheory.Ideal.Pure
 import TauCeti.RingTheory.Localization.Module
 
@@ -48,6 +49,8 @@ At a maximal ideal `P`, the rank of a finite flat module is the dimension of its
 
 ## Main declarations
 
+* `Module.exists_finset_span_eq_top_free_tensor_away`: a finitely presented flat module is free
+  after inverting any one of finitely many elements generating the unit ideal.
 * `Module.mem_freeLocus_of_mem_minimalPrimes`: over a reduced ring, every module is free at the
   minimal primes.
 * `Module.iInter_freeLocus_subquotient_subset_freeLocus`: a filtered module is free wherever all
@@ -75,6 +78,9 @@ At a maximal ideal `P`, the rank of a finite flat module is the dimension of its
   `n` whose base change to a nontrivial ring is free has a base change of `Module.finrank` `n`.
 * `TauCeti.Module.exists_rankAtStalk_tensorProduct_eq`: a finite flat module whose rank is
   constant on the primes under a base change acquires constant rank after that base change.
+* `PrimeSpectrum.flat_of_isLocalizedModule_of_comap_mem_freeLocus`: for an `R`-algebra `S` and an
+  `S`-module `N`, the localization `N_q` at a prime `q` of `S` is flat over `R` whenever `N` is
+  free over `R` at the prime of `R` below `q`.
 
 ## References
 
@@ -130,6 +136,28 @@ theorem exists_free_tensor_away {ι : Type*} (s : Finset ι) (M : ι → Type*)
   let j : s := ⟨i, hi⟩
   let : Module.Free (Localization.Away (r j)) (LocalizedModule.Away (r j) (M i)) := hfree j
   exact free_tensor_away_of_dvd (M i) (Finset.dvd_prod_of_mem r (Finset.mem_attach s j))
+
+/-- **Finitely presented flat modules are Zariski-locally free.** There are finitely many elements
+of `R` generating the unit ideal such that `M` becomes free after inverting any one of them. -/
+theorem exists_finset_span_eq_top_free_tensor_away (M : Type*) [AddCommGroup M] [Module R M]
+    [Module.FinitePresentation R M] [Module.Flat R M] :
+    ∃ s : Finset R, Ideal.span (s : Set R) = ⊤ ∧
+      ∀ r ∈ s, Module.Free (Localization.Away r) (Localization.Away r ⊗[R] M) := by
+  have hlocal (p : PrimeSpectrum R) : ∃ f ∉ p.asIdeal,
+      Module.Free (Localization.Away f) (Localization.Away f ⊗[R] M) := by
+    obtain ⟨f, hf, hfree⟩ := exists_free_tensor_away {()} (fun _ : Unit ↦ M) p
+      fun _ _ ↦ ⟨inferInstance, by simp [Module.freeLocus_eq_univ]⟩
+    exact ⟨f, hf, hfree () (Finset.mem_singleton_self _)⟩
+  choose f hf hfree using hlocal
+  -- The chosen elements lie in no maximal ideal, so they generate the unit ideal.
+  have hspan : Ideal.span (Set.range f) = ⊤ := by
+    by_contra hne
+    obtain ⟨m, hm, hle⟩ := Ideal.exists_le_maximal _ hne
+    exact hf ⟨m, hm.isPrime⟩ (hle (Ideal.subset_span ⟨_, rfl⟩))
+  obtain ⟨s, hs, hs'⟩ := (Ideal.span_eq_top_iff_finite _).mp hspan
+  refine ⟨s, hs', fun r hr ↦ ?_⟩
+  obtain ⟨p, rfl⟩ := hs hr
+  exact hfree p
 
 end SimultaneousFreeness
 
@@ -388,42 +416,49 @@ end TauCeti.Module
 namespace PrimeSpectrum
 
 open Module
+open scoped TensorProduct
 
-variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+variable {R : Type*} [CommRing R]
 
-/-- If a base prime belongs to the free locus of an algebra, that algebra is flat
-over the base after localizing at any prime above it. -/
-theorem flat_localization_of_comap_mem_freeLocus (q : PrimeSpectrum S)
-    (hq : q.comap (algebraMap R S) ∈ freeLocus R S) :
-    Flat R (Localization.AtPrime q.asIdeal) := by
+/-- Let `S` be an `R`-algebra, `N` an `S`-module and `q` a prime of `S` lying over the prime `p`
+of `R`. If `N` is free over `R` at `p`, then its localization `N_q` (any `S`-module `P` with an
+`S`-linear localization map `N → P` at `q`) is flat over `R`. -/
+theorem flat_of_isLocalizedModule_of_comap_mem_freeLocus {S N P : Type*} [CommSemiring S]
+    [Algebra R S] [AddCommGroup N] [Module R N] [Module S N] [IsScalarTower R S N]
+    [AddCommMonoid P] [Module R P] [Module S P] [IsScalarTower R S P] (q : PrimeSpectrum S)
+    (g : N →ₗ[S] P) [IsLocalizedModule q.asIdeal.primeCompl g]
+    (hq : q.comap (algebraMap R S) ∈ freeLocus R N) :
+    Flat R P := by
   let p := q.comap (algebraMap R S)
   let U := Algebra.algebraMapSubmonoid S p.asIdeal.primeCompl
-  let B := Localization U
   have hU : U ≤ q.asIdeal.primeCompl := by
     rintro _ ⟨x, hx, rfl⟩
     exact hx
-  let : Algebra B (Localization.AtPrime q.asIdeal) :=
-    IsLocalization.localizationAlgebraOfSubmonoidLe _ _ U q.asIdeal.primeCompl hU
-  have : IsScalarTower S B (Localization.AtPrime q.asIdeal) :=
-    IsLocalization.localization_isScalarTower_of_submonoid_le _ _ U q.asIdeal.primeCompl hU
-  have : IsScalarTower R B (Localization.AtPrime q.asIdeal) :=
-    IsScalarTower.of_algebraMap_eq' (by
-      rw [IsScalarTower.algebraMap_eq R S B, ← RingHom.comp_assoc,
-        ← IsScalarTower.algebraMap_eq S B (Localization.AtPrime q.asIdeal),
-        ← IsScalarTower.algebraMap_eq R S (Localization.AtPrime q.asIdeal)])
-  have : Free (Localization.AtPrime p.asIdeal) (LocalizedModule p.asIdeal.primeCompl S) := hq
-  have : Flat R (Localization.AtPrime p.asIdeal) :=
-    IsLocalization.flat _ p.asIdeal.primeCompl
-  have : Flat R (LocalizedModule p.asIdeal.primeCompl S) :=
+  -- `N_U` is the localization of `N` at `p` over `R`, hence flat over `R`.
+  let f₁ := LocalizedModule.mkLinearMap U N
+  have := IsLocalizedModule.restrictScalars (R := R) p.asIdeal.primeCompl f₁
+  have : Free (Localization.AtPrime p.asIdeal) (LocalizedModule p.asIdeal.primeCompl N) :=
+    mem_freeLocus.mp hq
+  have : Flat R (LocalizedModule p.asIdeal.primeCompl N) :=
     Flat.trans R (Localization.AtPrime p.asIdeal) _
-  have : Flat R B := Flat.of_linearEquiv
-    (IsLocalizedModule.iso p.asIdeal.primeCompl (IsScalarTower.toAlgHom R S B).toLinearMap).symm
-  have : IsLocalization (q.asIdeal.primeCompl.map (algebraMap S B))
-      (Localization.AtPrime q.asIdeal) :=
-    IsLocalization.isLocalization_of_submonoid_le B _ U q.asIdeal.primeCompl hU
-  have : Flat B (Localization.AtPrime q.asIdeal) :=
-    IsLocalization.flat _ (q.asIdeal.primeCompl.map (algebraMap S B))
-  exact Flat.trans R B _
+  have : Flat R (LocalizedModule U N) := Flat.of_linearEquiv
+    (IsLocalizedModule.iso p.asIdeal.primeCompl (f₁.restrictScalars R)).symm
+  -- `P` is the further localization `S_q ⊗[S] N_U`, flat over `R` since `S_q` is flat over `S`.
+  let C := Localization.AtPrime q.asIdeal
+  have : Flat R (C ⊗[S] LocalizedModule U N) := Flat.tensorProduct_of_flat C
+  have : IsLocalizedModule q.asIdeal.primeCompl (TensorProduct.mk S C (LocalizedModule U N) 1) :=
+    (isLocalizedModule_iff_isBaseChange q.asIdeal.primeCompl C _).mpr
+      (TensorProduct.isBaseChange S _ C)
+  exact Flat.of_linearEquiv ((IsLocalizedModule.linearEquiv q.asIdeal.primeCompl
+    (TensorProduct.mk S C (LocalizedModule U N) 1)
+    (IsLocalizedModule.liftOfLE U q.asIdeal.primeCompl hU f₁ g)).symm.restrictScalars R)
+
+/-- If a base prime belongs to the free locus of an algebra, that algebra is flat
+over the base after localizing at any prime above it. -/
+theorem flat_localization_of_comap_mem_freeLocus {S : Type*} [CommRing S] [Algebra R S]
+    (q : PrimeSpectrum S) (hq : q.comap (algebraMap R S) ∈ freeLocus R S) :
+    Flat R (Localization.AtPrime q.asIdeal) :=
+  flat_of_isLocalizedModule_of_comap_mem_freeLocus q (Algebra.linearMap S _) hq
 
 end PrimeSpectrum
 

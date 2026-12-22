@@ -39,6 +39,8 @@ that map, and `TauCeti.Diffeotopy.toPath` in
 * `Diffeomorph.ofSmoothFamily`: a jointly `C^n` family of diffeomorphisms, as a continuous map
   into the space of diffeomorphisms `M ≃ₘ^n⟮I, J⟯ N`.
 * `Diffeomorph.evalAt`: evaluation at a fixed point of the source, as a continuous map.
+* `ContMDiffMap.toDiffeomorph`: a `C^n` self-map read as a diffeomorphism when it is one, via
+  `Function.invFun`; its value at any other map is unspecified.
 
 ## Main results
 
@@ -47,6 +49,9 @@ that map, and `TauCeti.Diffeotopy.toPath` in
 * `Diffeomorph.continuous_weakWhitney_iff`: a family of diffeomorphisms is continuous exactly
   when the underlying family of `C^n` maps is.
 * `Diffeomorph.continuous_eval_const`: evaluation at a fixed point of the source is continuous.
+* `ContMDiffMap.continuousOn_toDiffeomorph`: reading self-maps as diffeomorphisms is continuous
+  on the diffeomorphisms, so a family of self-maps which are diffeomorphisms, continuous in the
+  weak Whitney topology on maps, is continuous as a family of diffeomorphisms.
 * `Diffeomorph.t2Space_weakWhitney`: a Hausdorff target gives a Hausdorff diffeomorphism space.
 * `ContMDiff.continuous_diffeomorphWeakWhitney`: joint `C^n` regularity of a family of
   diffeomorphisms gives continuity of the family.
@@ -78,10 +83,48 @@ variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
 theorem coe_toContMDiffMap (Φ : M ≃ₘ^n⟮I, J⟯ N) : ⇑Φ.toContMDiffMap = ⇑Φ :=
   (rfl)
 
+/-- The underlying `C^n` map of the identity diffeomorphism is the identity map. -/
+@[simp]
+theorem toContMDiffMap_refl : (Diffeomorph.refl I M n).toContMDiffMap = ContMDiffMap.id :=
+  (rfl)
+
 /-- A diffeomorphism is determined by its underlying `C^n` map. -/
 theorem toContMDiffMap_injective :
     Function.Injective (toContMDiffMap : (M ≃ₘ^n⟮I, J⟯ N) → C^n⟮I, M; J, N⟯) := fun _ _ h ↦
   Diffeomorph.ext fun x ↦ congrFun (congrArg DFunLike.coe h) x
+
+/-- A `C^n` self-map of `M` read as a diffeomorphism: the diffeomorphism whose underlying map it is
+when it is one (`ContMDiffMap.toContMDiffMap_toDiffeomorph`), chosen by `Function.invFun` along
+the injective forgetful map (`Diffeomorph.toContMDiffMap_injective`); its value at any other map
+is unspecified. -/
+noncomputable def _root_.ContMDiffMap.toDiffeomorph (g : C^n⟮I, M; I, M⟯) : M ≃ₘ^n⟮I, I⟯ M :=
+  have : Nonempty (M ≃ₘ^n⟮I, I⟯ M) := ⟨Diffeomorph.refl I M n⟩
+  Function.invFun toContMDiffMap g
+
+/-- A `C^n` self-map which is a diffeomorphism is the underlying map of its reading as one. -/
+theorem _root_.ContMDiffMap.toContMDiffMap_toDiffeomorph {g : C^n⟮I, M; I, M⟯}
+    (hg : g ∈ Set.range (toContMDiffMap : (M ≃ₘ^n⟮I, I⟯ M) → C^n⟮I, M; I, M⟯)) :
+    g.toDiffeomorph.toContMDiffMap = g :=
+  have : Nonempty (M ≃ₘ^n⟮I, I⟯ M) := ⟨Diffeomorph.refl I M n⟩
+  Function.invFun_eq hg
+
+/-- A `C^n` self-map which is a diffeomorphism agrees pointwise with its reading as one. -/
+theorem _root_.ContMDiffMap.toDiffeomorph_apply {g : C^n⟮I, M; I, M⟯}
+    (hg : g ∈ Set.range (toContMDiffMap : (M ≃ₘ^n⟮I, I⟯ M) → C^n⟮I, M; I, M⟯)) (x : M) :
+    g.toDiffeomorph x = g x := by
+  rw [← coe_toContMDiffMap, ContMDiffMap.toContMDiffMap_toDiffeomorph hg]
+
+/-- The underlying map of a diffeomorphism is read back as that diffeomorphism. -/
+@[simp]
+theorem toDiffeomorph_toContMDiffMap (Φ : M ≃ₘ^n⟮I, I⟯ M) : Φ.toContMDiffMap.toDiffeomorph = Φ :=
+  have : Nonempty (M ≃ₘ^n⟮I, I⟯ M) := ⟨Φ⟩
+  Function.leftInverse_invFun toContMDiffMap_injective Φ
+
+/-- The identity map is read as the identity diffeomorphism. -/
+@[simp]
+theorem _root_.ContMDiffMap.toDiffeomorph_id :
+    (ContMDiffMap.id : C^n⟮I, M; I, M⟯).toDiffeomorph = Diffeomorph.refl I M n := by
+  rw [← toContMDiffMap_refl, toDiffeomorph_toContMDiffMap]
 
 variable [CompactSpace M] [IsManifold I n M] [IsManifold J n N]
 
@@ -106,6 +149,13 @@ theorem isEmbedding_toContMDiffMap :
 theorem continuous_toContMDiffMap :
     Continuous (toContMDiffMap : (M ≃ₘ^n⟮I, J⟯ N) → C^n⟮I, M; J, N⟯) :=
   isEmbedding_toContMDiffMap.continuous
+
+/-- Reading `C^n` self-maps as diffeomorphisms is continuous on the diffeomorphisms. -/
+theorem _root_.ContMDiffMap.continuousOn_toDiffeomorph :
+    ContinuousOn (ContMDiffMap.toDiffeomorph (I := I) (M := M) (n := n))
+      (Set.range (toContMDiffMap : (M ≃ₘ^n⟮I, I⟯ M) → C^n⟮I, M; I, M⟯)) :=
+  isEmbedding_toContMDiffMap.isInducing.continuousOn_iff.2
+    (continuousOn_id.congr fun _ hg ↦ ContMDiffMap.toContMDiffMap_toDiffeomorph hg)
 
 /-- A family of diffeomorphisms is continuous exactly when the underlying family of `C^n` maps
 is. -/
