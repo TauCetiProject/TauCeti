@@ -13,6 +13,7 @@ public import TauCeti.RingTheory.KrullDimension.Equidimensional
 public import TauCeti.Topology.KrullDimension.ClosedCover
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
+import TauCeti.AlgebraicGeometry.Noetherian
 import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.Ideal.KrullsHeightTheorem
 import TauCeti.RingTheory.KrullDimension.Presentation
@@ -65,6 +66,8 @@ an irreducibility assumption on the group.
 
 * `topologicalKrullDim_preimage_pullback_fst_eq_of_field`: the preimage of a closed subset under
   extension of the ground field has the same dimension as the subset.
+* `AlgebraicGeometry.Scheme.Opens.topologicalKrullDim_compl_add_one_le_of_dense`: the complement
+  of a dense open `U` of a locally Noetherian scheme satisfies `dim (X ∖ U) + 1 ≤ dim X`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_Spec`: the Krull dimension of an affine scheme
   `Spec R` equals `ringKrullDim R`.
 * `TauCeti.AlgebraicGeometry.topologicalKrullDim_eq_iSup_openCover`: the Krull dimension of a
@@ -500,6 +503,17 @@ theorem topologicalKrullDim_closure_sdiff_lt_of_isLocallyClosed {K : Type u} [Fi
   exact hs.topologicalKrullDim_closure_sdiff_lt hne
     (ne_top_of_le_ne_top (topologicalKrullDim_ne_top_of_locallyOfFiniteType f)
       (topologicalKrullDim_subspace_le X (closure s)))
+
+/-- In a locally Noetherian scheme, the complement of a dense open `U` satisfies
+`dim (X ∖ U) + 1 ≤ dim X`. Every irreducible component has nonempty interior, so the dense open
+`U` meets it. -/
+theorem _root_.AlgebraicGeometry.Scheme.Opens.topologicalKrullDim_compl_add_one_le_of_dense
+    {X : Scheme.{u}} [IsLocallyNoetherian X] (U : X.Opens) (hU : Dense (U : Set X)) :
+    topologicalKrullDim ↥(U : Set X)ᶜ + 1 ≤ topologicalKrullDim X :=
+  U.isOpen.topologicalKrullDim_compl_add_one_le fun _ hC ↦
+    (hU.inter_open_nonempty _ isOpen_interior
+      (nonempty_interior_of_mem_irreducibleComponents hC)).mono
+      (Set.inter_subset_inter_left _ interior_subset)
 
 end AlgebraicGeometry
 
