@@ -9,7 +9,9 @@ public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
 public import Mathlib.MeasureTheory.Measure.Count
 import Mathlib.Analysis.PSeries
-import Mathlib.NumberTheory.ZetaValues
+import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.Fourier.Bernoulli
+import TauCeti.Analysis.Normed.Lp.L2Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Count
 import TauCeti.MeasureTheory.Function.LpSeminorm.DiscreteCount
 import TauCeti.NumberTheory.CircleMethod.AdditiveCharacter
@@ -26,15 +28,16 @@ vanish, so no index needs to be excluded from the sums.
 
 The proof uses the Fourier coefficients of the sawtooth wave. The first Bernoulli function
 `B₁(α) = α - 1/2` has `∫₀¹ B₁(α) e^{2πimα} dα = 1 / (2πim)` for every integer `m ≠ 0`, and
-`0` for `m = 0`. The finite form of the Hilbert transform is therefore the bilinear form of the
-symbol `-2πi B₁`. This symbol is bounded by `π` on `[0, 1]`, and Parseval's identity for
-trigonometric polynomials then gives the bound.
+`0` for `m = 0` (`TauCeti.inv_intCast_eq_integral_bernoulliFun_one_mul_exp`). The finite form
+of the Hilbert transform is therefore the bilinear form of the symbol `-2πi B₁`. This symbol is
+bounded by `π` on `[0, 1]`, and Parseval's identity for trigonometric polynomials then gives the
+bound.
 
 ## Main results
 
-* `TauCeti.sum_norm_sum_div_intCast_sub_sq_le`: for finite sets `s, t ⊆ ℤ`,
+* `Finset.sum_norm_sum_div_intCast_sub_sq_le`: for finite sets `s, t ⊆ ℤ`,
   `∑_{i ∈ s} ‖∑_{j ∈ t} xⱼ / (i - j)‖² ≤ π² ∑_{j ∈ t} ‖xⱼ‖²`;
-* `TauCeti.summable_div_intCast_sub`: for `x ∈ ℓ²(ℤ)` every coordinate series
+* `MeasureTheory.MemLp.summable_div_intCast_sub`: for `x ∈ ℓ²(ℤ)` every coordinate series
   `∑ⱼ xⱼ / (i - j)` converges absolutely;
 * `TauCeti.eLpNorm_tsum_div_intCast_sub_le`: `‖H x‖₂ ≤ π ‖x‖₂`, for the counting measure on `ℤ`.
 
@@ -53,22 +56,6 @@ open scoped Real ComplexConjugate ENNReal
 
 namespace TauCeti
 
-/-- The reciprocal of an integer is `2πi` times the Fourier coefficient of the first Bernoulli
-function against `e^{2πimα}`, with the convention `0⁻¹ = 0`. -/
-private theorem inv_intCast_eq_integral_bernoulliFun_one (m : ℤ) :
-    (m : ℂ)⁻¹ = 2 * π * I * ∫ α in (0 : ℝ)..1, (bernoulliFun 1 α : ℂ) * expTwoPiI (m * α) := by
-  have h := bernoulliFourierCoeff_eq one_ne_zero (-m)
-  rw [bernoulliFourierCoeff, AddCircle.fourierCoeffOn_eq_integral] at h
-  simp only [neg_neg, AddCircle.fourier_coe_apply, sub_zero, div_one, one_smul, smul_eq_mul,
-    Nat.factorial_one, Nat.cast_one, pow_one, Int.cast_neg, ofReal_one] at h
-  have he (α : ℝ) : (bernoulliFun 1 α : ℂ) * expTwoPiI (m * α) =
-      Complex.exp (2 * π * I * m * α) * (bernoulliFun 1 α : ℂ) := by
-    rw [expTwoPiI_def, mul_comm]; push_cast; ring_nf
-  simp_rw [he, h]
-  rcases eq_or_ne m 0 with rfl | hm
-  · simp
-  · field_simp
-
 /-- The sesquilinear form of the finite Hilbert kernel is the integral of the symbol
 `-2πi B₁` against the product of the two trigonometric polynomials. -/
 private theorem sum_sum_div_intCast_sub_mul_conj_eq_integral (s t : Finset ℤ) (x y : ℤ → ℂ) :
@@ -77,9 +64,9 @@ private theorem sum_sum_div_intCast_sub_mul_conj_eq_integral (s t : Finset ℤ) 
         ((∑ j ∈ t, x j * expTwoPiI (j * α)) * conj (∑ i ∈ s, y i * expTwoPiI (i * α))) := by
   have hk (i j : ℤ) : ((i : ℂ) - j)⁻¹ = -(2 * π * I) * ∫ α in (0 : ℝ)..1,
       (bernoulliFun 1 α : ℂ) * (expTwoPiI (j * α) * conj (expTwoPiI (i * α))) := by
-    have h := inv_intCast_eq_integral_bernoulliFun_one (j - i)
+    have h := inv_intCast_eq_integral_bernoulliFun_one_mul_exp (j - i)
     rw [← neg_sub, inv_neg, show ((j : ℂ) - i) = ((j - i : ℤ) : ℂ) by push_cast; ring, h]
-    simp_rw [conj_expTwoPiI, ← expTwoPiI_add]
+    simp_rw [conj_expTwoPiI, ← expTwoPiI_add, expTwoPiI_def]
     push_cast
     ring_nf
   have hint (i j : ℤ) : IntervalIntegrable (fun α : ℝ ↦ (bernoulliFun 1 α : ℂ) *
@@ -115,13 +102,11 @@ private theorem norm_integral_bernoulliFun_one_mul_le {X Y : ℝ → ℂ} (hX : 
       ‖(bernoulliFun 1 α : ℂ) * (X α * conj (Y α))‖ ≤ (π * ‖X α‖ ^ 2 + ‖Y α‖ ^ 2 / π) / 4 := by
     have hb : |bernoulliFun 1 α| ≤ 1 / 2 := by
       rw [bernoulliFun_one, abs_le]; constructor <;> linarith [hα.1, hα.2]
-    have hamgm : 2 * π * (‖X α‖ * ‖Y α‖) ≤ π ^ 2 * ‖X α‖ ^ 2 + ‖Y α‖ ^ 2 := by
-      nlinarith [sq_nonneg (π * ‖X α‖ - ‖Y α‖)]
+    have hamgm := two_mul_le_add_mul_sq (a := ‖X α‖) (b := ‖Y α‖) Real.pi_pos
     rw [norm_mul, norm_mul, Complex.norm_real, Real.norm_eq_abs, Complex.norm_conj]
     calc |bernoulliFun 1 α| * (‖X α‖ * ‖Y α‖) ≤ 1 / 2 * (‖X α‖ * ‖Y α‖) := by gcongr
       _ ≤ (π * ‖X α‖ ^ 2 + ‖Y α‖ ^ 2 / π) / 4 := by
-        rw [show (π * ‖X α‖ ^ 2 + ‖Y α‖ ^ 2 / π) / 4 =
-          (π ^ 2 * ‖X α‖ ^ 2 + ‖Y α‖ ^ 2) / (4 * π) by field_simp, le_div_iff₀ (by positivity)]
+        rw [div_eq_inv_mul (‖Y α‖ ^ 2)]
         linarith
   refine (intervalIntegral.norm_integral_le_of_norm_le zero_le_one
     (MeasureTheory.ae_of_all _ hpt) (Continuous.intervalIntegrable (by fun_prop) _ _)).trans_eq ?_
@@ -130,7 +115,7 @@ private theorem norm_integral_bernoulliFun_one_mul_le {X Y : ℝ → ℂ} (hX : 
     (Continuous.intervalIntegrable (by fun_prop) _ _), intervalIntegral.integral_const_mul,
     intervalIntegral.integral_div]
 
-/-- The complex case of `TauCeti.sum_norm_sum_div_intCast_sub_sq_le`. -/
+/-- The complex case of `Finset.sum_norm_sum_div_intCast_sub_sq_le`. -/
 private theorem sum_norm_sum_div_intCast_sub_sq_le_complex (s t : Finset ℤ) (x : ℤ → ℂ) :
     ∑ i ∈ s, ‖∑ j ∈ t, x j / ((i : ℂ) - j)‖ ^ 2 ≤ π ^ 2 * ∑ j ∈ t, ‖x j‖ ^ 2 := by
   set y : ℤ → ℂ := fun i ↦ ∑ j ∈ t, x j / ((i : ℂ) - j)
@@ -151,48 +136,46 @@ private theorem sum_norm_sum_div_intCast_sub_sq_le_complex (s t : Finset ℤ) (x
   have hBle : B ≤ 2 * π * ((π * A + B / π) / 4) := by
     calc B = ‖(B : ℂ)‖ := by rw [Complex.norm_real, Real.norm_of_nonneg (by positivity)]
       _ = 2 * π * ‖∫ α in (0 : ℝ)..1, (bernoulliFun 1 α : ℂ) * (X α * conj (Y α))‖ := by
-        rw [hB, norm_mul, norm_neg, norm_mul, norm_mul, Complex.norm_I, mul_one,
-          Complex.norm_ofNat, Complex.norm_real, Real.norm_of_nonneg Real.pi_pos.le]
+        rw [hB]; simp [Real.norm_of_nonneg Real.pi_pos.le]
       _ ≤ 2 * π * ((π * A + B / π) / 4) := by gcongr
   have heq : 2 * π * ((π * A + B / π) / 4) = (π ^ 2 * A + B) / 2 := by
     field_simp [Real.pi_ne_zero]
     ring
   linarith
 
+end TauCeti
+
 variable {𝕜 : Type*} [RCLike 𝕜]
 
 /-- **Hilbert's inequality**, finite form: for finite sets `s, t` of integers,
 `∑_{i ∈ s} ‖∑_{j ∈ t} xⱼ / (i - j)‖² ≤ π² ∑_{j ∈ t} ‖xⱼ‖²`. Terms with `i = j` vanish. -/
-theorem sum_norm_sum_div_intCast_sub_sq_le (s t : Finset ℤ) (x : ℤ → 𝕜) :
+theorem Finset.sum_norm_sum_div_intCast_sub_sq_le (s t : Finset ℤ) (x : ℤ → 𝕜) :
     ∑ i ∈ s, ‖∑ j ∈ t, x j / ((i : 𝕜) - j)‖ ^ 2 ≤ π ^ 2 * ∑ j ∈ t, ‖x j‖ ^ 2 := by
-  have hreal (u : ℤ → ℝ) :
-      ∑ i ∈ s, (∑ j ∈ t, ((i : ℝ) - j)⁻¹ * u j) ^ 2 ≤ π ^ 2 * ∑ j ∈ t, u j ^ 2 := by
-    have h := sum_norm_sum_div_intCast_sub_sq_le_complex s t (fun j ↦ (u j : ℂ))
-    have hc (i j : ℤ) : (u j : ℂ) / ((i : ℂ) - j) = ((((i : ℝ) - j)⁻¹ * u j : ℝ) : ℂ) := by
-      push_cast; ring
-    simpa only [hc, ← ofReal_sum, Complex.norm_real, Real.norm_eq_abs, sq_abs] using h
-  have hdiv (i j : ℤ) : x j / ((i : 𝕜) - j) = (((i : ℝ) - j)⁻¹ : ℝ) • x j := by
-    rw [RCLike.real_smul_eq_coe_mul]; push_cast; ring
-  have hnorm (z : 𝕜) : ‖z‖ ^ 2 = RCLike.re z ^ 2 + RCLike.im z ^ 2 := by
-    rw [RCLike.norm_sq_eq_def]; ring
-  simp only [hdiv, hnorm, map_sum, RCLike.smul_re, RCLike.smul_im, sum_add_distrib, mul_add]
-  exact add_le_add (hreal _) (hreal _)
+  -- Embed `𝕜` isometrically into `ℂ` and apply the complex case there.
+  let φ := TauCeti.toComplexStarAlgHom 𝕜
+  have hφ (z : 𝕜) : ‖φ z‖ = ‖z‖ :=
+    (TauCeti.isometry_toComplexStarAlgHom 𝕜).norm_map_of_map_zero (map_zero φ) z
+  simpa only [← map_intCast φ, ← map_sub, ← map_div₀, ← map_sum, hφ] using
+    TauCeti.sum_norm_sum_div_intCast_sub_sq_le_complex s t (fun j ↦ φ (x j))
+
+namespace MeasureTheory.MemLp
 
 /-- For `x ∈ ℓ²(ℤ)` the series `∑ⱼ xⱼ / (i - j)` defining the `i`-th coordinate of the discrete
 Hilbert transform converges absolutely. -/
 theorem summable_div_intCast_sub {x : ℤ → 𝕜} (hx : MemLp x 2 Measure.count) (i : ℤ) :
     Summable fun j : ℤ ↦ x j / ((i : 𝕜) - j) := by
-  have hk : Summable fun j : ℤ ↦ 1 / ((i - j : ℤ) : ℝ) ^ 2 :=
-    (Equiv.subLeft i).summable_iff.2 (Real.summable_one_div_int_pow.2 one_lt_two)
-  have hsq : Summable fun j ↦ ‖x j‖ ^ 2 := by
-    simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using (memℓp_gen_iff (p := 2) (by norm_num)).1
-      ((memLp_count_iff_memℓp ENNReal.ofNat_ne_top).1 hx)
-  refine .of_norm_bounded ((hsq.add hk).div_const 2) fun j ↦ ?_
-  have hn : ‖x j / ((i : 𝕜) - j)‖ = ‖x j‖ * |((i - j : ℤ) : ℝ)|⁻¹ := by
-    rw [norm_div, div_eq_mul_inv, show ((i : 𝕜) - j) = (((i - j : ℤ) : ℝ) : 𝕜) by push_cast; ring,
-      RCLike.norm_ofReal]
-  rw [hn, one_div, ← inv_pow, ← sq_abs (((i - j : ℤ) : ℝ))⁻¹, abs_inv]
-  nlinarith [sq_nonneg (‖x j‖ - |((i - j : ℤ) : ℝ)|⁻¹)]
+  have hk : Summable fun j : ℤ ↦ |((i - j : ℤ) : ℝ)⁻¹| ^ 2 := by
+    simpa only [sq_abs, inv_pow, one_div, Function.comp_def, Equiv.subLeft_apply] using
+      (Equiv.subLeft i).summable_iff.2 (Real.summable_one_div_int_pow.2 one_lt_two)
+  have hsq : Summable fun j ↦ ‖x j‖ ^ 2 :=
+    TauCeti.memℓp_two_iff_summable_sq.1 ((memLp_count_iff_memℓp ENNReal.ofNat_ne_top).1 hx).norm
+  refine .of_norm ((TauCeti.summable_mul_of_summable_sq hsq hk).congr fun j ↦ ?_)
+  rw [norm_div, div_eq_mul_inv, show ((i : 𝕜) - j) = (((i - j : ℤ) : ℝ) : 𝕜) by push_cast; ring,
+    RCLike.norm_ofReal, abs_inv]
+
+end MeasureTheory.MemLp
+
+namespace TauCeti
 
 /-- **The discrete Hilbert transform is bounded on `ℓ²(ℤ)`**: the sequence
 `i ↦ ∑' j, xⱼ / (i - j)` has `ℓ²` norm at most `π ‖x‖₂`. Both norms are taken for the counting
@@ -205,16 +188,15 @@ theorem eLpNorm_tsum_div_intCast_sub_le (x : ℤ → 𝕜) :
     exact le_top
   have hx : MemLp x 2 Measure.count :=
     (memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 (lt_top_iff_ne_top.2 h)
-  have hsq : Summable fun j ↦ ‖x j‖ ^ 2 := by
-    simpa only [ENNReal.toReal_ofNat, Real.rpow_two] using (memℓp_gen_iff (p := 2) (by norm_num)).1
-      ((memLp_count_iff_memℓp ENNReal.ofNat_ne_top).1 hx)
+  have hsq : Summable fun j ↦ ‖x j‖ ^ 2 :=
+    memℓp_two_iff_summable_sq.1 ((memLp_count_iff_memℓp ENNReal.ofNat_ne_top).1 hx).norm
   set y : ℤ → 𝕜 := fun i ↦ ∑' j : ℤ, x j / ((i : 𝕜) - j)
   -- Every finite part of the output is bounded through the finite inequality and a limit.
   have hfin (S : Finset ℤ) : ∑ i ∈ S, ‖y i‖ ^ 2 ≤ π ^ 2 * ∑' j, ‖x j‖ ^ 2 := by
     have ht : Tendsto (fun T : Finset ℤ ↦ ∑ i ∈ S, ‖∑ j ∈ T, x j / ((i : 𝕜) - j)‖ ^ 2) atTop
         (𝓝 (∑ i ∈ S, ‖y i‖ ^ 2)) :=
       tendsto_finsetSum _ fun i _ ↦
-        ((summable_div_intCast_sub hx i).hasSum.norm).pow 2
+        ((hx.summable_div_intCast_sub i).hasSum.norm).pow 2
     refine le_of_tendsto' ht fun T ↦ (sum_norm_sum_div_intCast_sub_sq_le S T x).trans ?_
     gcongr
     exact hsq.sum_le_tsum _ fun _ _ ↦ by positivity

@@ -28,7 +28,9 @@ import Mathlib.Tactic.Positivity
 Mathlib defines the harmonic number `harmonic n = ∑_{i < n} 1 / (i + 1)` as a rational number.
 This file records its cast to a characteristic-zero division ring as the corresponding sum
 (`TauCeti.cast_harmonic_eq_sum_range`), so that users need not unfold the definition, and as the
-sum `∑_{0 < a ≤ n} 1 / a` (`TauCeti.cast_harmonic_eq_sum_Ioc`). For `a ≤ b`, the difference
+sum `∑_{0 < a ≤ n} 1 / a` (`TauCeti.cast_harmonic_eq_sum_Ioc`), or the reflected sum
+`∑_{j ≤ n} 1 / (n - j)` whose term `j = n` is `0⁻¹ = 0`
+(`TauCeti.cast_harmonic_eq_sum_range_succ_inv_sub`). For `a ≤ b`, the difference
 `H_b - H_a` is the sum `∑_{a < k ≤ b} 1 / k` (`TauCeti.cast_harmonic_sub_harmonic_eq_sum_Ioc`).
 
 The harmonic numbers are nonnegative (`TauCeti.harmonic_nonneg`) and increase
@@ -66,6 +68,18 @@ theorem cast_harmonic_eq_sum_Ioc {K : Type*} [DivisionRing K] [CharZero K] (n : 
   | succ n ih =>
     rw [harmonic_succ, Rat.cast_add, Rat.cast_inv, Rat.cast_natCast,
       Finset.sum_Ioc_succ_top n.zero_le, ih]
+
+/-- The harmonic number `H_n` cast to a characteristic-zero division ring is the reflected sum
+`∑_{j ≤ n} 1 / (n - j)` there, whose term `j = n` is `0⁻¹ = 0`. -/
+theorem cast_harmonic_eq_sum_range_succ_inv_sub {K : Type*} [DivisionRing K] [CharZero K]
+    (n : ℕ) : (harmonic n : K) = ∑ j ∈ Finset.range (n + 1), ((n : K) - j)⁻¹ := by
+  rw [Finset.sum_range_succ, sub_self, inv_zero, add_zero, ← Finset.sum_range_reflect,
+    cast_harmonic_eq_sum_range]
+  refine Finset.sum_congr rfl fun j hj ↦ ?_
+  rw [Finset.mem_range] at hj
+  rw [Nat.cast_sub (by omega), Nat.cast_sub (by omega)]
+  push_cast
+  rw [sub_sub, sub_sub_cancel, add_comm]
 
 /-- For `a ≤ b`, the difference of harmonic numbers `H_b - H_a`, cast to a characteristic-zero
 division ring, is the sum `∑_{a < k ≤ b} 1 / k` there. -/

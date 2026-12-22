@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.NumberTheory.Harmonic.Defs
 import Mathlib.NumberTheory.Harmonic.Bounds
+import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.Fourier.DiscreteHilbert
 import TauCeti.NumberTheory.Harmonic.Basic
 
@@ -17,7 +18,7 @@ import TauCeti.NumberTheory.Harmonic.Basic
 
 The `n × n` section of the discrete Hilbert transform is the matrix with entries
 `(i - j)⁻¹`, with zero diagonal. As an operator on `EuclideanSpace 𝕜 (Fin n)` it has norm at most
-`π`, uniformly in `n`, by Hilbert's inequality `TauCeti.sum_norm_sum_div_intCast_sub_sq_le`.
+`π`, uniformly in `n`, by Hilbert's inequality `Finset.sum_norm_sum_div_intCast_sub_sq_le`.
 
 Its lower triangular part, the entries with `j ≤ i`, has norm at least `H_n - 1`, where `H_n` is
 the `n`-th harmonic number. The all-ones vector gives this bound: the entries of the lower
@@ -68,18 +69,6 @@ theorem norm_toEuclideanCLM_inv_sub_le (n : ℕ) :
   convert h using 4 with i _ j _
   simp [e, mulVec, dotProduct, div_eq_inv_mul, Function.Embedding.coeFn_mk, Int.cast_natCast]
 
-/-- Each lower triangular row sum of the kernel `(i - j)⁻¹` is a harmonic number:
-`∑_{j ≤ i} (i - j)⁻¹ = H_i`, the term `j = i` being `0⁻¹ = 0`. -/
-private theorem sum_range_succ_inv_sub (i : ℕ) :
-    ∑ j ∈ range (i + 1), ((i : ℝ) - j)⁻¹ = harmonic i := by
-  rw [← sum_range_reflect, cast_harmonic_eq_sum_range, sum_range_succ']
-  push_cast
-  simp only [Nat.sub_zero, sub_self, _root_.inv_zero, add_zero]
-  refine sum_congr rfl fun j hj ↦ ?_
-  rw [Nat.cast_sub (by simp at hj; omega)]
-  push_cast
-  ring_nf
-
 /-- The lower triangular part of the `n × n` section of the discrete Hilbert transform, the
 entries `(i - j)⁻¹` with `j ≤ i`, has operator norm at least `H_n - 1`. -/
 theorem harmonic_sub_one_le_norm_toEuclideanCLM_lower_inv_sub (n : ℕ) :
@@ -94,14 +83,8 @@ theorem harmonic_sub_one_le_norm_toEuclideanCLM_lower_inv_sub (n : ℕ) :
   have hu : ‖u‖ ^ 2 = n := by simp [u, EuclideanSpace.norm_sq_eq]
   have hrow (i : Fin n) : ∑ j : Fin n, (if j ≤ i then (((i : ℕ) : 𝕜) - (j : ℕ))⁻¹ else 0) =
       ((harmonic (i : ℕ) : ℝ) : 𝕜) := by
-    simp_rw [Fin.le_iff_val_le_val]
-    rw [Fin.sum_univ_eq_sum_range (fun j ↦ if j ≤ (i : ℕ) then (((i : ℕ) : 𝕜) - j)⁻¹ else 0) n,
-      ← sum_filter]
-    have hf : (range n).filter (· ≤ (i : ℕ)) = range ((i : ℕ) + 1) := by
-      ext j; simp only [mem_filter, mem_range]; omega
-    rw [hf, ← sum_range_succ_inv_sub]
-    push_cast
-    rfl
+    rw [← sum_filter, filter_ge_eq_Iic, Fin.sum_Iic_eq_sum_range (fun j ↦ (((i : ℕ) : 𝕜) - j)⁻¹),
+      ← cast_harmonic_eq_sum_range_succ_inv_sub, RCLike.ofReal_ratCast]
   have hinner : ⟪u, T u⟫_𝕜 = ((n * harmonic n - n : ℝ) : 𝕜) := by
     rw [EuclideanSpace.inner_eq_star_dotProduct]
     simp only [T, u, ofLp_toEuclideanCLM, dotProduct, mulVec, of_apply, Pi.star_apply, star_one,
@@ -127,11 +110,7 @@ theorem exists_norm_le_pi_and_log_sub_one_le_norm_lowerTriangle (n : ℕ) :
   refine ⟨_, _, norm_toEuclideanCLM_inv_sub_le n,
     le_trans ?_ (harmonic_sub_one_le_norm_toEuclideanCLM_lower_inv_sub n), fun i j ↦ ?_⟩
   · gcongr
-    rcases n.eq_zero_or_pos with rfl | hn
-    · simp
-    have h : Real.log n ≤ Real.log ((n + 1 : ℕ) : ℝ) :=
-      Real.log_le_log (by exact_mod_cast hn) (by push_cast; linarith)
-    exact h.trans (log_add_one_le_harmonic n)
+    simpa only [Nat.floor_natCast] using log_le_harmonic_floor (n : ℝ) (Nat.cast_nonneg _)
   · simp [ofLp_toEuclideanCLM]
 
 end TauCeti
