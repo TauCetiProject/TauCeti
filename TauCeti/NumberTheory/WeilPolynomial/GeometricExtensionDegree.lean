@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.WeilPolynomial.Power
 
 For a polynomial `P` over a field `k`, a *torsion ratio* is a quotient `α / β` of two roots of
 `P` in a splitting field which has finite order. The *geometric extension degree*
-`TauCeti.geometricExtensionDegree P` is the least common multiple of the orders of the torsion
+`Polynomial.geometricExtensionDegree P` is the least common multiple of the orders of the torsion
 ratios; it is `1` if there is no torsion ratio. It is the least `s > 0` such that the `s`-th powers
 of the roots have no non-trivial torsion ratio. For an integer polynomial, apply it to the image in
 `ℚ[X]`.
@@ -23,32 +23,38 @@ of the least extension over which all geometric endomorphisms are defined.
 
 ## Main results
 
-* `TauCeti.geometricExtensionDegree_dvd_iff`: over any field where `P` splits, the degree divides
+* `Polynomial.geometricExtensionDegree_dvd_iff`: over any field where `P` splits, the degree divides
   `s` exactly when `ρ ^ s = 1` for every torsion ratio `ρ`.
-* `TauCeti.geometricExtensionDegree_eq_sInf`, `TauCeti.geometricExtensionDegree_eq_one_iff`: the
-  degree is the least positive such `s`, and it is `1` exactly when every torsion ratio is `1`.
-* `TauCeti.geometricExtensionDegree_dvd_iff_forall_pow_eq`,
-  `TauCeti.geometricExtensionDegree_dvd_iff_forall_countP_eq`: the degree divides `s` exactly when
-  passing from `s` to a multiple of `s` creates no new coincidence between powers of roots.
-* `TauCeti.geometricExtensionDegree_weilPower`: the degree of the `r`-th Weil power of a monic `P`
-  whose geometric extension degree is `m` is `m / gcd m r`.
-* `TauCeti.geometricExtensionDegree_eq_one_of_natDegree_le_one`,
-  `TauCeti.geometricExtensionDegree_X_pow`: the degree is `1` for a polynomial of degree at most
+* `Polynomial.geometricExtensionDegree_eq_sInf`, `Polynomial.geometricExtensionDegree_eq_one_iff`:
+  the degree is the least positive such `s`, and it is `1` exactly when every torsion ratio is `1`.
+* `Polynomial.geometricExtensionDegree_dvd_iff_forall_pow_eq`,
+  `Polynomial.geometricExtensionDegree_dvd_iff_forall_countP_eq`: the degree divides `s` exactly
+  when passing from `s` to a multiple of `s` creates no new coincidence between powers of roots.
+* `Polynomial.geometricExtensionDegree_weilPower`: the degree of the `r`-th Weil power of a monic
+  `P` whose geometric extension degree is `m` is `m / gcd m r`.
+* `Polynomial.geometricExtensionDegree_eq_one_of_natDegree_le_one`,
+  `Polynomial.geometricExtensionDegree_X_pow`: the degree is `1` for a polynomial of degree at most
   one and for `X ^ n`.
-* `TauCeti.geometricExtensionDegree_map`: the degree does not change under a field extension.
+* `Polynomial.geometricExtensionDegree_map`: the degree does not change under a field extension.
+* `Polynomial.geometricExtensionDegree_dvd_of_dvd`, `Polynomial.geometricExtensionDegree_pow`: the
+  degree of a divisor of a nonzero polynomial divides its degree, and a power `P ^ n` with `n ≠ 0`
+  has the degree of `P`.
 
 ## References
 
 * J. Tate, *Endomorphisms of abelian varieties over finite fields*, Invent. Math. 2 (1966), 134–144.
 * W. C. Waterhouse, *Abelian varieties over finite fields*, Ann. Sci. École Norm. Sup. (4) 2
   (1969), Chapter 2.
+* The LMFDB knowl `av.endomorphism_field` and the invariant `geometric_extension_degree` of its
+  `av.fq` data: the degree of the least field of definition of all geometric endomorphisms. This
+  file defines the number from the roots of `P` instead, and does not prove that the two agree.
 -/
 
 public section
 
-open Polynomial
+open TauCeti
 
-namespace TauCeti
+namespace Polynomial
 
 variable {k : Type*} [Field k] {P : k[X]}
 
@@ -109,15 +115,36 @@ theorem geometricExtensionDegree_eq_one_iff (hs : (P.map (algebraMap k L)).Split
   rw [← Nat.dvd_one, geometricExtensionDegree_dvd_iff hs]
   simp only [pow_one]
 
-/-- If `P` splits over a field `L`, the geometric extension degree of `P` divides `s` exactly when,
-for all `t > 0` and all roots `α`, `β` of `P` in `L`, `α ^ (s * t) = β ^ (s * t)` implies
-`α ^ s = β ^ s`. -/
+end Splits
+
+section Coincidences
+
+variable {L : Type*} [CommRing L] [IsDomain L] [Algebra k L]
+
+/-- If `P` splits over an integral domain `L`, the geometric extension degree of `P` divides `s`
+exactly when, for all `t > 0` and all roots `α`, `β` of `P` in `L`, `α ^ (s * t) = β ^ (s * t)`
+implies `α ^ s = β ^ s`. -/
 theorem geometricExtensionDegree_dvd_iff_forall_pow_eq (hs : (P.map (algebraMap k L)).Splits)
     {s : ℕ} : geometricExtensionDegree P ∣ s ↔ ∀ t, 0 < t → ∀ α ∈ P.rootSet L,
       ∀ β ∈ P.rootSet L, α ^ (s * t) = β ^ (s * t) → α ^ s = β ^ s := by
   rcases eq_or_ne s 0 with rfl | hs0
   · simp
-  rw [geometricExtensionDegree_dvd_iff hs]
+  -- The criterion by quotients holds in the fraction field `F` of `L`, so move the roots there.
+  let F := FractionRing L
+  have hsF : (P.map (algebraMap k F)).Splits := by
+    rw [IsScalarTower.algebraMap_eq k L F, ← map_map]
+    exact hs.map _
+  have himg : P.rootSet F = algebraMap L F '' P.rootSet L := by
+    classical
+    rw [rootSet_def, rootSet_def, aroots_def, IsScalarTower.algebraMap_eq k L F, ← map_map,
+      hs.roots_map_of_injective (FaithfulSMul.algebraMap_injective L F), Multiset.toFinset_map,
+      Finset.coe_image, ← aroots_def]
+  have hroots : (∀ t, 0 < t → ∀ α ∈ P.rootSet L, ∀ β ∈ P.rootSet L,
+      α ^ (s * t) = β ^ (s * t) → α ^ s = β ^ s) ↔ ∀ t, 0 < t → ∀ α ∈ P.rootSet F,
+      ∀ β ∈ P.rootSet F, α ^ (s * t) = β ^ (s * t) → α ^ s = β ^ s := by
+    simp only [himg, Set.forall_mem_image, ← map_pow,
+      (FaithfulSMul.algebraMap_injective L F).eq_iff]
+  rw [hroots, geometricExtensionDegree_dvd_iff hsF]
   constructor
   · intro h t ht α hα β hβ hpow
     have hst : s * t ≠ 0 := mul_ne_zero hs0 ht.ne'
@@ -135,9 +162,9 @@ theorem geometricExtensionDegree_dvd_iff_forall_pow_eq (hs : (P.map (algebraMap 
     rw [div_pow, div_eq_one_iff_eq (pow_ne_zero _ hβ0)] at h1
     rw [div_pow, h _ hfin.orderOf_pos α hα β hβ h1, div_self (pow_ne_zero _ hβ0)]
 
-/-- If `P` splits over a field `L`, the geometric extension degree of `P` divides `s` exactly when,
-for all `t > 0`, as many pairs of roots of `P` in `L`, counted with multiplicity, have equal
-`(s * t)`-th powers as have equal `s`-th powers. -/
+/-- If `P` splits over an integral domain `L`, the geometric extension degree of `P` divides `s`
+exactly when, for all `t > 0`, as many pairs of roots of `P` in `L`, counted with multiplicity, have
+equal `(s * t)`-th powers as have equal `s`-th powers. -/
 theorem geometricExtensionDegree_dvd_iff_forall_countP_eq [DecidableEq L]
     (hs : (P.map (algebraMap k L)).Splits) {s : ℕ} :
     geometricExtensionDegree P ∣ s ↔ ∀ t, 0 < t →
@@ -160,7 +187,7 @@ theorem geometricExtensionDegree_dvd_iff_forall_countP_eq [DecidableEq L]
     Multiset.mem_toFinset, Prod.forall]
   grind
 
-end Splits
+end Coincidences
 
 /-- The geometric extension degree of a polynomial does not change under a field extension. -/
 @[simp]
@@ -174,6 +201,30 @@ theorem geometricExtensionDegree_map {K : Type*} [Field K] [Algebra k K] (P : k[
   refine Nat.dvd_right_iff_eq.1 fun s ↦ ?_
   rw [geometricExtensionDegree_dvd_iff hQ, geometricExtensionDegree_dvd_iff hP]
   simp only [rootSet_def, aroots_map]
+
+/-- The geometric extension degree of a divisor of a nonzero polynomial `Q` divides that of `Q`. -/
+theorem geometricExtensionDegree_dvd_of_dvd {Q : k[X]} (hQ : Q ≠ 0) (h : P ∣ Q) :
+    geometricExtensionDegree P ∣ geometricExtensionDegree Q := by
+  have hsQ := SplittingField.splits Q
+  have hsP : (P.map (algebraMap k Q.SplittingField)).Splits :=
+    hsQ.of_dvd (map_ne_zero hQ) (Polynomial.map_dvd _ h)
+  have hsub : ∀ α ∈ P.rootSet Q.SplittingField, α ∈ Q.rootSet Q.SplittingField := fun α hα ↦
+    mem_rootSet.2 ⟨hQ, aeval_eq_zero_of_dvd_aeval_eq_zero h (mem_rootSet.1 hα).2⟩
+  exact (geometricExtensionDegree_dvd_iff hsP).2 fun α hα β hβ hfin ↦
+    (geometricExtensionDegree_dvd_iff hsQ).1 dvd_rfl α (hsub α hα) β (hsub β hβ) hfin
+
+/-- A power `P ^ n` with `n ≠ 0` has the same geometric extension degree as `P`. -/
+@[simp]
+theorem geometricExtensionDegree_pow (P : k[X]) {n : ℕ} (hn : n ≠ 0) :
+    geometricExtensionDegree (P ^ n) = geometricExtensionDegree P := by
+  classical
+  have hs := SplittingField.splits P
+  have hsn : ((P ^ n).map (algebraMap k P.SplittingField)).Splits := by
+    rw [Polynomial.map_pow]
+    exact hs.pow n
+  refine Nat.dvd_right_iff_eq.1 fun s ↦ ?_
+  rw [geometricExtensionDegree_dvd_iff hsn, geometricExtensionDegree_dvd_iff hs]
+  simp only [rootSet_def, aroots_pow, Multiset.toFinset_nsmul _ _ hn]
 
 /-- The geometric extension degree of the `r`-th Weil power of a monic polynomial `P` is
 `m / gcd m r`, where `m` is the geometric extension degree of `P`. -/
@@ -195,7 +246,7 @@ theorem geometricExtensionDegree_weilPower (hP : P.Monic) (r : ℕ) :
 
 /-- If the geometric extension degree of a monic polynomial divides `r`, its `r`-th Weil power
 has geometric extension degree `1`. -/
-theorem geometricExtensionDegree_weilPower_eq_one (hP : P.Monic) {r : ℕ}
+theorem geometricExtensionDegree_weilPower_eq_one_of_dvd (hP : P.Monic) {r : ℕ}
     (h : geometricExtensionDegree P ∣ r) : geometricExtensionDegree (weilPower hP r) = 1 := by
   rw [geometricExtensionDegree_weilPower, Nat.gcd_eq_left h,
     Nat.div_self (geometricExtensionDegree_pos P)]
@@ -249,4 +300,4 @@ theorem geometricExtensionDegree_X_pow (n : ℕ) :
 theorem geometricExtensionDegree_X : geometricExtensionDegree (X : k[X]) = 1 :=
   geometricExtensionDegree_eq_one_of_natDegree_le_one natDegree_X_le
 
-end TauCeti
+end Polynomial
