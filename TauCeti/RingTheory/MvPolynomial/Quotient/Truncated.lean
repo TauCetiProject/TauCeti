@@ -53,7 +53,7 @@ of the induced map of the truncated algebras, so it is multiplicative.
   `TauCeti.MvPolynomial.sum_truncatedMatrix_mul_coeff` for its action on coefficients,
   `TauCeti.MvPolynomial.truncatedMatrix_id` for the identity and
   `TauCeti.MvPolynomial.truncatedMatrix_comp` for composites.
-* `TauCeti.MvPolynomial.toMatrix_truncatedBasis_eq_truncatedMatrix`: `truncatedMatrix L` is the
+* `TauCeti.MvPolynomial.toMatrix_truncatedBasis_eq_truncatedMatrix`: `truncatedMatrix q L` is the
   matrix of the map that `L` induces on the truncated algebras.
 -/
 
@@ -130,6 +130,7 @@ section Finite
 
 variable [Finite σ] [Finite τ]
 
+variable (q) in
 /-- The matrix of a linear map between polynomial algebras at the monomials with all exponents less
 than `q`, linear in the map. -/
 noncomputable def truncatedMatrix :
@@ -139,12 +140,12 @@ noncomputable def truncatedMatrix :
       LinearMap.applyₗ (monomial (truncatedExponent σ q j) 1)
 
 variable (q) in
-/-- The entries of `truncatedMatrix L` are the coefficients of the values of `L` at the monomials
+/-- The entries of `truncatedMatrix q L` are the coefficients of the values of `L` at the monomials
 with all exponents less than `q`. -/
 @[simp]
 theorem truncatedMatrix_apply (L : MvPolynomial σ R →ₗ[R] MvPolynomial τ R) (i : τ → Fin q)
     (j : σ → Fin q) :
-    truncatedMatrix L i j =
+    truncatedMatrix q L i j =
       (L (monomial (truncatedExponent σ q j) 1)).coeff (truncatedExponent τ q i) :=
   (rfl)
 
@@ -152,10 +153,11 @@ end Finite
 
 variable [Fintype σ]
 
+variable (q) in
 /-- The matrix of the identity operator is the identity matrix. -/
 @[simp]
 theorem truncatedMatrix_id :
-    truncatedMatrix (q := q) (LinearMap.id : MvPolynomial σ R →ₗ[R] MvPolynomial σ R) = 1 := by
+    truncatedMatrix q (LinearMap.id : MvPolynomial σ R →ₗ[R] MvPolynomial σ R) = 1 := by
   classical
   ext a b
   simp only [truncatedMatrix_apply, LinearMap.id_apply, coeff_monomial, Matrix.one_apply]
@@ -166,13 +168,13 @@ theorem truncatedMatrix_id :
 variable [DecidableEq σ] [Finite τ]
 
 /-- For a linear map `L` that maps the ideal of `q`-th powers into the corresponding ideal,
-`truncatedMatrix L` computes the coefficients of `L P` with all exponents less than `q` from those
+`truncatedMatrix q L` computes the coefficients of `L P` with all exponents less than `q` from those
 of `P`. -/
 theorem sum_truncatedMatrix_mul_coeff {L : MvPolynomial σ R →ₗ[R] MvPolynomial τ R}
     (hL : ∀ P ∈ Ideal.span (Set.range fun i ↦ (X i : MvPolynomial σ R) ^ q),
       L P ∈ Ideal.span (Set.range fun i ↦ (X i : MvPolynomial τ R) ^ q))
     (a : τ → Fin q) (P : MvPolynomial σ R) :
-    ∑ b, truncatedMatrix L a b * P.coeff (truncatedExponent σ q b) =
+    ∑ b, truncatedMatrix q L a b * P.coeff (truncatedExponent σ q b) =
       (L P).coeff (truncatedExponent τ q a) := by
   have h := sum_coeff_smul_map_monomial_truncatedExponent (q := q)
     (f := lcoeff R (truncatedExponent τ q a) ∘ₗ L) (fun P hP ↦
@@ -181,13 +183,14 @@ theorem sum_truncatedMatrix_mul_coeff {L : MvPolynomial σ R →ₗ[R] MvPolynom
   simpa only [truncatedMatrix_apply, LinearMap.comp_apply, lcoeff_apply, smul_eq_mul, mul_comm]
     using h
 
+variable (q) in
 /-- If the linear map `L` maps the ideal of `q`-th powers into the corresponding ideal,
-`truncatedMatrix` takes the composite `L ∘ₗ M` to the product of the matrices. -/
+`truncatedMatrix q` takes the composite `L ∘ₗ M` to the product of the matrices. -/
 theorem truncatedMatrix_comp [Finite ρ] {L : MvPolynomial σ R →ₗ[R] MvPolynomial τ R}
     {M : MvPolynomial ρ R →ₗ[R] MvPolynomial σ R}
     (hL : ∀ P ∈ Ideal.span (Set.range fun i ↦ (X i : MvPolynomial σ R) ^ q),
       L P ∈ Ideal.span (Set.range fun i ↦ (X i : MvPolynomial τ R) ^ q)) :
-    truncatedMatrix (q := q) (L ∘ₗ M) = truncatedMatrix L * truncatedMatrix M := by
+    truncatedMatrix q (L ∘ₗ M) = truncatedMatrix q L * truncatedMatrix q M := by
   ext a b
   simp only [Matrix.mul_apply, truncatedMatrix_apply q M, truncatedMatrix_apply q (L ∘ₗ M),
     LinearMap.comp_apply]
@@ -278,14 +281,14 @@ theorem truncatedBasis_repr_mk (P : MvPolynomial σ R) (e : σ → Fin q) :
 
 variable {σ R q} in
 /-- If a linear map `L` between polynomial algebras induces the linear map `T` between the truncated
-polynomial algebras, then `truncatedMatrix L` is the matrix of `T` in the bases
+polynomial algebras, then `truncatedMatrix q L` is the matrix of `T` in the bases
 `TauCeti.MvPolynomial.truncatedBasis`. -/
 theorem toMatrix_truncatedBasis_eq_truncatedMatrix [DecidableEq σ] {τ : Type*} [Fintype τ]
     {L : MvPolynomial σ R →ₗ[R] MvPolynomial τ R}
     {T : (MvPolynomial σ R ⧸ Ideal.span (Set.range fun i : σ ↦ (X i ^ q : MvPolynomial σ R))) →ₗ[R]
       (MvPolynomial τ R ⧸ Ideal.span (Set.range fun i : τ ↦ (X i ^ q : MvPolynomial τ R)))}
     (h : ∀ P, T (Ideal.Quotient.mk _ P) = Ideal.Quotient.mk _ (L P)) :
-    LinearMap.toMatrix (truncatedBasis σ R q) (truncatedBasis τ R q) T = truncatedMatrix L := by
+    LinearMap.toMatrix (truncatedBasis σ R q) (truncatedBasis τ R q) T = truncatedMatrix q L := by
   ext a b
   rw [LinearMap.toMatrix_apply, truncatedBasis_apply, h, truncatedBasis_repr_mk,
     prod_X_pow_eq_monomial_truncatedExponent, truncatedMatrix_apply]

@@ -119,11 +119,11 @@ characteristic `p` and for `q = p ^ r` it is equivariant up to the weight `det ^
 noncomputable def detTransfer :
     MvPolynomial (Fin n × Fin n) R →ₗ[R]
       Matrix (Fin n × Fin n → Fin q) (Fin n × Fin n → Fin q) R :=
-  truncatedMatrix ∘ₗ transfer q
+  truncatedMatrix q ∘ₗ transfer q
 
 /-- `detTransfer q F` is the matrix of `transfer q F`. -/
 private theorem detTransfer_eq (F : MvPolynomial (Fin n × Fin n) R) :
-    detTransfer q F = truncatedMatrix (transfer q F) :=
+    detTransfer q F = truncatedMatrix q (transfer q F) :=
   (rfl)
 
 /-- The entry of `detTransfer q F` at `a` and `b`: multiply `F` by the monomial with exponents `b`,
@@ -355,13 +355,13 @@ theorem _root_.Matrix.mvPolynomialMulLeft_mem_ideal_span_range_X_pow {R m m' n :
 variable {n : ℕ} {R : Type*} [CommRing R] (p r : ℕ) [Fact p.Prime] [CharP R p]
 
 private theorem truncatedMatrix_mulLeft_mul {g h : Matrix (Fin n) (Fin n) R} (hgh : g * h = 1) :
-    truncatedMatrix (q := p ^ r) (mvPolynomialMulLeft (n := Fin n) h).toLinearMap *
-      truncatedMatrix (mvPolynomialMulLeft (n := Fin n) g).toLinearMap = 1 := by
+    truncatedMatrix (p ^ r) (mvPolynomialMulLeft (n := Fin n) h).toLinearMap *
+      truncatedMatrix (p ^ r) (mvPolynomialMulLeft (n := Fin n) g).toLinearMap = 1 := by
   have e : (mvPolynomialMulLeft (n := Fin n) h).toLinearMap ∘ₗ
       (mvPolynomialMulLeft (n := Fin n) g).toLinearMap = LinearMap.id := by
     rw [← AlgHom.comp_toLinearMap, ← mvPolynomialMulLeft_mul, hgh, mvPolynomialMulLeft_one,
       AlgHom.toLinearMap_id]
-  rw [← truncatedMatrix_comp (L := (mvPolynomialMulLeft (n := Fin n) h).toLinearMap) fun _ hP ↦
+  rw [← truncatedMatrix_comp (p ^ r) fun _ hP ↦
     mvPolynomialMulLeft_mem_ideal_span_range_X_pow p r h hP, e, truncatedMatrix_id]
 
 /-- **The determinant transfer is equivariant.** If left multiplication by an invertible matrix `g`
@@ -372,15 +372,15 @@ theorem _root_.Matrix.GeneralLinearGroup.exists_detTransfer_mul_eq (g : GL (Fin 
       ∀ F H : MvPolynomial (Fin n × Fin n) R,
         g.val.mvPolynomialMulLeft F = C (g.val.det ^ (p ^ r - 1)) * H →
         detTransfer (p ^ r) H * U.val = U.val * detTransfer (p ^ r) F := by
-  refine ⟨⟨truncatedMatrix (mvPolynomialMulLeft (n := Fin n) g.val).toLinearMap,
-    truncatedMatrix (mvPolynomialMulLeft (n := Fin n) g.inv).toLinearMap,
+  refine ⟨⟨truncatedMatrix (p ^ r) (mvPolynomialMulLeft (n := Fin n) g.val).toLinearMap,
+    truncatedMatrix (p ^ r) (mvPolynomialMulLeft (n := Fin n) g.inv).toLinearMap,
     truncatedMatrix_mulLeft_mul p r g.inv_val, truncatedMatrix_mulLeft_mul p r g.val_inv⟩,
     fun F H he ↦ ?_⟩
   have hu : IsUnit (C (g.val.det ^ (p ^ r - 1)) : MvPolynomial (Fin n × Fin n) R) :=
     (((isUnit_iff_isUnit_det _).mp g.isUnit).pow _).map C
   simp only [detTransfer_eq]
-  rw [← truncatedMatrix_comp (transfer_mem (pow_pos (Fact.out : p.Prime).pos r) H),
-    ← truncatedMatrix_comp (L := (mvPolynomialMulLeft (n := Fin n) g.val).toLinearMap) fun _ hP ↦
+  rw [← truncatedMatrix_comp (p ^ r) (transfer_mem (pow_pos (Fact.out : p.Prime).pos r) H),
+    ← truncatedMatrix_comp (p ^ r) fun _ hP ↦
       mvPolynomialMulLeft_mem_ideal_span_range_X_pow p r g.val hP]
   congr 1
   refine LinearMap.ext fun P ↦ hu.mul_left_cancel ?_
