@@ -302,17 +302,6 @@ theorem circleEquivariantFunction_horizontalLift_eq_iff (θ : SmoothForm I M ℝ
 /-! ### Derivatives -/
 
 omit [IsManifold I ∞ M] in
-/-- The circle acts on `ℂ` infinitesimally by `ξ ↦ i ξ`, in the coordinate of its Lie algebra that
-sends the generator of `t ↦ exp (i t)` to `1`. -/
-private theorem fundamentalLinearMap_circle_apply_eq_mul (ξ : GroupLieAlgebra (𝓡 1) Circle)
-    (v : ℂ) :
-    fundamentalLinearMap (𝓡 1) Circle ℂ ξ v =
-      (circleGroupLieAlgebraEquiv ξ : ℂ) * (Complex.I * v) := by
-  rw [fundamentalLinearMap_circle_apply, mvfderiv_coe_circle_eq_smul_I,
-    imCircleLieAlgebra_apply_eq_circleGroupLieAlgebraEquiv, Complex.real_smul, smul_eq_mul,
-    mul_assoc]
-
-omit [IsManifold I ∞ M] in
 /-- The Leibniz rule for `s♯`, the fibre coordinate `z` acting on `s ∘ π`: on a tangent vector `w`
 at `p = (x, z)`, `ds♯ (w) = z (ds (dπ w) + c i s(x))`, where `c` is the coordinate of the left
 logarithmic derivative `z⁻¹ dz (w)` of the fibre coordinate. -/
@@ -332,7 +321,7 @@ private theorem mvfderiv_circleEquivariantFunction_eq {s : M → ℂ} {p : P}
   rw [mvfderiv_comp_apply p hs hπ, Function.comp_apply, Circle.smul_def, smul_eq_mul]
   -- The Lie-algebra element is passed by congruence, because it is typed as a tangent vector at
   -- `z⁻¹ z` rather than at `1`.
-  exact congrArg (fun v ↦ (zP p : ℂ) * (_ + v)) (fundamentalLinearMap_circle_apply_eq_mul _ _)
+  exact congrArg (fun v ↦ (zP p : ℂ) * (_ + v)) (fundamentalLinearMap_circle_apply_eq_smul _ _)
 
 /-- **Derivatives of equivariant functions.** If the section `s` of the trivial line is
 differentiable at the base point `x` of `p = (x, z)`, then on a tangent vector `w` at `p` the
