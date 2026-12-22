@@ -30,7 +30,8 @@ need the ring `R` and do not follow from statements over `ℚ(v)` by base change
 * `TauCeti.SerreCoefficientRing.exists_comp_algebraMap_eq_specialize_iff`: the specialization at `q`
   extends to the fraction field exactly when `q` is transcendental over `ℤ`.
 * `RatFunc.exists_ringHom_apply_X_eq_iff`: the same criterion for maps `ℚ(v) → K` with `v ↦ q`.
-* `RatFunc.isEmpty_ringHom_of_charP`: in positive characteristic there is no map from `ℚ(v)` at all.
+* `RingHom.isEmpty_of_charZero_of_charP`: a division ring of characteristic zero, such as `ℚ(v)`,
+  has no ring homomorphism to a nontrivial ring of positive characteristic.
 * `RatFunc.isGenericQuantumParameter_X`, `RatFunc.isEmpty_ringHom_ratFunc_zmod`: the instance
   `t ∈ 𝔽_p(t)`.
 * `TauCeti.isGenericQuantumParameter_two`, `RatFunc.not_exists_ringHom_apply_X_eq_two`: the instance
@@ -60,21 +61,18 @@ theorem RatFunc.isGenericQuantumParameter_X (k : Type*) [Field k] :
     TauCeti.IsGenericQuantumParameter (RatFunc.X : RatFunc k) :=
   (RatFunc.transcendental_X (K := k)).isGenericQuantumParameter
 
-/-- There is no ring homomorphism from `ℚ(v)` to a nontrivial ring of positive characteristic. -/
-theorem RatFunc.isEmpty_ringHom_of_charP (K : Type*) [Ring K] [Nontrivial K] (p : ℕ) [CharP K p]
-    (hp : p ≠ 0) : IsEmpty (RatFunc ℚ →+* K) := by
-  refine ⟨fun g => hp ?_⟩
-  have h : (g.comp (algebraMap ℚ (RatFunc ℚ))) (p : ℚ) = 0 := by
-    rw [map_natCast, CharP.cast_eq_zero]
-  exact Nat.cast_eq_zero.1 ((map_eq_zero _).1 h)
+/-- There is no ring homomorphism from a division ring of characteristic zero to a nontrivial ring
+of positive characteristic. -/
+theorem RingHom.isEmpty_of_charZero_of_charP (F K : Type*) [DivisionRing F] [CharZero F] [Ring K]
+    [Nontrivial K] (p : ℕ) [CharP K p] (hp : p ≠ 0) : IsEmpty (F →+* K) :=
+  ⟨fun g => have := charZero_of_injective_ringHom g.injective
+    Nat.cast_ne_zero.2 hp (CharP.cast_eq_zero K p)⟩
 
 /-- For a prime `p` there is no map of fields `ℚ(v) → 𝔽_p(t)`, and so none with `v ↦ t`, although
 `t` is a generic quantum parameter by `RatFunc.isGenericQuantumParameter_X`. -/
 theorem RatFunc.isEmpty_ringHom_ratFunc_zmod (p : ℕ) [Fact p.Prime] :
     IsEmpty (RatFunc ℚ →+* RatFunc (ZMod p)) :=
-  have : CharP (RatFunc (ZMod p)) p :=
-    charP_of_injective_algebraMap (algebraMap (ZMod p) (RatFunc (ZMod p))).injective p
-  RatFunc.isEmpty_ringHom_of_charP _ p (Fact.out : p.Prime).ne_zero
+  RingHom.isEmpty_of_charZero_of_charP _ _ p (Fact.out : p.Prime).ne_zero
 
 /-- For a field `K` and `q ∈ K`, there is a map of fields `ℚ(v) → K` with `v ↦ q` exactly when `q`
 is transcendental over `ℤ`. -/
