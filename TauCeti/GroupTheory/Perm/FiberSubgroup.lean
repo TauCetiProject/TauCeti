@@ -16,6 +16,9 @@ import Mathlib.Data.Finite.Perm
 import Mathlib.GroupTheory.Perm.Support.Finset.Card
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.Module.BigOperators
+import Mathlib.Data.Fintype.EquivFin
+import Mathlib.Order.PiLex
+import Mathlib.Order.Prod.Lex.Basic
 
 /-!
 # Permutations preserving the fibers of a map
@@ -65,6 +68,13 @@ identified by `fiberSubgroupMulEquivStabilizer`, and the isomorphism above is Ma
 `DomMulAct.stabilizerMulEquiv` transported along it. Through it, the orbit-stabilizer theorem says
 that the number of rearrangements `f ∘ σ` of `f` times the order of `fiberSubgroup f` is
 `(Nat.card α)!` (`TauCeti.natCard_orbit_mul_natCard_fiberSubgroup`).
+
+A map to a linear order can be sorted on each fiber of `f` by a permutation in `fiberSubgroup f`
+(`TauCeti.exists_mem_fiberSubgroup_le`). This is adapted from
+`New.Orbital.exists_perm_comp_eq_and_apply_le_apply` in
+`src/Lib/DiscreteSeries/Character/WeylCharacterFormula.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+Copyright 2026 Anthropic, PBC; descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -685,5 +695,29 @@ theorem natCard_fiberSubgroup_eq_factorial_mul [Finite α] (f : α → ι) (y : 
   rw [← Nat.card_congr (subtypeCongrEquivFiberSubgroup f y), Nat.card_prod, Nat.card_perm]
 
 end SplitFiber
+
+/-- **Sorting on each fiber.** Let `l` be a map to a linear order that is injective on each fiber of
+`ε`. For every map `γ` to a linear order, some permutation `w` preserving the fibers of `ε` makes
+`γ ∘ w` increasing in `l` on each fiber. -/
+theorem exists_mem_fiberSubgroup_le {ι S β A : Type*} [Finite ι]
+    [LinearOrder β] [LinearOrder A] {ε : ι → S} {l : ι → β}
+    (hl : Function.Injective fun a ↦ (ε a, l a)) (γ : ι → A) :
+    ∃ w ∈ fiberSubgroup ε, ∀ a b, ε a = ε b → l a ≤ l b → γ (w a) ≤ γ (w b) := by
+  classical
+  let := Fintype.ofFinite ι
+  -- Order the indices by `l`, with ties broken by an enumeration, and let `w` make `γ ∘ w`
+  -- lexicographically least. An inversion could be removed by a swap, which makes it smaller.
+  let e := Fintype.equivFin ι
+  let : LinearOrder ι := LinearOrder.lift' (fun a ↦ toLex (l a, e a)) fun a b h ↦
+    e.injective (congrArg Prod.snd (toLex.injective h))
+  obtain ⟨w, hw, hmin⟩ := Finset.exists_min_image {w : Equiv.Perm ι | w ∈ fiberSubgroup ε}
+    (fun w ↦ toLex (γ ∘ w)) ⟨1, by simp⟩
+  simp only [Finset.mem_filter_univ] at hw hmin
+  refine ⟨w, hw, fun a b hε hab ↦ not_lt.1 fun hlt ↦ ?_⟩
+  have hne : a ≠ b := fun h ↦ hlt.ne (by rw [h])
+  have hab' : a ≤ b := Prod.Lex.toLex_le_toLex.2
+    (.inl (hab.lt_of_ne fun h ↦ hne (hl (Prod.ext hε h))))
+  exact (hmin _ (mul_mem hw (swap_mem_fiberSubgroup hε))).not_gt
+    (Pi.lex_desc (f := γ ∘ w) hab' hlt)
 
 end TauCeti

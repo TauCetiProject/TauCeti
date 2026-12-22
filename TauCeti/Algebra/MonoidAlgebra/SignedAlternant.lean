@@ -5,11 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.CharZero.Defs
 public import Mathlib.Algebra.MonoidAlgebra.Defs
 public import Mathlib.GroupTheory.Perm.Sign
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.MonoidAlgebra.MapDomain
+import Mathlib.Algebra.Ring.CharZero
 
 /-!
 # Signed Laurent alternants
@@ -37,6 +39,8 @@ symmetric group (the Weyl group of `U(p) × U(q)` inside that of `U(p+q)`).
 * `TauCeti.signedAlternant_comp_perm`, `TauCeti.isWeylAntisymm_signedAlternant`,
   `TauCeti.signedAlternant_eq_zero`: reindexing by `w ∈ fiberSubgroup ε` multiplies by `sgn(w)`,
   the coefficients are antisymmetric, and it vanishes if two indices share label and exponent.
+* `TauCeti.IsWeylAntisymm.apply_eq_zero`: an antisymmetric function vanishes at an exponent with
+  the same value at two indices that share their label.
 * `TauCeti.eq_smul_of_coeff_eq_on`: antisymmetric Laurent polynomials whose exponents all have
   conjugates in a set `L` and that agree on `L` up to a scalar are proportional.
 
@@ -70,6 +74,15 @@ theorem IsWeylAntisymm.apply {R : Type*} [Mul R] [IntCast R] {ε : ι → S} {t 
     (ht : IsWeylAntisymm ε t) {w : Perm ι} (hw : w ∈ fiberSubgroup ε) (γ : ι → A) :
     t (γ ∘ w) = (Perm.sign w : ℤ) * t γ :=
   ht w hw γ
+
+/-- A Weyl antisymmetric function vanishes at an exponent that takes the same value at two indices
+with the same label. -/
+theorem IsWeylAntisymm.apply_eq_zero {R : Type*} [Ring R] [NoZeroDivisors R]
+    [CharZero R] {ε : ι → S} {t : (ι → A) → R} (ht : IsWeylAntisymm ε t) {γ : ι → A} {i j : ι}
+    (hij : i ≠ j) (hε : ε i = ε j) (hγ : γ i = γ j) : t γ = 0 := by
+  have h := ht.apply (swap_mem_fiberSubgroup hε) γ
+  rw [show γ ∘ swap i j = γ from funext (apply_swap_eq_self hγ), Perm.sign_swap hij] at h
+  exact self_eq_neg.1 (by simpa using h)
 
 section Ring
 
