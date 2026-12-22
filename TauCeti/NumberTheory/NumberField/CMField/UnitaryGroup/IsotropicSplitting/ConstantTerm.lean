@@ -137,29 +137,17 @@ theorem quotientMean_apply_adelicUnipotent_add_mul [NormedAddCommGroup X] [Norme
           ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * c.1,
             (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * c.2) b * g) := by
   obtain ⟨q, rfl⟩ := (GlobalNumberFields.mem_principalMatrixProdSubgroup E).mp hγ
-  have hq := D.adelicUnipotent_mem_rationalPoints hj q 0
-  simp only [Matrix.map_zero _ (map_zero _), ← Prod.zero_eq_mk] at hq
-  set X₁ := (V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹
-  set X₂ := (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹
-  -- Multiplying by the rational point `n(x₀⁻¹ q, 0)` adds `q` to `c` and a constant `β` to `b`.
-  let β : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E] :=
-    (algebraMap E (InfiniteAdeleRing E) j • ((X₁ * q.map (algebraMap E (InfiniteAdeleRing E)))ᴴ *
-        diagonal (fun i ↦ ((s₀ i : ℤ) : InfiniteAdeleRing E)) * (X₁ * c.1)),
-      algebraMap E 𝔸ᶠ[E] j • ((X₂ * q.map (algebraMap E 𝔸ᶠ[E]))ᴴ * (X₂ * c.2)))
-  have hmul (b : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
-      D.adelicUnipotent hj (X₁ * q.map (algebraMap E _), X₂ * q.map (algebraMap E _)) 0 *
-        D.adelicUnipotent hj (X₁ * c.1, X₂ * c.2) b =
-      D.adelicUnipotent hj (X₁ * (c + (q.map (algebraMap E _), q.map (algebraMap E _))).1,
-        X₂ * (c + (q.map (algebraMap E _), q.map (algebraMap E _))).2) (β + b) := by
-    rw [adelicUnipotent_mul_adelicUnipotent]
-    congr 1
-    · simp only [Prod.fst_add, Prod.snd_add, Matrix.mul_add, Prod.mk_add_mk, add_comm]
-    · refine Prod.ext ?_ ?_ <;>
-        simp only [β, Prod.fst_add, Prod.snd_add, Prod.fst_zero, Prod.snd_zero, zero_add]
+  -- Multiplying by the rational point `n(x₀⁻¹ q, 0)` adds `q` to `c` and a constant to `b`.
+  have hmul := D.adelicUnipotent_zero_mul_adelicUnipotent hj q c
+  set β := adelicUnipotentCocycle s₀ j
+    ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * q.map (algebraMap E _),
+      (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * q.map (algebraMap E _))
+    ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * c.1,
+      (V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * c.2)
   rw [← AddSubgroup.quotientMean_comp_add_left _
     (fun b r hr ↦ D.apply_adelicUnipotent_add_mul hj hΓ _ b hr g) β]
   congr with b
-  rw [← hmul, mul_assoc, hΓ _ hq]
+  rw [← hmul, mul_assoc, hΓ _ (D.adelicUnipotent_zero_mem_rationalPoints hj q)]
 
 end Periodic
 
