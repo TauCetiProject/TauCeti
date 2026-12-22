@@ -97,7 +97,7 @@ Hermitian matrix `X` with mean zero, integrable square and eigenvalues at most `
 theorem integral_exp_smul_le_one_add_smul [IsProbabilityMeasure μ] (hXm : AEStronglyMeasurable X μ)
     (hX : ∀ᵐ ω ∂μ, (X ω).IsHermitian) (hX2 : Integrable (fun ω ↦ X ω * X ω) μ)
     (hmean : ∫ ω, X ω ∂μ = 0) {b θ : ℝ}
-    (hXb : ∀ᵐ ω ∂μ, ∀ x ∈ spectrum ℝ (X ω), x ≤ b) (hb : 0 ≤ b) (hθ : 0 ≤ θ) (hθb : θ * b < 3) :
+    (hXb : ∀ᵐ ω ∂μ, ∀ x ∈ spectrum ℝ (X ω), x ≤ b) (hθ : 0 ≤ θ) (hθb : θ * b < 3) :
     ∫ ω, NormedSpace.exp (θ • X ω) ∂μ ≤
       1 + (θ ^ 2 / (2 * (1 - θ * b / 3))) • ∫ ω, X ω * X ω ∂μ := by
   have hXθ : Integrable (fun ω ↦ θ • X ω) μ :=
@@ -110,7 +110,7 @@ theorem integral_exp_smul_le_one_add_smul [IsProbabilityMeasure μ] (hXm : AEStr
   refine (integral_mono_ae (integrable_exp_smul_of_spectrum_le hXm hX hXb hθ) hmaj
     ?_).trans_eq ?_
   · filter_upwards [hX, hXb] with ω hω hωb
-    exact hω.exp_smul_le_one_add_smul_add_smul_sq hωb hb hθ hθb
+    exact hω.exp_smul_le_one_add_smul_add_smul_sq hωb hθ hθb
   · rw [integral_add h1 hX2k, integral_add (integrable_const _) hXθ, integral_smul,
       integral_smul, hmean, integral_const]
     simp
@@ -126,7 +126,7 @@ generating function satisfies `log E exp (θ X) ≤ (θ² / (2 (1 - θ b / 3))) 
 theorem cfc_log_integral_exp_smul_le_smul [IsProbabilityMeasure μ] (hXm : AEStronglyMeasurable X μ)
     (hX : ∀ᵐ ω ∂μ, (X ω).IsHermitian) (hX2 : Integrable (fun ω ↦ X ω * X ω) μ)
     (hmean : ∫ ω, X ω ∂μ = 0) {b θ : ℝ}
-    (hXb : ∀ᵐ ω ∂μ, ∀ x ∈ spectrum ℝ (X ω), x ≤ b) (hb : 0 ≤ b) (hθ : 0 ≤ θ) (hθb : θ * b < 3) :
+    (hXb : ∀ᵐ ω ∂μ, ∀ x ∈ spectrum ℝ (X ω), x ≤ b) (hθ : 0 ≤ θ) (hθb : θ * b < 3) :
     cfc Real.log (∫ ω, NormedSpace.exp (θ • X ω) ∂μ) ≤
       (θ ^ 2 / (2 * (1 - θ * b / 3))) • ∫ ω, X ω * X ω ∂μ := by
   have hXθ : Integrable (fun ω ↦ θ • X ω) μ :=
@@ -149,7 +149,7 @@ theorem cfc_log_integral_exp_smul_le_smul [IsProbabilityMeasure μ] (hXm : AEStr
   calc cfc Real.log (∫ ω, NormedSpace.exp (θ • X ω) ∂μ)
       ≤ cfc Real.log (NormedSpace.exp
           ((θ ^ 2 / (2 * (1 - θ * b / 3))) • ∫ ω, X ω * X ω ∂μ)) :=
-        CFC.log_le_log ((integral_exp_smul_le_one_add_smul hXm hX hX2 hmean hXb hb hθ hθb).trans
+        CFC.log_le_log ((integral_exp_smul_le_one_add_smul hXm hX hX2 hmean hXb hθ hθb).trans
           hB.one_add_le_exp) (hpos.of_le hone)
     _ = _ := hB.cfc_log_exp
 
@@ -167,7 +167,7 @@ eigenvalues at most `b`, and let `∑ᵢ E Xᵢ² ≤ σ2` in the Loewner order.
 theorem measureReal_exists_le_mem_spectrum_sum_le_of_integral_eq_zero (hind : iIndepFun X μ)
     (hXm : ∀ i, AEMeasurable (X i) μ) (hX : ∀ i, ∀ᵐ ω ∂μ, (X i ω).IsHermitian)
     (hX2 : ∀ i, Integrable (fun ω ↦ X i ω * X i ω) μ) (hmean : ∀ i, ∫ ω, X i ω ∂μ = 0)
-    {b θ σ2 : ℝ} (hXb : ∀ i, ∀ᵐ ω ∂μ, ∀ x ∈ spectrum ℝ (X i ω), x ≤ b) (hb : 0 ≤ b)
+    {b θ σ2 : ℝ} (hXb : ∀ i, ∀ᵐ ω ∂μ, ∀ x ∈ spectrum ℝ (X i ω), x ≤ b)
     (hθ : 0 < θ) (hθb : θ * b < 3) (s : Finset ι)
     (hσ : ∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ ≤ σ2 • (1 : Matrix n n ℂ)) (t : ℝ) :
     μ.real {ω | ∃ x ∈ spectrum ℝ (∑ i ∈ s, X i ω), t ≤ x} ≤
@@ -180,7 +180,7 @@ theorem measureReal_exists_le_mem_spectrum_sum_le_of_integral_eq_zero (hind : iI
       algebraMap ℝ (Matrix n n ℂ) (θ ^ 2 / (2 * (1 - θ * b / 3)) * σ2) := by
     rw [Algebra.algebraMap_eq_smul_one, mul_smul]
     refine (Finset.sum_le_sum fun i _ ↦ (hXs i).cfc_log_integral_exp_smul_le_smul
-      (hX i) (hX2 i) (hmean i) (hXb i) hb hθ.le hθb).trans ?_
+      (hX i) (hX2 i) (hmean i) (hXb i) hθ.le hθb).trans ?_
     rw [← Finset.smul_sum]
     exact smul_le_smul_of_nonneg_left hσ hk
   have hsa : (∑ i ∈ s, cfc Real.log (∫ ω, NormedSpace.exp (θ • X i ω) ∂μ)).IsHermitian :=
@@ -228,7 +228,7 @@ theorem measureReal_exists_le_mem_spectrum_sum_le_bernstein (hind : iIndepFun X 
     have hσv' : ∑ i ∈ s, ∫ ω, X i ω * X i ω ∂μ ≤ v • (1 : Matrix n n ℂ) :=
       hσ.trans (smul_le_smul_of_nonneg_right hσv zero_le_one)
     refine (hind.measureReal_exists_le_mem_spectrum_sum_le_of_integral_eq_zero hXm hX hX2 hmean
-      hXb hb (div_pos ht hD) hθb s hσv' t).trans_eq ?_
+      hXb (div_pos ht hD) hθb s hσv' t).trans_eq ?_
     rw [h3]
     congr 2
     field_simp
