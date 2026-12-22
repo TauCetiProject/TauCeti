@@ -18,7 +18,7 @@ Three consequences of the difference equation `Eₙ(x + 1) + Eₙ(x) = 2xⁿ`:
   `2 ∑_{k ≤ m} (-1)^(m-k) kⁿ = Eₙ(m + 1) + (-1)^m Eₙ(0)`;
 * for odd `m`, the multiplication theorem `Eₙ(mx) = mⁿ ∑_{k<m} (-1)^k Eₙ(x + k/m)`: the
   alternating sum telescopes
-  (`Polynomial.sum_range_neg_one_pow_mul_comp_X_add_C_div_comp_X_add_C_inv_add`), so the right
+  (`Polynomial.sum_range_neg_one_pow_mul_comp_X_add_C_mul_comp_X_add_C_add`), so the right
   side solves the rescaled Euler difference equation `q(x + 1/m) + q(x) = 2 (mx)ⁿ`, which
   determines `Eₙ(mx)` (`Polynomial.eq_euler_comp_C_mul_X_of_comp_X_add_C_inv_add`);
 * the product formula
@@ -81,9 +81,10 @@ theorem euler_comp_mul_of_odd (n : ℕ) {m : ℕ} (hm : Odd m) :
   have hm' : (m : ℚ) ≠ 0 := Nat.cast_ne_zero.2 hm.pos.ne'
   refine (eq_euler_comp_C_mul_X_of_comp_X_add_C_inv_add hm' ?_).symm
   -- For odd `m` the alternating sum telescopes to `Eₙ(X) + Eₙ(X + 1) = 2 Xⁿ`.
-  rw [mul_comp, C_comp, ← mul_add,
-    sum_range_neg_one_pow_mul_comp_X_add_C_div_comp_X_add_C_inv_add hm', hm.neg_one_pow,
-    mul_pow, ← C_pow]
+  have hsum := sum_range_neg_one_pow_mul_comp_X_add_C_mul_comp_X_add_C_add m (m : ℚ)⁻¹ (euler n)
+  rw [mul_inv_cancel₀ hm', C_1] at hsum
+  simp only [← div_eq_mul_inv] at hsum
+  rw [mul_comp, C_comp, ← mul_add, hsum, hm.neg_one_pow, mul_pow, ← C_pow]
   linear_combination C ((m : ℚ) ^ n) * euler_comp_X_add_one_add n
 
 /-- **Product formula for the Euler polynomials**:

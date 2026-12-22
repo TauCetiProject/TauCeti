@@ -86,21 +86,10 @@ theorem map_euler_comp_X_add_C_comp_X_add_one_add {R : Type*} [Semiring R] (f : 
     (h : R) (n : ℕ) :
     (((euler n).map f).comp (X + C h)).comp (X + 1) + ((euler n).map f).comp (X + C h) =
       2 * (X + C h) ^ n := by
-  -- Composition with `X + 1` is multiplicative, since `X + 1` commutes with every constant.
-  have hc (a : R) : Commute (C a) (X + 1) := ((commute_X (C a)).add_left (Commute.one_left _)).symm
-  have hX1 (k : ℕ) : ((X + C h) ^ k).comp (X + 1) = (X + 1 + C h) ^ k := by
-    rw [comp, ← eval₂RingHom'_apply C _ hc, map_pow, eval₂RingHom'_apply, ← comp, add_comp, X_comp,
-      C_comp]
-  have hXh (k : ℕ) : ((X + 1 : R[X]) ^ k).comp (X + C h) = (X + 1 + C h) ^ k := by
-    induction k with
-    | zero => simp
-    | succ k ih => rw [pow_succ, mul_add, mul_one, add_comp, mul_X_comp, ih, add_right_comm X,
-        ← mul_add_one, ← pow_succ]
-  -- Hence composing with `X + C h` and with `X + 1` commute.
+  -- Composing with `X + C h` and with `X + 1` commute.
   have hshift (p : R[X]) : (p.comp (X + C h)).comp (X + 1) = (p.comp (X + 1)).comp (X + C h) := by
-    induction p using Polynomial.induction_on' with
-    | add p q hp hq => rw [add_comp, add_comp, hp, hq, add_comp, add_comp]
-    | monomial k a => rw [monomial_comp, monomial_comp, C_mul_comp, C_mul_comp, hX1, hXh]
+    simp only [← C_1, ← taylor_apply, taylor_taylor_of_commute (Commute.one_left h),
+      taylor_taylor_of_commute (Commute.one_right h), add_comm h]
   rw [hshift, ← add_comp, map_euler_comp_X_add_one_add, ← C_ofNat, C_mul_comp, X_pow_comp]
 
 /-- The map `q ↦ q(X + 1) + q(X)` is injective on `ℚ[X]`. -/
