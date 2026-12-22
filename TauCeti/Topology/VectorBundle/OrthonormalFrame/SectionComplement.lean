@@ -149,7 +149,7 @@ section Continuity
 
 variable [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F]
   [TopologicalSpace (TotalSpace F E)] [FiberBundle F E] [VectorBundle ℝ F E]
-  [ContinuousFiberNorm F E] [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
+  [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
   [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
   (hισ : ∀ x w, ⟪ι x w, σ x⟫ = 0) (hW : ∀ x, finrank ℝ (W x) = n)
 

@@ -8,9 +8,11 @@ module
 public import TauCeti.Topology.Algebra.CliffordAlgebra.Spin.SpinC.Inclusion
 public import TauCeti.Topology.FiberBundle.SubsetFiber
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.SectionComplement
-public import TauCeti.Topology.VectorBundle.SpinStructure.ExtendDeterminant
+public import TauCeti.Topology.VectorBundle.SpinStructure.FirstChernClass
 public import TauCeti.Topology.VectorBundle.SpinStructure.UnitSection
+import TauCeti.Topology.VectorBundle.Associated.Extension
 import TauCeti.Topology.VectorBundle.Associated.LinearMap
+import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
 
 /-!
 # Restricting a `Spinᶜ` structure to the complement of a unit section
@@ -44,10 +46,9 @@ spaces, so the restriction has the same first Chern class as `s`
 bundle of `E` along `Spinᶜ(n) → Spinᶜ(n + 1) → SO(n + 1)`
 (`TauCeti.SpinCStructure.sectionLift`), whose induced `Spinᶜ` structure is `s` again
 (`TauCeti.SpinCStructure.sectionLiftEquiv`); so the determinant line of `s` is the line associated
-to the adapted points by `det ∘ (Spinᶜ(n) → Spinᶜ(n + 1))`
-(`TauCeti.OrthonormalFrameLift.determinantLineExtendSpinCEquiv`), which is the determinant
-character of `Spinᶜ(n)` (`CliffordAlgebra.det_realCliffordSpinCInclusion`), that of the
-restriction.
+to the extension of the adapted points along `Spinᶜ(n) → Spinᶜ(n + 1)`, which is the determinant
+line of the restriction (`TauCeti.PrincipalBundle.Extend.associatedEquivOfEquivariant`) because this
+inclusion preserves the determinant character (`CliffordAlgebra.det_realCliffordSpinCInclusion`).
 
 ## Main definitions
 
@@ -403,20 +404,17 @@ variable {X : Type} [TopologicalSpace X] {F : Type*} [NormedAddCommGroup F] [Nor
   {ι : ∀ x, W x →ₗᵢ[ℝ] E x} (hισ : ∀ x w, ⟪ι x w, σ x⟫ = 0) (hF' : finrank ℝ F' = n)
   (hι : Continuous fun v : TotalSpace F' W ↦ (⟨v.proj, ι v.proj v.snd⟩ : TotalSpace F E))
 
-/-- The identity of `ℂ`, from the model of `Spinᶜ(n)` acting through the inclusion
-`Spinᶜ(n) → Spinᶜ(n + 1)` to the determinant model of `Spinᶜ(n)`. -/
-private def determinantModelEquiv :
-    LiftDeterminantModel (realCliffordSpinCInclusionContinuousMonoidHom n) ≃L[ℂ]
-      DeterminantModel n :=
-  LiftDeterminantModel.toComplex.toContinuousLinearEquiv.trans
+/-- The identity of `ℂ`, from the determinant model of `Spinᶜ(n)` to that of `Spinᶜ(n + 1)`. -/
+private def determinantModelEquiv : DeterminantModel n ≃L[ℂ] DeterminantModel (n + 1) :=
+  DeterminantModel.toComplex.toContinuousLinearEquiv.trans
     DeterminantModel.toComplex.symm.toContinuousLinearEquiv
 
 /-- The inclusion `Spinᶜ(n) → Spinᶜ(n + 1)` preserves the determinant character, so the identity of
-`ℂ` is `Spinᶜ(n)`-equivariant from the model of the inclusion to the determinant model of
-`Spinᶜ(n)`. -/
+`ℂ` is equivariant from the determinant model of `Spinᶜ(n)` to that of `Spinᶜ(n + 1)`. -/
 private theorem determinantModelEquiv_smul (g : realCliffordSpinCGroupZero n)
-    (w : LiftDeterminantModel (realCliffordSpinCInclusionContinuousMonoidHom n)) :
-    determinantModelEquiv (g • w) = g • determinantModelEquiv w :=
+    (w : DeterminantModel n) :
+    determinantModelEquiv (g • w) = realCliffordSpinCInclusionContinuousMonoidHom n g •
+      determinantModelEquiv w :=
   DeterminantModel.toComplex.injective (by
     simp [determinantModelEquiv, DeterminantModel.toComplex_smul])
 
@@ -424,18 +422,19 @@ private theorem determinantModelEquiv_smul (g : realCliffordSpinCGroupZero n)
 `[p, w] ↦ [p, w]` for an adapted point `p`
 (`TauCeti.SpinCStructure.determinantLineRestrictEquiv_mk`). The equivalence of `s` with the
 `Spinᶜ` structure induced by the adapted points (`TauCeti.SpinCStructure.sectionLiftEquiv`)
-identifies the determinant line of `s` with the line associated to the adapted points by
-`det ∘ (Spinᶜ(n) → Spinᶜ(n + 1))`
-(`TauCeti.OrthonormalFrameLift.determinantLineExtendSpinCEquiv`), and this character is the
-determinant character of `Spinᶜ(n)` (`CliffordAlgebra.det_realCliffordSpinCInclusion`). -/
+identifies the determinant line of `s` with the line associated to the extension of the adapted
+points along `Spinᶜ(n) → Spinᶜ(n + 1)`, which is the determinant line of the restriction
+(`TauCeti.PrincipalBundle.Extend.associatedEquivOfEquivariant`) since this inclusion preserves the
+determinant character (`CliffordAlgebra.det_realCliffordSpinCInclusion`). -/
 def determinantLineRestrictEquiv (x : X) :
     s.determinantLine x ≃L[ℂ] (s.restrict hσ hσ₁ hισ hF' hι).determinantLine x :=
   ((s.sectionLiftEquiv hσ hσ₁).toPrincipalBundleEquiv.associatedContinuousLinearEquiv ℂ
       (DeterminantModel (n + 1)) x).symm.trans
-    (((s.sectionLift hσ hσ₁).determinantLineExtendSpinCEquiv
-        (realCliffordSpinCInclusionContinuousMonoidHom n) rfl x).trans
-      (AssociatedBundle.continuousLinearEquiv (G := realCliffordSpinCGroupZero n)
-        (P := (s.restrict hσ hσ₁ hισ hF' hι).P) determinantModelEquiv determinantModelEquiv_smul x))
+    (PrincipalBundle.Extend.associatedEquivOfEquivariant (P := (s.restrict hσ hσ₁ hισ hF' hι).P)
+      (realCliffordSpinCInclusionContinuousMonoidHom n :
+        realCliffordSpinCGroupZero n →* realCliffordSpinCGroupZero (n + 1))
+      (realCliffordSpinCInclusionContinuousMonoidHom n).continuous determinantModelEquiv
+      determinantModelEquiv_smul x).symm
 
 /-- The identification of determinant lines sends `[p, w]` to `[p, w]` for an adapted point
 `p`. -/
@@ -447,7 +446,7 @@ theorem determinantLineRestrictEquiv_mk {x : X} (p : (s.restrict hσ hσ₁ hι�
       AssociatedBundle.mk (realCliffordSpinCGroupZero n) p
         (DeterminantModel.toComplex.symm (DeterminantModel.toComplex w)) := by
   let incl := realCliffordSpinCInclusionContinuousMonoidHom n
-  -- The three identifications composing `determinantLineRestrictEquiv`, applied in turn.
+  -- The two identifications composing `determinantLineRestrictEquiv`, applied in turn.
   have h₁ : ((s.sectionLiftEquiv hσ hσ₁).toPrincipalBundleEquiv.associatedContinuousLinearEquiv ℂ
       (DeterminantModel (n + 1)) x).symm
         (AssociatedBundle.mk (realCliffordSpinCGroupZero (n + 1)) p.val w) =
@@ -456,21 +455,18 @@ theorem determinantLineRestrictEquiv_mk {x : X} (p : (s.restrict hσ hσ₁ hι�
           realCliffordSpinCGroupZero (n + 1)) incl.continuous p) w := by
     rw [← sectionLiftEquiv_toEquiv_inl s hσ hσ₁ x p]
     exact PrincipalBundle.Equiv.associatedContinuousLinearEquiv_symm_mk _ _ _
-  have h₂ := (s.sectionLift hσ hσ₁).determinantLineExtendSpinCEquiv_mk_inl incl rfl p w
-  have h₃ := AssociatedBundle.continuousLinearEquiv_mk (G := realCliffordSpinCGroupZero n)
-    (P := (s.restrict hσ hσ₁ hισ hF' hι).P) determinantModelEquiv determinantModelEquiv_smul p
-    (LiftDeterminantModel.ofDeterminantModel incl w)
-  have h₄ : determinantModelEquiv (LiftDeterminantModel.ofDeterminantModel incl w) =
-      DeterminantModel.toComplex.symm (DeterminantModel.toComplex w) :=
-    congrArg DeterminantModel.toComplex.symm (LiftDeterminantModel.toComplex_ofDeterminantModel w)
-  exact (congrArg (fun z ↦
-      AssociatedBundle.continuousLinearEquiv (G := realCliffordSpinCGroupZero n)
-        (P := (s.restrict hσ hσ₁ hισ hF' hι).P) determinantModelEquiv determinantModelEquiv_smul x
-        ((s.sectionLift hσ hσ₁).determinantLineExtendSpinCEquiv incl rfl x z)) h₁).trans
-    ((congrArg _ h₂).trans (h₃.trans (congrArg _ h₄)))
+  have h₂ := PrincipalBundle.Extend.associatedEquivOfEquivariant_symm_mk
+    (P := (s.restrict hσ hσ₁ hισ hF' hι).P)
+    (incl : realCliffordSpinCGroupZero n →* realCliffordSpinCGroupZero (n + 1)) incl.continuous
+    determinantModelEquiv determinantModelEquiv_smul p 1 w
+  rw [one_smul, ← PrincipalBundle.Extend.inl_def] at h₂
+  exact (congrArg (PrincipalBundle.Extend.associatedEquivOfEquivariant
+    (P := (s.restrict hσ hσ₁ hισ hF' hι).P)
+    (incl : realCliffordSpinCGroupZero n →* realCliffordSpinCGroupZero (n + 1)) incl.continuous
+    determinantModelEquiv determinantModelEquiv_smul x).symm h₁).trans h₂
 
 /-- **The identification of determinant lines is continuous** on total spaces, as a composite of
-three identifications of associated bundles that are. -/
+two identifications of associated bundles that are. -/
 theorem continuous_determinantLineRestrictEquiv :
     Continuous fun v : TotalSpace (DeterminantModel (n + 1)) s.determinantLine ↦
       TotalSpace.mk' (DeterminantModel n) v.proj
@@ -478,21 +474,15 @@ theorem continuous_determinantLineRestrictEquiv :
   have h₁ := PrincipalBundle.Equiv.continuous_associatedContinuousLinearEquiv (𝕜 := ℂ)
     (F := DeterminantModel (n + 1)) (s.sectionLiftEquiv hσ hσ₁).toPrincipalBundleEquiv.symm
   simp only [PrincipalBundle.Equiv.associatedContinuousLinearEquiv_symm] at h₁
-  have h₂ := (s.sectionLift hσ hσ₁).continuous_determinantLineExtendSpinCEquiv
-    (realCliffordSpinCInclusionContinuousMonoidHom n) rfl
-  have h₃ := Continuous.associatedBundleContinuousLinearMap (G := realCliffordSpinCGroupZero n)
-    (P := (s.restrict hσ hσ₁ hισ hF' hι).P) (F₂ := DeterminantModel n)
-    (L := (determinantModelEquiv (n := n) :
-      LiftDeterminantModel (realCliffordSpinCInclusionContinuousMonoidHom n) →L[ℂ] _))
-    (hL := determinantModelEquiv_smul) (f := TotalSpace.proj) (v := TotalSpace.snd)
-    continuous_id
-  refine (h₃.comp (h₂.comp h₁)).congr fun v ↦ ?_
-  simp only [← AssociatedBundle.coe_continuousLinearEquiv, ContinuousLinearEquiv.coe_coe]
-  rfl
+  exact (PrincipalBundle.Extend.continuous_associatedEquivOfEquivariant_symm
+    (P := (s.restrict hσ hσ₁ hισ hF' hι).P) _
+    (realCliffordSpinCInclusionContinuousMonoidHom n).continuous determinantModelEquiv
+    determinantModelEquiv_smul).comp h₁
 
 /-- **Restriction to the complement of a unit section preserves the first Chern class**:
 `c₁(s.restrict) = c₁(s)`, by the continuous identification of determinant lines
 (`TauCeti.SpinCStructure.determinantLineRestrictEquiv`). -/
+@[simp]
 theorem firstChernClass_restrict :
     (s.restrict hσ hσ₁ hισ hF' hι).firstChernClass = s.firstChernClass := by
   rw [firstChernClass_def, firstChernClass_def, lineFirstChernClass_def, lineFirstChernClass_def]
