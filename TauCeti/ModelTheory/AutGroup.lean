@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.ModelTheory.RelationalConfiguration.Isomorphism
+public import Mathlib.ModelTheory.Basic
 public import TauCeti.Topology.Algebra.Group.ClosedSubgroup
 public import TauCeti.Topology.Algebra.Group.Perm
 public import TauCeti.Topology.Algebra.Group.Subgroup
@@ -23,11 +23,13 @@ used in the topological dynamics of automorphism groups.
 A permutation is an automorphism exactly when it commutes with the function symbols and preserves
 every relation in both directions. For a relational language this says that the permutation fixes
 the relational configuration of `M` under the logic action, so the automorphism group is a
-stabilizer of the logic action. With the discrete topology on `M` it is a closed subgroup for every
-language, hence a Polish group when `M` is countable. Its pointwise stabilizers of finite sets
-are open and form a neighbourhood basis at the identity (`Subgroup.hasBasis_nhds_one_fixingSubgroup`
-and `Subgroup.isOpen_fixingSubgroup`, applied to `L.autGroup M`). In a language without symbols,
-such as `Language.empty`, every permutation is an automorphism.
+stabilizer of the logic action (`FirstOrder.Language.autGroup_eq_stabilizer`, in
+`TauCeti.ModelTheory.RelationalConfiguration.Isomorphism`). With the discrete topology on `M` it
+is a closed subgroup for every language, hence a Polish group when `M` is countable. Its pointwise
+stabilizers of finite sets are open and form a neighbourhood basis at the identity
+(`Subgroup.hasBasis_nhds_one_fixingSubgroup` and `Subgroup.isOpen_fixingSubgroup`, applied to
+`L.autGroup M`). In a language without symbols, such as `Language.empty`, every permutation is an
+automorphism.
 
 ## Main definitions
 
@@ -42,8 +44,6 @@ such as `Language.empty`, every permutation is an automorphism.
 * `FirstOrder.Language.mem_autGroup_iff` — a permutation is an automorphism exactly when it
   commutes with the functions and preserves and reflects the relations;
 * `FirstOrder.Language.mem_autGroup_iff_forall_relMap` — the relational case;
-* `FirstOrder.Language.autGroup_eq_stabilizer` — for a relational language, the automorphism
-  group is the stabilizer of the configuration of `M` under the logic action;
 * `FirstOrder.Language.isClosed_autGroup` — with the discrete topology on `M`, the automorphism
   group is closed, so it is Polish when `M` is countable;
 * `FirstOrder.Language.autGroup_eq_top` — in a language without symbols every permutation is an
@@ -182,16 +182,6 @@ theorem autGroupEquivPerm_apply [TopologicalSpace M] [L.IsRelational] [L.IsAlgeb
 theorem coe_autGroupEquivPerm_symm_apply [TopologicalSpace M] [L.IsRelational] [L.IsAlgebraic]
     (σ : Equiv.Perm M) : ((autGroupEquivPerm L M).symm σ : Equiv.Perm M) = σ := by
   simp [autGroupEquivPerm, ContinuousMulEquiv.symm_apply_eq]
-
-/-! ### The automorphism group as a stabilizer -/
-
-open TauCeti.RelationalConfiguration in
-/-- For a relational language, the automorphism group of `M` is the stabilizer of the relational
-configuration of `M` under the logic action of `Equiv.Perm M`. -/
-theorem autGroup_eq_stabilizer [L.IsRelational] :
-    L.autGroup M = MulAction.stabilizer (Equiv.Perm M) (ofStructure L M) := by
-  ext σ
-  rw [mem_stabilizer_iff, toStructure_ofStructure, mem_autGroup_iff_forall_relMap]
 
 /-! ### Topology -/
 
