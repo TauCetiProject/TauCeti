@@ -29,8 +29,9 @@ when reading off cycle types of Galois groups by reduction modulo primes.
   from `X`.
 * `Polynomial.mem_normalizedFactors_X_pow_card_pow_sub_X_iff`: for `n ≠ 0`, the normalized factors
   of `X ^ q ^ n - X` are the monic irreducible polynomials whose degree divides `n`.
-* `Polynomial.gcd_X_pow_card_pow_sub_X_eq_prod`: for `f` squarefree, `gcd (X ^ q ^ i - X) f` is
-  the product of the monic irreducible factors of `f` whose degree divides `i`.
+* `Polynomial.gcd_X_pow_card_pow_sub_X_eq_prod`: for `f ≠ 0`, `gcd (X ^ q ^ i - X) f` is the
+  product of the monic irreducible factors of `f` whose degree divides `i`, when these have no
+  duplicates.
 * `Irreducible.exists_aeval_eq_zero_of_natDegree_dvd_finrank`: an irreducible polynomial over a
   field has a root in every finite field extension whose degree its degree divides.
 * `Irreducible.exists_unit_aeval_eq_zero_of_natDegree_dvd_finrank`: when moreover `p.coeff 0 ≠ 0`,
@@ -66,17 +67,20 @@ theorem mem_normalizedFactors_X_pow_card_pow_sub_X_iff {K : Type*} [Field K] [Fi
   exact ⟨fun ⟨hi, hm, hd⟩ ↦ ⟨hm, hi, hi.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mpr hd⟩,
     fun ⟨hm, hi, hd⟩ ↦ ⟨hi, hm, hi.natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.mp hd⟩⟩
 
-/-- For `f` squarefree over a field with `q` elements, `gcd (X ^ q ^ i - X) f` is the product of
-the monic irreducible factors of `f` whose degree divides `i`. -/
+/-- Let `f ≠ 0` over a field with `q` elements. If the monic irreducible factors of `f` whose
+degree divides `i` have no duplicates, then `gcd (X ^ q ^ i - X) f` is their product. -/
 theorem gcd_X_pow_card_pow_sub_X_eq_prod {K : Type*} [Field K] [Finite K] [DecidableEq K]
-    {f : K[X]} (hsq : Squarefree f) (i : ℕ) :
+    {f : K[X]} (hf : f ≠ 0) (i : ℕ)
+    (hnodup : ((UniqueFactorizationMonoid.normalizedFactors f).filter (·.natDegree ∣ i)).Nodup) :
     gcd (X ^ Nat.card K ^ i - X) f =
       ((UniqueFactorizationMonoid.normalizedFactors f).filter (·.natDegree ∣ i)).prod := by
   classical
-  rw [UniqueFactorizationMonoid.gcd_eq_prod_filter_normalizedFactors hsq]
-  exact congrArg Multiset.prod <| Multiset.filter_congr fun g hg ↦
-    (UniqueFactorizationMonoid.irreducible_of_normalized_factor g
-      hg).natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X.symm
+  have hfilter : (UniqueFactorizationMonoid.normalizedFactors f).filter (·.natDegree ∣ i) =
+      (UniqueFactorizationMonoid.normalizedFactors f).filter (· ∣ X ^ Nat.card K ^ i - X) :=
+    Multiset.filter_congr fun g hg ↦ (UniqueFactorizationMonoid.irreducible_of_normalized_factor g
+      hg).natDegree_dvd_iff_dvd_X_pow_card_pow_sub_X
+  rw [hfilter] at hnodup ⊢
+  exact UniqueFactorizationMonoid.gcd_eq_prod_filter_normalizedFactors hf _ hnodup
 
 end Polynomial
 
