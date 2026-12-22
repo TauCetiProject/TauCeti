@@ -106,8 +106,9 @@ noncomputable def quotientEquivMapMkQ (p : Ideal R) [p.IsMaximal] (A B : Submodu
     (hgA : g ∈ A) (hgB : g ∉ B) (hp : ∀ a ∈ p, a • g ∈ B)
     (hgen : ∀ a ∈ A, ∃ r : R, a - r • g ∈ B) : (R ⧸ p) ≃ₗ[R] A.map B.mkQ :=
   quotientEquivOfIsMaximal p (⟨B.mkQ g, g, hgA, rfl⟩ : A.map B.mkQ)
-    (fun h ↦ hgB <| (Submodule.Quotient.mk_eq_zero B).1 <| by
-      simpa only [ZeroMemClass.coe_zero, Submodule.mkQ_apply] using congrArg Subtype.val h)
+    (fun h ↦ hgB <| by
+      rw [← Submodule.Quotient.mk_eq_zero B, ← Submodule.mkQ_apply]
+      exact Submodule.coe_eq_zero.2 h)
     (fun a ha ↦ Subtype.ext <| by
       rw [SetLike.val_smul, ZeroMemClass.coe_zero, ← map_smul, Submodule.mkQ_apply]
       exact (Submodule.Quotient.mk_eq_zero B).2 (hp a ha))
@@ -137,7 +138,7 @@ theorem exists_sub_smul_mem_smul_top [IsDomain R] [Module.Flat R M] (hM : Module
   obtain ⟨c, hc, i, hi⟩ := Fintype.not_linearIndependent_iff.1 hdep
   have hc1 : c 1 ≠ 0 := fun h ↦ by
     have h0 : c 0 • g = 0 := by simpa [Fin.sum_univ_two, h] using hc
-    have hg0 : g ≠ 0 := fun hg0 ↦ hg (hg0 ▸ zero_mem _)
+    have hg0 : g ≠ 0 := (ne_of_mem_of_not_mem (zero_mem _) hg).symm
     have hc0 := (smul_eq_zero.1 h0).resolve_right hg0
     exact hi (by fin_cases i <;> assumption)
   -- flatness writes `g` and `a` in common elements `y`, with coefficients satisfying the relation
@@ -172,9 +173,7 @@ theorem nonempty_quotientEquiv_map_mkQ [IsDomain R] (p : Ideal R) [p.IsMaximal]
     (hAB : ¬ A ≤ B) : Nonempty ((R ⧸ p) ≃ₗ[R] A.map B.mkQ) := by
   obtain ⟨g, hgA, hgB⟩ := not_le_iff_exists_mem_notMem.1 hAB
   have hsmall (z : A) (hz : z ∈ p • (⊤ : Submodule R A)) : (z : M) ∈ B := by
-    have := Submodule.mem_map_of_mem (f := A.subtype) hz
-    rw [Submodule.map_smul'', Submodule.map_subtype_top] at this
-    exact hpA this
+    exact hpA ((Submodule.mem_smul_top_iff p A z).1 hz)
   exact ⟨quotientEquivMapMkQ p A B g hgA hgB (fun a ha ↦ hpA (Submodule.smul_mem_smul ha hgA))
     fun a ha ↦ by
       obtain ⟨r, hr⟩ := exists_sub_smul_mem_smul_top hA p (g := ⟨g, hgA⟩)

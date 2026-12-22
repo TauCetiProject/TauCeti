@@ -47,7 +47,9 @@ vector, the image of the span lies in that line (`Submodule.map_span_le_span_sin
 A family vanishing off the range of a map `e` spans the same submodule as its restriction along
 `e`. A property closed under `u + a • v` extends from a submodule `S` and a vector `x` to
 `S ⊔ (R ∙ x)`, and adjoining `x` or `y` to `S` gives the same submodule when `x - y ∈ S`
-(`Submodule.sup_span_singleton_eq_of_sub_mem`). The span of any countable set admits a spanning
+(`Submodule.sup_span_singleton_eq_of_sub_mem`). An element of `S ⊔ (R ∙ x)` is a sum of an element
+of `S` and a multiple of `x` (`Submodule.mem_sup_span_singleton`). The span of any countable set
+admits a spanning
 sequence indexed by `ℕ` (`Set.Countable.exists_span_range_eq_top`). When a generating set is
 closed under scalar multiplication, the additive subgroup underlying its span equals the additive
 subgroup it generates (`Submodule.span_eq_addSubgroupClosure_of_smul_mem`). If `r ↦ r • x` is
@@ -570,5 +572,14 @@ theorem strictAnti_span_singleton_zpow [FaithfulSMul O E] {a : O} (ha : a ≠ 0)
   refine mt (span_singleton_smul_eq_iff_isUnit ?_ a).mp hu
   intro b hb
   exact smul_left_injective O (zpow_ne_zero n h) (hb.trans (one_smul O _).symm)
+
+end Submodule
+
+namespace Submodule
+
+/-- An element of `p ⊔ R ∙ e` is a sum of an element of `p` and a multiple of `e`. -/
+theorem mem_sup_span_singleton {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {p : Submodule R M} {e x : M} : x ∈ p ⊔ R ∙ e ↔ ∃ y ∈ p, ∃ r : R, y + r • e = x := by
+  simp only [mem_sup, mem_span_singleton, exists_exists_eq_and]
 
 end Submodule

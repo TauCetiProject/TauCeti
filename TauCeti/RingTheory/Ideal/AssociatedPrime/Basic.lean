@@ -362,6 +362,8 @@ theorem Submodule.exists_isMaximal_notMem_forall_smul_mem_of_isTorsion {R F : Ty
     obtain ⟨a, ha⟩ := @htor (Submodule.Quotient.mk e)
     exact nonZeroDivisors.ne_zero a.property <| (Submodule.mem_bot R).1 <| h ▸ (hmem a).2 ha
   refine ⟨p, hpr.isMaximal hp0, e, fun h ↦ hpr.ne_top ?_,
-    fun a ha ↦ (Submodule.Quotient.mk_eq_zero N).1 ((hmem a).1 ha)⟩
+    fun a ha ↦ by
+      rw [← Submodule.Quotient.mk_eq_zero N, Submodule.Quotient.mk_smul]
+      exact (hmem a).1 ha⟩
   rw [p.eq_top_iff_one, hmem, one_smul, Submodule.Quotient.mk_eq_zero]
   exact h

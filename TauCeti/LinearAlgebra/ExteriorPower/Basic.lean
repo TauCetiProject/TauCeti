@@ -16,6 +16,7 @@ import Mathlib.Data.Fintype.Order
 import TauCeti.Algebra.Module.LinearMap.Defs
 import TauCeti.LinearAlgebra.LinearIndependent.Cons
 import TauCeti.LinearAlgebra.LinearIndependent.Fin
+import TauCeti.LinearAlgebra.Span.Basic
 import TauCeti.LinearAlgebra.TensorPower.Flat
 import TauCeti.Order.Hom.PowersetCard
 
@@ -485,19 +486,13 @@ theorem smul_range_map_sup_span_le {I : Ideal R} {n : ℕ} (A : Submodule R M) (
   rw [Submodule.smul_le]
   rintro a ha _ ⟨w, rfl⟩
   -- it is enough to treat a wedge `x₁ ∧ ⋯ ∧ xₙ` with each `xᵢ` in `A + R e`
-  have hw : w ∈ Submodule.span R (Set.range (ιMulti R n (M := ↥(A ⊔ Submodule.span R {e})))) := by
-    rw [ιMulti_span]; trivial
-  induction hw using Submodule.span_induction with
+  induction mem_span_ιMulti w using Submodule.span_induction with
   | zero => simp
   | add v w _ _ hv hw => rw [map_add, smul_add]; exact add_mem hv hw
   | smul b v _ hv => rw [map_smul, smul_comm]; exact Submodule.smul_mem _ b hv
   | mem w hw =>
     obtain ⟨x, rfl⟩ := hw
-    have hx i : ∃ y ∈ A, ∃ r : R, y + r • e = x i := by
-      obtain ⟨y, hy, z, hz, h⟩ := Submodule.mem_sup.1 (x i).property
-      obtain ⟨r, rfl⟩ := Submodule.mem_span_singleton.1 hz
-      exact ⟨y, hy, r, h⟩
-    choose y hy r hr using hx
+    choose y hy r hr using fun i ↦ Submodule.mem_sup_span_singleton.1 (x i).property
     -- write `xᵢ = rᵢ • e + yᵢ` and expand: one term for each set `s` of places that take `rᵢ • e`
     have : (A ⊔ Submodule.span R {e}).subtype ∘ x = (fun i ↦ r i • e) + y := by
       funext i; simp [← hr i, add_comm]
@@ -560,35 +555,22 @@ theorem ιMulti_mem_smul_top_of_sum_smul_mem {p : Ideal R} [p.IsMaximal] {n : �
 theorem isTorsion_quotient_range_map_subtype {n : ℕ} {A : Submodule R M}
     (htor : Module.IsTorsion R (M ⧸ A)) :
     Module.IsTorsion R (⋀[R]^n M ⧸ LinearMap.range (map n A.subtype)) := fun q ↦ by
-  obtain ⟨w, rfl⟩ := Submodule.Quotient.mk_surjective _ q
-  suffices h : ∃ a : nonZeroDivisors R, (a : R) • w ∈ LinearMap.range (map n A.subtype) by
-    obtain ⟨a, ha⟩ := h
-    exact ⟨a, (Submodule.Quotient.mk_eq_zero _).2 ha⟩
-  have hw : w ∈ Submodule.span R (Set.range (ιMulti R n (M := M))) := by
-    rw [ιMulti_span]; trivial
-  induction hw using Submodule.span_induction with
-  | zero => exact ⟨1, by simp⟩
-  | add v w _ _ hv hw =>
-    obtain ⟨a, ha⟩ := hv
-    obtain ⟨b, hb⟩ := hw
-    refine ⟨a * b, ?_⟩
-    rw [Submonoid.coe_mul, smul_add]
-    refine add_mem ?_ ?_
-    · rw [mul_comm, mul_smul]; exact Submodule.smul_mem _ _ ha
-    · rw [mul_smul]; exact Submodule.smul_mem _ _ hb
-  | smul r v _ hv =>
-    obtain ⟨a, ha⟩ := hv
-    exact ⟨a, by rw [smul_comm]; exact Submodule.smul_mem _ r ha⟩
-  | mem w hw =>
-    obtain ⟨x, rfl⟩ := hw
-    -- multiply each entry into `A` by its own denominator, and the wedge by their product
-    have hx i : ∃ a : nonZeroDivisors R, (a : R) • x i ∈ A := by
-      obtain ⟨a, ha⟩ := @htor (Submodule.Quotient.mk (x i))
-      exact ⟨a, (Submodule.Quotient.mk_eq_zero A).1 ha⟩
-    choose a ha using hx
-    refine ⟨∏ i, a i, ιMulti R n (fun i ↦ ⟨(a i : R) • x i, ha i⟩), ?_⟩
-    rw [map_apply_ιMulti, Submonoid.coe_finsetProd]
-    exact (ιMulti R n).toMultilinearMap.map_smul_univ (fun i ↦ (a i : R)) x
+  suffices h : Submodule.torsion R (⋀[R]^n M ⧸ LinearMap.range (map n A.subtype)) = ⊤ from
+    (Submodule.mem_torsion_iff q).1 (h ▸ Submodule.mem_top)
+  rw [eq_top_iff, ← Submodule.range_mkQ (LinearMap.range (map n A.subtype)),
+    LinearMap.range_eq_map (Submodule.mkQ _), ← ιMulti_span, Submodule.map_span_le]
+  rintro _ ⟨x, rfl⟩
+  -- multiply each entry into `A` by its own denominator, and the wedge by their product
+  have hx i : ∃ a : nonZeroDivisors R, (a : R) • x i ∈ A := by
+    obtain ⟨a, ha⟩ := @htor (Submodule.Quotient.mk (x i))
+    exact ⟨a, by rwa [← Submodule.Quotient.mk_eq_zero A, Submodule.Quotient.mk_smul]⟩
+  choose a ha using hx
+  refine (Submodule.mem_torsion_iff _).2 ⟨∏ i, a i, ?_⟩
+  rw [Submonoid.smul_def, Submonoid.coe_finsetProd, Submodule.mkQ_apply,
+    ← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero]
+  refine ⟨ιMulti R n (fun i ↦ ⟨(a i : R) • x i, ha i⟩), ?_⟩
+  rw [map_apply_ιMulti]
+  exact (ιMulti R n).map_smul_univ (fun i ↦ (a i : R)) x
 
 /-- If the ranges of a directed family of linear maps `fᵢ : Mᵢ →ₗ[R] N` cover `N`, then every
 element of `⋀ⁿ N` comes from `⋀ⁿ Mᵢ` for some `i`. -/
