@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.SimplexCategory.Basic
 public import TauCeti.AlgebraicTopology.RationalHomotopy.PolynomialSimplex.Simplicial
 public import TauCeti.RingTheory.GradedAlgebra.FreeGradedCommutative
 public import TauCeti.RingTheory.Kaehler.DeRham.Functor
@@ -46,8 +47,13 @@ coordinates `tᵢ`.
 * `TauCeti.PolynomialSimplex.extDeriv_t`: `d tᵢ = dtᵢ`.
 * `TauCeti.PolynomialSimplex.map_pullback_t`, `TauCeti.PolynomialSimplex.map_pullback_dt`: the
   simplicial operators on the generators; in particular faces set a coordinate to zero
-  (`TauCeti.PolynomialSimplex.map_pullback_succAbove_t_self`) and degeneracies send `tᵢ` to
-  `tᵢ + tᵢ₊₁` (`TauCeti.PolynomialSimplex.map_pullback_predAbove_t_self`).
+  (`TauCeti.PolynomialSimplex.map_pullback_succAbove_t_self`,
+  `TauCeti.PolynomialSimplex.map_pullback_succAbove_dt_self`) and degeneracies send `tᵢ` to
+  `tᵢ + tᵢ₊₁` (`TauCeti.PolynomialSimplex.map_pullback_predAbove_t_self`) and `dtᵢ` to
+  `dtᵢ + dtᵢ₊₁` (`TauCeti.PolynomialSimplex.map_pullback_predAbove_dt_self`). The faces and
+  degeneracies of `TauCeti.PolynomialSimplex.simplicialDGAlgebra` are these pullbacks
+  (`TauCeti.PolynomialSimplex.simplicialDGAlgebra_map_δ_hom`,
+  `TauCeti.PolynomialSimplex.simplicialDGAlgebra_map_σ_hom`).
 * `TauCeti.PolynomialSimplex.isFreeGradedCommutative`: `A_PL(Δⁿ)` is free graded-commutative on
   `t₁, …, tₙ, dt₁, …, dtₙ`.
 * `TauCeti.PolynomialSimplex.restrictScalarsIntegerGrading_eq_bot_of_lt`: there are no forms of
@@ -96,6 +102,22 @@ pullback of polynomial coordinates. -/
 @[simp]
 theorem simplicialDGAlgebra_map_hom {m n : SimplexCategoryᵒᵖ} (f : m ⟶ n) :
     ((simplicialDGAlgebra K).map f).hom = KaehlerDeRham.map (pullback K f.unop.toOrderHom) :=
+  KaehlerDeRham.functor_map_hom ((simplicialAlgebra K).map f)
+
+/-- The face operator `∂ᵢ`, the image of `SimplexCategory.δ i`, is the de Rham map of the pullback
+along `Fin.succAbove i`. -/
+@[simp high]
+theorem simplicialDGAlgebra_map_δ_hom {n : ℕ} (i : Fin (n + 2)) :
+    ((simplicialDGAlgebra K).map (SimplexCategory.δ i).op).hom =
+      KaehlerDeRham.map (pullback K i.succAbove) :=
+  (rfl)
+
+/-- The degeneracy operator `sᵢ`, the image of `SimplexCategory.σ i`, is the de Rham map of the
+pullback along `Fin.predAbove i`. -/
+@[simp high]
+theorem simplicialDGAlgebra_map_σ_hom {n : ℕ} (i : Fin (n + 1)) :
+    ((simplicialDGAlgebra K).map (SimplexCategory.σ i).op).hom =
+      KaehlerDeRham.map (pullback K i.predAbove) :=
   (rfl)
 
 variable {K} {n : ℕ}
@@ -211,6 +233,24 @@ theorem map_pullback_predAbove_t_self (i : Fin (n + 1)) :
       Finset.mem_singleton, Fin.ext_iff, Fin.val_predAbove, Fin.val_castSucc, Fin.val_succ]
     split_ifs <;> omega
   rw [map_pullback_t, this, Finset.sum_pair (Fin.castSucc_lt_succ (i := i)).ne]
+
+/-- The face operator `∂ᵢ`, the pullback along `Fin.succAbove i`, sends `dtᵢ` to zero. -/
+theorem map_pullback_succAbove_dt_self (i : Fin (n + 2)) :
+    KaehlerDeRham.map (pullback K i.succAbove) (dt (K := K) i) = 0 := by
+  simp [Fin.succAbove_ne]
+
+/-- The face operator `∂ᵢ`, the pullback along `Fin.succAbove i`, reindexes the differentials
+`dtⱼ`, `j ≠ i`. -/
+theorem map_pullback_succAbove_dt_succAbove (i : Fin (n + 2)) (j : Fin (n + 1)) :
+    KaehlerDeRham.map (pullback K i.succAbove) (dt (K := K) (i.succAbove j)) = dt j := by
+  simp [Finset.filter_eq']
+
+/-- The degeneracy operator `sᵢ`, the pullback along `Fin.predAbove i`, sends `dtᵢ` to
+`dtᵢ + dtᵢ₊₁`. -/
+theorem map_pullback_predAbove_dt_self (i : Fin (n + 1)) :
+    KaehlerDeRham.map (pullback K i.predAbove) (dt (K := K) i) = dt i.castSucc + dt i.succ := by
+  rw [← extDeriv_t, ← (KaehlerDeRham.map (pullback K i.predAbove)).map_d,
+    map_pullback_predAbove_t_self, map_add, extDeriv_t, extDeriv_t]
 
 section Free
 

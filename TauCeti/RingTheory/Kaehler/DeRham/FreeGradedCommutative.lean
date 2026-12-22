@@ -41,7 +41,7 @@ open Finsupp TauCeti.ExteriorAlgebra
 
 namespace TauCeti.KaehlerDeRham
 
-variable (R σ : Type*) [CommRing R] [LinearOrder σ]
+variable (R σ : Type*)
 
 /-- The indices `(a, s)` of the monomial basis `mvPolynomialFormBasis` are the exponent vectors of
 the generators `X j` in degree `0` followed by `dX j` in degree `1`: the pair `(a, s)` corresponds
@@ -80,6 +80,8 @@ theorem coe_mvPolynomialFormExponentEquiv (x : (σ →₀ ℕ) × Finset σ) :
     (mvPolynomialFormExponentEquiv σ x).val =
       x.1.mapDomain (toLex ∘ Sum.inl) + (∑ j ∈ x.2, single j 1).mapDomain (toLex ∘ Sum.inr) :=
   sumLexFinsuppEquivProdFinsupp_symm_apply _
+
+variable [CommRing R] [LinearOrder σ]
 
 /-- The standard monomial of the exponent vector of `(a, s)` in the generators `X j, dX j` is the
 monomial form `X ^ a • dX_{s₁} ∧ ⋯ ∧ dX_{sₖ}`, the basis vector of `mvPolynomialFormBasis`. -/
