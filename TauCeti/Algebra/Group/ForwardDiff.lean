@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Group.ForwardDiff
 public import Mathlib.Algebra.Ring.Subring.Defs
 public import Mathlib.Combinatorics.Enumerative.Stirling
+public import Mathlib.Order.Filter.AtTopBot.Defs
 import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.Order.Filter.AtTopBot.Basic
 import Mathlib.Tactic.Abel
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -40,7 +42,9 @@ is what bounds forward differences of power series over ultrametric rings.
 The `d`-th forward difference of a polynomial of degree `d` is the constant `d!` times its leading
 coefficient, and at `0` it is an integral combination of the values at `0, 1, …, d`. So over a
 commutative ring without additive torsion, for example a `ℚ`-algebra, a polynomial vanishing at
-these natural numbers is zero.
+these natural numbers is zero. Over any commutative ring, if a polynomial of degree at most `d`
+takes integer values at all large natural numbers, then `d!` times its coefficient of `X ^ d` is
+an integer.
 
 ## Main declarations
 
@@ -76,6 +80,8 @@ these natural numbers is zero.
   as `∑ₗ C(m, l) x ^ (m - l) h ^ l k! S(l, k)`.
 * `Polynomial.eq_zero_of_eval_natCast_eq_zero`: over a commutative ring without additive
   torsion, a polynomial vanishing at `0, 1, …, natDegree p` is zero.
+* `Polynomial.exists_intCast_eq_factorial_mul_coeff`: `d! * p.coeff d` is an integer when
+  `p.natDegree ≤ d` and `p` is integer-valued at all large natural numbers.
 -/
 
 public section
@@ -428,5 +434,29 @@ theorem eq_zero_of_eval_natCast_eq_zero {R : Type*} [CommRing R] [HasUniqueDiv R
   simp only [Pi.smul_apply, Pi.natCast_apply, smul_eq_mul, ← nsmul_eq_mul'] at hd
   exact leadingCoeff_eq_zero.mp
     ((nsmul_eq_zero_iff_right (Nat.factorial_ne_zero _)).mp hd.symm)
+
+open Filter Finset in
+/-- **Integrality of the top coefficient.** If a polynomial of degree at most `d` over a
+commutative ring takes integer values at all large natural numbers, then `d!` times its
+coefficient of `X ^ d` is an integer: for `d = natDegree p` it is the `d`-th forward difference of
+`p`, an integral combination of `d + 1` consecutive values. -/
+theorem exists_intCast_eq_factorial_mul_coeff {R : Type*} [CommRing R] {p : R[X]} {d : ℕ}
+    (hp : p.natDegree ≤ d) (h : ∀ᶠ n : ℕ in atTop, ∃ m : ℤ, p.eval (n : R) = m) :
+    ∃ m : ℤ, (d.factorial : R) * p.coeff d = m := by
+  rcases hp.lt_or_eq with hlt | rfl
+  · exact ⟨0, by simp [coeff_eq_zero_of_natDegree_lt hlt]⟩
+  obtain ⟨N, hN⟩ := eventually_atTop.mp h
+  choose m hm using fun k : ℕ ↦ hN (N + k) (Nat.le_add_right N k)
+  refine ⟨∑ k ∈ range (p.natDegree + 1),
+    (-1 : ℤ) ^ (p.natDegree - k) * p.natDegree.choose k * m k, ?_⟩
+  have hd := congrFun p.fwdDiff_iter_degree_eq_factorial (N : R)
+  rw [fwdDiff_iter_eq_sum_shift] at hd
+  simp only [Pi.smul_apply, Pi.natCast_apply, smul_eq_mul] at hd
+  rw [mul_comm, coeff_natDegree, ← hd]
+  push_cast
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [zsmul_eq_mul, nsmul_one, ← Nat.cast_add, hm k]
+  push_cast
+  ring
 
 end Polynomial
