@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.RootSystem.Finite.Lemmas
 public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.Base.Exists
 public import TauCeti.LinearAlgebra.RootSystem.ProportionalRoot
+import TauCeti.LinearAlgebra.RootSystem.Height
 
 /-!
 # The indivisible roots of a root pairing
@@ -54,6 +55,7 @@ base (`RootPairing.exists_base_indivisible_forall_pos_iff`), and each base arise
 * `RootPairing.instIsReducedIndivisible`: the indivisible subsystem is reduced.
 * `RootPairing.isReduced_of_forall_isIndivisible`: a finite crystallographic root pairing in which
   no root is twice a root is reduced.
+* `RootPairing.Base.isReduced`: a finite crystallographic root pairing with a base is reduced.
 * `RootPairing.instIsRootSystemIndivisible`: over a field, the indivisible subsystem of a root
   system is a root system.
 * `RootPairing.range_reflection_indivisible`,
@@ -240,6 +242,50 @@ subsystem. -/
 theorem isReduced_of_forall_isIndivisible (h : ∀ i, P.IsIndivisible i) : P.IsReduced :=
   ⟨fun i j hij ↦ by
     simpa using IsReduced.eq_or_eq_neg (P := P.indivisible) ⟨i, h i⟩ ⟨j, h j⟩ (by simpa using hij)⟩
+
+variable {P} in
+/-- **A finite crystallographic root pairing with a base is reduced**, over a domain of
+characteristic zero. A nonreduced root pairing has no `RootPairing.Base`, since that structure asks
+for simple coroots as well as for simple roots. -/
+theorem Base.isReduced (b : P.Base) : P.IsReduced := by
+  have : IsReflexive R M := .of_isPerfPair P.toLinearMap
+  have : IsReflexive R N := .of_isPerfPair P.flip.toLinearMap
+  have : HasUniqueDiv M := .of_isTorsionFree R M
+  have : HasUniqueDiv N := .of_isTorsionFree R N
+  -- By induction on the height of `β`, twice a positive root `β` is not a root.
+  have key (n : ℕ) (i j : ι) (hj : b.IsPos j) (h : P.root i = (2 : R) • P.root j)
+      (hn : (b.height j).toNat = n) : False := by
+    induction n using Nat.strong_induction_on generalizing i j with
+    | _ n ih =>
+    obtain ⟨k, hk, hkj⟩ := hj.exists_mem_support_pos_pairingIn
+    have hjk := (P.zero_lt_pairingIn_iff' ℤ).mp hkj
+    have hik : P.pairingIn ℤ i k = 2 * P.pairingIn ℤ j k := by
+      apply (algebraMap ℤ R).injective_int
+      rw [map_mul, algebraMap_pairingIn, algebraMap_pairingIn, ← root_coroot_eq_pairing, h]
+      simp
+    have hmem := P.pairingIn_pairingIn_mem_set_of_isCrystallographic i k
+    simp only [mem_insert_iff, mem_singleton_iff, Prod.mk.injEq] at hmem
+    obtain h₁ | ⟨h₁, h₂⟩ : P.pairingIn ℤ j k = 1 ∨
+        P.pairingIn ℤ k i = 1 ∧ P.pairingIn ℤ i k = 4 := by omega
+    · -- the reflection of `β` in the simple root is a positive root of smaller height
+      have hr := b.height_reflectionPerm_of_mem_support (j := j) hk
+      have h₀ := b.height_ne_zero (P.reflectionPerm k j)
+      rw [isPos_iff] at hj
+      refine ih _ ?_ (P.reflectionPerm k i) (P.reflectionPerm k j) ?_ ?_ rfl
+      · omega
+      · rw [isPos_iff]
+        omega
+      · rw [root_reflectionPerm, root_reflectionPerm, h, map_smul]
+    · -- here `β` is the simple root, and twice a simple root is not a root
+      have h₃ := b.eq_one_or_neg_one_of_mem_support_of_smul_mem k hk 2
+        ⟨i, (P.pairingIn_one_four_iff ℤ k i).mp ⟨h₁, h₂⟩⟩
+      norm_num at h₃
+  refine P.isReduced_of_forall_isIndivisible fun i j h ↦ ?_
+  let := P.indexNeg
+  rcases IsPos.or_neg b j with hj | hj
+  · exact key _ i j hj h rfl
+  · refine key _ (-i) (-j) hj ?_ rfl
+    rw [show P.root (-i) = -P.root i by simp, show P.root (-j) = -P.root j by simp, h, smul_neg]
 
 /-- The roots of the indivisible subsystem span the same space as all the roots. -/
 theorem span_root_indivisible :

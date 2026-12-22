@@ -6,8 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.RootSystem.Base
+public import Mathlib.LinearAlgebra.RootSystem.Irreducible
 public import Mathlib.LinearAlgebra.RootSystem.RootPositive
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.InvariantSubmodule
+import TauCeti.LinearAlgebra.RootSystem.Weyl.Orbit.Basic
 
 /-!
 # Symmetrizers of a crystallographic root pairing
@@ -21,7 +25,9 @@ invariant form taking even values on the roots, which is how the symmetrizer of 
 usually normalized.
 
 A symmetrizer is invariant under the reflections (`RootPairing.IsSymmetrizer.apply_reflectionPerm`):
-reflections permute the roots of each length.
+reflections permute the roots of each length. If `P` is irreducible, then a symmetrizer is unique up
+to a rational factor, it is proportional to the root lengths of every root-positive form, and it is
+inversely proportional to every symmetrizer of the flip `P.flip`.
 
 ## Main definitions
 
@@ -32,6 +38,12 @@ reflections permute the roots of each length.
 * `RootPairing.IsSymmetrizer.apply_reflectionPerm`: a symmetrizer is reflection invariant.
 * `RootPairing.IsSymmetrizer.gcd_dvd_gcd_mul_pairingIn`: for every `ℓ`, `gcd(ℓ, dⱼ)` divides
   `gcd(ℓ, dᵢ) ⟨αⱼ, αᵢ^∨⟩`.
+* `RootPairing.IsSymmetrizer.mul_eq_mul`: `dᵢ eⱼ = dⱼ eᵢ` for two symmetrizers `d` and `e` of an
+  irreducible root pairing.
+* `RootPairing.IsSymmetrizer.mul_eq_mul_of_flip`: `dᵢ eᵢ = dⱼ eⱼ` for a symmetrizer `d` of an
+  irreducible root pairing `P` and a symmetrizer `e` of `P.flip`.
+* `RootPairing.IsSymmetrizer.mul_rootLength_eq_mul_rootLength`: `dᵢ |αⱼ|² = dⱼ |αᵢ|²` for a
+  root-positive form on an irreducible root pairing.
 * `RootPairing.IsSymmetrizer.exists_linearMap`: for a finite reduced pairing over a field with a
   base, some linear map `ψ : M → N` sends every root `β` to `d_β β^∨`.
 * `RootPairing.RootPositiveForm.isSymmetrizer`: the root lengths of an integral root-positive form
@@ -82,6 +94,57 @@ theorem gcd_dvd_gcd_mul_pairingIn (ℓ : ℕ) (i j : ι) :
   rw [Int.natAbs_mul, Int.natAbs_mul, Int.natAbs_natCast, Int.natAbs_natCast] at h
   rw [h]
   exact dvd_mul_of_dvd_left (Nat.gcd_dvd_right _ _) _
+
+end IsSymmetrizer
+
+namespace IsSymmetrizer
+
+variable [CharZero R] {P} [P.IsIrreducible] {d e : ι → ℕ}
+
+/-- **A symmetrizer of an irreducible root pairing is unique up to a rational factor.** -/
+theorem mul_eq_mul (hd : P.IsSymmetrizer d) (he : P.IsSymmetrizer e) (i j : ι) :
+    d i * e j = d j * e i := by
+  obtain ⟨k, hk, h⟩ := exists_apply_eq_and_pairingIn_ne_zero (P := P) (f := fun k ↦ (d k, e k))
+    (fun i j ↦ by rw [hd.apply_reflectionPerm, he.apply_reflectionPerm]) i j
+  obtain ⟨hdk, hek⟩ := Prod.mk.inj hk
+  rw [← hdk, ← hek]
+  have : (d i : ℤ) * e k = d k * e i := mul_right_cancel₀ h <| by
+    linear_combination (e k : ℤ) * hd.mul_pairingIn i k - (d k : ℤ) * he.mul_pairingIn i k
+  exact_mod_cast this
+
+/-- **The symmetrizers of an irreducible root pairing and of its flip are inversely
+proportional.** -/
+theorem mul_eq_mul_of_flip (hd : P.IsSymmetrizer d) (he : P.flip.IsSymmetrizer e) (i j : ι) :
+    d i * e i = d j * e j := by
+  obtain ⟨k, hk, h⟩ := exists_apply_eq_and_pairingIn_ne_zero (P := P) (f := fun k ↦ (d k, e k))
+    (fun i j ↦ Prod.ext (hd.apply_reflectionPerm i j) (he.apply_reflectionPerm i j)) i j
+  obtain ⟨hdk, hek⟩ := Prod.mk.inj hk
+  rw [← hdk, ← hek]
+  have h' := he.mul_pairingIn i k
+  rw [pairingIn_flip, pairingIn_flip] at h'
+  have : (d i : ℤ) * e i = d k * e k := mul_right_cancel₀ h <| by
+    linear_combination (e i : ℤ) * hd.mul_pairingIn i k + (d k : ℤ) * h'
+  exact_mod_cast this
+
+/-- **A symmetrizer of an irreducible root pairing is proportional to the root lengths of every
+root-positive form.** -/
+theorem mul_rootLength_eq_mul_rootLength {S : Type*} [CommRing S] [LinearOrder S]
+    [IsStrictOrderedRing S] [Algebra S R] [FaithfulSMul S R] [Module S M] [IsScalarTower S R M]
+    [P.IsValuedIn S] (hd : P.IsSymmetrizer d) (B : P.RootPositiveForm S) (i j : ι) :
+    (d i : S) * B.rootLength j = d j * B.rootLength i := by
+  obtain ⟨k, hk, h⟩ := exists_apply_eq_and_pairing_ne_zero (P := P)
+    (f := fun k ↦ (d k, B.rootLength k))
+    (fun i j ↦ by rw [hd.apply_reflectionPerm, B.rootLength_reflectionPerm]) i j
+  obtain ⟨hdk, hBk⟩ := Prod.mk.inj hk
+  rw [← hdk, ← hBk]
+  have h₀ : P.pairingIn S k i ≠ 0 := fun h0 ↦
+    h (by rw [← P.algebraMap_pairingIn S, h0, map_zero])
+  have h₁ : (d i : S) * P.pairingIn S k i = d k * P.pairingIn S i k := by
+    rw [← P.algebraMap_pairingIn' S ℤ, ← P.algebraMap_pairingIn' S ℤ, algebraMap_int_eq, eq_intCast,
+      eq_intCast]
+    exact_mod_cast hd.mul_pairingIn i k
+  refine mul_right_cancel₀ h₀ ?_
+  linear_combination B.rootLength k * h₁ - (d k : S) * B.pairingIn_mul_eq_pairingIn_mul_swap i k
 
 end IsSymmetrizer
 

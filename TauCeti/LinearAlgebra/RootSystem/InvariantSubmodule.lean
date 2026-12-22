@@ -39,7 +39,8 @@ set.
   trivial.
 * `RootPairing.exists_apply_eq_and_pairing_ne_zero`: for a reflection invariant function `f` on the
   roots of an irreducible root pairing, every root is non-orthogonal to a root on which `f` has a
-  prescribed value.
+  prescribed value. `RootPairing.exists_apply_eq_and_pairingIn_ne_zero` is the form with the
+  integer pairings of a crystallographic root pairing.
 -/
 
 public section
@@ -82,6 +83,14 @@ theorem exists_apply_eq_and_pairing_ne_zero [NeZero (2 : R)] [P.IsIrreducible] {
     simpa using h k hk
   have h2 : (2 : R) = 0 := by simpa using hle (htop ▸ mem_top : P.root i ∈ _)
   exact two_ne_zero h2
+
+/-- `RootPairing.exists_apply_eq_and_pairing_ne_zero` for the integer pairings of a crystallographic
+root pairing. -/
+theorem exists_apply_eq_and_pairingIn_ne_zero [CharZero R] [P.IsCrystallographic]
+    [P.IsIrreducible] {X : Type*} {f : ι → X} (hf : ∀ i j, f (P.reflectionPerm i j) = f j)
+    (i j : ι) : ∃ k, f k = f j ∧ P.pairingIn ℤ k i ≠ 0 := by
+  obtain ⟨k, hk, h⟩ := exists_apply_eq_and_pairing_ne_zero hf i j
+  exact ⟨k, hk, fun h0 ↦ h (by rw [← P.algebraMap_pairingIn ℤ, h0, map_zero])⟩
 
 section Field
 
