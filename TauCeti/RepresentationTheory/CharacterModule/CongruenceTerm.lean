@@ -14,8 +14,8 @@ public import TauCeti.RepresentationTheory.CharacterModule.Basic
 import Mathlib.Algebra.Module.Torsion.Basic
 import TauCeti.Algebra.Module.CharacterModule.Length
 import TauCeti.Algebra.Module.CharacterModule.Torsion
+import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.MatlisDual
-import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.Kernel
 
 /-!
@@ -180,12 +180,8 @@ theorem congruenceTerm_le (hρ : span O (Set.range ρ) = ⊤) {g : G} {α α' : 
       (LinearMap.ext fun w ↦ by rw [Subsingleton.elim w 0, map_zero, map_zero])
   set Δ : O := α - (χ (c g) : O) * α'
   set W := n → O ⧸ Ideal.span {a}
-  -- `W` is finite, since `O ⧸ a` has finite length and a finite residue field.
-  have hfl : Module.length O (O ⧸ Ideal.span {a}) ≠ ⊤ :=
-    Module.length_ne_top_iff.2 (isFiniteLength_quotient_span_singleton (A := O) ha)
-  have : Finite (O ⧸ Ideal.span {a}) := Nat.finite_of_card_ne_zero (by
-    rw [natCard_eq_pow_of_length_eq (ENat.natCast_toNat hfl).symm]
-    exact pow_ne_zero _ Nat.card_pos.ne')
+  -- `W` is finite, since `O` has finite quotients by nonzero ideals.
+  have : Finite (O ⧸ Ideal.span {a}) := Ring.HasFiniteQuotients.finiteQuotient (by simpa using ha)
   have : IsArtinian O W := isArtinian_of_finite
   have : IsNoetherian O W := isNoetherian_of_finite O W
   -- Evaluation at `e_i` embeds the intertwining maps in the `Δ`-torsion of `W^*`.
