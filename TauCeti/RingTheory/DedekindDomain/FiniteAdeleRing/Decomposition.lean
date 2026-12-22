@@ -176,8 +176,10 @@ theorem isCompact_integers
       Set.range (RestrictedProduct.structureMap
         (fun v : {v : HeightOneSpectrum R // v ∉ S} ↦ v.val.adicCompletion K)
         (fun v ↦ (v.val.adicCompletionIntegers K : Set (v.val.adicCompletion K)))
-        Filter.cofinite) :=
-    (RestrictedProduct.range_structureMap _ _).symm
+        Filter.cofinite) := by
+    ext x
+    rw [RestrictedProduct.range_structureMap, SetLike.mem_coe, Away.mem_integers]
+    exact ⟨fun h v ↦ h ⟨v.val, v.property⟩, fun h v ↦ h ⟨v.val, v.property⟩⟩
   rw [hrange]
   exact isCompact_range RestrictedProduct.isEmbedding_structureMap.continuous
 

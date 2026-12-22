@@ -11,7 +11,7 @@ public import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Points
 public import TauCeti.NumberTheory.NumberField.Global.AdelicPoints.Basic
 public import TauCeti.RingTheory.DedekindDomain.SInteger.AdicCompletion
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Basic
-import TauCeti.Algebra.AlgebraicGroup.IntegralModel.Existence
+import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.FlatModel
 
 /-!
 # Integral models away from a set of places
