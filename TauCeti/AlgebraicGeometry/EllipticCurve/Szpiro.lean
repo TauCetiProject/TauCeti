@@ -211,17 +211,34 @@ theorem AlgorithmicModifiedSzpiroConjecture.algorithmicSzpiroConjecture
 
 open UniqueFactorizationMonoid
 
+/-- If every prime divisor of `D` divides `N ≠ 0`, then `D ≠ 0`, since `0` has infinitely many prime
+divisors. -/
+private theorem ne_zero_of_forall_prime_dvd {D N : ℕ} (hN : N ≠ 0)
+    (h : ∀ p, p.Prime → p ∣ D → p ∣ N) : D ≠ 0 := by
+  rintro rfl
+  obtain ⟨p, hpN, hp⟩ := Nat.exists_infinite_primes (N + 1)
+  exact (Nat.le_of_dvd (Nat.pos_of_ne_zero hN) (h p hp (dvd_zero p))).not_gt hpN
+
+/-- A prime `p ≥ 5` dividing `6 x y z` divides `x`, `y` or `z`. -/
+private theorem dvd_or_dvd_or_dvd_of_dvd_six_mul {p x y z : ℕ} (hp : p.Prime) (h5 : 5 ≤ p)
+    (h : p ∣ 6 * x * y * z) : p ∣ x ∨ p ∣ y ∨ p ∣ z := by
+  simpa [hp.dvd_mul, hp.not_dvd_six_of_five_le h5, or_assoc] using h
+
 /-- **The local bookkeeping behind abc implies modified Szpiro.** Let `x₄`, `x₆` and `D` be the
 absolute values of `c₄`, `c₆` and `Δ` of a minimal equation, and `N` its conductor. Then
 `g · rad (6 x₄ x₆ D)` divides `432 x₄ x₆ N`, where `g = gcd (x₄³, x₆²)`. At a prime `p ≥ 5` dividing
 `g`, minimality gives `v_p(g) ≤ v_p(x₄) + v_p(x₆) + 1`, and the reduction is additive, so
 `v_p(N) ≥ 2`; at `p = 2, 3` minimality bounds `v_p(g) - v_p(x₄) - v_p(x₆)` by `3` and `2`. -/
-private theorem gcd_mul_radical_dvd {x₄ x₆ D N : ℕ} (h₄ : x₄ ≠ 0) (h₆ : x₆ ≠ 0) (hD : D ≠ 0)
-    (hN : N ≠ 0) (hm₂ : ¬ (2 ^ 8 ∣ x₄ ∧ 2 ^ 11 ∣ x₆)) (hm₃ : ¬ (3 ^ 5 ∣ x₄ ∧ 3 ^ 9 ∣ x₆))
+private theorem gcd_mul_radical_dvd {x₄ x₆ D N : ℕ}
+    (hm₂ : ¬ (2 ^ 8 ∣ x₄ ∧ 2 ^ 11 ∣ x₆)) (hm₃ : ¬ (3 ^ 5 ∣ x₄ ∧ 3 ^ 9 ∣ x₆))
     (hm : ∀ p, p.Prime → 5 ≤ p → ¬ (p ^ 4 ∣ x₄ ∧ p ^ 6 ∣ x₆))
     (hΔ : ∀ p, p.Prime → 5 ≤ p → p ∣ x₄ → p ∣ x₆ → p ∣ D)
     (hN₁ : ∀ p, p.Prime → p ∣ D → p ∣ N) (hN₂ : ∀ p, p.Prime → p ∣ D → p ∣ x₄ → p ^ 2 ∣ N) :
     Nat.gcd (x₄ ^ 3) (x₆ ^ 2) * radical (6 * x₄ * x₆ * D) ∣ 432 * (x₄ * x₆ * N) := by
+  rcases eq_or_ne (x₄ * x₆ * N) 0 with h0 | h0
+  · simp [h0]
+  obtain ⟨⟨h₄, h₆⟩, hN⟩ := (mul_ne_zero_iff.1 h0).imp_left mul_ne_zero_iff.1
+  have hD := ne_zero_of_forall_prime_dvd hN hN₁
   rw [show (432 : ℕ) = 2 ^ 4 * 3 ^ 3 by norm_num]
   refine (Nat.factorization_le_iff_dvd (by positivity) (by positivity)).1 fun p => ?_
   by_cases hp : p.Prime
@@ -260,12 +277,7 @@ private theorem gcd_mul_radical_dvd {x₄ x₆ D N : ℕ} (h₄ : x₄ ≠ 0) (h
     -- as `p ∤ 6`, it divides `x₄`, `x₆` or `D`
     have hdiv : 1 ≤ x₄.factorization p ∨ 1 ≤ x₆.factorization p ∨ 1 ≤ D.factorization p := by
       rw [← hv₁ h₄, ← hv₁ h₆, ← hv₁ hD]
-      rcases (Nat.Prime.dvd_mul hp).1 (Nat.dvd_of_mem_primeFactors hpR) with h | h
-      · rcases (Nat.Prime.dvd_mul hp).1 h with h | h
-        · exact Or.inl (((Nat.Prime.dvd_mul hp).1 h).resolve_left
-            (hp.not_dvd_six_of_five_le h5))
-        · exact Or.inr (Or.inl h)
-      · exact Or.inr (Or.inr h)
+      exact dvd_or_dvd_or_dvd_of_dvd_six_mul hp h5 (Nat.dvd_of_mem_primeFactors hpR)
     simp only [h2, h3, ite_false]
     omega
   · -- a prime not dividing `6 x₄ x₆ D` does not divide `x₄`
@@ -277,14 +289,17 @@ private theorem gcd_mul_radical_dvd {x₄ x₆ D N : ℕ} (h₄ : x₄ ≠ 0) (h
 /-- The bookkeeping when one of `c₄` and `c₆` vanishes: a number `x` with bounded exponents at `2`
 and `3`, and exponents below `m ≤ 2 k + 1` at the primes `p ≥ 5`, each of which divides `N` twice,
 divides `2 ^ a * 3 ^ b * N ^ k`. -/
-private theorem dvd_two_pow_mul_three_pow_mul_pow {x N a b k m : ℕ} (hx : x ≠ 0) (hN : N ≠ 0)
+private theorem dvd_two_pow_mul_three_pow_mul_pow {x N a b k m : ℕ}
     (h₂ : ¬ 2 ^ (a + 1) ∣ x) (h₃ : ¬ 3 ^ (b + 1) ∣ x)
     (hm : ∀ p, p.Prime → 5 ≤ p → ¬ p ^ m ∣ x) (hmk : m ≤ 2 * k + 1)
     (hN₂ : ∀ p, p.Prime → 5 ≤ p → p ∣ x → p ^ 2 ∣ N) : x ∣ 2 ^ a * 3 ^ b * N ^ k := by
-  refine (Nat.factorization_le_iff_dvd hx (by positivity)).1 fun p => ?_
+  have hx : x ≠ 0 := fun h => h₂ (h ▸ dvd_zero _)
+  rcases eq_or_ne (N ^ k) 0 with hNk | hNk
+  · simp [hNk]
+  refine (Nat.factorization_le_iff_dvd hx (mul_ne_zero (by positivity) hNk)).1 fun p => ?_
   by_cases hp : p.Prime
   swap; · simp [Nat.factorization_eq_zero_of_not_prime _ hp]
-  rw [Nat.factorization_mul (by positivity) (by positivity), Nat.factorization_mul (by positivity)
+  rw [Nat.factorization_mul (by positivity) hNk, Nat.factorization_mul (by positivity)
     (by positivity), Nat.prime_two.factorization_pow, Nat.prime_three.factorization_pow,
     Nat.factorization_pow]
   simp only [add_apply, smul_apply, smul_eq_mul, Finsupp.single_apply]
@@ -300,8 +315,11 @@ private theorem dvd_two_pow_mul_three_pow_mul_pow {x N a b k m : ℕ} (hx : x �
     omega
   have h5 := hp.five_le_of_ne_two_of_ne_three h2 h3
   have := (hv hx m).not.1 (hm p hp h5)
-  have hf : 1 ≤ x.factorization p → 2 * k ≤ k * N.factorization p := fun h =>
-    (Nat.mul_comm 2 k).le.trans (Nat.mul_le_mul_left k ((hv hN 2).1
+  have hf : 1 ≤ x.factorization p → 2 * k ≤ k * N.factorization p := fun h => by
+    rcases eq_or_ne k 0 with rfl | hk
+    · simp
+    have hN : N ≠ 0 := fun h0 => hNk (by rw [h0, zero_pow hk])
+    exact (Nat.mul_comm 2 k).le.trans (Nat.mul_le_mul_left k ((hv hN 2).1
       (hN₂ p hp h5 (by simpa using (hv hx 1).2 h))))
   simp only [h2, h3, ite_false]
   omega
@@ -356,13 +374,17 @@ private theorem le_mul_rpow_of_le_mul_rpow {ε ε₀ C₀ m n y : ℝ} (hε₀ :
   rw [div_le_iff₀ hs₀]
   nlinarith
 
-/-- The coprime triple `c₆² / g + 1728 Δ / g = c₄³ / g`, where `g = gcd (c₄³, c₆²)`. -/
-private theorem exists_isCoprime_of_c_relation {c₄ c₆ Δ : ℤ} (hrel : 1728 * Δ = c₄ ^ 3 - c₆ ^ 2)
-    (h₄ : c₄ ≠ 0) : ∃ a b c : ℤ, IsCoprime a b ∧ a + b = c ∧
+/-- The coprime triple `c₆² / g + 1728 Δ / g = c₄³ / g`, where `g = gcd (c₄³, c₆²)`; if `g = 0`,
+then `c₄`, `c₆` and `Δ` vanish and `1 + 0 = 1` is such a triple. -/
+private theorem exists_isCoprime_of_c_relation {c₄ c₆ Δ : ℤ} (hrel : 1728 * Δ = c₄ ^ 3 - c₆ ^ 2) :
+    ∃ a b c : ℤ, IsCoprime a b ∧ a + b = c ∧
       c₆ ^ 2 = (c₄ ^ 3).gcd (c₆ ^ 2) * a ∧ 1728 * Δ = (c₄ ^ 3).gcd (c₆ ^ 2) * b ∧
       c₄ ^ 3 = (c₄ ^ 3).gcd (c₆ ^ 2) * c := by
   set g := (c₄ ^ 3).gcd (c₆ ^ 2)
-  have hg : 0 < g := Int.gcd_pos_of_ne_zero_left _ (pow_ne_zero 3 h₄)
+  rcases Nat.eq_zero_or_pos g with hg | hg
+  · obtain ⟨hc₄, hc₆⟩ := Int.gcd_eq_zero_iff.1 hg
+    exact ⟨1, 0, 1, isCoprime_one_left, by simp, by simp [hg, hc₆], by simp [hrel, hc₄, hc₆],
+      by simp [hg, hc₄]⟩
   have ha : c₆ ^ 2 = g * (c₆ ^ 2 / g) := (Int.mul_ediv_cancel' (Int.gcd_dvd_right _ _)).symm
   have hc : c₄ ^ 3 = g * (c₄ ^ 3 / g) := (Int.mul_ediv_cancel' (Int.gcd_dvd_left _ _)).symm
   have hac : IsCoprime (c₆ ^ 2 / g) (c₄ ^ 3 / g) := by
@@ -376,15 +398,21 @@ private theorem exists_isCoprime_of_c_relation {c₄ c₆ Δ : ℤ} (hrel : 1728
 /-- For the coprime triple `a + b = c` of `c₆² + 1728 Δ = c₄³` after dividing by `g`, the radical
 of `a b c` is at most the radical of `6 c₄ c₆ Δ`. -/
 private theorem radical_mul_le_radical_six_mul {a b c c₄ c₆ Δ : ℤ} {g : ℕ} (h₄ : c₄ ≠ 0)
-    (h₆ : c₆ ≠ 0) (hΔ : Δ ≠ 0) (ha : c₆ ^ 2 = g * a) (hb : 1728 * Δ = g * b)
+    (ha : c₆ ^ 2 = g * a) (hb : 1728 * Δ = g * b)
     (hc : c₄ ^ 3 = g * c) :
     radical (a * b * c).natAbs ≤ radical (6 * c₄.natAbs * c₆.natAbs * Δ.natAbs) := by
   have : a * b * c ∣ (6 * c₄ * c₆ * Δ) ^ 6 := ⟨g ^ 3 * 27 * Δ ^ 5 * c₄ ^ 3 * c₆ ^ 4, by
     linear_combination (27 * Δ ^ 5 * c₄ ^ 3 * c₆ ^ 4 * (g * b) * (g * c)) * ha
       + (27 * Δ ^ 5 * c₄ ^ 3 * c₆ ^ 4 * c₆ ^ 2 * (g * c)) * hb
       + (27 * Δ ^ 5 * c₄ ^ 3 * c₆ ^ 4 * c₆ ^ 2 * (1728 * Δ)) * hc⟩
-  have h₀ : 6 * c₄.natAbs * c₆.natAbs * Δ.natAbs ≠ 0 := by
-    simp [h₄, h₆, hΔ]
+  rcases eq_or_ne (6 * c₄.natAbs * c₆.natAbs * Δ.natAbs) 0 with h₀ | h₀
+  · -- `g ≠ 0`, so `a b c = 0`, and the radical of `0` is `1`
+    have hg : (g : ℤ) ≠ 0 := fun hg => pow_ne_zero 3 h₄ (by rw [hc, hg, zero_mul])
+    have h0 : a * b * c = 0 := by
+      rcases (by simpa [h₄] using h₀ : c₆ = 0 ∨ Δ = 0) with rfl | rfl
+      · simp [(mul_eq_zero.1 (ha.symm.trans (by simp))).resolve_left hg]
+      · simp [(mul_eq_zero.1 (hb.symm.trans (by simp))).resolve_left hg]
+    simp [h0, h₀]
   refine Nat.le_of_dvd (Nat.radical_pos _) ?_
   rw [← radical_pow (6 * c₄.natAbs * c₆.natAbs * Δ.natAbs) (by norm_num : 6 ≠ 0)]
   refine radical_dvd_radical ?_ (pow_ne_zero 6 h₀)
@@ -403,13 +431,13 @@ private theorem le_of_abc_of_ne_zero {ε ε₀ C₀ : ℝ} (hε₀ : 0 < ε₀) 
       radical (6 * c₄.natAbs * c₆.natAbs * Δ.natAbs) ∣ 432 * (c₄.natAbs * c₆.natAbs * N)) :
     ((max (c₄.natAbs ^ 3) (c₆.natAbs ^ 2) : ℕ) : ℝ) ≤
       (C₀ ^ 6 * 432 ^ (6 * (1 + ε₀))) ^ (1 - 5 * ε₀)⁻¹ * (N : ℝ) ^ (6 + ε) := by
-  obtain ⟨a, b, c, hab, habc, ha, hb, hc⟩ := exists_isCoprime_of_c_relation hrel h₄
+  obtain ⟨a, b, c, hab, habc, ha, hb, hc⟩ := exists_isCoprime_of_c_relation hrel
   set g := (c₄ ^ 3).gcd (c₆ ^ 2)
   have hg : g = Nat.gcd (c₄.natAbs ^ 3) (c₆.natAbs ^ 2) := by
     simp [g, Int.gcd_eq_natAbs, Int.natAbs_pow]
   set R := radical (6 * c₄.natAbs * c₆.natAbs * Δ.natAbs)
   set M := max (c₄.natAbs ^ 3) (c₆.natAbs ^ 2)
-  have hR : (radical (a * b * c).natAbs) ≤ R := radical_mul_le_radical_six_mul h₄ h₆ hΔ ha hb hc
+  have hR : (radical (a * b * c).natAbs) ≤ R := radical_mul_le_radical_six_mul h₄ ha hb hc
   have hc' : c₄.natAbs ^ 3 = g * c.natAbs := by
     simpa [Int.natAbs_mul, Int.natAbs_pow] using congrArg Int.natAbs hc
   have ha' : c₆.natAbs ^ 2 = g * a.natAbs := by
@@ -480,18 +508,17 @@ private theorem natCast_dvd_of_dvd_sub {c₄ c₆ Δ : ℤ} (hrel : 1728 * Δ = 
   exact hp.not_dvd_six_of_five_le h5 (hp.dvd_of_dvd_pow this)
 
 /-- **The case `c₄ c₆ = 0`**, where `j` is `0` or `1728`: abc says nothing there, but minimality
-alone bounds the nonzero invariant by the conductor, `max (|c₄|³, c₆²) ≤ 2²¹ 3¹⁶ N⁶`. -/
+alone bounds the other invariant by the conductor, `max (|c₄|³, c₆²) ≤ 2²¹ 3¹⁶ N⁶`. -/
 private theorem natCast_max_le_of_mul_eq_zero {c₄ c₆ Δ : ℤ} {N : ℕ}
-    (hrel : 1728 * Δ = c₄ ^ 3 - c₆ ^ 2) (hΔ : Δ ≠ 0) (hN : N ≠ 0)
+    (hrel : 1728 * Δ = c₄ ^ 3 - c₆ ^ 2) (hN : N ≠ 0)
     (hmin : ∀ u : ℤ, u ^ 4 ∣ 27 * c₄ → u ^ 6 ∣ 54 * c₆ → u ∣ 6)
     (hN₂ : ∀ p : ℕ, p.Prime → (p : ℤ) ∣ Δ → (p : ℤ) ∣ c₄ → p ^ 2 ∣ N) (h : c₄ * c₆ = 0) :
     ((max (c₄.natAbs ^ 3) (c₆.natAbs ^ 2) : ℕ) : ℝ) ≤ 2 ^ 21 * 3 ^ 16 * (N : ℝ) ^ 6 := by
   obtain ⟨hm₂, hm₃, hm⟩ := not_pow_dvd_and_pow_dvd_of_dvd_six hmin
   rcases mul_eq_zero.1 h with rfl | rfl
   · -- `j = 0`: `c₆ ∣ 2¹⁰ 3⁸ N³`
-    have h₆ : c₆ ≠ 0 := by rintro rfl; exact hΔ (by linarith)
     have hdvd : c₆.natAbs ∣ 2 ^ 10 * 3 ^ 8 * N ^ 3 :=
-      dvd_two_pow_mul_three_pow_mul_pow (by simpa using h₆) hN (fun h => hm₂ ⟨by simp, h⟩)
+      dvd_two_pow_mul_three_pow_mul_pow (fun h => hm₂ ⟨by simp, h⟩)
         (fun h => hm₃ ⟨by simp, h⟩) (fun p hp h5 h => hm p hp h5 ⟨by simp, h⟩) (by norm_num)
         (fun p hp h5 h => hN₂ p hp (natCast_dvd_of_dvd_sub hrel hp h5 (by
           simpa using (dvd_pow (Int.natCast_dvd.2 h) (by norm_num : 2 ≠ 0)).neg_right))
@@ -502,9 +529,8 @@ private theorem natCast_max_le_of_mul_eq_zero {c₄ c₆ Δ : ℤ} {N : ℕ}
       _ = 2 ^ 20 * 3 ^ 16 * (N : ℝ) ^ 6 := by push_cast; ring
       _ ≤ 2 ^ 21 * 3 ^ 16 * (N : ℝ) ^ 6 := by gcongr <;> norm_num
   · -- `j = 1728`: `c₄ ∣ 2⁷ 3⁴ N²`
-    have h₄ : c₄ ≠ 0 := by rintro rfl; exact hΔ (by linarith)
     have hdvd : c₄.natAbs ∣ 2 ^ 7 * 3 ^ 4 * N ^ 2 :=
-      dvd_two_pow_mul_three_pow_mul_pow (by simpa using h₄) hN (fun h => hm₂ ⟨h, by simp⟩)
+      dvd_two_pow_mul_three_pow_mul_pow (fun h => hm₂ ⟨h, by simp⟩)
         (fun h => hm₃ ⟨h, by simp⟩) (fun p hp h5 h => hm p hp h5 ⟨h, by simp⟩) (by norm_num)
         (fun p hp h5 h => hN₂ p hp (natCast_dvd_of_dvd_sub hrel hp h5 (by
           simpa using dvd_pow (Int.natCast_dvd.2 h) (by norm_num : 3 ≠ 0)))
@@ -539,13 +565,13 @@ private theorem exists_le_of_abcConjecture (h : AbcConjecture) {ε : ℝ} (hε :
       rw [← Real.rpow_natCast]
       exact Real.rpow_le_rpow_of_exponent_le (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hN)
         (by push_cast; linarith)
-    have := natCast_max_le_of_mul_eq_zero hrel hΔ hN hmin hN₂ h₀
+    have := natCast_max_le_of_mul_eq_zero hrel hN hmin hN₂ h₀
     nlinarith
   -- otherwise abc applies to `c₆² + 1728 Δ = c₄³`
   obtain ⟨h₄, h₆⟩ := mul_ne_zero_iff.1 h₀
   obtain ⟨hm₂, hm₃, hm⟩ := not_pow_dvd_and_pow_dvd_of_dvd_six hmin
   have := le_of_abc_of_ne_zero hε₀ (le_of_eq (by simp only [ε₀]; ring)) hC₀ hrel h₄ h₆ hΔ hN
-    (gcd_mul_radical_dvd (by simpa using h₄) (by simpa using h₆) (by simpa using hΔ) hN hm₂ hm₃ hm
+    (gcd_mul_radical_dvd hm₂ hm₃ hm
       (fun p hp h5 h h' => Int.natCast_dvd.1 (natCast_dvd_of_dvd_sub hrel hp h5 (dvd_sub
         (dvd_pow (Int.natCast_dvd.2 h) (by norm_num)) (dvd_pow (Int.natCast_dvd.2 h')
           (by norm_num)))))

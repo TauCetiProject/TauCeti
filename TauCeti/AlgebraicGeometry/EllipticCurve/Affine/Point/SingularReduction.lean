@@ -194,17 +194,26 @@ private theorem exists_associated_sq_Δ_of_a₆_eq_zero (W : WeierstrassCurve R)
         mul_ne_zero (pow_ne_zero 2 hb) (hroot (residue R c))
     exact ⟨hu.unit, by rw [IsUnit.unit_spec, hΔ]⟩
 
+/-- If the node polynomial does not split over the residue field, then `c₄` does not vanish there:
+otherwise the node polynomial would reduce to a constant. -/
+theorem residue_c₄_ne_zero_of_not_splits (W : WeierstrassCurve R)
+    (hn : ¬ (W.nodePolynomial.map (residue R)).Splits) : residue R W.c₄ ≠ 0 := fun h ↦ hn <| by
+  rw [nodePolynomial_map_eq_quadratic, map_mul, h]
+  simp only [map_zero, mul_zero, zero_mul, zero_add]
+  exact Splits.C _
+
 /-- **A solution reducing to a nonsplit node forces `Δ` to be a unit times a square.** Over a
-valuation ring, suppose that `c₄` is a unit and that the node polynomial
-(`WeierstrassCurve.nodePolynomial`) does not split over the residue field, so that a singular point
-of the reduced curve is a node whose tangent directions are not rational. If an integral solution
-`(x, y)` reduces to a singular point, then `Δ` is associated to the square of an element; for a
-discrete valuation with normalized additive valuation `ord`, `ord(Δ)` is even. -/
+valuation ring, suppose that the node polynomial (`WeierstrassCurve.nodePolynomial`) does not split
+over the residue field. Then `c₄` is a unit (`WeierstrassCurve.residue_c₄_ne_zero_of_not_splits`),
+so a singular point of the reduced curve is a node, and its tangent directions are not rational. If
+an integral solution `(x, y)` reduces to a singular point, then `Δ` is associated to the square of
+an element; for a discrete valuation with normalized additive valuation `ord`, `ord(Δ)` is even. -/
 theorem exists_associated_sq_Δ_of_isSingular (W : WeierstrassCurve R) {x y : R}
     (h : W.toAffine.Equation x y)
     (hs : (W.map (residue R)).toAffine.IsSingular (residue R x) (residue R y))
-    (hc₄ : residue R W.c₄ ≠ 0) (hn : ¬ (W.nodePolynomial.map (residue R)).Splits) :
+    (hn : ¬ (W.nodePolynomial.map (residue R)).Splits) :
     ∃ m : R, Associated (m ^ 2) W.Δ := by
+  have hc₄ := W.residue_c₄_ne_zero_of_not_splits hn
   set W' := VariableChange.mk 1 x 0 y • W
   have hX := hs.evalEval_polynomialX_mem_maximalIdeal
   have hY := hs.evalEval_polynomialY_mem_maximalIdeal
@@ -304,12 +313,8 @@ theorem nonsingularReduction_eq_top_of_not_splits
     (hn : ¬ ((integralModel v.valuationSubring W).nodePolynomial.map (residue _)).Splits)
     (hΔ : ∀ m : v.valuationSubring, ¬ Associated (m ^ 2) (integralModel v.valuationSubring W).Δ) :
     W.nonsingularReduction v = ⊤ :=
-  have hc₄ : residue _ (integralModel v.valuationSubring W).c₄ ≠ 0 := fun h ↦ hn <| by
-    rw [nodePolynomial_map_eq_quadratic, map_mul, h]
-    simp only [map_zero, mul_zero, zero_mul, zero_add]
-    exact Splits.C _
   nonsingularReduction_eq_top_of_forall_not_isSingular v fun _ _ hE hs ↦
-    have ⟨m, hm⟩ := exists_associated_sq_Δ_of_isSingular _ hE hs hc₄ hn
+    have ⟨m, hm⟩ := exists_associated_sq_Δ_of_isSingular _ hE hs hn
     hΔ m hm
 
 /-- **If the reduction is singular at the origin and `a₆ ∉ 𝔪²`, every point has nonsingular

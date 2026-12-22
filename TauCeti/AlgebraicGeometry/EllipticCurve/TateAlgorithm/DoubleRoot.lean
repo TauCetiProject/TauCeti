@@ -206,20 +206,41 @@ theorem exists_variableChange_not_sq_dvd_a₂_and_pow_dvd_a₄_a₆ (hϖ : Irred
     rw [this, pow_succ]
     exact mul_dvd_mul_left _ e₆
 
+omit [IsDomain R] [IsDiscreteValuationRing R] in
+/-- If `ϖ^(2m)` divides `a₆` and `b₆`, then `ϖ^m ∣ a₃`, because `a₃² = b₆ − 4 a₆`. -/
+theorem pow_dvd_a₃_of_pow_dvd_a₆_of_pow_dvd_b₆ [UniqueFactorizationMonoid R]
+    (W : WeierstrassCurve R) {m : ℕ} (h₆ : ϖ ^ (2 * m) ∣ W.a₆) (hb₆ : ϖ ^ (2 * m) ∣ W.b₆) :
+    ϖ ^ m ∣ W.a₃ := by
+  refine (UniqueFactorizationMonoid.pow_dvd_pow_iff_dvd two_ne_zero).1 ?_
+  rw [← pow_mul', show W.a₃ ^ 2 = W.b₆ - 4 * W.a₆ by rw [b₆]; ring]
+  exact dvd_sub hb₆ (h₆.mul_left 4)
+
+omit [IsDomain R] [IsDiscreteValuationRing R] in
+/-- If `ϖ^(2m)` divides `a₂ a₆` and `discrim a₂ a₄ a₆ = a₄² − 4 a₂ a₆`, then `ϖ^m ∣ a₄`. -/
+theorem pow_dvd_a₄_of_pow_dvd_a₂_mul_a₆_of_pow_dvd_discrim
+    [UniqueFactorizationMonoid R] (W : WeierstrassCurve R) {m : ℕ}
+    (h : ϖ ^ (2 * m) ∣ W.a₂ * W.a₆) (hd : ϖ ^ (2 * m) ∣ discrim W.a₂ W.a₄ W.a₆) :
+    ϖ ^ m ∣ W.a₄ := by
+  refine (UniqueFactorizationMonoid.pow_dvd_pow_iff_dvd two_ne_zero).1 ?_
+  rw [← pow_mul', show W.a₄ ^ 2 = discrim W.a₂ W.a₄ W.a₆ + 4 * (W.a₂ * W.a₆) by
+    rw [discrim]; ring]
+  exact dvd_add hd (h.mul_left 4)
+
 /-- **Completing the square in `y`.** Over a discrete valuation ring with uniformiser `ϖ` and
-perfect residue field, let `W` be an equation with `ϖ^m ∣ a₃` and `ϖ^(2m) ∣ a₆` whose quadratic
-`Y² + (a₃/ϖ^m) Y − a₆/ϖ^(2m)` has a double root modulo `ϖ`, that is `ϖ^(2m+1) ∣ b₆`. Then a
-translation `y ↦ y + t` with `ϖ^m ∣ t` moves the double root to `0`: the new equation has
-`ϖ^(m+1) ∣ a₃` and `ϖ^(2m+1) ∣ a₆`. The translation fixes `a₁` and `a₂` and changes `a₄` to
-`a₄ − t a₁`. -/
+perfect residue field, let `W` be an equation with `ϖ^(2m) ∣ a₆` and `ϖ^(2m+1) ∣ b₆`. Then `ϖ^m ∣
+a₃` (`WeierstrassCurve.pow_dvd_a₃_of_pow_dvd_a₆_of_pow_dvd_b₆`), and the quadratic `Y² + (a₃/ϖ^m) Y
+− a₆/ϖ^(2m)` has a double root modulo `ϖ`. A translation `y ↦ y + t` with `ϖ^m ∣ t` moves the double
+root to `0`: the new equation has `ϖ^(m+1) ∣ a₃` and `ϖ^(2m+1) ∣ a₆`. The translation fixes `a₁` and
+`a₂` and changes `a₄` to `a₄ − t a₁`. -/
 theorem exists_pow_dvd_and_variableChange_pow_dvd_a₃_a₆ [PerfectField (ResidueField R)]
-    (hϖ : Irreducible ϖ) (W : WeierstrassCurve R) {m : ℕ} (h₃ : ϖ ^ m ∣ W.a₃)
+    (hϖ : Irreducible ϖ) (W : WeierstrassCurve R) {m : ℕ}
     (h₆ : ϖ ^ (2 * m) ∣ W.a₆) (hb₆ : ϖ ^ (2 * m + 1) ∣ W.b₆) :
     ∃ t : R, ϖ ^ m ∣ t ∧ ϖ ^ (m + 1) ∣ (VariableChange.mk 1 0 0 t • W).a₃ ∧
       ϖ ^ (2 * m + 1) ∣ (VariableChange.mk 1 0 0 t • W).a₆ := by
   have key (x : R) : x ∈ maximalIdeal R ↔ ϖ ∣ x := by
     rw [hϖ.maximalIdeal_eq, Ideal.mem_span_singleton]
-  obtain ⟨α, hα⟩ := h₃
+  obtain ⟨α, hα⟩ := W.pow_dvd_a₃_of_pow_dvd_a₆_of_pow_dvd_b₆ h₆
+    ((pow_dvd_pow ϖ (Nat.le_succ _)).trans hb₆)
   obtain ⟨β, hβ⟩ := h₆
   -- `b₆ = a₃² + 4 a₆ = ϖ^(2m) (α² + 4 β)`, so `ϖ ∣ α² + 4 β`.
   have hαβ : ϖ ∣ α ^ 2 + 4 * β := by
@@ -244,20 +265,22 @@ theorem exists_pow_dvd_and_variableChange_pow_dvd_a₃_a₆ [PerfectField (Resid
     exact mul_dvd_mul_left _ hτ₂
 
 /-- **Completing the square in `x`.** Over a discrete valuation ring with uniformiser `ϖ` and
-perfect residue field, let `m ≥ 2` and let `W` be an equation with `ϖ ∣ a₂` but `ϖ² ∤ a₂`,
-`ϖ^(m+1) ∣ a₄` and `ϖ^(2m+1) ∣ a₆`, whose quadratic `(a₂/ϖ) X² + (a₄/ϖ^(m+1)) X + a₆/ϖ^(2m+1)`
-has a double root modulo `ϖ`, that is `ϖ^(2m+3) ∣ discrim a₂ a₄ a₆ = a₄² − 4 a₂ a₆`. Then a
-translation `x ↦ x + r` with `ϖ^m ∣ r` moves the double root to `0`: the new equation has
-`ϖ^(m+2) ∣ a₄` and `ϖ^(2m+2) ∣ a₆`. The translation fixes `a₁`, changes `a₂` to `a₂ + 3 r` and
-`a₃` to `a₃ + r a₁`. -/
+perfect residue field, let `m ≥ 2` and let `W` be an equation with `ϖ ∣ a₂` but `ϖ² ∤ a₂`, `ϖ^(2m+1)
+∣ a₆` and `ϖ^(2m+3) ∣ discrim a₂ a₄ a₆ = a₄² − 4 a₂ a₆`. Then `ϖ^(m+1) ∣ a₄`
+(`WeierstrassCurve.pow_dvd_a₄_of_pow_dvd_a₂_mul_a₆_of_pow_dvd_discrim`), and the quadratic `(a₂/ϖ)
+X² + (a₄/ϖ^(m+1)) X + a₆/ϖ^(2m+1)` has a double root modulo `ϖ`. A translation `x ↦ x + r` with `ϖ^m
+∣ r` moves the double root to `0`: the new equation has `ϖ^(m+2) ∣ a₄` and `ϖ^(2m+2) ∣ a₆`. The
+translation fixes `a₁`, changes `a₂` to `a₂ + 3 r` and `a₃` to `a₃ + r a₁`. -/
 theorem exists_pow_dvd_and_variableChange_pow_dvd_a₄_a₆ [PerfectField (ResidueField R)]
     (hϖ : Irreducible ϖ) (W : WeierstrassCurve R) {m : ℕ} (hm : 2 ≤ m) (h₂ : ϖ ∣ W.a₂)
-    (h₂' : ¬ ϖ ^ 2 ∣ W.a₂) (h₄ : ϖ ^ (m + 1) ∣ W.a₄) (h₆ : ϖ ^ (2 * m + 1) ∣ W.a₆)
+    (h₂' : ¬ ϖ ^ 2 ∣ W.a₂) (h₆ : ϖ ^ (2 * m + 1) ∣ W.a₆)
     (hd : ϖ ^ (2 * m + 3) ∣ discrim W.a₂ W.a₄ W.a₆) :
     ∃ r : R, ϖ ^ m ∣ r ∧ ϖ ^ (m + 2) ∣ (VariableChange.mk 1 r 0 0 • W).a₄ ∧
       ϖ ^ (2 * m + 2) ∣ (VariableChange.mk 1 r 0 0 • W).a₆ := by
   have key (x : R) : residue R x = 0 ↔ ϖ ∣ x := by
     rw [residue_eq_zero_iff, hϖ.maximalIdeal_eq, Ideal.mem_span_singleton]
+  have h₄ : ϖ ^ (m + 1) ∣ W.a₄ := W.pow_dvd_a₄_of_pow_dvd_a₂_mul_a₆_of_pow_dvd_discrim
+    ((pow_succ' ϖ (2 * m + 1)) ▸ mul_dvd_mul h₂ h₆) ((pow_dvd_pow ϖ (by omega)).trans hd)
   obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hm
   obtain ⟨A, hA⟩ := h₂
   obtain ⟨B, hB⟩ := h₄
@@ -299,8 +322,8 @@ private theorem IsTateOddStage.exists_isTateEvenStage [PerfectField (ResidueFiel
     (hϖ : Irreducible ϖ) {k : ℕ} {W : WeierstrassCurve R} (hW : IsTateOddStage ϖ k W)
     (hb₆ : ϖ ^ (2 * k + 5) ∣ W.b₆) :
     ∃ t : R, IsTateEvenStage ϖ k (VariableChange.mk 1 0 0 t • W) := by
-  obtain ⟨h₁, h₂, h₂', h₃, h₄, h₆⟩ := hW
-  obtain ⟨t, ht, h₃', h₆'⟩ := exists_pow_dvd_and_variableChange_pow_dvd_a₃_a₆ hϖ W (m := k + 2) h₃
+  obtain ⟨h₁, h₂, h₂', -, h₄, h₆⟩ := hW
+  obtain ⟨t, ht, h₃', h₆'⟩ := exists_pow_dvd_and_variableChange_pow_dvd_a₃_a₆ hϖ W (m := k + 2)
     (by simpa [mul_add] using h₆) (by simpa [mul_add] using hb₆)
   refine ⟨t, by simpa [variableChange_a₁] using h₁, by simpa [variableChange_a₂] using h₂,
     by simpa [variableChange_a₂] using h₂', h₃', ?_,
@@ -315,9 +338,9 @@ private theorem IsTateEvenStage.exists_isTateOddStage [PerfectField (ResidueFiel
     (hϖ : Irreducible ϖ) {k : ℕ} {W : WeierstrassCurve R} (hW : IsTateEvenStage ϖ k W)
     (hd : ϖ ^ (2 * k + 7) ∣ discrim W.a₂ W.a₄ W.a₆) :
     ∃ r : R, IsTateOddStage ϖ (k + 1) (VariableChange.mk 1 r 0 0 • W) := by
-  obtain ⟨h₁, h₂, h₂', h₃, h₄, h₆⟩ := hW
+  obtain ⟨h₁, h₂, h₂', h₃, -, h₆⟩ := hW
   obtain ⟨r, hr, h₄', h₆'⟩ := exists_pow_dvd_and_variableChange_pow_dvd_a₄_a₆ hϖ W (m := k + 2)
-    (by omega) h₂ h₂' h₄ (by simpa [mul_add] using h₆) (by simpa [mul_add] using hd)
+    (by omega) h₂ h₂' (by simpa [mul_add] using h₆) (by simpa [mul_add] using hd)
   have h3r : ϖ ^ 2 ∣ 3 * r := ((pow_dvd_pow ϖ (by omega)).trans hr).mul_left 3
   have hV₂ : (VariableChange.mk 1 r 0 0 • W).a₂ = W.a₂ + 3 * r := by simp [variableChange_a₂]
   have hV₃ : (VariableChange.mk 1 r 0 0 • W).a₃ = W.a₃ + r * W.a₁ := by simp [variableChange_a₃]
