@@ -16,10 +16,11 @@ import TauCeti.RepresentationTheory.OfModule
 /-!
 # Brauer reciprocity
 
-Let `O` be a complete discrete valuation ring with residue field `k`, let `K` be a field of
-characteristic zero over `O`, for instance its fraction field, and let `G` be a finite group split
-by `K` and by `k`. For the decomposition matrix `D` of `G` (`TauCeti.decompositionMatrix`) and the
-Cartan matrix `C` of `k[G]` (`TauCeti.cartanMatrix`), **Brauer reciprocity** is `C = Dᵀ D`.
+Let `O` be a complete discrete valuation ring with residue field `k`, let `G` be a finite group, and
+let `K` be a field over `O` in which `|G|` is invertible, for instance the fraction field of `O`
+when it has characteristic zero. Suppose that `K` and `k` split `G`. For the decomposition matrix
+`D` of `G` (`TauCeti.decompositionMatrix`) and the Cartan matrix `C` of `k[G]`
+(`TauCeti.cartanMatrix`), **Brauer reciprocity** is `C = Dᵀ D`.
 
 The proof lifts the projective cover `P i` of the simple module `S i` to a representation `ξ i` on
 an `O`-lattice that is projective over `O[G]`. For such a lattice the dimension of
@@ -66,11 +67,10 @@ section Reciprocity
 
 variable {O : Type u} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
   (K : Type u) [Field K] [Algebra O K]
-  {G : Type u} [Group G] [Finite G] {κ : Type v} {L : κ → Type u} [∀ c, AddCommGroup (L c)]
+  {G : Type u} [Group G] {κ : Type v} {L : κ → Type u} [∀ c, AddCommGroup (L c)]
   [∀ c, Module O (L c)] [∀ c, Module.Finite O (L c)] [∀ c, Module.Free O (L c)]
   (ρ : ∀ c, Representation O G (L c))
 
-omit [Finite G] in
 /-- **Decomposition numbers are multiplicities in projective lifts** (Webb, Theorem 9.5.4). Let
 `ξ` be a representation of `G` on an `O`-lattice, projective over `O[G]`, whose reduction covers
 the absolutely simple `k[G]`-module `S i`. Then the decomposition number `D c i` is the dimension
@@ -98,7 +98,7 @@ theorem decompositionMatrix_eq_finrank_intertwiningMap {ι : Type*} {S : ι → 
     (Representation.IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq]
   exact (e.congrLeft _ (IsLocalRing.ResidueField O)).finrank_eq.symm
 
-variable [CharZero K] [Fintype κ]
+variable [NeZero (Nat.card G : K)] [Fintype κ]
   [∀ c, (Representation.baseChange K (ρ c)).IsIrreducible]
   (hρ : Pairwise fun c d ↦ IsEmpty
     ((Representation.baseChange K (ρ c)).Equiv (Representation.baseChange K (ρ d))))
@@ -109,8 +109,9 @@ variable [CharZero K] [Fintype κ]
     (Module.End K[G] (Representation.baseChange K (ρ c)).asModule) = 1)
 
 include hρ hcomp hendK in
-/-- **Projective characters** (Webb, Theorem 9.5.4). Let `(ρ c)` be lattices whose generic fibres
-are the irreducible `K[G]`-modules, all with endomorphism ring `K`. If `ξ` is a representation on
+/-- **Projective characters** (Webb, Theorem 9.5.4). Suppose that `|G|` is invertible in `K`, and
+let `(ρ c)` be lattices whose scalar extensions to `K` are the irreducible `K[G]`-modules, all with
+endomorphism ring `K`. If `ξ` is a representation on
 an `O`-lattice, projective over `O[G]`, whose reduction is a projective cover of the absolutely
 simple module `S i`, then the character of `K ⊗ ξ` is `∑ c, D c i • χ c`. -/
 theorem character_baseChange_eq_sum_decompositionMatrix_smul {ι : Type*} {S : ι → Type*}
@@ -134,13 +135,13 @@ theorem character_baseChange_eq_sum_decompositionMatrix_smul {ι : Type*} {S : �
 open scoped ModuleCat.Algebra in
 include hρ hcomp hendK in
 /-- **Brauer reciprocity `C = Dᵀ D`** (Webb, Theorem 9.5.4 and Corollary 9.5.6). Let `O` be a
-complete discrete valuation ring with residue field `k`, and `K` a field of characteristic zero
-over `O`, for instance the fraction field. Take exhaustive families of pairwise non-isomorphic
-indecomposable projective `k[G]`-modules `P i` and simple `k[G]`-modules `S i`, with `P i` a
-projective cover of `S i`, and lattices `L c` whose scalar extensions `K ⊗_O L c` are pairwise
-inequivalent irreducible representations including every irreducible one. If `K` and `k` split `G`,
-in the form `End (K ⊗_O L c) = K` and `End (S i) = k`, then the Cartan matrix is `Dᵀ D` for the
-decomposition matrix `D`. -/
+complete discrete valuation ring with residue field `k`, and `K` a field over `O` in which `|G|` is
+invertible, for instance the fraction field when it has characteristic zero. Take exhaustive
+families of pairwise non-isomorphic indecomposable projective `k[G]`-modules `P i` and simple
+`k[G]`-modules `S i`, with `P i` a projective cover of `S i`, and lattices `L c` whose
+scalar extensions `K ⊗_O L c` are pairwise inequivalent irreducible representations including every
+irreducible one. If `K` and `k` split `G`, in the form `End (K ⊗_O L c) = K` and `End (S i) = k`,
+then the Cartan matrix is `Dᵀ D` for the decomposition matrix `D`. -/
 theorem cartanMatrix_eq_transpose_mul_decompositionMatrix
     [IsAdicComplete (IsLocalRing.maximalIdeal O) O]
     [IsArtinianRing (IsLocalRing.ResidueField O)[G]] {ι : Type w} [Fintype ι]
@@ -160,6 +161,7 @@ theorem cartanMatrix_eq_transpose_mul_decompositionMatrix
       (Module.End (IsLocalRing.ResidueField O)[G] (S i)) = 1) :
     cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive =
       (decompositionMatrix ρ fun i ↦ S i)ᵀ * decompositionMatrix ρ fun i ↦ S i := by
+  have : Finite G := Nat.finite_of_card_ne_zero fun h ↦ NeZero.ne (Nat.card G : K) (by simp [h])
   choose f hf using hcover
   -- Lift each projective cover `P i` to a projective representation `ξ i` on an `O`-lattice.
   have hP (i : ι) := finiteProjectiveModules_iff.mp (P i).property
@@ -183,7 +185,6 @@ theorem cartanMatrix_eq_transpose_mul_decompositionMatrix
     rw [(Representation.IntertwiningMap.equivLinearMapAsModule _ _).finrank_eq,
       (LinearEquiv.homCongrRight (IsLocalRing.ResidueField O) (e' j).symm).finrank_eq]
     exact ((e' i).congrLeft _ (IsLocalRing.ResidueField O)).finrank_eq.symm
-  have : NeZero (Nat.card G : K) := ⟨Nat.cast_ne_zero.mpr Nat.card_pos.ne'⟩
   rw [hij, _root_.Representation.finrank_intertwiningMap_eq_sum_mul _ hρ hcomp hendK]
   push_cast
   refine Finset.sum_congr rfl fun c _ ↦ ?_

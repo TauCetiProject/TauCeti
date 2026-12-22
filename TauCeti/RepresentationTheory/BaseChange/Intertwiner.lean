@@ -49,7 +49,8 @@ field of a local ring `K` (`Representation.intertwiningMapBaseChangeEquivOfProje
 * `Representation.intertwiningMapBaseChangeEquivOfProjective`: arbitrary scalar extension commutes
   with intertwiner spaces out of a finitely generated projective representation.
 * `Representation.finrank_intertwiningMap_baseChange_of_projective`: the rank of such an
-  intertwiner space is unchanged by scalar extension.
+  intertwiner space is unchanged by scalar extension to a nonzero algebra, when the intertwiner
+  space is free over `K`.
 * `Representation.free_intertwiningMap` and
   `Representation.finrank_intertwiningMap_baseChange_eq_of_projective`: over a principal ideal
   domain, intertwiners between lattices form a lattice, and out of a projective lattice they have
@@ -237,7 +238,8 @@ private noncomputable def smulRightIntertwiningMap (θ : ρ.asModule →ₗ[K[G]
 
 private theorem smulRightIntertwiningMap_apply (θ : ρ.asModule →ₗ[K[G]] K[G]) (w : W) (v : V) :
     smulRightIntertwiningMap σ θ w v = σ.asAlgebraHom (θ (ρ.asModuleEquiv.symm v)) w :=
-  (IntertwiningMap.equivLinearMapAsModule_symm_apply _ _).trans rfl
+  (IntertwiningMap.equivLinearMapAsModule_symm_apply _ _).trans <| by
+    rw [LinearMap.smulRight_apply, asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply]
 
 /-- The scalar extension of `w ↦ (v ↦ θ(v) • w)`, compared with the action of `θ(v) ∈ K[G]` on
 `L ⊗ W`. -/

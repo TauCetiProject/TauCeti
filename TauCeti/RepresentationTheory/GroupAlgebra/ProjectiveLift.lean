@@ -57,8 +57,9 @@ reduction `𝔽₂[C₂]`, the projective cover of the trivial module.
   with kernel `ϖ X` has base change `k ⊗_O X` equivalent to `T` as a representation, and
   `TauCeti.baseChangeEquivOfReduction_tmul`: the equivalence sends `a ⊗ x` to `a • f x`.
   The underlying bijectivity is `TauCeti.liftBaseChange_reductionLinearMap_bijective`.
-* `TauCeti.exists_irreducible_reduction_residue_of_projective`: the same lift, with the kernel of
-  the reduction map written as `ϖ X` for a uniformizer `ϖ`.
+* `TauCeti.exists_projective_reduction_residue_span_irreducible_of_projective`:
+  `TauCeti.exists_projective_reduction_residue_of_projective` with the kernel of the reduction map
+  written as `ϖ X` for a uniformizer `ϖ`.
 * `TauCeti.exists_representation_projective_nonempty_equiv_baseChange_ofModule'`: every finitely
   generated projective `k[G]`-module is the reduction of a projective representation of `G` on an
   `O`-lattice.
@@ -298,7 +299,7 @@ projective `k[G]`-module `Y` is `X ⧸ ϖ X` for a uniformizer `ϖ` and an `O[G]
 `f : X → Y` whose kernel is `ϖ X`. This is
 `TauCeti.exists_projective_reduction_residue_of_projective` with the kernel written through a
 uniformizer, the form taken by `TauCeti.baseChangeEquivOfReduction`. -/
-theorem exists_irreducible_reduction_residue_of_projective
+theorem exists_projective_reduction_residue_span_irreducible_of_projective
     (Y : Type*) [AddCommGroup Y] [Module (IsLocalRing.ResidueField O)[G] Y]
     [Module.Finite (IsLocalRing.ResidueField O)[G] Y]
     [Module.Projective (IsLocalRing.ResidueField O)[G] Y] :
@@ -331,7 +332,7 @@ theorem exists_representation_projective_nonempty_equiv_baseChange_ofModule'
       Nonempty ((_root_.Representation.baseChange (IsLocalRing.ResidueField O) ρ).Equiv
         (_root_.Representation.ofModule' (k := IsLocalRing.ResidueField O) (G := G) Y)) := by
   obtain ⟨ϖ, hϖ, n, X, _, hXp, f, hf, hfker⟩ :=
-    exists_irreducible_reduction_residue_of_projective (O := O) (G := G) Y
+    exists_projective_reduction_residue_span_irreducible_of_projective (O := O) (G := G) Y
   let _ : Module O Y := Module.compHom Y (algebraMap O (IsLocalRing.ResidueField O))
   have : IsScalarTower O (IsLocalRing.ResidueField O) Y := IsScalarTower.of_compHom _ _ _
   exact ⟨n, X, _root_.Representation.ofModule' (k := O) (G := G) X, inferInstance, inferInstance,

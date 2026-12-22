@@ -112,13 +112,10 @@ theorem finrank_linearMap_eq_sum_jordanHolderMultiplicity_mul (Q M : Type u) [Ad
     projectiveExtEuler_of_of, jordanHolderCoordinate_of, smul_eq_mul] at h
   -- `h` uses the `k`-module structures that `ModuleCat` derives from the `A`-actions on `M` and
   -- on the `S i` (`ModuleCat.moduleOfAlgebraModule`), while the statement uses the given ones.
-  -- Both make `k → A → -` a scalar tower, so `Module.ext_of_isScalarTower` identifies them.
   obtain rfl : ‹Module k M› = ModuleCat.moduleOfAlgebraModule (ModuleCat.of A M) :=
-    Module.ext_of_isScalarTower (S := A) _ _ inferInstance
-      (ModuleCat.isScalarTower_of_algebra_moduleCat (k := k) (ModuleCat.of A M))
+    (ModuleCat.moduleOfAlgebraModule_of_eq M).symm
   obtain rfl : ‹∀ i, Module k (S i)› = fun i ↦ ModuleCat.moduleOfAlgebraModule (S i).obj :=
-    funext fun i ↦ Module.ext_of_isScalarTower (S := A) _ _ inferInstance
-      (ModuleCat.isScalarTower_of_algebra_moduleCat (k := k) (S i).obj)
+    funext fun i ↦ (ModuleCat.moduleOfAlgebraModule_of_eq (S i)).symm
   refine Nat.cast_injective (R := ℤ) ?_
   push_cast
   exact h.symm

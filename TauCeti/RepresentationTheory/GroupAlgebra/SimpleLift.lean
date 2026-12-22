@@ -91,7 +91,7 @@ theorem exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearE
   have : Module.Finite (IsLocalRing.ResidueField O)[H] T := inferInstance
   have := Module.projective_of_isSemisimpleRing (IsLocalRing.ResidueField O)[H] T
   obtain ⟨ϖ, hϖ, n, X, _, -, f, hf, hfker'⟩ :=
-    TauCeti.exists_irreducible_reduction_residue_of_projective (O := O) (G := H) T
+    TauCeti.exists_projective_reduction_residue_span_irreducible_of_projective (O := O) (G := H) T
   have := IsSimpleModule.nontrivial (IsLocalRing.ResidueField O)[H] T
   have : Nontrivial X := hf.nontrivial
   refine ⟨X, inferInstance, inferInstance, Representation.ofModule' (k := O) (G := H) X,

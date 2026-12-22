@@ -148,12 +148,11 @@ on an `S`-module `M` that each form a scalar tower `R → S → M` are equal, si
 as `algebraMap R S r`. The module analogue of `Algebra.restrictScalars_eq`. -/
 theorem Module.ext_of_isScalarTower {R S M : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
     [AddCommMonoid M] [Module S M] (i₁ i₂ : Module R M)
-    (h₁ : @IsScalarTower R S M _ _ i₁.toSMul) (h₂ : @IsScalarTower R S M _ _ i₂.toSMul) :
+    (h₁ : letI := i₁; IsScalarTower R S M) (h₂ : letI := i₂; IsScalarTower R S M) :
     i₁ = i₂ :=
-  Module.ext <| by
-    ext r m
-    exact (@algebraMap_smul R _ S _ _ M _ _ i₁ h₁ r m).symm.trans
-      (@algebraMap_smul R _ S _ _ M _ _ i₂ h₂ r m)
+  Module.ext' _ _ fun r m ↦
+    (letI := i₁; haveI := h₁; algebraMap_smul S r m).symm.trans
+      (letI := i₂; haveI := h₂; algebraMap_smul S r m)
 
 /-- **An isomorphism of `S`-algebras fixes the constants** of a scalar tower `R → S`, in the form
 `τ (algebraMap R A c) = algebraMap R B (σ c)` with `τ = e.toRingEquiv` and `σ = RingEquiv.refl R`.

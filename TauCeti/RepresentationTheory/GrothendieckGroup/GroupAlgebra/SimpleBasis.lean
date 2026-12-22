@@ -44,6 +44,17 @@ theorem isExhaustiveSimpleFamily_of_forall_isIrreducible
     ((Representation.isIrreducible_ofModule'_iff M).mpr hM)
   exact ⟨i, ⟨(Representation.ofModule'AsModuleEquiv M).symm.trans e⟩⟩
 
+/-- Pairwise inequivalent representations give pairwise non-isomorphic bundled modules
+`(σ c).asModuleFG`. -/
+theorem pairwise_isEmpty_asModuleFG_linearEquiv {U : I → Type*} [∀ c, AddCommGroup (U c)]
+    [∀ c, Module k (U c)] (σ : ∀ c, _root_.Representation k G (U c))
+    [∀ c, Module.Finite k[G] (σ c).asModule]
+    (hσ : Pairwise fun c d ↦ IsEmpty ((σ c).Equiv (σ d))) :
+    Pairwise fun c d ↦ IsEmpty ((σ c).asModuleFG ≃ₗ[k[G]] (σ d).asModuleFG) :=
+  -- The carrier of `(σ c).asModuleFG = FGModuleCat.of k[G] (σ c).asModule` is `(σ c).asModule`.
+  fun c d hcd ↦ show IsEmpty ((σ c).asModule ≃ₗ[k[G]] (σ d).asModule) from
+    Representation.isEmpty_equiv_iff.mp (hσ hcd)
+
 /-- **A complete family of irreducible representations gives an exhaustive simple family.** For a
 finite monoid `G`, if every finite-dimensional irreducible representation is equivalent to one of
 the `σ c`, then the bundled modules `(σ c).asModuleFG` form an exhaustive family of simple

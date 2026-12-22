@@ -20,10 +20,12 @@ import TauCeti.RepresentationTheory.Maschke
 
 Let `K` be a field in which the order of the finite group `G` is invertible, and let `(σ c)` be a
 finite complete family of pairwise inequivalent irreducible representations of `G` over `K`, each
-with endomorphism ring `K`. Then every finite-dimensional representation is determined, through
-its intertwiners into the `σ c`, by its multiplicities:
+with endomorphism ring `K`. Multiplicities, intertwiner dimensions and characters of
+finite-dimensional representations `ρ` and `τ` are then expressed through the dimensions of the
+spaces of intertwiners into the `σ c`:
 
-* the multiplicity of `σ c` in `ρ` is `dim Hom_G(ρ, σ c)`;
+* the multiplicity of `σ c` in `ρ` is `dim Hom_G(ρ, σ c)`, which does not need the family to be
+  complete;
 * `dim Hom_G(ρ, τ) = ∑ c, dim Hom_G(ρ, σ c) · dim Hom_G(τ, σ c)`;
 * the character of `ρ` is `∑ c, dim Hom_G(ρ, σ c) • χ c`.
 
@@ -69,17 +71,6 @@ theorem jordanHolderMultiplicity_eq_finrank_intertwiningMap (ρ : Representation
   rw [finrank_intertwiningMap_comm, (IntertwiningMap.equivLinearMapAsModule τ ρ).finrank_eq]
   exact ((isProjectiveCover_id (R := K[G]) (M := τ.asModule)
     ).finrank_linearMap_eq_jordanHolderMultiplicity hτ _).symm
-
-omit [NeZero (Nat.card G : K)] [∀ c, FiniteDimensional K (U c)] [∀ c, (σ c).IsIrreducible] in
-/-- Pairwise inequivalent representations give pairwise non-isomorphic bundled modules
-`(σ c).asModuleFG`. -/
-private theorem pairwise_isEmpty_asModuleFG_linearEquiv [∀ c, Module.Finite K[G] (σ c).asModule]
-    (hσ : Pairwise fun c d ↦ IsEmpty ((σ c).Equiv (σ d))) :
-    Pairwise fun c d ↦
-      IsEmpty (((σ c).asModuleFG : Type u) ≃ₗ[K[G]] ((σ d).asModuleFG : Type u)) :=
-  -- The carrier of `(σ c).asModuleFG = FGModuleCat.of K[G] (σ c).asModule` is `(σ c).asModule`.
-  fun c d hcd ↦ show IsEmpty ((σ c).asModule ≃ₗ[K[G]] (σ d).asModule) from
-    TauCeti.Representation.isEmpty_equiv_iff.mp (hσ hcd)
 
 /-- **Intertwiner dimensions through a complete family of absolutely simple representations.**
 When `|G|` is invertible in `K` and `(σ c)` is a finite complete family of pairwise inequivalent

@@ -8,7 +8,7 @@ module
 public import TauCeti.RepresentationTheory.BrauerCharacter.Lattice
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap.Basic
 public import TauCeti.RepresentationTheory.GrothendieckGroup.SimpleBasis
-import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.Category.ModuleCat.Algebra
 import TauCeti.RepresentationTheory.BrauerCharacter.Multiplicity
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.DecompositionMap.Surjectivity
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.PGroup
@@ -78,6 +78,7 @@ variable (ρ : ∀ c, Representation O G (L c)) (S : ι → Type*)
     [∀ i, AddCommGroup (S i)] [∀ i, Module (IsLocalRing.ResidueField O)[G] (S i)]
 
 /-- **Decomposition numbers are composition multiplicities**: `D c i = [k ⊗_O L c : S i]`. -/
+@[simp]
 theorem decompositionMatrix_apply (c : κ) (i : ι) :
     decompositionMatrix ρ S c i = (jordanHolderMultiplicity (IsLocalRing.ResidueField O)[G]
       (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule (S i) : ℤ) :=
@@ -134,15 +135,10 @@ theorem decompositionMatrix_eq_finrank_of_isPGroup {G : Type u} [Group G] [Finit
     finrankK0_of, Nat.cast_one, smul_eq_mul, mul_one]
   -- The left side is the `k`-rank of `k ⊗_O L c` for the `k`-module structure that `ModuleCat`
   -- derives from the `k[G]`-action (`ModuleCat.moduleOfAlgebraModule`), not the one of the scalar
-  -- extension. Both make `k → k[G] → k ⊗_O L c` a scalar tower, so they are equal.
-  have hinst := Module.ext_of_isScalarTower (S := (IsLocalRing.ResidueField O)[G])
-    (M := (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule)
-    (ModuleCat.moduleOfAlgebraModule (FGModuleCat.of (IsLocalRing.ResidueField O)[G]
-      (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule).obj) inferInstance
-    (ModuleCat.isScalarTower_of_algebra_moduleCat (k := IsLocalRing.ResidueField O)
-      (FGModuleCat.of (IsLocalRing.ResidueField O)[G]
-        (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule).obj) inferInstance
-  rw [hinst, (Representation.baseChange _ (ρ c)).asModuleEquiv.finrank_eq,
+  -- extension; `ModuleCat.moduleOfAlgebraModule_of_eq` identifies them.
+  rw [ModuleCat.moduleOfAlgebraModule_of_eq
+      (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule,
+    (Representation.baseChange _ (ρ c)).asModuleEquiv.finrank_eq,
     Module.finrank_baseChange]
 
 omit [∀ i, IsSimpleModule (IsLocalRing.ResidueField O)[G] (S i)] in
@@ -242,7 +238,7 @@ theorem character_eq_sum_decompositionMatrix_mul {g : G} [HasEnoughRootsOfUnity 
         (σ i).brauerCharacter p τ g := by
   rw [← Representation.brauerCharacter_baseChange_eq_character p τ (ρ c) f hf hg hgm,
     Representation.brauerCharacter_eq_sum_jordanHolderMultiplicity p τ hσ hcomp g]
-  simp only [decompositionMatrix_apply, Int.cast_natCast]
+  simp
 
 end Character
 
