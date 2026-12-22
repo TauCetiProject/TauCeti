@@ -43,6 +43,9 @@ the two integrations in `∫ y' · L_φ y`.
   the integrand of the lift is integrable.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.exists_continuousLinearMap_lift`: the values of the
   lift are continuous linear forms `L_h` of the datum.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.integrable_lift`,
+  `TauCeti.FramedHermitianSpace.ThetaKernel.lift_integral_datum`: for `y` of rapid decay, the lift
+  by an integral of data is the integral of the lifts.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.continuous_lift`,
   `TauCeti.FramedHermitianSpace.ThetaKernel.lift_rationalPoints_mul`,
   `TauCeti.FramedHermitianSpace.ThetaKernel.hasModerateGrowth_lift`: the lift is continuous, left
@@ -183,6 +186,22 @@ theorem exists_continuousLinearMap_lift (hy : S.HasRapidDecay y)
   · exact (hC φ h).trans_eq (by ring)
   · rw [LinearMap.mkContinuous_apply]
     simp [L]
+
+/-- The lifts of a function of rapid decay by an integrable family of data are integrable. -/
+theorem integrable_lift {Z : Type*} [MeasurableSpace Z] {μ : Measure Z} {ψ : Z → X}
+    (hy : S.HasRapidDecay y) (hym : AEStronglyMeasurable y ν) (hψ : Integrable ψ μ)
+    (h : adelicUnitaryGroup E t) : Integrable (fun z ↦ Θ.lift ν (ψ z) y h) μ := by
+  obtain ⟨L, hL⟩ := Θ.exists_continuousLinearMap_lift ν hy hym
+  simpa only [hL] using (L h).integrable_comp hψ
+
+/-- The lift of a function of rapid decay by the integral of an integrable family of data is the
+integral of the lifts. -/
+theorem lift_integral_datum [CompleteSpace X] {Z : Type*} [MeasurableSpace Z] {μ : Measure Z}
+    {ψ : Z → X} (hy : S.HasRapidDecay y) (hym : AEStronglyMeasurable y ν) (hψ : Integrable ψ μ)
+    (h : adelicUnitaryGroup E t) :
+    Θ.lift ν (∫ z, ψ z ∂μ) y h = ∫ z, Θ.lift ν (ψ z) y h ∂μ := by
+  obtain ⟨L, hL⟩ := Θ.exists_continuousLinearMap_lift ν hy hym
+  simpa only [hL] using ((L h).integral_comp_comm hψ).symm
 
 /-- For `y` of rapid decay, the lift is continuous. -/
 theorem continuous_lift (hy : S.HasRapidDecay y) (hym : AEStronglyMeasurable y ν) (φ : X) :
