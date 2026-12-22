@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.PermanentCycle
 public import TauCeti.AlgebraicTopology.Singular.FilteredSpace.Basic
 
 /-!
-# Vanishing of higher differentials of a filtered space from liftable classes
+# Vanishing of differentials of a filtered space from liftable classes
 
 Let `X : ℤ → Set Y` be an increasing family of subsets of a space `Y`, with spectral sequence
 `TauCeti.filteredSpaceSpectralSequence`, whose first page at `(p, q)` is `Hₙ(X (q + 1), X q)` for
@@ -27,11 +27,19 @@ The lifting hypothesis is stated without elements: every morphism out of `Hₙ(X
 vanishes on the classes coming from `Hₙ(X (q + 1), X a)` vanishes on those coming from
 `Hₙ(X (q + 1), X (q - 1))`.
 
+If the inclusion `X q ⊆ X (q + 1)` is injective on homology in degree `n - 1`, for instance because
+`X q` is a retract of `X (q + 1)`, then every class of `Hₙ(X (q + 1), X q)` comes from an absolute
+class, by the exact sequence of the pair. So all the differentials out of `(p, q)` vanish, those of
+the first page included
+(`TauCeti.filteredSpaceSpectralSequence_page_d_eq_zero_of_mono`).
+
 ## Main results
 
 * `TauCeti.filteredSpaceSpectralSequence_page_d_eq_zero_of_forall_comp_eq_zero`: if the cycles of
   the first differential at `(p, q)` come from `Hₙ(X (q + 1), X a)`, the differential `d_r` out of
   `(p, q)` vanishes for `3 ≤ r ≤ q - a + 1`.
+* `TauCeti.filteredSpaceSpectralSequence_page_d_eq_zero_of_mono`: if `X q ⊆ X (q + 1)` is injective
+  on homology in degree `n - 1`, every differential out of `(p, q)` vanishes.
 
 ## References
 
@@ -91,5 +99,35 @@ theorem filteredSpaceSpectralSequence_page_d_eq_zero_of_forall_comp_eq_zero (r :
   refine (congrArg (· ≫ _) e₂).trans ?_
   refine (Category.assoc _ _ _).trans ?_
   exact (congrArg (_ ≫ ·) key).trans comp_zero
+
+/-- **The differentials out of a step that is injective in homology vanish.** Let `p + q = -n`, and
+suppose that the inclusion `X q ⊆ X (q + 1)` is injective on homology in degree `n - 1` (nothing is
+asked for `n = 0`). Then on every page `r` of the spectral sequence of the filtered space the
+differential from `(p, q)` to `(p + r, q - r + 1)` vanishes. -/
+theorem filteredSpaceSpectralSequence_page_d_eq_zero_of_mono (r : ℤ) (hr : 2 ≤ r) (p q : ℤ) (n : ℕ)
+    (hn : p + q = -n)
+    (h : ∀ m : ℕ, m + 1 = n → Mono (SSet.homologyMap (TopCat.toSSet.map
+      (TopPair.ofInclusion (hX (Int.le_add_one le_rfl : q ≤ q + 1))).map) R m)) :
+    ((filteredSpaceSpectralSequence R hX).page r).d (p, q) (p + r, q - r + 1) = 0 := by
+  have hπ := TopPair.epi_singularHomologyπ_of_mono _ R n h
+  -- Every class of the first page at `(p, q)` lifts to `Hₙ(X (q + 1), X a)`, for every `a ≤ q`.
+  -- The outer pair of the triple is the pair `(X (q + 1), X q)` of `hπ`, definitionally
+  -- (`TopTriple.outerPair_obj_ofInclusions`).
+  have hepi (a : ℤ) (ha : a ≤ q) := TopTriple.epi_singularHomologyMap_totalToOuter_of_epi
+    (TopTriple.ofInclusions (hX ha) (hX (show q ≤ q + 1 by lia))) R n hπ
+  rcases hr.eq_or_lt with rfl | hr
+  · -- The first differential is the connecting map of a triple, which vanishes on these lifts.
+    rcases n with _ | n
+    · exact (isZero_filteredSpaceSpectralSequence_page_two_X R hX _ (by dsimp only; lia)).eq_of_tgt
+        _ _
+    have := hepi (q - 1) (by lia)
+    have hδ := (cancel_epi _).1 ((TopTriple.comp_singularHomologyδ (TopTriple.ofInclusions
+      (hX (show q - 1 ≤ q by lia)) (hX (show q ≤ q + 1 by lia))) R (n + 1) n).trans comp_zero.symm)
+    rw [show q - 2 + 1 = q - 1 by lia, filteredSpaceSpectralSequence_first_page_d_eq R hX q p n hn,
+      hδ, zero_comp, comp_zero]
+  · refine filteredSpaceSpectralSequence_page_d_eq_zero_of_forall_comp_eq_zero R hX r hr p q
+      (q - r + 1) le_rfl n hn fun Z φ hφ ↦ ?_
+    have := hepi (q - r + 1) (by lia)
+    rw [(cancel_epi _).1 (hφ.trans comp_zero.symm), comp_zero]
 
 end TauCeti

@@ -162,6 +162,24 @@ instance [CategoryWithHomology C] :
         (congrArg (fun f ↦ f.f 0) (T.singularChainComplexπ_comp_totalToOuter R)))
   exact HomologicalComplex.epi_homologyMap_of_epi_of_not_rel _ _ (by simp)
 
+/-- For a triple `(X, A, B)`, the map `Hₙ(X) ⟶ Hₙ(X, A)` factors through `Hₙ(X, B)`. -/
+@[reassoc]
+lemma singularHomologyπ_comp_singularHomologyMap_totalToOuter [CategoryWithHomology C] (n : ℕ) :
+    (totalPair.obj T).singularHomologyπ R n ≫
+        TopPair.singularHomologyMap (totalToOuter.app T) R n =
+      (outerPair.obj T).singularHomologyπ R n :=
+  (HomologicalComplex.homologyMap_comp _ _ n).symm.trans
+    (congrArg (HomologicalComplex.homologyMap · n) (T.singularChainComplexπ_comp_totalToOuter R))
+
+/-- For a triple `(X, A, B)`, the map `Hₙ(X, B) ⟶ Hₙ(X, A)` is an epimorphism when
+`Hₙ(X) ⟶ Hₙ(X, A)` is. -/
+lemma epi_singularHomologyMap_totalToOuter_of_epi [CategoryWithHomology C] (n : ℕ)
+    (h : Epi ((outerPair.obj T).singularHomologyπ R n)) :
+    Epi (TopPair.singularHomologyMap (totalToOuter.app T) R n) :=
+  -- As above, the epimorphism is supplied explicitly: instance search does not identify the two
+  -- forms of the ambient homology.
+  @epi_of_epi_fac _ _ _ _ _ _ _ _ h (T.singularHomologyπ_comp_singularHomologyMap_totalToOuter R n)
+
 /-- In each degree, the map `Cₙ(A, B) ⟶ Cₙ(X, B)` of relative singular chains of a triple
 `(X, A, B)` is a split monomorphism: a retraction of `Cₙ(A) ⟶ Cₙ(X)` is the identity on the chains
 of `B`, so it descends to the quotients by them. -/
