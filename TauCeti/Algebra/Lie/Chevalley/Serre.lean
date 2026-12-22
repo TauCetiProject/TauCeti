@@ -113,7 +113,8 @@ private theorem finite_and_isKilling_rat (hCM : CM.IsFiniteCartan) :
       rw [LieAlgebra.Basis.reindex_A, RootPairing.Base.chevalleyLieBasis_A]
       exact rl.rootPairingBase_cartanMatrix_eq
     rw [h]
-    exact CM.transpose_transpose
+    exact (congrArg Matrix.transpose (hCM.transpose.rowRealisation_matrix ℤ)).trans
+      CM.transpose_transpose
   let φ := B.serreLiftEquiv hA
   exact ⟨.equiv φ.symm.toLinearEquiv, φ.symm.isKilling⟩
 
