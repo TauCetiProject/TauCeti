@@ -34,8 +34,6 @@ closed point `m` and `M_m` for the pullback of `M` to it. Fix a degree `n` and s
   A global section on which a functional takes the value one has nonzero pullback over any
   nontrivial target ring (`pullbackSections_ne_zero_of_forall_subsingleton_cohomology_one_fiber`).
 
-All declarations are in the namespace `TauCeti.AlgebraicGeometry`.
-
 For a family of curves, vanishing of `H¹` on every closed fibre therefore makes `H⁰` locally free
 with formation commuting with every base change, over any Noetherian base. Over a reduced base,
 local constancy of the dimension of fibre `H¹` gives local freeness by

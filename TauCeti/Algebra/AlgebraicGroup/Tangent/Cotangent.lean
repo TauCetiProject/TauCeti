@@ -221,6 +221,13 @@ noncomputable def cotangentSpaceMap (φ : A →ₐc[R] A') :
     show x ∈ (AugmentationIdeal R A').comap (φ : A →ₐ[R] A') from
       (BialgHom.comap_augmentationIdeal φ).ge hx
 
+/-- The cotangent map of `φ` is `Ideal.mapCotangent` along the underlying algebra map of `φ`,
+which sends the augmentation ideal of `A` into that of `A'`. -/
+theorem cotangentSpaceMap_eq_mapCotangent (φ : A →ₐc[R] A') :
+    cotangentSpaceMap φ =
+      Ideal.mapCotangent _ _ (φ : A →ₐ[R] A') φ.comap_augmentationIdeal.ge :=
+  (rfl)
+
 /-- The cotangent map sends the class of an augmentation element to the class of its image. -/
 @[simp]
 lemma cotangentSpaceMap_toCotangent (φ : A →ₐc[R] A') (x : AugmentationIdeal R A) :
@@ -386,11 +393,10 @@ theorem ker_cotangentSpaceMap_of_surjective {ψ : A →ₐc[R] A'} (hψ : Functi
     (sup_eq_right.mpr hker).symm ▸ ψ.comap_augmentationIdeal
   have hmap : LinearMap.ker (cotangentSpaceMap ψ) = (LinearMap.ker (Ideal.mapCotangent _ _
       (Algebra.ofId A A') (le_of_le_of_eq le_sup_right hcomap.symm))).restrictScalars R := by
-    ext x
-    obtain ⟨a, rfl⟩ := (AugmentationIdeal R A).toCotangent_surjective x
-    rw [Submodule.restrictScalars_mem, LinearMap.mem_ker, LinearMap.mem_ker,
-      cotangentSpaceMap_toCotangent, Ideal.mapCotangent_toCotangent]
-    simp only [Algebra.ofId_apply, RingHom.algebraMap_toAlgebra, RingHom.coe_coe]
+    -- Both sides are `Ideal.mapCotangent` along `ψ`: the algebra map `A → A'` of
+    -- `ψ.toAlgebra` is `ψ` by definition.
+    rw [cotangentSpaceMap_eq_mapCotangent]
+    rfl
   rw [hmap, Ideal.mapCotangent_ker_of_surjective hψ hcomap, inf_eq_left.mpr hker]
   ext x
   constructor

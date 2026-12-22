@@ -32,6 +32,8 @@ These are used to count the principal minors of an adjacency matrix.
   avoidance of `r`.
 * `SimpleGraph.exists_isNIndepSet_induce_iff` relates independent sets of a given size in
   an induced graph to those contained in its vertex set.
+* `SimpleGraph.isClique_compl_comap_compl_iff` characterizes cliques in the complement of a
+  pullback of the complement by their images in the original graph.
 * `SimpleGraph.isClique_range_iff_pairwise`: the range of an injective family is a clique exactly
   when its members are pairwise adjacent.
 * `SimpleGraph.sum_powersetCard_ite_isClique`: summing a constant over the `k`-sets of vertices
@@ -97,6 +99,18 @@ theorem exists_isNIndepSet_induce_iff (G : SimpleGraph V) (u : Set V) (n : ℕ) 
   -- An independent set of size `n` witnesses failure of clique-freeness in the complement.
   simpa only [CliqueFree, induce_compl, isNClique_compl, not_forall, not_not,
     CliqueFreeOn, exists_prop] using not_congr (Gᶜ.cliqueFree_induce_iff u n)
+
+/-- A set is a clique in the complement of the pullback of the complement exactly when
+its image is a clique in the original graph. -/
+theorem isClique_compl_comap_compl_iff {W : Type*} {f : W → V} {s : Set W} :
+    (Gᶜ.comap f)ᶜ.IsClique s ↔ G.IsClique (f '' s) := by
+  constructor
+  · intro hs
+    rw [← isIndepSet_compl G]
+    exact Set.Pairwise.image fun a ha b hb hab ↦ ((compl_adj ..).1 (hs ha hb hab)).2
+  · intro hs a ha b hb hab
+    exact (compl_comap_compl_adj G).mpr ⟨hab, or_iff_not_imp_left.mpr
+      (hs (Set.mem_image_of_mem _ ha) (Set.mem_image_of_mem _ hb))⟩
 
 /-- A vertex lies in a triangle exactly when it has two adjacent neighbours. -/
 theorem exists_isNClique_three_mem_iff {v : V} :

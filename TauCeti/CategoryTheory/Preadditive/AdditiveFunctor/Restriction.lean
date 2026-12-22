@@ -18,7 +18,9 @@ public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Basic
 Precomposition with an additive functor induces a functor on additive functor categories.
 When the precomposing functor is full and every target object is a retract of an image object,
 restriction reflects additivity. This lets an equivalence on ordinary functor categories
-restrict to the additive functors.
+restrict to the additive functors. Restriction along a functor `J` is an equivalence as soon as
+`G ⋙ K ≅ J ⋙ L` with restriction along `G`, `K` and `L` equivalences
+(`CategoryTheory.Functor.isEquivalence_additiveWhiskeringLeft_of_iso`).
 
 Restriction along an `R`-linear functor `J` preserves the scalar identities `r • 𝟙 X`
 (`CategoryTheory.AdditiveFunctor.additiveWhiskeringLeft_obj_map_smul_id`). Hence it is itself
@@ -85,6 +87,21 @@ theorem _root_.CategoryTheory.NatIso.additiveWhiskeringLeft_inv_app_hom
     {J K : C ⥤ D} [J.Additive] [K.Additive] (e : J ≅ K) (F : D ⥤+ E) :
     ((NatIso.additiveWhiskeringLeft (E := E) e).inv.app F).hom = whiskerRight e.inv F.obj :=
   (rfl)
+
+variable (E) in
+/-- Restriction along `J` is an equivalence when `G ⋙ K ≅ J ⋙ L` and restriction along `G`, `K`
+and `L` are equivalences. -/
+theorem isEquivalence_additiveWhiskeringLeft_of_iso {C' : Type*} [Category* C'] [Preadditive C']
+    {B : Type*} [Category* B] [Preadditive B] {J : C ⥤ D} {G : C ⥤ C'} {K : C' ⥤ B} {L : D ⥤ B}
+    [J.Additive] [G.Additive] [K.Additive] [L.Additive] (e : G ⋙ K ≅ J ⋙ L)
+    [(G.additiveWhiskeringLeft E).IsEquivalence] [(K.additiveWhiskeringLeft E).IsEquivalence]
+    [(L.additiveWhiskeringLeft E).IsEquivalence] : (J.additiveWhiskeringLeft E).IsEquivalence := by
+  have h₁ : ((G ⋙ K).additiveWhiskeringLeft E).IsEquivalence := by
+    rw [additiveWhiskeringLeft_comp]
+    infer_instance
+  have h₂ := (isEquivalence_iff_of_iso (NatIso.additiveWhiskeringLeft (E := E) e)).1 h₁
+  rw [additiveWhiskeringLeft_comp] at h₂
+  exact isEquivalence_of_comp_left (L.additiveWhiskeringLeft E) _
 
 /-- Fully faithful precomposition remains fully faithful on additive functors. -/
 def fullyFaithfulAdditiveWhiskeringLeft (J : C ⥤ D) [J.Additive]
