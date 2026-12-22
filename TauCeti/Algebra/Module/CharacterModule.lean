@@ -19,7 +19,7 @@ points, and when `M` is finite its character module is finite with as many eleme
 `M` is infinite, so is its character module:
 
 * `TauCeti.CharacterModule.eval_injective`: evaluation embeds `M` in its double character module;
-* `TauCeti.CharacterModule.evalLinearEquiv`: for a finite module `M` over a commutative ring `A`,
+* `CharacterModule.evalLinearEquiv`: for a finite module `M` over a commutative ring `A`,
   evaluation is an isomorphism `M ≃ₗ[A] CharacterModule (CharacterModule M)`;
 * instances `Finite (CharacterModule M)` and `Finite (M →+ AddCircle (1 : ℚ))` for finite `M`;
 * `TauCeti.natCard_characterModule`: `Nat.card (CharacterModule M) = Nat.card M` for every abelian
@@ -144,33 +144,37 @@ theorem CharacterModule.eval_bijective (M : Type*) [AddCommGroup M] [Finite M] :
     ((natCard_characterModule (CharacterModule M)).trans
       (natCard_characterModule M)).le
 
+end TauCeti
+
+namespace CharacterModule
+
 /-- Evaluation `m ↦ (y ↦ y m)` from a finite module to its double character module, as an
 isomorphism of `A`-modules. -/
-noncomputable def CharacterModule.evalLinearEquiv (A M : Type*) [CommRing A] [AddCommGroup M]
+noncomputable def evalLinearEquiv (A M : Type*) [CommRing A] [AddCommGroup M]
     [Module A M] [Finite M] : M ≃ₗ[A] CharacterModule (CharacterModule M) :=
   LinearEquiv.ofBijective
     ({ toFun m := (AddMonoidHom.eval m : CharacterModule (CharacterModule M))
        map_add' := map_add _
        map_smul' _ _ := rfl } : M →ₗ[A] CharacterModule (CharacterModule M))
-    (CharacterModule.eval_bijective M)
+    (TauCeti.CharacterModule.eval_bijective M)
 
 /-- `CharacterModule.evalLinearEquiv` evaluates characters. -/
 @[simp]
-theorem CharacterModule.evalLinearEquiv_apply_apply (A : Type*) {M : Type*} [CommRing A]
+theorem evalLinearEquiv_apply_apply (A : Type*) {M : Type*} [CommRing A]
     [AddCommGroup M] [Module A M] [Finite M] (m : M) (y : CharacterModule M) :
-    CharacterModule.evalLinearEquiv A M m y = y m :=
+    evalLinearEquiv A M m y = y m :=
   (rfl)
 
 /-- The inverse of `CharacterModule.evalLinearEquiv` recovers the point at which a character of
 the character module evaluates: `y (ψ⁻¹) = ψ y`. -/
 @[simp]
-theorem CharacterModule.apply_evalLinearEquiv_symm (A : Type*) {M : Type*} [CommRing A]
+theorem apply_evalLinearEquiv_symm (A : Type*) {M : Type*} [CommRing A]
     [AddCommGroup M] [Module A M] [Finite M] (ψ : CharacterModule (CharacterModule M))
-    (y : CharacterModule M) : y ((CharacterModule.evalLinearEquiv A M).symm ψ) = ψ y :=
-  (CharacterModule.evalLinearEquiv_apply_apply A _ y).symm.trans
-    (DFunLike.congr_fun ((CharacterModule.evalLinearEquiv A M).apply_symm_apply ψ) y)
+    (y : CharacterModule M) : y ((evalLinearEquiv A M).symm ψ) = ψ y :=
+  (evalLinearEquiv_apply_apply A _ y).symm.trans
+    (DFunLike.congr_fun ((evalLinearEquiv A M).apply_symm_apply ψ) y)
 
-end TauCeti
+end CharacterModule
 
 /-- Pulling a character back along a homomorphism from the character module of a finite
 abelian group gives evaluation at a point of that group. -/
