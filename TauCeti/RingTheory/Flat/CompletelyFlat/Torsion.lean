@@ -164,6 +164,6 @@ theorem isCompletelyFlatModule_iff_forall_primaryComponent_eq_top :
     fun h ↦ isCompletelyFlatModule_iff_forall_isTorsionBySet.2 fun N hN ↦ h N ?_⟩
   refine I.primaryComponent_eq_top_of_le_annihilator (n := 1) ?_
   rw [pow_one]
-  exact Module.isTorsionBySet_iff_subset_annihilator.1 hN
+  exact (Module.isTorsionBySet_iff_subset_annihilator _ _).1 hN
 
 end TauCeti.DerivedDeRham
