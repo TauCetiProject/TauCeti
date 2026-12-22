@@ -27,8 +27,10 @@ the size estimate `‖K x y‖ ≤ C / dist x y ^ n` and the two-variable smooth
 pseudometric space with growth exponent `n : ℝ` and any seminormed additive group codomain, proves
 its algebra (`zero`, `mono`, `mono_exponent`, `swap`, `star_swap`, `add`, `smul`, `neg`, `sub`),
 off-diagonal continuity on a metric space with a seminormed additive commutative group codomain
-(`continuousOn_uncurry`, `continuousOn_of_notMem`), integrability on an open set where `f ∈ L²`
-vanishes (`integrable_smul_of_isOpen`), the difference-kernel smoothness helper
+(`continuousOn_uncurry`, `continuousOn_of_notMem`), and, on a finite-dimensional real normed space
+with an additive Haar measure and `n` its dimension, integrability of `y ↦ K x y • f y` over the
+whole space for `x` in an open set where `f ∈ L²` vanishes (`integrable_smul_of_isOpen`), together
+with the difference-kernel smoothness helper
 (`TauCeti.norm_sub_add_norm_sub_le_of_norm_sub_le`), and shows that the
 pointwise estimate implies Hörmander's condition with `B = C A 2ⁿ / (2^δ - 1)` in any metric
 measure space whose balls satisfy the growth bound `μ (closedBall y r) ≤ A rⁿ`
@@ -60,8 +62,10 @@ estimate** `‖K x y‖ ≤ C₀ dist x y ^ (-n)` it then holds with the factor 
   growth exponent `n : ℝ`, constant `C : ℝ≥0`, and smoothness exponent `δ > 0`, together with its
   algebra (`zero`, `mono`, `mono_exponent`, `swap`, `star_swap`, `add`, `smul`, `neg`, `sub`),
   off-diagonal continuity on a metric space with a seminormed additive commutative group codomain
-  (`continuousOn_uncurry`, `continuousOn_of_notMem`), integrability on an open set where an `L²`
-  function vanishes (`integrable_smul_of_isOpen`), and Hörmander estimates
+  (`continuousOn_uncurry`, `continuousOn_of_notMem`), integrability of `y ↦ K x y • f y` over the
+  whole space for `x` in an open set where `f ∈ L²` vanishes on a finite-dimensional real normed
+  space with an additive Haar measure and `n` its dimension (`integrable_smul_of_isOpen`), and
+  Hörmander estimates
   (`setLIntegral_enorm_sub_le`, `setLIntegral_enorm_sub_left_le`).
 * `TauCeti.norm_sub_add_norm_sub_le_of_norm_sub_le`: a one-variable smoothness estimate for `k`
   gives the two-variable smoothness estimate for the difference kernel `(x, y) ↦ k (x - y)`.
@@ -485,7 +489,7 @@ end IsStandardKernel
 `(x, y) ↦ k (x - y)` satisfies the smoothness estimate in both variables with the constant `2 c`,
 as in the field `TauCeti.IsStandardKernel.norm_sub_add_norm_sub_le`. -/
 theorem norm_sub_add_norm_sub_le_of_norm_sub_le {X E : Type*} [SeminormedAddCommGroup X]
-    [SeminormedAddCommGroup E] {k : X → E} {c δ e : ℝ}
+    [SeminormedAddGroup E] {k : X → E} {c δ e : ℝ}
     (hk : ∀ a b, 2 * ‖a - b‖ < ‖b‖ → ‖k a - k b‖ ≤ c * ‖a - b‖ ^ δ / ‖b‖ ^ e) {x y y' : X}
     (hy : 2 * dist y y' < dist x y) :
     ‖k (x - y) - k (x - y')‖ + ‖k (y - x) - k (y' - x)‖ ≤

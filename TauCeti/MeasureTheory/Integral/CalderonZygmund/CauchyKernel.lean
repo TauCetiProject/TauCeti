@@ -77,7 +77,7 @@ theorem norm_cauchyCurveKernel_sub_le {z : ℝ → ℂ} {δ M : ℝ} (hδ : 0 < 
 
 /-- **Two-variable smoothness estimate for the Cauchy kernel** under pointwise bilipschitz
 bounds at `(x, y)`, `(x, y')`, and `(y, y')`, matching
-`HasStandardKernel.norm_sub_add_norm_sub_le`. -/
+`TauCeti.IsStandardKernel.norm_sub_add_norm_sub_le`. -/
 theorem norm_cauchyCurveKernel_sub_add_le {z : ℝ → ℂ} {δ M : ℝ} (hδ : 0 < δ) {x y y' : ℝ}
     (hxy : δ * dist x y ≤ ‖z x - z y‖) (hxy' : δ * dist x y' ≤ ‖z x - z y'‖)
     (hyy' : ‖z y - z y'‖ ≤ M * dist y y') (hy : 2 * dist y y' < dist x y) :
