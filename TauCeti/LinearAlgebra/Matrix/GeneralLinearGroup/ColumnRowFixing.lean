@@ -26,6 +26,8 @@ additional row and column conditions, and the square group `G^(T,T)` is the gene
 the coordinates outside `T`. This file proves:
 
 * membership in `G^(P,Q)` entrywise and in terms of the standard basis vectors;
+* `G^(P,∅)` fixes the vectors supported on `P`, and conjugation by a matrix whose rows outside
+  `P` are those of the identity matrix preserves `G^(P,∅)`;
 * the stabiliser in `GL ι R` of the standard frame `(e_(f a))_a`, an `ι × k` matrix acted on by
   left multiplication, is `G^(range f, ∅)`, and its stabiliser inside `G^(P,Q)` is
   `G^(P ∪ range f, Q)`: adding the columns `e_(f a)` to `P` intersects `G^(P,Q)` with the
@@ -52,6 +54,8 @@ the coordinates outside `T`. This file proves:
 
 * `TauCeti.mem_columnRowFixingSubgroup_iff`, `TauCeti.mem_columnRowFixingSubgroup_iff_mulVec`:
   membership in terms of the entries and of the standard basis vectors.
+* `TauCeti.inv_mul_mul_mem_columnRowFixingSubgroup`: conjugation by a matrix whose rows outside
+  `P` are standard rows, such as `diag(g, 1)` with `g` on `P`, preserves `G^(P,∅)`.
 * `TauCeti.stabilizer_standardColumns`: the stabiliser in `G^(P,Q)` of a standard frame.
 * `TauCeti.stabilizer_submatrix_one`: the stabiliser in `GL ι R` of a standard frame.
 * `TauCeti.columnRowFixingSubgroup_union_range`: `G^(P ∪ range f, Q)` is the intersection of
@@ -67,6 +71,14 @@ the coordinates outside `T`. This file proves:
 * W. van der Kallen, *Homology stability for linear groups*, Invent. Math. **60** (1980),
   269–295, §3.2 (the groups `G_n(P,Q)`) and Examples 3.5 (their actions on frames and the
   stabilisers of standard frames).
+
+## Attribution
+
+The conjugation lemma `TauCeti.inv_mul_mul_mem_columnRowFixingSubgroup` is adapted from
+`New.firstBlockHom_conj_mem_descentResidueLevel` in `src/New/UpperBound/Objects/AuxiliaryPair.lean`
+of leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -143,6 +155,32 @@ theorem dvd_one_of_dvd_column {S : Type*} [CommSemiring S] {M : GL ι S}
     rw [hz, Matrix.one_apply_ne hpi, zero_mul]
     exact dvd_zero _
   exact dvd_mul_of_dvd_right (hd i hi) _
+
+/-- A matrix fixing the standard columns indexed by `P` fixes every vector supported on `P`. -/
+theorem mulVec_eq_self_of_mem_columnRowFixingSubgroup {x : GL ι R}
+    (hx : x ∈ columnRowFixingSubgroup R P Q) {v : ι → R} (hv : ∀ k ∉ P, v k = 0) :
+    (x : Matrix ι ι R) *ᵥ v = v := by
+  have h (i k : ι) : (x : Matrix ι ι R) i k * v k = (1 : Matrix ι ι R) i k * v k := by
+    by_cases hk : k ∈ P
+    · rw [(mem_columnRowFixingSubgroup_iff.mp hx).1 k hk i]
+    · simp [hv k hk]
+  ext i
+  simpa only [mulVec, dotProduct, h] using congrFun (Matrix.one_mulVec v) i
+
+/-- Conjugation by a matrix whose rows outside `P` are standard rows preserves the group fixing
+the standard columns indexed by `P`: such a matrix maps the vectors supported on `P` to vectors
+supported on `P`. -/
+theorem inv_mul_mul_mem_columnRowFixingSubgroup {d x : GL ι R}
+    (hd : ∀ i ∉ P, ∀ j, (d : Matrix ι ι R) i j = (1 : Matrix ι ι R) i j)
+    (hx : x ∈ columnRowFixingSubgroup R P ∅) : d⁻¹ * x * d ∈ columnRowFixingSubgroup R P ∅ := by
+  rw [mem_columnRowFixingSubgroup_iff_mulVec]
+  refine ⟨fun j hj ↦ ?_, by simp⟩
+  have hv : ∀ k ∉ P, ((d : Matrix ι ι R) *ᵥ Pi.single j 1) k = 0 := fun k hk ↦ by
+    rw [mulVec_single_one, col_apply, hd k hk,
+      Matrix.one_apply_ne (ne_of_mem_of_not_mem hj hk).symm]
+  rw [Units.val_mul, Units.val_mul, ← mulVec_mulVec, ← mulVec_mulVec,
+    mulVec_eq_self_of_mem_columnRowFixingSubgroup hx hv, mulVec_mulVec, ← Units.val_mul,
+    inv_mul_cancel, Units.val_one, one_mulVec]
 
 /-- Adding fixed columns and rows gives a smaller subgroup. -/
 @[gcongr]
