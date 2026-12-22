@@ -81,7 +81,6 @@ namespace Base
 variable {b : P.Base}
 
 /-- An automorphism `f` preserves a base exactly when `autFlip P f` preserves the dual base. -/
-@[simp]
 theorem autFlip_mem_basedAut_flip_iff {f : P.Aut} :
     Equiv.autFlip P f ∈ b.flip.basedAut ↔ f ∈ b.basedAut := by
   simp only [mem_basedAut_iff, Equiv.indexEquiv_autFlip, flip_support]
@@ -197,7 +196,6 @@ theorem dualGaloisAction_dualGaloisAction :
 /-! ### Preservation of the dual base -/
 
 /-- `σ` preserves the dual base under the dual action exactly when it preserves the base. -/
-@[simp]
 theorem dualGaloisAction_mem_basedAut_flip_iff {b : P.Base} {σ : Γ} :
     dualGaloisAction μ σ ∈ b.flip.basedAut ↔ μ σ ∈ b.basedAut := by
   rw [dualGaloisAction_apply, Base.autFlip_mem_basedAut_flip_iff]
