@@ -62,9 +62,9 @@ diffeomorphism (`IsLocalDiffeomorph.diffeomorphOfBijective`). For compact `M` ta
 
 * `Diffeomorph.eventually_exists_diffeomorph_coe_eq_of_isCompact`: maps near a diffeomorphism in
   the weak Whitney topology which agree with it off a fixed compact set are diffeomorphisms.
-* `Diffeomorph.eventually_mem_range_toContMDiffMap_of_tendsto`: a family of `C^n` self-maps
-  converging to the identity which eventually fixes `Kᶜ` pointwise is eventually a family of
-  diffeomorphisms.
+* `Diffeomorph.eventually_mem_range_toContMDiffMap_of_tendsto`: for compact `K` and `1 ≤ n`, a
+  family of `C^n` self-maps converging to the identity which eventually fixes `Kᶜ` pointwise is
+  eventually a family of diffeomorphisms.
 * `Diffeomorph.eventually_exists_diffeomorph_coe_eq`: for compact `M`, maps near a diffeomorphism
   in the weak Whitney topology are diffeomorphisms.
 * `Diffeomorph.isOpen_range_toContMDiffMap`: the diffeomorphisms form an open subset of the

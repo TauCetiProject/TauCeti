@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Diffeomorphism.Composition
 public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
 public import TauCeti.Geometry.Diffeomorphism.Inversion
-import TauCeti.Geometry.Diffeomorphism.Open
 
 /-!
 # Diffeomorphisms supported in a fixed compact set
@@ -38,9 +37,6 @@ shows that it makes `Diffeomorph.fixingSubgroup Kᶜ` a topological group, witho
   enlargement of the support from `K` to `K'`. For compact `M` the topology is the subspace
   topology of the weak Whitney topology on `Diff(M)`
   (`Diffeomorph.fixingSubgroupWeakWhitneyTopology_eq_induced`).
-* **Fixed subgroup perturbations.** For `1 ≤ n`, a `C^n` self-map close to a diffeomorphism fixing
-  `Kᶜ` pointwise which itself fixes `Kᶜ` pointwise comes from a diffeomorphism fixing `Kᶜ`
-  pointwise (`IsCompact.eventually_exists_fixingSubgroup_toContMDiffMap_eq`).
 
 The topology is a definition, and a scoped instance in `TauCeti.FixingSubgroupWeakWhitney`, rather
 than a global instance, because for compact `M` the subgroup also carries the subspace topology of
@@ -69,9 +65,8 @@ supported symplectic isotopies.
   outside `K`.
 * `Diffeomorph.tendsto_fixingSubgroup_toContMDiffMap`: the forgetful map from the diffeomorphisms
   fixing `s` to `C^n` maps is continuous and lands in the maps fixing `s` pointwise.
-* `IsCompact.eventually_exists_fixingSubgroup_toContMDiffMap_eq`: for `1 ≤ n`, a `C^n` self-map
-  near a diffeomorphism fixing `Kᶜ` pointwise which itself fixes `Kᶜ` pointwise is eventually a
-  diffeomorphism fixing `Kᶜ` pointwise.
+* `Diffeomorph.eventually_nhds_one_fixingSubgroup_of_eventually`: an eventual property on
+  `C^n` maps fixing `s` pointwise near the identity transfers to `fixingSubgroup s` near `1`.
 
 ## References
 
@@ -85,40 +80,6 @@ open Filter Set Topology
 open scoped Manifold ContDiff TauCeti.ManifoldWeakWhitney
 
 namespace Diffeomorph
-
-section FixingSubgroupPerturbation
-
-variable {𝕜 : Type*} [RCLike 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E] [FiniteDimensional 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [I.Boundaryless]
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [T2Space M]
-  {n : ℕ∞ω} [IsManifold I n M]
-
-/-- **Fixed-support diffeomorphism perturbation.** Let `K ⊆ M` be compact and `1 ≤ n`. A `C^n`
-self-map close enough to a diffeomorphism fixing `Kᶜ` pointwise which itself fixes `Kᶜ` pointwise
-is the underlying map of a diffeomorphism fixing `Kᶜ` pointwise. -/
-theorem _root_.IsCompact.eventually_exists_fixingSubgroup_toContMDiffMap_eq {K : Set M}
-    (hK : IsCompact K)
-    (hn : 1 ≤ n) (f₀ : fixingSubgroup (I := I) (n := n) Kᶜ) :
-    ∀ᶠ g : C^n⟮I, M; I, M⟯ in 𝓝 (f₀ : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap,
-      (∀ x ∉ K, g x = x) →
-        ∃ f : fixingSubgroup (I := I) (n := n) Kᶜ,
-          (f : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap = g := by
-  filter_upwards [eventually_exists_diffeomorph_coe_eq_of_isCompact
-    (f₀ : M ≃ₘ^n⟮I, I⟯ M) hn hK] with g hg hfix
-  have hfg : ∀ x ∉ K, g x = (f₀ : M ≃ₘ^n⟮I, I⟯ M) x := fun x hx ↦ by
-    rw [hfix x hx]
-    exact (apply_eq_of_mem_fixingSubgroup f₀.property hx).symm
-  obtain ⟨f, hf⟩ := hg hfg
-  have hfix' : ∀ x ∉ K, f x = x := fun x hx ↦ by
-    have := congrFun hf x
-    rw [hfix x hx] at this
-    exact this
-  refine ⟨⟨f, mem_fixingSubgroup_of_forall fun x hx ↦ hfix' x hx⟩, ?_⟩
-  exact ContMDiffMap.ext fun x ↦ by
-    simpa only [Subtype.coe_mk, Diffeomorph.coe_toContMDiffMap] using congrFun hf x
-
-end FixingSubgroupPerturbation
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
@@ -189,6 +150,21 @@ theorem tendsto_fixingSubgroup_toContMDiffMap {s : Set M}
   · refine Eventually.of_forall fun k' x hx ↦ ?_
     simpa only [Diffeomorph.coe_toContMDiffMap] using
       (mem_fixingSubgroup_iff.mp k'.property) x hx
+
+/-- An eventual property on the `C^n` maps fixing `s` pointwise transfers to the diffeomorphisms
+fixing `s` pointwise near the identity. -/
+theorem eventually_nhds_one_fixingSubgroup_of_eventually {s : Set M}
+    {P : C^n⟮I, M; I, M⟯ → Prop}
+    (h : ∀ᶠ k in 𝓝[{k : C^n⟮I, M; I, M⟯ | ∀ x ∈ s, k x = x}] ContMDiffMap.id, P k) :
+    ∀ᶠ k : fixingSubgroup (I := I) (n := n) s in 𝓝 1,
+      P (k : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap := by
+  have h1 : ((1 : fixingSubgroup (I := I) (n := n) s) : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap =
+      ContMDiffMap.id := by
+    simp only [Subgroup.coe_one, Diffeomorph.one_def, Diffeomorph.toContMDiffMap_refl]
+  have h' : ∀ᶠ k in 𝓝[{k : C^n⟮I, M; I, M⟯ | ∀ x ∈ s, k x = x}]
+      ((1 : fixingSubgroup (I := I) (n := n) s) : M ≃ₘ^n⟮I, I⟯ M).toContMDiffMap, P k := by
+    simpa only [h1] using h
+  exact (tendsto_fixingSubgroup_toContMDiffMap (I := I) (n := n) (s := s) 1).eventually h'
 
 /-- A family of diffeomorphisms fixing `s` is continuous exactly when the underlying family of
 `C^n` maps is. -/
