@@ -220,6 +220,15 @@ lemma _root_.CategoryTheory.NatTrans.isIso_of_isEquivalence_ofPresheafMap_app
   (FunctorToTypes.isIso_iff_bijective α).2 fun X ↦
     bijective_app_of_isEquivalence_ofPresheafMap_app.{w'} α (.mk X)
 
+/-- If `α.app X` is bijective, then the component over `X` of the strong transformation induced
+by `α` is an equivalence. -/
+lemma isEquivalence_ofPresheafMap_app_of_bijective {Q : Cᵒᵖ ⥤ Type w} (α : P ⟶ Q)
+    (X : LocallyDiscrete Cᵒᵖ) (h : Function.Bijective (α.app X.as)) :
+    ((ofPresheafMap.{w'} α).app X).toFunctor.IsEquivalence where
+  full := (full_ofPresheafMap_app_iff α X).2 h.1
+  essSurj := ⟨fun N ↦ ⟨⟨⟨(h.2 N.down.as).choose⟩⟩,
+    ⟨isoMk (X := X.as) (h.2 N.down.as).choose_spec⟩⟩⟩
+
 open scoped StrongTrans in
 /-- The strong transformation induced by the identity of `P` is isomorphic to the identity. -/
 def ofPresheafMapId (P : Cᵒᵖ ⥤ Type w) :

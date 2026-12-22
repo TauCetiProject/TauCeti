@@ -22,6 +22,10 @@ positions gives Moyal's identity, with conjugate-linearity in the window. The re
 bounded analysis map has a Hilbert adjoint implementing weak synthesis.
 See Gröchenig, *Foundations of Time-Frequency Analysis*, Theorem 3.2.1.
 
+Combined with the pointwise bound `|V_g f| ≤ ‖g‖₂ ‖f‖₂`, the energy form of Moyal's identity
+gives `‖g‖₂ ‖f‖₂ ≤ ‖V_g f‖₁` whenever the coefficient is integrable
+(`TauCeti.TimeFrequencyAnalysis.norm_mul_norm_le_integral_norm_stft`).
+
 Reconstruction also shows that the shifts act irreducibly: a bounded operator commuting with
 every shift is the scalar `⟪g, T g⟫` for any unit window `g`
 (`TauCeti.TimeFrequencyAnalysis.eq_smul_one_of_commute_shift`).
@@ -96,6 +100,32 @@ theorem integral_inner_stft (h k g f : H) :
       rw [← integral_neg_eq_self (fun t ↦ ⟪g t, h t⟫_ℂ) volume]
       exact integral_prod_mul (μ := volume) (ν := volume) (fun t ↦ ⟪k t, f t⟫_ℂ)
         (fun t ↦ ⟪g (-t), h (-t)⟫_ℂ)
+
+/-- The energy form of Moyal's identity: the squared modulus of the coefficient integrates to
+`(‖g‖ ‖f‖)²`. -/
+theorem integral_norm_stft_sq (g f : H) : ∫ z, ‖stft g f z‖ ^ 2 = (‖g‖ * ‖f‖) ^ 2 := by
+  have h := integral_inner_stft g f g f
+  simp only [inner_self_eq_norm_sq_to_K, RCLike.ofReal_eq_complex_ofReal, ← Complex.ofReal_pow,
+    integral_complex_ofReal, ← Complex.ofReal_mul, Complex.ofReal_inj] at h
+  rw [h]
+  ring
+
+/-- If the coefficient `V_g f` is integrable, its `L¹` norm dominates `‖g‖₂ ‖f‖₂`. This combines
+Moyal's identity `‖V_g f‖₂ = ‖g‖₂ ‖f‖₂` with the pointwise bound `|V_g f| ≤ ‖g‖₂ ‖f‖₂`. -/
+theorem norm_mul_norm_le_integral_norm_stft {g f : H} (hgf : Integrable (stft g f)) :
+    ‖g‖ * ‖f‖ ≤ ∫ z, ‖stft g f z‖ := by
+  have hN : 0 ≤ ‖g‖ * ‖f‖ := by positivity
+  have hsq : (‖g‖ * ‖f‖) ^ 2 ≤ (‖g‖ * ‖f‖) * ∫ z, ‖stft g f z‖ := by
+    rw [← integral_norm_stft_sq, ← integral_const_mul]
+    refine integral_mono_of_nonneg (.of_forall fun _ ↦ by positivity) (hgf.norm.const_mul _)
+      (.of_forall fun z ↦ ?_)
+    dsimp only
+    rw [sq]
+    exact mul_le_mul_of_nonneg_right (norm_stft_le g f z) (norm_nonneg _)
+  rcases hN.eq_or_lt with h0 | hpos
+  · rw [← h0]
+    exact integral_nonneg fun _ ↦ norm_nonneg _
+  · exact le_of_mul_le_mul_left (by rwa [sq] at hsq) hpos
 
 private theorem inner_toLp_stft (h k g f : H) :
     ⟪(memLp_stft h k).toLp _, (memLp_stft g f).toLp _⟫_ℂ = ⟪k, f⟫_ℂ * ⟪g, h⟫_ℂ :=

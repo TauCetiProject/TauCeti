@@ -19,6 +19,7 @@ import Mathlib.Algebra.Category.Grp.EpiMono
 import Mathlib.Algebra.Category.Grp.Abelian
 import TauCeti.Algebra.CharP.ZModCast
 import Mathlib.FieldTheory.Finite.Basic
+import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.AlgebraicGeometry.Sites.Small
 import TauCeti.AlgebraicGeometry.Sites.Big.Frobenius
 import TauCeti.RingTheory.LocalRing.ArtinSchreier
@@ -209,23 +210,8 @@ private lemma exists_open_artinSchreier_const {X : Scheme.{u}} (p : ℕ) [Fact p
   let g := (X.presheaf.germ ⊤ x (by simp)).hom
   obtain ⟨c, hc⟩ := IsLocalRing.exists_zmod_eq_of_pow_eq_self
     (g.comp (artinSchreierCast p hX)) (g a) (by rw [← map_pow, ha])
-  obtain ⟨V, hx, j, k, h⟩ := X.presheaf.germ_eq x (by simp) (by simp)
-    a (artinSchreierCast p hX c) hc.symm
-  have hj : j = k := Subsingleton.elim _ _
-  subst k
-  let W : X.Opens := V
-  refine ⟨W, hx, c, ?_⟩
-  have he : W.ι.appTop = X.presheaf.map j.op ≫ W.topIso.inv := by
-    rw [Opens.ι_appTop]
-    -- The top-open comparison is the presheaf image of the image-open equality.
-    change X.presheaf.map _ = X.presheaf.map j.op ≫
-      X.presheaf.map ((eqToIso W.ι_image_top.symm).op).inv
-    rw [← Functor.map_comp]
-    exact congrArg X.presheaf.map (Subsingleton.elim _ _)
-  have hw : W.ι.appTop a = W.ι.appTop (artinSchreierCast p hX c) := by
-    rw [he]
-    exact congrArg W.topIso.inv h
-  exact hw.trans (TauCeti.map_zmodCast W.ι.appTop.hom c)
+  obtain ⟨V, hx, hV⟩ := X.exists_mem_opens_appTop_eq_of_germ_eq hc.symm
+  exact ⟨V, hx, c, hV.trans (TauCeti.map_zmodCast V.ι.appTop.hom c)⟩
 
 private noncomputable def artinSchreierKernelFork (p : ℕ) [Fact p.Prime]
     (hchar : (p : Γ(S, ⊤)) = 0) : KernelFork (artinSchreierHom S p hchar).hom :=

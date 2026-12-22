@@ -45,6 +45,8 @@ a product of schemes is the product of the stacks
   in setoids of fppf sheaves is induced by a unique morphism of sheaves.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.isIso_of_isEquivalence_ofSheafMap_app`: a morphism of
   fppf sheaves inducing a morphism of stacks with equivalence components is an isomorphism.
+* `TauCeti.AlgebraicGeometry.StackInGroupoids.isEquivalence_ofSheafMap_app`: conversely, an
+  isomorphism of fppf sheaves induces a morphism of stacks with equivalence components.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.exists_ofSheafMap_yoneda_map_eq`: every morphism
   between represented stacks is induced by a morphism of schemes.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.ofScheme`: the stack represented by a scheme, with
@@ -155,6 +157,17 @@ theorem isIso_of_isEquivalence_ofSheafMap_app {F G : Sheaf Scheme.fppfTopology (
   have : IsIso ((sheafToPresheaf _ _).map β) :=
     NatTrans.isIso_of_isEquivalence_ofPresheafMap_app.{u + 1} β.hom
   exact isIso_of_fully_faithful (sheafToPresheaf _ _) β
+
+/-- The morphism of stacks in setoids induced by an isomorphism of fppf sheaves has equivalence
+components; this is the converse of `isIso_of_isEquivalence_ofSheafMap_app`. -/
+instance isEquivalence_ofSheafMap_app {F G : Sheaf Scheme.fppfTopology (Type u)} (β : F ⟶ G)
+    [IsIso β] (S : LocallyDiscrete Scheme.{u}ᵒᵖ) :
+    ((ofSheafMap β).app S).toFunctor.IsEquivalence := by
+  -- `(sheafToPresheaf _ _).map β` is `β.hom` by definition.
+  have : IsIso β.hom := inferInstanceAs (IsIso ((sheafToPresheaf _ _).map β))
+  rw [ofSheafMap_def]
+  exact Pseudofunctor.isEquivalence_ofPresheafMap_app_of_bijective β.hom S
+    ((isIso_iff_bijective _).1 inferInstance)
 
 /-- The stack represented by a scheme `X`: the stack in setoids of the fppf sheaf
 `T ↦ (T ⟶ X)`, which is a sheaf because the fppf topology is subcanonical. -/

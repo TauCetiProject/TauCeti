@@ -33,6 +33,11 @@ to the identity of `E` and two filtrations, this identifies their steps one at a
 filtrations of `E` are unique and `P` is closed under isomorphisms, `E` lies in `P` exactly when its
 Harder–Narasimhan filtrations have one factor.
 
+Under the uniqueness hypotheses, with `P` closed under isomorphisms, the first factor of a
+nonempty filtration embeds into `E` and the last is a quotient of `E`. Their phases are the
+greatest phase of an object of `P` mapping nontrivially to `E` and the least phase of one
+receiving a nonzero map from `E`, respectively.
+
 ## Main definitions
 
 * `CategoryTheory.Abelian.HNFiltration P φ E`: Harder–Narasimhan filtrations of `E` with respect
@@ -53,6 +58,11 @@ Harder–Narasimhan filtrations have one factor.
   first have larger phases than the later factors of the second.
 * `CategoryTheory.Abelian.HNFiltration.hom_eq_zero_of_phase_lt`: under hom-vanishing, there is no
   nonzero morphism from an object whose factors all have larger phases than those of the target.
+* `CategoryTheory.Abelian.HNFiltration.phase_factor_eq_of_isSemistable`: if `E` lies in `P`,
+  every factor has phase `φ E`.
+* `CategoryTheory.Abelian.HNFiltration.isGreatest_phase_factor_zero` and
+  `CategoryTheory.Abelian.HNFiltration.isLeast_phase_factor_last`: the first and last factors
+  attain the extreme phases of nonzero maps from and to objects of `P`.
 * `CategoryTheory.Abelian.HNFiltration.instSubsingleton`: for `[LinearOrder T]`, when objects of
   `P` are nonzero and `P` and `φ` have hom-vanishing, Harder–Narasimhan filtrations are unique.
 * `CategoryTheory.Abelian.HNFiltration.n_eq_zero_iff`: when objects of `P` are nonzero, a
@@ -136,6 +146,23 @@ variable [LT T]
 /-- The `i`-th factor `Eᵢ₊₁ / Eᵢ` of a Harder–Narasimhan filtration. -/
 noncomputable abbrev factor (F : HNFiltration P φ E) (i : ℕ) : C :=
   cokernel (Subobject.ofLE (F.chain i) (F.chain (i + 1)) (F.monotone_chain i.le_succ))
+
+/-- The first factor embeds into the filtered object, since the initial step is zero. -/
+theorem exists_mono_factor_zero (F : HNFiltration P φ E) :
+    ∃ f : F.factor 0 ⟶ E, Mono f := by
+  have h : Subobject.ofLE (F.chain 0) (F.chain 1) (F.monotone_chain (Nat.zero_le 1)) = 0 := by
+    rw [← cancel_mono (F.chain 1).arrow, Subobject.ofLE_arrow, zero_comp]
+    exact Subobject.mk_eq_bot_iff_zero.mp (by rw [Subobject.mk_arrow, F.chain_zero])
+  let e := cokernelIsoOfEq h ≪≫ cokernelZeroIsoTarget
+  exact ⟨e.hom ≫ (F.chain 1).arrow, inferInstance⟩
+
+/-- The last factor is a quotient of the filtered object. -/
+theorem exists_epi_factor_last (F : HNFiltration P φ E) :
+    ∃ f : E ⟶ F.factor (F.n - 1), Epi f := by
+  have : IsIso (F.chain (F.n - 1 + 1)).arrow :=
+    (Subobject.isIso_arrow_iff_eq_top _).2 (F.chain_eq_top _ (by omega))
+  exact ⟨inv (F.chain (F.n - 1 + 1)).arrow ≫ cokernel.π
+    (Subobject.ofLE _ _ (F.monotone_chain (F.n - 1).le_succ)), inferInstance⟩
 
 /-- When objects of `P` are nonzero, the first `n` inclusions of a Harder–Narasimhan filtration
 are strict. -/
@@ -294,7 +321,55 @@ end Preorder
 
 section LinearOrder
 
+/-- A nonzero map forces the last phase of the source to be at most the first phase of the
+target. -/
+theorem phase_factor_last_le_phase_factor_zero_of_ne_zero [LinearOrder T] [P.HomVanishing φ]
+    (F : HNFiltration P φ E) (G : HNFiltration P φ E') {f : E ⟶ E'} (hf : f ≠ 0) :
+    φ (F.factor (F.n - 1)) ≤ φ (G.factor 0) := by
+  by_contra! h
+  exact hf (F.hom_eq_zero_of_phase_lt G f fun i hi j hj ↦
+    (G.phase_factor_le (Nat.zero_le j) hj).trans_lt
+      (h.trans_le (F.phase_factor_le (by omega) (by omega))))
+
 variable [LinearOrder T] [P.NotIsZero] [P.HomVanishing φ]
+
+/-- Every factor of a filtration of an object of `P` has the phase of that object. -/
+theorem phase_factor_eq_of_isSemistable (F : HNFiltration P φ E) (hE : P E)
+    {i : ℕ} (hi : i < F.n) : φ (F.factor i) = φ E := by
+  obtain ⟨m, hm⟩ := F.exists_mono_factor_zero
+  obtain ⟨p, hp⟩ := F.exists_epi_factor_last
+  have h₀ := F.isSemistable_factor 0 (by omega)
+  have hlast := F.isSemistable_factor (F.n - 1) (by omega)
+  refine le_antisymm ((F.phase_factor_le (Nat.zero_le i) hi).trans ?_)
+    (le_trans ?_ (F.phase_factor_le (j := F.n - 1) (by omega) (by omega)))
+  · exact le_of_not_gt fun h ↦ NotIsZero.not_isZero h₀
+      (IsZero.of_mono_eq_zero m (HomVanishing.hom_eq_zero m h₀ hE h))
+  · exact le_of_not_gt fun h ↦ NotIsZero.not_isZero hlast
+      (IsZero.of_epi_eq_zero p (HomVanishing.hom_eq_zero p hE hlast h))
+
+/-- The first factor has the greatest phase among objects of `P` mapping nontrivially to `E`. -/
+theorem isGreatest_phase_factor_zero [P.IsClosedUnderIsomorphisms] (F : HNFiltration P φ E)
+    (hn : 0 < F.n) :
+    IsGreatest {t | ∃ (A : C) (f : A ⟶ E), P A ∧ f ≠ 0 ∧ φ A = t} (φ (F.factor 0)) := by
+  obtain ⟨m, hm⟩ := F.exists_mono_factor_zero
+  have h₀ := F.isSemistable_factor 0 hn
+  refine ⟨⟨_, m, h₀, fun h ↦ NotIsZero.not_isZero h₀ (IsZero.of_mono_eq_zero m h), rfl⟩, ?_⟩
+  rintro _ ⟨A, f, hA, hf, rfl⟩
+  let G : HNFiltration P φ A := single hA
+  exact (G.phase_factor_eq_of_isSemistable hA (i := G.n - 1) (by simp [G])).symm.le.trans
+    (G.phase_factor_last_le_phase_factor_zero_of_ne_zero F hf)
+
+/-- The last factor has the least phase among objects of `P` receiving a nonzero map from `E`. -/
+theorem isLeast_phase_factor_last [P.IsClosedUnderIsomorphisms] (F : HNFiltration P φ E)
+    (hn : 0 < F.n) :
+    IsLeast {t | ∃ (B : C) (f : E ⟶ B), P B ∧ f ≠ 0 ∧ φ B = t} (φ (F.factor (F.n - 1))) := by
+  obtain ⟨p, hp⟩ := F.exists_epi_factor_last
+  have hlast := F.isSemistable_factor (F.n - 1) (by omega)
+  refine ⟨⟨_, p, hlast, fun h ↦ NotIsZero.not_isZero hlast (IsZero.of_epi_eq_zero p h), rfl⟩, ?_⟩
+  rintro _ ⟨B, f, hB, hf, rfl⟩
+  let G : HNFiltration P φ B := single hB
+  exact (F.phase_factor_last_le_phase_factor_zero_of_ne_zero G hf).trans
+    (G.phase_factor_eq_of_isSemistable hB (i := 0) (by simp [G])).le
 
 /-- Two Harder–Narasimhan filtrations of `E` agree at every step up to both numbers of
 factors. -/
