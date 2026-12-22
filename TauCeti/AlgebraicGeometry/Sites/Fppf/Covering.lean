@@ -20,6 +20,10 @@ Isomorphisms form singleton coverings in `AlgebraicGeometry.Scheme.fppfPrecovera
 `u`-small (`AlgebraicGeometry.Scheme.small_fppfPrecoverage`). A finite map between field spectra is
 a singleton fppf cover. The pullback of a singleton fppf cover is again a cover, so sheaves
 satisfy the sheaf condition for the base change counit.
+
+An fppf sheaf on `Over S` satisfies the sheaf condition for a topology on schemes if it does so
+after restriction to a flat, surjective base change locally of finite presentation
+(`AlgebraicGeometry.Scheme.Hom.isSheaf_of_isSheaf_over_map_op_comp`).
 -/
 
 public section
@@ -108,5 +112,24 @@ theorem isSheafFor_singleton_counit [Surjective p] [Flat p] [LocallyOfFinitePres
     Presieve.IsSheafFor F.obj (.singleton ((Over.mapPullbackAdj p).counit.app T)) :=
   ((isSheaf_iff_isSheaf_of_type _ _).1 F.property).isSheafFor _
     (p.generate_singleton_counit_mem_fppfTopology_over T)
+
+/-- An fppf sheaf satisfies the sheaf condition for `J` if it does so after restriction along
+a flat, surjective morphism locally of finite presentation. -/
+theorem isSheaf_of_isSheaf_over_map_op_comp [Flat p] [Surjective p] [LocallyOfFinitePresentation p]
+    (J : GrothendieckTopology Scheme.{u})
+    (F : Sheaf (fppfTopology.over S) (Type w))
+    (hF : Presieve.IsSheaf (J.over S') ((Over.map p).op ⋙ F.obj)) :
+    Presieve.IsSheaf (J.over S) F.obj := by
+  intro T R hR
+  let π := (Over.mapPullbackAdj p).counit.app T
+  have hπ := p.generate_singleton_counit_mem_fppfTopology_over T
+  have h := (isSheaf_iff_isSheaf_of_type _ _).mp F.property
+  refine Presieve.isSheafFor_trans F.obj _ R (h _ hπ)
+    (fun _ a _ ↦ (h _ ((fppfTopology.over S).pullback_stable a hπ)).isSeparatedFor) ?_
+  intro V a ha
+  obtain ⟨U, b, _, ⟨⟩, rfl⟩ := ha
+  exact Presieve.isSheafFor_of_isSheaf_over_map_op_comp J p hF _
+    ((J.over S).pullback_stable (b ≫ π) hR)
+    (b.left ≫ pullback.snd T.hom p) (by rw [Category.assoc, ← Over.w b]; rfl)
 
 end AlgebraicGeometry.Scheme.Hom

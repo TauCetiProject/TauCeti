@@ -36,6 +36,8 @@ and Linial and of Friedgut on coordinates of large influence.
 * `TauCeti.cubeNorm_le_of_degree_le`, `TauCeti.cubeNorm_two_le_of_degree_le`: the moments of a
   function of degree at most `k` (O'Donnell, Theorems 9.21 and 9.22).
 * `TauCeti.noiseStability_le_rpow`: small sets are noise sensitive (de Wolf, Corollary 4.2).
+* `TauCeti.sum_pow_mul_sq_walshCoeff_le_influence_rpow`: for sign-valued functions and
+  `0 ≤ ρ ≤ 1`, the damped Fourier weight above `i` is at most `influence i f ^ (2 / (1 + ρ))`.
 * `TauCeti.sum_filter_card_le_sq_walshCoeff_le`: the level-`k` inequality (O'Donnell, §9.5).
 
 ## Implementation notes
@@ -54,8 +56,9 @@ The sign of `ρ` plays no role, as the two-point inequality only involves `ρ ^ 
 ## References
 
 * R. O'Donnell, *Analysis of Boolean Functions*, Cambridge University Press, 2014
-  (arXiv:2105.10386), Sections 9.5 and 10.1, Theorems 9.21 and 9.22, the Level-k Inequalities,
-  the Hypercontractivity Theorem and the Two-Function Hypercontractivity Theorem.
+  (arXiv:2105.10386), Corollaries 9.12 and 9.25, Sections 9.5 and 10.1, Theorems 9.21 and
+  9.22, the Level-k Inequalities, the Hypercontractivity Theorem and the Two-Function
+  Hypercontractivity Theorem.
 * R. de Wolf, *A Brief Introduction to Fourier Analysis on the Boolean Cube*, Theory of
   Computing Library Graduate Surveys 1 (2008), Theorem 4.1 and Corollary 4.2.
 * A. Bonami, *Étude des coefficients de Fourier des fonctions de `L^p(G)`*, Annales de
@@ -382,6 +385,17 @@ theorem noiseStability_le_rpow {ρ : ℝ} (hρ₀ : 0 ≤ ρ) (hρ₁ : ρ ≤ 1
     _ ≤ (𝔼 x, |f x|) ^ (2 / (1 + ρ)) := rpow_le_rpow hE
         (expect_le_expect fun x _ ↦ rpow_le_self_of_le_one (abs_nonneg _) (hf x) (by linarith))
         (by positivity)
+
+/-- For sign-valued `f` and `0 ≤ ρ ≤ 1`, the Fourier weight on sets containing `i`, damped by `ρ`
+for each other coordinate, is at most the influence of `i` raised to the power `2 / (1 + ρ)`. -/
+theorem sum_pow_mul_sq_walshCoeff_le_influence_rpow {ρ : ℝ} (hρ₀ : 0 ≤ ρ) (hρ₁ : ρ ≤ 1)
+    {f : (ι → ZMod 2) → ℝ} (hf : ∀ x, f x = 1 ∨ f x = -1) (i : ι) :
+    ∑ S with i ∈ S, ρ ^ (#S - 1) * walshCoeff f S ^ 2 ≤
+      influence i f ^ (2 / (1 + ρ)) := by
+  rw [← noiseStability_cubeDeriv, ← expect_abs_cubeDeriv i hf]
+  refine noiseStability_le_rpow hρ₀ hρ₁ (abs_cubeDeriv_le i ?_)
+  intro x
+  rcases hf x with h | h <;> simp [h]
 
 /-- **The level-`k` inequality.** Let `f` satisfy `|f x| ≤ 1` everywhere (for instance with
 values in `{0, 1}`), let `α = 𝔼 x, |f x|`, and let `k` be a natural number with

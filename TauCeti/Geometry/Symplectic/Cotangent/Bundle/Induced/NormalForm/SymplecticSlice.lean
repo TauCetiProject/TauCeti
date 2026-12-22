@@ -188,6 +188,16 @@ theorem sliceComplementProjection_apply_eq_zero {ξ : GroupLieAlgebra I G}
     ← map_zero (modelSubmoduleEquiv 𝔪.toSubmodule).symm, coe_modelSubmoduleEquiv_symm_apply,
     ZeroMemClass.coe_zero]
 
+/-- `P` vanishes exactly on `𝔤_p ⊕ 𝔮`. -/
+theorem sliceComplementProjection_apply_eq_zero_iff {ξ : GroupLieAlgebra I G} :
+    sliceComplementProjection h𝔪 h𝔪' h𝔮 ξ = 0 ↔
+      ξ ∈ ((InfinitesimalAction.fundamental I G IM M).isotropy p).toSubmodule ⊔ 𝔮.toSubmodule := by
+  refine ⟨fun h ↦ (Submodule.projection_apply_eq_zero_iff
+    (isCompl_complement_isotropy_sup h𝔪 h𝔪' h𝔮)).1 ?_,
+    sliceComplementProjection_apply_eq_zero h𝔪 h𝔪' h𝔮⟩
+  -- The zero of `𝔪` in the model space `E` is the zero of `𝔪` in the Lie algebra.
+  exact (coe_sliceComplementProjection_apply h𝔪 h𝔪' h𝔮 ξ).symm.trans (congrArg Subtype.val h)
+
 /-- `P` vanishes on `𝔮`. -/
 theorem sliceComplementProjection_apply_eq_zero_of_mem {ξ : GroupLieAlgebra I G}
     (hξ : ξ ∈ 𝔮.toSubmodule) : sliceComplementProjection h𝔪 h𝔪' h𝔮 ξ = 0 :=

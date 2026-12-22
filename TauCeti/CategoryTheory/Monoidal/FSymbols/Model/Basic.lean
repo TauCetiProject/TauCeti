@@ -479,6 +479,12 @@ theorem homSimpleEquiv_symm_apply (a : ι) (v : X.basis a → R) (x : X.basis a)
     (i : (simple P a).basis a) : (homSimpleEquiv X a).symm v a x i = v x :=
   (rfl)
 
+/-- The vector of a composite into `simple a` is the grade-`a` matrix of the first morphism applied
+to the vector of the second. -/
+theorem homSimpleEquiv_comp (f : X ⟶ Y) (a : ι) (g : Y ⟶ simple P a) :
+    homSimpleEquiv X a (f ≫ g) = (f a).mulVec (homSimpleEquiv Y a g) :=
+  (rfl)
+
 /-- The endomorphisms of `simple a` are the scalars. -/
 theorem bijective_algebraMap_simple (a : ι) :
     Function.Bijective (algebraMap R (End (simple P a))) := by

@@ -214,6 +214,19 @@ theorem adPairing_apply_mfderiv (x : ManifoldTotalSpace G P)
   rw [adPairing_apply, adPairingForm]
   exact SmoothForm.descendedForm_apply_mfderiv x v
 
+/-- The pairing of two sections `ξ`, `ξ'` of the adjoint bundle is the function
+`κ(ξ, ξ')_B` on the base, taking the value `κ(ξ(x), ξ'(x))` at `π x`. -/
+theorem adPairing_apply_zero_zero (ξ ξ' : adTensorialForms G P IB IG 0)
+    (x : ManifoldTotalSpace G P) (w : Fin (0 + 0) → TangentSpace IB (proj G P x)) :
+    (adPairing κ hκ ξ ξ').val (proj G P x) w =
+      κ ((ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0)
+        ((ξ' : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0) := by
+  -- There are no tangent vectors to evaluate on (`Fin (0 + 0)` is `Fin 0`), so `w` is the image
+  -- of the empty family.
+  rw [show w = fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x
+    ((0 : Fin (0 + 0) → TangentSpace (IB.prod IG) x) i) from funext fun i ↦ Fin.elim0 i]
+  exact (adPairing_apply_mfderiv x 0).trans (SmoothForm.wedgeWith_apply_zero_right _ _ _ x 0)
+
 /-- For a symmetric `κ`, the pairing of two tensorial one-forms is antisymmetric. -/
 theorem adPairing_swap (hκs : ∀ u v, κ u v = κ v u) (η η' : adTensorialForms G P IB IG 1) :
     adPairing κ hκ η' η = -adPairing κ hκ η η' := by

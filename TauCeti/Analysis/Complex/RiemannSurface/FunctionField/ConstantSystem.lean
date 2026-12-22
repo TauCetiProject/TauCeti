@@ -37,8 +37,8 @@ the meromorphic fundamental solution `E_C ∈ GL n (MeromorphicFunction ℂˣ)` 
 
 It also establishes:
 
-* special cases for the identity, semisimple, unipotent, diagonal, scalar, and square-zero
-  unipotent matrices (such as a `2 × 2` unipotent Jordan block);
+* special cases for the identity, semisimple, diagonal, scalar, and unipotent
+  matrices, including a finite polynomial formula for any nilpotency bound;
 * the scalar `q`-shift `E_{qC} = z E_C Cₛ` (`constantFundamentalSolution_scalar_q_mul`);
 * equivariance under conjugation (`constantFundamentalSolution_conj`) and compatibility with
   block-diagonal sums (`constantFundamentalSolution_fromBlocksGL`);
@@ -85,9 +85,6 @@ omit [DecidableEq n] in
 private theorem smul_mul_middle {K : Type*} [Field K] (x : K) (A B C : Matrix n n K) :
     x • (A * B * C) = A * (x • B) * C := by
   rw [Matrix.mul_smul, Matrix.smul_mul]
-
-private theorem sq_smul_matrix {K : Type*} [Field K] (x : K) (A : Matrix n n K) :
-    (x • A) ^ 2 = x ^ 2 • A ^ 2 := smul_pow x A 2
 
 /-! ### Auxiliary character function -/
 
@@ -394,20 +391,43 @@ theorem constantFundamentalSolution_scalar (c : ℂˣ) :
       GeneralLinearGroup.scalar n (Units.mk0 (qCharFun q hq c) (qCharFun_ne_zero q hq c)) := by
   rw [← TauCeti.diagGL_const, constantFundamentalSolution_diagonal, TauCeti.diagGL_const]
 
+/-- The unipotent factor is a polynomial in the q-logarithm. Any exponent annihilating the
+nilpotent part of the unipotent matrix gives a valid truncation bound. -/
+theorem coe_constantUnipotentSolution_of_unipotentPart_sub_one_pow_eq_zero {C : GL n ℂ} {r : ℕ}
+    (hr : ((C.unipotentPart : Matrix n n ℂ) - 1) ^ r = 0) :
+    (constantUnipotentSolution q hq C : Matrix n n 𝓜) =
+      ∑ k ∈ Finset.range r, (k.factorial : ℚ)⁻¹ • (qLogFun q hq ^ k •
+        (IsNilpotent.log (C.unipotentPart : Matrix n n ℂ) ^ k).map (algebraMap ℂ 𝓜)) := by
+  let N := IsNilpotent.log (C.unipotentPart : Matrix n n ℂ)
+  have hN : (N.map (algebraMap ℂ 𝓜)) ^ r = 0 := by
+    rw [← Matrix.map_pow, show N ^ r = 0 from IsNilpotent.pow_log_eq_zero hr,
+      Matrix.map_zero _ (map_zero _)]
+  rw [coe_constantUnipotentSolution]
+  refine (exp_smul_eq_sum_smul_dividedPower hN (qLogFun q hq)).trans ?_
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [Associative.dividedPower_def, smul_comm, Matrix.map_pow]
+
+/-- For a unipotent constant matrix with `(C - 1)^r = 0`, the fundamental solution is the
+finite exponential of its logarithm times the q-logarithm, through degree `r - 1`. -/
+theorem coe_constantFundamentalSolution_of_sub_one_pow_eq_zero {C : GL n ℂ} {r : ℕ}
+    (hr : ((C : Matrix n n ℂ) - 1) ^ r = 0) :
+    (constantFundamentalSolution q hq C : Matrix n n 𝓜) =
+      ∑ k ∈ Finset.range r, (k.factorial : ℚ)⁻¹ • (qLogFun q hq ^ k •
+        (IsNilpotent.log (C : Matrix n n ℂ) ^ k).map (algebraMap ℂ 𝓜)) := by
+  have hn : IsNilpotent ((C : Matrix n n ℂ) - 1) := ⟨r, hr⟩
+  have hu := GeneralLinearGroup.unipotentPart_eq_self hn
+  rw [constantFundamentalSolution_of_isUnipotent q hq hn,
+    coe_constantUnipotentSolution_of_unipotentPart_sub_one_pow_eq_zero q hq
+      (r := r) (by rwa [hu]), hu]
+
 /-- For a unipotent matrix `C` with `(C - 1) ^ 2 = 0` (for example a `2 × 2` unipotent Jordan
 block), `E_C = 1 + ℓ_q • (C - 1)`. -/
 theorem coe_constantFundamentalSolution_of_sub_one_sq_eq_zero {C : GL n ℂ}
     (hC : ((C : Matrix n n ℂ) - 1) ^ 2 = 0) :
     (constantFundamentalSolution q hq C : Matrix n n 𝓜) =
       1 + qLogFun q hq • ((C : Matrix n n ℂ) - 1).map (algebraMap ℂ 𝓜) := by
-  have hnil : IsNilpotent ((C : Matrix n n ℂ) - 1) := ⟨2, hC⟩
-  have hlog : IsNilpotent.log (C.unipotentPart : Matrix n n ℂ) = (C : Matrix n n ℂ) - 1 := by
-    rw [GeneralLinearGroup.unipotentPart_eq_self hnil, IsNilpotent.log_eq_sum hC]
-    simp [Finset.sum_range_succ]
-  rw [constantFundamentalSolution_of_isUnipotent q hq hnil, coe_constantUnipotentSolution, hlog]
-  have hsq : (qLogFun q hq • ((C : Matrix n n ℂ) - 1).map (algebraMap ℂ 𝓜)) ^ 2 = 0 := by
-    rw [sq_smul_matrix, ← Matrix.map_pow, hC, Matrix.map_zero _ (map_zero _), smul_zero_matrix]
-  rw [IsNilpotent.exp_eq_sum hsq]; simp [Finset.sum_range_succ]
+  rw [coe_constantFundamentalSolution_of_sub_one_pow_eq_zero q hq hC, IsNilpotent.log_eq_sum hC]
+  simp [Finset.sum_range_succ]
 
 /-! ### Conjugacy and direct sums -/
 

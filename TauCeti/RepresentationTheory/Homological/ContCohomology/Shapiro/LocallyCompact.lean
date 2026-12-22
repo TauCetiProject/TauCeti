@@ -679,9 +679,10 @@ variable {k : Type u} {J H : Type v} [Ring k] [TopologicalSpace k]
 with respect to morphisms in `TopRep k J`, without compactness or section hypotheses. -/
 theorem map_coindEvalOne_naturality (φ : J →ₜ* H) {X Y : TopRep.{max v w} k J} (f : X ⟶ Y)
     (n : ℕ) :
-    coeffMap ((TopRep.coindFunctor k φ).map f) n ≫
+    (continuousCohomologyFunctor _ _ n).map ((TopRep.coindFunctor k φ).map f) ≫
         _root_.ContinuousCohomology.resMap φ (TopRep.coindEvalOne φ Y) n =
-      _root_.ContinuousCohomology.resMap φ (TopRep.coindEvalOne φ X) n ≫ coeffMap f n :=
+      _root_.ContinuousCohomology.resMap φ (TopRep.coindEvalOne φ X) n ≫
+        (continuousCohomologyFunctor _ _ n).map f :=
   (map_comp_coeffMap φ (TopRep.coindEvalOne φ X) (TopRep.coindEvalOne φ Y)
     ((TopRep.coindFunctor k φ).map f) f
     (TopRep.res_coindFunctor_map_comp_coindEvalOne φ f) n).symm

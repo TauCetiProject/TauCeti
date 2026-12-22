@@ -21,7 +21,10 @@ almost everywhere.
 
 Under a zero or probability measure, the quadratic MGF bound forces a sub-Gaussian random
 variable to have mean zero and bounds its second moment by the variance proxy. The bound is
-monotone in the proxy and, under any measure, bounds the first absolute moment by `√(2c)`. By
+monotone in the proxy and, under any measure, bounds the first absolute moment by `√(2c)`. If
+`Y` minus its mean is sub-Gaussian with proxy `c` and `Y ≤ a` with probability more than
+`exp (-ε² / (2 c))` for some `ε ≥ 0`, then the mean of `Y` is at most `a + ε`
+(`ProbabilityTheory.HasSubgaussianMGF.integral_le_add`). By
 Fatou's lemma, an almost everywhere limit of sub-Gaussian random variables with a common variance
 proxy is sub-Gaussian with the same proxy; in particular a fixed proxy survives uniform
 approximation (`ProbabilityTheory.HasSubgaussianMGF.of_forall_exists_abs_sub_le`), so a Lipschitz
@@ -179,6 +182,20 @@ theorem measure_gt_le {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {X : �
   · rw [coe_toNNReal v hv]
   · rw [toNNReal_of_nonpos hv, NNReal.coe_zero, mul_zero, div_zero]
     exact div_nonneg_of_nonpos (neg_nonpos.2 (sq_nonneg u)) (by linarith)
+
+/-- **From a quantile to the mean.** If `Y` minus its mean is sub-Gaussian with variance proxy
+`c` and `Y ≤ a` with probability more than `exp (-ε² / (2 c))` for some `ε ≥ 0`, then the mean of
+`Y` is at most `a + ε`. -/
+theorem integral_le_add {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {Y : Ω → ℝ}
+    {c : ℝ≥0} (hY : HasSubgaussianMGF (fun ω ↦ Y ω - ∫ ω', Y ω' ∂μ) c μ) {a ε : ℝ}
+    (hε : 0 ≤ ε) (ha : exp (-ε ^ 2 / (2 * c)) < μ.real {ω | Y ω ≤ a}) :
+    ∫ ω, Y ω ∂μ ≤ a + ε := by
+  have := hY.isFiniteMeasure
+  by_contra! hlt
+  -- The lower tail at `ε` has probability at most `exp (-ε² / (2 c))`, but it contains `{Y ≤ a}`.
+  refine (ha.trans_le ((measureReal_mono fun ω hω ↦ ?_).trans (hY.neg.measure_ge_le hε))).false
+  simp only [Set.mem_ofPred_eq, Pi.neg_apply] at hω ⊢
+  linarith
 
 /-- An almost everywhere limit, along a countably generated filter, of random variables that are
 frequently sub-Gaussian with variance proxy `c` is sub-Gaussian with variance proxy `c`. -/

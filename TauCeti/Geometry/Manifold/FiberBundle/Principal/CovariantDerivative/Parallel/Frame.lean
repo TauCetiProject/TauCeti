@@ -12,14 +12,16 @@ import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Leibniz
 
 /-!
-# Local parallel frames of the adjoint bundle of a flat connection
+# Local parallel frames of the adjoint bundle of a locally flat connection
 
 Let `A` be a connection form on a smooth principal `G`-bundle `P → B`, with Lie algebra `𝔤`.
 A section of the adjoint bundle `ad P` is a tensorial zero-form, an equivariant map
 `ξ : P → 𝔤`, `ξ(x · g) = Ad(g⁻¹) ξ(x)`, and it is parallel over an open set `U` of the base when
 `d_A ξ = dξ + [A, ξ]` vanishes at every point over `U`. This file constructs local parallel frames
-of `ad P` when `A` is flat, proves that local parallel sections are then determined by one value,
-and computes `d_A` of the product of a parallel section with a form on the base.
+of `ad P` where `A` is flat, proves that local parallel sections are there determined by one value,
+and computes `d_A` of the product of a parallel section with a form on the base. Flatness is only
+used over a neighbourhood of the point considered, so these results also apply to a connection
+which is flat near that point and not everywhere.
 
 * **Horizontally constant functions.** A function on the total space that is constant along a
   horizontal local section `s` near `b` has zero derivative on the horizontal vectors at `s b`,
@@ -29,18 +31,18 @@ and computes `d_A` of the product of a parallel section with a form on the base.
   section `ξ` of `ad P` whose derivative vanishes on the horizontal vectors at a point is parallel
   there
   (`TauCeti.PrincipalBundle.IsConnectionForm.gaugeCovariantDeriv_val_eq_zero_of_mfderiv_eq_zero`).
-* **Parallel frames.** For a flat `A`, every point `b₀` of the base has arbitrarily small open
-  neighbourhoods `U` carrying a linear map `v ↦ ζ_v` from `𝔤` to the sections of `ad P` whose
-  values are parallel over `U` and form a frame there: over every point `x` with base point in `U`
-  there is `g ∈ G` with `ζ_v(x) = Ad(g) v` for every `v`
+* **Parallel frames.** If `A` is flat over a neighbourhood of a point `b₀` of the base, then `b₀`
+  has arbitrarily small open neighbourhoods `U` carrying a linear map `v ↦ ζ_v` from `𝔤` to the
+  sections of `ad P` whose values are parallel over `U` and form a frame there: over every point
+  `x` with base point in `U` there is `g ∈ G` with `ζ_v(x) = Ad(g) v` for every `v`
   (`TauCeti.PrincipalBundle.IsConnectionForm.exists_parallelFrame`). The frame is read off a
-  horizontal local section `s` through a point over `b₀`, which exists since `A` is flat
-  (`IsConnectionForm.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero`, in the namespace
-  `TauCeti.PrincipalBundle`): the sections `ζ_v` with `ζ_v(s b · g) = Ad(g⁻¹) v` near `b₀`
+  horizontal local section `s` through a point over `b₀`, which exists since `A` is flat there
+  (`IsConnectionForm.exists_isHorizontalSectionOn_of_eventually_gaugeCurvature_eq_zero`, in the
+  namespace `TauCeti.PrincipalBundle`): the sections `ζ_v` with `ζ_v(s b · g) = Ad(g⁻¹) v` near `b₀`
   (`TauCeti.PrincipalBundle.exists_linearMap_adTensorialForms_zero_apply_op_smul_eq`) are constant
   along each horizontal section `s · g`.
-* **Uniqueness.** For a flat `A`, a section of `ad P` parallel over an open set `W`, vanishing at
-  one point over `W`, vanishes over a neighbourhood of the base point of that point
+* **Uniqueness.** If `A` is flat near a point `x₀` over an open set `W`, a section of `ad P`
+  parallel over `W` and vanishing at `x₀` vanishes over a neighbourhood of the base point of `x₀`
   (`IsConnectionForm.eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero`, in the namespace
   `TauCeti.PrincipalBundle`):
   it is constant along a horizontal local section through that point, over a connected
@@ -61,7 +63,8 @@ All in the namespace `TauCeti.PrincipalBundle.IsConnectionForm`.
   at one point vanishes near it.
 * `adCovariantExtDeriv_baseFormSMul`: `d_A ((π^* b) ζ) = (π^* db) ζ` when `ζ` is parallel over the
   support of `b`.
-* `exists_parallelFrame`: local parallel frames of the adjoint bundle of a flat connection.
+* `exists_parallelFrame`: local parallel frames of the adjoint bundle of a connection flat near a
+  point.
 
 ## References
 
@@ -100,20 +103,24 @@ include hβ hA
 
 variable [IB.Boundaryless] [FiniteDimensional ℝ EB]
 
-/-- **Local uniqueness of parallel sections.** For a flat connection form `A`, a section `ξ` of
-`ad P` that is parallel at every point over an open set `W` of the base and vanishes at a point
-`x₀` over `W` vanishes at every point over a neighbourhood of the base point of `x₀`. -/
+omit hβ in
+/-- **Local uniqueness of parallel sections.** For a connection form `A` which is flat near a
+point `x₀` of the total space, a section `ξ` of `ad P` that is parallel at every point
+over an open set `W` of the base and vanishes at the point `x₀` over `W` vanishes at every point
+over a neighbourhood of the base point of `x₀`. -/
 theorem eventually_apply_eq_zero_of_gaugeCovariantDeriv_eq_zero
-    (hF : gaugeCurvature β A = 0) {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0}
+    {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0}
     (hξ : IsAdTensorialForm ξ) {W : Set B} (hW : IsOpen W)
     (hd : ∀ x, proj G P x ∈ W → (gaugeCovariantDeriv β A ξ).val x = 0)
-    {x₀ : ManifoldTotalSpace G P} (hx₀ : proj G P x₀ ∈ W) (h0 : ξ.val x₀ 0 = 0) :
+    {x₀ : ManifoldTotalSpace G P}
+    (hF : ∀ᶠ x in 𝓝 x₀, (gaugeCurvature β A).val x = 0)
+    (hx₀ : proj G P x₀ ∈ W) (h0 : ξ.val x₀ 0 = 0) :
     ∀ᶠ b in 𝓝 (proj G P x₀), ∀ x, proj G P x = b → ξ.val x 0 = 0 := by
   have : LocallyConnectedSpace HB := IB.toHomeomorph.locallyConnectedSpace
   have : LocallyConnectedSpace B := ChartedSpace.locallyConnectedSpace HB B
   -- A horizontal local section `s` through `x₀`, over an open set `V`.
   obtain ⟨V, hV, hx₀V, s, hs, hsx₀⟩ :=
-    hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hβ hF x₀
+    hA.exists_isHorizontalSectionOn_of_eventually_gaugeCurvature_eq_zero hF
   set O := connectedComponentIn (V ∩ W) (proj G P x₀)
   have hO : IsOpen O := (hV.inter hW).connectedComponentIn
   have hOVW : O ⊆ V ∩ W := connectedComponentIn_subset _ _
@@ -190,11 +197,13 @@ theorem adCovariantExtDeriv_baseFormSMul (b : SmoothForm IB B ℝ 1)
     rw [h0, h0]
     simp
 
-/-- **Local parallel frames of the adjoint bundle of a flat connection.** Every point `b₀` of the
-base has arbitrarily small open neighbourhoods `U` with a linear map `v ↦ ζ_v` from the Lie algebra
-to the sections of `ad P` such that every `ζ_v` is parallel at every point over `U`, and over every
-point `x` with base point in `U` there is `g ∈ G` with `ζ_v(x) = Ad(g) v` for every `v`. -/
-theorem exists_parallelFrame [T2Space B] (hF : gaugeCurvature β A = 0) (b₀ : B) {N : Set B}
+/-- **Local parallel frames of the adjoint bundle of a locally flat connection.** If `A` is flat
+over a neighbourhood of a point `b₀` of the base, then `b₀` has arbitrarily small open
+neighbourhoods `U` with a linear map `v ↦ ζ_v` from the Lie algebra to the sections of `ad P` such
+that every `ζ_v` is parallel at every point over `U`, and over every point `x` with base point in
+`U` there is `g ∈ G` with `ζ_v(x) = Ad(g) v` for every `v`. -/
+theorem exists_parallelFrame [T2Space B] {b₀ : B}
+    (hF : ∀ᶠ b in 𝓝 b₀, ∀ x, proj G P x = b → (gaugeCurvature β A).val x = 0) {N : Set B}
     (hN : N ∈ 𝓝 b₀) :
     ∃ U : Set B, IsOpen U ∧ b₀ ∈ U ∧ U ⊆ N ∧
       ∃ Z : EG →ₗ[ℝ] adTensorialForms G P IB IG 0,
@@ -207,7 +216,9 @@ theorem exists_parallelFrame [T2Space B] (hF : gaugeCurvature β A = 0) (b₀ : 
   -- A horizontal local section `s` over an open set `V` through a point over `b₀`.
   obtain ⟨x₀, rfl⟩ := ManifoldTotalSpace.proj_surjective G P b₀
   obtain ⟨V, hV, hx₀V, s, hs, -⟩ :=
-    hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hβ hF x₀
+    hA.exists_isHorizontalSectionOn_of_eventually_gaugeCurvature_eq_zero
+      ((((ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous.tendsto x₀).eventually hF).mono
+        fun _ hx ↦ hx _ rfl)
   -- Sections `ζ_v` of `ad P` with `ζ_v(s b · g) = Ad(g⁻¹) v` for `b` in an open set `U₀`.
   obtain ⟨U₀, hU₀, hx₀U₀, hU₀V, Z, hZ⟩ :=
     exists_linearMap_adTensorialForms_zero_apply_op_smul_eq hV hs.contMDiffOn hs.proj_apply hx₀V

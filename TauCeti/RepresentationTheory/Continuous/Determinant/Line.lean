@@ -20,6 +20,8 @@ one exists, identifies the line representation with the character on the coeffic
 
 In constant rank this is the top exterior power. For varying rank the same construction
 uses `TauCeti.projectiveDeterminant` and the maps of exterior algebras on each rank locus.
+At constant rank `k + l`, complementary exterior powers are dual with values in the line:
+`⋀ᵏ ρ ≅ (⋀ˡ ρ)^∨ ⊗ Dρ` (`TauCeti.ContinuousRep.exteriorPowerIsoDualTprodDetLineRep`).
 The line is functorial in isomorphisms, carries direct sums to tensor products and commutes
 with contragredients, restriction and extension of scalars.
 
@@ -269,6 +271,67 @@ theorem coe_detLineRepExteriorPowerIso_symm_apply (ρ : ContinuousRep Γ A M)
   simp [detLineRepExteriorPowerIso]
 
 end ConstantRank
+
+section ExteriorDuality
+
+variable [ContinuousInv G] {k l : ℕ}
+  [TopologicalSpace (⋀[A]^k M)] [IsModuleTopology A (⋀[A]^k M)]
+  [TopologicalSpace (⋀[A]^l M)] [IsModuleTopology A (⋀[A]^l M)]
+  [TopologicalSpace (⋀[A]^(k + l) M)] [IsModuleTopology A (⋀[A]^(k + l) M)]
+  [TopologicalSpace (⋀[A]^l M →ₗ[A] ⋀[A]^(k + l) M)]
+  [IsModuleTopology A (⋀[A]^l M →ₗ[A] ⋀[A]^(k + l) M)]
+  [TopologicalSpace (Dual A (⋀[A]^l M))] [IsModuleTopology A (Dual A (⋀[A]^l M))]
+  [TopologicalSpace (Dual A (⋀[A]^l M) ⊗[A] ⋀[A]^(k + l) M)]
+  [IsModuleTopology A (Dual A (⋀[A]^l M) ⊗[A] ⋀[A]^(k + l) M)]
+  [TopologicalSpace (Dual A (⋀[A]^l M) ⊗[A] projectiveDeterminant A M)]
+  [IsModuleTopology A (Dual A (⋀[A]^l M) ⊗[A] projectiveDeterminant A M)]
+
+/-- **Duality of complementary exterior powers** against the determinant line: for a finite
+projective module of constant rank `k + l`, `⋀ᵏ ρ ≅ (⋀ˡ ρ)^∨ ⊗ Dρ`. It is the wedge product
+`TauCeti.ContinuousRep.exteriorPowerIsoLinHom` into the top exterior power, read as a tensor
+by `TauCeti.ContinuousRep.dualTensorIsoHom`, with the top exterior power identified with the
+determinant line. The determinant line, not the character line of `det ρ`, is the right twist:
+the two differ when `⋀ᵏ⁺ˡ M` is not free. -/
+noncomputable def exteriorPowerIsoDualTprodDetLineRep (ρ : ContinuousRep G A M)
+    (h : ∀ p, rankAtStalk (R := A) M p = k + l) :
+    Iso (ρ.exteriorPower k) ((ρ.exteriorPower l).dual.tprod ρ.detLineRep) :=
+  (ρ.exteriorPowerIsoLinHom h).trans <| (dualTensorIsoHom _ _).symm.trans <|
+    (Iso.refl _).tprod (ρ.detLineRepExteriorPowerIso h).symm
+
+/-- Contracting `⋀ᵏ ρ ≅ (⋀ˡ ρ)^∨ ⊗ Dρ` against `y ∈ ⋀ˡ M` sends `x ∈ ⋀ᵏ M` to the wedge product
+`x ∧ y`, read in the exterior algebra. -/
+@[simp]
+theorem coe_dualTensorHom_exteriorPowerIsoDualTprodDetLineRep_apply (ρ : ContinuousRep G A M)
+    (h : ∀ p, rankAtStalk (R := A) M p = k + l) (x : ⋀[A]^k M) (y : ⋀[A]^l M) :
+    (dualTensorHom A (⋀[A]^l M) (projectiveDeterminant A M)
+      (ρ.exteriorPowerIsoDualTprodDetLineRep h x) y : ExteriorAlgebra A M) = x * y := by
+  -- Replacing the top exterior power by the determinant line commutes with the contraction.
+  have key (s : Dual A (⋀[A]^l M) ⊗[A] ⋀[A]^(k + l) M) :
+      dualTensorHom A _ _ ((Iso.refl (ρ.exteriorPower l).dual).tprod
+        (ρ.detLineRepExteriorPowerIso h).symm s) y =
+      (ρ.detLineRepExteriorPowerIso h).symm
+        (dualTensorIsoHom (ρ.exteriorPower l) (ρ.exteriorPower (k + l)) s y) := by
+    let f : ⋀[A]^(k + l) M →ₗ[A] projectiveDeterminant A M := (ρ.detLineRepExteriorPowerIso h).symm
+    have hl : ((Iso.refl (ρ.exteriorPower l).dual).tprod (ρ.detLineRepExteriorPowerIso h).symm :
+        Dual A (⋀[A]^l M) ⊗[A] ⋀[A]^(k + l) M →ₗ[A] _) = f.lTensor _ :=
+      TensorProduct.ext' fun _ _ ↦ by simp [f]
+    simpa [← hl, f, dualTensorIsoHom_apply] using
+      LinearMap.congr_fun (LinearMap.congr_fun (dualTensorHom_comp_lTensor f) s) y
+  simp only [exteriorPowerIsoDualTprodDetLineRep, Iso.trans_apply, key, Iso.apply_symm_apply,
+    exteriorPowerIsoLinHom_apply, coe_detLineRepExteriorPowerIso_symm_apply,
+    _root_.exteriorPower.coe_wedge]
+
+/-- The inverse of `⋀ᵏ ρ ≅ (⋀ˡ ρ)^∨ ⊗ Dρ` sends `s` to the element whose product with each
+`y ∈ ⋀ˡ M` in the exterior algebra is the contraction of `s` against `y`. -/
+@[simp]
+theorem coe_exteriorPowerIsoDualTprodDetLineRep_symm_apply_mul (ρ : ContinuousRep G A M)
+    (h : ∀ p, rankAtStalk (R := A) M p = k + l)
+    (s : Dual A (⋀[A]^l M) ⊗[A] projectiveDeterminant A M) (y : ⋀[A]^l M) :
+    ((ρ.exteriorPowerIsoDualTprodDetLineRep h).symm s : ExteriorAlgebra A M) * y =
+      dualTensorHom A (⋀[A]^l M) (projectiveDeterminant A M) s y := by
+  rw [← coe_dualTensorHom_exteriorPowerIsoDualTprodDetLineRep_apply ρ h, Iso.apply_symm_apply]
+
+end ExteriorDuality
 
 section Trivialization
 

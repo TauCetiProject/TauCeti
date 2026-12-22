@@ -59,7 +59,8 @@ inner product space (`TauCeti.AlmostComplexStructure.symplecticForm_compatible`,
   `TauCeti.imInnerSymplecticForm_associatedBilinForm_apply` and
   `TauCeti.imInnerSymplecticForm_apply_ofComplexModule_eq_inner`; unit scalars preserve it
   (`TauCeti.imInnerSymplecticForm_circle_smul`). On `ℂ` it is the determinant in the basis
-  `(1, i)` (`TauCeti.det_orthonormalBasisOneI_eq_imInnerSymplecticForm`).
+  `(1, i)` (`TauCeti.det_orthonormalBasisOneI_eq_imInnerSymplecticForm`). Complex-linear
+  isometries preserve it (`LinearIsometryEquiv.isSymplectomorphism_imInnerSymplecticForm`).
 * `TauCeti.isLagrangian_imInnerSymplecticForm_iff` and
   `TauCeti.isLagrangian_imInnerSymplecticForm_iff_orthogonal_eq`: its Lagrangian subspaces;
   `TauCeti.isLagrangian_imInnerSymplecticForm_span_iff` tests the span of a frame of as many
@@ -151,6 +152,15 @@ theorem imInnerSymplecticForm_circle_smul (g : Circle) (u w : E) :
     imInnerSymplecticForm E (g • u) (g • w) = imInnerSymplecticForm E u w := by
   -- `⟪g u, g w⟫ = conj g g ⟪u, w⟫ = |g|² ⟪u, w⟫`.
   simp [Circle.smul_def, inner_smul_left, inner_smul_right, ← mul_assoc, Complex.mul_conj]
+
+/-- **Complex-linear isometries are symplectic.** A complex-linear isometric isomorphism of complex
+inner product spaces preserves the inner product, so it is a linear symplectomorphism of the forms
+`Im ⟪·, ·⟫_ℂ`. -/
+theorem _root_.LinearIsometryEquiv.isSymplectomorphism_imInnerSymplecticForm {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℂ F] (e : E ≃ₗᵢ[ℂ] F) :
+    SymplecticForm.IsSymplectomorphism (imInnerSymplecticForm E) (imInnerSymplecticForm F)
+      (e.toLinearEquiv.restrictScalars ℝ) :=
+  SymplecticForm.isSymplectomorphism_iff.2 fun v w ↦ by simp
 
 /-- The symplectic complement of a real subspace `W` for `Im ⟪·, ·⟫_ℂ` is the real orthogonal
 complement of `i W`. -/
