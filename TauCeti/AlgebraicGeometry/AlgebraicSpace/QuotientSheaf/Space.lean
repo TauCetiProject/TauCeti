@@ -92,13 +92,44 @@ noncomputable def quotientSpace.π : yoneda.obj U ⟶ quotientSpace s t :=
   ((GrothendieckTopology.uliftYonedaIsoYoneda.{0, u} Scheme.fppfTopology).inv.app U ≫
     TauCeti.CategoryTheory.quotientSheaf.π.{0} Scheme.fppfTopology s t).hom
 
+/-- `quotientSpace.π s t` is the underlying morphism of presheaves of the projection onto the
+quotient sheaf, precomposed with the comparison of `h_U` with its version for `uliftYoneda`. -/
+private theorem quotientSpace.π_eq :
+    quotientSpace.π s t =
+      ((GrothendieckTopology.uliftYonedaIsoYoneda.{0, u} Scheme.fppfTopology).inv.app U ≫
+        TauCeti.CategoryTheory.quotientSheaf.π.{0} Scheme.fppfTopology s t).hom :=
+  rfl
+
+/-- The projection `h_U ⟶ U/R` followed by the underlying morphism of presheaves of a morphism `f`
+of sheaves out of the quotient sheaf is the underlying morphism of a composite of morphisms of
+sheaves. -/
+private theorem quotientSpace.π_comp_hom {G : Sheaf Scheme.fppfTopology (Type u)}
+    (f : TauCeti.CategoryTheory.quotientSheaf.{0} Scheme.fppfTopology s t ⟶ G) :
+    quotientSpace.π s t ≫ (f.hom : quotientSpace s t ⟶ G.obj) =
+      ((GrothendieckTopology.uliftYonedaIsoYoneda.{0, u} Scheme.fppfTopology).inv.app U ≫
+        TauCeti.CategoryTheory.quotientSheaf.π.{0} Scheme.fppfTopology s t ≫ f).hom :=
+  rfl
+
+/-- The map `h_V ⟶ h_U` induced by `i : V ⟶ U` followed by the projection onto `U/R` is the
+underlying morphism of the corresponding composite with the projection onto the quotient sheaf. -/
+private theorem quotientSpace.map_comp_π {V : Scheme.{u}} (i : V ⟶ U) :
+    yoneda.map i ≫ quotientSpace.π s t =
+      ((GrothendieckTopology.uliftYonedaIsoYoneda.{0, u} Scheme.fppfTopology).inv.app V ≫
+        Scheme.fppfTopology.uliftYoneda.{0}.map i ≫
+          TauCeti.CategoryTheory.quotientSheaf.π.{0} Scheme.fppfTopology s t).hom := by
+  rw [← NatTrans.naturality_assoc, ObjectProperty.FullSubcategory.comp_hom,
+    GrothendieckTopology.yoneda_map_hom, quotientSpace.π_eq]
+  -- The sides now differ only in writing `quotientSpace s t` or `(quotientSheaf _ s t).obj`, its
+  -- definition, for the middle object of the last composition.
+  rfl
+
 /-- The projection `h_U ⟶ U/R` is fppf locally surjective. -/
 instance quotientSpace.isLocallySurjective_π :
     Presheaf.IsLocallySurjective Scheme.fppfTopology (quotientSpace.π s t) :=
   have : Sheaf.IsLocallySurjective
       (TauCeti.CategoryTheory.quotientSheaf.π.{0} Scheme.fppfTopology s t) :=
     TauCeti.CategoryTheory.quotientSheaf.isLocallySurjective_π.{0}
-  Sheaf.isLocallySurjective_comp _ _
+  quotientSpace.π_eq s t ▸ Sheaf.isLocallySurjective_comp _ _
 
 variable {s t}
 
@@ -107,22 +138,24 @@ equivalence relation `(t, s)` on `U`, the square `h_R ⇉ h_U ⟶ U/R` is a kern
 theorem quotientSpace.isKernelPair_π (h : IsEquivalenceRelation t s) :
     IsKernelPair (quotientSpace.π s t) (yoneda.map t) (yoneda.map s) := by
   let e := GrothendieckTopology.uliftYonedaIsoYoneda.{0, u} Scheme.fppfTopology
-  have h' : IsKernelPair (e.inv.app U ≫
-      TauCeti.CategoryTheory.quotientSheaf.π.{0} Scheme.fppfTopology s t)
+  have h' : IsKernelPair
+      ((GrothendieckTopology.uliftYonedaIsoYoneda.{0, u} Scheme.fppfTopology).inv.app U ≫
+        TauCeti.CategoryTheory.quotientSheaf.π.{0} Scheme.fppfTopology s t)
       (Scheme.fppfTopology.yoneda.map t) (Scheme.fppfTopology.yoneda.map s) :=
     (TauCeti.CategoryTheory.quotientSheaf.kernelPair.{0} h).of_iso (e.app R) (e.app U) (e.app U)
       (Iso.refl _) (e.hom.naturality t) (e.hom.naturality s) (by simp) (by simp)
-  exact h'.map (sheafToPresheaf _ _)
+  have hk := h'.map (sheafToPresheaf _ _)
+  simp only [ObjectProperty.ι_map, GrothendieckTopology.yoneda_map_hom,
+    ← quotientSpace.π_eq] at hk
+  -- `quotientSpace s t` is by definition the image under `sheafToPresheaf` of the quotient sheaf.
+  exact hk
 
 /-- The projection onto `U/R` coequalises `h_R ⇉ h_U`. -/
 @[reassoc]
 theorem quotientSpace.condition :
     yoneda.map t ≫ quotientSpace.π s t = yoneda.map s ≫ quotientSpace.π s t := by
-  let e := GrothendieckTopology.uliftYonedaIsoYoneda.{0, u} Scheme.fppfTopology
-  have h := congrArg (fun f ↦ (e.inv.app R ≫ f).hom)
-    (TauCeti.CategoryTheory.quotientSheaf.condition.{0} Scheme.fppfTopology s t)
-  simp only [← e.inv.naturality_assoc] at h
-  exact h
+  rw [quotientSpace.map_comp_π, quotientSpace.map_comp_π,
+    TauCeti.CategoryTheory.quotientSheaf.condition]
 
 variable {F : SchemePresheaf.{u}} (hF : Presheaf.IsSheaf Scheme.fppfTopology F)
 
@@ -134,7 +167,20 @@ noncomputable def quotientSpace.desc (φ : yoneda.obj U ⟶ F)
     ((GrothendieckTopology.uliftYonedaIsoYoneda.{0, u} Scheme.fppfTopology).hom.app U ≫
       ObjectProperty.homMk φ) (by
       rw [NatTrans.naturality_assoc, NatTrans.naturality_assoc]
-      exact congrArg _ (ObjectProperty.hom_ext _ hφ))).hom
+      refine congrArg _ (ObjectProperty.hom_ext _ ?_)
+      simpa only [ObjectProperty.FullSubcategory.comp_hom, GrothendieckTopology.yoneda_map_hom,
+        ObjectProperty.homMk_hom] using hφ)).hom
+
+/-- `quotientSpace.desc` is the underlying morphism of presheaves of a morphism of sheaves out of
+the quotient sheaf. -/
+private theorem quotientSpace.desc_eq (φ : yoneda.obj U ⟶ F)
+    (hφ : yoneda.map t ≫ φ = yoneda.map s ≫ φ) :
+    ∃ hφ', quotientSpace.desc hF φ hφ =
+      (TauCeti.CategoryTheory.quotientSheaf.desc (J := Scheme.fppfTopology) (s := s) (t := t)
+        (F := ⟨F, hF⟩)
+        ((GrothendieckTopology.uliftYonedaIsoYoneda.{0, u} Scheme.fppfTopology).hom.app U ≫
+          ObjectProperty.homMk φ) hφ').hom :=
+  ⟨_, rfl⟩
 
 /-- The factorisation through the quotient, composed with the projection, is the original
 morphism. -/
@@ -142,25 +188,23 @@ morphism. -/
 theorem quotientSpace.π_desc (φ : yoneda.obj U ⟶ F)
     (hφ : yoneda.map t ≫ φ = yoneda.map s ≫ φ) :
     quotientSpace.π s t ≫ quotientSpace.desc hF φ hφ = φ := by
-  let e := GrothendieckTopology.uliftYonedaIsoYoneda.{0, u} Scheme.fppfTopology
-  -- Both sides are underlying morphisms of morphisms of sheaves.
-  change ((e.inv.app U ≫ TauCeti.CategoryTheory.quotientSheaf.π.{0} Scheme.fppfTopology s t) ≫
-    TauCeti.CategoryTheory.quotientSheaf.desc _ _).hom =
-      (ObjectProperty.homMk (Y := (⟨F, hF⟩ : Sheaf Scheme.fppfTopology _)) φ).hom
-  rw [Category.assoc, TauCeti.CategoryTheory.quotientSheaf.π_desc, Iso.inv_hom_id_app_assoc]
+  obtain ⟨_, h⟩ := quotientSpace.desc_eq hF φ hφ
+  rw [h, quotientSpace.π_comp_hom, TauCeti.CategoryTheory.quotientSheaf.π_desc,
+    Iso.inv_hom_id_app_assoc, ObjectProperty.homMk_hom]
 
 include hF in
 /-- Two morphisms from the quotient `U/R` to an fppf sheaf agree if they agree after composition
 with the projection. -/
 theorem quotientSpace.hom_ext {f g : quotientSpace s t ⟶ F}
     (h : quotientSpace.π s t ≫ f = quotientSpace.π s t ≫ g) : f = g := by
-  let Q : Sheaf Scheme.fppfTopology (Type u) := ⟨_, isSheaf_quotientSpace s t⟩
-  let p : Scheme.fppfTopology.yoneda.obj U ⟶ Q := ObjectProperty.homMk (quotientSpace.π s t)
-  have : Sheaf.IsLocallySurjective p := quotientSpace.isLocallySurjective_π s t
-  let f' : Q ⟶ ⟨F, hF⟩ := ObjectProperty.homMk f
-  let g' : Q ⟶ ⟨F, hF⟩ := ObjectProperty.homMk g
-  have : p ≫ f' = p ≫ g' := ObjectProperty.hom_ext _ h
-  exact congrArg (·.hom) ((cancel_epi p).1 this)
+  -- `f` and `g` are the underlying morphisms of morphisms of sheaves out of the quotient sheaf.
+  obtain ⟨f', rfl⟩ : ∃ f' : TauCeti.CategoryTheory.quotientSheaf.{0} Scheme.fppfTopology s t ⟶
+      ⟨F, hF⟩, f'.hom = f := ⟨ObjectProperty.homMk f, ObjectProperty.homMk_hom _⟩
+  obtain ⟨g', rfl⟩ : ∃ g' : TauCeti.CategoryTheory.quotientSheaf.{0} Scheme.fppfTopology s t ⟶
+      ⟨F, hF⟩, g'.hom = g := ⟨ObjectProperty.homMk g, ObjectProperty.homMk_hom _⟩
+  rw [quotientSpace.π_comp_hom, quotientSpace.π_comp_hom] at h
+  exact congrArg (·.hom) (TauCeti.CategoryTheory.quotientSheaf.hom_ext
+    ((cancel_epi _).1 (ObjectProperty.hom_ext _ h)))
 
 /-- **Recognition of the quotient.** An fppf sheaf `F` with an fppf locally surjective morphism
 `a : h_U ⟶ F` whose kernel pair is `h_R` is the quotient `U/R`. -/
@@ -170,14 +214,24 @@ noncomputable def quotientSpace.isoOfIsKernelPair (a : yoneda.obj U ⟶ F)
   have : IsIso (quotientSpace.desc hF a hk.w) := by
     let e := GrothendieckTopology.uliftYonedaIsoYoneda.{0, u} Scheme.fppfTopology
     let a' : Scheme.fppfTopology.yoneda.obj U ⟶ ⟨F, hF⟩ := ObjectProperty.homMk a
-    have : Sheaf.IsLocallySurjective a' := ‹_›
+    have : Sheaf.IsLocallySurjective a' := by
+      simpa only [a', ObjectProperty.homMk_hom]
     have hk' : IsKernelPair a' (Scheme.fppfTopology.yoneda.map t)
         (Scheme.fppfTopology.yoneda.map s) :=
-      IsPullback.of_map (sheafToPresheaf _ _) (ObjectProperty.hom_ext _ hk.w) hk
+      IsPullback.of_map (sheafToPresheaf _ _)
+        (ObjectProperty.hom_ext _ (by
+          simpa only [a', ObjectProperty.FullSubcategory.comp_hom,
+            GrothendieckTopology.yoneda_map_hom, ObjectProperty.homMk_hom] using hk.w))
+        (by simpa only [a', ObjectProperty.ι_map, GrothendieckTopology.yoneda_map_hom,
+          ObjectProperty.homMk_hom] using hk)
     have := TauCeti.CategoryTheory.quotientSheaf.isIso_desc_of_isKernelPair (e.hom.app U ≫ a')
       (hk'.of_iso (e.app R).symm (e.app U).symm (e.app U).symm (Iso.refl _)
         (e.inv.naturality t) (e.inv.naturality s) (by simp) (by simp))
-    -- `quotientSpace.desc hF a hk.w` is the underlying morphism of this `quotientSheaf.desc`.
+    obtain ⟨_, h⟩ := quotientSpace.desc_eq hF a hk.w
+    rw [h]
+    -- The underlying morphism of an isomorphism of sheaves is its image under `sheafToPresheaf`
+    -- (`ObjectProperty.ι_map`), and `quotientSpace s t` is defined as the image of the
+    -- quotient sheaf.
     exact (sheafToPresheaf _ _).map_isIso _
   asIso (quotientSpace.desc hF a hk.w)
 
