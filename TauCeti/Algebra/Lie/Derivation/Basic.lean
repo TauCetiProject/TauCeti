@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Lie.NonUnitalNonAssocAlgebra
 public import Mathlib.Algebra.Lie.Submodule
 public import Mathlib.RingTheory.Derivation.Lie
 import TauCeti.Algebra.Lie.AdjointAction.Basic
+import TauCeti.RingTheory.Derivation.Leibniz
 
 /-!
 # Derivations of a non-associative algebra
@@ -44,6 +45,8 @@ instances of it.
   `TauCeti.derivationLieAlgebra.apply_one_eq_zero`: a derivation of a unital algebra kills the
   unit; and `TauCeti.derivationLieAlgebra.apply_mul_eq_zero`: its constants are closed under
   multiplication.
+* `TauCeti.derivationLieAlgebra.pow_mem_of_nsmul_eq_zero`: in characteristic `p`, the `p`-th
+  power of a derivation is a derivation.
 * `TauCeti.ad_mem_derivationLieAlgebra_commutatorRing`: the adjoint action of a Lie algebra is by
   derivations -- the Jacobi identity in Leibniz form; and
   `TauCeti.ad_mem_derivationLieAlgebra`: the same for the commutator of an associative algebra.
@@ -168,6 +171,15 @@ theorem apply_mul_eq_zero {D : derivationLieAlgebra R A} {x y : A}
 theorem ext {D E : derivationLieAlgebra R A}
     (h : ∀ x : A, (D : Module.End R A) x = (E : Module.End R A) x) : D = E :=
   Subtype.ext (LinearMap.ext h)
+
+/-- **The `p`-th power of a derivation in characteristic `p`.** If `p` is prime and `p • x = 0`
+for every `x : A`, then the `p`-th power of a derivation of `A` is again a derivation: in the
+general Leibniz rule `Module.End.pow_apply_mul_of_leibniz` every binomial coefficient
+`p choose i` with `0 < i < p` is divisible by `p`. Neither associativity nor commutativity of the
+multiplication is used. This is `Module.End.pow_leibniz_of_nsmul_eq_zero` for derivations. -/
+theorem pow_mem_of_nsmul_eq_zero (D : derivationLieAlgebra R A) {p : ℕ} [Fact p.Prime]
+    (hA : ∀ x : A, p • x = 0) : (D : Module.End R A) ^ p ∈ derivationLieAlgebra R A :=
+  mem_derivationLieAlgebra.2 (Module.End.pow_leibniz_of_nsmul_eq_zero (leibniz D) hA)
 
 end derivationLieAlgebra
 
