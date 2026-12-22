@@ -20,6 +20,8 @@ A **morphism** of `(𝔤, K)`-modules `M → N` is a `𝔤`-module morphism comm
   `K`.
 * `TauCeti.GKModule.Hom.eigenspace f c`: the eigenspace of an endomorphism for the eigenvalue
   `c`, as a `(𝔤, K)`-submodule.
+* `TauCeti.GKModule.Hom.ker φ`, `TauCeti.GKModule.Hom.range φ`: the kernel and the range of a
+  morphism, as `(𝔤, K)`-submodules.
 
 ## Main statements
 
@@ -114,6 +116,40 @@ def eigenspace (f : Hom M M) (c : k) : GKSubmodule M where
 @[simp]
 theorem mem_eigenspace {f : Hom M M} {c : k} {v : V} : v ∈ f.eigenspace c ↔ f v = c • v := by
   simp [← GKSubmodule.mem_toLieSubmodule, eigenspace, LieModuleHom.mem_ker, sub_eq_zero]
+
+/-- The **kernel** of a morphism of `(𝔤, K)`-modules, a `(𝔤, K)`-submodule. -/
+def ker (φ : Hom M N) : GKSubmodule M where
+  toLieSubmodule := φ.toLieModuleHom.ker
+  apply_mem g v hv := by
+    simp_all [LieModuleHom.mem_ker]
+
+@[simp]
+theorem mem_ker {φ : Hom M N} {v : V} : v ∈ φ.ker ↔ φ v = 0 :=
+  LieModuleHom.mem_ker
+
+/-- A morphism of `(𝔤, K)`-modules is injective exactly when its kernel is `⊥`. -/
+theorem ker_eq_bot_iff {φ : Hom M N} : φ.ker = ⊥ ↔ Function.Injective φ := by
+  rw [injective_iff_map_eq_zero]
+  exact ⟨fun h v hv ↦ GKSubmodule.mem_bot.1 (h ▸ mem_ker.2 hv),
+    fun h ↦ GKSubmodule.ext fun v ↦ by
+      rw [mem_ker, GKSubmodule.mem_bot]
+      exact ⟨h v, fun hv ↦ by rw [hv, map_zero]⟩⟩
+
+/-- The **range** of a morphism of `(𝔤, K)`-modules, a `(𝔤, K)`-submodule. -/
+def range (φ : Hom M N) : GKSubmodule N where
+  toLieSubmodule := φ.toLieModuleHom.range
+  apply_mem g w hw := by
+    obtain ⟨v, rfl⟩ := (LieModuleHom.mem_range _ _).1 hw
+    exact (LieModuleHom.mem_range _ _).2 ⟨M.ρ g v, φ.map_ρ g v⟩
+
+@[simp]
+theorem mem_range {φ : Hom M N} {w : W} : w ∈ φ.range ↔ ∃ v, φ v = w :=
+  LieModuleHom.mem_range _ _
+
+/-- A morphism of `(𝔤, K)`-modules is surjective exactly when its range is `⊤`. -/
+theorem range_eq_top_iff {φ : Hom M N} : φ.range = ⊤ ↔ Function.Surjective φ :=
+  ⟨fun h w ↦ mem_range.1 (h ▸ GKSubmodule.mem_top w),
+    fun h ↦ GKSubmodule.ext fun w ↦ iff_of_true (mem_range.2 (h w)) (GKSubmodule.mem_top w)⟩
 
 variable (M) in
 /-- The identity morphism. -/

@@ -150,11 +150,7 @@ theorem orthogonalRep_lie (g : orthogonalGroup (Fin 2) ℝ) (M : Matrix (Fin 2) 
     orthogonalRep k μ g ⁅M, v⁆ = ⁅orthogonalAd (Fin 2) g M, orthogonalRep k μ g v⁆ := by
   rcases det_eq_one_or_neg_one_of_mem_orthogonalGroup g.property with hg | hg
   · exact orthogonalRep_lie_of_det_eq_one hg M v
-  obtain ⟨r, hr, rfl⟩ : ∃ r : orthogonalGroup (Fin 2) ℝ, (r : Matrix (Fin 2) (Fin 2) ℝ).det = 1 ∧
-      g = r * orthogonalDiagonalReflection ℝ 1 := by
-    refine ⟨g * orthogonalDiagonalReflection ℝ 1, ?_, by
-      rw [mul_assoc, orthogonalDiagonalReflection_mul_self, mul_one]⟩
-    rw [Submonoid.coe_mul, det_mul, hg, det_orthogonalDiagonalReflection, neg_one_mul, neg_neg]
+  obtain ⟨r, hr, rfl⟩ := exists_eq_mul_orthogonalDiagonalReflection hg
   simp only [map_mul, mul_apply_eq_comp, orthogonalRep_orthogonalDiagonalReflection,
     LinearEquiv.coe_toLinearMap, reflection_lie, orthogonalRep_lie_of_det_eq_one hr,
     orthogonalAd_orthogonalDiagonalReflection]
