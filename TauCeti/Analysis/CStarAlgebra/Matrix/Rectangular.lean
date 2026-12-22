@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.LinearAlgebra.Matrix.ScalarMulMul
 import Mathlib.Analysis.CStarAlgebra.Hom
 import Mathlib.Analysis.CStarAlgebra.Unitization
+import TauCeti.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Analysis.CStarAlgebra.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.LinearAlgebra.Matrix.TensorProduct
@@ -270,8 +271,8 @@ theorem norm_ofMatrix_submatrix_le (x : Matrix m n A) {e : l → m} {f : p → n
   classical
   rw [submatrix_eq_scalarMulMul (R := ℂ)]
   exact (norm_ofMatrix_scalarMulMul_le _ _ _).trans <|
-    (mul_le_of_le_one_right (by positivity) (norm_ofMatrix_one_id_submatrix_le hf)).trans <|
-      mul_le_of_le_one_left (norm_nonneg _) (norm_ofMatrix_one_submatrix_id_le he)
+    TauCeti.mul_mul_le_of_le_one (norm_nonneg _) (norm_nonneg _)
+      (norm_ofMatrix_one_submatrix_id_le he) (norm_ofMatrix_one_id_submatrix_le hf)
 
 /-- Reindexing a rectangular matrix over a C⋆-algebra preserves its norm. -/
 @[simp]

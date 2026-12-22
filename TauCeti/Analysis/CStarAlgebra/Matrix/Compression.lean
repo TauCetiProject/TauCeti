@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 public import TauCeti.LinearAlgebra.Matrix.ScalarMulMul
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Matrix.Order
 import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
@@ -24,12 +24,10 @@ properties.
 * `WithCStarModule.norm_equiv_symm_pi_smul`: the vector `(vᵢ a)ᵢ` of the Hilbert `A`-module `Aᵐ`
   has norm `‖v‖ ‖a‖`.
 * `WithCStarModule.norm_sq_eq_sum`: `‖v‖ ^ 2 = ∑ i, ‖vᵢ‖ ^ 2` for `v` in the Hilbert space `ℂᵐ`.
-* `WithCStarModule.norm_equiv_symm_sum_smul_le`: multiplying by pairwise orthogonal scalar columns
-  of norm at most `1` is a contraction `Aⁿ → Aᵐ` of Hilbert `A`-modules.
+* `CStarMatrix.norm_ofMatrix_replicateRow`: a scalar row has the norm of the corresponding vector
+  of the Hilbert space `ℂᵐ`.
 * `CStarMatrix.norm_sum_smul_le`: compressing `x ∈ M_{m,n}(A)` by scalar vectors `v`, `w` gives
-  `‖∑ i j, (vᵢ wⱼ*) xᵢⱼ‖ ≤ ‖v‖ ‖x‖ ‖w‖`. The proof tests `x` against the vectors `(vᵢ a)ᵢ` and
-  `(wⱼ b)ⱼ` of `Aᵐ` and `Aⁿ`, which bounds `‖a z b*‖` for the compression `z`, and takes `a = z*`,
-  `b = z* z`; no unit is needed.
+  `‖∑ i j, (vᵢ wⱼ*) xᵢⱼ‖ ≤ ‖v‖ ‖x‖ ‖w‖`.
 * `CStarMatrix.compress`, `CStarMatrix.norm_compress_le`: compressing `x ∈ M_{m,n}(A)` by pairwise
   orthogonal scalar vectors of norm at most `1` does not increase norms. The compression is the
   two-sided product `e x f⋆` of `Matrix.scalarMulMul`.
@@ -71,63 +69,38 @@ theorem _root_.WithCStarModule.norm_sq_eq_sum (v : C⋆ᵐᵒᵈ(ℂ, m → ℂ)
   norm_cast
   exact Real.norm_of_nonneg (by positivity)
 
-/-- The vector `(∑ t, e t i • a t)ᵢ` of the Hilbert `A`-module `Aᵐ`, for pairwise orthogonal
-scalar vectors `e t ∈ ℂᵐ` of norm at most `1`, has norm at most `‖a‖`: the map `a ↦ (∑ t, e t i •
-a t)ᵢ` is a contraction `Aⁿ → Aᵐ`. -/
-theorem _root_.WithCStarModule.norm_equiv_symm_sum_smul_le {e : n → m → ℂ}
-    (he : ∀ t t', t ≠ t' → ∑ i, e t i * star (e t' i) = 0) (he₁ : ∀ t, ∑ i, ‖e t i‖ ^ 2 ≤ 1)
-    (a : C⋆ᵐᵒᵈ(A, n → A)) :
-    ‖(equiv A (m → A)).symm fun i => ∑ t, e t i • a t‖ ≤ ‖a‖ := by
-  have key : ∑ i, (∑ t, e t i • a t) * star (∑ t, e t i • a t) =
-      ∑ t, (∑ i, ‖e t i‖ ^ 2) • (a t * star (a t)) := by
-    simp only [star_sum, star_smul, Finset.sum_mul, Finset.mul_sum, smul_mul_smul_comm]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun t _ => ?_
-    rw [Finset.sum_comm, Finset.sum_eq_single t]
-    · rw [← Finset.sum_smul, ← Complex.coe_smul]
-      congr 1
-      push_cast
-      exact Finset.sum_congr rfl fun i _ => by simp [RCLike.star_def, RCLike.mul_conj]
-    · exact fun t' _ h => by rw [← Finset.sum_smul, he t' t h, zero_smul]
-    · simp
-  rw [← pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero, pi_norm_sq, pi_norm_sq]
-  simp only [equiv_symm_pi_apply, inner_def]
-  rw [key]
-  exact CStarAlgebra.norm_le_norm_of_le_of_nonneg
-    (Finset.sum_le_sum fun t _ => smul_le_of_le_one_left (mul_star_self_nonneg _) (he₁ t))
-    (Finset.sum_nonneg fun t _ => smul_nonneg (by positivity) (mul_star_self_nonneg _))
+/-- A scalar row, as a matrix over `ℂ`, has the norm of the corresponding vector of the Hilbert
+space `ℂᵐ`. -/
+theorem norm_ofMatrix_replicateRow {ι : Type*} [Unique ι] (v : C⋆ᵐᵒᵈ(ℂ, m → ℂ)) :
+    ‖ofMatrix (replicateRow ι fun i ↦ v i)‖ = ‖v‖ := by
+  have h : (ofMatrix (replicateRow ι fun i ↦ v i)).conjTranspose.conjTranspose *
+      (ofMatrix (replicateRow ι fun i ↦ v i)).conjTranspose =
+        toOneByOne ι ℂ ℂ ((∑ i, ‖v i‖ ^ 2 : ℝ) : ℂ) := by
+    ext i j
+    simp [mul_apply, RCLike.mul_conj]
+  have : Fintype ι := Unique.fintype
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sq_eq_sum, ← norm_conjTranspose, sq,
+    ← norm_conjTranspose_mul_self, h, norm_toOneByOne, Complex.norm_real,
+    Real.norm_of_nonneg (by positivity)]
 
 /-- Compressing a matrix over a C⋆-algebra by scalar vectors does not increase norms:
-`‖∑ i j, (vᵢ wⱼ*) xᵢⱼ‖ ≤ ‖v‖ ‖x‖ ‖w‖`. -/
+`‖∑ i j, (vᵢ wⱼ*) xᵢⱼ‖ ≤ ‖v‖ ‖x‖ ‖w‖`. This is the case of a row and a column in
+`CStarMatrix.norm_ofMatrix_scalarMulMul_le`. -/
 theorem norm_sum_smul_le (x : CStarMatrix m n A) (v : C⋆ᵐᵒᵈ(ℂ, m → ℂ))
     (w : C⋆ᵐᵒᵈ(ℂ, n → ℂ)) :
     ‖∑ i, ∑ j, (v i * star (w j)) • x i j‖ ≤ ‖v‖ * ‖x‖ * ‖w‖ := by
-  set z := ∑ i, ∑ j, (v i * star (w j)) • x i j
-  set K := ‖v‖ * ‖x‖ * ‖w‖
-  have key (a b : A) : ‖a * z * star b‖ ≤ K * (‖a‖ * ‖b‖) := by
-    let V : C⋆ᵐᵒᵈ(A, m → A) := (equiv A (m → A)).symm fun i => v i • a
-    let W : C⋆ᵐᵒᵈ(A, n → A) := (equiv A (n → A)).symm fun j => w j • b
-    have hz : ⟪W, toCLM x V⟫_A = a * z * star b := by
-      simp only [pi_inner, toCLM_apply_eq_sum, equiv_symm_pi_apply, inner_def, V, W, z,
-        Finset.sum_mul, Finset.mul_sum, star_smul, smul_mul_assoc, mul_smul_comm,
-        Finset.smul_sum, smul_smul, mul_comm (star (w _))]
-      exact Finset.sum_comm
-    rw [← hz]
-    calc ‖⟪W, toCLM x V⟫_A‖ ≤ ‖W‖ * ‖toCLM x V‖ := norm_inner_le _
-      _ ≤ ‖W‖ * (‖x‖ * ‖V‖) := by gcongr; exact (toCLM x).le_opNorm V
-      _ = K * (‖a‖ * ‖b‖) := by
-        rw [norm_equiv_symm_pi_smul, norm_equiv_symm_pi_smul]; simp only [K]; ring
-  have hs : star (star z * z) = star z * z := by simp
-  have h := key (star z) (star z * z)
-  have e : ‖star z * z * (star z * z)‖ = ‖star z * z‖ * ‖star z * z‖ := by
-    nth_rw 1 [← hs]
-    exact CStarRing.norm_star_mul_self (x := star z * z)
-  rw [hs, ← mul_assoc, mul_assoc (star z * z), norm_star, e, CStarRing.norm_star_mul_self] at h
-  rcases (norm_nonneg z).eq_or_lt with hz | hz
-  · rw [← hz]
-    positivity
-  have h3 : 0 < ‖z‖ * (‖z‖ * ‖z‖) := by positivity
-  nlinarith
+  have hw : (ofMatrix (replicateRow Unit fun j ↦ w j)).conjTranspose =
+      ofMatrix (replicateRow Unit fun j ↦ w j)ᴴ := by
+    ext
+    simp
+  have h := norm_ofMatrix_scalarMulMul_le (replicateRow Unit fun i ↦ v i) (ofMatrix.symm x)
+    (replicateRow Unit fun j ↦ w j)ᴴ
+  rw [← hw, norm_conjTranspose, norm_ofMatrix_replicateRow, norm_ofMatrix_replicateRow,
+    Equiv.apply_symm_apply] at h
+  rw [← norm_toOneByOne (ι := Unit)]
+  convert h using 2
+  ext
+  simp
 
 /-- The compression `[∑ k l, (e t k * star (f t' l)) • x k l]_{t t'}` of `x ∈ M_{m,n}(A)` to
 `M_{ι,ι'}(A)` by the scalar vectors `e t ∈ ℂᵐ` and `f t' ∈ ℂⁿ`: the two-sided product
@@ -211,8 +184,7 @@ theorem norm_compress_le {ι ι' : Type*} [Fintype ι] [Fintype ι'] {e : ι →
       Equiv.apply_symm_apply, norm_conjTranspose]
     exact (sq_le_one_iff₀ (norm_nonneg _)).1 <|
       norm_ofMatrix_sq_le_of_orthogonal_rows zero_le_one hf hf₁
-  exact h.trans <| (mul_le_of_le_one_right (by positivity) hf').trans <|
-    mul_le_of_le_one_left (norm_nonneg x) he'
+  exact h.trans <| TauCeti.mul_mul_le_of_le_one (norm_nonneg _) (norm_nonneg x) he' hf'
 
 end Compression
 

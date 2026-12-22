@@ -9,6 +9,7 @@ public import Mathlib.Analysis.CStarAlgebra.CStarMatrix
 public import Mathlib.Data.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.ScalarMulMul
 import TauCeti.Analysis.CStarAlgebra.Basic
+import TauCeti.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Analysis.CStarAlgebra.Matrix.Rectangular
 
 /-!
@@ -217,9 +218,8 @@ private theorem finMatrixNorm_submatrix_le (x : Matrix (Fin m) (Fin n) E) {e : F
     finMatrixNorm p q (x.submatrix e f) ≤ finMatrixNorm m n x := by
   rw [submatrix_eq_scalarMulMul (R := ℂ)]
   exact (finMatrixNorm_scalarMulMul_le _ _ _).trans <|
-    (mul_le_of_le_one_right (mul_nonneg (norm_nonneg _) (finMatrixNorm_nonneg x))
-      (norm_ofMatrix_one_id_submatrix_le hf)).trans <|
-        mul_le_of_le_one_left (finMatrixNorm_nonneg x) (norm_ofMatrix_one_submatrix_id_le he)
+    mul_mul_le_of_le_one (norm_nonneg _) (finMatrixNorm_nonneg x)
+      (norm_ofMatrix_one_submatrix_id_le he) (norm_ofMatrix_one_id_submatrix_le hf)
 
 end Fin
 
@@ -277,12 +277,12 @@ theorem matrixNorm_scalarMulMul_le (α : Matrix p m ℂ) (x : Matrix m n E) (β 
 theorem matrixNorm_submatrix_le (x : Matrix m n E) {e : p → m} {f : q → n}
     (he : Function.Injective e) (hf : Function.Injective f) :
     matrixNorm (x.submatrix e f) ≤ matrixNorm x := by
-  classical
-  rw [submatrix_eq_scalarMulMul (R := ℂ)]
-  exact (matrixNorm_scalarMulMul_le _ _ _).trans <|
-    (mul_le_of_le_one_right (mul_nonneg (norm_nonneg _) (matrixNorm_nonneg x))
-      (norm_ofMatrix_one_id_submatrix_le hf)).trans <|
-        mul_le_of_le_one_left (matrixNorm_nonneg x) (norm_ofMatrix_one_submatrix_id_le he)
+  rw [matrixNorm_def, matrixNorm_def]
+  convert finMatrixNorm_submatrix_le
+    (x.submatrix (Fintype.equivFin m).symm (Fintype.equivFin n).symm)
+    ((Fintype.equivFin m).injective.comp (he.comp (Fintype.equivFin p).symm.injective))
+    ((Fintype.equivFin n).injective.comp (hf.comp (Fintype.equivFin q).symm.injective)) using 1
+  simp [Function.comp_def]
 
 /-- Matrix norms are invariant under reindexing. -/
 @[simp]
@@ -391,10 +391,9 @@ theorem matrixNorm_single [DecidableEq m] [DecidableEq n] (i : m) (j : n) (a : E
   rw [h]
   refine (matrixNorm_scalarMulMul_le _ _ _).trans ?_
   rw [matrixNorm_of_unique, of_apply]
-  exact (mul_le_of_le_one_right (by positivity)
-    (norm_ofMatrix_one_submatrix_id_le (Function.injective_of_subsingleton _))).trans <|
-      mul_le_of_le_one_left (norm_nonneg a)
-        (norm_ofMatrix_one_id_submatrix_le (Function.injective_of_subsingleton _))
+  exact mul_mul_le_of_le_one (norm_nonneg _) (norm_nonneg a)
+    (norm_ofMatrix_one_id_submatrix_le (Function.injective_of_subsingleton _))
+    (norm_ofMatrix_one_submatrix_id_le (Function.injective_of_subsingleton _))
 
 /-- The norm of a matrix is at most the sum of the norms of its entries. -/
 theorem matrixNorm_le_sum_norm_entry (x : Matrix m n E) :
