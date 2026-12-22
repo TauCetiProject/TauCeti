@@ -46,17 +46,17 @@ variable {s t : ℝ}
 /-! ### The free case -/
 
 /-- For the zero potential, `T₀(s, C) = ∅`. -/
-theorem resonanceTimes_diracHermiteBiehler_zero (s : ℝ) (c : ℝ → ℝ) :
+theorem resonanceTimes_diracHermiteBiehler_zero_potential (s : ℝ) (c : ℝ → ℝ) :
     resonanceTimes (diracHermiteBiehler 0) s c = ∅ :=
   resonanceTimes_eq_empty fun t _ z ↦ by simp [diracHermiteBiehler_zero_potential]
 
 /-- For the zero potential, `T₁(s, C) = (0, ∞)`. -/
-theorem lowResonanceTimes_diracHermiteBiehler_zero (s : ℝ) (c : ℝ → ℝ) :
+theorem lowResonanceTimes_diracHermiteBiehler_zero_potential (s : ℝ) (c : ℝ → ℝ) :
     lowResonanceTimes (diracHermiteBiehler 0) s c = Ioi 0 :=
   lowResonanceTimes_eq_Ioi fun t _ z ↦ by simp [diracHermiteBiehler_zero_potential]
 
 /-- For the zero potential, every real point is resonance-free. -/
-theorem isDiracResonanceFree_zero (s : ℝ) : IsDiracResonanceFree 0 s :=
+theorem isDiracResonanceFree_zero_potential (s : ℝ) : IsDiracResonanceFree 0 s :=
   isDiracResonanceFree_of_ae_eq_zero (T₀ := 0) (by simp) (by simp) s
 
 /-! ### Heights of zeros -/

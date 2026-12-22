@@ -22,11 +22,11 @@ normalises the functions `a ↦ sin (a + i p)` of a real variable: the modulus o
 
 * `TauCeti.resonanceFactor_sq_mul_sinh`: `γ(p)² sinh 2p = 2`.
 * `TauCeti.isEquivalent_resonanceFactor`: `γ(p) ~ 2 e^{-p}` as `p → ∞`.
-* `TauCeti.norm_resonanceFactor_mul_sin_sq`:
+* `TauCeti.sq_norm_resonanceFactor_mul_sin`:
   `|γ(p) sin (a + ip)|² = 2 (sin² a + sinh² p) / sinh 2p`.
-* `TauCeti.tanh_le_norm_resonanceFactor_mul_sin_sq`,
-  `TauCeti.norm_resonanceFactor_mul_sin_sq_le`: this lies in `[tanh p, coth p]`.
-* `TauCeti.tendstoUniformly_norm_resonanceFactor_mul_sin_sq`: it tends to `1` as `p → ∞`,
+* `TauCeti.tanh_le_sq_norm_resonanceFactor_mul_sin`,
+  `TauCeti.sq_norm_resonanceFactor_mul_sin_le`: this lies in `[tanh p, coth p]`.
+* `TauCeti.tendstoUniformly_sq_norm_resonanceFactor_mul_sin`: it tends to `1` as `p → ∞`,
   uniformly in `a`.
 
 ## References
@@ -112,7 +112,7 @@ theorem isEquivalent_resonanceFactor :
   field_simp
 
 /-- For real `a` and `p ≥ 0`, `|γ(p) sin (a + ip)|² = 2 (sin² a + sinh² p) / sinh 2p`. -/
-theorem norm_resonanceFactor_mul_sin_sq (hp : 0 ≤ p) (a : ℝ) :
+theorem sq_norm_resonanceFactor_mul_sin (hp : 0 ≤ p) (a : ℝ) :
     ‖(resonanceFactor p : ℂ) * Complex.sin (a + p * Complex.I)‖ ^ 2 =
       2 * (Real.sin a ^ 2 + Real.sinh p ^ 2) / Real.sinh (2 * p) := by
   rw [norm_mul, mul_pow, Complex.sq_norm_sin, Complex.norm_real, Real.norm_eq_abs, sq_abs,
@@ -121,7 +121,7 @@ theorem norm_resonanceFactor_mul_sin_sq (hp : 0 ≤ p) (a : ℝ) :
 
 /-- For real `a` and `p`, `tanh p ≤ |γ(p) sin (a + ip)|²`. For `p ≤ 0` the left side is
 nonpositive. -/
-theorem tanh_le_norm_resonanceFactor_mul_sin_sq (p a : ℝ) :
+theorem tanh_le_sq_norm_resonanceFactor_mul_sin (p a : ℝ) :
     Real.tanh p ≤ ‖(resonanceFactor p : ℂ) * Complex.sin (a + p * Complex.I)‖ ^ 2 := by
   rcases le_or_gt p 0 with hp | hp
   · refine le_trans ?_ (sq_nonneg _)
@@ -129,24 +129,24 @@ theorem tanh_le_norm_resonanceFactor_mul_sin_sq (p a : ℝ) :
     exact div_nonpos_of_nonpos_of_nonneg (Real.sinh_nonpos_iff.2 hp) (Real.cosh_pos p).le
   have := Real.sinh_pos_iff.2 hp
   have hc := Real.cosh_pos p
-  rw [norm_resonanceFactor_mul_sin_sq hp.le, Real.tanh_eq_sinh_div_cosh, Real.sinh_two_mul,
+  rw [sq_norm_resonanceFactor_mul_sin hp.le, Real.tanh_eq_sinh_div_cosh, Real.sinh_two_mul,
     div_le_div_iff₀ hc (by positivity)]
   nlinarith [mul_nonneg hc.le (sq_nonneg (Real.sin a))]
 
 /-- For real `a` and `p ≥ 0`, `|γ(p) sin (a + ip)|² ≤ coth p`, with `coth p` written as
 `(tanh p)⁻¹`. -/
-theorem norm_resonanceFactor_mul_sin_sq_le (hp : 0 ≤ p) (a : ℝ) :
+theorem sq_norm_resonanceFactor_mul_sin_le (hp : 0 ≤ p) (a : ℝ) :
     ‖(resonanceFactor p : ℂ) * Complex.sin (a + p * Complex.I)‖ ^ 2 ≤ (Real.tanh p)⁻¹ := by
   rcases hp.eq_or_lt with rfl | hp
   · simp
   have hs := Real.sinh_pos_iff.2 hp
   have := Real.cosh_pos p
-  rw [norm_resonanceFactor_mul_sin_sq hp.le, Real.tanh_eq_sinh_div_cosh, inv_div,
+  rw [sq_norm_resonanceFactor_mul_sin hp.le, Real.tanh_eq_sinh_div_cosh, inv_div,
     Real.sinh_two_mul, div_le_div_iff₀ (by positivity) hs]
   nlinarith [mul_nonneg hs.le (sub_nonneg.2 (Real.sin_sq_le_one a)), Real.cosh_sq p]
 
 /-- As `p → ∞`, `|γ(p) sin (a + ip)|²` tends to `1`, uniformly in the real number `a`. -/
-theorem tendstoUniformly_norm_resonanceFactor_mul_sin_sq :
+theorem tendstoUniformly_sq_norm_resonanceFactor_mul_sin :
     TendstoUniformly
       (fun p a : ℝ ↦ ‖(resonanceFactor p : ℂ) * Complex.sin (a + p * Complex.I)‖ ^ 2)
       (fun _ ↦ 1) atTop := by
@@ -158,6 +158,6 @@ theorem tendstoUniformly_norm_resonanceFactor_mul_sin_sq :
     hinv.eventually_lt_const (lt_add_of_pos_right 1 hε), eventually_ge_atTop 0] with p h1 h2 hp a
   rw [dist_comm, Real.dist_eq, abs_lt]
   constructor <;>
-    linarith [tanh_le_norm_resonanceFactor_mul_sin_sq p a, norm_resonanceFactor_mul_sin_sq_le hp a]
+    linarith [tanh_le_sq_norm_resonanceFactor_mul_sin p a, sq_norm_resonanceFactor_mul_sin_le hp a]
 
 end TauCeti
