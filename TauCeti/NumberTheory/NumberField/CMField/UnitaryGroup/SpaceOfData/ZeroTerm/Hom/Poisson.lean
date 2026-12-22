@@ -497,12 +497,7 @@ theorem ofNormOneHom_mul_ideleNorm_rpow_mul_tsum_units_lineValue
             ℝ) ^ r : ℝ) : ℂ) *
         A.dualLineValue X W μ₂ μ₂' θ θ₂ θ₀ h₄ h₇ a b f g h
           (IdeleGroup.unitEmbedding (𝓞 E) E ξ * (complexConj E • x)⁻¹ : IdeleGroup (𝓞 E) E) := by
-  have h_pos : 0 < ((ideleNorm x : ℝ≥0) : ℝ) := coe_ideleNorm_pos x
-  -- The base change and the norm at `(conj x)⁻¹` are those at `x` and its inverse.
-  have h_char : ofNormOneHom ν (QuotientGroup.mk (complexConj E • x)⁻¹) =
-      ofNormOneHom ν (QuotientGroup.mk x) := by
-    rw [ofNormOneHom_apply_mk, ofNormOneHom_apply_mk, map_inv,
-      IdeleGroup.ideleDivConj_complexConj_smul, inv_inv]
+  have h_pos (y : IdeleGroup (𝓞 E) E) : 0 < ((ideleNorm y : ℝ≥0) : ℝ) := coe_ideleNorm_pos y
   -- The base change and the norm are trivial on principal ideles.
   have h_mk (ξ : Eˣ) (y : IdeleGroup (𝓞 E) E) :
       (QuotientGroup.mk (IdeleGroup.unitEmbedding (𝓞 E) E ξ * y) : IdeleClassGroup (𝓞 E) E) =
@@ -510,12 +505,14 @@ theorem ofNormOneHom_mul_ideleNorm_rpow_mul_tsum_units_lineValue
     rw [mul_comm]
     exact QuotientGroup.mk_mul_of_mem y ⟨ξ, rfl⟩
   simp only [h_mk, map_mul ideleNorm, ideleNorm_unitEmbedding, one_mul, tsum_mul_left]
-  rw [← A.ideleNorm_mul_tsum_units_lineValue X W μ μ' μ₂ μ₂' h₄ h₇ a b hθ hθ₁ hθ₂ hθ₀ h_zero
-      h_zero' x,
-    h_char, map_inv, ideleNorm_smul, Units.val_inv_eq_inv_val, NNReal.coe_inv,
-    Real.inv_rpow h_pos.le, Real.rpow_sub h_pos, Real.rpow_one]
-  push_cast
-  ring
+  have hP := ofNormOneHom_mul_cpow_one_sub_mul_tsum_eq_of_poisson ν
+    (F := fun y ↦ A.lineValue X W μ μ' θ θ₁ θ₀ h₄ h₇ a b f g h y)
+    (G := fun y ↦ A.dualLineValue X W μ₂ μ₂' θ θ₂ θ₀ h₄ h₇ a b f g h y)
+    (A.ideleNorm_mul_tsum_units_lineValue X W μ μ' μ₂ μ₂' h₄ h₇ a b hθ hθ₁ hθ₂ hθ₀ h_zero h_zero'
+      x) r
+  rw [Complex.ofReal_cpow (h_pos x).le, Complex.ofReal_cpow (h_pos _).le, Complex.ofReal_sub,
+    Complex.ofReal_one]
+  exact hP
 
 end Poisson
 

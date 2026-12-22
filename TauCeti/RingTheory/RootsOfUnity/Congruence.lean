@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
+import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Data.Nat.Choose.Dvd
 import Mathlib.Data.Nat.Prime.Int
 import Mathlib.RingTheory.AdicCompletion.Noetherian
@@ -16,7 +17,7 @@ import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.RingTheory.Multiplicity
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.NoncommRing
-import TauCeti.Algebra.Ring.GeomSum
+import TauCeti.Algebra.Ring.TruncatedBinomial
 import TauCeti.Data.Nat.Prime.Basic
 
 /-!
@@ -83,11 +84,11 @@ private theorem exists_mul_add_eq_zero_of_pow_eq_one {p : ℕ} (hreg : IsLeftReg
     {r : ℕ} {b : A} (hb : b ^ r = 1) {j : ℕ} {c : A} (hc : b - 1 = (p : A) ^ j * c) :
     ∃ w : A, (r : A) * c + ((r.choose 2 * p ^ j : ℕ) : A) * (c * c) +
       ((p ^ j * p ^ j : ℕ) : A) * (c * c * c * w) = 0 := by
-  obtain ⟨v, w, -, hw⟩ := exists_one_add_pow_eq_and_geom_sum_eq (b - 1) r
   have hbS : (b - 1) * ∑ i ∈ Finset.range r, (1 + (b - 1)) ^ i = 0 := by
     rw [add_sub_cancel, mul_geom_sum, hb, sub_self]
-  rw [hw, hc, mul_assoc] at hbS
-  refine ⟨w, Eq.trans ?_ ((hreg.pow j) (hbS.trans (mul_zero _).symm))⟩
+  rw [geom_sum_one_add_eq_add_choose_mul_add_sq_mul, hc, mul_assoc] at hbS
+  refine ⟨∑ i ∈ Finset.Ico 2 r, (r.choose (i + 1) : A) * ((p : A) ^ j * c) ^ (i - 2),
+    Eq.trans ?_ ((hreg.pow j) (hbS.trans (mul_zero _).symm))⟩
   -- `p` is central, so the casts move past `c`.
   have h₁ (n : ℕ) : c * (n : A) = n * c := (Nat.cast_comm n c).symm
   have h₂ (n : ℕ) (z : A) : c * ((n : A) * z) = n * (c * z) :=
