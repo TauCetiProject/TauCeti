@@ -19,6 +19,8 @@ import TauCeti.Analysis.Calculus.Deriv.Parity
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Calculus
+import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
 
@@ -29,12 +31,15 @@ Mathlib computes the derivative of `x ↦ ‖x‖ ^ p` on the whole inner-produc
 `1 < p`.  Negative powers, which occur in the Newtonian kernel, are smooth only away from the
 origin.  This file supplies the corresponding derivative, Hessian, and Laplacian formulas, together
 with the Laplacian of the dipole-type product `x ↦ ⟪a, x⟫ ‖x‖^p`.  Smoothness and `HasFDerivAt`
-statements assume `x ≠ 0`; the formulas for the values of `fderiv`, the Hessian and the Laplacian
-hold at the origin too, where Mathlib's convention gives the value `0` to a derivative that does not
-exist.  The critical exponents give the functions `‖x‖^(2 - dim E)` and
+statements assume `x ≠ 0`.  The formulas for the values of `fderiv`, the gradient and the Hessian
+of `‖x‖ ^ p`, for the value of `fderiv` of `log ‖x‖`, and for the Laplacians of `‖x‖ ^ p`,
+`log ‖x‖` and the dipole product hold at the origin too, where Mathlib's convention gives the value
+`0` to a derivative that does not exist.  The derivative of the radial field and the Laplacians of
+general radial functions are stated away from the origin.  The critical exponents give the functions
+`‖x‖^(2 - dim E)` and
 `⟪a, x⟫ ‖x‖^(-dim E)`, harmonic away from the origin, from which the Poisson kernel of a ball is
 assembled. The logarithm of the norm, the limit of `(‖x‖ ^ p - 1) / p` as `p → 0`, has
-derivative `‖x‖⁻² ⟨x, ·⟩` and Laplacian `(dim E - 2) / ‖x‖²` away from the origin. From these
+derivative `‖x‖⁻² ⟨x, ·⟩` and Laplacian `(dim E - 2) / ‖x‖²`. From these
 follow the gradient and the Laplacian of a radial function `w(log ‖x‖) - log ‖x‖`, the conformal
 exponent of a rotationally symmetric metric written over flat space.
 
@@ -208,8 +213,8 @@ theorem hasFDerivAt_norm_rpow_of_ne (p : ℝ) {x : E} (hx : x ≠ 0) :
 
 /-- The Fréchet derivative of an arbitrary real power of the norm. At the origin both sides are
 `0`: the function is even, and `fderiv` is `0` where it is not differentiable. Unlike Mathlib's
-`fderiv_norm_rpow`, this allows every real exponent. -/
-theorem fderiv_norm_rpow (p : ℝ) (x : E) :
+`_root_.fderiv_norm_rpow`, this allows every real exponent. -/
+protected theorem fderiv_norm_rpow (p : ℝ) (x : E) :
     fderiv ℝ (fun y : E ↦ ‖y‖ ^ p) x = (p * ‖x‖ ^ (p - 2)) • innerSL ℝ x := by
   rcases eq_or_ne x 0 with rfl | hx
   · rw [Function.Even.fderiv_zero fun y ↦ by simp only [norm_neg], map_zero, smul_zero]
@@ -219,7 +224,7 @@ theorem fderiv_norm_rpow (p : ℝ) (x : E) :
 theorem gradient_norm_rpow [CompleteSpace E] (p : ℝ) (x : E) :
     ∇ (fun y : E ↦ ‖y‖ ^ p) x = (p * ‖x‖ ^ (p - 2)) • x := by
   refine ext_inner_right ℝ fun v ↦ ?_
-  rw [inner_gradient_left, fderiv_norm_rpow, smul_apply, innerSL_apply_apply,
+  rw [inner_gradient_left, TauCeti.fderiv_norm_rpow, smul_apply, innerSL_apply_apply,
     real_inner_smul_left, smul_eq_mul]
 
 /-- The derivative of `x ↦ ‖x‖ ^ p` has norm `|p| ‖x‖ ^ (p - 1)`, except at the origin for
@@ -228,10 +233,10 @@ theorem norm_fderiv_norm_rpow (p : ℝ) {x : E} (h : x ≠ 0 ∨ p ≠ 1) :
     ‖fderiv ℝ (fun y : E ↦ ‖y‖ ^ p) x‖ = |p| * ‖x‖ ^ (p - 1) := by
   rcases eq_or_ne x 0 with rfl | hx
   · have hp : p ≠ 1 := h.resolve_left (not_not_intro rfl)
-    simp [fderiv_norm_rpow, Real.zero_rpow (sub_ne_zero.2 hp)]
+    simp [TauCeti.fderiv_norm_rpow, Real.zero_rpow (sub_ne_zero.2 hp)]
   have hx' : 0 < ‖x‖ := norm_pos_iff.2 hx
   have hp : p - 2 + 1 = p - 1 := by ring
-  rw [fderiv_norm_rpow, norm_smul, innerSL_apply_norm, Real.norm_eq_abs, abs_mul,
+  rw [TauCeti.fderiv_norm_rpow, norm_smul, innerSL_apply_norm, Real.norm_eq_abs, abs_mul,
     abs_of_nonneg (Real.rpow_nonneg hx'.le _), mul_assoc, ← Real.rpow_add_one hx'.ne', hp]
 
 /-- The derivative of `x ↦ ‖x‖ ^ p` is `O(‖x‖ ^ (p - 1))` as `‖x‖ → ∞`. -/
@@ -243,14 +248,14 @@ theorem isBigO_fderiv_norm_rpow_cobounded (p : ℝ) :
   rw [norm_fderiv_norm_rpow _ (.inl (norm_pos_iff.1 (zero_lt_one.trans_le hx))),
     Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) _)]
 
-/-- The norm of the classical derivative `p ‖x‖ ^ (p - 2) ⟨x, ·⟩` of `x ↦ ‖x‖ ^ p` is at most
+/-- The norm of `p ‖x‖ ^ (p - 2) ⟨x, ·⟩`, the value of `fderiv` for `x ↦ ‖x‖ ^ p`, is at most
 `|p| ‖x‖ ^ (p - 1)`, with equality unless `x = 0` and `p = 1` (`norm_fderiv_norm_rpow`). -/
 theorem norm_rpow_smul_innerSL_le (p : ℝ) (x : E) :
     ‖(p * ‖x‖ ^ (p - 2)) • innerSL ℝ x‖ ≤ |p| * ‖x‖ ^ (p - 1) := by
   rcases eq_or_ne x 0 with rfl | hx
   · simp only [map_zero, smul_zero, norm_zero]
     positivity
-  · rw [← fderiv_norm_rpow p x, norm_fderiv_norm_rpow p (.inl hx)]
+  · rw [← TauCeti.fderiv_norm_rpow p x, norm_fderiv_norm_rpow p (.inl hx)]
 
 /-- Away from the origin, the derivative of the radial field `x ↦ ‖x‖ ^ p • x` is
 `v ↦ ‖x‖ ^ p v + p ‖x‖ ^ (p - 2) ⟪x, v⟫ x`. -/
@@ -317,9 +322,7 @@ smoothness estimate as a singular kernel homogeneous of degree `1 - dim E`. -/
 theorem norm_norm_rpow_smul_sub_le {p : ℝ} (hp : p ≤ 0) {a b : E} (hab : 2 * ‖a - b‖ ≤ ‖b‖) :
     ‖‖a‖ ^ p • a - ‖b‖ ^ p • b‖ ≤ (1 + |p|) * 2 ^ (-p) * ‖a - b‖ * ‖b‖ ^ p := by
   rcases eq_or_ne b 0 with rfl | hb
-  · obtain rfl : a = 0 := by
-      rw [sub_zero, norm_zero] at hab
-      exact norm_eq_zero.mp (by linarith [norm_nonneg a])
+  · obtain rfl : a = 0 := by simpa using (le_div_iff₀' two_pos).2 hab
     simp
   have hbN : 0 < ‖b‖ := norm_pos_iff.mpr hb
   -- Every point of the segment from `b` to `a` has norm at least `‖b‖ / 2`.
@@ -382,16 +385,15 @@ theorem norm_sq_smul_sub_smul_inner_smul_sub_le {r : ℝ} (hr : 0 ≤ r) (a b v 
 
 /-- For the radial field `w(z) = ‖z‖ ^ (-s / 2 - 1) • z` with `s ≥ 0` and `2 ‖a - b‖ ≤ ‖b‖`,
 `‖w(a) - w(b)‖ (‖w(a)‖ + ‖w(b)‖) ≤ (4 + s) 2 ^ (s + 1) ‖a - b‖ ‖b‖ ^ (-s - 1)`. This combines the
-smoothness estimate `norm_norm_rpow_smul_sub_le` of `w` with its size `‖w(z)‖ = ‖z‖ ^ (-s / 2)`. -/
+smoothness estimate `norm_norm_rpow_smul_sub_le` of `w` with its size `‖w(z)‖ = ‖z‖ ^ (-s / 2)` for
+`z ≠ 0`. -/
 theorem norm_rpow_smul_sub_mul_add_le {s : ℝ} (hs : 0 ≤ s) {a b : E}
     (hab : 2 * ‖a - b‖ ≤ ‖b‖) :
     ‖‖a‖ ^ (-s / 2 - 1) • a - ‖b‖ ^ (-s / 2 - 1) • b‖ *
         (‖‖a‖ ^ (-s / 2 - 1) • a‖ + ‖‖b‖ ^ (-s / 2 - 1) • b‖) ≤
       (4 + s) * 2 ^ (s + 1) * ‖a - b‖ * ‖b‖ ^ (-s - 1) := by
   rcases eq_or_ne b 0 with rfl | hb
-  · obtain rfl : a = 0 := by
-      rw [sub_zero, norm_zero] at hab
-      exact norm_eq_zero.mp (by linarith [norm_nonneg a])
+  · obtain rfl : a = 0 := by simpa using (le_div_iff₀' two_pos).2 hab
     simp
   have hbN : 0 < ‖b‖ := norm_pos_iff.2 hb
   have haN : ‖b‖ / 2 ≤ ‖a‖ := by linarith [norm_sub_norm_le b a, norm_sub_rev a b]
@@ -481,9 +483,7 @@ theorem norm_fderiv_norm_rpow_neg_smul_self_sub_le {s : ℝ} (hs : 0 ≤ s) {a b
     ‖fderiv ℝ (fun x : E ↦ ‖x‖ ^ (-s) • x) a - fderiv ℝ (fun x : E ↦ ‖x‖ ^ (-s) • x) b‖ ≤
       (1 + s) * ((4 + s) * 2 ^ (s + 1)) * ‖a - b‖ * ‖b‖ ^ (-s - 1) := by
   rcases eq_or_ne b 0 with rfl | hb
-  · obtain rfl : a = 0 := by
-      rw [sub_zero, norm_zero] at hab
-      exact norm_eq_zero.mp (by linarith [norm_nonneg a])
+  · obtain rfl : a = 0 := by simpa using (le_div_iff₀' two_pos).2 hab
     simp
   have hbN : 0 < ‖b‖ := norm_pos_iff.2 hb
   have ha : a ≠ 0 := norm_pos_iff.1 <| (half_pos hbN).trans_le <| by
@@ -588,11 +588,8 @@ theorem fderiv_log_norm (x : E) :
 /-- The derivative of `x ↦ log ‖x‖` has norm `‖x‖⁻¹`. At the origin both sides are `0`. -/
 theorem norm_fderiv_log_norm (x : E) :
     ‖fderiv ℝ (fun y : E ↦ Real.log ‖y‖) x‖ = ‖x‖⁻¹ := by
-  rcases eq_or_ne x 0 with rfl | hx
-  · simp [fderiv_log_norm]
-  have : ‖x‖ ≠ 0 := norm_ne_zero_iff.2 hx
-  simp [fderiv_log_norm, norm_smul, innerSL_apply_norm]
-  field_simp
+  rw [fderiv_log_norm, norm_inv_smul_of_nonneg (sq_nonneg ‖x‖), innerSL_apply_norm, sq,
+    div_self_mul_self']
 
 /-- The norm of the gradient of the radial function `w(log ‖z‖) - log ‖z‖` at a point `y` where
 `w` is differentiable at `s = log ‖y‖` is `|w'(s) - 1| / ‖y‖`. At the origin both sides are `0`. -/
@@ -761,10 +758,11 @@ theorem _root_.ContDiff.comp_norm_sub_div {F : Type*} [NormedAddCommGroup F] [No
   simpa using (h.comp (contDiff_id.sub (contDiff_const (c := x)))).add (contDiff_const (c := φ 0))
 
 /-- For `p ≠ 2` the Hessian of `x ↦ ‖x‖ ^ p` vanishes at the origin: it is homogeneous of the
-nonzero degree `p - 2`. For `p < 2` with `p ≠ 0` and `E` nontrivial this is the value `0` of the
-iterated derivative at a point where it does not exist; for `p = 2` the Hessian is `2 ⟪·, ·⟫`. -/
-theorem iteratedFDeriv_two_norm_rpow_zero {p : ℝ} (hp : p ≠ 2) :
-    iteratedFDeriv ℝ 2 (fun y : E ↦ ‖y‖ ^ p) 0 = 0 :=
+nonzero degree `p - 2`. For `p < 2` with `p ≠ 0` and `F` nontrivial this is the value `0` of the
+iterated derivative at a point where it does not exist; for `p = 2` on an inner product space the
+Hessian is `2 ⟪·, ·⟫`. -/
+theorem iteratedFDeriv_two_norm_rpow_zero {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {p : ℝ} (hp : p ≠ 2) : iteratedFDeriv ℝ 2 (fun y : F ↦ ‖y‖ ^ p) 0 = 0 :=
   iteratedFDeriv_at_zero_eq_zero_of_homogeneous (p := p) (fun t ht y ↦ by
     simp only [norm_smul, Real.norm_of_nonneg ht.le, Real.mul_rpow ht.le (norm_nonneg y),
       smul_eq_mul]) (by exact_mod_cast hp.symm)
@@ -780,7 +778,7 @@ theorem iteratedFDeriv_two_norm_rpow_apply (p : ℝ) (x v w : E) :
     · simp [iteratedFDeriv_two_apply, fderiv_fderiv_norm_sq_apply]
     · simp [iteratedFDeriv_two_norm_rpow_zero hp, Real.zero_rpow (sub_ne_zero.2 hp)]
   have hfd : fderiv ℝ (fun y : E ↦ ‖y‖ ^ p) = fun y ↦ (p * ‖y‖ ^ (p - 2)) • innerSL ℝ y :=
-    funext (fderiv_norm_rpow p)
+    funext (TauCeti.fderiv_norm_rpow p)
   have hc : DifferentiableAt ℝ (fun y : E ↦ p * ‖y‖ ^ (p - 2)) x :=
     (hasFDerivAt_norm_rpow_of_ne (p - 2) hx).const_mul p |>.differentiableAt
   have hi : DifferentiableAt ℝ (innerSL ℝ : E → E →L[ℝ] ℝ) x :=
@@ -801,10 +799,8 @@ theorem iteratedFDeriv_two_norm_rpow_apply (p : ℝ) (x v w : E) :
 needed only for `t = 0` and `p = 2`, where the two sides without it are `0` and `1`. -/
 private theorem sub_two_mul_rpow_sub_four_mul_sq (p : ℝ) {t : ℝ} (ht : 0 ≤ t) :
     (p - 2) * (t ^ (p - 4) * t ^ 2) = (p - 2) * t ^ (p - 2) := by
-  rcases eq_or_ne p 2 with rfl | hp
-  · simp
-  have h : p - 4 + (2 : ℕ) = p - 2 := by push_cast; ring
-  rw [← Real.rpow_add_natCast' ht (by rw [h]; exact sub_ne_zero.2 hp), h]
+  have h := Real.mul_rpow_sub_two_mul_sq (p - 2) ht
+  rwa [show p - 2 - 2 = p - 4 by ring] at h
 
 /-- The Hessian of `x ↦ ‖x‖ ^ p` has operator norm at most `|p| (|p - 2| + 1) ‖x‖ ^ (p - 2)`, at
 every point and for every `p`. -/
@@ -945,9 +941,7 @@ theorem norm_iteratedFDeriv_two_norm_rpow_sub_le {p : ℝ} (hp : p ≤ 3) {a b :
     mul_nonneg (mul_nonneg (mul_nonneg (mul_nonneg (abs_nonneg _) (by linarith))
       (by positivity)) (norm_nonneg _)) (by positivity)
   rcases eq_or_ne b 0 with rfl | hb
-  · obtain rfl : a = 0 := by
-      rw [sub_zero, norm_zero] at hab
-      exact norm_eq_zero.mp (by linarith [norm_nonneg a])
+  · obtain rfl : a = 0 := by simpa using (le_div_iff₀' two_pos).2 hab
     simp
   set d := a - b with hd
   have hbN : 0 < ‖b‖ := norm_pos_iff.mpr hb
@@ -1225,7 +1219,7 @@ theorem laplacian_inner_mul_norm_rpow (a : E) (p : ℝ) (x : E) :
   have hΔℓ : Δ (fun y : E ↦ ⟪a, y⟫_ℝ) x = 0 := congrFun (toDual ℝ E a : E →L[ℝ] ℝ).laplacian x
   rw [hℓ.laplacian_fun_mul hg, laplacian_norm_rpow, hΔℓ,
     (hasGradientAt_iff_hasFDerivAt.mpr (hℓd x)).gradient, inner_gradient_right, conj_trivial,
-    fderiv_norm_rpow]
+    TauCeti.fderiv_norm_rpow]
   simp only [smul_apply, innerSL_apply_apply, smul_eq_mul, real_inner_comm x a]
   ring
 
