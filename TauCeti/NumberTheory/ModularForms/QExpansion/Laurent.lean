@@ -76,6 +76,9 @@ expansion here of the function read in the scaling coordinate of the cusp.
 * `TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul` and
   `TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_of_pnat_mul`: meromorphy at `i∞` passes to a
   multiple of the period and, for holomorphic functions, descends to a smaller period.
+* `TauCeti.UpperHalfPlane.laurentQExpansion_qParam_zpow_mul_pnat_mul`: at width `t * w`,
+  multiplying by an integer power of the width-`t * w` parameter reindexes the width-`w`
+  expansion by `HahnSeries.single z 1 * LaurentSeries.expand ℂ t a`.
 * `TauCeti.Subgroup.CuspDatum.laurentQExpansion_eq_upperHalfPlane_laurentQExpansion`: agreement
   with the Laurent expansion at a cusp of a Fuchsian group.
 
@@ -718,6 +721,33 @@ theorem meromorphicAt_cuspFunction_of_pnat_mul (hh : 0 < h) (hfper : Periodic (f
       with q h₁ hq
     rw [h₁, inv_mul_cancel_left₀ (pow_ne_zero k hq)]
   exact ((analyticAt_id.pow k).meromorphicAt.inv.mul hg.meromorphicAt).congr heq.symm
+
+/-- If `g` is `w`-periodic and meromorphic at the cusp, then the Laurent expansion at width
+`t * w` of `q_(t * w) ^ z * g` equals `X ^ z` times the substitution `X ↦ X ^ t` in the
+width-`w` Laurent expansion of `g`. -/
+theorem laurentQExpansion_qParam_zpow_mul_pnat_mul {w : ℝ} (hw : 0 < w)
+    {g : ℍ → ℂ} (hgper : Function.Periodic (g ∘ UpperHalfPlane.ofComplex) w)
+    (hg : MeromorphicAt (UpperHalfPlane.cuspFunction w g) 0) (t : ℕ+) (z : ℤ) :
+    UpperHalfPlane.laurentQExpansion ((t : ℕ) * w)
+        (fun τ ↦ Function.Periodic.qParam ((t : ℕ) * w) τ ^ z * g τ) =
+      HahnSeries.single z 1 *
+        LaurentSeries.expand ℂ t (UpperHalfPlane.laurentQExpansion w g) := by
+  have htw : 0 < (t : ℕ) * w := mul_pos (by exact_mod_cast t.pos) hw
+  have hq := UpperHalfPlane.analyticAt_cuspFunction_qParam ((t : ℕ) * w)
+  have hg' := UpperHalfPlane.meromorphicAt_cuspFunction_pnat_mul hw hgper hg t
+  rw [show (fun τ : ℍ ↦ Function.Periodic.qParam ((t : ℕ) * w) τ ^ z * g τ) =
+      (fun τ : ℍ ↦ Function.Periodic.qParam ((t : ℕ) * w) τ) ^ z * g from
+    funext fun τ ↦ by rw [Pi.mul_apply, Pi.pow_apply]]
+  rw [UpperHalfPlane.laurentQExpansion_mul
+      (UpperHalfPlane.meromorphicAt_cuspFunction_zpow hq.meromorphicAt z) hg',
+    UpperHalfPlane.laurentQExpansion_zpow hq.meromorphicAt,
+    UpperHalfPlane.laurentQExpansion_of_analyticAt hq,
+    UpperHalfPlane.qExpansion_qParam htw,
+    UpperHalfPlane.laurentQExpansion_pnat_mul hgper hg]
+  rw [HahnSeries.ofPowerSeries_X]
+  exact congrArg (fun x : LaurentSeries ℂ ↦
+    x * LaurentSeries.expand ℂ t (UpperHalfPlane.laurentQExpansion w g))
+      (RatFunc.single_zpow (F := ℂ) z).symm
 
 end TauCeti.UpperHalfPlane
 

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Metric
 public import TauCeti.Geometry.Symplectic.AlmostComplex.Quotient
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Topology.VectorBundle.Complex.Structure
+import TauCeti.Analysis.InnerProductSpace.InvariantSubspace
 import TauCeti.Geometry.Manifold.VectorBundle.ComplexStructure
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Pullback
@@ -374,13 +375,14 @@ theorem normalRepresentative_normalComplexStructureAt
     f.normalRepresentative x hn (f.normalComplexStructureAt hn J x hJ ν) =
       J (f x) (f.normalRepresentative x hn ν) := by
   refine ((f.normalRepresentative_eq_iff x hn _ _).2 ⟨?_, ?_⟩)
-  · rw [Submodule.mem_orthogonal]
-    intro u hu
-    -- `⟪u, J r⟫ = ⟪J u, J (J r)⟫ = -⟪J u, r⟫`, and `J u` is again tangent.
-    rw [← hJg]
-    simp only [SmoothAlmostComplexStructure.apply_apply, inner_neg_right,
-      Submodule.inner_right_of_mem_orthogonal (hJ hu)
-        (f.normalRepresentative_mem_orthogonal x hn ν), neg_zero]
+  · -- `J` is orthogonal and squares to `-1`, so it preserves the orthogonal complement of the
+    -- `J`-invariant tangent space.
+    have hK : f.isImmersion.tangentRange x hn ∈
+        Module.End.invtSubmodule (J.toEndomorphism (f x)).toLinearMap :=
+      (Module.End.mem_invtSubmodule _).2 fun _ hv ↦ hJ hv
+    exact Submodule.mem_comap.1 ((Module.End.mem_invtSubmodule _).1
+      (Submodule.orthogonal_mem_invtSubmodule_of_inner_map_map hJg (J.apply_apply (f x)) hK)
+      (f.normalRepresentative_mem_orthogonal x hn ν))
   · rw [← normalComplexStructureAt_normalClass hJ, normalClass_normalRepresentative]
 
 /-- **The orthogonal splitting is complex linear.** If `f` is pseudoholomorphic at `x` and `J` is

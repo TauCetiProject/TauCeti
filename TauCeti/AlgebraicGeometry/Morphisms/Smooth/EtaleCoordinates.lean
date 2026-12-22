@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.AffineSpace
 public import Mathlib.AlgebraicGeometry.Morphisms.Etale
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 
 /-!
 # Étale coordinates on smooth morphisms
@@ -24,10 +25,18 @@ of the rank of the relative Frobenius of a smooth morphism.
 * `AlgebraicGeometry.SmoothOfRelativeDimension.exists_etale_affineSpace`: étale coordinates
   for a morphism smooth of relative dimension `n`.
 * `AlgebraicGeometry.Smooth.exists_etale_affineSpace`: étale coordinates for a smooth morphism.
+* `AlgebraicGeometry.SmoothOfRelativeDimension.exists_isOpenImmersion_etale_aeval`: over an affine
+  base `Spec R`, étale coordinates as elements `x₁, …, x_d` of an affine open `Spec A`, with `A`
+  étale over `R[X₁, …, X_d]` through them.
 
 ## References
 
 * The Stacks Project, [Tag 054L](https://stacks.math.columbia.edu/tag/054L).
+* `grh-lean`, https://github.com/lsernau/grh-lean (revision `72fead1`), file
+  `src/Lib/General/Geometry/PointsOfProperSchemes.lean` (declaration
+  `New.Variety.exists_etale_coordinates_of_smooth`, the source of
+  `AlgebraicGeometry.SmoothOfRelativeDimension.exists_isOpenImmersion_etale_aeval`); Apache 2.0,
+  Copyright 2026 Anthropic, PBC.
 
 The ring-theoretic input is Mathlib's
 `RingHom.IsStandardSmoothOfRelativeDimension.exists_etale_mvPolynomial`: a standard smooth ring
@@ -102,5 +111,25 @@ theorem Smooth.exists_etale_affineSpace [Smooth f] (x : X) :
   obtain ⟨U, hU, V, hV, hx, e, hf⟩ := (Smooth.iff_forall_exists_isStandardSmooth f).mp ‹_› x
   obtain ⟨n, φ, hφC, hφ⟩ := hf.exists_etale_mvPolynomial
   exact ⟨V, hV, hx, n, exists_etale_affineSpace_ulift_of_appLE hU hV e φ hφC hφ⟩
+
+/-- **Étale coordinates on a smooth scheme.** If `f : Y ⟶ Spec R` is smooth of relative dimension
+`d`, every point `y` of `Y` lies in the image of an open immersion `j : Spec A ⟶ Y` over `Spec R`,
+for an `R`-algebra `A` with elements `x₁, …, x_d` making `A` étale over `R[X₁, …, X_d]`. -/
+theorem SmoothOfRelativeDimension.exists_isOpenImmersion_etale_aeval {R : Type u} [CommRing R]
+    {Y : Scheme.{u}} (f : Y ⟶ Spec (CommRingCat.of R)) (d : ℕ) [SmoothOfRelativeDimension d f]
+    (y : Y) :
+    ∃ (A : Type u) (_ : CommRing A) (_ : Algebra R A) (j : Spec (CommRingCat.of A) ⟶ Y)
+      (_ : IsOpenImmersion j) (x : Fin d → A), y ∈ j.opensRange ∧
+        j ≫ f = Spec.algebraMap R A ∧ (MvPolynomial.aeval (R := R) x).toRingHom.Etale := by
+  -- An affine open `y ∈ V` whose sections are a standard smooth `R`-algebra of relative dimension
+  -- `d`, hence étale over a polynomial ring in `d` variables.
+  obtain ⟨V, hV, hy, -, hstd⟩ :=
+    exists_isAffineOpen_isStandardSmoothOfRelativeDimension f d (U := ⊤) (x := y) trivial
+  let := f.sectionsAlgebra V
+  obtain ⟨g, hg⟩ :=
+    Algebra.IsStandardSmoothOfRelativeDimension.exists_etale_mvPolynomial d R Γ(Y, V)
+  refine ⟨Γ(Y, V), inferInstance, inferInstance, hV.fromSpec, inferInstance,
+    g ∘ MvPolynomial.X, by rwa [hV.opensRange_fromSpec], f.fromSpec_toSpec hV, ?_⟩
+  rwa [← MvPolynomial.aeval_unique g]
 
 end AlgebraicGeometry

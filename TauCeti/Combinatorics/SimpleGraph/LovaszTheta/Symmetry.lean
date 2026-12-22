@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Basic
-public import TauCeti.Combinatorics.SimpleGraph.Transitive
+public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 import TauCeti.Analysis.Matrix.GramFactorization
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Combinatorics.SimpleGraph.LovaszTheta.Sandwich

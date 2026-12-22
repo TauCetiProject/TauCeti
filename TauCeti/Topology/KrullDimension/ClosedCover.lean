@@ -109,7 +109,7 @@ theorem topologicalKrullDim_compl_lt {X : Type*} [TopologicalSpace X]
     (hdim : topologicalKrullDim X ≠ ⊤) :
     topologicalKrullDim ↥(Uᶜ) < topologicalKrullDim X := by
   classical
-  let := (NoetherianSpace.finite_irreducibleComponents (α := X)).fintype
+  let := (NoetherianSpace.finite_irreducibleComponents (X := X)).fintype
   obtain ⟨x⟩ := ‹Nonempty X›
   have : Nonempty (irreducibleComponents X) :=
     ⟨⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩⟩

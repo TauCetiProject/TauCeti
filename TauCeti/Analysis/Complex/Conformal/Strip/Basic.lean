@@ -35,6 +35,8 @@ boundary lines and its two ends.
   is a bijection of the open and of the closed strip.
 * `TauCeti.image_I_sub_setOf_im_eq`: the reflection `z ↦ i - z` maps the line `z.im = a` onto
   the line `z.im = 1 - a`.
+* `TauCeti.exists_mem_strip_of_eventually`: a property holding near an end of the closed strip
+  holds at some point of the open strip.
 * `TauCeti.finite_strip_inter_preimage_singleton`: a nonconstant holomorphic map on the open strip,
   continuous on the closed strip with limits at both ends, takes each value other than its limits
   and its values on the boundary lines only finitely often.
@@ -107,6 +109,15 @@ theorem image_I_sub_setOf_im_eq (a : ℝ) :
   refine ⟨?_, fun hw => ⟨I - w, by simp_all, sub_sub_cancel _ _⟩⟩
   rintro ⟨z, hz, rfl⟩
   simp_all
+
+/-- A property holding near an end `comap re l ⊓ 𝓟 {z | 0 ≤ z.im ≤ 1}` of the closed strip, such as
+the negative end `l = atBot` or the positive end `l = atTop`, holds at some point of the open strip
+`0 < z.im < 1`. -/
+theorem exists_mem_strip_of_eventually {l : Filter ℝ} [l.NeBot] {p : ℂ → Prop}
+    (hp : ∀ᶠ z in comap re l ⊓ 𝓟 {z | z.im ∈ Icc 0 1}, p z) :
+    ∃ z ∈ {z : ℂ | z.im ∈ Ioo 0 1}, p z := by
+  obtain ⟨r, hr⟩ := (eventually_comap.1 (eventually_inf_principal.1 hp)).exists
+  exact ⟨⟨r, 1 / 2⟩, ⟨by norm_num, by norm_num⟩, hr _ rfl ⟨by norm_num, by norm_num⟩⟩
 
 /-- A map continuous on the closed strip `0 ≤ z.im ≤ 1` and holomorphic on the open strip, not
 constant there and with limits `x` and `y` at the two ends, takes a value `q ∉ {x, y}` which it

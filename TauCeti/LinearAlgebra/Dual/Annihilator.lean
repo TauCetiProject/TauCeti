@@ -51,6 +51,18 @@ theorem comp_mkQ_mem_dualAnnihilator {R V : Type*} [CommRing R] [AddCommGroup V]
   rw [← U.range_dualMap_mkQ_eq, ← LinearMap.dualMap_apply']
   exact LinearMap.mem_range_self _ ψ
 
+/-- A submodule with projective quotient is cut out by the functionals vanishing on it,
+since the scalar dual separates points of a projective module. -/
+theorem dualAnnihilator_dualCoannihilator_eq_of_projective_quotient {R M : Type*}
+    [CommRing R] [AddCommGroup M] [Module R M] (L : Submodule R M)
+    [Module.Projective R (M ⧸ L)] : L.dualAnnihilator.dualCoannihilator = L := by
+  refine le_antisymm ?_ L.le_dualAnnihilator_dualCoannihilator
+  intro t ht
+  rw [← Submodule.Quotient.mk_eq_zero, ← Module.forall_dual_apply_eq_zero_iff R]
+  intro φ
+  simpa only [LinearMap.comp_apply, mkQ_apply] using
+    (mem_dualCoannihilator t).mp ht _ (L.comp_mkQ_mem_dualAnnihilator φ)
+
 /-- A functional annihilates a submodule exactly when it vanishes on a basis of it. -/
 theorem mem_dualAnnihilator_iff_forall_basis {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
     [Module R M] {W : Submodule R M} (b : Module.Basis ι R W) (φ : Module.Dual R M) :

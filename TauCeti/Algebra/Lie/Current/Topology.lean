@@ -233,7 +233,7 @@ theorem continuous_lie :
     refine fun N _ ↦ ⟨N - M, trivial, fun v hv ↦ ?_⟩
     simpa [B] using lie_mem_orderSubmodule R L hM hv
   · obtain ⟨M, hM⟩ := exists_mem_orderSubmodule R L v
-    rw [ContinuousAt, map_zero, AddMonoidHom.zero_apply, h0.tendsto_iff h0]
+    rw [ContinuousAt, map_zero, zero_apply, h0.tendsto_iff h0]
     refine fun N _ ↦ ⟨N - M, trivial, fun u hu ↦ ?_⟩
     simpa [B] using lie_mem_orderSubmodule R L hu hM
 

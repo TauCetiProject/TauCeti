@@ -26,7 +26,7 @@ conjugation. The isomorphism sends `(g, h)` to `(g * h⁻¹, h)`.
   normal subgroups of `G`.
 * `Subgroup.eqLocusMkMulEquivSemidirectProduct`: the pairs with equal images in `G ⧸ N` form a
   group isomorphic to `N ⋊ G`.
-* `Subgroup.goursatFstMulEquivSemidirectProduct`: a subgroup `H` that contains the diagonal is
+* `Subgroup.mulEquivGoursatFstSemidirectProduct`: a subgroup `H` that contains the diagonal is
   isomorphic to `H.goursatFst ⋊ G`.
 
 ## Main results
@@ -148,7 +148,7 @@ theorem coe_eqLocusMkMulEquivSemidirectProduct_symm_apply (N : Subgroup G) [N.No
 /-- A subgroup `H` of `G × G` that contains the diagonal is isomorphic to the semidirect product of
 `H.goursatFst` and `G` for the conjugation action. The pair `(g, h)` corresponds to
 `(g * h⁻¹, h)`. -/
-def goursatFstMulEquivSemidirectProduct {H : Subgroup (G × G)} (hH : ∀ g : G, (g, g) ∈ H) :
+def mulEquivGoursatFstSemidirectProduct {H : Subgroup (G × G)} (hH : ∀ g : G, (g, g) ∈ H) :
     have := normal_goursatFst_of_diagonal hH
     H ≃* H.goursatFst ⋊[MulAut.conjNormal] G :=
   have := normal_goursatFst_of_diagonal hH
@@ -157,25 +157,25 @@ def goursatFstMulEquivSemidirectProduct {H : Subgroup (G × G)} (hH : ∀ g : G,
 
 /-- The component in `H.goursatFst` of the image of `(g, h)` is `g * h⁻¹`. -/
 @[simp]
-theorem coe_goursatFstMulEquivSemidirectProduct_apply_left {H : Subgroup (G × G)}
+theorem coe_mulEquivGoursatFstSemidirectProduct_apply_left {H : Subgroup (G × G)}
     (hH : ∀ g : G, (g, g) ∈ H) (p : H) :
-    ((goursatFstMulEquivSemidirectProduct hH p).left : G) = p.val.1 * p.val.2⁻¹ :=
+    ((mulEquivGoursatFstSemidirectProduct hH p).left : G) = p.val.1 * p.val.2⁻¹ :=
   (rfl)
 
 /-- The component in `G` of the image of `(g, h)` is `h`. -/
 @[simp]
-theorem goursatFstMulEquivSemidirectProduct_apply_right {H : Subgroup (G × G)}
+theorem mulEquivGoursatFstSemidirectProduct_apply_right {H : Subgroup (G × G)}
     (hH : ∀ g : G, (g, g) ∈ H) (p : H) :
-    (goursatFstMulEquivSemidirectProduct hH p).right = p.val.2 :=
+    (mulEquivGoursatFstSemidirectProduct hH p).right = p.val.2 :=
   (rfl)
 
 /-- The inverse isomorphism sends `(a, h)` to the pair `(a * h, h)`. -/
 @[simp]
-theorem coe_goursatFstMulEquivSemidirectProduct_symm_apply {H : Subgroup (G × G)}
+theorem coe_mulEquivGoursatFstSemidirectProduct_symm_apply {H : Subgroup (G × G)}
     (hH : ∀ g : G, (g, g) ∈ H) :
     have := normal_goursatFst_of_diagonal hH
     ∀ x : H.goursatFst ⋊[MulAut.conjNormal] G,
-      ((goursatFstMulEquivSemidirectProduct hH).symm x : G × G) = (x.left * x.right, x.right) :=
+      ((mulEquivGoursatFstSemidirectProduct hH).symm x : G × G) = (x.left * x.right, x.right) :=
   fun _ ↦ (rfl)
 
 end Subgroup

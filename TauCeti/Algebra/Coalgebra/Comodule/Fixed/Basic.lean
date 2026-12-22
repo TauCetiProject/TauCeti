@@ -30,6 +30,8 @@ is proved in `TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive.Fixed`.
 * `TauCeti.Comodule.fixedSubcomodule`: the subcomodule of vectors with coaction `v ↦ v ⊗ 1`.
 * `TauCeti.Comodule.mem_fixedSubcomodule` and `TauCeti.Comodule.fixedSubcomodule_eq_top_iff`: its
   membership and triviality characterizations.
+* `IsSMulRegular.mem_fixedSubcomodule_of_smul_mem`: the fixed vectors are closed under division by
+  a scalar that is regular on `M ⊗ C`.
 * `TauCeti.Comodule.Hom.fixedMap`: the induced linear map on invariant vectors.
 * `TauCeti.Comodule.Hom.mem_fixedSubcomodule_iff_of_injective`: reflection of invariance along
   injective comodule morphisms over a flat coalgebra.
@@ -85,6 +87,14 @@ theorem fixedSubcomodule_eq_top_iff :
       ∀ m : M, coact (R := R) (C := C) (M := M) m = m ⊗ₜ[R] (1 : C) :=
   ⟨fun h m ↦ mem_fixedSubcomodule.mp (h ▸ Subcomodule.mem_top m),
     fun h ↦ Subcomodule.ext fun m ↦ by simp [h m]⟩
+
+/-- If a scalar `r` is regular on `M ⊗ C` and `r • m` is a fixed vector, then `m` is a fixed
+vector. -/
+theorem _root_.IsSMulRegular.mem_fixedSubcomodule_of_smul_mem {r : R}
+    (hr : IsSMulRegular (M ⊗[R] C) r) {m : M} (hm : r • m ∈ fixedSubcomodule R C M) :
+    m ∈ fixedSubcomodule R C M := by
+  rw [mem_fixedSubcomodule] at hm ⊢
+  exact hr (by simpa only [map_smul, TensorProduct.smul_tmul'] using hm)
 
 namespace Hom
 

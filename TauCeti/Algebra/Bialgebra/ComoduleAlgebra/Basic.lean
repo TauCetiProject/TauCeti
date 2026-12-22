@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import TauCeti.Algebra.Algebra.Subalgebra.Equalizer
+import TauCeti.Algebra.TensorProduct.MapLinear
 
 /-!
 # Comodule algebras and coinvariants
@@ -42,6 +43,8 @@ on the ambient group by right translation, the analogous constructions are the c
   subcomodule.
 * `TauCeti.ComoduleAlgebra.coinvariantsMap`: the restriction to coinvariants of an algebra map
   intertwining the coactions.
+* `TauCeti.ComoduleAlgebra.toComoduleHom`: an algebra map intertwining the coactions, as a morphism
+  of comodules.
 
 ## Main results
 
@@ -51,6 +54,8 @@ on the ambient group by right translation, the analogous constructions are the c
   coinvariants if and only if it equalizes the coaction and `a ↦ a ⊗ 1`.
 * `TauCeti.ComoduleAlgebra.map_mem_coinvariants`: an algebra map intertwining the coactions maps
   coinvariants to coinvariants.
+* `TauCeti.ComoduleAlgebra.coact_apply_of_toLinearMap_eq`: an algebra map whose linear map is a
+  morphism of comodules intertwines the coactions.
 * `TauCeti.ComoduleAlgebra.eqLocus_coactAlgHom`: the coinvariants are the equalizer of the
   projection and the action `Spec (A ⊗[R] H) ⇉ Spec A`.
 
@@ -202,6 +207,18 @@ theorem coe_coinvariants :
   ext a
   simp
 
+/-- An element is a coinvariant exactly when it lies in the subcomodule of fixed vectors. -/
+theorem mem_coinvariants_iff_mem_fixedSubcomodule {a : A} :
+    a ∈ coinvariants R H A ↔ a ∈ Comodule.fixedSubcomodule R H A := by
+  rw [mem_coinvariants, Comodule.mem_fixedSubcomodule]
+
+/-- The submodule underlying the coinvariants is the submodule of fixed vectors. -/
+theorem toSubmodule_coinvariants :
+    Subalgebra.toSubmodule (coinvariants R H A) =
+      (Comodule.fixedSubcomodule R H A).toSubmodule := by
+  ext a
+  simp
+
 /-- Left multiplication by an invariant element of a comodule algebra, as a comodule
 endomorphism. -/
 noncomputable def mulLeftHom (a : A) (ha : a ∈ coinvariants R H A) :
@@ -307,6 +324,35 @@ theorem coe_coinvariantsMap {B : Type x} [Semiring B] [Algebra R B] [ComoduleAlg
       Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
     (a : coinvariants R H A) : (coinvariantsMap φ hφ a : B) = φ a :=
   (rfl)
+
+/-- An algebra map that intertwines the coactions, as a morphism of comodules. -/
+noncomputable def toComoduleHom {B : Type x} [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]
+    (φ : A →ₐ[R] B)
+    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a)) :
+    Comodule.Hom R H A B where
+  toLinearMap := φ.toLinearMap
+  map_coact := LinearMap.ext fun a ↦ by simp [hφ, Algebra.TensorProduct.map_apply_eq_map]
+
+/-- The comodule morphism of an algebra map intertwining the coactions has the same values. -/
+@[simp]
+theorem toComoduleHom_apply {B : Type x} [Semiring B] [Algebra R B] [ComoduleAlgebra R H B]
+    (φ : A →ₐ[R] B)
+    (hφ : ∀ a : A, Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a))
+    (a : A) : toComoduleHom φ hφ a = φ a :=
+  (rfl)
+
+/-- If the linear map of a morphism of comodules is an algebra map `φ`, then `φ` intertwines the
+coactions. This is the converse of `toComoduleHom`. -/
+theorem coact_apply_of_toLinearMap_eq {B : Type x} [Semiring B] [Algebra R B]
+    [ComoduleAlgebra R H B] {φ : A →ₐ[R] B} {f : Comodule.Hom R H A B}
+    (hf : f.toLinearMap = φ.toLinearMap) (a : A) :
+    Comodule.coact (R := R) (C := H) (φ a) =
+      Algebra.TensorProduct.map φ (AlgHom.id R H) (Comodule.coact (R := R) (C := H) a) := by
+  have h := LinearMap.congr_fun f.map_coact a
+  rw [hf] at h
+  simpa [Algebra.TensorProduct.map_apply_eq_map] using h.symm
 
 variable (R H) in
 /-- The **regular comodule algebra**: a bialgebra is a comodule algebra over itself, with
