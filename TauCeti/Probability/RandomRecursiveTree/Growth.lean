@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.RandomRecursiveTree.History
 public import TauCeti.Probability.Kernel.IonescuTulcea.Traj
+public import TauCeti.Probability.Kernel.PMF
 
 /-!
 # The growth law of random recursive trees with affine attachment
@@ -341,38 +342,25 @@ private theorem exists_frestrictLe_eq (y : (i : Iic n) → Fin (i + 1)) (j : Fin
   have hk' : k ≠ n + 1 := by rw [mem_Iic] at hk; omega
   simp [ofPrefix, frestrictLe_apply, update_of_ne hk', updateFinset, hk]
 
-/-- The law of the entry `n + 1` given the entries `0, …, n`. -/
-private noncomputable def growthKernel (α θ : ℝ) (n : ℕ) :
-    Kernel ((i : Iic n) → Fin (i + 1)) (Fin (n + 1 + 1)) :=
-  Kernel.ofFunOfCountable fun y ↦
-    Measure.sum fun i ↦ ENNReal.ofReal ((ofPrefix y).chance α θ (n + 1) i) • Measure.dirac i
-
-/-- The growth kernel at a prefix puts the mass of the chance of each next entry on it. -/
-private theorem growthKernel_apply (α θ : ℝ) (n : ℕ) (y : (i : Iic n) → Fin (i + 1)) :
-    growthKernel α θ n y =
-      Measure.sum fun i ↦ ENNReal.ofReal ((ofPrefix y).chance α θ (n + 1) i) • Measure.dirac i :=
-  rfl
+/-- The law of the entry `n + 1` given the entries `0, …, n`, for nonnegative chances and
+`θ > -1`. -/
+private noncomputable abbrev growthKernel (hc : ∀ (h : History) n i, 0 ≤ h.chance α θ n i)
+    (hθ₁ : -1 < θ) (n : ℕ) : Kernel ((i : Iic n) → Fin (i + 1)) (Fin (n + 1 + 1)) :=
+  Kernel.ofPMF fun y ↦ PMF.ofFintype (fun i ↦ ENNReal.ofReal ((ofPrefix y).chance α θ (n + 1) i))
+    (by
+      rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ hc (ofPrefix y) _ i,
+        sum_chance _ _ (ne_of_gt (by push_cast; linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])),
+        ENNReal.ofReal_one])
 
 /-- The growth kernel gives the next entry its chance, which depends only on the prefix. -/
-private theorem growthKernel_apply_singleton (α θ : ℝ) (g : History) (n : ℕ)
-    (j : Fin (n + 1 + 1)) :
-    growthKernel α θ n (frestrictLe n g) {j} = ENNReal.ofReal (g.chance α θ (n + 1) j) := by
-  have hch : (ofPrefix (frestrictLe n g)).chance α θ (n + 1) j = g.chance α θ (n + 1) j := by
-    refine dependsOn_chance α θ (n + 1) j fun k hk ↦ ?_
-    have hk' : k ∈ Iic n := by rw [mem_Iic]; exact Nat.lt_succ_iff.mp hk
-    simp [ofPrefix, updateFinset, hk', frestrictLe_apply]
-  simp [growthKernel_apply, Set.indicator, hch]
-
-/-- For nonnegative chances and `θ > -1`, the growth kernel is a Markov kernel. -/
-private theorem isMarkovKernel_growthKernel (hc : ∀ (h : History) n i, 0 ≤ h.chance α θ n i)
-    (hθ₁ : -1 < θ) (n : ℕ) :
-    IsMarkovKernel (growthKernel α θ n) := by
-  refine ⟨fun y ↦ ⟨?_⟩⟩
-  simp only [growthKernel_apply, Measure.sum_apply _ MeasurableSet.univ, tsum_fintype,
-    smul_apply, measure_univ, smul_eq_mul, mul_one]
-  rw [← ENNReal.ofReal_sum_of_nonneg fun i _ ↦ hc (ofPrefix y) _ i,
-    sum_chance _ _ (ne_of_gt (by push_cast; linarith [(Nat.cast_nonneg n : (0 : ℝ) ≤ n)])),
-    ENNReal.ofReal_one]
+private theorem growthKernel_apply_singleton (hc : ∀ (h : History) n i, 0 ≤ h.chance α θ n i)
+    (hθ₁ : -1 < θ) (g : History) (n : ℕ) (j : Fin (n + 1 + 1)) :
+    growthKernel hc hθ₁ n (frestrictLe n g) {j} = ENNReal.ofReal (g.chance α θ (n + 1) j) := by
+  rw [growthKernel, Kernel.ofPMF_apply_singleton, PMF.ofFintype_apply]
+  congr 1
+  refine dependsOn_chance α θ (n + 1) j fun k hk ↦ ?_
+  have hk' : k ∈ Iic n := by rw [mem_Iic]; exact Nat.lt_succ_iff.mp hk
+  simp [ofPrefix, updateFinset, hk', frestrictLe_apply]
 
 /-- The joint mass of a prefix and the next entry is the mass of a stem. -/
 private theorem map_frestrictLe_apply_singleton (μ : Measure History) (g : History) (n : ℕ) :
@@ -388,9 +376,8 @@ private theorem map_frestrictLe_apply_singleton (μ : Measure History) (g : Hist
 private theorem compProd_growthKernel_apply_singleton
     (hc : ∀ (h : History) n i, 0 ≤ h.chance α θ n i) (hθ₁ : -1 < θ)
     (μ : Measure History) [IsFiniteMeasure μ] (g : History) (n : ℕ) :
-    (μ.map (frestrictLe n) ⊗ₘ growthKernel α θ n) {(frestrictLe n g, g (n + 1))} =
+    (μ.map (frestrictLe n) ⊗ₘ growthKernel hc hθ₁ n) {(frestrictLe n g, g (n + 1))} =
       μ (stem (n + 1) g) * ENNReal.ofReal (g.chance α θ (n + 1) (g (n + 1))) := by
-  have := isMarkovKernel_growthKernel hc hθ₁ n
   rw [← Set.singleton_prod_singleton, Measure.compProd_apply_prod (measurableSet_singleton _)
     (measurableSet_singleton _), lintegral_singleton, growthKernel_apply_singleton,
     Measure.map_apply (measurable_frestrictLe n) (measurableSet_singleton _), mul_comm]
@@ -404,8 +391,7 @@ private theorem followsGrowth_iff_compProd (hc : ∀ (h : History) n i, 0 ≤ h.
     (hθ₁ : -1 < θ)
     (μ : Measure History) [IsFiniteMeasure μ] :
     FollowsGrowth μ α θ ↔ ∀ n, μ.map (fun x ↦ (frestrictLe n x, x (n + 1))) =
-      μ.map (frestrictLe n) ⊗ₘ growthKernel α θ n := by
-  have := fun n ↦ isMarkovKernel_growthKernel hc hθ₁ n
+      μ.map (frestrictLe n) ⊗ₘ growthKernel hc hθ₁ n := by
   constructor
   · intro hμ n
     refine Measure.ext_of_singleton fun ⟨y, j⟩ ↦ ?_
@@ -427,9 +413,8 @@ This covers the range `0 ≤ α < 1`, `θ > -α`, in which every attachment has 
 theorem existsUnique_followsGrowth (hα : 0 ≤ α) (hα₁ : α ≤ 1) (hθ : -α ≤ θ) (hθ₁ : -1 < θ) :
     ∃! μ : Measure History, IsProbabilityMeasure μ ∧ FollowsGrowth μ α θ := by
   have hc := chance_nonneg hα hα₁ hθ
-  have := fun n ↦ isMarkovKernel_growthKernel hc hθ₁ n
   let μ₀ : Measure (Fin 1) := Measure.dirac 0
-  refine ⟨Kernel.trajMeasure μ₀ (growthKernel α θ), ⟨inferInstance, ?_⟩, ?_⟩
+  refine ⟨Kernel.trajMeasure μ₀ (growthKernel hc hθ₁), ⟨inferInstance, ?_⟩, ?_⟩
   · rw [followsGrowth_iff_compProd hc hθ₁]
     intro n
     exact Kernel.map_frestrictLe_trajMeasure_compProd_eq_map_trajMeasure.symm
