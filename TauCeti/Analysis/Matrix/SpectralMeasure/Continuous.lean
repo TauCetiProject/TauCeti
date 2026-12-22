@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Matrix.SpectralMeasure.Basic
 public import TauCeti.Topology.Instances.Matrix
 public import TauCeti.Analysis.Polynomial.SymmetricPower
 public import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Borel
-import Mathlib.MeasureTheory.Function.Floor
 
 /-!
 # Continuity of the complex eigenvalue measure
@@ -90,13 +89,13 @@ theorem measurable_card_filter_roots_charpoly {s : Set ℂ} (hs : MeasurableSet 
     Measurable fun A : Matrix n n ℂ ↦ (A.charpoly.roots.filter (· ∈ s)).card := by
   cases isEmpty_or_nonempty n
   · exact Subsingleton.measurable
-  · have h (A : Matrix n n ℂ) : (A.charpoly.roots.filter (· ∈ s)).card =
-        ⌊((Fintype.card n : ℝ≥0∞) * (A.eigenvalueMeasure : Measure ℂ) s).toReal⌋₊ := by
-      rw [eigenvalueMeasure_apply, ENNReal.mul_inv_cancel_left (by simp) (by simp),
-        ENNReal.toReal_natCast, Nat.floor_natCast]
-    simp_rw [h]
-    have hm : Measurable fun A : Matrix n n ℂ ↦ (A.eigenvalueMeasure : Measure ℂ) s :=
+  · have hm : Measurable fun A : Matrix n n ℂ ↦ (A.eigenvalueMeasure : Measure ℂ) s :=
       (Measure.measurable_coe hs).comp (measurable_subtypeVal.comp measurable_eigenvalueMeasure)
-    exact (hm.const_mul _).ennreal_toReal.nat_floor
+    have h (A : Matrix n n ℂ) : (Fintype.card n : ℝ≥0∞) * (A.eigenvalueMeasure : Measure ℂ) s =
+        (A.charpoly.roots.filter (· ∈ s)).card := by
+      rw [eigenvalueMeasure_apply, ENNReal.mul_inv_cancel_left (by simp) (by simp)]
+    have hm' := hm.const_mul (Fintype.card n : ℝ≥0∞)
+    simp_rw [h] at hm'
+    exact (MeasurableEmbedding.natCast (α := ℝ≥0∞)).measurable_comp_iff.mp hm'
 
 end Matrix

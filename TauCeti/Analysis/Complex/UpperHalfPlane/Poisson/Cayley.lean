@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 public import Mathlib.MeasureTheory.Integral.CircleAverage
 import Mathlib.MeasureTheory.Function.JacobianOneDim
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
+import TauCeti.MeasureTheory.Measure.WithDensity
 
 /-!
 # The Poisson integral at `i` as a circle average
@@ -48,16 +49,13 @@ theorem measurePreserving_cayleyAngle :
     MeasurePreserving cayleyAngle
       (volume.withDensity fun x : ℝ ↦ ENNReal.ofReal (2 * (1 + x ^ 2)⁻¹))
       (volume.restrict (Ioo 0 (2 * π))) := by
-  have hm : Measurable cayleyAngle :=
-    (continuous_iff_continuousAt.2 fun x ↦ (hasDerivAt_cayleyAngle x).continuousAt).measurable
-  refine ⟨hm, Measure.ext_of_lintegral _ fun g hg ↦ ?_⟩
-  rw [lintegral_map hg hm, lintegral_withDensity_eq_lintegral_mul _ (by fun_prop)
-    (g := fun x ↦ g (cayleyAngle x)) (hg.comp hm),
-    ← range_cayleyAngle, ← image_univ, lintegral_image_eq_lintegral_abs_deriv_mul MeasurableSet.univ
-      (fun x _ ↦ (hasDerivAt_cayleyAngle x).hasDerivWithinAt) cayleyAngle_injective.injOn,
-    Measure.restrict_univ]
-  refine lintegral_congr fun x ↦ ?_
-  rw [Pi.mul_apply, abs_of_pos (by positivity)]
+  refine ⟨(continuous_iff_continuousAt.2 fun x ↦
+    (hasDerivAt_cayleyAngle x).continuousAt).measurable, ?_⟩
+  have h := TauCeti.MeasureTheory.map_withDensity_abs_deriv_mul (f := 1) MeasurableSet.univ
+    (fun x _ ↦ (hasDerivAt_cayleyAngle x).hasDerivWithinAt) cayleyAngle_injective.injOn
+  have habs (x : ℝ) : |2 * (1 + x ^ 2)⁻¹| = 2 * (1 + x ^ 2)⁻¹ := abs_of_pos (by positivity)
+  simpa only [habs, Pi.one_apply, mul_one, withDensity_one, image_univ, range_cayleyAngle,
+    Measure.restrict_univ] using h
 
 /-- **The Cayley change of variables.** For `h : ℝ → E`, the circle average of
 `h ∘ inverseCayleyCoord` over the unit circle is the Poisson integral `∫ P(i, x) h(x) dx` at `i`. -/

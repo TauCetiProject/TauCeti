@@ -11,6 +11,7 @@ public import TauCeti.Probability.Determinantal.PointProcess
 public import TauCeti.Probability.RandomMatrices.CircularUnitary.Weyl
 import TauCeti.Analysis.Matrix.SpectralMeasure.Continuous
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.AddCircle
 import TauCeti.Probability.Determinantal.Correlation
 
@@ -159,15 +160,6 @@ theorem isDeterminantal_ofTuple_determinantalEnsemble_cueFunction (n : ℕ) :
     (fun k ↦ memLp_two_cueFunction k)
     fun i j ↦ by simpa [Fin.val_inj] using integral_cueFunction_mul_conj i j
 
-/-- Conjugation in the unitary group does not change the characteristic polynomial. -/
-private theorem charpoly_coe_conj (U V : unitaryGroup (Fin n) ℂ) :
-    ((V * U * V⁻¹ : unitaryGroup (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ).charpoly =
-      (U : Matrix (Fin n) (Fin n) ℂ).charpoly := by
-  have h1 : ((V⁻¹ : unitaryGroup (Fin n) ℂ) : Matrix (Fin n) (Fin n) ℂ) * V = 1 :=
-    congrArg Subtype.val (inv_mul_cancel V)
-  rw [Submonoid.coe_mul, Submonoid.coe_mul, Matrix.mul_assoc, charpoly_mul_comm, Matrix.mul_assoc,
-    h1, Matrix.mul_one]
-
 /-- The eigenangle point measure is measurable on the unitary group. -/
 private theorem measurable_eigenanglePointMeasure_coe :
     Measurable fun U : unitaryGroup (Fin n) ℂ ↦
@@ -186,10 +178,8 @@ private theorem ae_mem_Ico_determinantalEnsemble_cueFunction (n : ℕ) :
     ∀ᵐ θ ∂determinantalEnsemble (volume.restrict (Set.Ico 0 (2 * Real.pi)))
       (fun k : Fin n ↦ cueFunction k), ∀ i, θ i ∈ Set.Ico 0 (2 * Real.pi) := by
   rw [determinantalEnsemble_cueFunction]
-  refine (withDensity_absolutelyContinuous _ _).ae_le ?_
-  rw [← Measure.restrict_pi_pi]
-  exact (ae_restrict_mem (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ico)).mono fun θ hθ i ↦
-    hθ i (Set.mem_univ i)
+  exact (withDensity_absolutelyContinuous _ _).ae_le
+    (Measure.ae_pi_of_ae fun _ ↦ ae_restrict_mem measurableSet_Ico)
 
 /-- **The law of the eigenangles of a Haar unitary matrix**: the eigenangle point measure of a
 Haar unitary matrix has the law of `∑ⱼ δ_{θⱼ}` for `θ` with the CUE eigenangle density. -/
@@ -200,7 +190,10 @@ theorem map_eigenanglePointMeasure_haarProb (n : ℕ) :
       (determinantalEnsemble (volume.restrict (Set.Ico 0 (2 * Real.pi)))
         (fun k : Fin n ↦ cueFunction k)).map PointMeasure.ofTuple := by
   rw [map_haarProb_unitaryGroup_of_conj_eq measurable_eigenanglePointMeasure_coe.aemeasurable
-    fun U V ↦ by rw [eigenanglePointMeasure_def, charpoly_coe_conj, eigenanglePointMeasure_def]]
+    fun U V ↦ by
+      rw [eigenanglePointMeasure_def, eigenanglePointMeasure_def,
+        ← charpoly_unitary_conj (U : Matrix (Fin n) (Fin n) ℂ) V⁻¹, ← Unitary.star_eq_inv,
+        Unitary.coe_star, star_star, Submonoid.coe_mul, Submonoid.coe_mul, Unitary.coe_star]]
   exact Measure.map_congr ((ae_mem_Ico_determinantalEnsemble_cueFunction n).mono fun θ hθ ↦
     eigenanglePointMeasure_unitaryTorusHom_circleExp hθ)
 
@@ -228,7 +221,9 @@ theorem map_card_filter_roots_charpoly_haarProb (n : ℕ) {A : Set ℂ} (hA : Me
   classical
   rw [map_haarProb_unitaryGroup_of_conj_eq
     (measurable_card_filter_roots_charpoly_coe hA).aemeasurable
-    fun U V ↦ by rw [charpoly_coe_conj]]
+    fun U V ↦ by
+      rw [← charpoly_unitary_conj (U : Matrix (Fin n) (Fin n) ℂ) V⁻¹, ← Unitary.star_eq_inv,
+        Unitary.coe_star, star_star, Submonoid.coe_mul, Submonoid.coe_mul, Unitary.coe_star]]
   congr 1
   funext θ
   rw [coe_unitaryTorusHom, roots_charpoly_diagonal, Multiset.filter_map, Multiset.card_map,

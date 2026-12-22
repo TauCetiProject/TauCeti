@@ -10,6 +10,7 @@ public import TauCeti.MeasureTheory.Measure.HermitianMatrix.GramDensity
 public import TauCeti.RepresentationTheory.Compact.Haar
 public import TauCeti.Topology.Algebra.UnitaryGroup
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.TotalMass
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Haar probability on `U(n)` in Hermitian Cayley coordinates
@@ -138,19 +139,6 @@ private theorem cayleyDensity_one_mul_cayleyChartUnitary_one (F : Matrix (Fin n)
   rw [unitaryGroupOf.cayleyDensity_def, unitaryGroupOf.coe_cayleyChartUnitary isHermitian_one hS,
     unitaryGroupOf.cayleyChart_def, ← hI, ← Matrix.cayley_eq_cayleyCoord_one, Fintype.card_fin]
 
-/-- Halving the Hermitian matrices of size `n` multiplies integrals by `2 ^ n²`. -/
-private theorem lintegral_hermitianLebesgue_inv_two_smul (G : Matrix (Fin n) (Fin n) ℂ → ℝ≥0∞) :
-    ∫⁻ H, G ((2 : ℝ)⁻¹ • (H : Matrix (Fin n) (Fin n) ℂ)) ∂TauCeti.hermitianLebesgue n =
-      ENNReal.ofReal (2 ^ n ^ 2) * ∫⁻ H, G H ∂TauCeti.hermitianLebesgue n := by
-  have h2 : (2 : ℝ)⁻¹ ≠ 0 := inv_ne_zero two_ne_zero
-  have h := (Homeomorph.smulOfNeZero (2 : ℝ)⁻¹ h2
-    (α := selfAdjoint.submodule ℝ (Matrix (Fin n) (Fin n) ℂ))).measurableEmbedding.lintegral_map
-      (μ := TauCeti.hermitianLebesgue n) fun H ↦ G H
-  rw [Homeomorph.smulOfNeZero_apply, Measure.map_addHaar_smul _ h2, lintegral_smul_measure,
-    TauCeti.finrank_hermitianMatrix, inv_pow, inv_inv, abs_of_pos (by positivity),
-    smul_eq_mul] at h
-  exact h.symm
-
 /-- **Haar probability on `U(n)` in Cayley coordinates.** Every integral for the Haar probability
 of `U(n)` is an integral over Lebesgue measure `dH` on the Hermitian matrices, in the diagonal and
 strict upper entries, through the Cayley transform `H ↦ (1 + i H) (1 - i H)⁻¹`:
@@ -197,9 +185,12 @@ theorem lintegral_haarProb_eq_lintegral_cayley (f : unitaryGroup (Fin n) ℂ →
         rw [TauCeti.lintegral_skewHermitianLebesgue n fun S ↦ G ((2 : ℝ)⁻¹ • (-I • S))]
         simp only [Complex.neg_I_smul_I_smul]
     _ = _ := by
-        rw [lintegral_hermitianLebesgue_inv_two_smul, ← mul_assoc,
-          ← ENNReal.ofReal_inv_of_pos hV, ← ENNReal.ofReal_mul (by positivity),
-          inv_mul_eq_div]
+        have h2 := Measure.lintegral_comp_inv_smul (TauCeti.hermitianLebesgue n) (fun H ↦ G H)
+          (two_ne_zero (α := ℝ))
+        rw [TauCeti.finrank_hermitianMatrix, abs_of_pos (by positivity)] at h2
+        simp only [Submodule.coe_smul] at h2
+        rw [h2, ← mul_assoc, ← ENNReal.ofReal_inv_of_pos hV,
+          ← ENNReal.ofReal_mul (by positivity), inv_mul_eq_div]
         simp only [G, ← coe_cayley, hF]
 
 end Matrix.UnitaryGroup

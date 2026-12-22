@@ -14,8 +14,10 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Cayley
 import TauCeti.Analysis.Matrix.UnitaryGroup.Weyl
 import TauCeti.Data.Fin.StrictAnti
 import TauCeti.LinearAlgebra.Vandermonde
+import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Measure.Haar.Matrix.Unitary
 import TauCeti.MeasureTheory.Measure.PiWithDensity
+import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.MeasureTheory.Measure.SelfAdjointMatrix.SpectralIntegration
 import TauCeti.Probability.Distributions.OrderStatistic.Joint
 import TauCeti.Probability.Independence.InfinitePi
@@ -205,9 +207,7 @@ private theorem lintegral_eq_factorial_mul_setLIntegral_strictAnti {G : (Fin n �
   have hρ (σ : Equiv.Perm (Fin n)) : MeasurePreserving (fun x : Fin n → ℝ ↦ x ∘ σ)
       volume volume := by
     rw [volume_pi]
-    simpa only [withDensity_one] using
-      measurePreserving_comp_perm_withDensity_pi (ν := (volume : Measure ℝ)) (f := 1) (σ := σ)
-        fun _ ↦ rfl
+    exact measurePreserving_pi_comp_equiv (fun _ ↦ volume) σ
   rw [Probability.lintegral_eq_factorial_mul_setLIntegral_setOf_strictMono_comp hρ
     (Probability.ae_injective_pi fun _ ↦ volume) hGσ Fin.revPerm, setOf_strictMono_comp_revPerm]
 
@@ -310,16 +310,11 @@ theorem aemeasurable_comp_unitaryTorusHom_circleExp {X : Type*} [MeasurableSpace
     AEMeasurable (fun θ : Fin n → ℝ ↦ f (unitaryTorusHom (Fin n) fun j ↦ Circle.exp (θ j)))
       (determinantalEnsemble (volume.restrict (Set.Ico 0 (2 * Real.pi)))
         (fun k : Fin n ↦ Probability.cueFunction k)) := by
-  have hm := measurable_conj_unitaryTorusHom_circleExp (n := n)
-  obtain ⟨g, hg, h⟩ := hf
-  rw [haarProb_unitaryGroup_eq_map] at h
-  have h' := Measure.ae_ae_of_ae_prod (Measure.measurePreserving_swap.quasiMeasurePreserving.ae
-    (ae_of_ae_map hm.aemeasurable h))
-  -- By Fubini, some fixed conjugation agrees with the measurable version at almost every `θ`.
-  obtain ⟨V, hV⟩ := h'.exists
-  refine ⟨_, hg.comp (hm.comp (measurable_id.prodMk (measurable_const (a := V)))),
-    hV.mono fun θ hθ ↦ ?_⟩
-  simpa only [Prod.swap_prod_mk, hfc, Function.comp_apply, id] using hθ
+  rw [haarProb_unitaryGroup_eq_map] at hf
+  -- For almost every fixed conjugation `V`, the section in `θ` is almost everywhere measurable.
+  obtain ⟨V, hV⟩ := (hf.comp_measurable
+    measurable_conj_unitaryTorusHom_circleExp).prod_swap.prodMk_left.exists
+  simpa only [Function.comp_apply, Prod.swap_prod_mk, hfc] using hV
 
 /-- **The law of a class function of a Haar unitary matrix** `U` is the law of the same function of
 `diag(e^{iθ})` for `θ` with the density `((2π) ^ n n!)⁻¹ ∏_{i<j} |e^{iθⱼ} - e^{iθᵢ}|²` on
