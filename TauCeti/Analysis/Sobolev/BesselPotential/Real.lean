@@ -147,6 +147,7 @@ private theorem continuousRep_spec (hs : finrank ℝ E < 2 * s) (F : realSubmodu
 
 /-- The continuous representative is continuous, for every `s ≥ 0`: below the Sobolev threshold it
 is `0`. -/
+@[fun_prop]
 theorem continuous_continuousRep (F : realSubmodule E h) : Continuous (continuousRep F) := by
   by_cases hs : finrank ℝ E < 2 * s
   · exact (continuousRep_spec hs F).1
@@ -486,6 +487,7 @@ theorem inclusionLp_realSubmoduleCongr {t : ℝ} (hst : s = t) (ht : 0 ≤ t)
   inclusionLp_inclusion hst.ge ht _
 
 /-- `realSubmoduleCongr` does not change the continuous representative. -/
+@[simp]
 theorem continuousRep_realSubmoduleCongr {t : ℝ} (hst : s = t)
     (ht : 0 ≤ t) (F : realSubmodule E h) :
     continuousRep (realSubmoduleCongr E hst h ht F) = continuousRep F := by
