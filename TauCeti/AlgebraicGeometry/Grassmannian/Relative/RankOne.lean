@@ -61,7 +61,7 @@ section Charts
 
 variable (E : X.Modules) [E.IsQuasicoherent]
 
-/-! The charts of `P(E)` and `sectionsProjIso` are stated for `⟨E, inferInstance⟩ :
+/- The charts of `P(E)` and `sectionsProjIso` are stated for `⟨E, inferInstance⟩ :
 QuasicoherentSheaf X`, in which `E : X.Modules` has the expected type `SheafOfModules _` only after
 unfolding `Scheme.Modules`. `rw` does not find patterns in such terms, so the proofs below chain
 equalities with `Eq.trans` and `congrArg`. -/
