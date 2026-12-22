@@ -18,8 +18,7 @@ material derivative, says that the entropy is transported by the flow: it is con
 material curve `x' = v (t, x)` of a classical solution. On a time slab `I × ℝⁿ`, for a velocity
 which is bounded between the times `t₀` and `t` for every `t ∈ I`, a material curve runs from every
 point of the slab to the initial slice `{t₀} × ℝⁿ`. So the entropy takes only values which it
-takes on the initial slice, and a solution with constant initial entropy has constant entropy: it
-is a barotropic flow.
+takes on the initial slice, and a solution with constant initial entropy has constant entropy.
 
 ## Main declarations
 
@@ -70,15 +69,19 @@ theorem IsSolution.exists_entropy_eq_initial (h : e.IsSolution (I ×ˢ univ) U)
     (hbdd : ∃ M, ∀ t ∈ uIcc t₀ p.1, ∀ y, ‖(U (t, y)).2.1‖ ≤ M) :
     ∃ y, (U p).2.2 = (U (t₀, y)).2.2 := by
   obtain ⟨M, hM⟩ := hbdd
-  have hsub : uIcc t₀ p.1 ×ˢ (univ : Set (EuclideanSpace ℝ (Fin n))) ⊆ I ×ˢ univ :=
-    prod_mono_left (hI.uIcc_subset ht₀ hp)
-  obtain ⟨x, hxp, hx⟩ :=
-    (h.contDiffOn.snd.fst.mono hsub).exists_eq_forall_mem_Icc_hasDerivWithinAt_of_bounded
-      (v := fun q ↦ (U q).2.1) right_mem_uIcc M.toNNReal
-      (fun t ht y ↦ (hM t ht y).trans (Real.le_coe_toNNReal M)) p.2
+  -- The material curve comes from an ODE lemma on a closed slab `Icc a b`, so we unfold
+  -- `uIcc t₀ p.1` to its definition `Icc (t₀ ⊓ p.1) (t₀ ⊔ p.1)`.
+  rw [uIcc] at hM
+  have hJ : Icc (t₀ ⊓ p.1) (t₀ ⊔ p.1) ⊆ I := by
+    rw [← uIcc]
+    exact hI.uIcc_subset ht₀ hp
+  have hpJ : p.1 ∈ Icc (t₀ ⊓ p.1) (t₀ ⊔ p.1) := ⟨inf_le_right, le_sup_right⟩
+  obtain ⟨x, hxp, hx⟩ := (h.contDiffOn.snd.fst.mono (prod_mono_left hJ))
+    |>.exists_eq_forall_mem_Icc_hasDerivWithinAt_of_bounded (v := fun q ↦ (U q).2.1) hpJ
+      M.toNNReal (fun t ht y ↦ (hM t ht y).trans (Real.le_coe_toNNReal M)) p.2
   refine ⟨x t₀, ?_⟩
-  rw [← h.entropy_eq_of_material_curve ordConnected_uIcc
-    (fun t ht ↦ ⟨hI.uIcc_subset ht₀ hp ht, mem_univ _⟩) hx right_mem_uIcc left_mem_uIcc, hxp]
+  rw [← h.entropy_eq_of_material_curve ordConnected_Icc (fun t ht ↦ ⟨hJ ht, mem_univ _⟩) hx hpJ
+    ⟨inf_le_left, le_sup_left⟩, hxp]
 
 /-- **Entropy propagation.** Let `(ρ, v, s)` be a classical solution of the full Euler system on
 the time slab `I × ℝⁿ`, for example `I = [t₀, t₁)`, with `v` bounded between the times `t₀` and

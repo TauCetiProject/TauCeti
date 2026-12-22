@@ -17,8 +17,8 @@ import Mathlib.Analysis.SpecialFunctions.ExpDeriv
   `P = k eˢ ρ ^ γ` has constant pressure `k`, so it is a stationary solution. Its entropy is not
   constant when `w ≠ 0`, so it is not a barotropic flow.
 * For this wave the density part `ρ⁻¹ ∂_ρ P ∂_w ρ` of the pressure force is
-  `-k ‖w‖² exp (⟪w, x⟫ / γ)`, which does not vanish: the momentum equation must also contain the
-  derivative of the pressure in the entropy.
+  `-k ‖w‖² exp (⟪w, x⟫ / γ)`, which does not vanish when `w ≠ 0`: the momentum equation must also
+  contain the derivative of the pressure in the entropy.
 * The field `(1, 0, t)` is not a solution, since `Bs = 1`.
 -/
 
