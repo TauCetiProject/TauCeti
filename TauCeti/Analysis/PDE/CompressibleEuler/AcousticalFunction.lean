@@ -127,6 +127,21 @@ theorem IsAcousticalFunction.fderivWithin_apply_generator_eq_zero [CompleteSpace
   field_simp
   ring
 
+/-- The differential of an acoustical function is nonnegative on every vector `(1, w)` in the
+sound cone, `‖w − v‖ ≤ c`: `∂ₜ u + w · ∇u = c |∇u| + (w − v) · ∇u ≥ 0`. -/
+theorem IsAcousticalFunction.fderivWithin_apply_nonneg (hu : IsAcousticalFunction κ W u)
+    {p : ℝ × E} (hp : p ∈ W) {w : E} (hw : ‖w - (κ p).2‖ ≤ (κ p).1) :
+    0 ≤ fderivWithin ℝ u W p (1, w) := by
+  set φ := (fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)
+  have hsplit : fderivWithin ℝ u W p (1, w) =
+      fderivWithin ℝ u W p (1, (κ p).2) + φ (w - (κ p).2) := by
+    rw [ContinuousLinearMap.comp_apply, ← map_add]
+    congr 1
+    ext <;> simp
+  have hφ := (abs_le.1 (by simpa only [Real.norm_eq_abs] using φ.le_opNorm (w - (κ p).2))).1
+  rw [hsplit, hu.fderivWithin_apply_eq p hp]
+  nlinarith [mul_nonneg (norm_nonneg φ) (sub_nonneg.2 hw)]
+
 section Transport
 
 variable [CompleteSpace E]
@@ -283,17 +298,7 @@ theorem IsAcousticalFunction.monotoneOn_of_norm_sub_le {c : ℝ × E → ℝ} {v
       |>.comp_hasDerivWithinAt t ((hasDerivWithinAt_id t D).prodMk (hx t ht)) hxW
   refine monotoneOn_of_hasDerivWithinAt_nonneg hD (fun t ht ↦ (hdu t ht).continuousWithinAt)
     (fun t ht ↦ (hdu t (interior_subset ht)).mono interior_subset) fun t ht ↦ ?_
-  replace ht := interior_subset ht
-  set du := fderivWithin ℝ u W (t, x t)
-  set φ := du.comp (ContinuousLinearMap.inr ℝ ℝ E)
-  -- `du(1, x′) = du(1, v) + ∇u · (x′ − v) ≥ c |∇u| − |∇u| ‖x′ − v‖ ≥ 0`.
-  have hsplit : du (1, x' t) = du (1, v (t, x t)) + φ (x' t - v (t, x t)) := by
-    rw [ContinuousLinearMap.comp_apply, ← map_add]
-    congr 1
-    ext <;> simp
-  have hφ := (abs_le.1 (by simpa only [Real.norm_eq_abs] using φ.le_opNorm (x' t - v (t, x t)))).1
-  rw [hsplit, hu.fderivWithin_apply_eq _ (hxW t ht)]
-  nlinarith [mul_nonneg (norm_nonneg φ) (sub_nonneg.2 (hcausal t ht))]
+  exact hu.fderivWithin_apply_nonneg (hxW t (interior_subset ht)) (hcausal t (interior_subset ht))
 
 variable [FiniteDimensional ℝ E]
 
