@@ -534,7 +534,26 @@ theorem tensorReverse_tmul {n m : ℕ} (z : QuiverHeckeAlgebra P n) (w : QuiverH
       MulOpposite.unop (reverseOpEquiv P n z) ⊗ₜ[k] MulOpposite.unop (reverseOpEquiv P m w) := by
   simp [tensorReverse]
 
+/-- Reflecting both tensor factors twice is the identity. -/
+@[simp]
+theorem tensorReverse_tensorReverse {n m : ℕ}
+    (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
+    tensorReverse P n m (tensorReverse P n m x) = x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul z w => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- Horizontal reflection of both tensor factors is its own inverse. -/
+@[simp]
+theorem tensorReverse_symm {n m : ℕ} :
+    (tensorReverse P n m).symm = tensorReverse P n m := by
+  apply LinearEquiv.ext
+  intro x
+  apply (tensorReverse P n m).injective
+  simp
+
 /-- Horizontal reflection of a concatenation is the concatenation of the reflected tensor. -/
+@[simp]
 theorem unop_reverseOpEquiv_concat {n m : ℕ}
     (x : QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) :
     MulOpposite.unop (reverseOpEquiv P (n + m) (concat P n m x)) =

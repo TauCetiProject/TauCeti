@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Module.Projective
+public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 public import TauCeti.RepresentationTheory.KLR.Concatenation.Basis
 
 /-!
@@ -47,13 +47,11 @@ theorem projective_restrictScalars_concat (M : Type*) [AddCommMonoid M]
     [Module (QuiverHeckeAlgebra P (n + m)) M] [Module.Projective (QuiverHeckeAlgebra P (n + m)) M] :
     letI := Module.compHom M (concat P n m).toRingHom
     Module.Projective (QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) M := by
-  let := Module.compHom M (concat P n m).toRingHom
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup (QuiverHeckeAlgebra P (n + m))
   let := (concat P n m).toRingHom.toModule
   have := free_concat P n m
-  have := SMul.comp.isScalarTower (M := QuiverHeckeAlgebra P (n + m))
-    (α := QuiverHeckeAlgebra P (n + m)) (β := QuiverHeckeAlgebra P (n + m)) ⇑(concat P n m)
-  have := SMul.comp.isScalarTower (α := QuiverHeckeAlgebra P (n + m)) (β := M) ⇑(concat P n m)
-  exact Module.Projective.trans _ (QuiverHeckeAlgebra P (n + m)) M
+  exact (concat P n m).toRingHom.projective_restrictScalars_of_projective
+    (Module.Projective.of_free) (ModuleCat.of _ M)
 
 /-- **Restriction along concatenation preserves finite generation.** A finitely generated
 `Rₙ₊ₘ`-module is finitely generated over `Rₙ ⊗ Rₘ` acting through `ι`. -/
@@ -61,11 +59,9 @@ theorem finite_restrictScalars_concat (M : Type*) [AddCommMonoid M]
     [Module (QuiverHeckeAlgebra P (n + m)) M] [Module.Finite (QuiverHeckeAlgebra P (n + m)) M] :
     letI := Module.compHom M (concat P n m).toRingHom
     Module.Finite (QuiverHeckeAlgebra P n ⊗[k] QuiverHeckeAlgebra P m) M := by
-  let := Module.compHom M (concat P n m).toRingHom
-  let := (concat P n m).toRingHom.toModule
-  have := finite_concat P n m
-  have := SMul.comp.isScalarTower (α := QuiverHeckeAlgebra P (n + m)) (β := M) ⇑(concat P n m)
-  exact Module.Finite.trans (QuiverHeckeAlgebra P (n + m)) M
+  let : AddCommGroup M := Module.addCommMonoidToAddCommGroup (QuiverHeckeAlgebra P (n + m))
+  exact ((concat P n m).toRingHom.finite_restrictScalars_iff_of_finite
+    (finite_concat P n m) (ModuleCat.of _ M)).mpr inferInstance
 
 end QuiverHeckeAlgebra
 

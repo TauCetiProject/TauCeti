@@ -321,6 +321,20 @@ def concatShuffleBasis (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1))
           LinearEquiv.toFun_eq_coe, concatShuffleEquiv_symm_concat_mul, Pi.smul_def]
         simp only [smul_eq_mul] }
 
+/-- The shuffle basis coordinates are the inverse shuffle equivalence. -/
+@[simp]
+theorem concatShuffleBasis_repr_apply (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n + m - 1)))
+    (hω : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).IsReduced (ω u))
+    (hprod : ∀ u, (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u →
+      (permCoxeterSystem (n + m)).wordProd (ω u) = u)
+    (z : QuiverHeckeAlgebra P (n + m))
+    (u : {u // (permCoxeterSystem (n + m)).IsMinimalCosetRep (blockParabolicSet n m) u}) :
+    letI := (concat P n m).toRingHom.toModule
+    (concatShuffleBasis P ω hω hprod).repr z u = (concatShuffleEquiv P ω hω hprod).symm z u := by
+  let := (concat P n m).toRingHom.toModule
+  exact Module.Basis.ofEquivFun_repr_apply _ z u
+
 /-- The basis vector of `concatShuffleBasis` at a shuffle `u` is the reversed crossing
 `ψ_((ω u)ʳᵉᵛ)`. -/
 @[simp]
@@ -333,9 +347,10 @@ theorem concatShuffleBasis_apply (ω : Equiv.Perm (Fin (n + m)) → List (Fin (n
     letI := (concat P n m).toRingHom.toModule
     concatShuffleBasis P ω hω hprod u = ((ω u).map psi).reverse.prod := by
   let := (concat P n m).toRingHom.toModule
-  rw [concatShuffleBasis, Module.Basis.coe_ofEquivFun]
-  exact (concatShuffleEquiv_apply ω hω hprod _).trans
-    ((concatShuffleMap_single ω u 1).trans (by rw [map_one, one_mul]))
+  apply Module.Basis.apply_eq_iff.mpr
+  ext v
+  rw [concatShuffleBasis_repr_apply, concatShuffleEquiv_symm_psi]
+  simp only [Pi.single_apply, Finsupp.single_apply]
 
 variable (P n m) in
 /-- **`Rₙ₊ₘ` is a free left `Rₙ ⊗ Rₘ`-module**, acting through concatenation, with basis the
