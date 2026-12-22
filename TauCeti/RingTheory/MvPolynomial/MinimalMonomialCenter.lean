@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Coordinates
 public import TauCeti.RingTheory.MvPolynomial.OrderAt
+import TauCeti.Algebra.MvPolynomial.Monomial
 
 /-!
 # Minimal monomial centres and the decrease of monomial order
@@ -176,12 +177,6 @@ theorem coordinateBlowupSubst_monomial [DecidableEq σ] (s : Finset σ) (p : σ)
     Finset.prod_congr rfl fun i _ ↦ hX i (e i), Finset.prod_mul_distrib,
     Finset.prod_pow_eq_pow_sum, hsum, mul_left_comm]
 
-/-- A monomial is the power of `Xₚ` to its `p`-th exponent times the monomial with that exponent
-removed. -/
-private theorem monomial_eq_X_pow_mul_monomial_erase (f : σ →₀ ℕ) (p : σ) (c : R) :
-    monomial f c = X p ^ f p * monomial (f.erase p) c := by
-  rw [X_pow_eq_monomial, monomial_mul_monomial, one_mul, Finsupp.single_add_erase]
-
 /-- In the chart of the pivot variable `Xₚ` of the blowup with coordinate centre `s` containing
 `p`, if the exponents along `s` add up to at least `d`, then the pullback of the monomial `Xᵉ` is
 `Xₚ ^ d` times the monomial with the exponents `monomialControlledExponent e d s p`. -/
@@ -190,8 +185,8 @@ theorem coordinateBlowupSubst_monomial_eq_X_pow_mul {e : σ →₀ ℕ} {d : ℕ
     coordinateBlowupSubst (s : Set σ) p (monomial e c) =
       X p ^ d * monomial (monomialControlledExponent e d s p) c := by
   classical
-  rw [coordinateBlowupSubst_monomial, monomial_eq_X_pow_mul_monomial_erase e p,
-    monomial_eq_X_pow_mul_monomial_erase (monomialControlledExponent e d s p) p,
+  rw [coordinateBlowupSubst_monomial, monomial_eq_X_pow_mul_monomial_erase p e,
+    monomial_eq_X_pow_mul_monomial_erase p (monomialControlledExponent e d s p),
     monomialControlledExponent_apply_self, monomialControlledExponent,
     Finsupp.erase_update_eq_erase, ← mul_assoc, ← mul_assoc, ← pow_add, ← pow_add,
     Finset.sum_erase_add s e hp, Nat.add_sub_of_le hd]
