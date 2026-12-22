@@ -14,6 +14,7 @@ import TauCeti.Analysis.BoundedVariation.Rectifiable
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry.OfFinrankEq
 import TauCeti.Geometry.Euclidean.Volume.Measure
 import TauCeti.MeasureTheory.Covering.EssentialBoundary.Map
+import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 
 /-!

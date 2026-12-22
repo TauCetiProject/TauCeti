@@ -18,6 +18,7 @@ import TauCeti.Analysis.BoundedVariation.Sobolev.Basic
 import TauCeti.Analysis.Calculus.PowerGrowth
 import TauCeti.Analysis.InnerProductSpace.LinearIsometry.OfFinrankEq
 import TauCeti.Basic.Real.ConjExponents
+import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 import TauCeti.MeasureTheory.Measure.InterBall
 import TauCeti.MeasureTheory.Measure.OpenPos
 

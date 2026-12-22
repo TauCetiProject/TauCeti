@@ -271,20 +271,6 @@ theorem perimeter_eq_addHaarScalarFactor_mul_perimeter_comap [BorelSpace E] [Bor
   rw [e.perimeter_comap e.measurePreserving e.symm.continuous.measurable, perimeter_def,
     totalVariationOn_smul_measure, ← perimeter_def]
 
-/-- The preimage under a linear isometry equivalence `e` of a set that is null-measurable on `Ω`
-for an additive Haar measure is null-measurable on `e ⁻¹' Ω` for Lebesgue measure. This is the
-measurability hypothesis needed after applying
-`LinearIsometryEquiv.perimeter_eq_addHaarScalarFactor_mul_perimeter_comap`. -/
-theorem nullMeasurableSet_preimage_restrict_comap [BorelSpace E] [BorelSpace E']
-    (e : E ≃ₗᵢ[ℝ] E') {μ : Measure E'} [μ.IsAddHaarMeasure] {Ω : Opens E'} {s : Set E'}
-    (hs : NullMeasurableSet s (μ.restrict Ω)) :
-    NullMeasurableSet (e ⁻¹' s)
-      (volume.restrict (Opens.comap (ContinuousMap.ofClass e) Ω : Opens E)) := by
-  have hvμ : volume ≪ μ := Measure.absolutelyContinuous_isAddHaarMeasure volume μ
-  rw [Opens.coe_comap]
-  exact (hs.mono_ac (hvμ.restrict _)).preimage
-    (e.measurePreserving.restrict_preimage Ω.isOpen.measurableSet).quasiMeasurePreserving
-
 end LinearIsometryEquiv
 
 end VariationAndPerimeter
