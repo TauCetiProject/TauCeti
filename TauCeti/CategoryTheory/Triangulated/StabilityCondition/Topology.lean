@@ -9,6 +9,7 @@ public import Mathlib.Topology.SeparatedMap
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.SupportProperty
 public import TauCeti.CategoryTheory.Triangulated.StabilityCondition.WeakPreStability.Topology
 import TauCeti.CategoryTheory.Triangulated.StabilityCondition.LocalInjectivity
+import TauCeti.Topology.EMetricSpace.Basic
 
 /-!
 # The topology on the space of stability conditions
@@ -214,12 +215,9 @@ has an open neighbourhood on which `σ ↦ Z` is injective. -/
 theorem isLocallyInjective_Z : IsLocallyInjective fun σ : StabilityCondition v ↦ σ.Z := by
   refine fun σ ↦ ⟨(fun τ ↦ τ.slicing) ⁻¹' Metric.eball σ.slicing 2⁻¹,
     Metric.isOpen_eball.preimage continuous_slicing, by simp, fun τ hτ τ' hτ' hZ ↦ ?_⟩
-  rw [Set.mem_preimage, Metric.mem_eball] at hτ hτ'
-  exact eq_of_Z_eq_of_edist_lt_one hZ <| calc
-    edist τ.slicing τ'.slicing ≤ edist τ.slicing σ.slicing + edist τ'.slicing σ.slicing :=
-      edist_triangle_right _ _ _
-    _ < 2⁻¹ + 2⁻¹ := ENNReal.add_lt_add hτ hτ'
-    _ = 1 := ENNReal.inv_two_add_inv_two
+  exact eq_of_Z_eq_of_edist_lt_one hZ <|
+    (edist_lt_add_of_mem_eball (Set.mem_preimage.1 hτ) (Set.mem_preimage.1 hτ')).trans_eq
+      ENNReal.inv_two_add_inv_two
 
 /-- The map that reads a stability condition as a weak pre-stability condition is continuous. -/
 @[continuity, fun_prop]
