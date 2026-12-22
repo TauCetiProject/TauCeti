@@ -34,14 +34,9 @@ variable {K : Type*} [NormedField K] [IsUltrametricDist K]
     {ϖ : K} (hϖ : (NormedField.valuation (K := K)).IsUniformizer ϖ)
 include hϖ
 
-/-- A uniformizer of the valuation induced by the norm has norm strictly less than one. -/
-theorem norm_lt_one : ‖ϖ‖ < 1 := by
-  have h := hϖ.val_lt_one
-  rwa [NormedField.valuation_apply, ← NNReal.coe_lt_one, coe_nnNorm] at h
-
 /-- The inverse of the norm of a uniformizer exceeds one. -/
 theorem one_lt_inv_norm : 1 < ‖ϖ‖⁻¹ :=
-  (one_lt_inv₀ (norm_pos_iff.mpr hϖ.ne_zero)).mpr hϖ.norm_lt_one
+  (one_lt_inv₀ (norm_pos_iff.mpr hϖ.ne_zero)).mpr hϖ.val_lt_one
 
 /-- Every nonzero element has norm equal to the norm of the uniformizer raised to its
 normalized discrete order. -/

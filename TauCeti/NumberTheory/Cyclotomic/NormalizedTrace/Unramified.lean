@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.Cyclotomic.Irreducible
 public import TauCeti.Analysis.Normed.Field.DiscreteNorm
 public import TauCeti.RingTheory.RootsOfUnity.Ultrametric
 public import TauCeti.NumberTheory.Cyclotomic.NormalizedTrace.Basic
+import Mathlib.Algebra.Order.Field.GeomSum
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
 import TauCeti.Analysis.Normed.Group.Ultra
@@ -83,10 +84,6 @@ variable (p : ℕ) [Fact p.Prime] (K : Type*) [NormedField K]
 
 local notation "v" => (NormedField.valuation (K := K))
 
-omit [IsUltrametricDist K] [(NormedField.valuation (K := K)).IsRankOneDiscrete] in
-private theorem norm_p_pos : 0 < ‖(p : K)‖ :=
-  norm_pos_iff.mpr (Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero)
-
 section Algebraic
 
 variable (L : Type*) [Field L] [Algebra K L] [Algebra.IsAlgebraic K L]
@@ -113,7 +110,7 @@ theorem norm_normalizedTrace_le_one_of_pow_eq_one_of_isUniformizer {ζ : L} {n :
     have hcop : p.Coprime (p - 1) :=
       (Nat.coprime_self_sub_right (Fact.out : p.Prime).one_le).mpr (Nat.coprime_one_right _)
     simp [IsUltrametricDist.norm_natCast_eq_one_of_coprime
-      (hp.norm_lt_one) hcop]
+      (hp.val_lt_one) hcop]
   · simp
 
 /-- The normalized traces of powers of the difference from one of a p-power root of unity
@@ -270,15 +267,16 @@ theorem norm_normalizedTrace_adjoin_pow_eq_one_le_of_isUniformizer (n : ℕ) {x 
     simp only [F, IntermediateField.mem_extendScalars]
     exact monotone_adjoin_pow_eq_one p K L (show m ≤ n + k + 1 by omega) hm
   refine (norm_normalizedTrace_le_prod_of_step (E n) L F hF0 C hstep k x hxk).trans ?_
-  have hgeom : (∑' j : ℕ, d * r ^ j) = ((p : ℝ) ^ n * ((p : ℝ) - 1))⁻¹ := by
-    rw [tsum_mul_left, tsum_geometric_of_lt_one hr0 hr1]
+  have hgeom : d * (1 / (1 - r)) = ((p : ℝ) ^ n * ((p : ℝ) - 1))⁻¹ := by
     dsimp [d, r]
     rw [pow_succ]
     field_simp
-  have hsum : (∑ j ∈ Finset.range k, d * r ^ j) ≤ (∑' j : ℕ, d * r ^ j) :=
-    ((summable_geometric_of_lt_one hr0 hr1).mul_left d).sum_le_tsum _
-      (fun j _ ↦ mul_nonneg hd0 (pow_nonneg hr0 j))
-  rw [hgeom] at hsum
+  have hsum : (∑ j ∈ Finset.range k, d * r ^ j) ≤
+      ((p : ℝ) ^ n * ((p : ℝ) - 1))⁻¹ := by
+    rw [← hgeom, ← Finset.mul_sum]
+    apply mul_le_mul_of_nonneg_left _ hd0
+    simpa only [← Finset.range_eq_Ico, pow_zero] using
+      geom_sum_Ico_le_of_lt_one (m := 0) (n := k) hr0 hr1
   apply mul_le_mul_of_nonneg_right _ (norm_nonneg x)
   rw [show (∏ j ∈ Finset.range k, C j) = c ^ (∑ j ∈ Finset.range k, d * r ^ j) by
     rw [Real.rpow_sum_of_pos (zero_lt_one.trans hc)]]
@@ -304,7 +302,7 @@ theorem norm_normalizedTrace_le_of_mem_cyclotomicTower_of_isUniformizer {z : L}
     (monotone_adjoin_pow_eq_one p K L n.le_succ hn)
   let e := (p ^ (n + 1)).totient
   let π := ζ - 1
-  have hp0 := norm_p_pos p K
+  have hp0 : 0 < ‖(p : K)‖ := hp.val_pos
   have hπe : ‖π‖ ^ e = ‖(p : K)‖ :=
     hζ.norm'_sub_one_pow_totient_prime_pow_of_normedAlgebra K
   have hπ1 : ‖π‖ ≤ 1 := hζ.norm'_sub_one_le_one

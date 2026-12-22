@@ -7,6 +7,7 @@ module
 
 public import Mathlib.FieldTheory.NormalizedTrace
 public import Mathlib.NumberTheory.Cyclotomic.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Embeddings
 import TauCeti.NumberTheory.Cyclotomic.DistributionRelation
 
 /-!
@@ -52,16 +53,14 @@ theorem normalizedTrace_primitiveRoot_succ_pow_eq_zero_of_irreducible
       (dvd_pow_self p (Nat.succ_ne_zero n))
     rw [hmin]
     simp [E, mul_pow, ← SubmonoidClass.coe_pow, hξ.pow_eq_one]
-  let pb := IntermediateField.adjoin.powerBasis (Algebra.IsIntegral.isIntegral (R := E) ζ)
-  have hroot' : aeval (ζ * (ξ : L)) (minpoly E pb.gen) = 0 := by
-    simpa only [pb, IntermediateField.adjoin.powerBasis_gen, IntermediateField.minpoly_gen] using
-      hroot
-  let τ := pb.lift (ζ * (ξ : L)) hroot'
-  have h := (normalizedTrace_map E L τ (pb.gen ^ k)).trans
-    (normalizedTrace_map E L (E⟮ζ⟯).val (pb.gen ^ k)).symm
-  have hval : (E⟮ζ⟯).val pb.gen = ζ := by
-    simp [pb, IntermediateField.adjoin.powerBasis_gen]
-  rw [map_pow τ, PowerBasis.lift_gen, map_pow (E⟮ζ⟯).val, hval] at h
+  have hint : IsIntegral E ζ := Algebra.IsIntegral.isIntegral (R := E) ζ
+  let y : (minpoly E ζ).rootSet L := ⟨ζ * (ξ : L), (minpoly.monic hint).mem_rootSet.mpr hroot⟩
+  let τ := rootSetEquivAlgHomAdjoin E L hint y
+  let gen := AdjoinSimple.gen E ζ
+  have h := (normalizedTrace_map E L τ (gen ^ k)).trans
+    (normalizedTrace_map E L (E⟮ζ⟯).val (gen ^ k)).symm
+  rw [map_pow τ, show τ gen = ζ * (ξ : L) from rootSetEquivAlgHomAdjoin_apply_gen E L hint y,
+    map_pow (E⟮ζ⟯).val, show (E⟮ζ⟯).val gen = ζ from AdjoinSimple.coe_gen E ζ] at h
   rw [mul_pow, mul_comm (ζ ^ k),
     show ((ξ : L) ^ k) = algebraMap E L (ξ ^ k) by simp, ← Algebra.smul_def, map_smul,
     smul_eq_mul] at h
