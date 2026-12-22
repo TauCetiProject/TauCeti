@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Monoidal.Braided.Opposite
+public import TauCeti.CategoryTheory.Monoidal.Mod.Basic
 public import TauCeti.CategoryTheory.Monoidal.Mod.OneSided
 
 /-!
@@ -29,6 +31,8 @@ module agree exactly when the module is local in the sense of Kirillov and Ostri
 * `CategoryTheory.Mod.toRightMod`: a left module as a right module, acting by `(β_ A X).inv ≫ l`.
   This is the right action of `CategoryTheory.Mod.toBimod`.
 * `CategoryTheory.Mod.ofRightMod`: a right module as a left module, acting by `(β_ A X).hom ≫ r`.
+* `CategoryTheory.Mod.ofRightModToRightModIso` and `CategoryTheory.Mod.toRightModOfRightModIso`:
+  the two round trips are isomorphic to the identity, by the identity of the underlying object.
 * `CategoryTheory.Mod.rightModEquivalence`: the equivalence `Mod C A ≌ Mod Cᴹᵒᵖ (mop A)`.
 * `CategoryTheory.Mod.toRightModForgetIso` and `CategoryTheory.Mod.ofRightModForgetIso`: both
   functors commute with the forgetful functors to `C`.
@@ -65,48 +69,35 @@ theorem toRightMod_obj_X (M : Mod C A) : ((toRightMod A).obj M).X = mop M.X := (
 theorem toRightMod_obj_smul_unmop (M : Mod C A) :
     ((toRightMod A).obj M).mod.smul.unmop = (β_ A M.X).inv ≫ M.mod.smul := (rfl)
 
+-- Rewrite before `simp` unfolds the reducible functor, which would bypass this lemma.
+@[simp↓]
 theorem toRightMod_map_hom {M N : Mod C A} (f : M ⟶ N) :
     ((toRightMod A).map f).hom = f.hom.mop := (rfl)
 
-omit [IsCommMonObj A] [BraidedCategory C] in
-/-- Associativity of a right module, read in `C`. -/
-private theorem whiskerLeft_mul_smul_unmop (M : Mod Cᴹᵒᵖ (mop A)) :
-    unmop M.X ◁ μ[A] ≫ M.mod.smul.unmop =
-      (α_ (unmop M.X) A A).inv ≫ M.mod.smul.unmop ▷ A ≫ M.mod.smul.unmop :=
-  ((_root_.Bimod.ofRightMod (Mon.mk A)).obj M).right_assoc
-
-/-- Over a commutative monoid object, acting on the right by two scalars absorbs their braiding. -/
-private theorem whiskerLeft_braiding_smul_smul_unmop (M : Mod Cᴹᵒᵖ (mop A)) :
-    unmop M.X ◁ (β_ A A).hom ≫ (α_ (unmop M.X) A A).inv ≫
-        M.mod.smul.unmop ▷ A ≫ M.mod.smul.unmop =
-      (α_ (unmop M.X) A A).inv ≫ M.mod.smul.unmop ▷ A ≫ M.mod.smul.unmop := by
-  rw [← whiskerLeft_mul_smul_unmop, ← whiskerLeft_comp_assoc, IsCommMonObj.mul_comm]
+/-- `mop A` is commutative for the reverse of the braiding of `Cᴹᵒᵖ`. -/
+private theorem isCommMonObj_mop_reverseBraiding :
+    letI := reverseBraiding Cᴹᵒᵖ
+    IsCommMonObj (mop A) :=
+  letI := reverseBraiding Cᴹᵒᵖ
+  ⟨Quiver.Hom.unmop_inj (IsCommMonObj.mul_comm' A)⟩
 
 /-- Regard a right module over a commutative monoid object as a left module, by moving the scalar
 to the right through the braiding. -/
+-- This is the right action of `Mod.toBimod` for the reverse braiding on `Cᴹᵒᵖ`, read in `C`: the
+-- inverse of the reverse braiding is the braiding of `C`. The reverse braiding stays local.
 abbrev ofRightMod : Mod Cᴹᵒᵖ (mop A) ⥤ Mod C A where
   obj M :=
+    letI := reverseBraiding Cᴹᵒᵖ
+    haveI : IsCommMonObj (mop A) := by exact isCommMonObj_mop_reverseBraiding A
     { X := unmop M.X
       mod :=
         { smul := (β_ A (unmop M.X)).hom ≫ M.mod.smul.unmop
-          one_smul := by
-            have h : unmop M.X ◁ η[A] ≫ M.mod.smul.unmop = (ρ_ (unmop M.X)).hom :=
-              ((_root_.Bimod.ofRightMod (Mon.mk A)).obj M).actRight_one
-            simp [h]
-          mul_smul := by
-            dsimp
-            rw [braiding_naturality_left_assoc, whiskerLeft_mul_smul_unmop, whiskerLeft_comp,
-              Category.assoc, braiding_naturality_right_assoc, braiding_tensor_left_hom,
-              braiding_tensor_right_hom]
-            simp only [Category.assoc, Iso.hom_inv_id_assoc,
-              whiskerLeft_braiding_smul_smul_unmop] } }
-  map {M N} f := Hom.mk' f.hom.unmop (by
-    have h : M.mod.smul.unmop ≫ f.hom.unmop = f.hom.unmop ▷ A ≫ N.mod.smul.unmop :=
-      congrArg Quiver.Hom.unmop f.isModHom.smul_hom
-    -- Unfold the two left actions just defined.
-    change ((β_ A (unmop M.X)).hom ≫ M.mod.smul.unmop) ≫ f.hom.unmop =
-      A ◁ f.hom.unmop ≫ (β_ A (unmop N.X)).hom ≫ N.mod.smul.unmop
-    rw [Category.assoc, h, braiding_naturality_right_assoc])
+          one_smul := Quiver.Hom.mop_inj (toBimod.obj M).actRight_one
+          mul_smul := Quiver.Hom.mop_inj (toBimod.obj M).right_assoc } }
+  map f :=
+    letI := reverseBraiding Cᴹᵒᵖ
+    haveI : IsCommMonObj (mop A) := by exact isCommMonObj_mop_reverseBraiding A
+    Hom.mk' f.hom.unmop (Quiver.Hom.mop_inj (toBimod.map f).right_act_hom)
 
 @[simp]
 theorem ofRightMod_obj_X (M : Mod Cᴹᵒᵖ (mop A)) : ((ofRightMod A).obj M).X = unmop M.X := (rfl)
@@ -116,8 +107,38 @@ theorem ofRightMod_obj_X (M : Mod Cᴹᵒᵖ (mop A)) : ((ofRightMod A).obj M).X
 theorem ofRightMod_obj_smul (M : Mod Cᴹᵒᵖ (mop A)) :
     ((ofRightMod A).obj M).mod.smul = (β_ A (unmop M.X)).hom ≫ M.mod.smul.unmop := (rfl)
 
+-- Rewrite before `simp` unfolds the reducible functor, which would bypass this lemma.
+@[simp↓]
 theorem ofRightMod_map_hom {M N : Mod Cᴹᵒᵖ (mop A)} (f : M ⟶ N) :
     ((ofRightMod A).map f).hom = f.hom.unmop := (rfl)
+
+/-- Turning a left module into a right module and back gives the original left module, because the
+two crossings cancel. The comparison is the identity on the underlying object. -/
+def ofRightModToRightModIso (M : Mod C A) : (ofRightMod A).obj ((toRightMod A).obj M) ≅ M :=
+  isoOfSmulEq _ _ ((β_ A M.X).hom_inv_id_assoc M.mod.smul)
+
+@[simp]
+theorem ofRightModToRightModIso_hom_hom (M : Mod C A) :
+    (ofRightModToRightModIso A M).hom.hom = 𝟙 M.X := isoOfSmulEq_hom_hom _ _ _
+
+@[simp]
+theorem ofRightModToRightModIso_inv_hom (M : Mod C A) :
+    (ofRightModToRightModIso A M).inv.hom = 𝟙 M.X := isoOfSmulEq_inv_hom _ _ _
+
+/-- Turning a right module into a left module and back gives the original right module, because the
+two crossings cancel. The comparison is the identity on the underlying object. -/
+def toRightModOfRightModIso (M : Mod Cᴹᵒᵖ (mop A)) :
+    (toRightMod A).obj ((ofRightMod A).obj M) ≅ M :=
+  isoOfSmulEq _ _
+    (Quiver.Hom.unmop_inj ((β_ A (unmop M.X)).inv_hom_id_assoc M.mod.smul.unmop))
+
+@[simp]
+theorem toRightModOfRightModIso_hom_hom (M : Mod Cᴹᵒᵖ (mop A)) :
+    (toRightModOfRightModIso A M).hom.hom = 𝟙 M.X := isoOfSmulEq_hom_hom _ _ _
+
+@[simp]
+theorem toRightModOfRightModIso_inv_hom (M : Mod Cᴹᵒᵖ (mop A)) :
+    (toRightModOfRightModIso A M).inv.hom = 𝟙 M.X := isoOfSmulEq_inv_hom _ _ _
 
 /-- Left and right modules over a commutative monoid object in a braided monoidal category are
 equivalent, by the identity on underlying objects and morphisms. The right action `r` and the left
@@ -125,34 +146,10 @@ action `l` on `X` correspond by `l = (β_ A X).hom ≫ r`. -/
 @[expose] def rightModEquivalence : Mod C A ≌ Mod Cᴹᵒᵖ (mop A) where
   functor := toRightMod A
   inverse := ofRightMod A
-  -- All components are identities; their linearity says that the two crossings cancel.
-  unitIso := NatIso.ofComponents
-    (fun M ↦
-      { hom := Hom.mk' (𝟙 M.X) (by
-          change M.mod.smul ≫ 𝟙 M.X =
-            A ◁ 𝟙 M.X ≫ (β_ A M.X).hom ≫ (β_ A M.X).inv ≫ M.mod.smul
-          simp)
-        inv := Hom.mk' (𝟙 M.X) (by
-          change ((β_ A M.X).hom ≫ (β_ A M.X).inv ≫ M.mod.smul) ≫ 𝟙 M.X =
-            A ◁ 𝟙 M.X ≫ M.mod.smul
-          simp)
-        hom_inv_id := by ext; exact Category.comp_id _
-        inv_hom_id := by ext; exact Category.comp_id _ })
-    (fun f ↦ by ext; exact (Category.comp_id f.hom).trans (Category.id_comp f.hom).symm)
-  counitIso := NatIso.ofComponents
-    (fun M ↦
-      { hom := Hom.mk' (𝟙 M.X) (Quiver.Hom.unmop_inj (by
-          change ((β_ A (unmop M.X)).inv ≫ (β_ A (unmop M.X)).hom ≫ M.mod.smul.unmop) ≫
-            𝟙 (unmop M.X) = 𝟙 (unmop M.X) ▷ A ≫ M.mod.smul.unmop
-          simp))
-        inv := Hom.mk' (𝟙 M.X) (Quiver.Hom.unmop_inj (by
-          change M.mod.smul.unmop ≫ 𝟙 (unmop M.X) = 𝟙 (unmop M.X) ▷ A ≫
-            (β_ A (unmop M.X)).inv ≫ (β_ A (unmop M.X)).hom ≫ M.mod.smul.unmop
-          simp))
-        hom_inv_id := by ext; exact Category.comp_id _
-        inv_hom_id := by ext; exact Category.comp_id _ })
-    (fun f ↦ by ext; exact (Category.comp_id f.hom).trans (Category.id_comp f.hom).symm)
-  functor_unitIso_comp M := by ext; exact Category.comp_id (𝟙 (mop M.X))
+  unitIso := NatIso.ofComponents (fun M ↦ (ofRightModToRightModIso A M).symm)
+    (fun f ↦ by ext; simp)
+  counitIso := NatIso.ofComponents (toRightModOfRightModIso A) (fun f ↦ by ext; simp)
+  functor_unitIso_comp M := by ext; simp
 
 @[simp]
 theorem rightModEquivalence_functor : (rightModEquivalence A).functor = toRightMod A := rfl
@@ -162,19 +159,19 @@ theorem rightModEquivalence_inverse : (rightModEquivalence A).inverse = ofRightM
 
 @[simp]
 theorem rightModEquivalence_unitIso_hom_app_hom (M : Mod C A) :
-    ((rightModEquivalence A).unitIso.hom.app M).hom = 𝟙 M.X := (rfl)
+    ((rightModEquivalence A).unitIso.hom.app M).hom = 𝟙 M.X := ofRightModToRightModIso_inv_hom A M
 
 @[simp]
 theorem rightModEquivalence_unitIso_inv_app_hom (M : Mod C A) :
-    ((rightModEquivalence A).unitIso.inv.app M).hom = 𝟙 M.X := (rfl)
+    ((rightModEquivalence A).unitIso.inv.app M).hom = 𝟙 M.X := ofRightModToRightModIso_hom_hom A M
 
 @[simp]
 theorem rightModEquivalence_counitIso_hom_app_hom (M : Mod Cᴹᵒᵖ (mop A)) :
-    ((rightModEquivalence A).counitIso.hom.app M).hom = 𝟙 M.X := (rfl)
+    ((rightModEquivalence A).counitIso.hom.app M).hom = 𝟙 M.X := toRightModOfRightModIso_hom_hom A M
 
 @[simp]
 theorem rightModEquivalence_counitIso_inv_app_hom (M : Mod Cᴹᵒᵖ (mop A)) :
-    ((rightModEquivalence A).counitIso.inv.app M).hom = 𝟙 M.X := (rfl)
+    ((rightModEquivalence A).counitIso.inv.app M).hom = 𝟙 M.X := toRightModOfRightModIso_inv_hom A M
 
 /-- Regarding a left module as a right module does not change the underlying object. -/
 def toRightModForgetIso :
