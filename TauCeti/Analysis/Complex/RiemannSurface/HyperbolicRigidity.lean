@@ -146,7 +146,7 @@ private theorem hyperbolicMetric_inner_mfderiv_eq :
     obtain ⟨a, ha, hInner⟩ := hScale x
     refine ⟨a, ha, ?_⟩
     ext v w
-    change (h.pullback fR hSmooth hInj).inner x v w = _
+    dsimp only [g']
     rw [h.pullback_inner, hReal]
     simpa only [ContMDiffRiemannianMetric.toRiemannianMetric_inner, smul_apply, smul_eq_mul]
       using hInner v w
@@ -163,9 +163,9 @@ private theorem hyperbolicMetric_inner_mfderiv_eq :
         rw [g.rescale_one]
         exact hCurvature x)
   intro x v w
-  rw [← H.metric.pullback_inner fR hSmooth hInj x v w]
-  change g'.inner x v w = g.inner x v w
-  rw [hRescale, ContMDiffRiemannianMetric.rescale_inner, congrFun hcOne x, one_mul]
+  exact (h.pullback_inner fR hSmooth hInj x v w).symm.trans
+    (show g'.inner x v w = g.inner x v w by
+      rw [hRescale, ContMDiffRiemannianMetric.rescale_inner, congrFun hcOne x, one_mul])
 
 include hG hH in
 /-- A biholomorphism from a closed Riemann surface is a Riemannian isometry for hyperbolic
