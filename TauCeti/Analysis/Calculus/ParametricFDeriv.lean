@@ -99,35 +99,18 @@ noncomputable section
 open Filter ContinuousLinearMap
 open scoped ContDiff Topology
 
+section TopologicalVectorSpace
+
 variable {𝕜 E F' : Type*} [NontriviallyNormedField 𝕜]
-  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
-
-/-- Applying a differentiable family of continuous linear maps to a constant vector. -/
-private theorem HasDerivAt.clm_apply_const {t : 𝕜} {c : 𝕜 → E →L[𝕜] F'}
-    {c' : E →L[𝕜] F'} (hc : HasDerivAt c c' t) (u : E) :
-    HasDerivAt (fun s => c s u) (c' u) t := by
-  simpa only [map_zero, add_zero] using hc.clm_apply (hasDerivAt_const t u)
-
-section
-
-variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-
-/-- Applying a differentiable family of continuous linear maps to a constant vector. -/
-private theorem HasFDerivAt.clm_apply_const {c : E → F' →L[𝕜] G}
-    {c' : E →L[𝕜] F' →L[𝕜] G} {x : E} (hc : HasFDerivAt c c' x) (u : F') :
-    HasFDerivAt (fun y => c y u) (c'.flip u) x := by
-  simpa only [ContinuousLinearMap.comp_zero, zero_add] using
-    hc.clm_apply (hasFDerivAt_const (x := x) u)
-
-end
+  [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
+  [AddCommGroup F'] [Module 𝕜 F'] [TopologicalSpace F']
 
 section Spatial
 
-variable {P : Type*} [NormedAddCommGroup P] [NormedSpace 𝕜 P]
+variable {P : Type*} [AddCommGroup P] [Module 𝕜 P] [TopologicalSpace P]
 
-/-- The spatial Jacobian of a parametric map at `x`, as a function of a normed-space
-parameter. If `F` is not differentiable at `(t, x)`, its value at `t` is the junk value `0`. -/
+/-- The spatial Jacobian of a parametric map at `x`, as a function of a parameter in a
+topological vector space. If `F` is not differentiable at `(t, x)`, its value at `t` is the junk value `0`. -/
 def spatialFDeriv (F : P × E → F') (x : E) (t : P) : E →L[𝕜] F' :=
   (fderiv 𝕜 F (t, x)).comp (ContinuousLinearMap.inr 𝕜 P E)
 
@@ -182,6 +165,61 @@ theorem timeFDeriv_apply (F : 𝕜 × E → F') (t : 𝕜) (x : E) :
 theorem timeFDeriv_eq (F : 𝕜 × E → F') (t : 𝕜) :
     timeFDeriv F t = fun x => fderiv 𝕜 F (t, x) (1, 0) :=
   (rfl)
+
+section ChainRule
+
+variable [ContinuousAdd E] [ContinuousSMul 𝕜 E] [ContinuousAdd F'] [ContinuousSMul 𝕜 F']
+
+/-- **The chain rule along a graph.** If `F` is differentiable at `(t, u t)` and `u` has
+derivative `u'` at `t`, then `s ↦ F (s, u s)` has derivative `∂_t F + ∂_x F ∘ u'` at `t`. -/
+theorem DifferentiableAt.hasFDerivAt_comp_graph {P : Type*} [AddCommGroup P] [Module 𝕜 P]
+    [TopologicalSpace P] [ContinuousAdd P] [ContinuousSMul 𝕜 P]
+    {F : P × E → F'} {u : P → E} {u' : P →L[𝕜] E} {t : P}
+    (hF : DifferentiableAt 𝕜 F (t, u t)) (hu : HasFDerivAt u u' t) :
+    HasFDerivAt (fun s ↦ F (s, u s))
+      (TauCeti.parameterFDeriv (𝕜 := 𝕜) F (u t) t + spatialFDeriv (𝕜 := 𝕜) F (u t) t ∘L u') t := by
+  -- The graph map `s ↦ (s, u s)` is `inl + inr ∘ u`.
+  have hgraph : HasFDerivAt (fun s ↦ (s, u s)) (inl 𝕜 P E + inr 𝕜 P E ∘L u') t := by
+    simpa [Function.comp_def, Pi.add_def] using
+      (inl 𝕜 P E).hasFDerivAt.add ((inr 𝕜 P E).hasFDerivAt.comp t hu)
+  rw [TauCeti.parameterFDeriv_def, spatialFDeriv_def, comp_assoc, ← comp_add]
+  exact hF.hasFDerivAt.comp t hgraph
+
+/-- **The chain rule along a curve.** If `F` is differentiable at `(t, γ t)` and `γ` has velocity
+`v` at `t`, then `s ↦ F (s, γ s)` has derivative the parameter velocity of `F` plus its spatial
+Jacobian applied to `v`. -/
+theorem TauCeti.hasDerivAt_comp_prodMk {F : 𝕜 × E → F'} {γ : 𝕜 → E} {v : E} {t : 𝕜}
+    (hF : DifferentiableAt 𝕜 F (t, γ t)) (hγ : HasDerivAt γ v t) :
+    HasDerivAt (fun s ↦ F (s, γ s))
+      (timeFDeriv F t (γ t) + spatialFDeriv (𝕜 := 𝕜) F (γ t) t v) t := by
+  simpa [timeFDeriv_apply] using (hF.hasFDerivAt_comp_graph hγ.hasFDerivAt).hasDerivAt
+
+end ChainRule
+
+end TopologicalVectorSpace
+
+variable {𝕜 E F' : Type*} [NontriviallyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+
+/-- Applying a differentiable family of continuous linear maps to a constant vector. -/
+private theorem HasDerivAt.clm_apply_const {t : 𝕜} {c : 𝕜 → E →L[𝕜] F'}
+    {c' : E →L[𝕜] F'} (hc : HasDerivAt c c' t) (u : E) :
+    HasDerivAt (fun s => c s u) (c' u) t := by
+  simpa only [map_zero, add_zero] using hc.clm_apply (hasDerivAt_const t u)
+
+section
+
+variable {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+
+/-- Applying a differentiable family of continuous linear maps to a constant vector. -/
+private theorem HasFDerivAt.clm_apply_const {c : E → F' →L[𝕜] G}
+    {c' : E →L[𝕜] F' →L[𝕜] G} {x : E} (hc : HasFDerivAt c c' x) (u : F') :
+    HasFDerivAt (fun y => c y u) (c'.flip u) x := by
+  simpa only [ContinuousLinearMap.comp_zero, zero_add] using
+    hc.clm_apply (hasFDerivAt_const (x := x) u)
+
+end
 
 /-- The parameter velocity is the derivative of the parameter curve `fun s ↦ F (s, x)`. -/
 theorem hasDerivAt_parameterCurve {F : 𝕜 × E → F'} {t : 𝕜} {x : E}
@@ -325,29 +363,6 @@ theorem hasDerivAt_timeSlice_uncurry {P : Type*} [NormedAddCommGroup P] [NormedS
     HasDerivAt (u t) (fderiv 𝕜 (Function.uncurry u) (t, x) (0, 1)) x := by
   simpa only [Function.uncurry_apply_pair, spatialFDeriv_apply] using
     (hasFDerivAt_timeSlice hu).hasDerivAt
-
-/-- **The chain rule along a graph.** If `F` is differentiable at `(t, u t)` and `u` has
-derivative `u'` at `t`, then `s ↦ F (s, u s)` has derivative `∂_t F + ∂_x F ∘ u'` at `t`. -/
-theorem _root_.DifferentiableAt.hasFDerivAt_comp_graph {P : Type*} [NormedAddCommGroup P]
-    [NormedSpace 𝕜 P] {F : P × E → F'} {u : P → E} {u' : P →L[𝕜] E} {t : P}
-    (hF : DifferentiableAt 𝕜 F (t, u t)) (hu : HasFDerivAt u u' t) :
-    HasFDerivAt (fun s ↦ F (s, u s))
-      (parameterFDeriv (𝕜 := 𝕜) F (u t) t + spatialFDeriv (𝕜 := 𝕜) F (u t) t ∘L u') t := by
-  -- `F` is the uncurried form of `fun s x ↦ F (s, x)` (eta for pairs), and the two partial
-  -- derivatives are the compositions of `fderiv 𝕜 F (t, u t)` with `inl` and `inr`.
-  have hF' : HasFDerivAt (Function.uncurry fun s x ↦ F (s, x)) (fderiv 𝕜 F (t, u t)) (t, u t) :=
-    hF.hasFDerivAt
-  rw [TauCeti.parameterFDeriv_def, spatialFDeriv_def]
-  exact hF'.superposition hu
-
-/-- **The chain rule along a curve.** If `F` is differentiable at `(t, γ t)` and `γ` has velocity
-`v` at `t`, then `s ↦ F (s, γ s)` has derivative the parameter velocity of `F` plus its spatial
-Jacobian applied to `v`. -/
-theorem hasDerivAt_comp_prodMk {F : 𝕜 × E → F'} {γ : 𝕜 → E} {v : E} {t : 𝕜}
-    (hF : DifferentiableAt 𝕜 F (t, γ t)) (hγ : HasDerivAt γ v t) :
-    HasDerivAt (fun s ↦ F (s, γ s))
-      (timeFDeriv F t (γ t) + spatialFDeriv (𝕜 := 𝕜) F (γ t) t v) t := by
-  simpa [timeFDeriv_apply] using (hF.hasFDerivAt_comp_graph hγ.hasFDerivAt).hasDerivAt
 
 /-- A scalar function `F(t, x)` of a parameter and a point, viewed as a function of
 `(x, (t, e))` that ignores the extra coordinate `e`, has derivative
