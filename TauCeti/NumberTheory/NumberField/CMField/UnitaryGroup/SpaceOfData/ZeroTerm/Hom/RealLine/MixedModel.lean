@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.HeisenbergModel.Fock.MixedModel.Comp
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom.RealLine
 
 /-!
@@ -24,9 +23,9 @@ as their rapid decay, then apply to the real terms along the line.
 
 ## Main results
 
-* `TauCeti.IsotropicSplitting.realLineModel_slice`,
-  `TauCeti.IsotropicSplitting.realDualLineModel_slice`: `λ^ℝ₊(α)` and `λ^ℝ₋(α)` are the values at
-  the real coordinates of `x_{T′}⁻¹ k_X α` and of `α lCoord_A x_{S′}`.
+* `TauCeti.IsotropicSplitting.realLineModel_slice_eq_realLineTerm`,
+  `TauCeti.IsotropicSplitting.realDualLineModel_slice_eq_realDualLineTerm`: `λ^ℝ₊(α)` and `λ^ℝ₋(α)`
+  are the values at the real coordinates of `x_{T′}⁻¹ k_X α` and of `α lCoord_A x_{S′}`.
 
 ## References
 
@@ -80,15 +79,21 @@ def realLineModel : Fock.MixedModel ((InfinitePlace E × m' × p) ⊕ (InfiniteP
   ((isAdapted_homSource A T' hA).mixedModel W h₄ h₇ hT₁ hT₁0).comp
     ((isAdapted_homTarget X S hX).mixedModel W h₄ h₇ hT₂ hT₂0)
 
+/-- The mixed model of the real terms along the line is the composite of the real mixed models of
+the splittings induced by `A` and `X`. -/
+theorem realLineModel_def :
+    A.realLineModel X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0 =
+      ((isAdapted_homSource A T' hA).mixedModel W h₄ h₇ hT₁ hT₁0).comp
+        ((isAdapted_homTarget X S hX).mixedModel W h₄ h₇ hT₂ hT₂0) := (rfl)
+
 /-- **The real term along the line is a value of a mixed model**: `λ^ℝ₊(α)` is the value of
 `TauCeti.IsotropicSplitting.realLineModel` at `(x, 0)`, for `x` the real coordinates of
 `x_{T′}⁻¹ k_X α`. -/
-theorem realLineModel_slice (α : Matrix q p (InfiniteAdeleRing E)) :
+theorem realLineModel_slice_eq_realLineTerm (α : Matrix q p (InfiniteAdeleRing E)) :
     (A.realLineModel X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0).slice
         (Sum.elim (W.realCoord.symm (vec (X.infiniteSplitting.k * α)ᵀ)) 0) =
       A.realLineTerm X W h₄ h₇ hA hX hT₁ hT₁0 hT₂ hT₂0 α := by
-  rw [realLineTerm_def, IsAdapted.realSliceZeroTerm_def, realLineModel, Fock.MixedModel.comp_slice,
-    Sum.elim_comp_inl, Sum.elim_comp_inr]
+  rw [realLineModel_def, realLineTerm_def, IsAdapted.realSliceZeroTerm_eq_comp_slice]
 
 end Positive
 
@@ -111,15 +116,21 @@ def realDualLineModel : Fock.MixedModel ((InfinitePlace E × q × n') ⊕ (Infin
   ((isAdapted_homTarget X S' hX).mixedModel W h₄ h₇ hT₃ hT₃0).comp
     ((isAdapted_homSource A T hA).mixedModel W h₄ h₇ hT₄ hT₄0)
 
+/-- The mixed model of the real dual terms along the line is the composite of the real mixed
+models of the splittings induced by `X` and `A`. -/
+theorem realDualLineModel_def :
+    A.realDualLineModel X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0 =
+      ((isAdapted_homTarget X S' hX).mixedModel W h₄ h₇ hT₃ hT₃0).comp
+        ((isAdapted_homSource A T hA).mixedModel W h₄ h₇ hT₄ hT₄0) := (rfl)
+
 /-- **The real dual term along the line is a value of a mixed model**: `λ^ℝ₋(α)` is the value of
 `TauCeti.IsotropicSplitting.realDualLineModel` at `(x, 0)`, for `x` the real coordinates of
 `α lCoord_A x_{S′}`. -/
-theorem realDualLineModel_slice (α : Matrix q p (InfiniteAdeleRing E)) :
+theorem realDualLineModel_slice_eq_realDualLineTerm (α : Matrix q p (InfiniteAdeleRing E)) :
     (A.realDualLineModel X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0).slice
         (Sum.elim (W.realCoord.symm (vec (α * A.infiniteSplitting.lCoord)ᵀ)) 0) =
       A.realDualLineTerm X W h₄ h₇ hA hX hT₃ hT₃0 hT₄ hT₄0 α := by
-  rw [realDualLineTerm_def, IsAdapted.realSliceZeroTerm_def, realDualLineModel,
-    Fock.MixedModel.comp_slice, Sum.elim_comp_inl, Sum.elim_comp_inr]
+  rw [realDualLineModel_def, realDualLineTerm_def, IsAdapted.realSliceZeroTerm_eq_comp_slice]
 
 end Negative
 
