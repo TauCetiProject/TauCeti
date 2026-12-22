@@ -180,7 +180,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 /-- On a block contained in one dyadic partition, a bounded Haar block shift is a
 pointwise real contraction of the corresponding Haar block. The scalar is common to
 all vector coefficients because at most one parent cell contributes. -/
-private theorem sum_Ico_haarBlockGenerator_smul_eq_smul {r m n : ℕ} {a : ℕ → ℝ}
+theorem sum_Ico_haarBlockGenerator_smul_eq_smul {r m n : ℕ} {a : ℕ → ℝ}
     (ha : ∀ j, 0 < j → |a j| ≤ 1) (hm : 0 < m) (hn : n ≤ 2 * m)
     (c : ℕ → E) (x : I) :
     ∃ t : ℝ, |t| ≤ 1 ∧
