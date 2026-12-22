@@ -22,6 +22,7 @@ import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.QuadraticForm.Prod
+import TauCeti.LinearAlgebra.SesquilinearForm.Rank
 
 /-!
 # Definiteness and the signature of a quadratic form
@@ -97,9 +98,9 @@ as the positive (negative) index.
   `QuadraticForm.sigNeg_eq_finrank_of_isCompl_of_negDef`: a form which is positive (negative)
   definite on `A` and negative (positive) semidefinite on a complement of `A` has positive
   (negative) index of inertia `dim A`.
-* `QuadraticForm.sigNeg_eq_finrank_of_injective`: the same for a form which is negative definite
-  and nonnegative on the preimages, under an injective map, of two independent subspaces of its
-  range whose dimensions add up to `dim M`.
+* `QuadraticForm.sigNeg_eq_finrank_of_le_range`: the same for a form which is negative definite
+  and nonnegative on the preimages, under a linear map, of two subspaces of its range whose
+  dimensions add up to `dim M`.
 * `QuadraticForm.sigPos_le_sigPos_restrict_add` and `QuadraticForm.sigNeg_le_sigNeg_restrict_add`:
   restriction to a subspace of codimension `c` lowers each index of inertia by at most `c`.
 * `QuadraticForm.sigPos_eq_add_of_isCompl` and `QuadraticForm.sigNeg_eq_add_of_isCompl`: the
@@ -322,11 +323,16 @@ theorem sigNeg_restrict_le (Q : _root_.QuadraticForm K M) (W : Subspace K M) :
     simp only [QuadraticMap.restrict_apply, neg_apply]
   simpa only [hneg, sigPos_neg] using sigPos_restrict_le (-Q) W
 
-omit [IsStrictOrderedRing K] in
+omit [IsStrictOrderedRing K] [FiniteDimensional K M] in
 /-- Restricting a quadratic form to a subspace `W` lowers its positive index by at most the
-codimension of `W`. -/
+difference `finrank K M - finrank K W`, which is the codimension of `W` when `M` is
+finite-dimensional. Otherwise the positive index is `0` by convention. -/
 theorem sigPos_le_sigPos_restrict_add (Q : _root_.QuadraticForm K M) (W : Submodule K M) :
     sigPos Q ≤ sigPos (Q.restrict W) + (Module.finrank K M - Module.finrank K W) := by
+  by_cases hM : Module.Finite K M
+  swap
+  · rw [sigPos_eq_zero_of_not_finite Q hM]
+    exact Nat.zero_le _
   obtain ⟨P, hPdim, hP⟩ := exists_finrank_eq_sigPos_and_posDef Q
   have hdim := Submodule.finrank_sup_add_finrank_inf_eq P W
   have hsup := Submodule.finrank_le (P ⊔ W)
@@ -339,9 +345,10 @@ theorem sigPos_le_sigPos_restrict_add (Q : _root_.QuadraticForm K M) (W : Submod
     exact (Submodule.finrank_map_subtype_eq W _).symm
   omega
 
-omit [IsStrictOrderedRing K] in
+omit [IsStrictOrderedRing K] [FiniteDimensional K M] in
 /-- Restricting a quadratic form to a subspace `W` lowers its negative index by at most the
-codimension of `W`. -/
+difference `finrank K M - finrank K W`, which is the codimension of `W` when `M` is
+finite-dimensional. Otherwise the negative index is `0` by convention. -/
 theorem sigNeg_le_sigNeg_restrict_add (Q : _root_.QuadraticForm K M) (W : Submodule K M) :
     sigNeg Q ≤ sigNeg (Q.restrict W) + (Module.finrank K M - Module.finrank K W) := by
   have hneg : (-Q).restrict W = -(Q.restrict W) := by
@@ -579,13 +586,17 @@ theorem sigPos_add_sigNeg_of_nondegenerate (Q : _root_.QuadraticForm K M) (hQ : 
   rw [hQ.radical_eq_bot] at hsig
   simpa only [finrank_bot, add_zero] using hsig
 
+omit [FiniteDimensional K M] in
 /-- A positive-definite quadratic form has vanishing negative index of inertia. -/
 theorem sigNeg_eq_zero_of_posDef {Q : _root_.QuadraticForm K M} (hQ : Q.PosDef) :
-    sigNeg Q = 0 :=
-  ((posDef_iff_sigNeg_eq_zero_and_radical_eq_bot Q).1 hQ).1
+    sigNeg Q = 0 := by
+  by_cases hM : Module.Finite K M
+  · exact ((posDef_iff_sigNeg_eq_zero_and_radical_eq_bot Q).1 hQ).1
+  · exact sigNeg_eq_zero_of_not_finite Q hM
 
+omit [FiniteDimensional K M] in
 /-- A positive-definite quadratic form has positive index of inertia the dimension of the
-space. -/
+space. For a space that is not finite both are `0` by convention. -/
 theorem sigPos_eq_finrank_of_posDef {Q : _root_.QuadraticForm K M} (hQ : Q.PosDef) :
     sigPos Q = Module.finrank K M := by
   simpa only [sigNeg_eq_zero_of_posDef hQ, add_zero] using sigPos_add_sigNeg_of_nondegenerate Q
@@ -610,16 +621,24 @@ theorem posDef_iff_sigPos_sub_sigNeg_eq_finrank (Q : _root_.QuadraticForm K M) :
     have hb := sigPos_le_finrank Q
     exact posDef_of_sigPos_eq_finrank (by omega)
 
+omit [FiniteDimensional K M] in
 /-- A nondegenerate quadratic form vanishing on two complementary subspaces `A` and `B` has
 positive index of inertia `dim A`; swapping the roles gives `dim A = dim B`. For example, the real
 intersection form on `H²(S¹ × Y)`, for a closed oriented three-manifold `Y`, vanishes on `p*H²(Y)`
 and on `[ds] ∪ p*H¹(Y)`, which Poincaré duality pairs perfectly, so its positive index is
 `dim H²(Y) = b₁(Y)`. Combine with `QuadraticMap.nondegenerate_of_isCompl` when nondegeneracy
-comes from a perfect pairing of `A` with `B`. -/
+comes from a perfect pairing of `A` with `B`. If the space is not finite, then `A` and `B` are not
+either, and both sides are `0` by convention. -/
 theorem sigPos_eq_finrank_of_isCompl (Q : _root_.QuadraticForm K M) (hQ : Q.Nondegenerate)
     {A B : Subspace K M} (hAB : IsCompl A B) (hA : Q.IsTotallyIsotropic A)
     (hB : Q.IsTotallyIsotropic B) :
     sigPos Q = Module.finrank K A := by
+  by_cases hM : Module.Finite K M
+  swap
+  · have hAinf : ¬Module.Finite K A := fun _ ↦ hM <|
+      have := hB.finiteDimensional_of_codisjoint hQ.radical_eq_bot hAB.codisjoint
+      Module.Finite.equiv (Submodule.prodEquivOfIsCompl A B hAB)
+    rw [sigPos_eq_zero_of_not_finite Q hM, Module.finrank_of_not_finite hAinf]
   have hsum := sigPos_add_sigNeg_of_nondegenerate Q hQ
   rw [sigNeg_eq_sigPos_of_isCompl Q hAB hA hB] at hsum
   have hdim := Submodule.finrank_add_eq_of_isCompl hAB
@@ -627,6 +646,7 @@ theorem sigPos_eq_finrank_of_isCompl (Q : _root_.QuadraticForm K M) (hQ : Q.Nond
   have hleB := sigPos_add_finrank_le_of_nonpos (V := B) fun _ hx ↦ (hB.apply_eq_zero hx).le
   omega
 
+omit [FiniteDimensional K M] in
 /-- A nondegenerate quadratic form vanishing on two complementary subspaces `A` and `B` has
 negative index of inertia `dim A`. -/
 theorem sigNeg_eq_finrank_of_isCompl (Q : _root_.QuadraticForm K M) (hQ : Q.Nondegenerate)
@@ -659,17 +679,28 @@ theorem sigNeg_eq_finrank_of_isCompl_of_negDef (Q : _root_.QuadraticForm K M)
   exact sigPos_eq_finrank_of_isCompl_of_posDef (-Q) hAB hA fun x hx ↦
     neg_nonpos.mpr (hB x hx)
 
-/-- **Sylvester's law of inertia through an embedding.** Let `U : M → N` be injective and let
-`R₋`, `R₊` be independent subspaces of its range whose dimensions add up to that of `M`. If a
-quadratic form on `M` is negative definite on the vectors sent into `R₋` and nonnegative on those
-sent into `R₊`, its negative index is the dimension of `R₋`. -/
-theorem sigNeg_eq_finrank_of_injective {N : Type*} [AddCommGroup N] [Module K N]
-    (Q : _root_.QuadraticForm K M) {U : M →ₗ[K] N} (hU : Function.Injective U)
-    {Rm Rp : Submodule K N} [FiniteDimensional K Rm] [FiniteDimensional K Rp]
-    (hm : Rm ≤ U.range) (hp : Rp ≤ U.range) (hd : Rm ⊓ Rp = ⊥)
+omit [FiniteDimensional K M] in
+/-- **Sylvester's law of inertia through a linear map.** Let `U : M → N` be linear and let `R₋`,
+`R₊` be subspaces of its range whose dimensions add up to that of `M`. If a quadratic form on `M` is
+negative definite on the vectors sent into `R₋` and nonnegative on those sent into `R₊`, its
+negative index is the dimension of `R₋`. The two sign conditions force `U` to be injective and
+`R₋`, `R₊` to be independent. -/
+theorem sigNeg_eq_finrank_of_le_range {N : Type*} [AddCommGroup N] [Module K N]
+    (Q : _root_.QuadraticForm K M) {U : M →ₗ[K] N} {Rm Rp : Submodule K N}
+    (hm : Rm ≤ U.range) (hp : Rp ≤ U.range)
     (hdim : Module.finrank K M = Module.finrank K Rm + Module.finrank K Rp)
     (hneg : ∀ v, U v ∈ Rm → v ≠ 0 → Q v < 0) (hpos : ∀ v, U v ∈ Rp → 0 ≤ Q v) :
     sigNeg Q = Module.finrank K Rm := by
+  by_cases hM : Module.Finite K M
+  swap
+  · rw [Module.finrank_of_not_finite hM] at hdim
+    rw [sigNeg_eq_zero_of_not_finite Q hM]
+    omega
+  -- A nonzero vector sent into both `Rm` and `Rp` would satisfy `Q v < 0 ≤ Q v`.
+  have hzero (v : M) (hv : U v ∈ Rm) (hv' : U v ∈ Rp) : v = 0 :=
+    by_contra fun h0 ↦ (hneg v hv h0).not_ge (hpos v hv')
+  have hU : Function.Injective U :=
+    (injective_iff_map_eq_zero U).2 fun v hv ↦ hzero v (by simp [hv]) (by simp [hv])
   set A := Rm.comap U
   set B := Rp.comap U
   have hfA : Module.finrank K A = Module.finrank K Rm := by
@@ -679,9 +710,7 @@ theorem sigNeg_eq_finrank_of_injective {N : Type*} [AddCommGroup N] [Module K N]
     have h := (Submodule.equivMapOfInjective _ hU B).finrank_eq
     rwa [Submodule.map_comap_eq_of_le hp] at h
   have hcompl : IsCompl A B := by
-    have hAB : Disjoint A B := by
-      rw [disjoint_iff, ← Submodule.comap_inf, hd, Submodule.comap_bot]
-      exact LinearMap.ker_eq_bot.2 hU
+    have hAB : Disjoint A B := Submodule.disjoint_def.2 hzero
     refine ⟨hAB, codisjoint_iff.2 (Submodule.eq_top_of_finrank_eq ?_)⟩
     have h := Submodule.finrank_sup_add_finrank_inf_eq A B
     rw [disjoint_iff.1 hAB, finrank_bot, add_zero, hfA, hfB] at h
@@ -705,6 +734,7 @@ theorem sigNeg_weightedSumSquares_ite_lt (r q : ℕ) :
 
 section Orthogonal
 
+omit [FiniteDimensional K M] in
 /-- Both indices of inertia drop by the codimension of a subspace containing its own
 polar-orthogonal: the drops are at most the codimension, and their sum is twice the codimension,
 since the radical of the restriction is `U^⊥`. -/
@@ -712,6 +742,16 @@ private theorem sigPos_sigNeg_eq_restrict_add_of_orthogonal_le (Q : _root_.Quadr
     {U : Submodule K M} (hU : LinearMap.BilinForm.orthogonal (polarBilin Q) U ≤ U) :
     sigPos Q = sigPos (Q.restrict U) + (Module.finrank K M - Module.finrank K U) ∧
       sigNeg Q = sigNeg (Q.restrict U) + (Module.finrank K M - Module.finrank K U) := by
+  by_cases hM : Module.Finite K M
+  swap
+  · -- The orthogonal of a finite-dimensional `U` has finite codimension, so it is not inside `U`.
+    have hUinf : ¬Module.Finite K U := fun _ ↦ hM <|
+      have : FiniteDimensional K (U.orthogonalBilin (polarBilin Q)) :=
+        Submodule.finiteDimensional_of_le hU
+      Module.Finite.of_submodule_quotient (U.orthogonalBilin (polarBilin Q))
+    simp [sigPos_eq_zero_of_not_finite _ hM, sigNeg_eq_zero_of_not_finite _ hM,
+      sigPos_eq_zero_of_not_finite _ hUinf, sigNeg_eq_zero_of_not_finite _ hUinf,
+      Module.finrank_of_not_finite hM]
   let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
   have hrad : Q.radical ≤ LinearMap.BilinForm.orthogonal (polarBilin Q) U := by
     rw [radical_eq_ker_polarBilin,
@@ -734,6 +774,7 @@ private theorem sigPos_sigNeg_eq_restrict_add_of_orthogonal_le (Q : _root_.Quadr
   have hUM := Submodule.finrank_le U
   omega
 
+omit [FiniteDimensional K M] in
 /-- **The algebraic lemma behind Novikov additivity.** If a subspace `U` contains its own
 polar-orthogonal `U^⊥`, then restricting a quadratic form to `U` lowers its positive index of
 inertia by exactly the codimension of `U`. The negative index drops by the same amount
@@ -744,6 +785,7 @@ theorem sigPos_eq_sigPos_restrict_add_of_orthogonal_le (Q : _root_.QuadraticForm
     sigPos Q = sigPos (Q.restrict U) + (Module.finrank K M - Module.finrank K U) :=
   (sigPos_sigNeg_eq_restrict_add_of_orthogonal_le Q hU).1
 
+omit [FiniteDimensional K M] in
 /-- If a subspace `U` contains its own polar-orthogonal `U^⊥`, then restricting a quadratic form
 to `U` lowers its negative index of inertia by exactly the codimension of `U`. -/
 theorem sigNeg_eq_sigNeg_restrict_add_of_orthogonal_le (Q : _root_.QuadraticForm K M)
@@ -751,6 +793,7 @@ theorem sigNeg_eq_sigNeg_restrict_add_of_orthogonal_le (Q : _root_.QuadraticForm
     sigNeg Q = sigNeg (Q.restrict U) + (Module.finrank K M - Module.finrank K U) :=
   (sigPos_sigNeg_eq_restrict_add_of_orthogonal_le Q hU).2
 
+omit [FiniteDimensional K M] in
 /-- **Novikov additivity, algebraically.** If a subspace `U` contains its own polar-orthogonal
 `U^⊥`, the restriction of a quadratic form to `U` has the same signature as the form. For the
 intersection form of a four-manifold glued from two pieces along a closed three-manifold, `U` is

@@ -58,7 +58,7 @@ that for `[0, c]`
 (`ContinuousLinearMap.re_inner_apply_self_neg_of_mem_range_cfc_indicator` and
 `ContinuousLinearMap.re_inner_apply_self_nonneg_of_mem_range_cfc_indicator`), and these two
 subspaces split the range of `P t`, so Sylvester's law of inertia
-(`QuadraticForm.sigNeg_eq_finrank_of_injective`) applies. So `V t` has negative index
+(`QuadraticForm.sigNeg_eq_finrank_of_le_range`) applies. So `V t` has negative index
 `dim K - spectralCount c (A t)`, and the spectral flow over an interval with the single cut `c` is
 a difference of these counts.
 
@@ -107,22 +107,17 @@ namespace TauCeti
 
 /-- **The spectral splitting at a cut.** At a cut `c` of a self-adjoint operator `S`, the ranges of
 the spectral projections for `[-c, 0)` and for `[0, c]` lie in the range of the projection `P` for
-`[-c, c]`, are finite-dimensional and independent, and their dimensions add up to the rank of `P`.
--/
+`[-c, c]`, and their dimensions add up to the rank of `P`. -/
 private theorem spectralSplitting {S : H →L[ℝ] H} (hS : IsSelfAdjoint S) {c : ℝ} (hc : 0 ≤ c)
     (h₁ : -c ∉ spectrum ℝ S) (h₂ : c ∉ spectrum ℝ S)
     (hfd : FiniteDimensional ℝ (cfc ((Icc (-c) c).indicator (1 : ℝ → ℝ)) S).range) :
-    ∃ (_ : FiniteDimensional ℝ (cfc ((Ico (-c) 0).indicator (1 : ℝ → ℝ)) S).range)
-      (_ : FiniteDimensional ℝ (cfc ((Icc 0 c).indicator (1 : ℝ → ℝ)) S).range),
-      (cfc ((Ico (-c) 0).indicator (1 : ℝ → ℝ)) S).range ≤
-          (cfc ((Icc (-c) c).indicator (1 : ℝ → ℝ)) S).range ∧
-        (cfc ((Icc 0 c).indicator (1 : ℝ → ℝ)) S).range ≤
-          (cfc ((Icc (-c) c).indicator (1 : ℝ → ℝ)) S).range ∧
-        (cfc ((Ico (-c) 0).indicator (1 : ℝ → ℝ)) S).range ⊓
-          (cfc ((Icc 0 c).indicator (1 : ℝ → ℝ)) S).range = ⊥ ∧
-        Module.finrank ℝ (cfc ((Icc (-c) c).indicator (1 : ℝ → ℝ)) S).range =
-          Module.finrank ℝ (cfc ((Ico (-c) 0).indicator (1 : ℝ → ℝ)) S).range +
-            spectralCount c S := by
+    (cfc ((Ico (-c) 0).indicator (1 : ℝ → ℝ)) S).range ≤
+        (cfc ((Icc (-c) c).indicator (1 : ℝ → ℝ)) S).range ∧
+      (cfc ((Icc 0 c).indicator (1 : ℝ → ℝ)) S).range ≤
+        (cfc ((Icc (-c) c).indicator (1 : ℝ → ℝ)) S).range ∧
+      Module.finrank ℝ (cfc ((Icc (-c) c).indicator (1 : ℝ → ℝ)) S).range =
+        Module.finrank ℝ (cfc ((Ico (-c) 0).indicator (1 : ℝ → ℝ)) S).range +
+          spectralCount c S := by
   set Em := cfc ((Ico (-c) 0).indicator (1 : ℝ → ℝ)) S
   set Ep := cfc ((Icc 0 c).indicator (1 : ℝ → ℝ)) S
   have hfr : Disjoint (frontier (Icc (-c) c)) (spectrum ℝ S) := by
@@ -143,17 +138,9 @@ private theorem spectralSplitting {S : H →L[ℝ] H} (hS : IsSelfAdjoint S) {c 
   have : FiniteDimensional ℝ Ep.range := Submodule.finiteDimensional_of_le hpP
   have hdisj : Disjoint (Ico (-c) 0) (Icc 0 c) :=
     disjoint_left.2 fun x (hx : x ∈ Ico (-c) 0) (hx' : x ∈ Icc 0 c) ↦ (not_lt.2 hx'.1) hx.2
-  refine ⟨‹_›, ‹_›, hmP, hpP, ?_, ?_⟩
-  · -- The two projections are idempotents with product `0`.
-    have hE : IsIdempotentElem (Em : Module.End ℝ H) :=
-      (TauCeti.isStarProjection_cfc_indicator S _).isIdempotentElem.map toLinearMapRingHom
-    have h0 : (Em : Module.End ℝ H) * Ep = 0 := by
-      simpa using congr(($(show Em * Ep = 0 by
-        simp [Em, Ep, TauCeti.cfc_indicator_mul_cfc_indicator S hcm hcp, hdisj.inter_eq]) :
-          Module.End ℝ H))
-    exact disjoint_iff.1 (hE.disjoint_range_of_mul_eq_zero h0)
-  · have h := S.finrank_range_cfc_indicator_union hdisj hcm hcp
-    rwa [Ico_union_Icc_eq_Icc (by linarith) hc, ← spectralCount_def] at h
+  refine ⟨hmP, hpP, ?_⟩
+  have h := S.finrank_range_cfc_indicator_union hdisj hcm hcp
+  rwa [Ico_union_Icc_eq_Icc (by linarith) hc, ← spectralCount_def] at h
 
 /-- **Counting the eigenvalues below `0` by a negative index.** Let `c ≥ 0` be a cut of a
 self-adjoint operator `S`: neither `-c` nor `c` is in its spectrum, and its spectral projection
@@ -168,18 +155,14 @@ theorem _root_.IsSelfAdjoint.sigNeg_add_spectralCount_eq_finrank {S : H →L[ℝ
     (hUr : (U : K →ₗ[ℝ] H).range = (cfc ((Icc (-c) c).indicator (1 : ℝ → ℝ)) S).range) :
     sigNeg (((innerSL ℝ).comp S).bilinearComp U U).toBilinForm.toQuadraticMap +
       spectralCount c S = Module.finrank ℝ K := by
-  obtain ⟨_, _, hmP, hpP, hdisj, hsum⟩ := spectralSplitting hS hc h₁ h₂ hfd
-  have : FiniteDimensional ℝ (U : K →ₗ[ℝ] H).range := by rw [hUr]; exact hfd
-  have : FiniteDimensional ℝ K :=
-    FiniteDimensional.of_injective (U : K →ₗ[ℝ] H).rangeRestrict
-      ((LinearMap.injective_rangeRestrict_iff _).2 hU)
+  obtain ⟨hmP, hpP, hsum⟩ := spectralSplitting hS hc h₁ h₂ hfd
   have hKF : Module.finrank ℝ K =
       Module.finrank ℝ (cfc ((Icc (-c) c).indicator (1 : ℝ → ℝ)) S).range := by
     rw [← hUr, LinearMap.finrank_range_of_inj hU]
   -- On `K`, the form is negative definite on the preimage of the spectral subspace for `[-c, 0)`
   -- and nonnegative on that for `[0, c]`.
-  rw [QuadraticForm.sigNeg_eq_finrank_of_injective _ (U := (U : K →ₗ[ℝ] H)) hU (hUr ▸ hmP)
-    (hUr ▸ hpP) hdisj
+  rw [QuadraticForm.sigNeg_eq_finrank_of_le_range _ (U := (U : K →ₗ[ℝ] H)) (hUr ▸ hmP)
+    (hUr ▸ hpP)
     (by rw [hKF, hsum, spectralCount_def])
     (fun v hv hv0 ↦ by
       simpa using S.re_inner_apply_self_neg_of_mem_range_cfc_indicator
