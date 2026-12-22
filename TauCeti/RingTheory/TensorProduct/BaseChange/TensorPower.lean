@@ -22,7 +22,8 @@ of `S ⊗[R] M` over `S`.
   Mathlib's `TensorProduct.AlgebraTensorModule.distribBaseChange` on `1 ⊗ t`.
 * `TensorProduct.baseChangeCube_tmul`, `TensorProduct.baseChangeCube_assoc_tmul`: the values of
   `baseChangeCube` on `x ⊗ (y ⊗ z)` and on the reassociation of `(x ⊗ y) ⊗ z`, for tensors in place
-  of `y ⊗ z` and `x ⊗ y`.
+  of `y ⊗ z` and `x ⊗ y`. The second is also given for the associators of algebras, in
+  `TensorProduct.baseChangeCube_algebraAssoc_tmul`.
 -/
 
 public section
@@ -89,6 +90,16 @@ theorem baseChangeCube_assoc_tmul (t : M ⊗[R] M) (z : M) :
         (AlgebraTensorModule.distribBaseChange R S M M (1 ⊗ₜ t) ⊗ₜ[S] ((1 : S) ⊗ₜ[R] z)) := by
   induction t using TensorProduct.inductionOn with
   | add s t hs ht => simp only [add_tmul, tmul_add, map_add, hs, ht]
+  | tmul x y => simp
+
+/-- `baseChangeCube` is compatible with the associators of algebras. -/
+theorem baseChangeCube_algebraAssoc_tmul {A : Type*} [Semiring A] [Algebra R A] (t : A ⊗[R] A)
+    (z : A) :
+    baseChangeCube R S A (Algebra.TensorProduct.assoc R R R A A A (t ⊗ₜ z)) =
+      Algebra.TensorProduct.assoc S S S _ _ _
+        (Algebra.TensorProduct.baseChangeSquare R S A t ⊗ₜ[S] ((1 : S) ⊗ₜ[R] z)) := by
+  induction t using TensorProduct.inductionOn with
+  | add s t hs ht => simp only [add_tmul, map_add, hs, ht]
   | tmul x y => simp
 
 variable {S}

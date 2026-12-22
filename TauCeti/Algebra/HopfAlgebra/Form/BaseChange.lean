@@ -237,13 +237,9 @@ private theorem exists_assoc_comul (t : A ⊗[R] A) :
     refine ⟨Algebra.TensorProduct.assoc R R R A A A (u ⊗ₜ y), ?_, ?_⟩
     · rw [tensorCubeMap_assoc_tmul, tensorSquareMap_tmul, LinearMap.rTensor_tmul]
       exact congrArg (fun z => TensorProduct.assoc K H H H (z ⊗ₜ[K] (y : H))) hu
-    · rw [← AlgEquiv.toLinearEquiv_apply, Algebra.TensorProduct.assoc_toLinearEquiv,
-        TensorProduct.AlgebraTensorModule.assoc_eq, TensorProduct.baseChangeCube_assoc_tmul,
-        ← Algebra.TensorProduct.baseChangeSquare_eq_distribBaseChange,
+    · rw [TensorProduct.baseChangeCube_algebraAssoc_tmul,
         Algebra.TensorProduct.baseChangeSquare_tmul, Algebra.TensorProduct.map_tmul,
-        hA.baseChangeComul_one_tmul S x u hu, AlgHom.id_apply,
-        ← AlgEquiv.toLinearEquiv_apply, Algebra.TensorProduct.assoc_toLinearEquiv,
-        TensorProduct.AlgebraTensorModule.assoc_eq]
+        hA.baseChangeComul_one_tmul S x u hu, AlgHom.id_apply]
 
 private theorem exists_comul (t : A ⊗[R] A) :
     ∃ w, tensorCubeMap K A w =
