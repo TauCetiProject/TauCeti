@@ -28,7 +28,8 @@ idempotent kernel for every measure on `G_∞(s)` that the isomorphism
 product measure `∏_w μ_w`, in particular for `∏_w μ_w` carried back along it (a Haar measure if
 every `μ_w` is, by Mathlib's `Measure.pi.isHaarMeasure` and
 `ContinuousMulEquiv.isHaarMeasure_map`). For the type kernel, idempotence is one of the conditions
-for a cusp kernel; the others, on decay and moments, are not treated here.
+for a cusp kernel; the others, on decay and moments, are in
+`TauCeti.infiniteAdelicUnitaryGroup.isCuspKernel_placeKernel`.
 
 ## Main definitions
 
