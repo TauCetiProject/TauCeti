@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.HomotopyCategory.ShiftedConjugate
 public import TauCeti.AlgebraicTopology.DGLocalSystem.TwistedPullback
 public import TauCeti.CategoryTheory.Shift.Conjugate
+public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap.Signed
 public import TauCeti.Geometry.Manifold.Morse.DG.DirectMap.TotalSpace
 public import TauCeti.Geometry.Manifold.Morse.DG.Umkehr
 
@@ -26,21 +27,43 @@ composition law of Barraud, Damian, Humilière and Oancea for them, read through
 `(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕` of `TauCeti.DGLocalSystem.pullbackComp`:
 
 * `(ψ ∘ φ)^*` is chain homotopic to `φ^* ∘ ψ^*`
-  (`IsMorseSmale.nonempty_homotopy_dgMorseCochainPullbackHom_comp`), hence equal to it on DG
-  Morse cohomology (`IsMorseSmale.homologyMap_dgMorseCochainPullbackHom_comp`);
-* `(ψ ∘ φ)_! = φ_! ∘ ψ_!` on DG Morse homology, after identifying the shift by `n'' - n` with the
-  shift by `n' - n` followed by the shift by `n'' - n'`
-  (`IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_comp`).
+  (`IsMorseSmale.nonempty_homotopy_dgMorseCochainPullbackHom_comp_of_augment_eq`), hence equal to
+  it on DG Morse cohomology
+  (`IsMorseSmale.homologyMap_dgMorseCochainPullbackHom_comp_of_augment_eq`);
+* `(ψ ∘ φ)_!` is chain homotopic to `φ_! ∘ ψ_!`, after identifying the shift by `n'' - n` with
+  the shift by `n' - n` followed by the shift by `n'' - n'`
+  (`IsMorseSmale.nonempty_homotopy_dgMorseComplexUmkehrHom_comp_of_augment_eq`), hence
+  `(ψ ∘ φ)_! = φ_! ∘ ψ_!` on DG Morse homology
+  (`IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_comp_of_augment_eq`).
 
-The hypotheses are those of the composition law of direct maps
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexDirectMap_comp`): the
-coefficient ring has `1` as its only unit, as `ZMod 2` does; the continuation chain systems
-represent fundamental classes of the continuation spaces; and each DG Morse complex with
-coefficients in the loop chains is a Brown model, through a cell chain system on the Latour cells
-representing classes fundamental at the minima.
+The hypotheses are those of the composition law of direct maps over an arbitrary coefficient ring
+(`homologyMap_dgMorseComplexDirectMap_comp_of_augment_eq`, in the namespace
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`): each DG Morse complex with coefficients in the
+loop chains is a Brown model, through a cell chain system `Γ` on the Latour cells, and for each of
+the three continuation chain systems `T`, at every critical point `x` of index `0` of the source the
+chain of the Latour cell of `x` has the augmentation `∑ r, ε(T(x, r)) ε(Γ(r))` of the chains of the
+continuation spaces from `x` followed by the chains of the Latour cells of the target. Over a
+coefficient ring whose only unit is `1`, as `ZMod 2`, this holds when the continuation chain systems
+represent fundamental classes of the continuation spaces and the cell chain systems classes
+fundamental at the minima, which gives the composition law in that form
+(`IsMorseSmale.homologyMap_dgMorseCochainPullbackHom_comp`,
+`IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_comp`). Over `ℤ` it is a compatibility of the
+signs of the points that the chains at the minima represent. It holds over any commutative ring,
+`ℤ` included, when the cell chain systems have at the minima the augmentation signs of
+orientations `𝔬` of the unstable manifolds as augmentations, and the continuation chain systems are
+*signed at the minima*: their `0`-chains from the critical points of index `0` give every
+configuration the product of the augmentation signs of its ends
+(`IsMorseSmaleMap.augment_chain_eq_sum_augment_mul_of_augmentationSign`, in the namespace
+`TauCeti.IsAdaptedPseudoGradient`).
+This gives the composition law over any ring in that form
+(`IsMorseSmale.homologyMap_dgMorseCochainPullbackHom_comp_of_augmentationSign`,
+`IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_comp_of_augmentationSign`), as for direct maps
+(`IsMorseSmale.homologyMap_dgMorseComplexDirectMap_comp_of_augmentationSign`).
 
-The argument is the one for the identity law
-(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.homologyMap_dgMorseComplexUmkehrHom_id`). The cochain
+The argument is the one for the identity law over any coefficient ring (in the namespace
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`,
+`nonempty_homotopy_dgMorseCochainPullbackHom_id_of_augment_eq` and
+`homologyMap_dgMorseComplexUmkehrHom_id_of_augment_eq`). The cochain
 pullback is the continuation map of the transpose of the direct cocycle, and transposition acts on
 cocycles, not on maps, so a statement about direct maps in homology does not suffice. Instead the
 Brown models join the direct cocycle of `ψ ∘ φ` to the composite of the direct cocycles of `φ` and
@@ -59,13 +82,24 @@ the shift isomorphisms (`CategoryTheory.Iso.shiftedConjugate_comp_shift_map`,
 
 ## Main results
 
-In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`:
+In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmale`, over any coefficient ring:
 
-* `nonempty_homotopy_dgMorseCochainPullbackHom_comp`,
-  `homologyMap_dgMorseCochainPullbackHom_comp`: the cochain pullback of a composite is the
-  composite of the cochain pullbacks, up to chain homotopy and in cohomology.
-* `homologyMap_dgMorseComplexUmkehrHom_comp`: the Umkehr map of a composite is the composite of the
-  Umkehr maps in homology.
+* `nonempty_homotopy_dgMorseCochainPullbackHom_comp_of_augment_eq`,
+  `homologyMap_dgMorseCochainPullbackHom_comp_of_augment_eq`: the cochain pullback of a composite
+  is the composite of the cochain pullbacks, up to chain homotopy and in cohomology.
+* `nonempty_homotopy_dgMorseComplexUmkehrHom_comp_of_augment_eq`,
+  `homologyMap_dgMorseComplexUmkehrHom_comp_of_augment_eq`: the Umkehr map of a composite is the
+  composite of the Umkehr maps, up to chain homotopy and in homology.
+
+Over a coefficient ring whose only unit is `1`, for Morse–Smale maps and chains of fundamental
+classes: `homologyMap_dgMorseCochainPullbackHom_comp`,
+`nonempty_homotopy_dgMorseComplexUmkehrHom_comp` and `homologyMap_dgMorseComplexUmkehrHom_comp`.
+
+Over any coefficient ring, for Morse–Smale maps, continuation chain systems signed at the minima
+and cell chain systems with the augmentation signs at the minima:
+`homologyMap_dgMorseCochainPullbackHom_comp_of_augmentationSign`,
+`nonempty_homotopy_dgMorseComplexUmkehrHom_comp_of_augmentationSign` and
+`homologyMap_dgMorseComplexUmkehrHom_comp_of_augmentationSign`.
 
 ## References
 
@@ -325,48 +359,23 @@ private theorem morseDirectCocycleComp_ν (x : criticalPoints 𝓘(ℝ, E) f₀)
 
 include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
 /-- **The direct cocycle of a composite is joined to the composite of the direct cocycles.** Under
-the hypotheses of `homologyMap_dgMorseComplexDirectMap_comp`, the continuation cocycle of the
+the hypotheses of `homologyMap_dgMorseComplexDirectMap_comp_of_augment_eq`, the continuation
+cocycle of the
 direct map along `ψ ∘ φ` and `g' ∘ g` is joined by a parametrized cocycle to the composite of the
 continuation cocycles of the direct maps along `φ`, `g` and along `ψ`, `g'`. -/
-private theorem nonempty_parametrizedCocycle_morseDirectCocycle_comp [Subsingleton Rˣ]
-    (hφ : IsMorseSmaleMap hX₀ hX₁ φ) (hψ : IsMorseSmaleMap hX₁ hX₂ ψ)
-    (hψφ : IsMorseSmaleMap hX₀ hX₂ (ψ.comp φ))
-    (hT : T.IsRepresenting
-      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
-        TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
-      (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μT)
-    (hμT : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
-      (manifoldMorseIndex 𝓘(ℝ, E') f₁ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-        IsFundamentalClassRel (μT x y))
-    (hT' : T'.IsRepresenting
-      (N := fun (x : criticalPoints 𝓘(ℝ, E') f₁) (y : criticalPoints 𝓘(ℝ, E'') f₂) ↦
-        TopCat.of (hX₁.morseContinuationSpace ψ hX₂ hf₂ c₁ c₂ x y))
-      (fun x y ↦ hX₁.morseContinuationSpaceBoundary ψ hX₂ hf₂ c₁ c₂ x y) μT')
-    (hμT' : ∀ (x : criticalPoints 𝓘(ℝ, E') f₁) (y : criticalPoints 𝓘(ℝ, E'') f₂),
-      (manifoldMorseIndex 𝓘(ℝ, E'') f₂ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ x →
-        IsFundamentalClassRel (μT' x y))
-    (hT'' : T''.IsRepresenting
-      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E'') f₂) ↦
-        TopCat.of (hX₀.morseContinuationSpace (ψ.comp φ) hX₂ hf₂ c₀ c₂ x y))
-      (fun x y ↦ hX₀.morseContinuationSpaceBoundary (ψ.comp φ) hX₂ hf₂ c₀ c₂ x y) μT'')
-    (hμT'' : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E'') f₂),
-      (manifoldMorseIndex 𝓘(ℝ, E'') f₂ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-        IsFundamentalClassRel (μT'' x y))
-    (hμ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
-      IsFundamentalClassRel (μ₀ x))
-    (hΓ₀ : CellChainSystem.IsRepresenting
-      (U := fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦ TopCat.of (hX₀.morseLatourCell c₀ x))
-      (fun x ↦ hX₀.morseLatourCellBoundary c₀ x) Γ₀ μ₀)
-    (hμ₁ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
-      IsFundamentalClassRel (μ₁ x))
-    (hΓ₁ : CellChainSystem.IsRepresenting
-      (U := fun x : criticalPoints 𝓘(ℝ, E') f₁ ↦ TopCat.of (hX₁.morseLatourCell c₁ x))
-      (fun x ↦ hX₁.morseLatourCellBoundary c₁ x) Γ₁ μ₁)
-    (hμ₂ : ∀ x : criticalPoints 𝓘(ℝ, E'') f₂, manifoldMorseIndex 𝓘(ℝ, E'') f₂ x = 0 →
-      IsFundamentalClassRel (μ₂ x))
-    (hΓ₂ : CellChainSystem.IsRepresenting
-      (U := fun x : criticalPoints 𝓘(ℝ, E'') f₂ ↦ TopCat.of (hX₂.morseLatourCell c₂ x))
-      (fun x ↦ hX₂.morseLatourCellBoundary c₂ x) Γ₂ μ₂) :
+private theorem nonempty_parametrizedCocycle_morseDirectCocycle_comp
+    (hnorm : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =
+        ∑ r, NormalizedCubicalChain.augment _ R (T.chain x r 0) *
+          NormalizedCubicalChain.augment _ R (Γ₁.chain r 0))
+    (hnorm' : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₁.chain x 0) =
+        ∑ r, NormalizedCubicalChain.augment _ R (T'.chain x r 0) *
+          NormalizedCubicalChain.augment _ R (Γ₂.chain r 0))
+    (hnorm'' : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =
+        ∑ r, NormalizedCubicalChain.augment _ R (T''.chain x r 0) *
+          NormalizedCubicalChain.augment _ R (Γ₂.chain r 0)) :
     Nonempty (ParametrizedCocycle
       (hX₀.morseDirectCocycle (ψ.comp φ) hX₂ h₀ h₂ hf₀ hf₂ hc₀ hc₂ hdense₀ hdense₂ hθ₀ hθψφ hθ₂
         (g'.comp g) (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T'')
@@ -385,17 +394,14 @@ private theorem nonempty_parametrizedCocycle_morseDirectCocycle_comp [Subsinglet
       hθ₂ (g'.comp g) (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T'')
     (augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle_of_augment_eq h₀ h₁ hf₀
       hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm₀ T K Γ₀ Γ₁ hε₀ hε₁
-      (fun _ ↦ hφ.augment_chain_eq_sum_augment_mul_of_isRepresenting h₀ h₁ hf₀ hf₁ hc₀ hc₁ T Γ₀ Γ₁
-        hT hμT hμ₀ hΓ₀ hμ₁ hΓ₁))
+      hnorm)
     (augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle_of_augment_eq h₁ h₂ hf₁
       hf₂ hc₁ hc₂ hdense₁ hdense₂ hθ hθψ hθ₂ g' hg' H' Tm₁ T' K Γ₁ Γ₂ hε₁ hε₂
-      (fun _ ↦ hψ.augment_chain_eq_sum_augment_mul_of_isRepresenting h₁ h₂ hf₁ hf₂ hc₁ hc₂ T' Γ₁ Γ₂
-        hT' hμT' hμ₁ hΓ₁ hμ₂ hΓ₂))
+      hnorm')
     (augmentation_morseBrownModel_comparison_eq_rowFiniteMorseDirectCocycle_of_augment_eq h₀ h₂ hf₀
       hf₂ hc₀ hc₂ hdense₀ hdense₂ hθ₀ hθψφ hθ₂ (g'.comp g)
       (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T'' K Γ₀ Γ₂ hε₀ hε₂
-      (fun _ ↦ hψφ.augment_chain_eq_sum_augment_mul_of_isRepresenting h₀ h₂ hf₀ hf₂ hc₀ hc₂ T'' Γ₀
-        Γ₂ hT'' hμT'' hμ₀ hΓ₀ hμ₂ hΓ₂))
+      hnorm'')
   refine ⟨ParametrizedCocycle.ofRowFinite η (fun x y ↦ ?_) (fun x y ↦ ?_) (fun x y ↦ ?_)
     (fun x z ↦ ?_)⟩
   · simp only [RowFiniteTwistingCocycle.map_m_apply, TwistingCocycle.toRowFinite_m,
@@ -411,50 +417,25 @@ private theorem nonempty_parametrizedCocycle_morseDirectCocycle_comp [Subsinglet
 
 include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
 /-- **The cochain cocycle of a composite is joined to the composite of the cochain cocycles.**
-Under the hypotheses of `homologyMap_dgMorseComplexDirectMap_comp`, the composite of the cochain
+Under the hypotheses of `homologyMap_dgMorseComplexDirectMap_comp_of_augment_eq`, the composite of
+the cochain
 continuation cocycles along `ψ`, `g'` and along `φ`, `g`, the latter pushed forward along
 `C_*(Ωg')`, is joined by a parametrized cocycle to the cochain continuation cocycle along
 `ψ ∘ φ` and `g' ∘ g`: the transpose, carried back by the reversal of loops, of the parametrized
 cocycle of `nonempty_parametrizedCocycle_morseDirectCocycle_comp`. -/
-private theorem nonempty_parametrizedCocycle_morseDirectCochainCocycle_comp [Subsingleton Rˣ]
-    (hφ : IsMorseSmaleMap hX₀ hX₁ φ) (hψ : IsMorseSmaleMap hX₁ hX₂ ψ)
-    (hψφ : IsMorseSmaleMap hX₀ hX₂ (ψ.comp φ))
-    (hT : T.IsRepresenting
-      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
-        TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
-      (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μT)
-    (hμT : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
-      (manifoldMorseIndex 𝓘(ℝ, E') f₁ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-        IsFundamentalClassRel (μT x y))
-    (hT' : T'.IsRepresenting
-      (N := fun (x : criticalPoints 𝓘(ℝ, E') f₁) (y : criticalPoints 𝓘(ℝ, E'') f₂) ↦
-        TopCat.of (hX₁.morseContinuationSpace ψ hX₂ hf₂ c₁ c₂ x y))
-      (fun x y ↦ hX₁.morseContinuationSpaceBoundary ψ hX₂ hf₂ c₁ c₂ x y) μT')
-    (hμT' : ∀ (x : criticalPoints 𝓘(ℝ, E') f₁) (y : criticalPoints 𝓘(ℝ, E'') f₂),
-      (manifoldMorseIndex 𝓘(ℝ, E'') f₂ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ x →
-        IsFundamentalClassRel (μT' x y))
-    (hT'' : T''.IsRepresenting
-      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E'') f₂) ↦
-        TopCat.of (hX₀.morseContinuationSpace (ψ.comp φ) hX₂ hf₂ c₀ c₂ x y))
-      (fun x y ↦ hX₀.morseContinuationSpaceBoundary (ψ.comp φ) hX₂ hf₂ c₀ c₂ x y) μT'')
-    (hμT'' : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E'') f₂),
-      (manifoldMorseIndex 𝓘(ℝ, E'') f₂ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-        IsFundamentalClassRel (μT'' x y))
-    (hμ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
-      IsFundamentalClassRel (μ₀ x))
-    (hΓ₀ : CellChainSystem.IsRepresenting
-      (U := fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦ TopCat.of (hX₀.morseLatourCell c₀ x))
-      (fun x ↦ hX₀.morseLatourCellBoundary c₀ x) Γ₀ μ₀)
-    (hμ₁ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
-      IsFundamentalClassRel (μ₁ x))
-    (hΓ₁ : CellChainSystem.IsRepresenting
-      (U := fun x : criticalPoints 𝓘(ℝ, E') f₁ ↦ TopCat.of (hX₁.morseLatourCell c₁ x))
-      (fun x ↦ hX₁.morseLatourCellBoundary c₁ x) Γ₁ μ₁)
-    (hμ₂ : ∀ x : criticalPoints 𝓘(ℝ, E'') f₂, manifoldMorseIndex 𝓘(ℝ, E'') f₂ x = 0 →
-      IsFundamentalClassRel (μ₂ x))
-    (hΓ₂ : CellChainSystem.IsRepresenting
-      (U := fun x : criticalPoints 𝓘(ℝ, E'') f₂ ↦ TopCat.of (hX₂.morseLatourCell c₂ x))
-      (fun x ↦ hX₂.morseLatourCellBoundary c₂ x) Γ₂ μ₂) :
+private theorem nonempty_parametrizedCocycle_morseDirectCochainCocycle_comp
+    (hnorm : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =
+        ∑ r, NormalizedCubicalChain.augment _ R (T.chain x r 0) *
+          NormalizedCubicalChain.augment _ R (Γ₁.chain r 0))
+    (hnorm' : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₁.chain x 0) =
+        ∑ r, NormalizedCubicalChain.augment _ R (T'.chain x r 0) *
+          NormalizedCubicalChain.augment _ R (Γ₂.chain r 0))
+    (hnorm'' : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =
+        ∑ r, NormalizedCubicalChain.augment _ R (T''.chain x r 0) *
+          NormalizedCubicalChain.augment _ R (Γ₂.chain r 0)) :
     Nonempty (ParametrizedCocycle
       ((hX₀.morseDirectCochainCocycle (ψ.comp φ) hX₂ h₀ h₂ hf₀ hf₂ hc₀ hc₂ hdense₀ hdense₂ hθ₀ hθψφ
         hθ₂ (g'.comp g) (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T'').comp
@@ -467,7 +448,7 @@ private theorem nonempty_parametrizedCocycle_morseDirectCochainCocycle_comp [Sub
           H Tm₀ T).map (loopChainMap R g' hg')))) := by
   obtain ⟨η⟩ := nonempty_parametrizedCocycle_morseDirectCocycle_comp h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁
     hc₂ hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁ T T' T'' K Γ₀
-    Γ₁ Γ₂ hε₀ hε₁ hε₂ hφ hψ hψφ hT hμT hT' hμT' hT'' hμT'' hμ₀ hΓ₀ hμ₁ hΓ₁ hμ₂ hΓ₂
+    Γ₁ Γ₂ hε₀ hε₁ hε₂ hnorm hnorm' hnorm''
   refine ⟨((η.transpose (G := cubicalChainInternalGrading (MooreLoopSpace Y₂ z₀) R)).map
     (loopChainOpReversal Y₂ z₀ R)).copy ?_ ?_ (fun z x ↦ ?_) (fun z x ↦ ?_)⟩
   · exact (barraudCorneaCochainCocycle_def ..).symm
@@ -495,55 +476,31 @@ private theorem nonempty_parametrizedCocycle_morseDirectCochainCocycle_comp [Sub
 include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
 open ContinuationCocycle in
 /-- **The DG Morse cochain pullback of a composite is the composite of the cochain pullbacks, up to
-chain homotopy.** Over a coefficient ring whose only unit is `1`, such as `ZMod 2`, let the DG
-Morse complexes of `f₀`, `f₁` and `f₂` with coefficients in the loop chains be Brown models,
-through cell chain systems on the Latour cells which represent classes fundamental at the minima,
-and let the continuation chain systems `T`, `T'` and `T''` along the Morse–Smale maps `φ`, `ψ` and
-`ψ ∘ φ` represent fundamental classes of the continuation spaces. Then, for based maps
+chain homotopy, over any ring.** Let the DG Morse complexes of `f₀`, `f₁` and `f₂` with
+coefficients in the loop chains be Brown models, through cell chain systems `Γ₀`, `Γ₁` and `Γ₂` on
+the Latour cells, and let `T`, `T'` and `T''` be continuation chain systems along `φ`, `ψ` and
+`ψ ∘ φ`. Suppose that at every critical point `x` of index `0` of the source the chain of the
+Latour cell of `x` has the augmentation `∑ r, ε(T(x, r)) ε(Γ(r))` of the chains of the
+continuation spaces from `x` followed by the chains of the Latour cells of the target, for each of
+the three. Then, for based maps
 `g : (Y₀, x₀) → (Y, y₀)` and `g' : (Y, y₀) → (Y₂, z₀)` and any homotopies comparing the collapse
 maps, the cochain pullback `(ψ ∘ φ)^*` along `ψ ∘ φ` and `g' ∘ g`, followed by the identification
 `(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕` of `TauCeti.DGLocalSystem.pullbackComp`, is chain homotopic to the
 cochain pullback `ψ^*` along `ψ` and `g'` followed by the cochain pullback `φ^*` along `φ` and `g`
 with coefficients in `g'^* 𝓕`. -/
-theorem nonempty_homotopy_dgMorseCochainPullbackHom_comp [Subsingleton Rˣ]
-    (hφ : IsMorseSmaleMap hX₀ hX₁ φ) (hψ : IsMorseSmaleMap hX₁ hX₂ ψ)
-    (hψφ : IsMorseSmaleMap hX₀ hX₂ (ψ.comp φ))
-    (hT : T.IsRepresenting
-      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
-        TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
-      (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μT)
-    (hμT : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
-      (manifoldMorseIndex 𝓘(ℝ, E') f₁ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-        IsFundamentalClassRel (μT x y))
-    (hT' : T'.IsRepresenting
-      (N := fun (x : criticalPoints 𝓘(ℝ, E') f₁) (y : criticalPoints 𝓘(ℝ, E'') f₂) ↦
-        TopCat.of (hX₁.morseContinuationSpace ψ hX₂ hf₂ c₁ c₂ x y))
-      (fun x y ↦ hX₁.morseContinuationSpaceBoundary ψ hX₂ hf₂ c₁ c₂ x y) μT')
-    (hμT' : ∀ (x : criticalPoints 𝓘(ℝ, E') f₁) (y : criticalPoints 𝓘(ℝ, E'') f₂),
-      (manifoldMorseIndex 𝓘(ℝ, E'') f₂ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ x →
-        IsFundamentalClassRel (μT' x y))
-    (hT'' : T''.IsRepresenting
-      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E'') f₂) ↦
-        TopCat.of (hX₀.morseContinuationSpace (ψ.comp φ) hX₂ hf₂ c₀ c₂ x y))
-      (fun x y ↦ hX₀.morseContinuationSpaceBoundary (ψ.comp φ) hX₂ hf₂ c₀ c₂ x y) μT'')
-    (hμT'' : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E'') f₂),
-      (manifoldMorseIndex 𝓘(ℝ, E'') f₂ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
-        IsFundamentalClassRel (μT'' x y))
-    (hμ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
-      IsFundamentalClassRel (μ₀ x))
-    (hΓ₀ : CellChainSystem.IsRepresenting
-      (U := fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦ TopCat.of (hX₀.morseLatourCell c₀ x))
-      (fun x ↦ hX₀.morseLatourCellBoundary c₀ x) Γ₀ μ₀)
-    (hμ₁ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
-      IsFundamentalClassRel (μ₁ x))
-    (hΓ₁ : CellChainSystem.IsRepresenting
-      (U := fun x : criticalPoints 𝓘(ℝ, E') f₁ ↦ TopCat.of (hX₁.morseLatourCell c₁ x))
-      (fun x ↦ hX₁.morseLatourCellBoundary c₁ x) Γ₁ μ₁)
-    (hμ₂ : ∀ x : criticalPoints 𝓘(ℝ, E'') f₂, manifoldMorseIndex 𝓘(ℝ, E'') f₂ x = 0 →
-      IsFundamentalClassRel (μ₂ x))
-    (hΓ₂ : CellChainSystem.IsRepresenting
-      (U := fun x : criticalPoints 𝓘(ℝ, E'') f₂ ↦ TopCat.of (hX₂.morseLatourCell c₂ x))
-      (fun x ↦ hX₂.morseLatourCellBoundary c₂ x) Γ₂ μ₂)
+theorem nonempty_homotopy_dgMorseCochainPullbackHom_comp_of_augment_eq
+    (hnorm : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =
+        ∑ r, NormalizedCubicalChain.augment _ R (T.chain x r 0) *
+          NormalizedCubicalChain.augment _ R (Γ₁.chain r 0))
+    (hnorm' : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₁.chain x 0) =
+        ∑ r, NormalizedCubicalChain.augment _ R (T'.chain x r 0) *
+          NormalizedCubicalChain.augment _ R (Γ₂.chain r 0))
+    (hnorm'' : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =
+        ∑ r, NormalizedCubicalChain.augment _ R (T''.chain x r 0) *
+          NormalizedCubicalChain.augment _ R (Γ₂.chain r 0))
     (𝓕 : DGLocalSystem Y₂ z₀ R) :
     Nonempty (Homotopy
       (hX₀.dgMorseCochainPullbackHom (ψ.comp φ) hX₂ h₀ h₂ hf₀ hf₂ hc₀ hc₂ hdense₀ hdense₂ hθ₀ hθψφ
@@ -556,7 +513,7 @@ theorem nonempty_homotopy_dgMorseCochainPullbackHom_comp [Subsingleton Rˣ]
           Tm₀ T ((DGLocalSystem.pullback R g' hg').obj 𝓕))) := by
   obtain ⟨η⟩ := nonempty_parametrizedCocycle_morseDirectCochainCocycle_comp h₀ h₁ h₂ hf₀ hf₁ hf₂
     hc₀ hc₁ hc₂ hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁ T T'
-    T'' K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ hφ hψ hψφ hT hμT hT' hμT' hT'' hμT'' hμ₀ hΓ₀ hμ₁ hΓ₁ hμ₂ hΓ₂
+    T'' K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ hnorm hnorm' hnorm''
   -- Both sides are continuation maps followed by the identifications of restricted coefficients
   -- along `g'` and then along `g`.
   have e₁ := continuationHom_ofEq_comp_twistedCochainComplexRestrictScalarsObjIso_inv_comp_inv
@@ -585,10 +542,164 @@ theorem nonempty_homotopy_dgMorseCochainPullbackHom_comp [Subsingleton Rˣ]
 
 include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
 /-- **The DG Morse cochain pullback of a composite is the composite of the cochain pullbacks in
-cohomology.** Under the hypotheses of `nonempty_homotopy_dgMorseCochainPullbackHom_comp`, in every
-degree of DG Morse cohomology, the cochain pullback along `ψ ∘ φ` and `g' ∘ g`, followed by the
+cohomology, over any ring.** Under the hypotheses of
+`nonempty_homotopy_dgMorseCochainPullbackHom_comp_of_augment_eq`, in every degree of DG Morse
+cohomology, the cochain pullback along `ψ ∘ φ` and `g' ∘ g`, followed by the
 identification `(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕` of `TauCeti.DGLocalSystem.pullbackComp`, is the cochain
 pullback along `ψ` and `g'` followed by the cochain pullback along `φ` and `g`. -/
+theorem homologyMap_dgMorseCochainPullbackHom_comp_of_augment_eq
+    (hnorm : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =
+        ∑ r, NormalizedCubicalChain.augment _ R (T.chain x r 0) *
+          NormalizedCubicalChain.augment _ R (Γ₁.chain r 0))
+    (hnorm' : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₁.chain x 0) =
+        ∑ r, NormalizedCubicalChain.augment _ R (T'.chain x r 0) *
+          NormalizedCubicalChain.augment _ R (Γ₂.chain r 0))
+    (hnorm'' : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =
+        ∑ r, NormalizedCubicalChain.augment _ R (T''.chain x r 0) *
+          NormalizedCubicalChain.augment _ R (Γ₂.chain r 0))
+    (𝓕 : DGLocalSystem Y₂ z₀ R) (n : ℤ) :
+    homologyMap (hX₀.dgMorseCochainPullbackHom (ψ.comp φ) hX₂ h₀ h₂ hf₀ hf₂ hc₀ hc₂ hdense₀ hdense₂
+        hθ₀ hθψφ hθ₂ (g'.comp g) (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T'' 𝓕) n ≫
+      homologyMap ((hX₀.dgMorseCochainComplexFunctor hf₀ hdense₀ hθ₀ hc₀ S₀).map
+        ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕)) n =
+    homologyMap (hX₁.dgMorseCochainPullbackHom ψ hX₂ h₁ h₂ hf₁ hf₂ hc₁ hc₂ hdense₁ hdense₂ hθ hθψ
+        hθ₂ g' hg' H' Tm₁ T' 𝓕) n ≫
+      homologyMap (hX₀.dgMorseCochainPullbackHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ
+        hθ g hg H Tm₀ T ((DGLocalSystem.pullback R g' hg').obj 𝓕)) n := by
+  exact (homologyMap_comp _ _ n).symm.trans
+    (((nonempty_homotopy_dgMorseCochainPullbackHom_comp_of_augment_eq h₀
+    h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂ hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H'
+    H'' Tm₀ Tm₁ T T' T'' K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ hnorm hnorm' hnorm''
+    𝓕).some.homologyMap_eq n).trans (homologyMap_comp _ _ n))
+
+include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
+/-- **The DG Morse Umkehr map along a composite is homotopic to the composite of the Umkehr maps,
+over any ring.** Under the hypotheses of
+`nonempty_homotopy_dgMorseCochainPullbackHom_comp_of_augment_eq`, for manifolds `M`, `M'` and `M''`
+of dimensions `n`, `n'` and `n''`, the Umkehr map `(ψ ∘ φ)_!` along `ψ ∘ φ` and `g' ∘ g`, followed
+by the identification `(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕` of `TauCeti.DGLocalSystem.pullbackComp` and the
+identification of the shift by `n'' - n` with the shift by `n' - n` and then by `n'' - n'`, is chain
+homotopic to the Umkehr map `ψ_!` along `ψ` and `g'` followed by the shifted Umkehr map `φ_!` along
+`φ` and `g` with coefficients in `g'^* 𝓕`. -/
+theorem nonempty_homotopy_dgMorseComplexUmkehrHom_comp_of_augment_eq
+    [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))]
+    [Fintype (criticalPoints 𝓘(ℝ, E'') (-f₂))]
+    (hnorm : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =
+        ∑ r, NormalizedCubicalChain.augment _ R (T.chain x r 0) *
+          NormalizedCubicalChain.augment _ R (Γ₁.chain r 0))
+    (hnorm' : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₁.chain x 0) =
+        ∑ r, NormalizedCubicalChain.augment _ R (T'.chain x r 0) *
+          NormalizedCubicalChain.augment _ R (Γ₂.chain r 0))
+    (hnorm'' : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =
+        ∑ r, NormalizedCubicalChain.augment _ R (T''.chain x r 0) *
+          NormalizedCubicalChain.augment _ R (Γ₂.chain r 0))
+    (𝓕 : DGLocalSystem Y₂ z₀ R) :
+    Nonempty (Homotopy
+      (hX₀.dgMorseComplexUmkehrHom (ψ.comp φ) hX₂ h₀ h₂ hf₀ hf₂ hc₀ hc₂ hdense₀ hdense₂ hθ₀ hθψφ hθ₂
+          (g'.comp g) (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T'' 𝓕 ≫
+        (((hX₀.neg hf₀).dgMorseComplexFunctor hf₀.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₀
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f₀) y) ((-f₀) x) ⊆ closure (range (-c₀))))
+          (fun x ↦ (hθ₀ (Set.equivOfEq criticalPoints_neg x) : θ₀ x = x₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
+          (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀)).map
+            ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕))⟦(Module.finrank ℝ E'' : ℤ) -
+              Module.finrank ℝ E⟧' ≫
+        (shiftFunctorAdd' (CochainComplex (ModuleCat R) ℤ)
+          ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)
+          ((Module.finrank ℝ E'' : ℤ) - Module.finrank ℝ E')
+          ((Module.finrank ℝ E'' : ℤ) - Module.finrank ℝ E) (by abel)).hom.app _)
+      (hX₁.dgMorseComplexUmkehrHom ψ hX₂ h₁ h₂ hf₁ hf₂ hc₁ hc₂ hdense₁ hdense₂ hθ hθψ hθ₂ g' hg' H'
+          Tm₁ T' 𝓕 ≫
+        (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
+          Tm₀ T ((DGLocalSystem.pullback R g' hg').obj 𝓕))⟦(Module.finrank ℝ E'' : ℤ) -
+            Module.finrank ℝ E'⟧')) := by
+  obtain ⟨hP⟩ := nonempty_homotopy_dgMorseCochainPullbackHom_comp_of_augment_eq h₀ h₁ h₂ hf₀
+    hf₁ hf₂ hc₀ hc₁ hc₂ hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁
+    T T' T'' K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ hnorm hnorm' hnorm'' 𝓕
+  rw [dgMorseComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθψφ),
+    dgMorseComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθψ),
+    dgMorseComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθφ)]
+  -- The naturality of the Poincaré duality of `M` moves the identification of coefficients past it;
+  -- then both sides are the Poincaré duality of `M''`, a shifted cochain map and a common tail.
+  exact ⟨(Homotopy.ofEq (Iso.shiftedConjugate_comp_shift_map_assoc _ _ _ _ _ _
+    (hX₀.dgMorsePoincareDualityIso_inv_naturality hf₀ hdense₀ hθ₀ hc₀ S₀
+      ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕)) _)).trans
+    (((hP.shiftedConjugate _ _).compRight _).trans
+      (Homotopy.ofEq (Iso.shiftedConjugate_comp_shift_shiftedConjugate _ _ _ _ _).symm))⟩
+
+include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
+/-- **The composition law of DG Morse Umkehr maps, over any ring.** Under the hypotheses of
+`nonempty_homotopy_dgMorseComplexUmkehrHom_comp_of_augment_eq`, for manifolds `M`, `M'` and
+`M''` of dimensions `n`, `n'` and `n''`, in every degree of DG Morse homology, the Umkehr map
+`(ψ ∘ φ)_!` along `ψ ∘ φ` and `g' ∘ g`, followed by the identification
+`(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕` of `TauCeti.DGLocalSystem.pullbackComp` and the identification of the
+shift by `n'' - n` with the shift by `n' - n` and then by `n'' - n'`, is the Umkehr map `ψ_!` along
+`ψ` and `g'` followed by the Umkehr map `φ_!` along `φ` and `g` with coefficients in `g'^* 𝓕`:
+`(ψ ∘ φ)_! = φ_! ∘ ψ_!`. -/
+theorem homologyMap_dgMorseComplexUmkehrHom_comp_of_augment_eq
+    [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))]
+    [Fintype (criticalPoints 𝓘(ℝ, E'') (-f₂))]
+    (hnorm : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =
+        ∑ r, NormalizedCubicalChain.augment _ R (T.chain x r 0) *
+          NormalizedCubicalChain.augment _ R (Γ₁.chain r 0))
+    (hnorm' : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₁.chain x 0) =
+        ∑ r, NormalizedCubicalChain.augment _ R (T'.chain x r 0) *
+          NormalizedCubicalChain.augment _ R (Γ₂.chain r 0))
+    (hnorm'' : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) =
+        ∑ r, NormalizedCubicalChain.augment _ R (T''.chain x r 0) *
+          NormalizedCubicalChain.augment _ R (Γ₂.chain r 0))
+    (𝓕 : DGLocalSystem Y₂ z₀ R) (k : ℤ) :
+    homologyMap (hX₀.dgMorseComplexUmkehrHom (ψ.comp φ) hX₂ h₀ h₂ hf₀ hf₂ hc₀ hc₂ hdense₀ hdense₂
+        hθ₀ hθψφ hθ₂ (g'.comp g) (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T'' 𝓕 ≫
+      (((hX₀.neg hf₀).dgMorseComplexFunctor hf₀.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₀
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f₀) y) ((-f₀) x) ⊆ closure (range (-c₀))))
+          (fun x ↦ (hθ₀ (Set.equivOfEq criticalPoints_neg x) : θ₀ x = x₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
+          (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀)).map
+        ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕))⟦(Module.finrank ℝ E'' : ℤ) -
+          Module.finrank ℝ E⟧' ≫
+      (shiftFunctorAdd' (CochainComplex (ModuleCat R) ℤ)
+        ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)
+        ((Module.finrank ℝ E'' : ℤ) - Module.finrank ℝ E')
+        ((Module.finrank ℝ E'' : ℤ) - Module.finrank ℝ E) (by abel)).hom.app _) k =
+    homologyMap (hX₁.dgMorseComplexUmkehrHom ψ hX₂ h₁ h₂ hf₁ hf₂ hc₁ hc₂ hdense₁ hdense₂ hθ hθψ hθ₂
+        g' hg' H' Tm₁ T' 𝓕 ≫
+      (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm₀
+        T ((DGLocalSystem.pullback R g' hg').obj 𝓕))⟦(Module.finrank ℝ E'' : ℤ) -
+          Module.finrank ℝ E'⟧') k :=
+  (nonempty_homotopy_dgMorseComplexUmkehrHom_comp_of_augment_eq h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂
+    hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁ T T' T'' K Γ₀ Γ₁ Γ₂
+    hε₀ hε₁ hε₂ hnorm hnorm' hnorm'' 𝓕).some.homologyMap_eq k
+
+/-! ### Chains of fundamental classes over a ring whose only unit is `1` -/
+
+include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
+/-- **The DG Morse cochain pullback of a composite is the composite of the cochain pullbacks in
+cohomology.** Over a coefficient ring whose only unit is `1`, such as `ZMod 2`, let the DG Morse
+complexes of `f₀`, `f₁` and `f₂` with coefficients in the loop chains be Brown models, through cell
+chain systems on the Latour cells which represent classes fundamental at the minima, and let the
+continuation chain systems `T`, `T'` and `T''` along the Morse–Smale maps `φ`, `ψ` and `ψ ∘ φ`
+represent fundamental classes of the continuation spaces. Then, for based maps
+`g : (Y₀, x₀) → (Y, y₀)` and `g' : (Y, y₀) → (Y₂, z₀)` and any homotopies comparing the collapse
+maps, in every degree of DG Morse cohomology, the cochain pullback along `ψ ∘ φ` and `g' ∘ g`,
+followed by the identification `(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕` of
+`TauCeti.DGLocalSystem.pullbackComp`, is the cochain pullback along `ψ` and `g'` followed by the
+cochain pullback along `φ` and `g`. This is
+`homologyMap_dgMorseCochainPullbackHom_comp_of_augment_eq`, whose hypotheses on augmentations hold
+for chains of fundamental classes over such a ring. -/
 theorem homologyMap_dgMorseCochainPullbackHom_comp [Subsingleton Rˣ]
     (hφ : IsMorseSmaleMap hX₀ hX₁ φ) (hψ : IsMorseSmaleMap hX₁ hX₂ ψ)
     (hψφ : IsMorseSmaleMap hX₀ hX₂ (ψ.comp φ))
@@ -636,20 +747,109 @@ theorem homologyMap_dgMorseCochainPullbackHom_comp [Subsingleton Rˣ]
     homologyMap (hX₁.dgMorseCochainPullbackHom ψ hX₂ h₁ h₂ hf₁ hf₂ hc₁ hc₂ hdense₁ hdense₂ hθ hθψ
         hθ₂ g' hg' H' Tm₁ T' 𝓕) n ≫
       homologyMap (hX₀.dgMorseCochainPullbackHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ
-        hθ g hg H Tm₀ T ((DGLocalSystem.pullback R g' hg').obj 𝓕)) n := by
-  exact (homologyMap_comp _ _ n).symm.trans (((nonempty_homotopy_dgMorseCochainPullbackHom_comp h₀
-    h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂ hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H'
-    H'' Tm₀ Tm₁ T T' T'' K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ hφ hψ hψφ hT hμT hT' hμT' hT'' hμT'' hμ₀ hΓ₀ hμ₁ hΓ₁
-    hμ₂ hΓ₂ 𝓕).some.homologyMap_eq n).trans (homologyMap_comp _ _ n))
+        hθ g hg H Tm₀ T ((DGLocalSystem.pullback R g' hg').obj 𝓕)) n :=
+  homologyMap_dgMorseCochainPullbackHom_comp_of_augment_eq h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂
+    hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁ T T' T'' K Γ₀ Γ₁ Γ₂
+    hε₀ hε₁ hε₂
+    (fun _ ↦ hφ.augment_chain_eq_sum_augment_mul_of_isRepresenting h₀ h₁ hf₀ hf₁ hc₀ hc₁ T Γ₀ Γ₁ hT
+      hμT hμ₀ hΓ₀ hμ₁ hΓ₁)
+    (fun _ ↦ hψ.augment_chain_eq_sum_augment_mul_of_isRepresenting h₁ h₂ hf₁ hf₂ hc₁ hc₂ T' Γ₁ Γ₂
+      hT' hμT' hμ₁ hΓ₁ hμ₂ hΓ₂)
+    (fun _ ↦ hψφ.augment_chain_eq_sum_augment_mul_of_isRepresenting h₀ h₂ hf₀ hf₂ hc₀ hc₂ T'' Γ₀
+      Γ₂ hT'' hμT'' hμ₀ hΓ₀ hμ₂ hΓ₂) 𝓕 n
+
+
+include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
+/-- **The DG Morse Umkehr map along a composite is homotopic to the composite of the Umkehr maps.**
+Under the hypotheses of `homologyMap_dgMorseCochainPullbackHom_comp` (a coefficient ring whose only
+unit is `1`, Morse–Smale maps and chains of fundamental classes), the Umkehr map `(ψ ∘ φ)_!` along
+`ψ ∘ φ` and `g' ∘ g`, read through the identification `(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕` of
+`TauCeti.DGLocalSystem.pullbackComp` and of the shifts, is chain homotopic to the Umkehr map `ψ_!`
+along `ψ` and `g'` followed by the shifted Umkehr map `φ_!` along `φ` and `g`. This is
+`nonempty_homotopy_dgMorseComplexUmkehrHom_comp_of_augment_eq`, whose hypotheses on augmentations
+hold for chains of fundamental classes over such a ring. -/
+theorem nonempty_homotopy_dgMorseComplexUmkehrHom_comp [Subsingleton Rˣ]
+    [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))]
+    [Fintype (criticalPoints 𝓘(ℝ, E'') (-f₂))]
+    (hφ : IsMorseSmaleMap hX₀ hX₁ φ) (hψ : IsMorseSmaleMap hX₁ hX₂ ψ)
+    (hψφ : IsMorseSmaleMap hX₀ hX₂ (ψ.comp φ))
+    (hT : T.IsRepresenting
+      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁) ↦
+        TopCat.of (hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y))
+      (fun x y ↦ hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x y) μT)
+    (hμT : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E') f₁),
+      (manifoldMorseIndex 𝓘(ℝ, E') f₁ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
+        IsFundamentalClassRel (μT x y))
+    (hT' : T'.IsRepresenting
+      (N := fun (x : criticalPoints 𝓘(ℝ, E') f₁) (y : criticalPoints 𝓘(ℝ, E'') f₂) ↦
+        TopCat.of (hX₁.morseContinuationSpace ψ hX₂ hf₂ c₁ c₂ x y))
+      (fun x y ↦ hX₁.morseContinuationSpaceBoundary ψ hX₂ hf₂ c₁ c₂ x y) μT')
+    (hμT' : ∀ (x : criticalPoints 𝓘(ℝ, E') f₁) (y : criticalPoints 𝓘(ℝ, E'') f₂),
+      (manifoldMorseIndex 𝓘(ℝ, E'') f₂ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E') f₁ x →
+        IsFundamentalClassRel (μT' x y))
+    (hT'' : T''.IsRepresenting
+      (N := fun (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E'') f₂) ↦
+        TopCat.of (hX₀.morseContinuationSpace (ψ.comp φ) hX₂ hf₂ c₀ c₂ x y))
+      (fun x y ↦ hX₀.morseContinuationSpaceBoundary (ψ.comp φ) hX₂ hf₂ c₀ c₂ x y) μT'')
+    (hμT'' : ∀ (x : criticalPoints 𝓘(ℝ, E) f₀) (y : criticalPoints 𝓘(ℝ, E'') f₂),
+      (manifoldMorseIndex 𝓘(ℝ, E'') f₂ y : ℤ) ≤ manifoldMorseIndex 𝓘(ℝ, E) f₀ x →
+        IsFundamentalClassRel (μT'' x y))
+    (hμ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      IsFundamentalClassRel (μ₀ x))
+    (hΓ₀ : CellChainSystem.IsRepresenting
+      (U := fun x : criticalPoints 𝓘(ℝ, E) f₀ ↦ TopCat.of (hX₀.morseLatourCell c₀ x))
+      (fun x ↦ hX₀.morseLatourCellBoundary c₀ x) Γ₀ μ₀)
+    (hμ₁ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      IsFundamentalClassRel (μ₁ x))
+    (hΓ₁ : CellChainSystem.IsRepresenting
+      (U := fun x : criticalPoints 𝓘(ℝ, E') f₁ ↦ TopCat.of (hX₁.morseLatourCell c₁ x))
+      (fun x ↦ hX₁.morseLatourCellBoundary c₁ x) Γ₁ μ₁)
+    (hμ₂ : ∀ x : criticalPoints 𝓘(ℝ, E'') f₂, manifoldMorseIndex 𝓘(ℝ, E'') f₂ x = 0 →
+      IsFundamentalClassRel (μ₂ x))
+    (hΓ₂ : CellChainSystem.IsRepresenting
+      (U := fun x : criticalPoints 𝓘(ℝ, E'') f₂ ↦ TopCat.of (hX₂.morseLatourCell c₂ x))
+      (fun x ↦ hX₂.morseLatourCellBoundary c₂ x) Γ₂ μ₂)
+    (𝓕 : DGLocalSystem Y₂ z₀ R) :
+    Nonempty (Homotopy
+      (hX₀.dgMorseComplexUmkehrHom (ψ.comp φ) hX₂ h₀ h₂ hf₀ hf₂ hc₀ hc₂ hdense₀ hdense₂ hθ₀ hθψφ hθ₂
+          (g'.comp g) (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T'' 𝓕 ≫
+        (((hX₀.neg hf₀).dgMorseComplexFunctor hf₀.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₀
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f₀) y) ((-f₀) x) ⊆ closure (range (-c₀))))
+          (fun x ↦ (hθ₀ (Set.equivOfEq criticalPoints_neg x) : θ₀ x = x₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
+          (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀)).map
+            ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕))⟦(Module.finrank ℝ E'' : ℤ) -
+              Module.finrank ℝ E⟧' ≫
+        (shiftFunctorAdd' (CochainComplex (ModuleCat R) ℤ)
+          ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)
+          ((Module.finrank ℝ E'' : ℤ) - Module.finrank ℝ E')
+          ((Module.finrank ℝ E'' : ℤ) - Module.finrank ℝ E) (by abel)).hom.app _)
+      (hX₁.dgMorseComplexUmkehrHom ψ hX₂ h₁ h₂ hf₁ hf₂ hc₁ hc₂ hdense₁ hdense₂ hθ hθψ hθ₂ g' hg' H'
+          Tm₁ T' 𝓕 ≫
+        (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
+          Tm₀ T ((DGLocalSystem.pullback R g' hg').obj 𝓕))⟦(Module.finrank ℝ E'' : ℤ) -
+            Module.finrank ℝ E'⟧')) :=
+  nonempty_homotopy_dgMorseComplexUmkehrHom_comp_of_augment_eq h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂
+    hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁ T T' T'' K Γ₀ Γ₁ Γ₂
+    hε₀ hε₁ hε₂
+    (fun _ ↦ hφ.augment_chain_eq_sum_augment_mul_of_isRepresenting h₀ h₁ hf₀ hf₁ hc₀ hc₁ T Γ₀ Γ₁ hT
+      hμT hμ₀ hΓ₀ hμ₁ hΓ₁)
+    (fun _ ↦ hψ.augment_chain_eq_sum_augment_mul_of_isRepresenting h₁ h₂ hf₁ hf₂ hc₁ hc₂ T' Γ₁ Γ₂
+      hT' hμT' hμ₁ hΓ₁ hμ₂ hΓ₂)
+    (fun _ ↦ hψφ.augment_chain_eq_sum_augment_mul_of_isRepresenting h₀ h₂ hf₀ hf₂ hc₀ hc₂ T'' Γ₀
+      Γ₂ hT'' hμT'' hμ₀ hΓ₀ hμ₂ hΓ₂) 𝓕
 
 include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
 /-- **The composition law of DG Morse Umkehr maps.** Under the hypotheses of
-`nonempty_homotopy_dgMorseCochainPullbackHom_comp`, for manifolds `M`, `M'` and `M''` of dimensions
-`n`, `n'` and `n''`, in every degree of DG Morse homology, the Umkehr map `(ψ ∘ φ)_!` along `ψ ∘ φ`
-and `g' ∘ g`, followed by the identification `(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕` of
-`TauCeti.DGLocalSystem.pullbackComp` and the identification of the shift by `n'' - n` with the shift
-by `n' - n` and then by `n'' - n'`, is the Umkehr map `ψ_!` along `ψ` and `g'` followed by the
-Umkehr map `φ_!` along `φ` and `g` with coefficients in `g'^* 𝓕`: `(ψ ∘ φ)_! = φ_! ∘ ψ_!`. -/
+`homologyMap_dgMorseCochainPullbackHom_comp` (a coefficient ring whose only unit is `1`, Morse–Smale
+maps and chains of fundamental classes), in every degree of DG Morse homology, the Umkehr map
+`(ψ ∘ φ)_!` along `ψ ∘ φ` and `g' ∘ g`, read through the identification
+`(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕` of `TauCeti.DGLocalSystem.pullbackComp` and of the shifts, is the
+Umkehr map `ψ_!` along `ψ` and `g'` followed by the Umkehr map `φ_!` along `φ` and `g`:
+`(ψ ∘ φ)_! = φ_! ∘ ψ_!`. This is `homologyMap_dgMorseComplexUmkehrHom_comp_of_augment_eq`, whose
+hypotheses on augmentations hold for chains of fundamental classes over such a ring. -/
 theorem homologyMap_dgMorseComplexUmkehrHom_comp [Subsingleton Rˣ]
     [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))]
     [Fintype (criticalPoints 𝓘(ℝ, E'') (-f₂))]
@@ -711,20 +911,212 @@ theorem homologyMap_dgMorseComplexUmkehrHom_comp [Subsingleton Rˣ]
         g' hg' H' Tm₁ T' 𝓕 ≫
       (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm₀
         T ((DGLocalSystem.pullback R g' hg').obj 𝓕))⟦(Module.finrank ℝ E'' : ℤ) -
-          Module.finrank ℝ E'⟧') k := by
-  obtain ⟨hP⟩ := nonempty_homotopy_dgMorseCochainPullbackHom_comp h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂
+          Module.finrank ℝ E'⟧') k :=
+  homologyMap_dgMorseComplexUmkehrHom_comp_of_augment_eq h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂
     hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁ T T' T'' K Γ₀ Γ₁ Γ₂
-    hε₀ hε₁ hε₂ hφ hψ hψφ hT hμT hT' hμT' hT'' hμT'' hμ₀ hΓ₀ hμ₁ hΓ₁ hμ₂ hΓ₂ 𝓕
-  rw [dgMorseComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθψφ),
-    dgMorseComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθψ),
-    dgMorseComplexUmkehrHom_eq_shiftedConjugate (hθφ := hθφ)]
-  -- The naturality of the Poincaré duality of `M` moves the identification of coefficients past it;
-  -- then both sides are the Poincaré duality of `M''`, a shifted cochain map and a common tail.
-  refine (congrArg (homologyMap · k) (Iso.shiftedConjugate_comp_shift_map_assoc _ _ _ _ _ _
-    (hX₀.dgMorsePoincareDualityIso_inv_naturality hf₀ hdense₀ hθ₀ hc₀ S₀
-      ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕)) _)).trans (Eq.trans ?_
-    (congrArg (homologyMap · k) (Iso.shiftedConjugate_comp_shift_shiftedConjugate _ _ _ _ _).symm))
-  exact ((hP.shiftedConjugate _ _).compRight _).homologyMap_eq k
+    hε₀ hε₁ hε₂
+    (fun _ ↦ hφ.augment_chain_eq_sum_augment_mul_of_isRepresenting h₀ h₁ hf₀ hf₁ hc₀ hc₁ T Γ₀ Γ₁ hT
+      hμT hμ₀ hΓ₀ hμ₁ hΓ₁)
+    (fun _ ↦ hψ.augment_chain_eq_sum_augment_mul_of_isRepresenting h₁ h₂ hf₁ hf₂ hc₁ hc₂ T' Γ₁ Γ₂
+      hT' hμT' hμ₁ hΓ₁ hμ₂ hΓ₂)
+    (fun _ ↦ hψφ.augment_chain_eq_sum_augment_mul_of_isRepresenting h₀ h₂ hf₀ hf₂ hc₀ hc₂ T'' Γ₀
+      Γ₂ hT'' hμT'' hμ₀ hΓ₀ hμ₂ hΓ₂) 𝓕 k
+
+/-! ### Continuation chain systems signed at the minima, over any ring -/
+
+section AugmentationSign
+
+variable (𝔬₀ : MorseOrientation f₀ X₀) (𝔬₁ : MorseOrientation f₁ X₁)
+  (𝔬₂ : MorseOrientation f₂ X₂)
+
+include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
+/-- **The DG Morse cochain pullback of a composite is the composite of the cochain pullbacks in
+cohomology, for continuation chain systems signed at the minima, over any ring.** Let the DG Morse
+complexes of `f₀`, `f₁` and `f₂` with coefficients in the loop chains be Brown models, through cell
+chain systems `Γ₀`, `Γ₁` and `Γ₂` on the Latour cells whose chains at the critical points of index
+`0` have the augmentation signs of the orientations `𝔬₀`, `𝔬₁` and `𝔬₂` as augmentations. Let `T`,
+`T'` and `T''` be continuation chain systems along the Morse–Smale maps `φ`, `ψ` and `ψ ∘ φ`, with
+coefficients in any commutative ring, whose `0`-chains from the critical points of index `0` give
+every configuration the product of the augmentation signs of its ends. Then, for based maps
+`g : (Y₀, x₀) → (Y, y₀)` and `g' : (Y, y₀) → (Y₂, z₀)` and any homotopies comparing the collapse
+maps, in every degree of DG Morse cohomology, the cochain pullback along `ψ ∘ φ` and `g' ∘ g`,
+followed by the identification `(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕` of
+`TauCeti.DGLocalSystem.pullbackComp`, is the cochain pullback along `ψ` and `g'` followed by the
+cochain pullback along `φ` and `g`. This is
+`homologyMap_dgMorseCochainPullbackHom_comp_of_augment_eq`, whose hypotheses on augmentations hold
+under these sign conditions
+(`IsMorseSmaleMap.augment_chain_eq_sum_augment_mul_of_augmentationSign`); over `ℤ` it replaces the
+chains of fundamental classes of `homologyMap_dgMorseCochainPullbackHom_comp`, which needs `1` to
+be the only unit. -/
+theorem homologyMap_dgMorseCochainPullbackHom_comp_of_augmentationSign
+    (hφ : IsMorseSmaleMap hX₀ hX₁ φ) (hψ : IsMorseSmaleMap hX₁ hX₂ ψ)
+    (hψφ : IsMorseSmaleMap hX₀ hX₂ (ψ.comp φ))
+    (hT : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      ∀ (y : criticalPoints 𝓘(ℝ, E') f₁) (v : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y),
+        NormalizedCubicalChain.zeroEquiv _ R (T.chain x y 0) v =
+          (𝔬₀.augmentationSign x * 𝔬₁.augmentationSign y : ℤ))
+    (hT' : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      ∀ (y : criticalPoints 𝓘(ℝ, E'') f₂) (v : hX₁.morseContinuationSpace ψ hX₂ hf₂ c₁ c₂ x y),
+        NormalizedCubicalChain.zeroEquiv _ R (T'.chain x y 0) v =
+          (𝔬₁.augmentationSign x * 𝔬₂.augmentationSign y : ℤ))
+    (hT'' : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      ∀ (y : criticalPoints 𝓘(ℝ, E'') f₂)
+        (v : hX₀.morseContinuationSpace (ψ.comp φ) hX₂ hf₂ c₀ c₂ x y),
+        NormalizedCubicalChain.zeroEquiv _ R (T''.chain x y 0) v =
+          (𝔬₀.augmentationSign x * 𝔬₂.augmentationSign y : ℤ))
+    (hΓ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) = (𝔬₀.augmentationSign x : R))
+    (hΓ₁ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₁.chain x 0) = (𝔬₁.augmentationSign x : R))
+    (hΓ₂ : ∀ x : criticalPoints 𝓘(ℝ, E'') f₂, manifoldMorseIndex 𝓘(ℝ, E'') f₂ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₂.chain x 0) = (𝔬₂.augmentationSign x : R))
+    (𝓕 : DGLocalSystem Y₂ z₀ R) (n : ℤ) :
+    homologyMap (hX₀.dgMorseCochainPullbackHom (ψ.comp φ) hX₂ h₀ h₂ hf₀ hf₂ hc₀ hc₂ hdense₀ hdense₂
+        hθ₀ hθψφ hθ₂ (g'.comp g) (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T'' 𝓕) n ≫
+      homologyMap ((hX₀.dgMorseCochainComplexFunctor hf₀ hdense₀ hθ₀ hc₀ S₀).map
+        ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕)) n =
+    homologyMap (hX₁.dgMorseCochainPullbackHom ψ hX₂ h₁ h₂ hf₁ hf₂ hc₁ hc₂ hdense₁ hdense₂ hθ hθψ
+        hθ₂ g' hg' H' Tm₁ T' 𝓕) n ≫
+      homologyMap (hX₀.dgMorseCochainPullbackHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ
+        hθ g hg H Tm₀ T ((DGLocalSystem.pullback R g' hg').obj 𝓕)) n :=
+  homologyMap_dgMorseCochainPullbackHom_comp_of_augment_eq h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂
+    hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁ T T' T'' K Γ₀ Γ₁ Γ₂
+    hε₀ hε₁ hε₂
+    (fun _ hx ↦ hφ.augment_chain_eq_sum_augment_mul_of_augmentationSign h₀ h₁ hf₀ T 𝔬₀ 𝔬₁ hT Γ₀ Γ₁
+      hΓ₀ hΓ₁ hx)
+    (fun _ hx ↦ hψ.augment_chain_eq_sum_augment_mul_of_augmentationSign h₁ h₂ hf₁ T' 𝔬₁ 𝔬₂ hT' Γ₁ Γ₂
+      hΓ₁ hΓ₂ hx)
+    (fun _ hx ↦ hψφ.augment_chain_eq_sum_augment_mul_of_augmentationSign h₀ h₂ hf₀ T'' 𝔬₀ 𝔬₂ hT''
+      Γ₀ Γ₂ hΓ₀ hΓ₂ hx) 𝓕 n
+
+include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
+/-- **The DG Morse Umkehr map along a composite is homotopic to the composite of the Umkehr maps,
+for continuation chain systems signed at the minima, over any ring.** Under the hypotheses of
+`homologyMap_dgMorseCochainPullbackHom_comp_of_augmentationSign` (Brown models through cell chain
+systems whose chains at the minima have the augmentation signs as augmentations, and continuation
+chain systems along `φ`, `ψ` and `ψ ∘ φ` signed at the minima, over any commutative ring), the
+Umkehr map `(ψ ∘ φ)_!` along `ψ ∘ φ` and `g' ∘ g`, read through the identification
+`(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕` of `TauCeti.DGLocalSystem.pullbackComp` and of the shifts, is chain
+homotopic to the Umkehr map `ψ_!` along `ψ` and `g'` followed by the shifted Umkehr map `φ_!` along
+`φ` and `g`. This is `nonempty_homotopy_dgMorseComplexUmkehrHom_comp_of_augment_eq`, whose
+hypotheses on augmentations hold under these sign conditions. -/
+theorem nonempty_homotopy_dgMorseComplexUmkehrHom_comp_of_augmentationSign
+    [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))]
+    [Fintype (criticalPoints 𝓘(ℝ, E'') (-f₂))]
+    (hφ : IsMorseSmaleMap hX₀ hX₁ φ) (hψ : IsMorseSmaleMap hX₁ hX₂ ψ)
+    (hψφ : IsMorseSmaleMap hX₀ hX₂ (ψ.comp φ))
+    (hT : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      ∀ (y : criticalPoints 𝓘(ℝ, E') f₁) (v : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y),
+        NormalizedCubicalChain.zeroEquiv _ R (T.chain x y 0) v =
+          (𝔬₀.augmentationSign x * 𝔬₁.augmentationSign y : ℤ))
+    (hT' : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      ∀ (y : criticalPoints 𝓘(ℝ, E'') f₂) (v : hX₁.morseContinuationSpace ψ hX₂ hf₂ c₁ c₂ x y),
+        NormalizedCubicalChain.zeroEquiv _ R (T'.chain x y 0) v =
+          (𝔬₁.augmentationSign x * 𝔬₂.augmentationSign y : ℤ))
+    (hT'' : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      ∀ (y : criticalPoints 𝓘(ℝ, E'') f₂)
+        (v : hX₀.morseContinuationSpace (ψ.comp φ) hX₂ hf₂ c₀ c₂ x y),
+        NormalizedCubicalChain.zeroEquiv _ R (T''.chain x y 0) v =
+          (𝔬₀.augmentationSign x * 𝔬₂.augmentationSign y : ℤ))
+    (hΓ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) = (𝔬₀.augmentationSign x : R))
+    (hΓ₁ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₁.chain x 0) = (𝔬₁.augmentationSign x : R))
+    (hΓ₂ : ∀ x : criticalPoints 𝓘(ℝ, E'') f₂, manifoldMorseIndex 𝓘(ℝ, E'') f₂ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₂.chain x 0) = (𝔬₂.augmentationSign x : R))
+    (𝓕 : DGLocalSystem Y₂ z₀ R) :
+    Nonempty (Homotopy
+      (hX₀.dgMorseComplexUmkehrHom (ψ.comp φ) hX₂ h₀ h₂ hf₀ hf₂ hc₀ hc₂ hdense₀ hdense₂ hθ₀ hθψφ hθ₂
+          (g'.comp g) (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T'' 𝓕 ≫
+        (((hX₀.neg hf₀).dgMorseComplexFunctor hf₀.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₀
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f₀) y) ((-f₀) x) ⊆ closure (range (-c₀))))
+          (fun x ↦ (hθ₀ (Set.equivOfEq criticalPoints_neg x) : θ₀ x = x₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
+          (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀)).map
+            ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕))⟦(Module.finrank ℝ E'' : ℤ) -
+              Module.finrank ℝ E⟧' ≫
+        (shiftFunctorAdd' (CochainComplex (ModuleCat R) ℤ)
+          ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)
+          ((Module.finrank ℝ E'' : ℤ) - Module.finrank ℝ E')
+          ((Module.finrank ℝ E'' : ℤ) - Module.finrank ℝ E) (by abel)).hom.app _)
+      (hX₁.dgMorseComplexUmkehrHom ψ hX₂ h₁ h₂ hf₁ hf₂ hc₁ hc₂ hdense₁ hdense₂ hθ hθψ hθ₂ g' hg' H'
+          Tm₁ T' 𝓕 ≫
+        (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H
+          Tm₀ T ((DGLocalSystem.pullback R g' hg').obj 𝓕))⟦(Module.finrank ℝ E'' : ℤ) -
+            Module.finrank ℝ E'⟧')) :=
+  nonempty_homotopy_dgMorseComplexUmkehrHom_comp_of_augment_eq h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁ hc₂
+    hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁ T T' T'' K Γ₀ Γ₁ Γ₂
+    hε₀ hε₁ hε₂
+    (fun _ hx ↦ hφ.augment_chain_eq_sum_augment_mul_of_augmentationSign h₀ h₁ hf₀ T 𝔬₀ 𝔬₁ hT Γ₀ Γ₁
+      hΓ₀ hΓ₁ hx)
+    (fun _ hx ↦ hψ.augment_chain_eq_sum_augment_mul_of_augmentationSign h₁ h₂ hf₁ T' 𝔬₁ 𝔬₂ hT' Γ₁ Γ₂
+      hΓ₁ hΓ₂ hx)
+    (fun _ hx ↦ hψφ.augment_chain_eq_sum_augment_mul_of_augmentationSign h₀ h₂ hf₀ T'' 𝔬₀ 𝔬₂ hT''
+      Γ₀ Γ₂ hΓ₀ hΓ₂ hx) 𝓕
+
+include K Γ₀ Γ₁ Γ₂ hε₀ hε₁ hε₂ in
+/-- **The composition law of DG Morse Umkehr maps, for continuation chain systems signed at the
+minima, over any ring.** Under the hypotheses of
+`homologyMap_dgMorseCochainPullbackHom_comp_of_augmentationSign`, in every degree of DG Morse
+homology, the Umkehr map `(ψ ∘ φ)_!` along `ψ ∘ φ` and `g' ∘ g`, read through the identification
+`(g' ∘ g)^* 𝓕 ≅ g^* g'^* 𝓕` of `TauCeti.DGLocalSystem.pullbackComp` and of the shifts, is the
+Umkehr map `ψ_!` along `ψ` and `g'` followed by the Umkehr map `φ_!` along `φ` and `g`:
+`(ψ ∘ φ)_! = φ_! ∘ ψ_!`. Over `ℤ` this is the composition law for continuation chain systems signed
+at the minima. Unlike `homologyMap_dgMorseComplexUmkehrHom_comp`, which assumes chains of
+fundamental classes over a ring whose only unit is `1`, it replaces those assumptions with this
+sign hypothesis. -/
+theorem homologyMap_dgMorseComplexUmkehrHom_comp_of_augmentationSign
+    [Fintype (criticalPoints 𝓘(ℝ, E) (-f₀))] [Fintype (criticalPoints 𝓘(ℝ, E') (-f₁))]
+    [Fintype (criticalPoints 𝓘(ℝ, E'') (-f₂))]
+    (hφ : IsMorseSmaleMap hX₀ hX₁ φ) (hψ : IsMorseSmaleMap hX₁ hX₂ ψ)
+    (hψφ : IsMorseSmaleMap hX₀ hX₂ (ψ.comp φ))
+    (hT : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      ∀ (y : criticalPoints 𝓘(ℝ, E') f₁) (v : hX₀.morseContinuationSpace φ hX₁ hf₁ c₀ c₁ x y),
+        NormalizedCubicalChain.zeroEquiv _ R (T.chain x y 0) v =
+          (𝔬₀.augmentationSign x * 𝔬₁.augmentationSign y : ℤ))
+    (hT' : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      ∀ (y : criticalPoints 𝓘(ℝ, E'') f₂) (v : hX₁.morseContinuationSpace ψ hX₂ hf₂ c₁ c₂ x y),
+        NormalizedCubicalChain.zeroEquiv _ R (T'.chain x y 0) v =
+          (𝔬₁.augmentationSign x * 𝔬₂.augmentationSign y : ℤ))
+    (hT'' : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      ∀ (y : criticalPoints 𝓘(ℝ, E'') f₂)
+        (v : hX₀.morseContinuationSpace (ψ.comp φ) hX₂ hf₂ c₀ c₂ x y),
+        NormalizedCubicalChain.zeroEquiv _ R (T''.chain x y 0) v =
+          (𝔬₀.augmentationSign x * 𝔬₂.augmentationSign y : ℤ))
+    (hΓ₀ : ∀ x : criticalPoints 𝓘(ℝ, E) f₀, manifoldMorseIndex 𝓘(ℝ, E) f₀ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₀.chain x 0) = (𝔬₀.augmentationSign x : R))
+    (hΓ₁ : ∀ x : criticalPoints 𝓘(ℝ, E') f₁, manifoldMorseIndex 𝓘(ℝ, E') f₁ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₁.chain x 0) = (𝔬₁.augmentationSign x : R))
+    (hΓ₂ : ∀ x : criticalPoints 𝓘(ℝ, E'') f₂, manifoldMorseIndex 𝓘(ℝ, E'') f₂ x = 0 →
+      NormalizedCubicalChain.augment _ R (Γ₂.chain x 0) = (𝔬₂.augmentationSign x : R))
+    (𝓕 : DGLocalSystem Y₂ z₀ R) (k : ℤ) :
+    homologyMap (hX₀.dgMorseComplexUmkehrHom (ψ.comp φ) hX₂ h₀ h₂ hf₀ hf₂ hc₀ hc₂ hdense₀ hdense₂
+        hθ₀ hθψφ hθ₂ (g'.comp g) (by rw [ContinuousMap.comp_apply, hg, hg']) H'' Tm₀ T'' 𝓕 ≫
+      (((hX₀.neg hf₀).dgMorseComplexFunctor hf₀.neg
+          (fun x y ↦ (Ioo_neg_apply_subset_closure_range_neg hdense₀
+            (Set.equivOfEq criticalPoints_neg x) y :
+            Ioo ((-f₀) y) ((-f₀) x) ⊆ closure (range (-c₀))))
+          (fun x ↦ (hθ₀ (Set.equivOfEq criticalPoints_neg x) : θ₀ x = x₀))
+          (neg_apply_ne_of_forall_criticalPoints_ne hc₀)
+          (hX₀.negMorseTwistingChainSystem hf₀ hc₀ S₀)).map
+        ((DGLocalSystem.pullbackComp R g' g hg' hg).hom.app 𝓕))⟦(Module.finrank ℝ E'' : ℤ) -
+          Module.finrank ℝ E⟧' ≫
+      (shiftFunctorAdd' (CochainComplex (ModuleCat R) ℤ)
+        ((Module.finrank ℝ E' : ℤ) - Module.finrank ℝ E)
+        ((Module.finrank ℝ E'' : ℤ) - Module.finrank ℝ E')
+        ((Module.finrank ℝ E'' : ℤ) - Module.finrank ℝ E) (by abel)).hom.app _) k =
+    homologyMap (hX₁.dgMorseComplexUmkehrHom ψ hX₂ h₁ h₂ hf₁ hf₂ hc₁ hc₂ hdense₁ hdense₂ hθ hθψ hθ₂
+        g' hg' H' Tm₁ T' 𝓕 ≫
+      (hX₀.dgMorseComplexUmkehrHom φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm₀
+        T ((DGLocalSystem.pullback R g' hg').obj 𝓕))⟦(Module.finrank ℝ E'' : ℤ) -
+          Module.finrank ℝ E'⟧') k :=
+  (nonempty_homotopy_dgMorseComplexUmkehrHom_comp_of_augmentationSign h₀ h₁ h₂ hf₀ hf₁ hf₂ hc₀ hc₁
+    hc₂ hdense₀ hdense₁ hdense₂ hθ₀ hθ hθ₂ hθφ hθψ hθψφ g hg g' hg' H H' H'' Tm₀ Tm₁ T T' T'' K Γ₀
+    Γ₁ Γ₂ hε₀ hε₁ hε₂ 𝔬₀ 𝔬₁ 𝔬₂ hφ hψ hψφ hT hT' hT'' hΓ₀ hΓ₁ hΓ₂ 𝓕).some.homologyMap_eq k
+
+end AugmentationSign
 
 end IsMorseSmale
 

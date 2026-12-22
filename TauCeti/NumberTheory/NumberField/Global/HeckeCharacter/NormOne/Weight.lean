@@ -39,6 +39,9 @@ predicate.
 * `TauCeti.CMType.exists_hasWeightTamePart`: existence of an automorphic character of given
   weight and tame part.
 * `TauCeti.CMType.HasWeightTamePart.mul`: weights add and tame parts multiply (also `pow`, `zpow`).
+* `TauCeti.CMType.HasWeightTamePart.apply_eq_one_of_integralUnitsReduction_eq_one`: a character
+  with a weight and a tame part on `Q` is trivial at every norm-one idele with infinite part `1`
+  whose finite part is an everywhere-integral finite idele reducing to `1` at the places of `Q`.
 
 ## References
 
@@ -49,6 +52,11 @@ predicate.
 * `TauCeti.CMType.HasWeightTamePart.zpow` has the statement of `New.AutChar.HasWeight.zpow` in
   `grh/src/Lib/ClassField/HeckeCharacter/Basic.lean` of
   [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`; the proof is independent.
+* `TauCeti.CMType.HasWeightTamePart.apply_eq_one_of_integralUnitsReduction_eq_one` is adapted
+  from the unramifiedness step of `New.Exchange.lineFinFactor_mul_finPart` in
+  `src/Lib/SiegelWeil/Tower/FiniteTateIntegral.lean` of
+  [leanprover-community/riemann-hypothesis](https://github.com/leanprover-community/riemann-hypothesis)
+  at `bc0e48a9c6` (Apache 2.0), which descends from lsernau/grh-lean.
 * A. Raghuram, *Notes on the Arithmetic of Hecke L-Functions*, arXiv:2207.03399, §4.
 -/
 
@@ -206,5 +214,35 @@ theorem exists_hasWeightTamePart (Φ : CMType E) (e : InfinitePlace E → ℤ)
   -- On `H` the extension is `χ₀`; `χ.domRestrict H` and `g` evaluate definitionally to `χ x`
   -- and to the finite idele of `x`.
   exact (DFunLike.congr_fun hχH ⟨x, hx⟩).trans (hχ₀ ⟨x, hx⟩)
+
+end TauCeti.CMType
+
+namespace TauCeti.CMType
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {Q : Finset (HeightOneSpectrum (𝓞 E))}
+  {Φ : CMType E} {e : InfinitePlace E → ℤ}
+  {ψ : (v : Q) → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+
+/-- A character `χ` with a weight and a tame part on `Q` is trivial at every norm-one idele `x`
+with infinite part `1` whose finite part is an everywhere-integral finite idele `a` reducing to `1`
+at every place of `Q`. -/
+theorem HasWeightTamePart.apply_eq_one_of_integralUnitsReduction_eq_one
+    {χ : normOneIdeles (maximalRealSubfield E) E →ₜ* Circle}
+    (h : Φ.HasWeightTamePart e ψ χ) (x : normOneIdeles (maximalRealSubfield E) E)
+    (a : integralUnits (𝓞 E) E)
+    (hx : (x : IdeleGroup (𝓞 E) E) = IdeleGroup.ofFiniteIdele (𝓞 E) E a)
+    (hred : ∀ v ∈ Q, v.integralUnitsReduction a = 1) : χ x = 1 := by
+  have hfin : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E := by
+    rw [hx, IdeleGroup.toFiniteIdele_ofFiniteIdele]
+    exact a.property
+  have ha : (⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hfin⟩ : integralUnits (𝓞 E) E) = a :=
+    Subtype.ext (by simp only [hx, IdeleGroup.toFiniteIdele_ofFiniteIdele])
+  rw [h.apply_of_integralUnitsReduction_eq_one x hfin fun v ↦ by rw [ha]; exact hred v v.property,
+    normOneWeightCharacter_def, normOneWeightCharacter_apply]
+  refine Finset.prod_eq_one fun w _ ↦ ?_
+  have hw : InfinitePlace.normOneCircleCoord w x = 1 := Circle.ext (by
+    rw [InfinitePlace.coe_normOneCircleCoord, hx, InfinitePlace.ideleInfiniteCoord_ofFiniteIdele]
+    simp)
+  rw [hw, one_zpow]
 
 end TauCeti.CMType

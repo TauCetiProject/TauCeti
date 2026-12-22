@@ -11,7 +11,12 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.D
 public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 import TauCeti.Algebra.Group.Pow
+import TauCeti.Algebra.GroupWithZero.Basic
+import TauCeti.NumberTheory.LocalField.PowerSubgroup.Continuous
+import TauCeti.Topology.Algebra.Group.OpenSubgroup.Compact
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.Place.Padic.Frobenius
+import TauCeti.NumberTheory.Padics.AlgebraicClosure.ResidueField
+import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
 # The local Artin map at a place of an algebraic closure
@@ -52,6 +57,19 @@ inertia element fixes (`TauCeti.isArithFrobeniusLift_iff`,
 class of `s⁻¹` for such an `s`, and for a unit `u` of the valuation ring of `K_v` (that is,
 `v(u) = 1`), `Art_A(u)` is the class of an element of `I_A`.
 
+Conversely, a Frobenius element raises every root of unity of order prime to `p` to the
+corresponding power (`ValuationSubring.IsFrob.smul_eq_pow_of_pow_eq_one`), so an element of
+`G_{K_v}` whose image in `D_A` acts on the residue field of `A` as `y ↦ y ^ (q_v ^ n)` acts on the
+maximal unramified extension of `K_v` as the `n`-th power of its Frobenius.
+Since the Artin symbols are exactly the classes with integral unramified coordinate
+(`TauCeti.ClassFieldTheory.range_artinMap`), such an element is, up to inverse, the geometric Artin
+symbol of an element of normalized additive valuation `n`
+(`TauCeti.ClassFieldTheory.exists_normalizedValuation_eq_and_geometricArtinMap_eq`, for any
+nonarchimedean local field). Transported to `A`: every `g ∈ D_A` whose inverse acts
+as `y ↦ y ^ (q_v ^ n)` has class `Art_A(x)` for some `x` of normalized additive valuation `n`. In
+particular every element of `I_A` is the symbol of a unit, and every inverse of a Frobenius element
+at `A` is the symbol of a uniformizer.
+
 The statements use the `ℚ_p`-algebra structure on `K_v` given by
 `IsDedekindDomain.HeightOneSpectrum.finitePadicExtensionOfLiesOver`, activated locally.
 
@@ -79,8 +97,20 @@ The statements use the `ℚ_p`-algebra structure on `K_v` given by
   `TauCeti.PadicAlgCl.exists_mem_inertiaSubgroup_and_geometricArtinMapAt_eq`: `Art_A` sends a
   uniformizer to the class of an inverse Frobenius element at `A`, and a unit of the valuation
   ring of `K_v` (that is, `v(u) = 1`) to the class of an element of `I_A`.
+* `TauCeti.PadicAlgCl.restrictMaximalUnramifiedHom_eq_frobenius_pow_of_residue_smul_eq_pow`: an
+  element of `G_{K_v}` acting at `A` as `y ↦ y ^ (q_v ^ n)` is an `n`-th Frobenius power on the
+  maximal unramified extension.
+* `TauCeti.PadicAlgCl.exists_normalizedValuation_eq_and_geometricArtinMapAt_eq`,
+  `TauCeti.PadicAlgCl.exists_valuation_eq_one_and_geometricArtinMapAt_eq`,
+  `TauCeti.PadicAlgCl.exists_isUniformizer_and_geometricArtinMapAt_eq`: if `g⁻¹` acts at `A` as
+  `y ↦ y ^ (q_v ^ n)`, the class of `g` is `Art_A(x)` with `x` of normalized
+  additive valuation `n`; elements of `I_A` are
+  symbols of units, inverse Frobenius elements symbols of uniformizers.
 * `TauCeti.PadicAlgCl.continuous_geometricArtinMapAt`,
   `TauCeti.PadicAlgCl.denseRange_geometricArtinMapAt`: `Art_A` is continuous with dense image.
+* `MonoidHom.continuous_topologicalAbelianization_decompositionSubgroup`: every group
+  homomorphism `K_vˣ →* D_A^ab` is continuous
+  (`MonoidHom.continuous_of_isNonarchimedeanLocalField`).
 
 ## Provenance
 
@@ -88,7 +118,11 @@ The construction is the counterpart, for the decomposition groups of `Mathlib`'s
 and Tau Ceti's geometric local Artin map, of `New.artinAt` and
 `New.IsPlaceOver.denseRange_localArtin`, and the Frobenius and inertia results are those of
 `New.IsPlaceOver.exists_isFrob_localArtin_eq_inv` and
-`New.IsPlaceOver.exists_mem_inertiaGroup_localArtin_eq`, in
+`New.IsPlaceOver.exists_mem_inertiaGroup_localArtin_eq`, with converses
+`New.IsPlaceOver.exists_localArtin_eq_of_isFrob_pow`,
+`New.IsPlaceOver.exists_localArtin_eq_of_mem_inertiaGroup` and
+`New.IsPlaceOver.exists_localArtin_eq_of_isFrob`, and the automatic continuity is that of
+`New.continuous_hom_locField_units`, in
 `grh/src/Lib/ClassField/Local/ArtinMap.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). The map is transported here along
@@ -234,6 +268,36 @@ private theorem isFrob_restrictScalarsAutCongr {τ : Field.absoluteGaloisGroup K
   refine (AlgEquiv.restrictScalarsAutCongr_apply_apply _ _ τ ζ).trans ?_
   rw [hτ _ m hm hx, map_pow, AlgEquiv.apply_symm_apply]
 
+/-- If `τ ∈ G_{K_v}` is conjugated by `ι` to an `n`-Frobenius element for the integers of
+`ℚ_pᵃˡᵍ`, then `τ` sends every root of every `X ^ (q_v ^ f) - X`, `f ≠ 0`, to its `n`-th power. -/
+private theorem apply_eq_pow_of_isFrob_restrictScalarsAutCongr {τ : Field.absoluteGaloisGroup Kᵥ}
+    {n : ℕ} (hτ : (integerValuationSubring p).IsFrob (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) n
+      ((algebraicClosureEquiv K e).restrictScalarsAutCongr Kᵥ τ :
+        PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p))
+    (x : AlgebraicClosure Kᵥ) (f : ℕ) (hf : f ≠ 0) (hx : x ^ Nat.card 𝓀[Kᵥ] ^ f = x) :
+    DFunLike.coe (F := Gal(AlgebraicClosure Kᵥ/Kᵥ)) τ x = x ^ n := by
+  rcases eq_or_ne x 0 with rfl | hx0
+  · -- a `0`-Frobenius element would send `0` to `1` modulo the maximal ideal
+    have hn : n ≠ 0 := by
+      rintro rfl
+      simpa using TauCeti.PadicAlgCl.isFrob_iff.mp hτ 0 (by simp)
+    rw [zero_pow hn]
+    exact map_zero (F := Gal(AlgebraicClosure Kᵥ/Kᵥ)) τ
+  set ι := algebraicClosureEquiv K e
+  have : CharP (IsLocalRing.ResidueField (integerValuationSubring p)) p := by
+    rw [_root_.PadicAlgCl.integerValuationSubring_eq_normedField_valuationSubring]
+    exact _root_.PadicAlgCl.instCharPResidueField (p := p)
+  have := charP_residueField Kᵥ p
+  have hN : (integerValuationSubring p).valuation (Nat.card 𝓀[Kᵥ] ^ f - 1 : ℕ) = 1 := by
+    rw [ValuationSubring.valuation_natCast_eq_one_iff, ringChar.eq _ p]
+    simpa [ringChar.eq 𝓀[Kᵥ] p] using
+      IsLocalRing.isUnit_natCast_iff_not_dvd.mp (isUnit_natCast_natCard_pow_sub_one Kᵥ hf)
+  have hy : ι x ^ (Nat.card 𝓀[Kᵥ] ^ f - 1) = 1 := by
+    rw [← map_pow, TauCeti.pow_sub_one_eq_one_of_pow_eq_self hx0 hx, map_one]
+  refine ι.injective (((AlgEquiv.restrictScalarsAutCongr_apply_apply _ _ τ _).trans
+    (by rw [ι.symm_apply_apply])).symm.trans ((hτ.smul_eq_pow_of_pow_eq_one _ _ hN hy).trans
+      (map_pow ι x n).symm))
+
 variable [Normal K Ω] [IsAlgClosed Ω]
 
 /-- **Frobenius lifts go to Frobenius elements at `A`.** The image in `D_A` of an arithmetic
@@ -260,6 +324,21 @@ theorem absoluteGaloisGroupEquivDecompositionSubgroup_mem_inertiaSubgroup
   exact isFrob_restrictScalarsAutCongr K e one_ne_zero fun x f hf hx ↦ by
     rw [pow_one]
     exact mem_inertiaSubgroup_iff_pow_natCard_pow_eq_self.mp hτ x f hf hx
+
+/-- **Frobenius elements at `A` come from Frobenius powers.** If the image in `D_A` of
+`τ ∈ G_{K_v}` acts on the residue field of `A` as `y ↦ y ^ (q_v ^ n)`, then `τ` acts on the maximal
+unramified extension of `K_v` as the `n`-th power of its arithmetic Frobenius. -/
+theorem restrictMaximalUnramifiedHom_eq_frobenius_pow_of_residue_smul_eq_pow
+    {τ : Field.absoluteGaloisGroup Kᵥ} {n : ℕ}
+    (hτ : ∀ y : (integerValuationSubring p).comap e,
+      IsLocalRing.residue _ (absoluteGaloisGroupEquivDecompositionSubgroup K e τ • y) =
+        IsLocalRing.residue _ y ^ Nat.card 𝓀[Kᵥ] ^ n) :
+    restrictMaximalUnramifiedHom Kᵥ τ =
+      maximalUnramifiedFrobenius Kᵥ (AlgebraicClosure Kᵥ) ^ n := by
+  refine restrictMaximalUnramifiedHom_eq_frobenius_pow_iff.mpr
+    (apply_eq_pow_of_isFrob_restrictScalarsAutCongr K e ?_)
+  rw [← coe_decompositionSubgroupEquiv_absoluteGaloisGroupEquivDecompositionSubgroup]
+  exact (isFrob_decompositionSubgroupEquiv_iff K e _ _).mpr hτ
 
 end FrobeniusInertia
 
@@ -309,6 +388,17 @@ theorem denseRange_geometricArtinMapAt : DenseRange (geometricArtinMapAt K e) :=
   let j := (absoluteGaloisGroupEquivDecompositionSubgroup K e).topologicalAbelianizationCongr
   j.surjective.denseRange.comp (ClassFieldTheory.denseRange_geometricArtinMap Kᵥ) j.continuous
 
+/-- **Automatic continuity at a place.** Every group homomorphism `K_vˣ →* D_A^ab` is continuous.
+-/
+theorem _root_.MonoidHom.continuous_topologicalAbelianization_decompositionSubgroup
+    (f : (Kᵥ)ˣ →* TopologicalAbelianization
+      (((integerValuationSubring p).comap e).decompositionSubgroup K)) :
+    Continuous f := by
+  -- transport to `G_{K_v}^ab`, the abelianization of a profinite group
+  let j := (absoluteGaloisGroupEquivDecompositionSubgroup K e).topologicalAbelianizationCongr
+  exact j.symm.toHomeomorph.comp_continuous_iff.mp
+    (j.symm.toMulEquiv.toMonoidHom.comp f).continuous_of_isNonarchimedeanLocalField
+
 open _root_.ValuativeRel in
 /-- **Uniformizers go to inverse Frobenius elements.** For a uniformizer `π` of `K_v`, `Art_A(π)`
 is the class of `s⁻¹` for some `s ∈ D_A` acting on the residue field of `A` as `y ↦ y ^ q_v`,
@@ -337,6 +427,50 @@ theorem exists_mem_inertiaSubgroup_and_geometricArtinMapAt_eq {u : (Kᵥ)ˣ}
   exact ⟨_, absoluteGaloisGroupEquivDecompositionSubgroup_mem_inertiaSubgroup K e
     (ClassFieldTheory.mem_inertiaSubgroup_of_mk_eq_geometricArtinMap Kᵥ u hu τ hτ),
     geometricArtinMapAt_eq_mk K e hτ⟩
+
+open _root_.ValuativeRel in
+/-- **Inverse Frobenius elements are Artin symbols.** If `g ∈ D_A` is such that `g⁻¹` acts on the
+residue field of `A` as `y ↦ y ^ (q_v ^ n)`, then the class of `g` is `Art_A(x)` for some `x ∈ K_vˣ`
+of normalized additive valuation `n`. -/
+theorem exists_normalizedValuation_eq_and_geometricArtinMapAt_eq
+    {g : ((integerValuationSubring p).comap e).decompositionSubgroup K} {n : ℕ}
+    (hg : ∀ y : (integerValuationSubring p).comap e,
+      IsLocalRing.residue _ (g⁻¹ • y) = IsLocalRing.residue _ y ^ Nat.card 𝓀[Kᵥ] ^ n) :
+    ∃ x : (Kᵥ)ˣ, normalizedValuation Kᵥ x = Multiplicative.ofAdd (n : ℤ) ∧
+      geometricArtinMapAt K e x = (g : TopologicalAbelianization _) := by
+  set τ := (absoluteGaloisGroupEquivDecompositionSubgroup K e).symm g
+  have hτ := restrictMaximalUnramifiedHom_eq_frobenius_pow_of_residue_smul_eq_pow K e (τ := τ⁻¹)
+    (by simpa [τ] using hg)
+  obtain ⟨x, hx, hx'⟩ := ClassFieldTheory.exists_normalizedValuation_eq_and_geometricArtinMap_eq
+    Kᵥ (σ := τ) (n := n) (by rwa [zpow_natCast])
+  exact ⟨x, hx, (geometricArtinMapAt_eq_mk K e hx'.symm).trans (by simp [τ])⟩
+
+/-- **Inertia is the image of the units.** Every element of the inertia group `I_A` has class
+`Art_A(u)` for some unit `u` of the valuation ring of `K_v` (that is, `v(u) = 1`). -/
+theorem exists_valuation_eq_one_and_geometricArtinMapAt_eq
+    {g : ((integerValuationSubring p).comap e).decompositionSubgroup K}
+    (hg : g ∈ ((integerValuationSubring p).comap e).inertiaSubgroup K) :
+    ∃ u : (Kᵥ)ˣ, ValuativeRel.valuation Kᵥ (u : Kᵥ) = 1 ∧
+      geometricArtinMapAt K e u = (g : TopologicalAbelianization _) := by
+  obtain ⟨u, hu, hu'⟩ := exists_normalizedValuation_eq_and_geometricArtinMapAt_eq K e (n := 0)
+    (g := g) fun y ↦ by
+      rw [pow_zero, pow_one]
+      exact (ValuationSubring.mem_inertiaSubgroup_iff _ _).mp (inv_mem hg) y
+  exact ⟨u, (normalizedValuation_eq_one_iff u).mp (by simpa using hu), hu'⟩
+
+open _root_.ValuativeRel in
+/-- **Inverse Frobenius elements are symbols of uniformizers.** If `g ∈ D_A` is such that `g⁻¹`
+acts on the residue field of `A` as `y ↦ y ^ q_v`, then the class of `g` is `Art_A(π)` for some
+uniformizer `π` of `K_v`. -/
+theorem exists_isUniformizer_and_geometricArtinMapAt_eq
+    {g : ((integerValuationSubring p).comap e).decompositionSubgroup K}
+    (hg : ∀ y : (integerValuationSubring p).comap e,
+      IsLocalRing.residue _ (g⁻¹ • y) = IsLocalRing.residue _ y ^ Nat.card 𝓀[Kᵥ]) :
+    ∃ π : (Kᵥ)ˣ, IsUniformizer Kᵥ π ∧
+      geometricArtinMapAt K e π = (g : TopologicalAbelianization _) := by
+  obtain ⟨π, hπ, hπ'⟩ := exists_normalizedValuation_eq_and_geometricArtinMapAt_eq K e (n := 1)
+    (g := g) (by simpa using hg)
+  exact ⟨π, (isUniformizer_def π).mpr (by simpa using hπ), hπ'⟩
 
 end ArtinMap
 

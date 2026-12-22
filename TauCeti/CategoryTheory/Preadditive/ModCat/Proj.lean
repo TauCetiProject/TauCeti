@@ -259,6 +259,17 @@ def presentationCokernel :
       (isFinitelyGeneratedFunctor_of_proj f.left)
       (proj_iff_projective_and_isFinitelyPresentedFunctor.1 f.right.property).2
 
+/-- On the cokernel projections, the map of cokernels induced by a morphism of presentations
+`a : f ⟶ g` is the target component `a.right`. -/
+@[reassoc]
+theorem π_presentationCokernel_map {f g : Arrow (proj C).FullSubcategory} (a : f ⟶ g) :
+    cokernel.π f.hom.hom ≫ (ofFinitelyPresented C).map ((presentationCokernel C).map a) =
+      a.right.hom ≫ cokernel.π g.hom.hom := by
+  refine ObjectProperty.hom_ext _ ?_
+  simpa only [ObjectProperty.ιOfLE_map, presentationCokernel_map_hom,
+    ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom]
+    using congrArg InducedCategory.Hom.hom (cokernel.π_desc _ _ _)
+
 instance : (presentationCokernel C).Additive where
   map_add {f g a b} := by
     let K := (proj C).ι.mapArrow ⋙ coker (ModCat.{v} C)

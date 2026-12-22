@@ -70,6 +70,9 @@ double series `∑ (n choose k) aₙ x^(n-k) sᵏ` with that of `∑ aₙ (x + s
   `f i - c i` sum to `∑' i, f i - ∑' i, min (f i) (c i)`.
 * `Antitone.tendsto_zero_of_summable_mul`: an antitone sequence `b` with `∑ a n * b n`
   convergent and `∑ a n` divergent tends to zero.
+* `Antitone.tendsto_zero_of_add_mul_le`: for nonnegative `a`, an antitone nonnegative sequence
+  `b` tends to zero when some nonnegative `d` satisfies `d (n + 1) + a n * b n ≤ d n` and `∑ a n`
+  diverges.
 * `Summable.prod_mul_of_hasSum_one`, `HasSum.tsum_mul_of_hasSum_one`: mixing nonnegative
   families `ν i` summing to one with nonnegative summable weights `a i` gives a summable family
   on the product, and the mixture `∑' i, a i * ν i m` sums to `∑' i, a i`.
@@ -252,6 +255,21 @@ theorem Antitone.tendsto_zero_of_summable_mul {a b : ℕ → ℝ} (hb : Antitone
   filter_upwards [hev] with n hn
   rw [Real.norm_eq_abs, abs_mul, le_inv_mul_iff₀ hc, mul_comm]
   exact mul_le_mul_of_nonneg_left hn (abs_nonneg _)
+
+/-- If a nonnegative sequence `d` decreases by at least `a n * b n` at each step, with `a n ≥ 0`,
+`b n ≥ 0`, `b` antitone and `∑ n, a n` divergent, then `b n → 0`: telescoping makes
+`∑ n, a n * b n ≤ d 0` summable. This is how the residuals of Fejér monotone iterations, with
+`d n` a squared distance to a fixed point, are shown to vanish. -/
+theorem Antitone.tendsto_zero_of_add_mul_le {a b d : ℕ → ℝ} (hb : Antitone b)
+    (ha : ∀ n, 0 ≤ a n) (hb₀ : ∀ n, 0 ≤ b n) (hd : ∀ n, 0 ≤ d n)
+    (hstep : ∀ n, d (n + 1) + a n * b n ≤ d n) (hdiv : ¬ Summable a) :
+    Tendsto b atTop (𝓝 0) := by
+  refine hb.tendsto_zero_of_summable_mul (summable_of_sum_range_le (c := d 0)
+    (fun n ↦ mul_nonneg (ha n) (hb₀ n)) fun n ↦ ?_) hdiv
+  calc ∑ k ∈ Finset.range n, a k * b k ≤ ∑ k ∈ Finset.range n, (d k - d (k + 1)) :=
+        Finset.sum_le_sum fun k _ ↦ by linarith [hstep k]
+    _ = d 0 - d n := Finset.sum_range_sub' d n
+    _ ≤ d 0 := sub_le_self _ (hd n)
 
 /-- Mixing nonnegative families `ν i`, each summing to one, with nonnegative summable weights
 `a i` gives a summable family `a i * ν i m` on the product. -/

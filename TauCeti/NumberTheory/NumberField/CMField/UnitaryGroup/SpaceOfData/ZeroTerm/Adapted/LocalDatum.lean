@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.MixedModel
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.NamedData
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.NamedVacuum
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ReadsAt
 public import TauCeti.Topology.LocallyConstant.CompactSupport
 import Mathlib.MeasureTheory.Integral.Pi
@@ -46,6 +45,8 @@ slice of a named datum (`TauCeti.IsotropicSplitting.sliceDatum`) is carried to `
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.sliceDatum_comp_apply_eq_prod_setIntegral_mul`: the value at `y` of
+  the slice of the function `x ↦ Ψ (π ∘ x)`, when `Ψ` factors at the points with last part `π ∘ y`.
 * `TauCeti.IsotropicSplitting.sliceDatum_comp_eq_prod_setIntegral_smul`: the slice of the function
   `x ↦ Ψ (π ∘ x)` is `Π_i ∫_O ψ_F(π(star z_i) w) f_i(w) dμ(w)` times `x ↦ Ψ₀ (π ∘ x)`.
 * `TauCeti.IsotropicSplitting.IsAdapted.apply_dataWeilRep_localDatum`: the slice of a local datum.
@@ -58,7 +59,10 @@ Ported from `New.Exchange.localDatum` in `src/Lib/Weil/DualPair/ThetaIntegrals.l
 at commit `bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/grh-lean). The source
 treats the slices at the point `1` for the fixed volume on a semilocal field; here `T` is any family
 with the mixed law at any adapted point, and `μ` any left invariant measure with
-`μ O = 1`.
+`μ O = 1`. The source factors the function for every last part `y`; the value at one `y`
+(`TauCeti.IsotropicSplitting.sliceDatum_comp_apply_eq_prod_setIntegral_mul`) only needs the
+factorization at that `y`, as for the standard row data of the terms along a line in
+`New.Exchange.exists_lineTerm_localDatum` (`src/Lib/SiegelWeil/Tower/LineGaussSums.lean`).
 -/
 
 public section
@@ -100,6 +104,65 @@ theorem localDatum_def (hc : indicatorOne (K := E) A * star (indicatorOne (K := 
           (LocallyConstant.mem_compactlySupported.1 Ψ.property))⟩ (W.dataVacuum s)) :=
   (rfl)
 
+variable (s : n → ℤˣ) (hc : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0)
+  (h : ReadsAt O A π)
+
+/-- The local datum of the Fock vector `0` is `0`. -/
+@[simp]
+theorem localDatum_zero_right (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ) :
+    W.localDatum s hc h Ψ 0 = 0 := by
+  simp [localDatum_def]
+
+/-- The local datum is additive in the Fock vector. -/
+theorem localDatum_add_right (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ)
+    (v v' : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
+    W.localDatum s hc h Ψ (v + v') = W.localDatum s hc h Ψ v + W.localDatum s hc h Ψ v' := by
+  simp [localDatum_def]
+
+/-- The local datum is homogeneous in the Fock vector. -/
+theorem localDatum_smul_right (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ) (c : ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
+    W.localDatum s hc h Ψ (c • v) = c • W.localDatum s hc h Ψ v := by
+  simp [localDatum_def]
+
+/-- The local datum of the function `0` is `0`. -/
+@[simp]
+theorem localDatum_zero_left (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
+    W.localDatum s hc h 0 v = 0 := by
+  calc W.localDatum s hc h 0 v = W.realIntegrated s v (W.schrodingerOp s hc 0 (W.dataVacuum s)) :=
+        -- The function named by `0` is, by definition, the zero of the range.
+        (rfl)
+    _ = 0 := by simp
+
+/-- The local datum is additive in the function `Ψ`. -/
+theorem localDatum_add_left (Ψ Ψ' : LocallyConstant.compactlySupported ℂ (n → F) ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
+    W.localDatum s hc h (Ψ + Ψ') v = W.localDatum s hc h Ψ v + W.localDatum s hc h Ψ' v := by
+  rw [localDatum_def, localDatum_def, localDatum_def, ← map_add]
+  -- The function named by `Ψ + Ψ'` is, by definition, the sum of the ones named by `Ψ` and
+  -- `Ψ'`, and a sum `T + T'` of operators sends the vacuum to `T vac + T' vac`.
+  exact congrArg (W.realIntegrated s v)
+    (congrArg (fun T ↦ T (W.dataVacuum s)) ((W.schrodingerOp s hc).map_add
+      ⟨fun x ↦ Ψ.val (π ∘ x), W.mem_range_schrodingerCombination hc
+        (h.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
+          (LocallyConstant.mem_compactlySupported.1 Ψ.property))⟩
+      ⟨fun x ↦ Ψ'.val (π ∘ x), W.mem_range_schrodingerCombination hc
+        (h.isSchwartzBruhatAbove_comp Ψ'.val.isLocallyConstant
+          (LocallyConstant.mem_compactlySupported.1 Ψ'.property))⟩))
+
+/-- The local datum is homogeneous in the function `Ψ`. -/
+theorem localDatum_smul_left (Ψ : LocallyConstant.compactlySupported ℂ (n → F) ℂ) (c : ℂ)
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) :
+    W.localDatum s hc h (c • Ψ) v = c • W.localDatum s hc h Ψ v := by
+  rw [localDatum_def, localDatum_def, ← map_smul]
+  -- The function named by `c • Ψ` is, by definition, `c` times the one named by `Ψ`, and a
+  -- multiple `c • T` of an operator sends the vacuum to `c • T vac`.
+  exact congrArg (W.realIntegrated s v)
+    (congrArg (fun T ↦ T (W.dataVacuum s)) ((W.schrodingerOp s hc).map_smul c
+      ⟨fun x ↦ Ψ.val (π ∘ x), W.mem_range_schrodingerCombination hc
+        (h.isSchwartzBruhatAbove_comp Ψ.val.isLocallyConstant
+          (LocallyConstant.mem_compactlySupported.1 Ψ.property))⟩))
+
 end WeilData
 
 namespace IsotropicSplitting
@@ -116,25 +179,25 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [
   {π : 𝔸ᶠ[E] →+* F} (μ : Measure F) [μ.IsAddLeftInvariant]
 
 open scoped Classical in
-/-- **The slice of a function read through `π`.** Let `π` read `A`, and `μ` be a left invariant
-measure on `F` with `μ O = 1`. Suppose that the continuous function `Ψ` on `Fⁿ` factors
-in the finite frames `F_f` of `D` seen from `g` and scaled by `t`, read through `π`, at the points
-with first part `π ∘ x`: `Ψ(F_f^π(π ∘ x, w, y)) = Π_i 1_O(w_i) f_i(w_i) · Ψ₀(y)`. Then the slice
-of `u ↦ Ψ (π ∘ u)` at `x` is `Π_i ∫_O ψ_F(π(star x_i) w) f_i(w) dμ(w)` times `y ↦ Ψ₀ (π ∘ y)`, with
-`ψ_F` the character of `F` induced by `π`. -/
-theorem sliceDatum_comp_eq_prod_setIntegral_smul (h : ReadsAt O A π) (hμ : μ O = 1)
-    {Ψ : (n → F) → ℂ} (hΨ : Continuous Ψ) (Ψ₀ : (n₀ → F) → ℂ) (f : p → F → ℂ) (x : p → 𝔸ᶠ[E])
-    (h_prod : ∀ (y : n₀ → F) (w : p → F),
-      Ψ ((D.adelicFramesAt g t).2.map π *ᵥ Sum.elim (Sum.elim (π ∘ x) w) y) =
-        (∏ i, if w i ∈ O then f i (w i) else 0) * Ψ₀ y) :
-    D.sliceDatum g t W A (fun u ↦ Ψ (π ∘ u)) x =
-      (∏ i, ∫ w in (O : Set F), (h.addChar W.selfDualAddChar (π (star (x i)) * w) : ℂ) * f i w ∂μ) •
-        fun y ↦ Ψ₀ (π ∘ y) := by
+/-- **The slice of a function read through `π`, at one point.** Let `π` read `A`, and `μ` be a
+left invariant measure on `F` with `μ O = 1`. Suppose that the continuous function `Ψ` on `Fⁿ`
+factors in the finite frames `F_f` of `D` seen from `g` and scaled by `t`, read through `π`, at the
+points with first part `π ∘ x` and last part `π ∘ y`:
+`Ψ(F_f^π(π ∘ x, w, π ∘ y)) = Π_i 1_O(w_i) f_i(w_i) · c`. Then the slice of `u ↦ Ψ (π ∘ u)` at `x`
+takes the value `Π_i ∫_O ψ_F(π(star x_i) w) f_i(w) dμ(w) · c` at `y`, with `ψ_F` the character of
+`F` induced by `π`. -/
+theorem sliceDatum_comp_apply_eq_prod_setIntegral_mul (h : ReadsAt O A π) (hμ : μ O = 1)
+    {Ψ : (n → F) → ℂ} (hΨ : Continuous Ψ) (f : p → F → ℂ) (x : p → 𝔸ᶠ[E]) (y : n₀ → 𝔸ᶠ[E])
+    (c : ℂ) (h_prod : ∀ w : p → F,
+      Ψ ((D.adelicFramesAt g t).2.map π *ᵥ Sum.elim (Sum.elim (π ∘ x) w) (π ∘ y)) =
+        (∏ i, if w i ∈ O then f i (w i) else 0) * c) :
+    D.sliceDatum g t W A (fun u ↦ Ψ (π ∘ u)) x y =
+      (∏ i, ∫ w in (O : Set F), (h.addChar W.selfDualAddChar (π (star (x i)) * w) : ℂ) * f i w ∂μ) *
+        c := by
   -- `μ` is σ-finite, `O` being open with finite mass.
   have := h.secondCountableTopology
   have := h.isTopologicalAddGroup
   have := h.sigmaFinite μ (by rw [hμ]; exact ENNReal.one_ne_top)
-  ext y
   set ψ := h.addChar W.selfDualAddChar
   set M := (D.adelicFramesAt g t).2.map π
   -- The integrand of the slice is `G ∘ (π ∘ ·)`, with `G` continuous on `F^p`.
@@ -167,7 +230,7 @@ theorem sliceDatum_comp_eq_prod_setIntegral_smul (h : ReadsAt O A π) (hμ : μ 
     rfl
   -- `G` factors over the coordinates by `h_prod`.
   have h_factor (w : p → F) : G w = (∏ i, (O : Set F).indicator
-      (fun a ↦ (ψ (π (star (x i)) * a) : ℂ) * f i a) (w i)) * Ψ₀ (π ∘ y) := by
+      (fun a ↦ (ψ (π (star (x i)) * a) : ℂ) * f i a) (w i)) * c := by
     simp only [G, M, h_prod, Set.indicator_apply, SetLike.mem_coe, mul_ite, mul_zero, ← mul_assoc,
       ← Finset.prod_mul_distrib]
   calc D.sliceDatum g t W A (fun u ↦ Ψ (π ∘ u)) x y
@@ -178,7 +241,26 @@ theorem sliceDatum_comp_eq_prod_setIntegral_smul (h : ReadsAt O A π) (hμ : μ 
         (h.measurePreserving_comp μ hμ).hasLaw.integral_comp hG.aestronglyMeasurable
     _ = _ := by
         simp only [h_factor, integral_mul_const, integral_fintype_prod_eq_prod,
-          integral_indicator h.isOpen.measurableSet, Pi.smul_apply, smul_eq_mul]
+          integral_indicator h.isOpen.measurableSet]
+
+open scoped Classical in
+/-- **The slice of a function read through `π`.** Let `π` read `A`, and `μ` be a left invariant
+measure on `F` with `μ O = 1`. Suppose that the continuous function `Ψ` on `Fⁿ` factors
+in the finite frames `F_f` of `D` seen from `g` and scaled by `t`, read through `π`, at the points
+with first part `π ∘ x`: `Ψ(F_f^π(π ∘ x, w, y)) = Π_i 1_O(w_i) f_i(w_i) · Ψ₀(y)`. Then the slice
+of `u ↦ Ψ (π ∘ u)` at `x` is `Π_i ∫_O ψ_F(π(star x_i) w) f_i(w) dμ(w)` times `y ↦ Ψ₀ (π ∘ y)`, with
+`ψ_F` the character of `F` induced by `π`. -/
+theorem sliceDatum_comp_eq_prod_setIntegral_smul (h : ReadsAt O A π) (hμ : μ O = 1)
+    {Ψ : (n → F) → ℂ} (hΨ : Continuous Ψ) (Ψ₀ : (n₀ → F) → ℂ) (f : p → F → ℂ) (x : p → 𝔸ᶠ[E])
+    (h_prod : ∀ (y : n₀ → F) (w : p → F),
+      Ψ ((D.adelicFramesAt g t).2.map π *ᵥ Sum.elim (Sum.elim (π ∘ x) w) y) =
+        (∏ i, if w i ∈ O then f i (w i) else 0) * Ψ₀ y) :
+    D.sliceDatum g t W A (fun u ↦ Ψ (π ∘ u)) x =
+      (∏ i, ∫ w in (O : Set F), (h.addChar W.selfDualAddChar (π (star (x i)) * w) : ℂ) * f i w ∂μ) •
+        fun y ↦ Ψ₀ (π ∘ y) := by
+  ext y
+  rw [Pi.smul_apply, smul_eq_mul]
+  exact sliceDatum_comp_apply_eq_prod_setIntegral_mul W μ h hμ hΨ f x y _ (h_prod (π ∘ y))
 
 variable {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
@@ -235,22 +317,10 @@ theorem IsAdapted.apply_dataWeilRep_localDatum [DecidableEq (InfinitePlace E)]
           (LocallyConstant.mem_compactlySupported.1 Ψ₀.property))⟩ :=
     Subtype.ext (sliceDatum_comp_eq_prod_setIntegral_smul W μ h hμ Ψ.val.continuous
       (fun y ↦ Ψ₀.val y) f z h_prod)
-  -- The moved vacuum at the index `z − e_U z = e_{Uᶜ} z`, `U = A ∪ conj A`, is `c vac₀` exactly
-  -- when `z` is integral outside `U`.
-  have h_vac : T ((adelicInvStar t).adelicMulVec
-      (W.finVec (z - projectPlaces (A ∪ conjPlace ⁻¹' A) z)))
-        (W.dataWeilRep s h₄ h₇ g (W.dataVacuum s)) =
-      (if z ∈ integralBox (K := E) (A ∪ conjPlace ⁻¹' A)ᶜ then c else 0) • W.dataVacuum s₀ := by
-    have h_sub : z - projectPlaces (A ∪ conjPlace ⁻¹' A) z =
-        projectPlaces (A ∪ conjPlace ⁻¹' A)ᶜ z := by
-      rw [projectPlaces_eq_smul, projectPlaces_eq_smul, ← one_sub_indicatorOne, sub_smul,
-        one_smul]
-    rw [h_sub, hg.apply_dataWeilRep_dataVacuum_finVec W h₄ h₇ hT hcD,
-      mem_integralBox_iff_projectPlaces_mem_piIntegralAdeles]
   -- The real mixed model splits off `v[a]`; the named vacuum then has slice `k` times that of
-  -- `Ψ₀`, at the moved vacuum.
+  -- `Ψ₀`.
   rw [localDatum_def, hg.apply_dataWeilRep_realIntegrated W h₄ h₇ hT hT0, h_re, h_fin, h_idx,
-    hg.apply_dataWeilRep_schrodingerOp W A h₄ h₇ hT hc hΨ, projOn_dataVacuum, h_slice, h_vac]
+    hg.apply_dataWeilRep_schrodingerOp_dataVacuum W h₄ h₇ hT hc hcD hΨ, h_slice]
   simp only [map_smul, _root_.smul_apply, smul_smul, localDatum_def]
 
 end IsotropicSplitting
