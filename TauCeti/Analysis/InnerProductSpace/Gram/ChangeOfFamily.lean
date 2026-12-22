@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 
+import TauCeti.Analysis.Matrix.PosSemidef.Determinant
+
 /-!
 # Gram matrices under a change of family
 
@@ -39,6 +41,9 @@ inner product space, where no coordinate matrix is given.
 * `Matrix.det_gram_sum_smul_of_det_eq_one`, `Matrix.det_gram_smul`: a change of determinant one,
   such as a unitriangular one, preserves the Gram determinant, and rescaling `v i` by `r i`
   multiplies it by `∏ i, ‖r i‖ ^ 2`.
+* `Matrix.det_gram_le_of_norm_sum_smul_le`: if every linear combination of `w` has norm at most `C`
+  times the norm of the same linear combination of `v`, then
+  `det (gram 𝕜 w) ≤ C ^ (2 * card ι) * det (gram 𝕜 v)`.
 
 ## References
 
@@ -135,5 +140,27 @@ theorem det_gram_smul (r : ι → 𝕜) (v : ι → E) :
   simp only [diagonal_apply, ite_smul, zero_smul, sum_ite_eq, mem_univ, ite_true, det_diagonal,
     norm_prod, ← prod_pow] at h
   exact h
+
+open scoped ComplexOrder MatrixOrder in
+/-- **Gram determinants of dominated families.** If every linear combination of the family `w` has
+norm at most `C` times the norm of the linear combination of `v` with the same coefficients, then
+`det (gram 𝕜 w) ≤ C ^ (2 * card ι) * det (gram 𝕜 v)`. The two families can be in different spaces;
+for example `w` is the image of `v` under a linear map of norm at most `C`. -/
+theorem det_gram_le_of_norm_sum_smul_le {F : Type*} [SeminormedAddCommGroup F]
+    [InnerProductSpace 𝕜 F] {v : ι → E} {w : ι → F} {C : ℝ}
+    (h : ∀ c : ι → 𝕜, ‖∑ i, c i • w i‖ ≤ C * ‖∑ i, c i • v i‖) :
+    (gram 𝕜 w).det ≤ ((C ^ (2 * Fintype.card ι) : ℝ) : 𝕜) * (gram 𝕜 v).det := by
+  have hle : gram 𝕜 w ≤ ((C ^ 2 : ℝ) : 𝕜) • gram 𝕜 v := by
+    refine Matrix.le_iff.2 (.of_dotProduct_mulVec_nonneg ?_ fun x ↦ ?_)
+    · refine IsHermitian.sub ?_ (isHermitian_gram 𝕜 w)
+      rw [IsHermitian, conjTranspose_smul, (isHermitian_gram 𝕜 v).eq, RCLike.star_def,
+        RCLike.conj_ofReal]
+    · simp only [sub_mulVec, dotProduct_sub, smul_mulVec, dotProduct_smul,
+        star_dotProduct_gram_mulVec, inner_self_eq_norm_sq_to_K, smul_eq_mul, sub_nonneg]
+      have hx := pow_le_pow_left₀ (norm_nonneg _) (h x) 2
+      rw [mul_pow] at hx
+      exact_mod_cast hx
+  refine ((posSemidef_gram 𝕜 w).det_le_det hle).trans_eq ?_
+  simp only [det_smul, pow_mul, RCLike.ofReal_pow]
 
 end Matrix

@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.ExteriorPower.Square
 import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.RingTheory.Flat.Localization
+import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
 /-!
 # Scalar extension of exterior powers
@@ -24,7 +25,7 @@ exterior power into the exterior algebra before scalar extension.
 It also shows that binary antisymmetrization `⋀²M → M ⊗ M` commutes with the comparison.
 
 Over a domain `R`, extending scalars to the fraction field shows that every exterior power of an
-injective map out of a free module is injective
+injective map out of a projective module is injective
 (`TauCeti.exteriorPower.map_injective_of_isDomain`), extending Mathlib's
 `exteriorPower.map_injective_field`.
 
@@ -108,11 +109,11 @@ theorem baseChangeEquiv_symm_map (n : ℕ) (f : M →ₗ[R] N) (x : ⋀[A]^n (A 
     LinearMap.comp_apply, subtype_baseChange_baseChangeEquiv_symm]
   exact ExteriorAlgebra.baseChangeEquiv_symm_map A f x
 
-/-- Over a domain, every exterior power of an injective linear map out of a free module is
-injective. Over the fraction field `K` this is `exteriorPower.map_injective_field`; the free module
-`⋀ⁿM` embeds into its scalar extension to `K`, and `exteriorPower.baseChangeEquiv` identifies the
-scalar extension of `⋀ⁿf` with `⋀ⁿ(K ⊗ f)`. -/
-theorem map_injective_of_isDomain [IsDomain R] [Module.Free R M] {f : M →ₗ[R] N}
+/-- Over a domain, every exterior power of an injective linear map out of a projective module is
+injective. Over the fraction field `K` this is `exteriorPower.map_injective_field`; the projective
+module `⋀ⁿM` embeds into its scalar extension to `K`, and `exteriorPower.baseChangeEquiv` identifies
+the scalar extension of `⋀ⁿf` with `⋀ⁿ(K ⊗ f)`. -/
+theorem map_injective_of_isDomain [IsDomain R] [Module.Projective R M] {f : M →ₗ[R] N}
     (hf : Function.Injective f) (n : ℕ) : Function.Injective (_root_.exteriorPower.map n f) := by
   let K := FractionRing R
   have hfK : Function.Injective (f.baseChange K) := by
