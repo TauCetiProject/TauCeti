@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Chordal.Elimination.Order
 
+import Mathlib.Order.SuccPred.Int
 import TauCeti.Combinatorics.SimpleGraph.Hasse
 
 /-!
@@ -28,7 +29,7 @@ perfect elimination orderings on the standard small examples.
   that is not a clique.
 * *The 4-cycle with a pendant vertex at each of its vertices*: `{1, 3}` is again a minimal `0`–`2`
   separator and not a clique, so by Dirac's separator theorem the graph is not chordal. Its subset
-  `{1}` already separates the pendant vertex `5` from every vertex other than `1`: minimal
+  `{1}` already separates the pendant vertex `5` from every vertex other than `1` and `5`: minimal
   separators are minimal for a fixed pair of vertices, not among all sets whose deletion
   disconnects the graph.
 * *The two-way infinite path on `ℤ`* is chordal and not complete, and has no simplicial vertex, so
@@ -146,8 +147,7 @@ private theorem diamond_isSeparator_zero_three_iff {S : Set (Fin 4)} :
     revert w
     decide
 
-/-- In the diamond, `{1, 2}` is the only minimal separator of any pair of vertices, and it is a
-clique. -/
+/-- In the diamond, `{1, 2}` is the only minimal separator of any pair of vertices. -/
 example {a b : Fin 4} {S : Set (Fin 4)} :
     diamond.IsMinimalSeparator a b S ↔ ((a = 0 ∧ b = 3) ∨ (a = 3 ∧ b = 0)) ∧ S = {1, 2} := by
   have h03 : diamond.IsMinimalSeparator 0 3 S ↔ S = {1, 2} := by
@@ -251,7 +251,7 @@ the conclusion of Dirac's simplicial vertex theorem fails without finiteness. -/
 example : (hasse ℤ).IsChordal ∧ hasse ℤ ≠ ⊤ ∧ ∀ v, ¬(hasse ℤ).IsSimplicial v := by
   refine ⟨(isAcyclic_hasse_of_linearOrder ℤ).isChordal, fun h ↦ ?_, fun v hv ↦ ?_⟩
   · have h02 : (hasse ℤ).Adj 0 2 := h ▸ (top_adj _ _).2 (by decide)
-    have := hasse_int_adj.1 h02
+    have := hasse_adj_iff_add_one_eq.1 h02
     lia
   · have := (isSimplicial_iff_subsingleton_neighborSet cliqueFree_hasse_three).1 hv
       (x := v + 1) (by simp) (y := v - 1) (by simp)
@@ -260,13 +260,13 @@ example : (hasse ℤ).IsChordal ∧ hasse ℤ ≠ ⊤ ∧ ∀ v, ¬(hasse ℤ).I
 /-- Every set separating `0` from `2` in the path on `ℤ` contains `1`. -/
 private theorem hasse_int_one_mem_of_isSeparator {S : Set ℤ} (h : (hasse ℤ).IsSeparator 0 2 S) :
     1 ∈ S :=
-  h.mem_of_adj_of_adj (hasse_int_adj.2 (by lia)) (hasse_int_adj.2 (by lia))
+  h.mem_of_adj_of_adj (hasse_adj_iff_add_one_eq.2 (by lia)) (hasse_adj_iff_add_one_eq.2 (by lia))
 
 /-- The set `{1}` separates `0` from `2` in the path on `ℤ`. -/
 private theorem hasse_int_isSeparator_singleton : (hasse ℤ).IsSeparator 0 2 {1} :=
   isSeparator_iff_exists_set.2 ⟨by simp, by simp, Set.Iio 1, by simp, by simp,
     fun u w hu huw hw ↦ by
-      simp only [Set.mem_Iio, Set.mem_singleton_iff, hasse_int_adj] at hu huw hw ⊢
+      simp only [Set.mem_Iio, Set.mem_singleton_iff, hasse_adj_iff_add_one_eq] at hu huw hw ⊢
       lia⟩
 
 /-- The only minimal `0`–`2` separator of the path on `ℤ` is `{1}`. -/

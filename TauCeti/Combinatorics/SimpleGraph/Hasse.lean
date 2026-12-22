@@ -5,20 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
-public import Mathlib.Order.SuccPred.Int
-/-! # The Hasse graphs of the natural numbers and the integers
+/-! # Hasse graphs of successor orders and of the natural numbers
 
-On `ℕ`, covering is adjacency of consecutive natural numbers (`u + 1 = v ∨ v + 1 = u`), giving
-`DecidableRel` and `LocallyFinite` instances and `neighborFinset` formulas for `hasse ℕ`. On `ℤ`,
-covering is likewise adjacency of consecutive integers (`SimpleGraph.hasse_int_adj`). -/
+In a partial order with a successor given by `+ 1` and no maximal element, such as `ℕ` or `ℤ`,
+adjacency in the Hasse graph is adjacency of consecutive elements
+(`SimpleGraph.hasse_adj_iff_add_one_eq`). On `ℕ` this gives `DecidableRel` and `LocallyFinite`
+instances and `neighborFinset` formulas for `hasse ℕ`. -/
 public section
 namespace SimpleGraph
-/-- Two natural numbers are adjacent in `hasse ℕ` iff they differ by `1`. -/
-theorem hasse_nat_adj {u v : ℕ} : (hasse ℕ).Adj u v ↔ u + 1 = v ∨ v + 1 = u := by
-  simp only [hasse_adj, Nat.covBy_iff_add_one_eq]
-/-- Two integers are adjacent in `hasse ℤ` iff they differ by `1`. -/
-theorem hasse_int_adj {u v : ℤ} : (hasse ℤ).Adj u v ↔ u + 1 = v ∨ v + 1 = u := by
+/-- In a partial order whose successor is `+ 1` and which has no maximal element, two elements are
+adjacent in the Hasse graph iff one is the other plus `1`. -/
+theorem hasse_adj_iff_add_one_eq {α : Type*} [PartialOrder α] [Add α] [One α] [SuccAddOrder α]
+    [NoMaxOrder α] {u v : α} : (hasse α).Adj u v ↔ u + 1 = v ∨ v + 1 = u := by
   simp only [hasse_adj, Order.covBy_iff_add_one_eq]
+/-- Two natural numbers are adjacent in `hasse ℕ` iff they differ by `1`. -/
+theorem hasse_nat_adj {u v : ℕ} : (hasse ℕ).Adj u v ↔ u + 1 = v ∨ v + 1 = u :=
+  hasse_adj_iff_add_one_eq
 instance instDecidableRelHasseNat : DecidableRel (hasse ℕ).Adj :=
   fun _ _ ↦ decidable_of_iff' _ hasse_nat_adj
 instance instLocallyFiniteHasseNat : LocallyFinite (hasse ℕ)
