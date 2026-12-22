@@ -12,6 +12,8 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metrizable
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Real
 public import Mathlib.Topology.Algebra.InfiniteSum.Real
 public import TauCeti.Probability.Gibbs.Quasilocal
+import TauCeti.Analysis.Normed.Group.Bounded
+import TauCeti.MeasureTheory.Constructions.Cylinder.Events
 
 /-!
 # Potentials and their Hamiltonians
@@ -28,7 +30,10 @@ No structure on the spin space `S` is needed to state any of this.
 A potential is absolutely summable (`TauCeti.Potential.IsAbsSummable`) when, at every site `i`,
 `∑_{B ∋ i} ‖Φ_B‖∞ < ∞`, with the sup norm `‖Φ_B‖∞` given by `TauCeti.Potential.supNorm`.
 The oscillation `TauCeti.Potential.osc` is the diameter of the energy range, and
-`TauCeti.Potential.smul` forms the potential `βΦ` with energies `β * Φ_B`.
+`TauCeti.Potential.smul` forms the potential `βΦ` with energies `β * Φ_B`. The extended
+oscillation `TauCeti.Potential.oscENNReal` is the extended diameter `Metric.ediam` of the energy
+range, in `ℝ≥0∞`, where an unbounded energy has oscillation `∞`; it is what Dobrushin-type
+criteria for potentials with an unbounded self-energy are stated with.
 
 ## Main statements
 
@@ -37,7 +42,11 @@ The oscillation `TauCeti.Potential.osc` is the diameter of the energy range, and
   `TauCeti.Potential.IsAbsSummable.abs_hamiltonian_le` bounds it by `∑_{i ∈ Λ} ∑_{B ∋ i} ‖Φ_B‖∞`.
 * `TauCeti.Potential.abs_hamiltonian_sub_le_tsum_osc`: changing only the spin at `j` changes
   `H_Λ` by at most the summed oscillations of the sets meeting `Λ` and containing `j`, assuming
-  summable sup norms and bounded energies for the sets meeting `Λ`.
+  bounded energies and summable oscillations for those sets;
+  it is derived from `TauCeti.Potential.ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal`, the same
+  bound in `ℝ≥0∞` with extended oscillations and no hypothesis.
+* `TauCeti.Potential.oscENNReal_eq_ofReal_osc`, `TauCeti.Potential.oscENNReal_eq_top_iff`: the
+  extended oscillation is the real one for a bounded energy, and `∞` exactly for an unbounded one.
 * `TauCeti.Potential.hamiltonian_eq_hamiltonian_add_tsum`: for `Λ ⊆ Δ`, `H_Δ` is `H_Λ` plus the
   energy of the sets meeting `Δ` but not `Λ`; so, when the series of `H_Δ` converges at every
   configuration, `H_Δ - H_Λ` does not depend on the spins in `Λ`
@@ -75,6 +84,7 @@ energies assume it. The oscillation is defined using `Metric.diam` and also take
 public section
 
 open Filter Set Topology MeasureTheory
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -187,19 +197,13 @@ theorem osc_empty : Φ.osc ∅ = 0 := by
 
 /-- An unbounded absolute energy has oscillation zero, the diameter's junk value. -/
 theorem osc_of_not_bddAbove {B : Finset I} (hB : ¬BddAbove (range fun ω ↦ |Φ B ω|)) :
-    Φ.osc B = 0 := by
-  apply Metric.diam_eq_zero_of_unbounded
-  intro h
-  obtain ⟨M, hM⟩ := isBounded_iff_forall_norm_le.1 h
-  exact hB ⟨M, by rintro _ ⟨ω, rfl⟩; simpa using hM _ (mem_range_self ω)⟩
+    Φ.osc B = 0 :=
+  Metric.diam_eq_zero_of_unbounded (mt (isBounded_range_iff_bddAbove_norm (f := Φ B)).1 hB)
 
 theorem abs_sub_le_osc {B : Finset I} (hB : BddAbove (range fun ω ↦ |Φ B ω|)) (ω η : I → S) :
-    |Φ B ω - Φ B η| ≤ Φ.osc B := by
-  have hb : Bornology.IsBounded (range (Φ B)) := by
-    obtain ⟨M, hM⟩ := hB
-    exact isBounded_iff_forall_norm_le.2 ⟨M, by
-      rintro _ ⟨x, rfl⟩; simpa using hM (mem_range_self x)⟩
-  exact Metric.dist_le_diam_of_mem hb (mem_range_self ω) (mem_range_self η)
+    |Φ B ω - Φ B η| ≤ Φ.osc B :=
+  Metric.dist_le_diam_of_mem ((isBounded_range_iff_bddAbove_norm (f := Φ B)).2 hB)
+    (mem_range_self ω) (mem_range_self η)
 
 theorem osc_le {B : Finset I} {c : ℝ} (hc : 0 ≤ c) (h : ∀ ω η, |Φ B ω - Φ B η| ≤ c) :
     Φ.osc B ≤ c := by
@@ -238,6 +242,65 @@ theorem osc_smul (β : ℝ) (B : Finset I) : (Φ.smul β).osc B = |β| * Φ.osc 
 variable {Φ} in
 theorem IsAbsSummable.smul (hΦ : Φ.IsAbsSummable) (β : ℝ) : (Φ.smul β).IsAbsSummable :=
   fun i ↦ by simpa only [supNorm_smul] using (hΦ i).mul_left |β|
+
+/-! ### The extended oscillation -/
+
+/-- The oscillation `δ(Φ_B) = sup_{ω, η} (Φ_B(ω) - Φ_B(η))` of the energy of `B` in `ℝ≥0∞`: the
+extended diameter `Metric.ediam` of the energy range, whose diameter is the real oscillation. It
+is `∞` exactly when the energy is unbounded (`TauCeti.Potential.oscENNReal_eq_top_iff`), and the
+real oscillation `TauCeti.Potential.osc` otherwise
+(`TauCeti.Potential.oscENNReal_eq_ofReal_osc`). -/
+noncomputable def oscENNReal (B : Finset I) : ℝ≥0∞ :=
+  Metric.ediam (range (Φ B))
+
+theorem oscENNReal_def (B : Finset I) : Φ.oscENNReal B = Metric.ediam (range (Φ B)) :=
+  (rfl)
+
+theorem ofReal_abs_sub_le_oscENNReal (B : Finset I) (ω η : I → S) :
+    ENNReal.ofReal |Φ B ω - Φ B η| ≤ Φ.oscENNReal B := by
+  rw [← Real.dist_eq, ← edist_dist]
+  exact Metric.edist_le_ediam_of_mem (mem_range_self ω) (mem_range_self η)
+
+theorem ofReal_sub_le_oscENNReal (B : Finset I) (ω η : I → S) :
+    ENNReal.ofReal (Φ B ω - Φ B η) ≤ Φ.oscENNReal B :=
+  (ENNReal.ofReal_le_ofReal (le_abs_self _)).trans (Φ.ofReal_abs_sub_le_oscENNReal B ω η)
+
+theorem oscENNReal_le {B : Finset I} {a : ℝ≥0∞}
+    (h : ∀ ω η, ENNReal.ofReal (Φ B ω - Φ B η) ≤ a) : Φ.oscENNReal B ≤ a := by
+  refine Metric.ediam_le ?_
+  rintro _ ⟨ω, rfl⟩ _ ⟨η, rfl⟩
+  rw [edist_dist, Real.dist_eq, abs_eq_max_neg, ENNReal.ofReal_max, neg_sub]
+  exact max_le (h ω η) (h η ω)
+
+@[simp]
+theorem oscENNReal_empty : Φ.oscENNReal ∅ = 0 := by
+  apply Metric.ediam_subsingleton
+  rintro _ ⟨ω, rfl⟩ _ ⟨η, rfl⟩
+  simp
+
+/-- The real oscillation is the extended oscillation in `ℝ`, with `∞` sent to the junk value `0`. -/
+@[simp]
+theorem toReal_oscENNReal (B : Finset I) : (Φ.oscENNReal B).toReal = Φ.osc B :=
+  (rfl)
+
+/-- The extended oscillation is infinite exactly when the energy is unbounded. -/
+theorem oscENNReal_eq_top_iff {B : Finset I} :
+    Φ.oscENNReal B = ∞ ↔ ¬BddAbove (range fun ω ↦ |Φ B ω|) := by
+  rw [oscENNReal_def, Metric.ediam_eq_top_iff_unbounded]
+  exact not_congr isBounded_range_iff_bddAbove_norm
+
+/-- For a bounded energy the extended oscillation is the real oscillation. -/
+theorem oscENNReal_eq_ofReal_osc {B : Finset I} (hB : BddAbove (range fun ω ↦ |Φ B ω|)) :
+    Φ.oscENNReal B = ENNReal.ofReal (Φ.osc B) := by
+  rw [← toReal_oscENNReal, ENNReal.ofReal_toReal (mt Φ.oscENNReal_eq_top_iff.1 (not_not.2 hB))]
+
+/-- Scaling a potential by `β` scales its extended oscillations by `|β|`, with `0 * ∞ = 0`. -/
+@[simp]
+theorem oscENNReal_smul (β : ℝ) (B : Finset I) :
+    (Φ.smul β).oscENNReal B = ENNReal.ofReal |β| * Φ.oscENNReal B := by
+  have hfun : (Φ.smul β) B = fun ω ↦ β • Φ B ω := funext fun ω ↦ Φ.smul_apply β B ω
+  rw [oscENNReal_def, oscENNReal_def, hfun, Set.range_smul, ediam_smul₀, ENNReal.smul_def,
+    smul_eq_mul, ← Real.eNorm_eq_ofReal_abs, eNorm_eq_nnNorm]
 
 /-! ### The Hamiltonian -/
 
@@ -323,34 +386,63 @@ theorem IsAbsSummable.abs_hamiltonian_le (hΦ : Φ.IsAbsSummable)
         simp_rw [tsum_subtype]
 
 /-- Changing a configuration only at the site `j` changes the Hamiltonian in `Λ` by at most the
-summed oscillations of the energies of the sets that meet `Λ` and contain `j`, assuming bounded
-energies and summable sup norms only for sets meeting `Λ`.
+summed extended oscillations of the energies of the sets that meet `Λ` and contain `j`. No energy
+needs to be bounded, since an unbounded one has oscillation `∞`, and no series needs to converge:
+when the right side is finite, the two Hamiltonian series converge or diverge together.
 Generalizes B. Braams's `abs_singleton_hamiltonian_sub_le` in `lean-MSSS`,
 `MSSS/Lattice/Gibbs/Dobrushin.lean` (<https://github.com/bjbraams/lean-MSSS>). -/
-theorem abs_hamiltonian_sub_le_tsum_osc
-    (Λ : Finset I) (hs : Summable fun B : {B : Finset I | ¬Disjoint B Λ} ↦ Φ.supNorm B)
-    (hb : ∀ B, ¬Disjoint B Λ → BddAbove (range fun ω ↦ |Φ B ω|))
-    {j : I} {ω η : I → S}
+theorem ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal (Λ : Finset I) {j : I} {ω η : I → S}
     (h : ∀ k, k ≠ j → ω k = η k) :
+    ENNReal.ofReal |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η| ≤
+      ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.oscENNReal B := by
+  set T := {B : Finset I | ¬Disjoint B Λ}
+  set g : T → ℝ≥0∞ := fun B ↦ {B : Finset I | j ∈ B}.indicator Φ.oscENNReal B
+  have hg : ∑' B : T, g B = ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.oscENNReal B := by
+    simp only [g]
+    rw [tsum_subtype T, indicator_indicator]
+    exact (tsum_subtype (T ∩ {B : Finset I | j ∈ B}) Φ.oscENNReal).symm
+  -- Only the sets containing `j` change their energy, each by at most its oscillation.
+  have hf (B : T) : ‖Φ B ω - Φ B η‖ₑ ≤ g B := by
+    by_cases hjB : j ∈ (B : Finset I)
+    · rw [Real.eNorm_eq_ofReal_abs]
+      simpa [g, indicator_of_mem (s := {B : Finset I | j ∈ B}) hjB] using
+        Φ.ofReal_abs_sub_le_oscENNReal B ω η
+    · rw [Φ.dependsOn B fun k hk ↦ h k (ne_of_mem_of_not_mem hk hjB), sub_self]
+      simp
+  rw [← hg]
+  rcases eq_or_ne (∑' B : T, g B) ∞ with hS | hS
+  · rw [hS]
+    exact le_top
+  have hfs : Summable fun B : T ↦ Φ B ω - Φ B η :=
+    .of_norm_bounded (ENNReal.summable_toReal hS) fun B ↦ by
+      simpa [toReal_eNorm'] using
+        ENNReal.toReal_mono (ne_top_of_le_ne_top hS (le_tsum g B)) (hf B)
+  by_cases hω : Summable fun B : T ↦ Φ B ω
+  · have hη : Summable fun B : T ↦ Φ B η := by simpa using hω.sub hfs
+    rw [← Real.eNorm_eq_ofReal_abs, hamiltonian_def, hamiltonian_def, ← hω.tsum_sub hη]
+    exact eNorm_tsum_le_tsum_eNorm.trans (tsum_le_tsum hf)
+  · -- Both series diverge, and both Hamiltonians take the junk value `0`.
+    have hη : ¬Summable fun B : T ↦ Φ B η := fun hη ↦ hω (by simpa using hη.add hfs)
+    rw [hamiltonian_def, hamiltonian_def, tsum_eq_zero_of_not_summable hω,
+      tsum_eq_zero_of_not_summable hη, sub_self, abs_zero, ENNReal.ofReal_zero]
+    exact bot_le
+
+/-- Changing a configuration only at the site `j` changes the Hamiltonian in `Λ` by at most the
+summed oscillations of the energies of the sets that meet `Λ` and contain `j`, assuming only that
+these sets have bounded energies and summable oscillations.
+Generalizes B. Braams's `abs_singleton_hamiltonian_sub_le` in `lean-MSSS`,
+`MSSS/Lattice/Gibbs/Dobrushin.lean` (<https://github.com/bjbraams/lean-MSSS>). -/
+theorem abs_hamiltonian_sub_le_tsum_osc (Λ : Finset I) {j : I}
+    (hs : Summable fun B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B} ↦ Φ.osc B)
+    (hb : ∀ B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, BddAbove (range fun ω ↦ |Φ B ω|))
+    {ω η : I → S} (h : ∀ k, k ≠ j → ω k = η k) :
     |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η| ≤
       ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.osc B := by
-  set T := {B : Finset I | ¬Disjoint B Λ}
-  have hg : Summable fun B : T ↦ {B : Finset I | j ∈ B}.indicator Φ.osc B :=
-    Summable.of_nonneg_of_le (fun _ ↦ indicator_nonneg (fun _ _ ↦ Φ.osc_nonneg _) _)
-      (fun B ↦ (indicator_le_self' (fun _ _ ↦ Φ.osc_nonneg _) (B : Finset I)).trans
-        (Φ.osc_le_two_mul_supNorm _)) (hs.mul_left 2)
-  calc |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η|
-      ≤ ∑' B : T, {B : Finset I | j ∈ B}.indicator Φ.osc B := by
-        refine ((hasSum_hamiltonian Λ hs hb ω).sub
-          (hasSum_hamiltonian Λ hs hb η)).norm_le_of_bounded hg.hasSum fun B ↦ ?_
-        by_cases hjB : j ∈ (B : Finset I)
-        · rw [indicator_of_mem (s := {B : Finset I | j ∈ B}) hjB]
-          exact Φ.abs_sub_le_osc (hb B B.property) ω η
-        · rw [Φ.dependsOn B fun k hk ↦ h k (ne_of_mem_of_not_mem hk hjB), sub_self]
-          exact (norm_zero (E := ℝ)).le.trans (indicator_nonneg (fun _ _ ↦ Φ.osc_nonneg _) _)
-    _ = ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.osc B := by
-        rw [tsum_subtype T, indicator_indicator]
-        exact (tsum_subtype (T ∩ {B : Finset I | j ∈ B}) Φ.osc).symm
+  -- Under these hypotheses every extended oscillation is the real one, and their sum is finite.
+  refine (ENNReal.ofReal_le_ofReal_iff (tsum_nonneg fun _ ↦ Φ.osc_nonneg _)).1 ?_
+  refine (Φ.ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal Λ h).trans_eq ?_
+  rw [ENNReal.ofReal_tsum_of_nonneg (fun _ ↦ Φ.osc_nonneg _) hs]
+  exact tsum_congr fun B ↦ Φ.oscENNReal_eq_ofReal_osc (hb B)
 
 variable (Φ)
 
@@ -447,10 +539,8 @@ variable (Φ) in
 /-- Over a countable spin space in which points are measurable, every energy is measurable, since
 it is a function of the finitely many spins in its set. -/
 theorem measurable_apply [MeasurableSpace S] [Countable S] [MeasurableSingletonClass S]
-    (B : Finset I) : Measurable (Φ B) := by
-  obtain ⟨g, hg⟩ := dependsOn_iff_exists_comp.mp (Φ.dependsOn B)
-  rw [hg]
-  exact (measurable_of_countable g).comp (Set.measurable_restrict _)
+    (B : Finset I) : Measurable (Φ B) :=
+  (Φ.dependsOn B).measurable B.finite_toSet
 
 /-- On countably many sites, the Hamiltonian of a potential with measurable energies is measurable
 when its series converges at every configuration. -/

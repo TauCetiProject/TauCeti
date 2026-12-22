@@ -61,7 +61,7 @@ theorem groupLike_eq_one (hH : semisimpleCommHopfAlgProperty k H) (x : GroupLike
   have hx := congrArg (fun f => f.hom (MonoidAlgebra.single x (1 : k))) h
   simp only [ConcreteCategory.hom_ofHom, BialgHom.comp_apply,
     Bialgebra.counitBialgHom_apply] at hx
-  rw [MonoidAlgebra.liftGroupLikeBialgHom_single, MonoidAlgebra.counit_single] at hx
+  rw [x.liftGroupLikeBialgHom_single, MonoidAlgebra.counit_single] at hx
   apply GroupLike.ext
   simpa only [one_smul, CommSemiring.counit_apply, map_one, GroupLike.val_one] using hx
 

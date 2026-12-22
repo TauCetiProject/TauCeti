@@ -54,7 +54,9 @@ The proof compares relative with absolute classes on compact spaces.
   classes, the product of generators of local cohomology is a generator.
 * `TauCeti.exists_isOpenEmbedding_span_singularHomologyπ_eq_top`: a finite-dimensional real
   normed space embeds openly into a Hausdorff space with an absolute homology class mapping to a
-  generator of the local homology at the image of `0`.
+  generator of the local homology at the image of `0`;
+  `TauCeti.exists_isOpenEmbedding_span_singularHomologyπ_uliftInt_eq_top` reads the class with
+  coefficients `ULift ℤ`.
 * `TauCeti.span_complZeroPairCross_eq_top`: the product of generators of the local cohomology of
   `V₁` and `V₂` at the origin is a generator.
 * `TauCeti.span_complZeroPairCross_eq_top_of_continuousLinearEquiv`: the same for topological
@@ -185,6 +187,30 @@ theorem exists_isOpenEmbedding_span_singularHomologyπ_eq_top (V : Type w)
       (singularHomologyTopCatSphereGenerator K d)) ▸
         (isFundamentalClass_iff _).1 (isFundamentalClass_singularHomologyTopCatSphereGenerator K d)
           (e 0)
+
+/-- A finite-dimensional real normed space `V` embeds openly into a Hausdorff space with a class of
+homology with coefficients `ULift ℤ`, in degree `dim V`, mapping to a generator of the local
+homology at the image of `0`: the class with coefficients `ℤ` given by
+`TauCeti.exists_isOpenEmbedding_span_singularHomologyπ_eq_top`, read with coefficients `ULift ℤ`. -/
+theorem exists_isOpenEmbedding_span_singularHomologyπ_uliftInt_eq_top (V : Type)
+    [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] :
+    ∃ (M : Type) (_ : TopologicalSpace M) (_ : T2Space M) (e : C(V, M)),
+      Topology.IsOpenEmbedding e ∧
+      ∃ μ : ((TopCat.toSSet.obj (TopCat.of M)).homology (ModuleCat.of ℤ (ULift.{0} ℤ))
+          (finrank ℝ V) : ModuleCat.{0} ℤ),
+        Submodule.span ℤ {((TopPair.ofSubset ({e 0}ᶜ : Set (TopCat.of M))).singularHomologyπ
+          (ModuleCat.of ℤ (ULift.{0} ℤ)) (finrank ℝ V) μ)} = ⊤ := by
+  obtain ⟨M, _, _, e, he, μ, hμ⟩ := exists_isOpenEmbedding_span_singularHomologyπ_eq_top (K := ℤ) V
+  refine ⟨M, inferInstance, inferInstance, e, he, (uliftIntHomologyIso (TopCat.of M) _).inv μ, ?_⟩
+  -- Changing coefficients to `ℤ` is a linear equivalence carrying the image of the class to `π μ`.
+  have hπ := TopPair.uliftIntSingularHomologyIso_hom_singularHomologyπ_apply
+    (TopPair.ofSubset ({e 0}ᶜ : Set (TopCat.of M))) (finrank ℝ V)
+    ((uliftIntHomologyIso (TopCat.of M) _).inv μ)
+  -- `erw`: the ambient space of the pair is `TopCat.of M` only after unfolding `TopPair.ofSubset`.
+  erw [Iso.inv_hom_id_apply] at hπ
+  rw [← ((TopPair.ofSubset ({e 0}ᶜ : Set (TopCat.of M))).uliftIntSingularHomologyIso
+      (finrank ℝ V)).toLinearEquiv.span_singleton_apply_eq_top_iff, Iso.toLinearEquiv_apply, hπ]
+  exact hμ
 
 variable {V₁ V₂ : Type w} [NormedAddCommGroup V₁] [NormedSpace ℝ V₁] [FiniteDimensional ℝ V₁]
   [NormedAddCommGroup V₂] [NormedSpace ℝ V₂] [FiniteDimensional ℝ V₂]

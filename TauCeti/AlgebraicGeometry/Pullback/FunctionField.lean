@@ -66,7 +66,7 @@ include hX in
 theorem functionFieldMap_algebraMap_of_isPullback [IsDominant π] (c : K) :
     π.functionFieldMap (algebraMap K X.functionField c) =
       algebraMap K' X'.functionField (algebraMap K K' c) := by
-  have h := congr($(baseRingToStructurePresheaf_app_comp_appLE_of_isPullback hX
+  have h := congr($(baseRingToStructurePresheaf_app_comp_appLE hX.w
     (W := ⊤) (W' := ⊤) le_top).hom c)
   have h' := congr($(π.appLE_germToFunctionField ⊤ ⊤ le_top).hom
     ((X.baseRingToStructurePresheaf K).app (op ⊤) c))
@@ -120,7 +120,7 @@ theorem isFractionRing_functionField_tensorProduct_of_isPullback [IsDominant π]
   let : Algebra K Γ(X', π ⁻¹ᵁ U) := ((algebraMap K' _).comp (algebraMap K K')).toAlgebra
   have : IsScalarTower K K' Γ(X', π ⁻¹ᵁ U) := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower K Γ(X, U) Γ(X', π ⁻¹ᵁ U) := .of_algebraMap_eq fun r ↦
-    congr($(baseRingToStructurePresheaf_app_comp_appLE_of_isPullback hX le_rfl).hom r).symm
+    congr($(baseRingToStructurePresheaf_app_comp_appLE hX.w le_rfl).hom r).symm
   have : IsScalarTower K Γ(X, U) X.functionField := .of_algebraMap_eq fun r ↦
     (Scheme.germToFunctionField_baseRingToStructurePresheaf_app U r).symm
   have : Algebra.IsPushout K Γ(X, U) K' Γ(X', π ⁻¹ᵁ U) :=

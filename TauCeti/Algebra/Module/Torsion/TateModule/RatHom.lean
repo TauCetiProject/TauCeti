@@ -114,7 +114,7 @@ private theorem nsmul_ratKerComponent (x : TateModule p A) {m : ℕ} (hm : m ≠
   have hunit : IsUnit ((ordCompl[p] m : ℕ) : ℤ_[p]) :=
     PadicInt.isUnit_iff.mpr (PadicInt.norm_natCast_eq_one_iff.mpr (Nat.coprime_ordCompl p.prop hm))
   have hv : (m * n).factorization p = n.factorization p + m.factorization p := by
-    rw [Nat.factorization_mul hm hn, Finsupp.add_apply, add_comm]
+    rw [Nat.factorization_mul hm hn, add_apply, add_comm]
   have hmu : m = ordCompl[p] m * ordProj[p] m :=
     (Nat.ordProj_mul_ordCompl_eq_self m p).symm.trans (mul_comm _ _)
   have hinv : Ring.inverse ((ordCompl[p] (m * n) : ℕ) : ℤ_[p]) =
@@ -241,7 +241,7 @@ private theorem eq_zero_of_forall_ofRatKer_eq_zero
   refine Subtype.ext (AddMonoidHom.ext fun q ↦ ?_)
   have hq : q = q.num • (q.den : ℚ)⁻¹ := by
     rw [zsmul_eq_mul, ← div_eq_mul_inv, Rat.num_div_den]
-  rw [ZeroMemClass.coe_zero, AddMonoidHom.zero_apply, hq, map_zsmul, hinv, smul_zero]
+  rw [ZeroMemClass.coe_zero, zero_apply, hq, map_zsmul, hinv, smul_zero]
 
 end TateModule
 

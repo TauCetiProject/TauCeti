@@ -208,7 +208,7 @@ theorem existsUnique_mem_vertices (hm : m ≠ 0) (hp : p.Prime) (hpd : p * d ∣
   -- Write `d = e p ^ k` with `e` prime to `p`; then `k + 1 ≤ v_p(m)`.
   have hk : d.factorization p + 1 ≤ m.factorization p := by
     have := (Nat.factorization_le_iff_dvd (mul_ne_zero hp.ne_zero hd0) hm).2 hpd p
-    rwa [Nat.factorization_mul hp.ne_zero hd0, Finsupp.add_apply, hp.factorization_self,
+    rwa [Nat.factorization_mul hp.ne_zero hd0, add_apply, hp.factorization_self,
       add_comm] at this
   have hd : ordCompl[p] d * p ^ d.factorization p = d := by
     rw [mul_comm, Nat.ordProj_mul_ordCompl_eq_self]

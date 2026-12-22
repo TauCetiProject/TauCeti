@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.MeanValue
-public import TauCeti.Topology.MetricSpace.Antilipschitz
+public import Mathlib.Analysis.Calculus.ContDiff.Basic
+public import TauCeti.Analysis.Normed.Operator.FiniteDimensional
+public import TauCeti.Topology.MetricSpace.Antilipschitz.Basic
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Slope
 
 /-!
-# Quantitative embeddings of compact convex sets
+# Quantitative embeddings of compact sets
 
 An injective map with continuous derivative on a compact convex set is bounded below on chords
 if its derivatives are uniformly bounded below on the directions of those chords. The bound
@@ -22,6 +24,10 @@ This is the separation estimate used to preserve injectivity under small Lipschi
 secant approximations; compare Munkres, *Elementary Differential Topology*, Chapter II, §9.
 It rests on the uniform first-order approximation of such a map by its derivative at nearby
 points, `IsCompact.exists_pos_forall_norm_image_sub_sub_le`.
+Without convexity, a map that is C¹ near a compact set, injective on the set, and has
+injective derivatives there is antilipschitz on it
+(`IsCompact.exists_antilipschitzWith_of_contDiffOn_injOn`): short chords lie in small convex
+balls, where the chord bound below applies.
 
 Locally, no compactness is needed: if the derivatives of `f` within a convex set `s` stay within
 `C` of a fixed linear map `φ`, and `φ` stretches a chord `y - x` of `s` by at least `c`, then `f`
@@ -115,6 +121,47 @@ theorem mul_norm_sub_le_norm_image_sub_of_norm_hasFDerivWithin_sub_le {f : E →
   linarith
 
 end Convex
+
+namespace IsCompact
+
+variable {V E : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] {s : Set V}
+
+/-- A map that is C¹ on a neighborhood of a compact set, injective on the set, and has
+injective derivatives there is antilipschitz on that set. The domain is any finite-dimensional
+real normed space; neither the compact set nor its neighborhood need be convex. -/
+theorem exists_antilipschitzWith_of_contDiffOn_injOn [FiniteDimensional ℝ V]
+    (hs : IsCompact s) {f : V → E} {U : Set V} (hU : IsOpen U)
+    (hsU : s ⊆ U) (hf : ContDiffOn ℝ 1 f U)
+    (hi : InjOn f s) (hD : ∀ x ∈ s, Function.Injective (fderiv ℝ f x)) :
+    ∃ L : ℝ≥0, AntilipschitzWith L (s.domRestrict f) := by
+  have hDf := hf.continuousOn_fderiv_of_isOpen hU le_rfl
+  have hd x (hx : x ∈ U) :=
+    ((hf.contDiffAt (hU.mem_nhds hx)).differentiableAt one_ne_zero).hasFDerivAt
+  obtain ⟨c, hc, hbound⟩ := hs.exists_pos_forall_mul_norm_le (hDf.mono hsU) hD
+  obtain ⟨r, hr, hrU⟩ := hs.exists_cthickening_subset_open hU hsU
+  obtain ⟨δ, hδ, hclose⟩ := Metric.uniformContinuousOn_iff.mp
+    (hs.cthickening.uniformContinuousOn_of_continuous (hDf.mono hrU)) (c / 2) (half_pos hc)
+  obtain ⟨L, _, hL⟩ := hs.exists_antilipschitzWith_of_locally (hf.continuousOn.mono hsU) hi
+    (half_pos hc) (lt_min hr hδ) (δ := min r δ) fun x hx y _hy hxy ↦ by
+      -- Short chords lie in a convex ball inside the neighborhood where the derivative is uniform.
+      let B := closedBall x ‖y - x‖
+      have hxy' : ‖y - x‖ < min r δ := by rwa [dist_comm, dist_eq_norm] at hxy
+      have hBs : B ⊆ cthickening r s :=
+        (closedBall_subset_closedBall (hxy'.le.trans (min_le_left _ _))).trans
+          (closedBall_subset_cthickening hx r)
+      have hnear : ∀ z ∈ B, ‖fderiv ℝ f z - fderiv ℝ f x‖ ≤ c / 2 := fun z hz ↦ by
+        rw [← dist_eq_norm]
+        exact (hclose z (hBs hz) x (self_subset_cthickening s hx)
+          ((mem_closedBall.mp hz).trans_lt (hxy'.trans_le (min_le_right _ _)))).le
+      have hest := Convex.mul_norm_sub_le_norm_image_sub_of_norm_hasFDerivWithin_sub_le
+        (fun z hz ↦ (hd z (hrU (hBs hz))).hasFDerivWithinAt) hnear (convex_closedBall x _)
+        (by simp [B] : x ∈ B) (by simp [B, dist_eq_norm] : y ∈ B) (hbound x hx (y - x))
+      simp only [dist_eq_norm, norm_sub_rev x y, norm_sub_rev (f x) (f y)]
+      linarith
+  exact ⟨L, hL⟩
+
+end IsCompact
 
 section Pointwise
 

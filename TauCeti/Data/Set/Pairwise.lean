@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Function
 public import Mathlib.Data.Set.Pairwise.Basic
 
 /-!
@@ -19,6 +20,8 @@ public import Mathlib.Data.Set.Pairwise.Basic
 * `Set.exists_pairwise_disjoint_of_forall_exists_diff`: if every set with a property `P` contains
   a piece with a property `Q` whose removal keeps `P`, removing pieces one at a time gives a
   sequence of pairwise disjoint sets with `Q`.
+* `Set.PairwiseDisjoint.bijOn`: choosing in each of a family of pairwise disjoint sets the only
+  point of `A` it contains gives a bijection onto `A`, when the family covers `A`.
 -/
 
 public section
@@ -55,6 +58,18 @@ theorem exists_pairwise_disjoint_of_forall_exists_diff {P Q : Set α → Prop} {
   have hx : x ∈ (U (m + 1)).val := hU (Nat.succ_le_of_lt hmn) (hSv _ _ hxn)
   rw [hsucc] at hx
   exact hx.2 hxm
+
+/-- **Representatives of a disjoint cover.** Let the pairwise disjoint sets `U x`, `x ∈ Z`, cover
+`A`, and let `φ x` be the only point of `A` in `U x`. Then `φ` is a bijection from `Z` onto
+`A`. -/
+theorem PairwiseDisjoint.bijOn {Z : Set ι} {U : ι → Set α} {A : Set α} {φ : ι → α}
+    (hU : Z.PairwiseDisjoint U) (hφA : MapsTo φ Z A) (hφU : ∀ x ∈ Z, φ x ∈ U x)
+    (huniq : ∀ x ∈ Z, ∀ a ∈ A, a ∈ U x → a = φ x) (hcov : ∀ a ∈ A, ∃ x ∈ Z, a ∈ U x) :
+    BijOn φ Z A := by
+  refine ⟨hφA, fun x hx x' hx' h ↦ by_contra fun hne ↦ ?_, fun a ha ↦ ?_⟩
+  · exact (hU hx hx' hne).ne_of_mem (hφU x hx) (hφU x' hx') h
+  · obtain ⟨x, hx, hax⟩ := hcov a ha
+    exact ⟨x, hx, (huniq x hx a ha hax).symm⟩
 
 end Set
 

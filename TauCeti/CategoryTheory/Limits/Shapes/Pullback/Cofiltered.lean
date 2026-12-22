@@ -20,6 +20,10 @@ Let `D : I ⥤ C` be a diagram in a category with pullbacks, `i : I`, and `r : Z
 `c.pt ×_{Dᵢ} Z`. When `I` is cofiltered, the base change of a limit cone is a limit cone
 (`CategoryTheory.Limits.IsLimit.pullbackOver`).
 
+For a connected diagram in `Over S`, base change along `r : X ⟶ S` followed by postcomposition
+back to `Over S` also preserves limit cones detected in the underlying category
+(`CategoryTheory.Limits.IsLimit.overPullbackCompMap`).
+
 Objectwise, `D.pullbackOver r` is the composite `Over.post D ⋙ Over.pullback r ⋙ Over.forget Z`,
 and the limit statement is transported from that composite. It is stated with the objects
 `pullback (D.map j.hom) r` and the transition maps `pullback.map` so that the pullback projections
@@ -45,6 +49,18 @@ public section
 open CategoryTheory Limits
 
 namespace CategoryTheory.Limits
+
+/-- Base change in `Over S`, with the resulting cone viewed over `S` again, preserves limits
+detected by the forgetful functor when the diagram is connected. -/
+noncomputable def IsLimit.overPullbackCompMap
+    {C : Type*} [Category* C] [HasPullbacks C] {I : Type*} [Category* I] [IsConnected I]
+    {S X : C} (r : X ⟶ S) {D : I ⥤ Over S} {c : Cone D}
+    (hc : IsLimit ((Over.forget S).mapCone c)) :
+    IsLimit ((Over.forget S).mapCone ((Over.pullback r ⋙ Over.map r).mapCone c)) := by
+  have hc' : IsLimit c := isLimitOfReflects (Over.forget S) hc
+  -- Postcomposition changes the structure maps, keeping the pullback objects and cone legs.
+  change IsLimit ((Over.forget X).mapCone ((Over.pullback r).mapCone c))
+  exact isLimitOfPreserves (Over.forget X) (isLimitOfPreserves (Over.pullback r) hc')
 
 variable {C : Type*} [Category* C] [HasPullbacks C] {I : Type*} [Category* I] (D : I ⥤ C) {i : I}
   {Z : C} (r : Z ⟶ D.obj i)

@@ -1,14 +1,14 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Functor
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Quasicoherent
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.BaseChange
 public import TauCeti.AlgebraicGeometry.Modules.AffineRestriction
 
@@ -268,5 +268,44 @@ theorem pullbackTwistingSheafSymmetricBaseChangeIso_hom (m : ℤ) :
         (symmetricAlgebraScalarTensorIso_hom_comp_baseChangeProjection R S M)).hom.app
         (twistingSheaf (homogeneousSubmodule R M) m) ≫ pullbackTwistingSheafMap _ _ m := by
   simp [pullbackTwistingSheafSymmetricBaseChangeIso]
+
+local notation "𝒜ₛ" => homogeneousSubmodule R M
+local notation "ℬₛ" => homogeneousSubmodule S (S ⊗[R] M)
+
+/-- On global sections the symmetric-algebra twist comparison sends the pullback of a
+homogeneous form to its scalar extension. -/
+theorem pullbackTwistingSheafSymmetricBaseChangeIso_hom_app_pullbackSections_toTwistingSheaf
+    (j : ℕ) (r : 𝒜ₛ j) :
+    (Proj.pullbackTwistingSheafSymmetricBaseChangeIso R S M j).hom.app ⊤
+      (((symmetricAlgebraScalarTensorIso R S M).hom ≫
+        baseChangeProjection 𝒜ₛ S).pullbackSections (Proj.twistingSheaf 𝒜ₛ j) ⊤
+        (Proj.toTwistingSheaf 𝒜ₛ (rfl : (j : ℤ) = j) ⊤ r)) =
+    Proj.toTwistingSheaf ℬₛ (rfl : (j : ℤ) = j) ⊤
+      ((homogeneousSubmoduleEquivBaseChange j).symm (1 ⊗ₜ[R] r)) := by
+  rw [← Scheme.Hom.pullbackSectionsLE_top,
+    Proj.pullbackTwistingSheafSymmetricBaseChangeIso_hom,
+    Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply,
+    Scheme.Hom.pullbackSectionsLE_congr]
+  let graded : 𝒜ₛ →+*ᵍ ℬₛ := scalarTensorGradedAlgHom.toGradedRingHom.comp
+    (TauCeti.GradedAlgebra.baseChangeMap S 𝒜ₛ)
+  let hgraded := HomogeneousIdeal.irrelevant_le_map_comp
+    (HomogeneousIdeal.irrelevant_le_map_baseChangeMap S 𝒜ₛ)
+    (HomogeneousIdeal.irrelevant_le_map_of_surjective
+      (scalarTensorGradedAlgHom (R := R) (S := S) (M := M)).toGradedRingHom
+      (by
+        -- The graded ring map has the underlying function of the graded algebra map.
+        change Function.Surjective (scalarTensorGradedAlgHom (R := R) (S := S) (M := M))
+        exact scalarTensorGradedAlgHom_rightInverse.surjective))
+  have hform : (⟨graded r, Graded.map_mem graded r.property⟩ : ℬₛ j) =
+      (homogeneousSubmoduleEquivBaseChange j).symm (1 ⊗ₜ[R] r) := by
+    apply Subtype.ext
+    rw [coe_homogeneousSubmoduleEquivBaseChange_symm_apply]
+    simp only [graded, GradedRingHom.comp_apply, TauCeti.GradedAlgebra.baseChangeMap_apply,
+      LinearMap.baseChange_tmul, Submodule.subtype_apply]
+    exact TensorProduct.scalarTensorGradedAlgHom_apply _
+  rw [Scheme.Hom.pullbackSectionsLE_top]
+  exact (Proj.pullbackTwistingSheafMap_app_pullbackSections graded hgraded j ⊤ _).trans
+    ((Proj.comap_toTwistingSheaf graded hgraded Set.Subset.rfl rfl r).trans
+      (congrArg (Proj.toTwistingSheaf ℬₛ rfl ⊤) hform))
 
 end AlgebraicGeometry.Proj

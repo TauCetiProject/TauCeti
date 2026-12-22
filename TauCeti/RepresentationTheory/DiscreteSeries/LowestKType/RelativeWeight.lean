@@ -10,7 +10,9 @@ import TauCeti.Algebra.Ring.Int.Units
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Fintype.BigOperators
+import Mathlib.Data.Int.Interval
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Ring
 
 /-!
 # Weights of lowest `K`-types relative to the vacuum
@@ -23,9 +25,11 @@ weight `(#{c | ε r = ε' c} - #{c | ε r ≠ ε' c}) / 2` at the row `r`. The w
 `TauCeti.fockRelWeight ε ε' γ l r = Λ(l) r - γ + #{c | ε r ≠ ε' c}`.
 
 For a parameter `m` of the columns matching `l` (`TauCeti.DiscreteSeries.IsMatching` with the
-columns as first space), matched rows and columns have equal relative weights. This weight count
-is a first step towards the uniqueness of joint harmonics
-(`TauCeti/RepresentationTheory/DiscreteSeries/JointHarmonic.lean`).
+columns as first space), matched rows and columns have equal relative weights. When the gap is at
+least `n - n'`, a row whose shifted entry `L` satisfies `n' - n < s L` for a sign `s` has relative
+weight of sign `s` or zero.
+These weight counts are used for the uniqueness of joint harmonics
+(`TauCeti/RepresentationTheory/DiscreteSeries/JointHarmonic/Uniqueness.lean`).
 
 The signs are units of `ℤ`, as in `TauCeti.DiscreteSeries.IsMatching`, while the Fock module
 records them as Booleans. The vacuum weight above is meant for the signs `true ↦ 1`,
@@ -42,15 +46,18 @@ and `ε r = ε' c` (see `TauCeti.lowestKType_def`), which this relabelling prese
   the relative weight as the shifted entry plus sums of signs.
 * `TauCeti.DiscreteSeries.IsMatching.fockRelWeight_eq`: matched rows and columns have equal
   relative weights.
+* `TauCeti.DiscreteSeries.IsMatching.units_mul_fockRelWeight_nonneg`: when the gap is at least
+  `n - n'`, a row whose shifted entry `L` satisfies `n' - n < s L` for a sign `s` has relative
+  weight of sign `s` or zero.
 
 ## Attribution
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
 `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`, declarations
-`New.HCParam.HasGap.two_mul_relWeight`, `New.IsMatch.sum_cols_le_sum_rows` and
-`New.IsMatch.relWeight_eq_neg`. There the column action is the contragredient of the one here, so
-matched relative weights are opposite.
+`New.HCParam.HasGap.two_mul_relWeight`, `New.IsMatch.sum_cols_le_sum_rows`,
+`New.IsMatch.relWeight_eq_neg` and `New.IsMatch.sign_mul_relWeight_nonneg`. There the column
+action is the contragredient of the one here, so matched relative weights are opposite.
 
 Also adapted from the second half of the closed Tau Ceti pull request
 [#56122](https://github.com/TauCetiProject/TauCeti/pull/56122) by tauceti-ai-for-science:
@@ -147,6 +154,64 @@ theorem fockRelWeight_eq {c : I'} {r : I} (hrc : IsMatchedPair ε' ε γ γ' m l
   have h_c := hm.left.two_mul_fockRelWeight (ε' := ε) (γ := γ') c
   simp only [F, G, sum_add_distrib] at h_sum
   linarith
+
+/-- **The sign of a relative weight.** Let the gap of the matching be at least `n - n'`, where
+`n`, `n'` are the numbers of rows and columns, let `s = ±1`, and let the shifted entry
+`l r - 2γ + n'` of the row `r` satisfy `n' - n < s (l r - 2γ + n')`. Then the relative weight at
+`r` has the sign `s` or vanishes. -/
+theorem units_mul_fockRelWeight_nonneg (r : I) (s : ℤˣ) (hgap : card I - card I' ≤ gap)
+    (hr : (card I' : ℤ) - card I < s * shiftedEntry γ (card I') l r) :
+    0 ≤ s * fockRelWeight ε ε' γ l r := by
+  classical
+  -- Write `s L j + n - n' = 2 v j + 1` with `v` injective; at most `v r + 1` rows have
+  -- `n' - n < s L j ≤ s L r`. Compare `s` times the sums of `two_mul_fockRelWeight` along `hm`.
+  let v (j : I) : ℤ := (s * shiftedEntry γ (card I') l j + ((card I : ℤ) - card I')) / 2
+  have h_odd (j : I) :
+      s * shiftedEntry γ (card I') l j + ((card I : ℤ) - card I') = 2 * v j + 1 := by
+    obtain ⟨k, hk⟩ := hm.right.parity j
+    rcases Int.units_eq_one_or s with h | h <;>
+      simp only [v, h, shiftedEntry_def, Units.val_one, Units.val_neg, one_mul, neg_mul] <;> omega
+  have hv_inj : Function.Injective v := fun i j hij ↦
+    shiftedEntry_injective (γ := γ) (m := card I') hm.right.injective <|
+      mul_left_cancel₀ s.ne_zero <| by linarith [h_odd i, h_odd j]
+  have h_card : (#{j | v j ∈ Icc 0 (v r)} : ℤ) ≤ v r + 1 := by
+    have := card_le_card_of_injOn v (s := {j | v j ∈ Icc 0 (v r)}) (t := Icc 0 (v r))
+      (fun _ hj ↦ (mem_filter.1 hj).2) hv_inj.injOn
+    rw [Int.card_Icc] at this
+    have := h_odd r
+    omega
+  have hr' : -((card I : ℤ) - card I') < s * shiftedEntry γ (card I') l r := by rwa [neg_sub]
+  have h_iff (j : I) : v j ∈ Icc 0 (v r) ↔ -((card I : ℤ) - card I') <
+      s * shiftedEntry γ (card I') l j ∧
+      s * shiftedEntry γ (card I') l j ≤ s * shiftedEntry γ (card I') l r := by
+    rw [mem_Icc]; have := h_odd j; have := h_odd r; omega
+  have hL i j := (shiftedEntry_sub_shiftedEntry γ (card I') l i j).symm
+  let F (j : I) : ℤ := s * ((ε r : ℤ) * ε j * (l j - l r).sign) +
+    (if v j ∈ Icc 0 (v r) then 2 else 0) - 1
+  let G (c : I') : ℤ := s * ((ε r : ℤ) * ε' c) - 1
+  have h_le : ∑ c, G c ≤ ∑ j, F j := by
+    refine hm.sum_le_sum F G (fun d j hjd ↦ ?_) (fun j hj ↦ ?_) (fun d _ ↦ ?_)
+    · simp only [F, G, hL, h_iff]
+      exact sub_le_sub_right (Int.units_mul_le_units_mul_sign_add_ite _ _ _ _ hr'
+        (isMatchedPair_iff.1 hjd).2) 1
+    · -- Rows of different signs are at least `2 (n - n')` apart by the gap.
+      simp only [F, hL, h_iff]
+      refine sub_nonneg.2 (Int.one_le_units_mul_sign_add_ite _ _ _ hr' hj fun h_ne ↦ ?_)
+      rw [shiftedEntry_sub_shiftedEntry, abs_sub_comm]
+      exact le_trans (by omega) (hm.right.gap_le r j h_ne)
+    · rcases Int.units_eq_one_or s with h | h <;> rcases Int.units_eq_one_or (ε r) with h' | h' <;>
+        rcases Int.units_eq_one_or (ε' d) with h'' | h'' <;> simp [G, h, h', h'']
+  have h_two := hm.right.two_mul_fockRelWeight (ε' := ε') (γ := γ) r
+  have h_F : ∑ j, F j = s * ∑ j, (ε r : ℤ) * ε j * (l j - l r).sign +
+      2 * #{j | v j ∈ Icc 0 (v r)} - card I := by
+    simp only [F, sum_sub_distrib, sum_add_distrib, ← mul_sum, sum_const, card_univ,
+      mul_one, sum_ite, nsmul_eq_mul]
+    ring
+  have h_G : ∑ c, G c = s * ∑ c, (ε r : ℤ) * ε' c - card I' := by
+    simp [G, sum_sub_distrib, ← mul_sum]
+  have h_s := congrArg ((s : ℤ) * ·) h_two
+  simp only [mul_add, mul_sub, mul_left_comm (s : ℤ) 2] at h_s
+  have := h_odd r; omega
 
 end DiscreteSeries.IsMatching
 
