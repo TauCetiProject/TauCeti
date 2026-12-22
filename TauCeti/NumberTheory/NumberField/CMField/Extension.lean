@@ -28,6 +28,10 @@ complex conjugations of an algebraic closure of `ℚ` fixes it pointwise
   when `K` is. Every complex conjugation inverts roots of unity, so each `c₁ c₂` fixes the roots of
   unity, as well as `K`, and hence the field `L` they generate over `K`. The set of orders of the
   adjoined roots of unity may be infinite.
+* For a CM field `E` in a normal extension `Ω` of `ℚ`, a subgroup of `Gal(Ω/E)` fixes a CM field
+  as soon as it contains every composite `c₁ ∘ c` of a complex conjugation `c₁` of `Ω` with one
+  fixed ring automorphism `c` restricting to the complex conjugation of `E`. On the fixed field
+  every complex conjugation then acts as `c` does, so the products `c₁ c₂` fix it.
 
 ## Main results
 
@@ -39,6 +43,8 @@ complex conjugations of an algebraic closure of `ℚ` fixes it pointwise
 * `TauCeti.NumberField.isTotallyReal_or_isCMField_of_isCyclotomicExtension`: a cyclotomic
   extension of a totally real or CM field is totally real or CM.
 * `NumberField.IsCMField.of_isCyclotomicExtension`: a cyclotomic extension of a CM field is CM.
+* `TauCeti.NumberField.isCMField_fixedField`: the fixed field of a subgroup of `Gal(Ω/E)`
+  containing every `c₁ ∘ c`, `c₁` a complex conjugation, is CM.
 * `TauCeti.NumberField.IsCMField.induction_on_type`: a statement about a CM field follows from its
   proof for the CM fields in `Type` isomorphic to it.
 
@@ -93,6 +99,32 @@ theorem isTotallyReal_or_isCMField_of_isCyclotomicExtension (S : Set ℕ) (K L :
   | algebraMap r => exact hK c₁ hc₁ c₂ hc₂ r
   | add y z _ _ hy hz => simp only [map_add, hy, hz]
   | mul y z _ _ hy hz => simp only [map_mul, hy, hz]
+
+open IntermediateField in
+/-- **A fixed field containing the conjugations over a CM field is CM.** Let `E` be a CM field in a
+normal extension `Ω` of `ℚ` and `c` a ring automorphism of `Ω` restricting to the complex
+conjugation of `E`. If a subgroup `H` of `Gal(Ω/E)` contains every automorphism `c₁ ∘ c` with `c₁` a
+complex conjugation of `Ω`, then the fixed field of `H` is CM. -/
+theorem isCMField_fixedField {E Ω : Type*} [Field E] [CharZero E] [Algebra.IsIntegral ℚ E]
+    [IsCMField E] [Field Ω] [CharZero Ω] [Normal ℚ Ω] [Algebra E Ω] {c : Ω ≃+* Ω}
+    (hc : ∀ x, c (algebraMap E Ω x) = algebraMap E Ω (IsCMField.complexConj E x))
+    {H : Subgroup (Ω ≃ₐ[E] Ω)}
+    (hH : ∀ g : Ω ≃ₐ[E] Ω, (∃ c₁ ∈ complexConjugations Ω, ∀ x, g x = c₁ (c x)) → g ∈ H) :
+    IsCMField (fixedField H) := by
+  have : IsTotallyComplex (fixedField H) := isTotallyComplex_of_algebra E _
+  have : Algebra.IsIntegral ℚ (fixedField H) :=
+    .of_injective (IsScalarTower.toAlgHom ℚ (fixedField H) Ω) (fixedField H).val.injective
+  -- A complex conjugation `c₁` composed with `c` fixes `E`, so it lies in `H`.
+  have hfix {c₁ : Gal(Ω/ℚ)} (hc₁ : c₁ ∈ complexConjugations Ω) (y : fixedField H) :
+      c₁ (c y) = y := by
+    refine (mem_fixedField_iff H _).mp y.prop
+      (AlgEquiv.ofCommutes (c.trans (c₁ : Ω ≃+* Ω)) fun e ↦ ?_) (hH _ ⟨c₁, hc₁, fun _ ↦ rfl⟩)
+    simp [hc, apply_eq_complexConj_of_isCMField hc₁ (algebraMap E Ω)]
+  refine ((isTotallyReal_or_isCMField_iff (fixedField H).val.toRingHom).mpr
+    fun c₁ hc₁ c₂ hc₂ y ↦ ?_).resolve_left IsTotallyComplex.not_isTotallyReal
+  -- `c₂ y = c y`, since `c₂` sends `c y` back to `y`.
+  have h₂ : c₂ (y : Ω) = c y := apply_eq_of_apply_eq_of_mem_complexConjugations hc₂ (hfix hc₂ y)
+  simpa [h₂] using hfix hc₁ y
 
 end TauCeti.NumberField
 
