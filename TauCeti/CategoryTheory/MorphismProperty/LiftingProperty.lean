@@ -13,9 +13,7 @@ public import Mathlib.CategoryTheory.MorphismProperty.LiftingProperty
 # Lifting properties of images of morphism properties
 
 The right lifting property against a union of classes of morphisms is the intersection of the
-right lifting properties against each class (`MorphismProperty.rlp_iSup`). Passing to the opposite
-category exchanges the left and right lifting properties (`MorphismProperty.llp_op` and
-`MorphismProperty.rlp_op`).
+right lifting properties against each class (`MorphismProperty.rlp_iSup`).
 
 For an adjunction `F ⊣ G`, a morphism `p` has the right lifting property against the image
 `T.strictMap F` of a class `T` exactly when `G.map p` has the right lifting property against
@@ -32,6 +30,9 @@ transferred generators remain admissible for the small object argument.
 
 * P. S. Hirschhorn, *Model categories and their localizations*, Mathematical Surveys and
   Monographs 99, American Mathematical Society, 2003, Section 11.3.
+
+Passing to the opposite category exchanges the left and right lifting properties
+(`MorphismProperty.llp_op` and `MorphismProperty.rlp_op`).
 -/
 
 public section
@@ -62,20 +63,6 @@ lemma rlp_iSup {ι : Sort*} (T : ι → MorphismProperty C) :
     (⨆ i, T i).rlp = ⨅ i, (T i).rlp :=
   gc_llp_rlp.u_iInf
 
-/-- The left lifting property against `W.op` in the opposite category is the right lifting property
-against `W`. -/
-@[simp]
-lemma llp_op (W : MorphismProperty C) : W.op.llp = W.rlp.op := by
-  ext X Y f
-  exact ⟨fun h _ _ g hg ↦ (h g.op hg).unop, fun h _ _ g hg ↦ (h g.unop hg).op⟩
-
-/-- The right lifting property against `W.op` in the opposite category is the left lifting property
-against `W`. -/
-@[simp]
-lemma rlp_op (W : MorphismProperty C) : W.op.rlp = W.llp.op := by
-  ext X Y f
-  exact ⟨fun h _ _ g hg ↦ (h g.op hg).unop, fun h _ _ g hg ↦ (h g.unop hg).op⟩
-
 /-- The image of a family of morphisms is the family of their images. -/
 lemma strictMap_ofHoms {ι : Type*} {A B : ι → C} (f : ∀ i, A i ⟶ B i) (F : C ⥤ D) :
     (ofHoms f).strictMap F = ofHoms (fun i ↦ F.map (f i)) := by
@@ -92,6 +79,20 @@ instance isSmall_strictMap (T : MorphismProperty C) [IsSmall.{w} T] (F : C ⥤ D
   obtain ⟨ι, A, B, f, rfl⟩ := (isSmall_iff_eq_ofHoms.{w} T).1 inferInstance
   rw [strictMap_ofHoms]
   infer_instance
+
+/-- The left lifting property against `W.op` in the opposite category is the right lifting property
+against `W`. -/
+@[simp]
+lemma llp_op (W : MorphismProperty C) : W.op.llp = W.rlp.op := by
+  ext X Y f
+  exact ⟨fun h _ _ g hg ↦ (h g.op hg).unop, fun h _ _ g hg ↦ (h g.unop hg).op⟩
+
+/-- The right lifting property against `W.op` in the opposite category is the left lifting property
+against `W`. -/
+@[simp]
+lemma rlp_op (W : MorphismProperty C) : W.op.rlp = W.llp.op := by
+  ext X Y f
+  exact ⟨fun h _ _ g hg ↦ (h g.op hg).unop, fun h _ _ g hg ↦ (h g.unop hg).op⟩
 
 end MorphismProperty
 
