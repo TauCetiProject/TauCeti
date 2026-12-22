@@ -35,6 +35,8 @@ reduction results in `TauCeti.RingTheory.AdicCompletion.Regular.Reduction` consu
 * `IsPrecomplete.exists_eventually_sub_mem`, `IsHausdorff.eq_of_eventually_sub_mem`: a sequence
   that is eventually constant modulo each `I ^ n • M` has an `I`-adic limit in a precomplete
   module, and this limit is unique in a Hausdorff module.
+* `IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem`: a sequence whose `n`th consecutive
+  difference lies in `I ^ n • M` converges in a precomplete module, at the rate of its differences.
 * `IsHausdorff.map_eq_of_forall_sub_mem`: an `R`-linear endomorphism of an `I`-adically Hausdorff
   module that fixes every term of a sequence fixes its `I`-adic limit.
 * `AdicCompletion.transitionMap_mk`: the transition maps send the class of an element to its
@@ -87,6 +89,21 @@ theorem IsPrecomplete.exists_eventually_sub_mem [IsPrecomplete I M] {u : ℕ →
   have := add_mem (sub_mem (hb n k ((hbB le_rfl).trans hk)) (hb n (B n) (hbB le_rfl)))
     (SModEq.sub_mem.1 (hL n))
   rwa [sub_sub_sub_cancel_right, sub_add_sub_cancel] at this
+
+variable {I} in
+/-- In an `I`-adically precomplete module, a sequence whose `n`th consecutive difference lies in
+`I ^ n • M` has an `I`-adic limit `L`, with `u n - L ∈ I ^ n • M` for every `n`. -/
+theorem IsPrecomplete.exists_forall_sub_mem_of_succ_sub_mem [IsPrecomplete I M] {u : ℕ → M}
+    (hu : ∀ n, u (n + 1) - u n ∈ I ^ n • (⊤ : Submodule R M)) :
+    ∃ L : M, ∀ n, u n - L ∈ I ^ n • (⊤ : Submodule R M) := by
+  obtain ⟨L, hL⟩ := IsPrecomplete.prec ‹_› (f := u) fun {m n} hmn ↦ by
+    induction n, hmn using Nat.le_induction with
+    | base => rfl
+    | succ n hmn ih =>
+      refine ih.trans (SModEq.sub_mem.mpr ?_)
+      rw [← neg_sub]
+      exact neg_mem (Submodule.smul_mono_left (Ideal.pow_le_pow_right hmn) (hu n))
+  exact ⟨L, fun n ↦ SModEq.sub_mem.mp (hL n)⟩
 
 variable {I} in
 /-- In an `I`-adically Hausdorff module, a sequence has at most one `I`-adic limit. -/
