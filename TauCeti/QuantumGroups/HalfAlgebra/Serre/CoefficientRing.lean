@@ -17,6 +17,7 @@ import Mathlib.RingTheory.KrullDimension.Polynomial
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.PrincipalIdealDomainOfPrime
+import TauCeti.QuantumGroups.QuantumInteger.Laurent.FactorialEval
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.Jacobson.Int
 
@@ -246,11 +247,10 @@ theorem specialize_laurentEval_laurentQuantumFactorial {K : Type*} [Field K] {q 
     (hq : IsGenericQuantumParameter q) {d : ℕ} (hd : 0 < d) (n : ℕ) :
     specialize hq (laurentEval (parameter ^ d) (laurentQuantumFactorial n)) =
       quantumFactorial (q ^ d) n := by
-  let u := Units.mk0 (q ^ d) (pow_ne_zero d hq.ne_zero)
-  have heval := laurentEval_unique u ((specialize hq).comp (laurentEval (parameter ^ d))) (by
-    simp [u, Units.val_pow_eq_pow_val])
-  exact (DFunLike.congr_fun heval _).trans
-    (laurentEval_laurentQuantumFactorial (hq.pow hd).sub_inv_ne_zero n)
+  have h : specialize hq ↑(parameter ^ d) = q ^ d := by simp [Units.val_pow_eq_pow_val]
+  have := TauCeti.map_laurentEval_laurentQuantumFactorial (specialize hq).toRingHom
+    (u := parameter ^ d) (by simpa [h] using (hq.pow hd).sub_inv_ne_zero) n
+  simpa [h] using this
 
 /-- A ring map to a field sends an evaluated Laurent quantum factorial to the quantum
 factorial at the image of its parameter. -/
@@ -258,11 +258,10 @@ theorem map_laurentEval_laurentQuantumFactorial {K : Type*} [Field K]
     (f : SerreCoefficientRing →+* K) {d : ℕ} (hd : 0 < d) (n : ℕ) :
     f (laurentEval (parameter ^ d) (laurentQuantumFactorial n)) =
       quantumFactorial (f (parameter : SerreCoefficientRing) ^ d) n := by
-  have hq := isGenericQuantumParameter_apply_parameter f
-  have hf : (specialize hq : SerreCoefficientRing →+* K) = f :=
-    ringHom_ext (specialize_parameter hq)
-  rw [← specialize_laurentEval_laurentQuantumFactorial hq hd n, ← RingHom.congr_fun hf,
-    AlgHom.coe_toRingHom]
+  have h : f ↑(parameter ^ d) = f (parameter : SerreCoefficientRing) ^ d := by
+    rw [Units.val_pow_eq_pow_val, map_pow]
+  rw [TauCeti.map_laurentEval_laurentQuantumFactorial f (u := parameter ^ d) (by
+    rw [h]; exact ((isGenericQuantumParameter_apply_parameter f).pow hd).sub_inv_ne_zero), h]
 
 end SerreCoefficientRing
 
