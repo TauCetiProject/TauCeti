@@ -27,7 +27,9 @@ inserted vector. This includes the case of a commutative base semiring.
 * `ContinuousAlternatingMap.curryLeftTopological_curryLeftTopological`: inserting the same vector
   twice gives zero.
 
-Over a commutative semiring, forgetting continuity recovers Mathlib's `AlternatingMap.curryLeft`.
+The construction of `curryLeftTopologicalLinear` follows Mathlib's `AlternatingMap.curryLeft`,
+including its proof that the resulting map is alternating. Over a commutative semiring,
+forgetting continuity in `curryLeftTopological` recovers `AlternatingMap.curryLeft`.
 The sign formula follows from `AlternatingMap.map_insertNth_of_semiring`.
 
 ## References
