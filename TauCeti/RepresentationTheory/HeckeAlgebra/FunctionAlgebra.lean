@@ -234,11 +234,11 @@ instance : IsAddApply (K.HeckeFunctionAlgebra A) where
 
 /-- Scalar multiplication of Hecke functions evaluates pointwise, as required by Mathlib's
 `FunLike` API; this provides the `simp` lemma `FunLike.coe_smul`. -/
-instance : IsSMulApply A (K.HeckeFunctionAlgebra A) where
+instance instIsSMulApply : IsSMulApply A (K.HeckeFunctionAlgebra A) where
 
 /-- Natural multiples of Hecke functions evaluate pointwise, as required by Mathlib's `FunLike`
 API. -/
-instance : IsSMulApply ℕ (K.HeckeFunctionAlgebra A) where
+instance instIsSMulApplyNat : IsSMulApply ℕ (K.HeckeFunctionAlgebra A) where
 
 @[simp] theorem coe_one : ⇑(1 : K.HeckeFunctionAlgebra A) = Set.indicator (K : Set G) 1 := (rfl)
 
@@ -312,7 +312,8 @@ instance : Algebra A (K.HeckeFunctionAlgebra A) :=
     (fun c f f' ↦ ext fun x ↦ by
       simp only [coe_mul, FunLike.coe_smul, heckeConv_smul_left K f.isHeckeFunction.finite_support])
     (fun c f f' ↦ ext fun x ↦ by
-      simp only [coe_mul, FunLike.coe_smul, heckeConv_smul_right K f.isHeckeFunction.finite_support])
+      simp only [coe_mul, FunLike.coe_smul,
+        heckeConv_smul_right K f.isHeckeFunction.finite_support])
 
 @[simp] theorem coe_algebraMap (c : A) :
     ⇑(algebraMap A (K.HeckeFunctionAlgebra A) c) = c • Set.indicator (K : Set G) 1 := by
