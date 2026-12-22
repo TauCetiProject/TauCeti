@@ -661,12 +661,9 @@ theorem stableEsymmPart_eq_sum_kostkaNumber_conjugate_smul_stableSchur (μ : n.P
     exact Fintype.sum_bijective _ (Function.Involutive.bijective
       _root_.Nat.Partition.conjugate_conjugate) _ _ fun ν => by
         simp [_root_.Nat.Partition.conjugate_conjugate]
-  -- The coefficients are natural numbers, so the identity descends to `ℕ`, where it is
-  -- transported to `R` by the change of coefficients.
-  have hℕ : stableEsymmPart ℕ μ =
-      ∑ ν : n.Partition, kostkaNumber ν.conjugate μ • stableSchur ℕ ν :=
-    stableSymmetricMap_injective (Nat.castRingHom ℤ) Nat.cast_injective (by simpa using hℤ)
-  simpa using congrArg (stableSymmetricMap (Nat.castRingHom R) n) hℕ
+  -- The coefficients are natural numbers, so the identity holds over `R` as well.
+  simpa using stableSymmetricMap_natCastRingHom_eq_sum_smul_stableSchur (R := R) (S := ℤ)
+    (x := stableEsymmPart ℕ μ) (by simpa using hℤ)
 
 end Kostka
 

@@ -46,6 +46,9 @@ characteristic.
 
 * `TauCeti.SymmetricFunction.specialization_map`: changing coefficients and then specializing to
   `d` variables is specializing and then changing the coefficients of the polynomial.
+* `TauCeti.stableSymmetricMap_natCastRingHom_eq_sum_smul_stableSchur`: for a symmetric
+  function defined over `ℕ`, a Schur expansion with natural coefficients holds over every
+  commutative semiring as soon as it holds over one of characteristic zero.
 * `TauCeti.stableSchurBasis_repr_stableSymmetricMap`: over commutative rings, the Schur
   coordinates of the image of a symmetric function of degree `n` are the images of its Schur
   coordinates.
@@ -161,6 +164,18 @@ theorem stableSymmetricMap_injective (hf : Function.Injective f) :
 theorem stableSymmetricMap_stableSchur (μ : n.Partition) :
     stableSymmetricMap f n (stableSchur R μ) = stableSchur S μ :=
   stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp [map_schurPoly]
+
+/-- **For a symmetric function defined over `ℕ`, a Schur expansion with natural coefficients holds
+over every commutative semiring as soon as it holds over one of characteristic zero**: if the image
+over `S` of a symmetric function `x` of degree `n` over `ℕ` is `∑_μ c_μ s_μ` with natural numbers
+`c_μ`, then the image of `x` over `R` is `∑_μ c_μ s_μ` too. -/
+theorem stableSymmetricMap_natCastRingHom_eq_sum_smul_stableSchur [CharZero S]
+    {x : stableSymmetricSubmodule ℕ n} {c : n.Partition → ℕ}
+    (h : stableSymmetricMap (Nat.castRingHom S) n x = ∑ μ, (c μ : S) • stableSchur S μ) :
+    stableSymmetricMap (Nat.castRingHom R) n x = ∑ μ, (c μ : R) • stableSchur R μ := by
+  have hℕ : x = ∑ μ, c μ • stableSchur ℕ μ :=
+    stableSymmetricMap_injective (Nat.castRingHom S) Nat.cast_injective (by simpa using h)
+  simp [hℕ]
 
 /-- Changing coefficients fixes the elementary symmetric functions. -/
 @[simp]
