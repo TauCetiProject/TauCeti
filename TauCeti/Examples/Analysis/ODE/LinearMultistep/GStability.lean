@@ -29,7 +29,9 @@ These examples test `TauCeti.LinearMultistepMethod.IsGStableWith` on standard me
   `G`.
 * G-stability with `k ≥ 1` steps implies A-stability
   (`TauCeti.LinearMultistepMethod.isAStable_of_isGStableWith`), so the trapezoidal rule and the
-  two-step backward differentiation formula are A-stable. The hypothesis `k ≥ 1` is needed: the
+  two-step backward differentiation formula are A-stable. The explicit Euler method is not
+  A-stable: at `μ = -2` the stability polynomial `ρ - μ σ = X + 1` has the root `-1` on the unit
+  circle. The hypothesis `k ≥ 1` is needed: the
   method with `k = 0` and `α = β = 0` is G-stable with the empty matrix, while its leading
   coefficient `α 0 - μ β 0` vanishes for every `μ`, so it is not A-stable.
 
@@ -105,6 +107,13 @@ theorem trapezoid_isAStable : trapezoid.IsAStable :=
 `G = (1/2, -1; -1, 5/2)`. -/
 theorem bdf_two_isAStable : (bdf 2).IsAStable :=
   isAStable_of_isGStableWith two_pos bdf_two_isGStableWith
+
+/-- The explicit Euler method is not A-stable: at `μ = -2` the root `-1` of `ρ - μ σ` lies on the
+unit circle. -/
+theorem not_explicitEuler_isAStable : ¬ explicitEuler.IsAStable := fun h ↦ by
+  have hroot := ((mem_stabilityRegion_iff _).mp ((isAStable_iff _).mp h (-2) (by norm_num))).2 (-1)
+  simp [aeval_rho, aeval_sigma, explicitEuler, Fin.sum_univ_two] at hroot
+  norm_num at hroot
 
 /-- The method with no steps and vanishing coefficients. -/
 def zeroMethod : LinearMultistepMethod 0 := ⟨0, 0⟩
