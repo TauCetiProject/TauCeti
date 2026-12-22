@@ -17,7 +17,7 @@ For a bounded operator `T` on a nonzero inner product space, the logarithmic nor
 
 ## Main results
 
-* `ContinuousLinearMap.re_inner_apply_self_le_logNorm_mul`: `re ⟪v, T v⟫ ≤ μ(T) ‖v‖²` for every
+* `ContinuousLinearMap.re_inner_self_apply_le_logNorm_mul`: `re ⟪v, T v⟫ ≤ μ(T) ‖v‖²` for every
   vector `v`.
 * `ContinuousLinearMap.logNorm_le_of_forall_re_inner_le`: on a nonzero space, a bound
   `re ⟪v, T v⟫ ≤ ω ‖v‖²` for every `v` gives `μ(T) ≤ ω`.
@@ -40,7 +40,7 @@ local notation "⟪" x ", " y "⟫" => inner 𝕜 x y
 
 /-- The real part of the numerical range is bounded by the logarithmic norm:
 `re ⟪v, T v⟫ ≤ μ(T) ‖v‖²` for every vector `v`. -/
-theorem re_inner_apply_self_le_logNorm_mul (T : E →L[𝕜] E) (v : E) :
+theorem re_inner_self_apply_le_logNorm_mul (T : E →L[𝕜] E) (v : E) :
     RCLike.re ⟪v, T v⟫ ≤ logNorm 𝕜 T * ‖v‖ ^ 2 := by
   rcases eq_or_ne v 0 with rfl | hv
   · simp

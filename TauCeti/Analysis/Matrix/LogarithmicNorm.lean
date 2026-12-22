@@ -102,13 +102,13 @@ theorem logNorm_toEuclideanCLM [Nonempty n] (A : Matrix n n 𝕜) :
     linarith
   have hμ : logNorm 𝕜 T = hB.eigenvalues₀ i₀ / 2 :=
     le_antisymm (T.logNorm_le_of_forall_re_inner_le hray)
-      (by simpa [hmax, hu1] using T.re_inner_apply_self_le_logNorm_mul (u i₀))
+      (by simpa [hmax, hu1] using T.re_inner_self_apply_le_logNorm_mul (u i₀))
   refine ⟨⟨⟨i₀, hμ.symm⟩, ?_⟩, ⟨⟨u i₀, hu1, by rw [hmax, hμ]⟩, ?_⟩⟩
   · rintro _ ⟨i, rfl⟩
     rw [hμ]
     exact div_le_div_of_nonneg_right (hB.eigenvalues₀_antitone (Fin.zero_le i)) two_pos.le
   · rintro _ ⟨v, hv, rfl⟩
-    simpa [hv] using T.re_inner_apply_self_le_logNorm_mul v
+    simpa [hv] using T.re_inner_self_apply_le_logNorm_mul v
 
 /-- **The logarithmic norm for the maximum norm** (Hundsdorfer–Verwer, (2.30)): for the sup norm
 on vectors, `μ∞(A) = max_i (re a_ii + ∑_{j ≠ i} ‖a_ij‖)`. -/
