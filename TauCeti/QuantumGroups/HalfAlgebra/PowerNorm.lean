@@ -113,8 +113,8 @@ private theorem norm_mul_sum_div {p : K} (h0 : p ≠ 0) (t : ℕ) :
   field_simp
 
 /-- **Norms of products with divided powers.** For `x` and `y` in the kernel of `Rᵢ`, the products
-`x θᵢ^(m)` and `y θᵢ^(n)` are orthogonal for Lusztig's form if `m ≠ n`, and for `m = n` their product
-is `(x, y)` times `∏ (1 - qᵢ^(-2t))⁻¹`, over `1 ≤ t ≤ n`. -/
+`x θᵢ^(m)` and `y θᵢ^(n)` are orthogonal for Lusztig's form if `m ≠ n`, and for `m = n` their
+product is `(x, y)` times `∏ (1 - qᵢ^(-2t))⁻¹`, over `1 ≤ t ≤ n`. -/
 theorem lusztigHalfPairing_mul_quantumDividedPower (hq : q ≠ 0) {x y : Half χ hχ}
     (hx : x ∈ halfRemoveRightKer χ hχ i) (hy : y ∈ halfRemoveRightKer χ hχ i) (m n : ℕ) :
     D.lusztigHalfPairing q (x * quantumDividedPower (q ^ D.symmetrizer i) (θ i) m)
