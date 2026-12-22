@@ -22,9 +22,10 @@ the line with unit tangents on `[a, b]`. The curvature may be unbounded near the
 
 ## Main results
 
-* `DifferentiableAt.re_deriv_deriv_mul_conj_deriv_eq_zero`: the acceleration of a curve of
-  unit speed is orthogonal to its velocity.
-* `DifferentiableAt.norm_deriv_deriv_eq_abs_im`: `‖γ''‖ = |k|` for a curve of unit speed.
+* `DifferentiableAt.re_deriv_mul_conj_eq_zero_of_eventually_norm_eq_one`: a locally unit-norm
+  complex-valued function is orthogonal to its derivative.
+* `DifferentiableAt.norm_deriv_eq_abs_im_of_eventually_norm_eq_one`: the derivative norm is the
+  absolute value of the imaginary part of its product with the conjugated function value.
 * `DifferentiableOn.intervalIntegrable_deriv_deriv_of_norm_deriv_eq_one`: `γ''` is interval
   integrable if `k` is.
 * `ContinuousOn.exists_contDiff_one_eqOn_Icc_of_norm_deriv_eq_one`: the `C¹` extension.
@@ -37,20 +38,22 @@ open scoped ComplexConjugate Topology
 
 variable {a b t : ℝ} {γ : ℝ → ℂ}
 
-/-- The acceleration of a planar curve of unit speed is orthogonal to its velocity. -/
-theorem DifferentiableAt.re_deriv_deriv_mul_conj_deriv_eq_zero
-    (hd : DifferentiableAt ℝ (deriv γ) t) (hunit : ∀ᶠ s in 𝓝 t, ‖deriv γ s‖ = 1) :
-    (deriv (deriv γ) t * conj (deriv γ t)).re = 0 := by
-  have h := hd.inner_deriv_deriv_deriv_eq_zero hunit
+/-- A differentiable complex-valued function of locally unit norm is orthogonal to its
+derivative. -/
+theorem DifferentiableAt.re_deriv_mul_conj_eq_zero_of_eventually_norm_eq_one
+    {v : ℝ → ℂ} (hd : DifferentiableAt ℝ v t) (hunit : ∀ᶠ s in 𝓝 t, ‖v s‖ = 1) :
+    (deriv v t * conj (v t)).re = 0 := by
+  have h := hd.inner_deriv_eq_zero_of_eventually_norm_eq hunit
   rw [real_inner_comm, Complex.inner] at h
   exact h
 
-/-- The norm of the acceleration of a planar curve of unit speed is the absolute value of its
-signed curvature. -/
-theorem DifferentiableAt.norm_deriv_deriv_eq_abs_im
-    (hd : DifferentiableAt ℝ (deriv γ) t) (hunit : ∀ᶠ s in 𝓝 t, ‖deriv γ s‖ = 1) :
-    ‖deriv (deriv γ) t‖ = |(deriv (deriv γ) t * conj (deriv γ t)).im| := by
-  rw [Complex.abs_im_eq_norm.2 (hd.re_deriv_deriv_mul_conj_deriv_eq_zero hunit), norm_mul,
+/-- For a differentiable complex-valued function of locally unit norm, the derivative norm equals
+the absolute value of the imaginary part of the derivative times the conjugated function value. -/
+theorem DifferentiableAt.norm_deriv_eq_abs_im_of_eventually_norm_eq_one
+    {v : ℝ → ℂ} (hd : DifferentiableAt ℝ v t) (hunit : ∀ᶠ s in 𝓝 t, ‖v s‖ = 1) :
+    ‖deriv v t‖ = |(deriv v t * conj (v t)).im| := by
+  rw [Complex.abs_im_eq_norm.2 (hd.re_deriv_mul_conj_eq_zero_of_eventually_norm_eq_one hunit),
+    norm_mul,
     RCLike.norm_conj, hunit.self_of_nhds, mul_one]
 
 /-- The second derivative of a planar curve of unit speed with interval-integrable signed
@@ -64,7 +67,7 @@ theorem DifferentiableOn.intervalIntegrable_deriv_deriv_of_norm_deriv_eq_one
   refine Integrable.mono' (Integrable.abs hk) (aestronglyMeasurable_deriv (deriv γ) _) ?_
   refine (ae_restrict_iff' measurableSet_Ioo).2 (Filter.Eventually.of_forall fun s hs ↦ ?_)
   have hmem := isOpen_Ioo.mem_nhds hs
-  exact ((hd.differentiableAt hmem).norm_deriv_deriv_eq_abs_im
+  exact ((hd.differentiableAt hmem).norm_deriv_eq_abs_im_of_eventually_norm_eq_one
     (Filter.eventually_of_mem hmem hunit)).le
 
 /-- A planar arc, continuous on `[a, b]` with differentiable unit velocity in `(a, b)` and
