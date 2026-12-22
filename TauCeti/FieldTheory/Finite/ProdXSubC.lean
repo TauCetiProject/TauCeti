@@ -49,8 +49,9 @@ namespace Polynomial
 
 variable {K : Type*} [Field K] [DecidableEq K] [Finite K]
 
-/-- For `f ≠ 0` over a field with `q` elements, the number of distinct roots of `f` is the degree
-of `gcd (X ^ q - X) f`. The proof combines Mathlib's `FiniteField.roots_X_pow_card_sub_X` with
+/-- For `f ≠ 0` over a finite field `K` with `q` elements, the number of distinct roots of `f` in
+`K` is the degree of `gcd (X ^ q - X) f`. The proof combines Mathlib's
+`FiniteField.roots_X_pow_card_sub_X` with
 `Polynomial.natDegree_gcd_eq_card_roots_inter_of_splits`. -/
 theorem card_roots_toFinset_eq_natDegree_gcd {f : K[X]} (hf : f ≠ 0) :
     f.roots.toFinset.card = (gcd (X ^ Nat.card K - X) f).natDegree := by
@@ -66,7 +67,7 @@ theorem card_roots_toFinset_eq_natDegree_gcd {f : K[X]} (hf : f ≠ 0) :
       fun _ ↦ EuclideanDomain.dvd_gcd
   rw [hgcd, natDegree_normalize,
     natDegree_gcd_eq_card_roots_inter_of_splits hX hf splits_X_pow_nat_card_sub_X, hroots,
-    ← Multiset.toFinset_card_of_nodup (Finset.univ.nodup.inter_left f.roots),
-    Multiset.toFinset_inter, Finset.val_toFinset, Finset.univ_inter]
+    ← Multiset.toFinset_card_of_nodup (Finset.univ.nodup.inter_left f.roots)]
+  simp
 
 end Polynomial
