@@ -201,22 +201,23 @@ theorem length_quotient_map_maximalIdeal :
   rw [Set.mem_ofPred_eq, forall_mem_map_maximalIdeal_lt_iff, Subgroup.mem_initialValues_iff]
   refine and_congr_right fun _ ↦ ⟨fun h α hα hα1 ↦ ?_, fun h a ha ↦ ?_⟩
   · obtain ⟨a, ha⟩ := mem_valueGroup_iff.1 (Subgroup.mem_subgroupOf.1 hα)
-    rw [← Subtype.coe_lt_coe, ← Units.val_lt_val] at hα1 ⊢
+    rw [← valueGroup.val_lt_one] at hα1
+    rw [← valueGroup.val_lt_val]
     have ha' : vL (algebraMap K L a) = ((α : Γ₁ˣ) : Γ₁) := by simpa using ha
     rw [← ha'] at hα1 ⊢
     exact h a (by simpa using hα1)
   · rcases eq_or_ne a 0 with rfl | ha0
     · simp
     have hv0 : vL (algebraMap K L a) ≠ 0 := by simpa using ha0
-    let α : vL.valueGroup := ⟨Units.mk0 _ hv0, mem_valueGroup _ ⟨_, rfl⟩⟩
-    have hαv : ((α : Γ₁ˣ) : Γ₁) = vL (algebraMap K L a) := Units.val_mk0 hv0
+    let α : vL.valueGroup := valueGroup.mk (vL : L →*₀ Γ₁) 1 (algebraMap K L a) (by simp) hv0
+    have hαv : ((α : Γ₁ˣ) : Γ₁) = vL (algebraMap K L a) := by simp [α]
     have hα : α ∈ ((vL.comap (algebraMap K L)).valueGroup).subgroupOf vL.valueGroup :=
-      Subgroup.mem_subgroupOf.2 (mem_valueGroup _ ⟨a, rfl⟩)
+      Subgroup.mem_subgroupOf.2 (mem_valueGroup _ ⟨a, hαv.symm⟩)
     have hα1 : α < 1 := by
-      rw [← Subtype.coe_lt_coe, OneMemClass.coe_one, ← Units.val_lt_val, Units.val_one, hαv]
+      rw [← valueGroup.val_lt_one, hαv]
       exact ha
     have hαγ := h α hα hα1
-    rwa [← Subtype.coe_lt_coe, ← Units.val_lt_val, hαv] at hαγ
+    rwa [← valueGroup.val_lt_val, hαv] at hαγ
 
 /-- **Mathlib's ramification index at a valuation ring is the initial index.** For a valuation
 `vL` on a field `L` extending a valuation `vK` on a field `K`, the ramification index
