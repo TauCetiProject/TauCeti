@@ -135,6 +135,7 @@ lemma endTrivialEquiv_unit_map (G : Sheaf J GrpCat.{w}) (U : C)
 
 /-- The endomorphism of the trivial torsor corresponding to a section `g` of `G` is the image under
 the projection to the quotient stack of the arrow of the action groupoid given by `g`. -/
+@[simp]
 lemma endTrivialEquiv_symm_apply_asHom (G : Sheaf J GrpCat.{w}) (U : C) (g : G.obj.obj (op U)) :
     ((endTrivialEquiv J G U).symm g).asHom =
       ((quotient.unit J (point G).actionGroupoid).app (.mk (op U))).toFunctor.map
