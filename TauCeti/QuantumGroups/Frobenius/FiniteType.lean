@@ -24,6 +24,13 @@ parameter order `L ≥ 1` remains of finite type:
 * the diagram of any finite-type Cartan matrix is acyclic and hence bipartite, so the odd-cycle
   clause of `TauCeti.SymmetrizableDatum.LusztigConditions` holds automatically in finite type
   (`TauCeti.SymmetrizableDatum.lusztigConditions_iff_of_isFiniteType`);
+* in finite type, Lusztig's conditions hold whenever `L` is greater than every `dᵢ`
+  (`TauCeti.SymmetrizableDatum.lusztigConditions_of_symmetrizer_lt`). For an indecomposable datum
+  of finite type and `L > 0`, with reduced order `L'` and normalized symmetrizer `d'`, they hold
+  if and only if `L' = 1` or every `d'ᵢ < L'`
+  (`TauCeti.SymmetrizableDatum.lusztigConditions_iff_reducedOrder`), and `L'` is divisible while
+  they fail if and only if `L' ≠ 1` is one of the `d'ᵢ`
+  (`TauCeti.SymmetrizableDatum.not_nondivisible_and_not_lusztigConditions_iff`);
 * for an indecomposable finite-type datum, whenever `dᵢ ≤ dⱼ` and `L > 0`, one has `dᵢ ∣ dⱼ`,
   `ℓⱼ ∣ ℓᵢ`, and `ℓᵢ / ℓⱼ = gcd(L, dⱼ) / gcd(L, dᵢ) ∈ {1, dⱼ / dᵢ}`
   (`TauCeti.SymmetrizableDatum.symmetrizer_dvd_and_frobeniusOrder_div_mem_of_isFiniteType`);
@@ -139,6 +146,152 @@ theorem lusztigConditions_iff_of_isFiniteType (h : IsFiniteType A.cartan) (L : �
       ∀ i j, i ≠ j → 2 ≤ A.frobeniusOrder L j → 1 - A.cartan i j ≤ A.frobeniusOrder L i := by
   rw [lusztigConditions_def]
   exact and_iff_right h.isAcyclic_diagramGraph.isBipartite
+
+/-! ### Lusztig's conditions and the exceptional orders -/
+
+/-- In finite type, Lusztig's conditions hold at every order `L` greater than all `dᵢ`. For the
+normalized symmetrizer of an indecomposable datum this is the condition `L > d_α` for every root
+`α`. -/
+theorem lusztigConditions_of_symmetrizer_lt (h : IsFiniteType A.cartan) {L : ℕ}
+    (hL : ∀ i, A.symmetrizer i < L) : A.LusztigConditions L := by
+  rw [A.lusztigConditions_iff_of_isFiniteType h]
+  intro i j hij _
+  -- `ℓᵢ dᵢ ≥ L`, so it is enough that `-aᵢⱼ dᵢ < L`.
+  have hle : L ≤ A.frobeniusOrder L i * A.symmetrizer i :=
+    (A.frobeniusOrder_mul_gcd L i).symm.trans_le
+      (Nat.mul_le_mul_left _ (Nat.gcd_le_right _ (A.symmetrizer_pos i)))
+  have hdi : (0 : ℤ) < A.symmetrizer i := by exact_mod_cast A.symmetrizer_pos i
+  have hlt : -A.cartan i j * A.symmetrizer i < (L : ℤ) := by
+    have hi : (A.symmetrizer i : ℤ) < L := by exact_mod_cast hL i
+    have hj : (A.symmetrizer j : ℤ) < L := by exact_mod_cast hL j
+    have hsymm : (A.symmetrizer i : ℤ) * A.cartan i j = A.symmetrizer j * A.cartan j i :=
+      A.symmetrizes i j
+    have hij' := A.isGeneralizedCartan.offDiag_nonpos i j hij
+    by_cases hij1 : -1 ≤ A.cartan i j
+    · nlinarith
+    · -- If `aᵢⱼ ≤ -2` then `aⱼᵢ = -1`, so `-aᵢⱼ dᵢ = dⱼ`.
+      have hprod : A.cartan i j * A.cartan j i ≤ 3 := by
+        have := h.apply_mul_apply_mem_of_ne hij
+        simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at this
+        omega
+      have hji1 : -1 ≤ A.cartan j i := by nlinarith
+      nlinarith
+  have hle' : (L : ℤ) ≤ A.frobeniusOrder L i * A.symmetrizer i := by exact_mod_cast hle
+  have := lt_of_mul_lt_mul_right (hlt.trans_le hle') hdi.le
+  omega
+
+/-- For an indecomposable datum with symmetrizer entries `dᵢ ≠ dⱼ`, some edge of the diagram joins
+an index with entry `dᵢ` to one with a different entry. -/
+private theorem exists_cartan_ne_zero_of_symmetrizer_ne [Finite I]
+    (hA : A.cartan.IsIndecomposable) {i j : I} (hij : A.symmetrizer i ≠ A.symmetrizer j) :
+    ∃ k l, A.cartan k l ≠ 0 ∧ A.symmetrizer k = A.symmetrizer i ∧
+      A.symmetrizer l ≠ A.symmetrizer i := by
+  by_contra! hcon
+  refine hij ?_
+  induction (Matrix.isIndecomposable_iff_reflTransGen _).mp hA i j with
+  | refl => rfl
+  | @tail k l _ hkl ih =>
+    by_cases hk : A.symmetrizer i = A.symmetrizer k
+    · exact (hcon k l hkl hk.symm).symm
+    · exact absurd (ih hk) hk
+
+/-- **Lusztig's conditions in finite type.** Let `A` be an indecomposable datum of finite type and
+`L > 0`, and let `L'` be the reduced order, for the normalized symmetrizer `d'`. Lusztig's
+conditions hold at `L` if and only if `L' = 1` or `d'ᵢ < L'` for all `i`. -/
+theorem lusztigConditions_iff_reducedOrder [Fintype I] (hft : IsFiniteType A.cartan)
+    (hA : A.cartan.IsIndecomposable) {L : ℕ} (hL : 0 < L) :
+    A.LusztigConditions L ↔
+      A.reducedOrder L = 1 ∨ ∀ i, A.normalizeSymmetrizer.symmetrizer i < A.reducedOrder L := by
+  have hL' := A.reducedOrder_pos hL
+  rw [← A.lusztigConditions_normalizeSymmetrizer_iff]
+  have hft' : IsFiniteType A.normalizeSymmetrizer.cartan := by simpa using hft
+  have hA' : A.normalizeSymmetrizer.cartan.IsIndecomposable := by simpa using hA
+  refine ⟨fun h ↦ ?_, ?_⟩
+  · by_contra! hcon
+    obtain ⟨h1, j, hj⟩ := hcon
+    have : Nonempty I := ⟨j⟩
+    obtain ⟨r, hr, ⟨i, hi⟩, -, hp⟩ := A.exists_lacing_normalizeSymmetrizer_of_isFiniteType hft hA
+    generalize A.normalizeSymmetrizer = D at *
+    generalize A.reducedOrder L = L' at *
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hr hp
+    have hjr : D.symmetrizer j = r := (hp j).resolve_left (by omega)
+    -- An edge from a long index `k` to a short index `l`.
+    obtain ⟨k, l, hkl, hk, hl⟩ :=
+      D.exists_cartan_ne_zero_of_symmetrizer_ne hA' (i := j) (j := i) (by omega)
+    have hkr : D.symmetrizer k = r := hk.trans hjr
+    have hl1 : D.symmetrizer l = 1 := (hp l).resolve_right (by omega)
+    have hne : k ≠ l := by rintro rfl; omega
+    have hneg : D.cartan k l ≤ -1 := by
+      have := D.isGeneralizedCartan.offDiag_nonpos k l hne
+      omega
+    have hℓl : D.frobeniusOrder L' l = L' := D.frobeniusOrder_of_symmetrizer_eq_one hl1 L'
+    by_cases hdvd : r ∣ L'
+    · -- `L' = r`, and the condition fails at `(k, l)`.
+      have hLr : L' = r := le_antisymm (by omega) (Nat.le_of_dvd hL' hdvd)
+      have hℓk : D.frobeniusOrder L' k = 1 := by
+        rw [D.frobeniusOrder_eq_one_iff hL', hkr, hLr]
+      have := h.one_sub_cartan_le hne (by omega)
+      omega
+    · -- `L'` is coprime to `r`, and the condition fails at `(l, k)`.
+      have hcop : Nat.Coprime L' r := by
+        have hr' : r.Prime := by
+          rcases hr with rfl | rfl | rfl <;> [omega; exact Nat.prime_two; exact Nat.prime_three]
+        exact ((Nat.Prime.coprime_iff_not_dvd hr').mpr hdvd).symm
+      have hℓk : D.frobeniusOrder L' k = L' := by
+        rw [D.frobeniusOrder_eq_self_iff hL', hkr]
+        exact hcop
+      have h2 := h.one_sub_cartan_le hne.symm (by omega)
+      have hsymm := D.symmetrizes l k
+      rw [hl1, hkr] at hsymm
+      have : D.cartan l k ≤ -r := by push_cast at hsymm; nlinarith
+      omega
+  · rintro (h1 | h)
+    · rw [h1, lusztigConditions_iff_of_isFiniteType _ hft']
+      intro i j _ hj
+      simp at hj
+    · exact A.normalizeSymmetrizer.lusztigConditions_of_symmetrizer_lt hft' h
+
+/-- **The orders at which `L'` is divisible and Lusztig's conditions fail.** Let `A` be an
+indecomposable datum of finite type, and let `L'` be the reduced order, for the normalized
+symmetrizer `d'`. Then `L'` is divisible for `d'` and Lusztig's conditions fail if and only if
+`L' ≠ 1` and `L'` is one of the `d'ᵢ`. These are types `Bₙ`, `Cₙ` (`n ≥ 2`) and `F₄` with
+`L' = 2`, and `G₂` with `L' = 3`. -/
+theorem not_nondivisible_and_not_lusztigConditions_iff [Fintype I]
+    (hft : IsFiniteType A.cartan) (hA : A.cartan.IsIndecomposable) (L : ℕ) :
+    ¬ A.normalizeSymmetrizer.Nondivisible (A.reducedOrder L) ∧ ¬ A.LusztigConditions L ↔
+      A.reducedOrder L ≠ 1 ∧
+        ∃ i, A.normalizeSymmetrizer.symmetrizer i = A.reducedOrder L := by
+  rcases L.eq_zero_or_pos with rfl | hL
+  · -- At `L = 0` every `ℓᵢ` is zero, and Lusztig's conditions hold.
+    refine iff_of_false (fun h ↦ h.2 ?_) fun ⟨_, i, hi⟩ ↦ ?_
+    · rw [A.lusztigConditions_iff_of_isFiniteType hft]
+      intro i j _ hj
+      simp [frobeniusOrder_def] at hj
+    · have := A.normalizeSymmetrizer.symmetrizer_pos i
+      rw [A.reducedOrder_def, Nat.zero_div] at hi
+      omega
+  have hL' := A.reducedOrder_pos hL
+  rw [A.lusztigConditions_iff_reducedOrder hft hA hL, nondivisible_def]
+  push Not
+  refine ⟨fun ⟨⟨k, hk⟩, h1, i, hi⟩ ↦ ⟨h1, k, ?_⟩, fun ⟨h1, i, hi⟩ ↦ ⟨⟨i, ?_⟩, h1, i, hi.ge⟩⟩
+  · have : Nonempty I := ⟨k⟩
+    obtain ⟨r, hr, -, -, hp⟩ := A.exists_lacing_normalizeSymmetrizer_of_isFiniteType hft hA
+    simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hr hp
+    have hkr : A.normalizeSymmetrizer.symmetrizer k = r :=
+      (hp k).resolve_left fun h ↦ hk (by rw [h, Nat.gcd_one_right])
+    rw [hkr] at hk ⊢
+    have hr' : r.Prime := by
+      rcases hr with rfl | rfl | rfl
+      · simp at hk
+      · exact Nat.prime_two
+      · exact Nat.prime_three
+    have hdvd : r ∣ A.reducedOrder L := by
+      by_contra hd
+      exact hk ((Nat.Prime.coprime_iff_not_dvd hr').mpr hd).symm
+    have hir : A.normalizeSymmetrizer.symmetrizer i ≤ r := by
+      rcases hp i with h | h <;> have := hr'.pos <;> omega
+    exact le_antisymm (Nat.le_of_dvd hL' hdvd) (hi.trans hir)
+  · rwa [hi, Nat.gcd_self]
 
 /-! ### Short/long Frobenius order ratios and the same-vs-dual dichotomy -/
 
