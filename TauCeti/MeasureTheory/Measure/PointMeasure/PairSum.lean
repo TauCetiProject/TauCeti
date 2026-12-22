@@ -31,7 +31,7 @@ increasing sequences in `f`. On a σ-compact space it is a measurable function o
 
 * `TauCeti.pairSum_sum_dirac`: for `∑ᵢ δ_{xᵢ}`, the pair sum is `∑_{i ≠ j} f(xᵢ, xⱼ)`.
 * `MeasureTheory.Measure.IsIntegerValued.pairSum_add_lintegral_diag`: adding the diagonal
-  `∫ f(x, x) dμ` to the pair sum gives the double integral of `f` against `μ ⊗ μ`.
+  `∫ f(x, x) dμ` to the pair sum gives the iterated integral `∫ ∫ f(x, y) μ(dy) μ(dx)`.
 * `MeasureTheory.Measure.IsIntegerValued.pairSum_indicator_mul`: on a rectangle `A × B` with
   `μ(A ∩ B)` finite, the pair sum is `μ(A) μ(B) - μ(A ∩ B)`.
 * `MeasureTheory.Measure.IsIntegerValued.pairSum_add`,
@@ -137,7 +137,7 @@ private theorem exists_eq_sum_dirac' (hμ : μ.IsIntegerValued) :
   ⟨_, x, hx⟩
 
 /-- Adding the diagonal `∫ f(x, x) dμ` to the pair sum of a σ-finite integer-valued measure gives
-the double integral of `f` against `μ`. -/
+the iterated integral `∫ ∫ f(x, y) μ(dy) μ(dx)`; `f` need not be measurable. -/
 theorem pairSum_add_lintegral_diag (hμ : μ.IsIntegerValued) (f : X → X → ℝ≥0∞) :
     pairSum μ f + ∫⁻ x, f x x ∂μ = ∫⁻ x, ∫⁻ y, f x y ∂μ ∂μ := by
   obtain ⟨ι, x, hx⟩ := exists_eq_sum_dirac' hμ
