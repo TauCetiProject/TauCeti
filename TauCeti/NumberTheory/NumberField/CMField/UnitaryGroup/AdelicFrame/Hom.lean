@@ -63,8 +63,8 @@ the coordinates of `n′ × n` is the Kronecker product `h ⊗ (g⁻¹)ᵀ`; it 
 * `TauCeti.adelicUnitaryGroup.finitePart_onHom_eq_finitePart_onHom_ofFinite`: the finite part of
   `x ↦ h x g⁻¹` depends only on the finite parts of `g` and `h`.
 * `TauCeti.adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite`,
-  `TauCeti.adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite_one`: for finite points `(1, k)`,
-  `(1, k′)`, the action `x ↦ k′ x k⁻¹` is a finite point.
+  `TauCeti.adelicUnitaryGroup.ofFinite_finitePart_onHom_mk_ofFinite_one`: for finite points
+  `(1, k)`, `(1, k′)`, the action `x ↦ k′ x k⁻¹` is a finite point.
 * `TauCeti.adelicUnitaryGroup.coe_finitePart_onHom_ofFinite`: for finite points `(1, k)`, `(1, k′)`,
   the finite part of `x ↦ k′ x k⁻¹` is `k′ ⊗ (k⁻¹)ᵀ`, and
   `TauCeti.adelicUnitaryGroup.coe_finitePart_onHom_ofFinite_eq_kroneckerHom` states it as a
@@ -453,7 +453,7 @@ theorem ofFinite_finitePart_onHom_ofFinite (k : finiteAdelicUnitaryGroup E n)
 /-- `x ↦ x g⁻¹` for a finite point `g = (1, k)` is the finite point `(1, k₀)`, where `k₀` is its
 finite part. -/
 @[simp]
-theorem ofFinite_finitePart_onHom_ofFinite_one (k : finiteAdelicUnitaryGroup E n) :
+theorem ofFinite_finitePart_onHom_mk_ofFinite_one (k : finiteAdelicUnitaryGroup E n) :
     ofFinite E (pairSigns s' s)
         (finitePart E (pairSigns s' s) (onHom E s s' (ofFinite E s k, 1))) =
       onHom E s s' (ofFinite E s k, 1) := by

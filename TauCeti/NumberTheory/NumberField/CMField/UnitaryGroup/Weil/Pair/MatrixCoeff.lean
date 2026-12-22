@@ -44,8 +44,8 @@ matrices with a left inverse at some finite place. A finite datum `f` is **sharp
 `⟨f, f⟩` on `J ∩ K₀` and `0` elsewhere among points integral off `S₀`,
 `⟨f, f⟩ = [K₀ : J ∩ K₀] · c`, and `v ⊗ f` is clean for every Fock vector `v`. Sharp data force
 `K₀ ∩ G_f^{S₀ᶜ ∪ conj S₀ᶜ} ≤ J` (`IsSharp.inf_supportedOn_le`), unramifiedness of `b ∘ det` off
-`S₀` (`IsSharp.character_det_eq_one`), and the full factorization of `c_b(v ⊗ f, v ⊗ f; x u g)`
-into archimedean, unramified vacuum, and level factors
+`S₀` (`IsSharp.apply_detNormOneIdele_eq_one`), and the full factorization of
+`c_b(v ⊗ f, v ⊗ f; x u g)` into archimedean, unramified vacuum, and level factors
 (`IsSharp.weilMatrixCoeff_realIntegrated_mul`). The vacuum itself is sharp for `K₀` off `∅` when
 all signs of `s` agree and `b ∘ det` is trivial on `K₀` (`isSharp_dataVacuum`).
 
@@ -67,7 +67,7 @@ all signs of `s` agree and `b ∘ det` is trivial on `K₀` (`isSharp_dataVacuum
 * `TauCeti.WeilData.IsSharp.weilMatrixCoeff_ofFinite_eq_vacuumCoeff_mul`:
   `c_b(f, f; k) = mc_{|n′|,b}(k) · ⟨f, f⟩` for `k ∈ G_f^{S₀ᶜ ∪ conj S₀ᶜ}`.
 * `TauCeti.WeilData.IsSharp.inf_supportedOn_le`: `K₀ ∩ G_f^{S₀ᶜ ∪ conj S₀ᶜ} ≤ J`.
-* `TauCeti.WeilData.IsSharp.character_det_eq_one`: `b(det k) = 1` for
+* `TauCeti.WeilData.IsSharp.apply_detNormOneIdele_eq_one`: `b(det k) = 1` for
   `k ∈ K₀ ∩ G_f^{S₀ᶜ ∪ conj S₀ᶜ}`.
 * `TauCeti.WeilData.IsSharp.weilMatrixCoeff_realIntegrated_mul`: factorization of
   `c_b(v ⊗ f, v ⊗ f; x u g)`.
@@ -213,7 +213,7 @@ theorem projOn_pairWeilRep_mk_ofFinite_one {A : Set (HeightOneSpectrum (𝓞 E))
     rw [pairCharacter_apply, adelicUnitaryGroup.det_ofFinite, hmult, map_pow, Complex.conj_conj,
       vacuumCoeff_def]
     simp [mul_comm]
-  rw [pairWeilRep_apply, map_smul, ← adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite_one,
+  rw [pairWeilRep_apply, map_smul, ← adelicUnitaryGroup.ofFinite_finitePart_onHom_mk_ofFinite_one,
     ← hγHom, W.projOn_dataWeilRep_ofFinite h₄ h₇ hsupp hf, smul_smul, hscalar]
 
 /-- **Unramified factorization of matrix coefficients.** If `f, f′` are fixed by `P^A`,
@@ -291,7 +291,7 @@ theorem isClean_of_forall_eq {s : n → ℤˣ} {s' : n' → ℤˣ} (hs : ∀ i j
 /-- A datum obtained by applying the Schrödinger operator of a Schwartz–Bruhat function above a
 conjugation-free set of places whose support consists of matrices with a left inverse at some
 finite place is clean. -/
-theorem isClean_of_schrodingerOp {s : n → ℤˣ} {s' : n' → ℤˣ}
+theorem isClean_schrodingerOp {s : n → ℤˣ} {s' : n' → ℤˣ}
     {A : Set (HeightOneSpectrum (𝓞 E))}
     (hc : indicatorOne (K := E) A * star (indicatorOne (K := E) A) = 0)
     {Ψ : (n' × n → 𝔸ᶠ[E]) → ℂ} (hΨ : IsSchwartzBruhatAbove A Ψ)
@@ -316,7 +316,7 @@ structure IsSharp (s : n → ℤˣ) (s' : n' → ℤˣ) (b : normOneAutomorphicC
     {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
     (J : Subgroup (finiteAdelicUnitaryGroup E n)) (S₀ : Set (HeightOneSpectrum (𝓞 E)))
     (c : ℝ) (f : W.spaceOfData (pairSigns s' s)) : Prop where
-  inner_self_ne_zero : ReproducingModel.innerSL f f ≠ 0
+  innerSL_self_ne_zero : ReproducingModel.innerSL f f ≠ 0
   mem_finitePart : f ∈ W.finitePart (pairSigns s' s)
   projOn_eq : ∀ A : Set (HeightOneSpectrum (𝓞 E)), Disjoint A S₀ →
     W.projOn (pairSigns s' s) A f = f
@@ -324,7 +324,7 @@ structure IsSharp (s : n → ℤˣ) (s' : n' → ℤˣ) (b : normOneAutomorphicC
     g ∈ finiteAdelicUnitaryGroup.integralOn E n S₀ᶜ →
       W.weilMatrixCoeff s s' b h₄ h₇ f f (adelicUnitaryGroup.ofFinite E s g) =
         if g ∈ J ⊓ integralAdelicUnitaryGroup E n then ReproducingModel.innerSL f f else 0
-  mass_eq : ReproducingModel.innerSL f f =
+  innerSL_self_eq : ReproducingModel.innerSL f f =
     (((J ⊓ integralAdelicUnitaryGroup E n).relIndex (integralAdelicUnitaryGroup E n) : ℕ) : ℂ) *
       (c : ℂ)
   isClean_realIntegrated :
@@ -343,7 +343,7 @@ theorem isSharp_dataVacuum (hs : ∀ i j, s i = s j)
       (b.val (finiteAdelicUnitaryGroup.detNormOneIdele E g) : ℂ) = 1) :
     W.IsSharp s s' b h₄ h₇ (integralAdelicUnitaryGroup E n) ∅ 1
       (W.dataVacuum (pairSigns s' s)) where
-  inner_self_ne_zero := by
+  innerSL_self_ne_zero := by
     rw [W.innerSL_dataVacuum, W.dataVacuum_eq, ReproducingModel.vacuum_apply_zero]
     exact one_ne_zero
   mem_finitePart := W.dataVacuum_mem_finitePart (pairSigns s' s)
@@ -358,7 +358,7 @@ theorem isSharp_dataVacuum (hs : ∀ i j, s i = s j)
       W.vacuumCoeff_eq_inv_of_mem_integralAdelicUnitaryGroup _ _ hK, hb g hK, inv_one,
       one_mul] at h
     simpa only [inf_idem, hK, ↓reduceIte] using h
-  mass_eq := by
+  innerSL_self_eq := by
     rw [W.innerSL_dataVacuum, W.dataVacuum_eq, ReproducingModel.vacuum_apply_zero, inf_idem,
       Subgroup.relIndex_self]
     simp
@@ -395,7 +395,7 @@ theorem IsSharp.inf_supportedOn_le (hf : W.IsSharp s s' b h₄ h₇ J S₀ c f) 
     finiteAdelicUnitaryGroup.integralAdelicUnitaryGroup_le_integralOn S₀ᶜ hkK
   have hne : W.weilMatrixCoeff s s' b h₄ h₇ f f (adelicUnitaryGroup.ofFinite E s k) ≠ 0 := by
     rw [hf.weilMatrixCoeff_ofFinite_eq_vacuumCoeff_mul hkS]
-    exact mul_ne_zero (W.vacuumCoeff_ne_zero _ _ _) hf.inner_self_ne_zero
+    exact mul_ne_zero (W.vacuumCoeff_ne_zero _ _ _) hf.innerSL_self_ne_zero
   rw [hf.weilMatrixCoeff_ofFinite_eq k hkint] at hne
   by_contra hkJ
   have hnot : k ∉ J ⊓ integralAdelicUnitaryGroup E n := fun h ↦ hkJ h.1
@@ -403,7 +403,7 @@ theorem IsSharp.inf_supportedOn_le (hf : W.IsSharp s s' b h₄ h₇ J S₀ c f) 
 
 /-- If `f` is sharp for `J` off `S₀`, then `b(det k) = 1` for every
 `k ∈ K₀ ∩ G_f^{S₀ᶜ ∪ conj S₀ᶜ}`. -/
-theorem IsSharp.character_det_eq_one (hf : W.IsSharp s s' b h₄ h₇ J S₀ c f)
+theorem IsSharp.apply_detNormOneIdele_eq_one (hf : W.IsSharp s s' b h₄ h₇ J S₀ c f)
     {k : finiteAdelicUnitaryGroup E n} (hkK : k ∈ integralAdelicUnitaryGroup E n)
     (hkS : k ∈ finiteAdelicUnitaryGroup.supportedOn E n (S₀ᶜ ∪ conjPlace ⁻¹' S₀ᶜ)) :
     (b.val (finiteAdelicUnitaryGroup.detNormOneIdele E k) : ℂ) = 1 := by
@@ -416,7 +416,7 @@ theorem IsSharp.character_det_eq_one (hf : W.IsSharp s s' b h₄ h₇ J S₀ c f
     have heq : W.vacuumCoeff (Fintype.card n') b k * ReproducingModel.innerSL f f =
         1 * ReproducingModel.innerSL f f := by
       rw [one_mul, ← hf.weilMatrixCoeff_ofFinite_eq_vacuumCoeff_mul hkS, h1]
-    exact mul_right_cancel₀ hf.inner_self_ne_zero heq
+    exact mul_right_cancel₀ hf.innerSL_self_ne_zero heq
   rwa [W.vacuumCoeff_eq_inv_of_mem_integralAdelicUnitaryGroup _ _ hkK, inv_eq_one] at hvac
 
 open scoped Classical in
@@ -465,7 +465,7 @@ theorem IsSharp.weilMatrixCoeff_realIntegrated_mul (hf : W.IsSharp s s' b h₄ h
       adelicUnitaryGroup.finitePart_ofFinite, map_one, mul_one, one_mul]
   have hfinmem : W.pairWeilRep s s' 1 b h₄ h₇ (adelicUnitaryGroup.ofFinite E s (u * g), 1) f ∈
       W.finitePart (pairSigns s' s) := by
-    rw [pairWeilRep_apply, ← adelicUnitaryGroup.ofFinite_finitePart_onHom_ofFinite_one]
+    rw [pairWeilRep_apply, ← adelicUnitaryGroup.ofFinite_finitePart_onHom_mk_ofFinite_one]
     exact Submodule.smul_mem _ _ (W.dataWeilRep_ofFinite_mem_finitePart h₄ h₇ _ hf.mem_finitePart)
   -- The finite factor splits into the unramified part `u` and the level part `g`.
   have hfinite : W.weilMatrixCoeff s s' b h₄ h₇ f f (adelicUnitaryGroup.ofFinite E s (u * g)) =
