@@ -29,6 +29,9 @@ in which `2` is not a zero divisor, `SO(q)` is the kernel of the determinant
 * `TauCeti.QuadraticOrthogonal.dicksonKernelGroupScheme` and
   `TauCeti.QuadraticOrthogonal.dicksonKernelInclusion`: the group scheme `SO(q)` and its closed
   immersion into `O(q)`.
+* `TauCeti.QuadraticOrthogonal.dicksonKernelPointsMulEquiv`: the points of `SO(q)` with values in
+  `A` are the points of `O(q)` with Dickson invariant `0`
+  (`TauCeti.QuadraticOrthogonal.dicksonKernelPointsSubgroup`).
 
 ## Main results
 
@@ -37,8 +40,8 @@ in which `2` is not a zero divisor, `SO(q)` is the kernel of the determinant
 * `TauCeti.QuadraticOrthogonal.IsSplitting.mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff`:
   if `P` splits `q` over `A`, a point `g` lies in `SO(q)` exactly when `P g P⁻¹` lies in the special
   orthogonal group of the split form.
-* `TauCeti.QuadraticOrthogonal.dicksonKernelHopfIdeal_splitForm`: for the split form, `SO(q)` is
-  the group scheme `TauCeti.QuadraticOrthogonal.splitDicksonKernelGroupScheme`.
+* `TauCeti.QuadraticOrthogonal.dicksonKernelHopfIdeal_splitForm`: for the split form, the Hopf
+  ideal of `SO(q)` is `TauCeti.QuadraticOrthogonal.splitDicksonKernelHopfIdeal`.
 
 ## References
 
@@ -122,6 +125,48 @@ theorem IsSplitting.mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff
   rw [QuadraticOrthogonal.mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff,
     mem_quotientPointsSubgroup_splitDicksonKernelHopfIdeal_iff,
     dicksonMap_delta_eq_splitEvenDickson hq hP]
+
+variable (A) in
+/-- **The points of `SO(q)` in `O(q)(A)`**: the subgroup of the matrices of points of `O(q)` with
+values in `A` whose Dickson invariant is `0`. -/
+noncomputable def dicksonKernelPointsSubgroup : Subgroup (pointsSubgroup R (2 * n) q A) :=
+  (CommHopfAlgCat.quotientPointsSubgroup _ (dicksonKernelHopfIdeal hq) (CommAlgCat.of R A)).comap
+    ((pointsMulEquiv R (2 * n) q A).symm : pointsSubgroup R (2 * n) q A →* _)
+
+/-- A matrix of a point of `O(q)` lies in `SO(q)` exactly when the Dickson invariant of the point
+is `0`. -/
+@[simp]
+theorem mem_dicksonKernelPointsSubgroup_iff (g : pointsSubgroup R (2 * n) q A) :
+    g ∈ dicksonKernelPointsSubgroup hq A ↔
+      ((pointsMulEquiv R (2 * n) q A).symm g).ofConv ((dicksonMap hq).hom
+        (ConstantGroup.delta R (Multiplicative (ZMod 2)) (Multiplicative.ofAdd 1))) = 0 := by
+  rw [dicksonKernelPointsSubgroup, Subgroup.mem_comap, MonoidHom.coe_ofClass,
+    mem_quotientPointsSubgroup_dicksonKernelHopfIdeal_iff]
+
+variable (A) in
+/-- **The points of `SO(q)`**: a point with values in an `R`-algebra `A` is a point of `O(q)` with
+Dickson invariant `0`. -/
+noncomputable def dicksonKernelPointsMulEquiv :
+    HopfAlgebra.points (R := R) (H := dicksonKernelCoordinateHopfAlgebra hq) (CommAlgCat.of R A) ≃*
+      dicksonKernelPointsSubgroup hq A :=
+  (CommHopfAlgCat.quotientPointsSubgroupIso _ (dicksonKernelHopfIdeal hq)
+      (CommAlgCat.of R A)).groupIsoToMulEquiv.trans
+    (Subgroup.congrOfMapEq (pointsMulEquiv R (2 * n) q A) (Subgroup.map_equiv_eq_comap_symm _ _))
+
+/-- Under the points identifications, the inclusion of `SO(q)` into `O(q)` is the inclusion of the
+points with Dickson invariant `0`. -/
+@[simp]
+theorem coe_dicksonKernelPointsMulEquiv
+    (p : HopfAlgebra.points (R := R) (H := dicksonKernelCoordinateHopfAlgebra hq)
+      (CommAlgCat.of R A)) :
+    (dicksonKernelPointsMulEquiv hq A p : pointsSubgroup R (2 * n) q A) =
+      pointsMulEquiv R (2 * n) q A
+        (CommHopfAlgCat.quotientPointsHom _ (dicksonKernelHopfIdeal hq) (CommAlgCat.of R A) p) := by
+  rw [dicksonKernelPointsMulEquiv, MulEquiv.trans_apply]
+  refine (Subgroup.coe_congrOfMapEq_apply _ _ _).trans ?_
+  -- The component isomorphism sends a quotient point to its image among the points of `O(q)`.
+  exact congrArg _
+    (congrArg Subtype.val (CommHopfAlgCat.quotientPointsSubgroupIso_hom_apply _ _ _ p))
 
 /-- **`SO(q)` has determinant one.** -/
 theorem det_eq_one_of_mem_quotientPointsSubgroup_dicksonKernelHopfIdeal

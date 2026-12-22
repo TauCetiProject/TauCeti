@@ -49,6 +49,8 @@ holds in characteristic two, where `q` is not determined by its polar form.
   `M + Mᵀ`, with no assumption on `2`.
 * `QuadraticForm.baseChangeForm`, `QuadraticForm.baseChangeForm_apply` and
   `QuadraticForm.baseChangeForm_self`: the form with the same coefficients over an `R`-algebra.
+* `QuadraticForm.baseChangeForm_fin_two_apply`: `q_A` of a binary form in terms of the
+  coefficients of `q`.
 * `QuadraticForm.baseChangeForm_algebraMap_comp`: `q_A` restricts to `q` on vectors with
   coordinates in `R`.
 * `QuadraticForm.baseChangeForm_map_mulVec`: a matrix carrying `q` to `q'` over `R` carries `q_A`
@@ -175,6 +177,19 @@ theorem baseChangeForm_self (q : QuadraticForm R (ι → R)) : baseChangeForm q 
   simp only [baseChangeForm, coefficientMatrix, Algebra.algebraMap_self, RingHom.coe_id,
     Matrix.map_id, Matrix.toQuadraticForm', LinearMap.toMatrix₂_basisFun,
     Matrix.toLinearMap₂'_toMatrix', QuadraticMap.toQuadraticMap_toBilin]
+
+/-- **The form `q_A` of a binary form `q`**, in terms of the coefficients of `q`: for
+`q(x) = a x₀² + b x₀ x₁ + c x₁²`, the form `q_A` is `a x₀² + b x₀ x₁ + c x₁²` with `a`, `b`, `c`
+read in `A`. -/
+theorem baseChangeForm_fin_two_apply (q : QuadraticForm R (Fin 2 → R)) (A : Type*) [CommRing A]
+    [Algebra R A] (x : Fin 2 → A) :
+    baseChangeForm q A x = algebraMap R A (q (Pi.single 0 1)) * x 0 ^ 2 +
+      algebraMap R A (QuadraticMap.polar q (Pi.single 0 1) (Pi.single 1 1)) * (x 0 * x 1) +
+        algebraMap R A (q (Pi.single 1 1)) * x 1 ^ 2 := by
+  simp only [baseChangeForm_apply, dotProduct, Matrix.mulVec, Matrix.map_apply,
+    coefficientMatrix_apply, Pi.basisFun_apply, Fin.sum_univ_two, Fin.isValue, not_lt_zero,
+    ↓reduceIte, Fin.lt_one_iff, zero_ne_one, one_ne_zero, map_zero, zero_mul, zero_add]
+  ring
 
 /-- **The form `q_A` restricts to `q`**: on a vector with coordinates in `R`, `q_A` takes the value
 of `q`. -/
