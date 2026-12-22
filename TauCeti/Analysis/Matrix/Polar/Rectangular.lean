@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Polar.Finite
+public import TauCeti.Analysis.Matrix.FunctionalCalculus
 import TauCeti.Analysis.InnerProductSpace.Polar.Isometry
 import TauCeti.Analysis.Matrix.EuclideanLin
 
@@ -20,6 +21,11 @@ The simp lemma `Matrix.toEuclideanLin_polarFactor` lets one apply the polar
 decomposition of linear maps directly to rectangular matrices of any rank.
 For a matrix of full column rank, the polar factor `U` has orthonormal columns
 (`Uᴴ * U = 1`) and preserves norms on the whole domain.
+
+Functions of the Gram matrix `Aᴴ * A` are functions of the modulus of the Euclidean linear map:
+`Matrix.toEuclideanLin_cfc_conjTranspose_mul_self` identifies `cfc f (Aᴴ * A)` with
+`s ↦ f (s²)` applied to `|A|`. This is how statements about the modulus, such as the
+spectral form of the Newton–Schulz iterations, are read in matrix coordinates.
 -/
 
 public section
@@ -47,6 +53,16 @@ theorem toEuclideanLin_polarFactor (A : Matrix m n 𝕜) :
 @[simp]
 theorem polarFactor_zero : (0 : Matrix m n 𝕜).polarFactor = 0 :=
   toEuclideanLin.injective <| by simp
+
+/-- A function of the Gram matrix `Aᴴ * A` acts as the function `s ↦ f (s²)` of the modulus of
+the Euclidean linear map of `A`. -/
+theorem toEuclideanLin_cfc_conjTranspose_mul_self (A : Matrix m n 𝕜) (f : ℝ → ℝ) :
+    toEuclideanLin (cfc f (Aᴴ * A)) =
+      (toEuclideanLin A).isSymmetric_operatorAbs.cfc (fun s ↦ f (s ^ 2)) := by
+  rw [← LinearMap.cfc_adjoint_comp_self_eq_cfc_operatorAbs]
+  exact (LinearMap.IsSymmetric.eq_cfc_iff _ f).mpr fun _ _ hx ↦
+    (isHermitian_conjTranspose_mul_self A).toEuclideanLin_cfc_apply_of_apply_eq_smul f
+      (by rwa [toEuclideanLin_conjTranspose_mul])
 
 /-- The polar factor of a matrix with full column rank has orthonormal columns. -/
 theorem conjTranspose_polarFactor_mul_self_eq_one_of_mulVec_injective (A : Matrix m n 𝕜)
