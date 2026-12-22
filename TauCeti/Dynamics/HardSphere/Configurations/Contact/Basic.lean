@@ -93,6 +93,18 @@ theorem isContactMatching_congr {ε : ℝ} {Z Z' : Fin N → X × V} (h : ∀ i,
     IsContactMatching ε Z ↔ IsContactMatching ε Z' := by
   rw [isContactMatching_iff, isContactMatching_iff, contactPairs_congr h]
 
+/-- Changing the sign of the velocities keeps the contact pairs. -/
+@[simp]
+theorem contactPairs_negVelocities [Neg V] (ε : ℝ) (Z : Fin N → X × V) :
+    contactPairs ε (negVelocities Z) = contactPairs ε Z :=
+  contactPairs_congr fun i ↦ by rw [negVelocities_apply]
+
+/-- Changing the sign of the velocities keeps contact matchings. -/
+@[simp]
+theorem isContactMatching_negVelocities [Neg V] {ε : ℝ} (Z : Fin N → X × V) :
+    IsContactMatching ε (negVelocities Z) ↔ IsContactMatching ε Z :=
+  isContactMatching_congr fun i ↦ by rw [negVelocities_apply]
+
 /-- Relabelling preserves contact matchings. -/
 theorem IsContactMatching.comp {ε : ℝ} {Z : Fin N → X × V} (hM : IsContactMatching ε Z)
     (e : Equiv.Perm (Fin N)) : IsContactMatching ε (Z ∘ e) := by

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HardSphere.Configurations.Contact.Galilean
-public import TauCeti.Dynamics.HardSphere.Trajectory.Gluing
+public import TauCeti.Dynamics.HardSphere.Trajectory.Basic
 import TauCeti.Dynamics.HardSphere.Configurations.Contact.SignedScatter
 
 /-!
@@ -108,9 +108,7 @@ theorem IsTrajectory.comp_perm (hZ : IsTrajectory d ε J Z) (e : Equiv.Perm (Fin
 /-- **Translating all positions** of a trajectory by a common vector gives a trajectory. -/
 theorem IsTrajectory.translatePositions (hZ : IsTrajectory d ε J Z) (y : X) :
     IsTrajectory d ε J fun t ↦ HardSphere.translatePositions y (Z t) := by
-  have hcont : Continuous
-      (HardSphere.translatePositions y : (Fin N → X × EuclideanSpace ℝ (Fin d)) → _) :=
-    continuous_pi fun i ↦ by simp only [translatePositions_apply]; fun_prop
+  have hcont := continuous_translatePositions (N := N) (V := EuclideanSpace ℝ (Fin d)) y
   exact
     { mem_hardCoreSet := fun t ht ↦ by simpa using hZ.mem_hardCoreSet t ht
       fst_eq_add_cover_integral := fun s hs t ht hst i ↦ by
@@ -236,11 +234,10 @@ private theorem IsTrajectory.tendsto_reversal (hZ : IsTrajectory d ε J Z) (hJ :
       (𝓝 (negVelocities W)) := by
   refine ((continuous_negVelocities.tendsto W).comp h).congr' ?_
   -- Near `-t` and off it, the contact scattering fixes the states.
-  have hev : ∀ᶠ q in 𝓝 (-t), q ∈ {t ∈ J | contactScatter d ε (Z t) ≠ Z t} → q = -t := by
-    have hfin := (((hZ.finite_contactScatter_ne hJ (-t - 1) (-t + 1)).subset
-      (sdiff_subset (t := {-t}))).isClosed.isOpen_compl).mem_nhds fun h ↦ h.2 rfl
-    filter_upwards [hfin, Icc_mem_nhds (sub_one_lt (-t)) (lt_add_one (-t))] with q hq hq' hqS
-    exact by_contra fun hne ↦ hq ⟨⟨hqS, hq'⟩, hne⟩
+  have hev : ∀ᶠ q in 𝓝 (-t), q ∈ {t ∈ J | contactScatter d ε (Z t) ≠ Z t} → q = -t :=
+    (eventually_nhdsWithin_iff.1 (eventually_nhdsNE_notMem_of_finite_inter_Icc
+      (hZ.finite_contactScatter_ne hJ) (-t))).mono fun q hq hqS ↦
+        by_contra fun hne ↦ hq hne hqS
   filter_upwards [self_mem_nhdsWithin,
     mem_nhdsWithin_of_mem_nhds ((continuous_neg.tendsto t).eventually hev)] with r hr hrS
   exact (reversal_eq_negVelocities_of_notMem (r := -r) hr.1 fun h ↦
@@ -279,16 +276,16 @@ theorem IsTrajectory.reversal (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected)
       hij', neg_neg]
     exact hZ.normalVelocity_pos (-t) ht i j hij'
   continuousWithinAt_Ioi t ht := by
-    rw [ContinuousWithinAt, reversal_eq_negVelocities_comp, Function.comp_apply,
-      ← reversal_eq_negVelocities_comp]
+    -- Rewrite only the limit, the reversal of the state at `-t`.
+    rw [ContinuousWithinAt, congrFun (reversal_eq_negVelocities_comp ε) (Z (-t)),
+      Function.comp_apply]
     exact hZ.tendsto_reversal hJ self_notMem_Ioi ((hZ.tendsto_contactScatter (-t) ht).comp
-      (continuous_neg.continuousWithinAt.tendsto_nhdsWithin
-        fun _ hr ↦ ⟨hr.1, neg_lt_neg hr.2⟩))
+      (tendsto_neg_nhdsWithin_inter fun _ hr ↦ neg_lt_neg hr))
   tendsto_contactScatter t ht := by
-    rw [reversal_eq_negVelocities_comp, Function.comp_apply, contactScatter_negVelocities,
-      contactScatter_contactScatter, ← reversal_eq_negVelocities_comp]
+    -- Rewrite only the limit, the scattered reversal of the state at `-t`.
+    rw [congrFun (reversal_eq_negVelocities_comp ε) (Z (-t)), Function.comp_apply,
+      contactScatter_negVelocities, contactScatter_contactScatter]
     exact hZ.tendsto_reversal hJ self_notMem_Iio ((hZ.continuousWithinAt_Ioi (-t) ht).tendsto.comp
-      (continuous_neg.continuousWithinAt.tendsto_nhdsWithin
-        fun _ hr ↦ ⟨hr.1, neg_lt_neg hr.2⟩))
+      (tendsto_neg_nhdsWithin_inter fun _ hr ↦ neg_lt_neg hr))
 
 end TauCeti.HardSphere

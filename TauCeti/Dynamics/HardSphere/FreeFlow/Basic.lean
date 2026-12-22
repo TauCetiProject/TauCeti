@@ -86,6 +86,22 @@ def boostVelocities {Y V : Type*} [Add V] (c : V) (Z : Fin N → Y × V) :
 theorem boostVelocities_apply {Y V : Type*} [Add V] (c : V) (Z : Fin N → Y × V)
     (i : Fin N) : boostVelocities c Z i = ((Z i).1, (Z i).2 + c) := (rfl)
 
+/-- A common translation of the positions is continuous. -/
+@[fun_prop]
+theorem continuous_translatePositions {Y V : Type*} [TopologicalSpace Y] [TopologicalSpace V]
+    [Add Y] [ContinuousAdd Y] (a : Y) :
+    Continuous (translatePositions a : (Fin N → Y × V) → Fin N → Y × V) :=
+  continuous_pi fun i ↦ ((continuous_apply i).fst.add continuous_const).prodMk
+    (continuous_apply i).snd
+
+/-- A common boost of the velocities is continuous. -/
+@[fun_prop]
+theorem continuous_boostVelocities {Y V : Type*} [TopologicalSpace Y] [TopologicalSpace V]
+    [Add V] [ContinuousAdd V] (c : V) :
+    Continuous (boostVelocities c : (Fin N → Y × V) → Fin N → Y × V) :=
+  continuous_pi fun i ↦ (continuous_apply i).fst.prodMk
+    ((continuous_apply i).snd.add continuous_const)
+
 /-- Free transport commutes with common position translations. -/
 theorem freeFlow_translatePositions (t : ℝ) (a : X) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) :
     freeFlow d X N t (translatePositions a Z) = translatePositions a (freeFlow d X N t Z) := by

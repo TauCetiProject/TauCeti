@@ -46,9 +46,17 @@ theorem normalVelocity_swap (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (F
     inner_neg_right, neg_neg, normalVelocity]
 
 /-- Negating every velocity negates the normal relative velocity. -/
-theorem normalVelocity_neg_snd (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i j : Fin N) :
-    normalVelocity d ε (fun k ↦ ((Z k).1, -(Z k).2)) i j = -normalVelocity d ε Z i j := by
-  rw [normalVelocity_def, normalVelocity_def, neg_sub_neg, ← neg_sub, inner_neg_left]
+@[simp]
+theorem normalVelocity_negVelocities (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d))
+    (i j : Fin N) : normalVelocity d ε (negVelocities Z) i j = -normalVelocity d ε Z i j := by
+  rw [normalVelocity_def, normalVelocity_def, negVelocities_apply, negVelocities_apply, neg_sub_neg,
+    ← neg_sub, inner_neg_left]
+
+/-- Relabelling the particles relabels the normal relative velocities. -/
+theorem normalVelocity_comp (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d))
+    (e : Equiv.Perm (Fin N)) (i j : Fin N) :
+    normalVelocity d ε (Z ∘ e) i j = normalVelocity d ε Z (e i) (e j) := by
+  simp only [normalVelocity_def, Function.comp_apply]
 
 /-- Phase points with only the prescribed contact and with normal relative velocity of the
 prescribed strict sign. Use `sign = 1` for separating contact and `sign = -1` for approaching. -/

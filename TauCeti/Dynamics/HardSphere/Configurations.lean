@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Basic
+public import Mathlib.Topology.Algebra.Group.Defs
 import Mathlib.Logic.Equiv.Pairwise
 import Mathlib.Data.Fintype.EquivFin
 
@@ -198,6 +199,12 @@ theorem negVelocities_negVelocities [InvolutiveNeg V] (Z : Fin N → Y × V) :
 theorem negVelocities_involutive [InvolutiveNeg V] :
     Function.Involutive (negVelocities (N := N) (Y := Y) (V := V)) :=
   negVelocities_negVelocities
+
+/-- Changing the sign of the velocities is continuous. -/
+@[fun_prop]
+theorem continuous_negVelocities [TopologicalSpace Y] [TopologicalSpace V] [Neg V]
+    [ContinuousNeg V] : Continuous (negVelocities : (Fin N → Y × V) → Fin N → Y × V) :=
+  continuous_pi fun i ↦ (continuous_apply i).fst.prodMk (continuous_apply i).snd.neg
 
 /-- Negating velocities keeps the closed hard-core set, which depends on positions only. -/
 theorem preimage_negVelocities_hardCoreSet [PseudoMetricSpace Y] [Neg V] (ε : ℝ) :

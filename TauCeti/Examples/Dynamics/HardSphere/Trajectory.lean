@@ -111,7 +111,7 @@ theorem isTrajectory_headOn (he : ‖e‖ = 1) : IsTrajectory d 1 univ (headOn e
     rw [mem_hardCoreSet_iff_norm, headOn_one]
     intro i j hij
     fin_cases i <;> fin_cases j <;> simp_all
-  have h := isTrajectory_ite_freeFlow (J := univ) (d := d) (ε := 1) ordConnected_univ hW
+  have h := isTrajectory_freeFlow_ite (J := univ) (d := d) (ε := 1) hW
     (isContactMatching_headOn_one he) (fun i j hij ↦ ?_) (fun t _ ht ↦ ?_) (fun t _ ht ↦ ?_)
   · have h' := h.comp_add_right (-1)
     rw [preimage_univ] at h'
@@ -179,14 +179,14 @@ theorem glue_headOn (he : ‖e‖ = 1)
     (h₀ : γ 0 = headOn e 0) (h₁ : γ 1 = γ' 1) :
     IsTrajectory d 1 (Icc 0 3) (fun t ↦ if t ≤ 1 then γ t else γ' t) ∧
       γ' 3 = ![(e, 0), ((-2 : ℝ) • e, -e)] := by
-  have hglue := (hγ.mono (Icc_subset_Icc_right one_le_two)).glue zero_le_one
-    (by norm_num : (1 : ℝ) ≤ 3) hγ' h₁
+  have hglue := (hγ.mono (Icc_subset_Icc_right one_le_two)).glue hγ' h₁
   refine ⟨hglue, ?_⟩
   have h := hglue.eqOn ordConnected_Icc ((isTrajectory_headOn he).mono (subset_univ _))
     (show (0 : ℝ) ∈ Icc 0 3 by norm_num) (by simpa using h₀)
     (show (3 : ℝ) ∈ Icc 0 3 by norm_num)
-  norm_num [headOn] at h
-  simpa using h
+  rw [headOn_of_ge (by norm_num : (1 : ℝ) ≤ 3)] at h
+  norm_num at h ⊢
+  exact h
 
 /-- **Check: the reversed head-on collision** is a trajectory on `ℝ`, at the positions `e`, `−2e`
 with velocities `0`, `e` at time `−3`, and at the positions `2e`, `0` with velocities `e`, `0` at
@@ -244,7 +244,8 @@ theorem contactScatter_headOn (he : ‖e‖ = 1) :
     IsLeftContinuousTrajectory d 1 univ (fun t ↦ contactScatter d 1 (headOn e t)) ∧
       ∀ t, contactScatter d 1 (headOn e t) =
         if t ≤ 1 then ![((2 - t) • e, -e), (0, 0)] else ![(e, 0), ((1 - t) • e, -e)] := by
-  refine ⟨(isTrajectory_headOn he).isLeftContinuousTrajectory ordConnected_univ, fun t ↦ ?_⟩
+  refine ⟨(isTrajectory_headOn he).isLeftContinuousTrajectory_contactScatter ordConnected_univ,
+    fun t ↦ ?_⟩
   rcases eq_or_ne t 1 with rfl | ht
   · rw [contactScatter_headOn_one he]
     norm_num

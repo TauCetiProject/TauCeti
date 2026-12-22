@@ -42,9 +42,10 @@ variable {N : ℕ} {Y V : Type*} [SeminormedAddCommGroup Y]
 @[simp]
 theorem contactPairs_translatePositions (ε : ℝ) (y : Y) (Z : Fin N → Y × V) :
     contactPairs ε (translatePositions y Z) = contactPairs ε Z := by
-  ext q
-  induction q using Sym2.ind with
-  | mk i j => simp
+  rw [← contactPairs_translate ε Z y]
+  congr 1
+  funext i
+  rw [translatePositions_apply, add_comm]
 
 /-- A common translation of the positions keeps contact matchings. -/
 @[simp]
@@ -68,40 +69,8 @@ theorem isContactMatching_boostVelocities {ε : ℝ} (c : V) (Z : Fin N → Y ×
 
 end Pairs
 
-section Neg
-
-variable {N : ℕ} {Y V : Type*} [SeminormedAddCommGroup Y] [Neg V]
-
-/-- Changing the sign of the velocities is continuous. -/
-@[fun_prop]
-theorem continuous_negVelocities [TopologicalSpace V] [ContinuousNeg V] :
-    Continuous (negVelocities : (Fin N → Y × V) → Fin N → Y × V) :=
-  continuous_pi fun i ↦ by
-    simp only [negVelocities_apply]
-    fun_prop
-
-/-- Changing the sign of the velocities keeps the contact pairs. -/
-@[simp]
-theorem contactPairs_negVelocities (ε : ℝ) (Z : Fin N → Y × V) :
-    contactPairs ε (negVelocities Z) = contactPairs ε Z :=
-  contactPairs_congr fun i ↦ by rw [negVelocities_apply]
-
-/-- Changing the sign of the velocities keeps contact matchings. -/
-@[simp]
-theorem isContactMatching_negVelocities {ε : ℝ} (Z : Fin N → Y × V) :
-    IsContactMatching ε (negVelocities Z) ↔ IsContactMatching ε Z :=
-  isContactMatching_congr fun i ↦ by rw [negVelocities_apply]
-
-end Neg
-
 variable {d N : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [MeasureTheory.MeasureSpace X]
   [BorelSpace X] [FlatPositionSpace d X]
-
-/-- Relabelling the particles relabels the normal relative velocities. -/
-theorem normalVelocity_comp (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d))
-    (e : Equiv.Perm (Fin N)) (i j : Fin N) :
-    normalVelocity d ε (Z ∘ e) i j = normalVelocity d ε Z (e i) (e j) := by
-  simp only [normalVelocity_def, Function.comp_apply]
 
 /-- A common translation of the positions keeps the normal relative velocities. -/
 @[simp]
@@ -116,13 +85,6 @@ theorem normalVelocity_boostVelocities (ε : ℝ) (c : EuclideanSpace ℝ (Fin d
     (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (i j : Fin N) :
     normalVelocity d ε (boostVelocities c Z) i j = normalVelocity d ε Z i j := by
   simp only [normalVelocity_def, boostVelocities_apply, add_sub_add_right_eq_sub]
-
-/-- Changing the sign of the velocities changes the sign of the normal relative velocities. -/
-@[simp]
-theorem normalVelocity_negVelocities (ε : ℝ) (Z : Fin N → X × EuclideanSpace ℝ (Fin d))
-    (i j : Fin N) : normalVelocity d ε (negVelocities Z) i j = -normalVelocity d ε Z i j := by
-  rw [← normalVelocity_neg_snd]
-  exact congrArg (normalVelocity d ε · i j) (funext fun k ↦ negVelocities_apply Z k)
 
 /-- **The contact scattering commutes with common translations of the positions.** -/
 theorem contactScatter_translatePositions (ε : ℝ) (y : X)

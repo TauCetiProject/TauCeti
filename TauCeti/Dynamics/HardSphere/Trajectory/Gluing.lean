@@ -23,9 +23,6 @@ Being a hard-sphere trajectory on an order-connected set of times `J`
   (`TauCeti.HardSphere.isTrajectory_of_forall_Icc`). With uniqueness, trajectories through a state
   on all bounded parts of `J` give one on `J`
   (`TauCeti.HardSphere.exists_isTrajectory_of_forall_Icc`), in particular on `ℝ`.
-
-The velocities of a trajectory are interval integrable
-(`TauCeti.HardSphere.IsTrajectory.intervalIntegrable_snd`), being piecewise constant.
 -/
 
 public section
@@ -39,33 +36,6 @@ open _root_.HardSphere FlatPositionSpace
 variable {d N : ℕ} {X : Type*} [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X]
   [BorelSpace X] [FlatPositionSpace d X] {ε : ℝ} {J : Set ℝ}
   {Z Z' : ℝ → Fin N → X × EuclideanSpace ℝ (Fin d)}
-
-/-- **The velocities of a trajectory are interval integrable** between any two times of an
-order-connected set of times. -/
-theorem IsTrajectory.intervalIntegrable_snd (hZ : IsTrajectory d ε J Z) (hJ : J.OrdConnected)
-    {s t : ℝ} (hs : s ∈ J) (ht : t ∈ J) (i : Fin N) :
-    IntervalIntegrable (fun r ↦ (Z r i).2) volume s t := by
-  refine hJ.isPreconnected.induction₂
-    (fun a b ↦ IntervalIntegrable (fun r ↦ (Z r i).2) volume a b) (fun a ha ↦ ?_)
-    (fun _ _ _ _ _ _ h₁ h₂ ↦ h₁.trans h₂) (fun _ _ _ _ h ↦ h.symm) hs ht
-  obtain ⟨δ, hδ, hball⟩ :=
-    Metric.mem_nhdsWithin_iff.1 (hZ.eventually_eq_freeFlow_nhdsWithin hJ ha)
-  filter_upwards [inter_mem_nhdsWithin J (Metric.ball_mem_nhds a hδ)] with b hb
-  -- Between `a` and a nearby time `b` the velocity is constant.
-  have hsub : uIcc a b ⊆ Metric.ball a δ ∩ J := subset_inter
-    ((convex_ball a δ).ordConnected.uIcc_subset (Metric.mem_ball_self hδ) hb.2)
-    (hJ.uIcc_subset ha hb.1)
-  refine IntervalIntegrable.congr_uIoo (intervalIntegrable_const
-    (c := ((if b < a then contactScatter d ε (Z a) else Z a) i).2)) fun r hr ↦ ?_
-  have h : Z r = freeFlow d X N (r - a) (if r < a then contactScatter d ε (Z a) else Z a) :=
-    hball (hsub (uIoo_subset_uIcc_self hr))
-  have hrb : r < a ↔ b < a := by
-    rcases le_total a b with hab | hab
-    · rw [uIoo_of_le hab] at hr
-      exact iff_of_false hr.1.not_gt hab.not_gt
-    · rw [uIoo_of_ge hab] at hr
-      exact iff_of_true hr.2 (hr.1.trans hr.2)
-  simp only [h, freeFlow_snd, hrb]
 
 /-- Being a trajectory on an order-connected set of times depends only on the values at these
 times. -/
@@ -161,46 +131,20 @@ theorem isTrajectory_of_Iic_of_Ici (hJ : J.OrdConnected) {b : ℝ}
 
 /-- **Gluing of trajectories**: trajectories on `[a, b]` and on `[b, c]` that agree at `b` form a
 trajectory on `[a, c]`. -/
-theorem IsTrajectory.glue {a b c : ℝ} (hab : a ≤ b) (hbc : b ≤ c)
-    (hZ : IsTrajectory d ε (Icc a b) Z) (hZ' : IsTrajectory d ε (Icc b c) Z') (h : Z b = Z' b) :
+theorem IsTrajectory.glue {a b c : ℝ} (hZ : IsTrajectory d ε (Icc a b) Z)
+    (hZ' : IsTrajectory d ε (Icc b c) Z') (h : Z b = Z' b) :
     IsTrajectory d ε (Icc a c) fun t ↦ if t ≤ b then Z t else Z' t := by
   refine isTrajectory_of_Iic_of_Ici (b := b) ordConnected_Icc ?_ ?_
-  · rw [← Ici_inter_Iic, inter_assoc, Iic_inter_Iic, min_eq_right hbc, Ici_inter_Iic]
-    exact hZ.congr ordConnected_Icc fun t ht ↦ by simp only [ht.2, ↓reduceIte]
-  · rw [← Ici_inter_Iic, inter_right_comm, Ici_inter_Ici, max_eq_right hab, Ici_inter_Iic]
-    refine hZ'.congr ordConnected_Icc fun t ht ↦ ?_
-    rcases ht.1.eq_or_lt with rfl | hbt
+  · refine (hZ.mono fun t (ht : t ∈ Icc a c ∩ Iic b) ↦ ⟨ht.1.1, ht.2⟩).congr
+      (ordConnected_Icc.inter ordConnected_Iic) fun t ht ↦ ?_
+    simp only [show t ≤ b from ht.2, ↓reduceIte]
+  · refine (hZ'.mono fun t (ht : t ∈ Icc a c ∩ Ici b) ↦ ⟨ht.2, ht.1.2⟩).congr
+      (ordConnected_Icc.inter ordConnected_Ici) fun t ht ↦ ?_
+    rcases (show b ≤ t from ht.2).eq_or_lt with rfl | hbt
     · simp only [le_refl, ↓reduceIte, h]
     · simp only [hbt.not_ge, ↓reduceIte]
 
 /-! ### Trajectories on all bounded parts of a set of times -/
-
-/-- The **velocity jumps** of a path on `J`: the times of `J` near which the velocities within `J`
-are not constant. -/
-def velocityJumps (J : Set ℝ) (Z : ℝ → Fin N → X × EuclideanSpace ℝ (Fin d)) : Set ℝ :=
-  {t ∈ J | ¬ ∀ᶠ r in 𝓝[J] t, ∀ i, (Z r i).2 = (Z t i).2}
-
-omit [NormedAddCommGroup X] [ProperSpace X] [MeasureSpace X] [BorelSpace X]
-  [FlatPositionSpace d X] in
-theorem mem_velocityJumps_iff {t : ℝ} :
-    t ∈ velocityJumps J Z ↔ t ∈ J ∧ ¬ ∀ᶠ r in 𝓝[J] t, ∀ i, (Z r i).2 = (Z t i).2 :=
-  Iff.rfl
-
-/-- **The velocities of a trajectory jump finitely often in bounded time.** -/
-theorem IsTrajectory.finite_velocityJumps (hZ : IsTrajectory d ε J Z)
-    (hJ : J.OrdConnected) (a b : ℝ) : (velocityJumps J Z ∩ Icc a b).Finite := by
-  obtain ⟨T, -, hTfin, hT⟩ := hZ.exists_snd_eq
-  refine (hTfin a b).subset fun t ht ↦ ⟨by_contra fun htT ↦ ht.1.2 ?_, ht.2⟩
-  -- Near a time outside `T` there are no times of `T`.
-  have hopen : (T ∩ Icc (t - 1) (t + 1))ᶜ ∈ 𝓝 t :=
-    (hTfin _ _).isClosed.isOpen_compl.mem_nhds fun h ↦ htT h.1
-  obtain ⟨δ, hδ, hball⟩ := Metric.mem_nhds_iff.1
-    (inter_mem hopen (Icc_mem_nhds (sub_one_lt t) (lt_add_one t)))
-  filter_upwards [inter_mem_nhdsWithin J (Metric.ball_mem_nhds t hδ)] with r hr
-  refine hT (J ∩ Metric.ball t δ) inter_subset_left
-    (hJ.inter (convex_ball t δ).ordConnected) (disjoint_left.2 fun q hq hqT ↦ ?_) r hr t
-    ⟨ht.1.1, Metric.mem_ball_self hδ⟩
-  exact (hball hq.2).1 ⟨hqT, (hball hq.2).2⟩
 
 /-- **Being a trajectory is a condition on bounded sets of times**: a path that is a trajectory on
 `J ∩ [a, b]` for all `a` and `b` is a trajectory on `J`. -/
@@ -217,22 +161,23 @@ theorem isTrajectory_of_forall_Icc (hJ : J.OrdConnected)
     { mem_hardCoreSet := fun t ht ↦ (h _ _).mem_hardCoreSet t (hself t ht)
       fst_eq_add_cover_integral := fun s hs t ht hst ↦
         (h s t).fst_eq_add_cover_integral s ⟨hs, le_rfl, hst⟩ t ⟨ht, hst, le_rfl⟩ hst
-      exists_snd_eq := ⟨velocityJumps J Z, sep_subset _ _, fun a b ↦ ?_,
+      exists_snd_eq := ⟨velocityJumps J Z, velocityJumps_subset, fun a b ↦ ?_,
         fun I hI hIc hIT s hs t ht ↦ ?_⟩
       isContactMatching := fun t ht ↦ (h _ _).isContactMatching t (hself t ht)
       normalVelocity_pos := fun t ht ↦ (h _ _).normalVelocity_pos t (hself t ht)
       continuousWithinAt_Ioi := fun t ht ↦ ?_
       tendsto_contactScatter := fun t ht ↦ ?_ }
   · refine ((h (a - 1) (b + 1)).finite_velocityJumps (hJ.inter ordConnected_Icc) a b).subset ?_
-    refine fun t ht ↦ ⟨⟨⟨ht.1.1, by linarith [ht.2.1], by linarith [ht.2.2]⟩, fun hev ↦ ht.1.2 ?_⟩,
-      ht.2⟩
+    rintro t ⟨ht, hta, htb⟩
+    obtain ⟨htJ, hjump⟩ := mem_velocityJumps_iff.1 ht
+    refine ⟨mem_velocityJumps_iff.2 ⟨⟨htJ, by linarith, by linarith⟩, fun hev ↦ hjump ?_⟩, hta, htb⟩
     rwa [nhdsWithin_inter_of_mem' (mem_nhdsWithin_of_mem_nhds
-      (Icc_mem_nhds (by linarith [ht.2.1]) (by linarith [ht.2.2])))] at hev
+      (Icc_mem_nhds (by linarith) (by linarith)))] at hev
   · -- On `I` the velocities are locally constant.
     refine hIc.isPreconnected.induction₂ (fun a b ↦ ∀ i, (Z a i).2 = (Z b i).2) (fun a ha ↦ ?_)
       (fun _ _ _ _ _ _ h₁ h₂ i ↦ (h₁ i).trans (h₂ i)) (fun _ _ _ _ h i ↦ (h i).symm) hs ht
     have hev : ∀ᶠ r in 𝓝[J] a, ∀ i, (Z r i).2 = (Z a i).2 :=
-      by_contra fun hev ↦ disjoint_left.1 hIT ha ⟨hI ha, hev⟩
+      by_contra fun hev ↦ disjoint_left.1 hIT ha (mem_velocityJumps_iff.2 ⟨hI ha, hev⟩)
     exact (hev.filter_mono (nhdsWithin_mono a hI)).mono fun r hr i ↦ (hr i).symm
   · have := (h _ _).continuousWithinAt_Ioi t (hself t ht)
     rwa [ContinuousWithinAt, hnhds] at this

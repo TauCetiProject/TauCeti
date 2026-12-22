@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.HardSphere.Trajectory.Gluing
+public import TauCeti.Dynamics.HardSphere.Trajectory.Basic
 import TauCeti.Dynamics.HardSphere.Configurations.Contact.SignedScatter
 import TauCeti.Dynamics.HardSphere.Trajectory.Symmetries
 
@@ -15,7 +15,8 @@ import TauCeti.Dynamics.HardSphere.Trajectory.Symmetries
 A hard-sphere trajectory (`TauCeti.HardSphere.IsTrajectory`) is right-continuous, and at a contact
 its state carries the outgoing velocities. The other convention takes the incoming velocities at a
 contact: the state is left-continuous, its contact pairs are incoming, and its right limit is its
-contact scattering `σ_M` (`TauCeti.HardSphere.IsLeftContinuousTrajectory`).
+contact scattering `σ_M` (`TauCeti.HardSphere.IsLeftContinuousTrajectory`). This is the convention
+of the hard-sphere dynamics of Deng, Hani and Ma.
 
 The two conventions correspond to each other under `σ_M`, an involution: on an order-connected set
 of times, `Z` is a trajectory if and only if `t ↦ σ_M Z(t)` is a left-continuous one
@@ -33,13 +34,16 @@ by the definition of a trajectory. At a least time of `J` it is the incoming sta
 assigns to `Z(t)`; values of `Z` outside `J` do not enter.
 
 On an order-connected `J` the limits in the definition need only be required of the velocities
-(`TauCeti.HardSphere.isLeftContinuousTrajectory_of_snd`), since the positions are continuous.
+(`TauCeti.HardSphere.isLeftContinuousTrajectory_of_snd`), since the positions are continuous
+(`TauCeti.HardSphere.continuousOn_fst_of_exists_snd_eq`).
 
 ## References
 
 * I. Gallagher, L. Saint-Raymond, B. Texier, *From Newton to Boltzmann: hard spheres and
   short-range potentials*, Zurich Lectures in Advanced Mathematics, EMS 2013; arXiv:1208.5753v2,
   §4.1 (the reflection law).
+* Y. Deng, Z. Hani, X. Ma, *Long time derivation of the Boltzmann equation from hard sphere
+  dynamics*, 2024; arXiv:2408.07818, Definition 1.1 (the left-continuous convention).
 -/
 
 public section
@@ -116,11 +120,6 @@ private theorem exists_negVelocities_comp_neg_snd_eq
       (disjoint_left.2 fun r hr hrT ↦ disjoint_left.1 hIT hr (by simpa using hrT))
       (-s) (by simpa using hs) (-t) (by simpa using ht) i
 
-/-- Reversing the time exchanges the two sides of a time within `J`. -/
-private theorem tendsto_neg_nhdsWithin {A B : Set ℝ} {t : ℝ} (h : ∀ r ∈ A, -r ∈ B) :
-    Tendsto (Neg.neg : ℝ → ℝ) (𝓝[Neg.neg ⁻¹' J ∩ A] t) (𝓝[J ∩ B] (-t)) :=
-  continuous_neg.continuousWithinAt.tendsto_nhdsWithin fun r hr ↦ ⟨hr.1, h r hr.2⟩
-
 /-- **Reversing the time and the velocities** of a trajectory gives a left-continuous one. -/
 private theorem IsTrajectory.negVelocities_comp_neg (hZ : IsTrajectory d ε J Z) :
     IsLeftContinuousTrajectory d ε (Neg.neg ⁻¹' J) fun t ↦ negVelocities (Z (-t)) where
@@ -133,11 +132,11 @@ private theorem IsTrajectory.negVelocities_comp_neg (hZ : IsTrajectory d ε J Z)
     exact hZ.normalVelocity_pos (-t) ht i j (contactPairs_negVelocities ε (Z (-t)) ▸ hij)
   continuousWithinAt_Iio t ht := (continuous_negVelocities.tendsto _).comp
     ((hZ.continuousWithinAt_Ioi (-t) ht).tendsto.comp
-      (tendsto_neg_nhdsWithin fun _ hr ↦ neg_lt_neg hr))
+      (tendsto_neg_nhdsWithin_inter fun _ hr ↦ neg_lt_neg hr))
   tendsto_contactScatter t ht := by
     rw [contactScatter_negVelocities]
     exact (continuous_negVelocities.tendsto _).comp ((hZ.tendsto_contactScatter (-t) ht).comp
-      (tendsto_neg_nhdsWithin fun _ hr ↦ neg_lt_neg hr))
+      (tendsto_neg_nhdsWithin_inter fun _ hr ↦ neg_lt_neg hr))
 
 /-- **Reversing the time and the velocities** of a left-continuous trajectory gives a trajectory. -/
 private theorem IsLeftContinuousTrajectory.negVelocities_comp_neg
@@ -152,17 +151,17 @@ private theorem IsLeftContinuousTrajectory.negVelocities_comp_neg
     exact hY.normalVelocity_neg (-t) ht i j (contactPairs_negVelocities ε (Y (-t)) ▸ hij)
   continuousWithinAt_Ioi t ht := (continuous_negVelocities.tendsto _).comp
     ((hY.continuousWithinAt_Iio (-t) ht).tendsto.comp
-      (tendsto_neg_nhdsWithin fun _ hr ↦ neg_lt_neg hr))
+      (tendsto_neg_nhdsWithin_inter fun _ hr ↦ neg_lt_neg hr))
   tendsto_contactScatter t ht := by
     rw [contactScatter_negVelocities]
     exact (continuous_negVelocities.tendsto _).comp ((hY.tendsto_contactScatter (-t) ht).comp
-      (tendsto_neg_nhdsWithin fun _ hr ↦ neg_lt_neg hr))
+      (tendsto_neg_nhdsWithin_inter fun _ hr ↦ neg_lt_neg hr))
 
 /-! ### The correspondence of the two conventions -/
 
 /-- **The incoming path of a trajectory** `Z` on an order-connected `J`, `t ↦ σ_M Z(t)`, is a
 left-continuous trajectory. -/
-theorem IsTrajectory.isLeftContinuousTrajectory (hZ : IsTrajectory d ε J Z)
+theorem IsTrajectory.isLeftContinuousTrajectory_contactScatter (hZ : IsTrajectory d ε J Z)
     (hJ : J.OrdConnected) :
     IsLeftContinuousTrajectory d ε J fun t ↦ contactScatter d ε (Z t) := by
   have h := (hZ.reversal hJ).negVelocities_comp_neg
@@ -172,8 +171,9 @@ theorem IsTrajectory.isLeftContinuousTrajectory (hZ : IsTrajectory d ε J Z)
 
 /-- **The outgoing path of a left-continuous trajectory** `Y` on an order-connected `J`,
 `t ↦ σ_M Y(t)`, is a trajectory. -/
-theorem IsLeftContinuousTrajectory.isTrajectory (hY : IsLeftContinuousTrajectory d ε J Y)
-    (hJ : J.OrdConnected) : IsTrajectory d ε J fun t ↦ contactScatter d ε (Y t) := by
+theorem IsLeftContinuousTrajectory.isTrajectory_contactScatter
+    (hY : IsLeftContinuousTrajectory d ε J Y) (hJ : J.OrdConnected) :
+    IsTrajectory d ε J fun t ↦ contactScatter d ε (Y t) := by
   have h := hY.negVelocities_comp_neg.reversal (hJ.preimage_anti fun _ _ h ↦ neg_le_neg h)
   rw [← preimage_comp, neg_comp_neg, preimage_id] at h
   simpa only [neg_neg, reversal_eq_negVelocities_comp, Function.comp_apply,
@@ -184,16 +184,17 @@ left-continuous trajectory. -/
 theorem isLeftContinuousTrajectory_contactScatter_iff (hJ : J.OrdConnected) :
     IsLeftContinuousTrajectory d ε J (fun t ↦ contactScatter d ε (Z t)) ↔
       IsTrajectory d ε J Z :=
-  ⟨fun h ↦ by simpa only [contactScatter_contactScatter] using h.isTrajectory hJ,
-    fun h ↦ h.isLeftContinuousTrajectory hJ⟩
+  ⟨fun h ↦ by simpa only [contactScatter_contactScatter] using h.isTrajectory_contactScatter hJ,
+    fun h ↦ h.isLeftContinuousTrajectory_contactScatter hJ⟩
 
 /-- On an order-connected set of times, `Y` is a left-continuous trajectory exactly when
 `t ↦ σ_M Y(t)` is a trajectory. -/
 theorem isTrajectory_contactScatter_iff (hJ : J.OrdConnected) :
     IsTrajectory d ε J (fun t ↦ contactScatter d ε (Y t)) ↔
       IsLeftContinuousTrajectory d ε J Y :=
-  ⟨fun h ↦ by simpa only [contactScatter_contactScatter] using h.isLeftContinuousTrajectory hJ,
-    fun h ↦ h.isTrajectory hJ⟩
+  ⟨fun h ↦ by
+    simpa only [contactScatter_contactScatter] using h.isLeftContinuousTrajectory_contactScatter hJ,
+    fun h ↦ h.isTrajectory_contactScatter hJ⟩
 
 /-! ### Contact times -/
 
@@ -220,20 +221,11 @@ theorem IsTrajectory.finite_contactTimes (hZ : IsTrajectory d ε J Z) (hJ : J.Or
 
 /-- **Every contact is a velocity jump**: at a contact time of a trajectory on an order-connected
 `J`, other than the least time of `J`, the velocities are not constant near that time. -/
-theorem IsTrajectory.mem_velocityJumps_of_nonempty (hZ : IsTrajectory d ε J Z)
+theorem IsTrajectory.mem_velocityJumps_of_contactPairs_nonempty (hZ : IsTrajectory d ε J Z)
     (hJ : J.OrdConnected) {p t : ℝ} (hp : p ∈ J) (hpt : p < t) (ht : t ∈ J)
     (h : (contactPairs ε (Z t)).Nonempty) : t ∈ velocityJumps J Z :=
   by_contra fun hjump ↦
     (hZ.contactScatter_ne_self_iff ht).2 h (hZ.contactScatter_eq_self hJ hp hpt ht hjump)
-
-/-- The velocities of a trajectory are constant on every order-connected set of times without
-contacts. -/
-theorem IsTrajectory.snd_eq_of_contactPairs_eq_empty (hZ : IsTrajectory d ε J Z) {I : Set ℝ}
-    (hIJ : I ⊆ J) (hI : I.OrdConnected) (hc : ∀ t ∈ I, contactPairs ε (Z t) = ∅) {s t : ℝ}
-    (hs : s ∈ I) (ht : t ∈ I) (i : Fin N) : (Z s i).2 = (Z t i).2 := by
-  rcases le_total s t with hst | hts
-  · rw [(hZ.mono hIJ).eq_freeFlow hI hs (fun q hq _ ↦ hc q hq) ht hst, freeFlow_snd]
-  · rw [(hZ.mono hIJ).eq_freeFlow hI ht (fun q hq _ ↦ hc q hq) hs hts, freeFlow_snd]
 
 /-- The velocities of the incoming path `t ↦ σ_M Z(t)` of a trajectory are constant on every
 order-connected set of times without contacts. -/
@@ -246,41 +238,6 @@ theorem IsTrajectory.contactScatter_snd_eq_of_contactPairs_eq_empty (hZ : IsTraj
   exact hZ.snd_eq_of_contactPairs_eq_empty hIJ hI hc hs ht i
 
 /-! ### Limits of the velocities are enough -/
-
-/-- If the velocity of the particle `i` is constant on a set `I` of times that contains the open
-interval between each of its points and `t`, the position of `i` is continuous within `I` at `t`. -/
-private theorem continuousWithinAt_fst {I : Set ℝ} {t : ℝ} {i : Fin N}
-    (hfst : ∀ s ∈ J, ∀ t ∈ J, s ≤ t → (Y t i).1 = (Y s i).1 + cover (∫ r in s..t, (Y r i).2))
-    (ht : t ∈ J) (hIJ : I ⊆ J) (hI : ∀ r ∈ I, uIoo r t ⊆ I)
-    (hconst : ∀ r ∈ I, ∀ q ∈ I, (Y r i).2 = (Y q i).2) :
-    ContinuousWithinAt (fun r ↦ (Y r i).1) I t := by
-  rcases I.eq_empty_or_nonempty with rfl | ⟨q, hq⟩
-  · rw [ContinuousWithinAt, nhdsWithin_empty]
-    exact tendsto_bot
-  -- On `I` the position moves with the constant velocity `v`.
-  set v := (Y q i).2
-  have hpos : ∀ r ∈ I, (Y r i).1 = (Y t i).1 + cover ((r - t) • v) := by
-    intro r hr
-    have hv : ∀ p ∈ uIoo r t, (Y p i).2 = v := fun p hp ↦ hconst p (hI r hr hp) q hq
-    rcases le_total r t with hrt | htr
-    · rw [uIoo_of_le hrt] at hv
-      rw [hfst r (hIJ hr) t ht hrt, intervalIntegral.integral_congr_Ioo_of_le hrt hv,
-        intervalIntegral.integral_const, add_assoc, ← map_add, ← add_smul]
-      simp
-    · rw [uIoo_of_ge htr] at hv
-      rw [hfst t ht r (hIJ hr) htr, intervalIntegral.integral_congr_Ioo_of_le htr hv,
-        intervalIntegral.integral_const]
-  have hcover := (lipschitzWith_cover (d := d) (X := X)).continuous
-  have hcont : Continuous fun r : ℝ ↦ (Y t i).1 + cover ((r - t) • v) := by fun_prop
-  exact hcont.continuousWithinAt.congr hpos (by simp)
-
-/-- A set of times that is finite in every bounded interval avoids a punctured neighbourhood of
-every time. -/
-private theorem eventually_nhdsNE_notMem {T : Set ℝ} (hT : ∀ a b, (T ∩ Icc a b).Finite) (t : ℝ) :
-    ∀ᶠ r in 𝓝[≠] t, r ∉ T := by
-  filter_upwards [nhdsNE_le_codiscrete t (hT (t - 1) (t + 1)).compl_mem_codiscrete,
-    nhdsWithin_le_nhds (Icc_mem_nhds (sub_one_lt t) (lt_add_one t))] with r hr hr' hrT
-  exact hr ⟨hrT, hr'⟩
 
 /-- **Limits of the velocities are enough**: on an order-connected `J`, a path with the first five
 properties of a left-continuous trajectory is one as soon as its velocities are left-continuous
@@ -297,38 +254,11 @@ theorem isLeftContinuousTrajectory_of_snd (hJ : J.OrdConnected)
     (hright : ∀ t ∈ J, ∀ i, Tendsto (fun r ↦ (Y r i).2) (𝓝[J ∩ Ioi t] t)
       (𝓝 (contactScatter d ε (Y t) i).2)) :
     IsLeftContinuousTrajectory d ε J Y := by
-  obtain ⟨T, -, hTfin, hT⟩ := id hsnd
-  -- The positions are continuous on each side of a time.
-  have hposleft : ∀ t ∈ J, ∀ i, ContinuousWithinAt (fun r ↦ (Y r i).1) (J ∩ Iio t) t := by
-    intro t ht i
-    obtain ⟨u, hut, hu⟩ := mem_nhdsLT_iff_exists_Ioo_subset.1
-      (nhdsWithin_mono t (show Iio t ⊆ {t}ᶜ from fun _ hr ↦ ne_of_lt hr)
-        (eventually_nhdsNE_notMem hTfin t))
-    refine (continuousWithinAt_fst (I := J ∩ Ioo u t) (fun s hs t ht hst ↦ hfst s hs t ht hst i) ht
-      inter_subset_left (fun r hr q hq ↦ ?_) fun r hr q hq ↦ hT _ inter_subset_left
-        (hJ.inter ordConnected_Ioo) (disjoint_left.2 fun p hp ↦ hu hp.2) r hr q hq i)
-      |>.mono_of_mem_nhdsWithin ?_
-    · rw [uIoo_of_le hr.2.2.le] at hq
-      exact ⟨hJ.out hr.1 ht (Ioo_subset_Icc_self hq), hr.2.1.trans hq.1, hq.2⟩
-    · filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Ioi_mem_nhds hut)]
-        with r hr hr' using ⟨hr.1, hr', hr.2⟩
-  have hposright : ∀ t ∈ J, ∀ i, ContinuousWithinAt (fun r ↦ (Y r i).1) (J ∩ Ioi t) t := by
-    intro t ht i
-    obtain ⟨u, htu, hu⟩ := mem_nhdsGT_iff_exists_Ioo_subset.1
-      (nhdsWithin_mono t (show Ioi t ⊆ {t}ᶜ from fun _ hr ↦ ne_of_gt hr)
-        (eventually_nhdsNE_notMem hTfin t))
-    refine (continuousWithinAt_fst (I := J ∩ Ioo t u) (fun s hs t ht hst ↦ hfst s hs t ht hst i) ht
-      inter_subset_left (fun r hr q hq ↦ ?_) fun r hr q hq ↦ hT _ inter_subset_left
-        (hJ.inter ordConnected_Ioo) (disjoint_left.2 fun p hp ↦ hu hp.2) r hr q hq i)
-      |>.mono_of_mem_nhdsWithin ?_
-    · rw [uIoo_of_ge hr.2.1.le] at hq
-      exact ⟨hJ.out ht hr.1 (Ioo_subset_Icc_self hq), hq.1, hq.2.trans hr.2.2⟩
-    · filter_upwards [self_mem_nhdsWithin, mem_nhdsWithin_of_mem_nhds (Iio_mem_nhds htu)]
-        with r hr hr' using ⟨hr.1, hr.2, hr'⟩
+  have hpos := continuousOn_fst_of_exists_snd_eq hJ hfst hsnd
   refine ⟨hmem, hfst, hsnd, hM, hin, fun t ht ↦ continuousWithinAt_pi.2 fun i ↦
-    (hposleft t ht i).prodMk (hleft t ht i), fun t ht ↦ tendsto_pi_nhds.2 fun i ↦
-    Tendsto.prodMk_nhds ?_ (hright t ht i)⟩
+    ((hpos i t ht).mono inter_subset_left).prodMk (hleft t ht i),
+    fun t ht ↦ tendsto_pi_nhds.2 fun i ↦ Tendsto.prodMk_nhds ?_ (hright t ht i)⟩
   rw [contactScatter_fst]
-  exact hposright t ht i
+  exact (hpos i t ht).mono inter_subset_left
 
 end TauCeti.HardSphere
