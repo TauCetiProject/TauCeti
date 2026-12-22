@@ -20,7 +20,7 @@ directed union of flat submodules is flat.
 
 ## References
 
-* The Stacks project, Tag 058C (directed colimits of flat modules).
+* The Stacks project, Tag 058C (equational criterion for flatness).
 -/
 
 public section
