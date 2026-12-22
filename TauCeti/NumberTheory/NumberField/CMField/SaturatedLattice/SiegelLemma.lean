@@ -36,8 +36,9 @@ codimension `s`, with `d(T)` the discriminant of its saturated lattice `T ⊗ �
 `T` is the common `h`-orthogonal of `s` nonzero vectors `X_1, …, X_s` of `Λ` with
 `(∏_i ‖X_i‖)^(2f) ≤ (f s rd_E)^(f s) · d(T)`. The `X_i` are the vectors `y v_j` for an orthogonal
 basis `y` of the orthogonal complement `W` of `T`
-(`TauCeti.exists_isDiag_mem_iff_forall_mem_span_col`), with `a` chosen so that `y a` spans the
-saturated lattice of `W`; that lattice has the discriminant of the saturated lattice of `T`
+(`TauCeti.exists_isDiag_mem_iff_forall_mem_span_col_star_dotProduct_eq_zero`), with `a` chosen so
+that `y a` spans the saturated lattice of `W`; that lattice has the discriminant of the saturated
+lattice of `T`
 (`NumberField.FiniteAdeleRing.latticeDiscriminant_saturatedLattice_eq_of_orthogonal`).
 
 ## Main results
@@ -172,7 +173,7 @@ theorem exists_mem_iff_forall_star_dotProduct_eq_zero_prod_le_mul_latticeDiscrim
             (Fintype.card (InfinitePlace E) * s) *
           latticeDiscriminant (Module.finrank E T) (saturatedLattice T H) := by
   -- An orthogonal basis `y` of the orthogonal complement `W` of `T`, which has dimension `s`.
-  obtain ⟨y, hy, hdiag, hT⟩ := exists_isDiag_mem_iff_forall_mem_span_col
+  obtain ⟨y, hy, hdiag, hT⟩ := exists_isDiag_mem_iff_forall_mem_span_col_star_dotProduct_eq_zero
     (TauCeti.NumberField.IsCMField.exists_star_ne_self E) hs
   set W := Submodule.span E (Set.range y.col)
   have hWs : Module.finrank E W = s := by rw [finrank_span_eq_card hy, Fintype.card_fin]
@@ -190,18 +191,20 @@ theorem exists_mem_iff_forall_star_dotProduct_eq_zero_prod_le_mul_latticeDiscrim
     exists_linearIndependent_prod_le_mul_latticeDiscriminant_of_conjTranspose_mul_eq_diagonal hy
       hdiag.diagonal_diag.symm a
   rw [ha, hd] at hbound
-  have hind : LinearIndependent E fun i ↦ y *ᵥ v i := hv.map' y.mulVecLin
-    (LinearMap.ker_eq_bot.2 (mulVec_injective_iff.2 hy))
+  have hind : LinearIndependent E fun i ↦ y *ᵥ v i := by
+    simpa only [Function.comp_def, mulVecLin_apply] using hv.map_injOn y.mulVecLin
+      (by simpa only [coe_mulVecLin] using (mulVec_injective_iff.2 hy).injOn)
   refine ⟨fun i ↦ y *ᵥ v i, fun i ↦ ⟨hind.ne_zero i, ?_⟩, fun z ↦ ?_, hbound⟩
   · -- `v i = a c` with `c` integral, so `y v i = (y a) c` lies in the span of the columns of `y a`.
     obtain ⟨c, hc, hvc⟩ := GeneralLinearGroup.mem_frameLattice_iff_exists.1 (hva i)
     refine (mem_saturatedLattice.1 (ha.le (mem_span_col_iff.2 ⟨c, hc, ?_⟩))).2
     rw [← mulVec_mulVec, ← hvc]
-    exact (funext fun j ↦ RingHom.map_mulVec _ _ _ j).symm
+    ext j
+    simp only [RingHom.map_mulVec, Function.comp_def]
   · have hX : Submodule.span E (Set.range fun i ↦ y *ᵥ v i) = W :=
       hind.span_range_eq_of_mem_span fun i ↦ by
         rw [← range_mulVecLin]
-        exact LinearMap.mem_range_self y.mulVecLin (v i)
+        exact ⟨v i, mulVecLin_apply y (v i)⟩
     rw [hT, ← hX]
     exact ⟨fun h i ↦ h _ (Submodule.subset_span (Set.mem_range_self i)), fun h w hw ↦
       star_dotProduct_eq_zero_of_mem_span (Set.forall_mem_range.2 h) hw⟩

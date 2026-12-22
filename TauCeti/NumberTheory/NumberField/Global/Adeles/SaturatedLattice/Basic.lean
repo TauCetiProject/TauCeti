@@ -195,8 +195,8 @@ private theorem exists_span_col_mul_eq_of_forall_mem_iff [Fintype ι] {r : ℕ}
   -- finite index, so `S` is spanned by the columns of `X (a₀ u)` for some `u ∈ GL_r(𝔸_f)`.
   have hc : IsUnit (algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹) := (inv_ne_zero hβ).isUnit.map _
   let a₀ : GL (Fin r) 𝔸ᶠ[E] := GeneralLinearGroup.scalar (Fin r) hc.unit
-  have ha₀ : algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹ • X = X * (a₀ : Matrix (Fin r) (Fin r) 𝔸ᶠ[E]) :=
-    Matrix.smul_eq_mul_diagonal X _
+  have ha₀ : algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹ • X = X * (a₀ : Matrix (Fin r) (Fin r) 𝔸ᶠ[E]) := by
+    rw [GeneralLinearGroup.coe_scalar, scalar_apply, IsUnit.unit_spec, smul_eq_mul_diagonal]
   have hle : S ≤ Submodule.span (integralAdeles (𝓞 E) E)
       (Set.range (algebraMap E 𝔸ᶠ[E] (b₂ : E)⁻¹ • X).col) := fun u hu ↦ by
     obtain ⟨⟨c, rfl⟩, hint⟩ := (hS u).1 hu
@@ -239,10 +239,14 @@ theorem isLatticeOfRank_saturatedLattice [Fintype ι] [DecidableEq κ] {U : Subm
     {H : Matrix ι κ 𝔸ᶠ[E]} (hH : ∃ H' : Matrix κ ι 𝔸ᶠ[E], H' * H = 1) :
     IsLatticeOfRank (Module.finrank E U) (saturatedLattice U H) := by
   let b := Module.finBasis E U
+  have hcol : (Matrix.of fun k j ↦ (b j : κ → E) k).col = fun j ↦ (b j : κ → E) := by
+    ext j k
+    rw [col_apply, of_apply]
   have hx : LinearIndependent E (Matrix.of fun k j ↦ (b j : κ → E) k).col :=
-    b.linearIndependent_coe_basis
+    hcol ▸ b.linearIndependent_coe_basis
   obtain ⟨H', hH'⟩ := hH
-  obtain ⟨a, ha⟩ := exists_span_col_mul_eq_saturatedLattice (H := H) hx b.span_range_coe
+  obtain ⟨a, ha⟩ := exists_span_col_mul_eq_saturatedLattice (H := H) hx
+    (by rw [hcol, b.span_range_coe])
     ⟨H', by rw [← Matrix.mul_assoc, hH', Matrix.one_mul]⟩
   exact ha ▸ isLatticeOfRank_span_col hx a
 
