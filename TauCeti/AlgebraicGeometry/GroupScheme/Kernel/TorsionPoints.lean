@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.SpecOver
-import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 
 /-!
 # Closed conditions on a finite flat kernel are tested at torsion points
@@ -86,7 +85,6 @@ theorem exists_comp_eq_comp_of_forall_isOfFinOrder {G H : Grp (Over (Spec (.of V
       ∃ u, u ≫ i = x ≫ i * (y ≫ i)⁻¹ * w ≫ i :=
     hker _ (by simp [MonObj.mul_comp, GrpObj.inv_comp, hi])
   -- The `K`-points of the kernel are the `V`-algebra maps `S → K`, finitely many.
-  have : Finite (S →ₐ[V] K) := Finite.of_equiv _ (AlgHom.liftEquiv V K S K).symm
   have : Finite (Over.mk (Spec.algebraMap V K) ⟶ (kernel f).X) := by
     refine Finite.of_surjective (fun o : S →ₐ[V] K ↦ specOverMap o ≫ eS.hom) fun y ↦ ?_
     obtain ⟨o, ho⟩ := exists_algHom_SpecMap_eq (y ≫ eS.inv).left (Over.w (y ≫ eS.inv))
