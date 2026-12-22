@@ -104,14 +104,6 @@ section FirstPositiveEigenvalue
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
 
-/-- A positive real number is never an eigenvalue of the zero multiple `0 • A`. -/
-private theorem ofReal_notMem_pointSpectrum_zero_smul (A : E →ₗ.[𝕜] E) {μ : ℝ} (hμ : 0 < μ) :
-    (μ : 𝕜) ∉ ((0 : 𝕜) • A).pointSpectrum := by
-  rw [mem_pointSpectrum_iff, not_not]
-  intro x y hxy
-  simp only [smul_apply, zero_smul, sub_zero] at hxy
-  exact Subtype.ext (smul_right_injective E (RCLike.ofReal_ne_zero.2 hμ.ne') hxy)
-
 /-- **Scaling the first positive eigenvalue.** For a real `r ≥ 0`, the first positive eigenvalue of
 `r • A` is `r` times that of `A`: the positive eigenvalues of `r • A` are the `r μ` for the
 positive eigenvalues `μ` of `A` when `r > 0`, and `0 • A` has no positive eigenvalue. -/
@@ -120,7 +112,8 @@ theorem firstPositiveEigenvalue_ofReal_smul (A : E →ₗ.[𝕜] E) {r : ℝ} (h
     ((r : 𝕜) • A).firstPositiveEigenvalue = r * A.firstPositiveEigenvalue := by
   rcases hr.eq_or_lt with rfl | hr
   · rw [zero_mul, RCLike.ofReal_zero]
-    exact firstPositiveEigenvalue_eq_zero fun μ hμ ↦ ofReal_notMem_pointSpectrum_zero_smul A hμ
+    exact firstPositiveEigenvalue_eq_zero fun μ hμ h ↦
+      RCLike.ofReal_ne_zero.2 hμ.ne' (pointSpectrum_zero_smul_subset h)
   have hr' : (r : 𝕜) ≠ 0 := RCLike.ofReal_ne_zero.2 hr.ne'
   have hset : {μ : ℝ | 0 < μ ∧ (μ : 𝕜) ∈ ((r : 𝕜) • A).pointSpectrum} =
       r • {μ : ℝ | 0 < μ ∧ (μ : 𝕜) ∈ A.pointSpectrum} := by

@@ -31,6 +31,7 @@ these identities move its spectral theory between the two normalizations. The ca
 
 * `LinearPMap.mem_pointSpectrum_smul_iff`: `c z` is an eigenvalue of `c • A` iff `z` is one of
   `A`; as sets, `LinearPMap.pointSpectrum_smul`.
+* `LinearPMap.pointSpectrum_zero_smul_subset`: `0 • A` has no nonzero eigenvalue.
 * `LinearPMap.isResolventAt_smul_iff`: `R` inverts `c z • I - c • A` iff `c • R` inverts
   `z • I - A`, for every `c`.
 * `LinearPMap.mem_continuousResolventSet_smul_iff` and `LinearPMap.mem_spectrum_smul_iff`: the
@@ -77,6 +78,17 @@ theorem pointSpectrum_smul (hc : c ≠ 0) : (c • A).pointSpectrum = c • A.po
   ext μ
   rw [Set.mem_smul_set_iff_inv_smul_mem₀ hc, smul_eq_mul,
     ← mem_pointSpectrum_smul_iff (A := A) (z := c⁻¹ * μ) hc, mul_inv_cancel_left₀ hc]
+
+/-- The zero multiple `0 • A` has no nonzero eigenvalue: for `μ ≠ 0`, its shift
+`μ • I - 0 • A` is `μ • I`, which is injective. This is the `c = 0` counterpart of
+`LinearPMap.pointSpectrum_smul`. -/
+theorem pointSpectrum_zero_smul_subset : ((0 : 𝕜) • A).pointSpectrum ⊆ {0} := by
+  intro μ hμ
+  rw [Set.mem_singleton_iff]
+  by_contra h
+  refine (mem_pointSpectrum_iff.1 hμ) fun x y hxy ↦ ?_
+  simp only [smul_apply, zero_smul, sub_zero] at hxy
+  exact Subtype.ext (smul_right_injective X h hxy)
 
 /-! ### The resolvent -/
 
