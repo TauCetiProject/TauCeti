@@ -573,14 +573,8 @@ variable {R : Type*} [CommRing R] (a b c : ℕ → R)
 theorem jacobiMatrix_sub_smul_one (n : ℕ) (μ : R) :
     jacobiMatrix a b c n - μ • (1 : Matrix (Fin n) (Fin n) R) =
       jacobiMatrix a (fun k ↦ b k - μ) c n := by
-  ext i j
-  rw [Matrix.sub_apply, Matrix.smul_apply, Matrix.one_apply, jacobiMatrix_apply,
-    jacobiMatrix_apply]
-  by_cases h : i = j
-  · subst h
-    simp
-  · have h' : (j : ℕ) ≠ i := fun h'' ↦ h (Fin.ext h''.symm)
-    simp [h, h']
+  rw [smul_one_eq_jacobiMatrix, jacobiMatrix_sub, sub_zero, sub_zero]
+  rfl
 
 /-- **Row `0` of `J_n v`**, for `v` the restriction to `Fin n` of `w : ℕ → R` with `w n = 0`:
 `(J_n v)₀ = b₀ w₀ + a₀ w₁`. -/
