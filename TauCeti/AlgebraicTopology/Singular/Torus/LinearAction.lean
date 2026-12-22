@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Contractible
-public import TauCeti.Algebra.Module.ZLattice.TorusLinearAction
+public import TauCeti.Algebra.Module.ZLattice.Quotient.LinearAction
 public import TauCeti.AlgebraicTopology.Singular.Torus.Lattice
 import Mathlib.Tactic.TypeStar
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Basis
