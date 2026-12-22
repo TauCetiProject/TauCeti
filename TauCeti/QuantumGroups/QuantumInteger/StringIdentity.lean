@@ -7,11 +7,7 @@ module
 
 public import TauCeti.QuantumGroups.QuantumInteger.Binomial
 
-import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.QuantumGroups.QuantumInteger.Laurent.Binomial
-import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.LinearCombination
 
 /-!
 # An alternating sum of products of three Gaussian binomials
@@ -73,25 +69,10 @@ private theorem sum_stringTerm_eq_zero (hq : IsGenericQuantumParameter q) (c m :
   have hG : ∀ j ∈ range (m + 2), stringTerm q c m j *
       (quantumInteger q (((m + 1 : ℕ) : ℤ) + (c + 1 : ℕ)) * quantumInteger q ((m + 1 : ℕ) : ℤ)) =
         G j - G (j + 1) := by
-    intro j hj
-    have hj' : j ≤ m + 1 := by have := mem_range.mp hj; omega
+    intro j _
     have h1 := quantumInteger_ne_zero hq (r := ((c + 1 + j : ℕ) : ℤ) + 1) (by omega)
     have h2 := quantumFactorial_ne_zero hq (c + 1 + j)
-    have hb : quantumBinomial q (m + 1) (j + 1) * quantumInteger q ((j : ℤ) + 1) =
-        quantumBinomial q (m + 1) j * quantumInteger q (((m + 1 : ℕ) : ℤ) - j) := by
-      rcases hj'.eq_or_lt with rfl | hlt
-      · simp [quantumBinomial_eq_zero_of_lt]
-      · obtain ⟨s, rfl⟩ : ∃ s, m = j + s := ⟨m - j, by omega⟩
-        rw [quantumBinomial_eq_div (quantumFactorial_ne_zero hq _) (by omega),
-          quantumBinomial_eq_div (quantumFactorial_ne_zero hq _) hj',
-          show j + s + 1 - (j + 1) = s by omega, show j + s + 1 - j = s + 1 by omega,
-          show ((j + s + 1 : ℕ) : ℤ) - j = (s : ℤ) + 1 by push_cast; ring,
-          quantumFactorial_succ q j, quantumFactorial_succ q s]
-        have := quantumFactorial_ne_zero hq j
-        have := quantumFactorial_ne_zero hq s
-        have := quantumInteger_ne_zero hq (r := (j : ℤ) + 1) (by omega)
-        have := quantumInteger_ne_zero hq (r := (s : ℤ) + 1) (by omega)
-        field_simp
+    have hb := quantumBinomial_succ_right_eq q (m + 1) j
     have key := quantumInteger_mul_add_mul hq (c + 1 : ℕ) j (m + 1 : ℕ)
     have hs : stringTerm q c m (j + 1) *
         (quantumInteger q ((j : ℤ) + 1) * quantumInteger q (((c + 1 + j : ℕ) : ℤ) + 1)) =
@@ -132,6 +113,25 @@ private theorem quantumInteger_mul_add_mul_succ (hq : IsGenericQuantumParameter 
   field_simp
   ring
 
+/-- `[n + m choose n + j] = [n + m]! [m + 1 - j] / ([n + j]! [m + 1 - j]!)` for `j ≤ m + 1`; both
+sides are zero for `j = m + 1`. -/
+private theorem quantumBinomial_add_add_eq_div (hq : IsGenericQuantumParameter q) (n : ℕ)
+    {m j : ℕ} (hj : j ≤ m + 1) :
+    quantumBinomial q (n + m) (n + j) = quantumFactorial q (n + m) *
+      quantumInteger q ((m : ℤ) + 1 - j) /
+        (quantumFactorial q (n + j) * quantumFactorial q (m + 1 - j)) := by
+  have hF := quantumFactorial_ne_zero hq
+  rcases hj.eq_or_lt with rfl | hlt
+  · simp [quantumBinomial_eq_zero_of_lt]
+  · obtain ⟨s, rfl⟩ : ∃ s, m = j + s := ⟨m - j, by omega⟩
+    have hs := quantumInteger_ne_zero hq (r := (s : ℤ) + 1) (by omega)
+    have := hF s
+    have := hF (n + j)
+    rw [quantumBinomial_eq_div (hF _) (by omega), show n + (j + s) - (n + j) = s by omega,
+      show j + s + 1 - j = s + 1 by omega, quantumFactorial_succ q s,
+      show ((j + s : ℕ) : ℤ) + 1 - j = (s : ℤ) + 1 by push_cast; ring]
+    field_simp
+
 /-- The summands for `m + 1` and `m` differ by a multiple of `stringTerm` that is independent
 of `j`. -/
 private theorem identityTerm_succ_sub (hq : IsGenericQuantumParameter q) (c m : ℕ) {j : ℕ}
@@ -169,19 +169,7 @@ private theorem identityTerm_succ_sub (hq : IsGenericQuantumParameter q) (c m : 
   have e4 : quantumBinomial q (m + c + 1 + j) (c + 1 + j) = quantumFactorial q (m + c + 1 + j) /
       (quantumFactorial q (c + 1 + j) * quantumFactorial q m) := by
     rw [quantumBinomial_eq_div (hF _) (by omega), show m + c + 1 + j - (c + 1 + j) = m by omega]
-  have e5 : quantumBinomial q (c + 1 + m) (c + 1 + j) = quantumFactorial q (c + 1 + m) *
-      quantumInteger q ((m : ℤ) + 1 - j) /
-        (quantumFactorial q (c + 1 + j) * quantumFactorial q (m + 1 - j)) := by
-    rcases hj.eq_or_lt with rfl | hlt
-    · simp [quantumBinomial_eq_zero_of_lt]
-    · obtain ⟨s, rfl⟩ : ∃ s, m = j + s := ⟨m - j, by omega⟩
-      have hs := quantumInteger_ne_zero hq (r := (s : ℤ) + 1) (by omega)
-      have := hF s
-      have := hF (c + 1 + j)
-      rw [quantumBinomial_eq_div (hF _) (by omega), show c + 1 + (j + s) - (c + 1 + j) = s by omega,
-        show j + s + 1 - j = s + 1 by omega, quantumFactorial_succ q s,
-        show ((j + s : ℕ) : ℤ) + 1 - j = (s : ℤ) + 1 by push_cast; ring]
-      field_simp
+  have e5 := quantumBinomial_add_add_eq_div hq (c + 1) hj
   have key := quantumInteger_mul_add_mul_succ hq c m j
   have := hF (c + j)
   have := hF j

@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.Weight
-public import TauCeti.QuantumGroups.QuantumInteger.Binomial
-public import TauCeti.QuantumGroups.QuantumInteger.Factorial
 import TauCeti.Algebra.Group.Action.Pow
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Antipode
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Module.RankOneString
@@ -74,24 +72,6 @@ theorem quantumDividedPower_normalizedF_mul_normalizedE (i : ι) (k : ℕ) :
 variable {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] (i : ι) {lam : X}
 
-private theorem quantumFactorial_add_eq_mul_prod (p : K) (b k : ℕ) :
-    quantumFactorial p (b + k) =
-      quantumFactorial p b * ∏ j ∈ range k, quantumInteger p (b + j + 1) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [← add_assoc, quantumFactorial_succ, ih, prod_range_succ, mul_assoc, Nat.cast_add]
-
-private theorem quantumFactorial_add_eq_mul_prod_sub (p : K) (r k : ℕ) :
-    quantumFactorial p (r + k) =
-      quantumFactorial p r * ∏ j ∈ range k, quantumInteger p ((r + k : ℤ) - j) := by
-  induction k with
-  | zero => simp
-  | succ k ih =>
-    rw [← add_assoc, quantumFactorial_succ, ih, prod_range_succ', mul_assoc]
-    push_cast
-    simp only [add_sub_add_right_eq_sub, ← add_assoc, sub_zero]
-
 /-- On `w` with `Eᵢw = 0` and `⟨wt w, hᵢ⟩ = 2(b + k) - n₀`, where `b + k = n₀ + m`,
 `Fᵢ^(k) Eᵢ^(k) Fᵢ^(b + k) w = [m + k choose k]ᵢ [b + k choose k]ᵢ Fᵢ^(b + k) w`. -/
 private theorem f_smul_e_smul_f_smul (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i))
@@ -111,10 +91,17 @@ private theorem f_smul_e_smul_f_smul (hgen : IsGenericQuantumParameter (q ^ D.sy
           quantumFactorial (q ^ D.symmetrizer i) b) *
         (quantumFactorial (q ^ D.symmetrizer i) (m + k) /
           quantumFactorial (q ^ D.symmetrizer i) m) := by
-    rw [quantumFactorial_add_eq_mul_prod, quantumFactorial_add_eq_mul_prod_sub _ m,
-      mul_div_cancel_left₀ _ (hF b), mul_div_cancel_left₀ _ (hF m), ← prod_mul_distrib]
-    refine prod_congr rfl fun j _ => ?_
-    rw [hp, show (b + k + m : ℤ) - (b + j) = m + k - j by ring]
+    have hfac (r : ℕ) : quantumFactorial (q ^ D.symmetrizer i) (r + k) =
+        quantumFactorial (q ^ D.symmetrizer i) r *
+          ∏ j ∈ range k, quantumInteger (q ^ D.symmetrizer i) (r + j + 1) := by
+      simp only [quantumFactorial_def, prod_range_add, Nat.cast_add]
+    rw [hfac b, hfac m, mul_div_cancel_left₀ _ (hF b), mul_div_cancel_left₀ _ (hF m),
+      prod_mul_distrib, ← prod_range_reflect (fun j : ℕ =>
+        quantumInteger (q ^ D.symmetrizer i) (m + j + 1))]
+    congr 1
+    refine prod_congr rfl fun j hj => congrArg _ ?_
+    have := mem_range.mp hj
+    omega
   rw [hprod] at h
   simp only [quantumDividedPower_def, smul_assoc]
   rw [smul_comm (e D q i ^ k), h, smul_comm (f D q i ^ k), smul_comm (f D q i ^ k),
