@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+public import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.Algebra.Ring.Int.Units
 import Mathlib.LinearAlgebra.Basis.Submodule
 import TauCeti.LinearAlgebra.Finsupp.LinearCombination
@@ -17,7 +18,7 @@ import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 # Crystal bases for families of operators
 
 Let `V` be a vector space over a field `K`, with families of operators `Fₖ`, `Eₖ` and of subspaces
-`P_μ`. Let `O` be a local ring with maximal ideal `𝔪`, over which `K` is an algebra. A *crystal
+`P_μ`. Let `O` be a local ring with maximal ideal `𝔪` and fraction field `K`. A *crystal
 basis* of `V` is a free `O`-submodule `L` that spans `V` over `K`, is the sum of its intersections
 with the `P_μ` and is stable under the operators, together with a set `B ⊆ L` of members of the
 `P_μ` whose classes form a basis of `L / 𝔪 L`, such that the operators map `B` to `B ∪ {0}` modulo
@@ -41,6 +42,7 @@ the definition above, and for `S = ⊤` it is the version up to signs.
 ## Main results
 
 * `TauCeti.IsCrystalBasis.comp_index`: restriction to fewer operators.
+* `TauCeti.IsCrystalBasis.symm`: the definition is symmetric in the `Fₖ` and `Eₖ`.
 * `TauCeti.IsCrystalBasis.mono_sign`: a crystal basis is a crystal basis up to signs.
 * `TauCeti.IsCrystalBasis.index_eq_of_sub_mem`: if the `P_μ` are independent, then members of `P_μ`
   and `P_ν` that agree modulo `𝔪 L` and are nonzero modulo `𝔪 L` have `μ = ν`.
@@ -71,6 +73,7 @@ variable {κ X K O V : Type*} [Field K] [AddCommGroup V] [Module K V]
 subspaces of `V`, let `O` be a local ring with maximal ideal `𝔪`, and let `S` be a subgroup of
 `{1, -1}`. The pair `(L, B)` is a crystal basis of `V` up to signs in `S` if
 
+* `K` is the fraction field of `O`;
 * `L` is a free `O`-submodule of `V` that spans `V` over `K` and is the sum of its intersections
   with the `P_μ`;
 * `B ⊆ L` is a set of members of the `P_μ` whose classes form a basis of `L / 𝔪 L`;
@@ -80,12 +83,11 @@ subspaces of `V`, let `O` be a local ring with maximal ideal `𝔪`, and let `S`
 
 Crystal bases without signs are the case `S = ⊥`. The case `S = ⊤` is the form up to signs.
 
-If `K` is the fraction field of `O`, then the first condition says that `L` is a lattice:
-`V = K ⊗[O] L`. For a general `O`-algebra `K` it is weaker, and `L` can have larger rank over `O`
-than `V` has dimension over `K`. For example, `V = L = K` is allowed when `O` is a subfield of `K`.
+The first two conditions say that `L` is a lattice in `V`: `V = K ⊗[O] L`.
 -/
 structure IsCrystalBasis (F E : κ → End K V) (P : X → Submodule K V) (S : Subgroup ℤˣ)
     (L : Submodule O V) (B : Set V) : Prop where
+  isFractionRing : IsFractionRing O K
   free : Module.Free O L
   span_eq_top : Submodule.span K (L : Set V) = ⊤
   le_iSup : L ≤ ⨆ μ, L ⊓ (P μ).restrictScalars O
@@ -201,6 +203,15 @@ theorem mono_sign (h : IsCrystalBasis F E P S L B) {S' : Subgroup ℤˣ} (hS : S
       simpa using add_mem ((h.F_sub_mem_iff k b hb b' hb' t ht).mpr hct)
         (h.smul_sub_smul_mem hb hts (h.subset hb'))
 
+/-- The definition is symmetric in the two families of operators. -/
+protected theorem symm (h : IsCrystalBasis F E P S L B) : IsCrystalBasis E F P S L B where
+  __ := h
+  F_mem := h.E_mem
+  E_mem := h.F_mem
+  F_congr := h.E_congr
+  E_congr := h.F_congr
+  F_sub_mem_iff k b hb b' hb' s hs := (h.F_sub_mem_iff k b' hb' b hb s hs).symm
+
 /-! ### The case without signs -/
 
 /-- For a crystal basis without signs, `Fₖ b ≡ 0` or `Fₖ b ≡ b'` with `b' ∈ B`. -/
@@ -210,8 +221,8 @@ theorem F_congr_of_bot (h : IsCrystalBasis F E P ⊥ L B) (k : κ) {b : V} (hb :
 
 /-- For a crystal basis without signs, `Eₖ b ≡ 0` or `Eₖ b ≡ b'` with `b' ∈ B`. -/
 theorem E_congr_of_bot (h : IsCrystalBasis F E P ⊥ L B) (k : κ) {b : V} (hb : b ∈ B) :
-    E k b ∈ maximalIdeal O • L ∨ ∃ b' ∈ B, E k b - b' ∈ maximalIdeal O • L := by
-  simpa using h.E_congr k b hb
+    E k b ∈ maximalIdeal O • L ∨ ∃ b' ∈ B, E k b - b' ∈ maximalIdeal O • L :=
+  h.symm.F_congr_of_bot k hb
 
 /-- For `b` and `b'` in a crystal basis, `Fₖ b ≡ b'` if and only if `Eₖ b' ≡ b`. -/
 theorem F_sub_mem_iff_E_sub_mem (h : IsCrystalBasis F E P S L B) (k : κ) {b b' : V} (hb : b ∈ B)
@@ -238,7 +249,7 @@ theorem F_mem_smul (h : IsCrystalBasis F E P S L B) (k : κ) {x : V}
 /-- `𝔪 L` is stable under `Eₖ`. -/
 theorem E_mem_smul (h : IsCrystalBasis F E P S L B) (k : κ) {x : V}
     (hx : x ∈ maximalIdeal O • L) : E k x ∈ maximalIdeal O • L :=
-  map_mem_smul (h.E_mem k) _ hx
+  h.symm.F_mem_smul k hx
 
 /-- `𝔪 L` is the sum of its intersections with the `P_μ`. -/
 theorem smul_le_iSup (h : IsCrystalBasis F E P S L B) :
@@ -352,6 +363,7 @@ theorem of_congr (h : IsCrystalBasis F E P S L B) {B' : Set V}
     rw [smul_sub]
     abel
   exact {
+    isFractionRing := h.isFractionRing
     free := h.free
     span_eq_top := h.span_eq_top
     le_iSup := h.le_iSup
@@ -405,6 +417,7 @@ theorem map {W : Type*} [AddCommGroup W] [Module K W] [Module O W] [IsScalarTowe
     rintro ⟨c, hc, s, hs, hbc⟩
     exact ⟨e c, Set.mem_image_of_mem e hc, s, hs, (hsub hg s b c).mpr hbc⟩
   exact {
+    isFractionRing := h.isFractionRing
     free := h.free.of_equiv (e'.submoduleMap L)
     span_eq_top := by
       rw [Submodule.map_coe]
@@ -456,7 +469,13 @@ private theorem top_le_span_mk (h : IsCrystalBasis F E P S L B) :
     | mem y hy => exact Submodule.subset_span ⟨⟨y, hy⟩, rfl⟩
     | zero => exact zero_mem _
     | add a b _ _ iha ihb => exact add_mem iha ihb
-    | smul a b _ ih => exact Submodule.smul_mem _ (algebraMap O (O ⧸ maximalIdeal O) a) ih
+    | smul a b hb ih =>
+      have hab : (Submodule.Quotient.mk ⟨a • b, hle (Submodule.smul_mem _ a hb)⟩ :
+          L ⧸ (maximalIdeal O • ⊤ : Submodule O L)) =
+          algebraMap O (O ⧸ maximalIdeal O) a • Submodule.Quotient.mk ⟨b, hle hb⟩ := by
+        rw [algebraMap_smul, ← Submodule.Quotient.mk_smul, SetLike.mk_smul_mk]
+      rw [hab]
+      exact Submodule.smul_mem _ _ ih
   intro x _
   obtain ⟨⟨x, hx⟩, rfl⟩ := Submodule.Quotient.mk_surjective _ x
   obtain ⟨y, hy, z, hz, hyz⟩ := Submodule.mem_sup.mp (h.le_span_sup hx)
@@ -477,10 +496,11 @@ private theorem linearIndependent_mk (h : IsCrystalBasis F E P S L B) :
   obtain ⟨c, rfl⟩ := Finsupp.mapRange_surjective (algebraMap O (O ⧸ maximalIdeal O)) (map_zero _)
     Ideal.Quotient.mk_surjective c
   rw [Finsupp.linearCombination_mapRange_algebraMap] at hc
-  have hv := (Submodule.Quotient.mk_eq_zero _).mp
-    ((Finsupp.apply_linearCombination O (maximalIdeal O • ⊤ : Submodule O L).mkQ v c).trans hc)
-  rw [Submodule.mem_smul_top_iff, Submodule.coe_linearCombination,
-    Finsupp.linearCombination_apply] at hv
+  have hv : (maximalIdeal O • ⊤ : Submodule O L).mkQ (Finsupp.linearCombination O v c) = 0 := by
+    rw [Finsupp.apply_linearCombination, ← hc]
+    congr 1
+  rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Submodule.mem_smul_top_iff,
+    Submodule.coe_linearCombination, Finsupp.linearCombination_apply] at hv
   ext b
   rw [Finsupp.mapRange_apply, zero_apply, Ideal.Quotient.algebraMap_eq,
     Ideal.Quotient.eq_zero_iff_mem]
@@ -491,6 +511,7 @@ noncomputable def residueBasis (h : IsCrystalBasis F E P S L B) :
     Basis B (O ⧸ maximalIdeal O) (L ⧸ (maximalIdeal O • ⊤ : Submodule O L)) :=
   Basis.mk h.linearIndependent_mk h.top_le_span_mk
 
+/-- The member of `residueBasis` at `b ∈ B` is the class of `b` modulo `𝔪 L`. -/
 @[simp]
 theorem residueBasis_apply (h : IsCrystalBasis F E P S L B) (b : B) :
     h.residueBasis b = Submodule.Quotient.mk ⟨b, h.subset b.property⟩ :=
@@ -514,7 +535,8 @@ private theorem mem_maximalIdeal_of_basis (b : Basis ν K V) (c : Set.range b �
   have hac' : a.mapRange (algebraMap O K) (map_zero _) =
       c.mapRange (algebraMap O K) (map_zero _) := hli <| by
     rw [Finsupp.linearCombination_mapRange_algebraMap,
-      Finsupp.linearCombination_mapRange_algebraMap]
+      Finsupp.linearCombination_mapRange_algebraMap, Finsupp.linearCombination_apply,
+      Finsupp.linearCombination_apply]
     exact hac
   have hker : a x - c x ∈ RingHom.ker (algebraMap O K) := by
     rw [RingHom.mem_ker, map_sub, sub_eq_zero]
@@ -543,11 +565,11 @@ theorem eq_of_sub_mem_smul_span_range_basis (b : Basis ν K V) {n n' : ν}
 
 variable {F E : κ → End K V} {P : X → Submodule K V} {S : Subgroup ℤˣ}
 
-/-- **Crystal bases from bases over the field.** Let `K` be a faithful `O`-algebra, let `b` be a
+/-- **Crystal bases from bases over the field.** Let `K` be the fraction field of `O`, let `b` be a
 `K`-basis of `V` with members in the `P_μ`, and let `L` be its `O`-span. If every `Fₖ` and `Eₖ` maps
 each `b n` modulo `𝔪 L` to `0` or to `s b n'` with `s ∈ S`, and `Fₖ (b n) ≡ s b n'` if and only if
 `Eₖ (b n') ≡ s b n`, then `L` and the members of `b` form a crystal basis up to signs in `S`. -/
-theorem IsCrystalBasis.of_basis [FaithfulSMul O K] (b : Basis ν K V) (hP : ∀ n, ∃ μ, b n ∈ P μ)
+theorem IsCrystalBasis.of_basis [IsFractionRing O K] (b : Basis ν K V) (hP : ∀ n, ∃ μ, b n ∈ P μ)
     (hF : ∀ k n, F k (b n) ∈ maximalIdeal O • Submodule.span O (Set.range b) ∨ ∃ n', ∃ s ∈ S,
       F k (b n) - s • b n' ∈ maximalIdeal O • Submodule.span O (Set.range b))
     (hE : ∀ k n, E k (b n) ∈ maximalIdeal O • Submodule.span O (Set.range b) ∨ ∃ n', ∃ s ∈ S,
@@ -576,6 +598,7 @@ theorem IsCrystalBasis.of_basis [FaithfulSMul O K] (b : Basis ν K V) (hP : ∀ 
       rw [← algebraMap_smul K a x, map_smul, algebraMap_smul]
       exact Submodule.smul_mem _ a hx
   exact {
+    isFractionRing := inferInstance
     free := Module.Free.of_basis (Basis.span (b.linearIndependent.restrict_scalars' O))
     span_eq_top := by rw [Submodule.span_span_of_tower, b.span_eq]
     le_iSup := by
