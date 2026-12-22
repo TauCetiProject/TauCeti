@@ -111,6 +111,7 @@ theorem toKashiwaraCrystal_φ :
     (c.toKashiwaraCrystal σ).φ i x = ((c.φ (σ i) x : ℤ) : WithBot ℤ) := (rfl)
 
 /-- The Kashiwara crystal of a normal crystal is seminormal. -/
+@[simp]
 theorem isSeminormal_toKashiwaraCrystal : (c.toKashiwaraCrystal σ).IsSeminormal :=
   KashiwaraCrystal.isSeminormal_iff.2 fun i x => by
     simp only [toKashiwaraCrystal_ε, toKashiwaraCrystal_φ, toKashiwaraCrystal_e,
@@ -258,14 +259,16 @@ namespace KashiwaraCrystal.IsSeminormal
 
 /-- The normal crystal of a tensor product of seminormal crystals is the tensor product of their
 normal crystals. -/
+@[simp]
 theorem toNormalCrystal_tensor {c : KashiwaraCrystal D B₁} {d : KashiwaraCrystal D B₂}
     (hc : c.IsSeminormal) (hd : d.IsSeminormal) :
     (hc.tensor hd).toNormalCrystal σ = (hc.toNormalCrystal σ).tensor (hd.toNormalCrystal σ) :=
   NormalCrystal.toKashiwaraCrystal_injective σ (by simp)
 
 /-- The normal crystal of the dual of a seminormal crystal is the dual of its normal crystal. -/
-theorem toNormalCrystal_dual {c : KashiwaraCrystal D B} (hc : c.IsSeminormal) :
-    (isSeminormal_dual_iff.2 hc).toNormalCrystal σ = (hc.toNormalCrystal σ).dual :=
+@[simp]
+theorem toNormalCrystal_dual {c : KashiwaraCrystal D B} (hc : c.dual.IsSeminormal) :
+    hc.toNormalCrystal σ = ((isSeminormal_dual_iff.1 hc).toNormalCrystal σ).dual :=
   NormalCrystal.toKashiwaraCrystal_injective σ (by simp)
 
 end KashiwaraCrystal.IsSeminormal
