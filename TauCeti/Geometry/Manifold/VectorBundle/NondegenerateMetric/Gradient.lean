@@ -83,8 +83,8 @@ theorem eq_gradient_iff {u : M → ℝ} {x : M} {v : TangentSpace I x} :
 /-- The metric gradient vanishes exactly where the differential does. -/
 @[simp]
 theorem gradient_eq_zero_iff {u : M → ℝ} {x : M} : g.gradient u x = 0 ↔ mvfderiv I u x = 0 := by
-  rw [gradient, map_eq_zero_iff _ (g.sharp x).injective]
-  exact ContinuousLinearMap.coe_inj (g := 0)
+  rw [gradient, map_eq_zero_iff _ (g.sharp x).injective, ← ContinuousLinearMap.toLinearMap_zero,
+    ContinuousLinearMap.coe_inj]
 
 /-- The metric gradient of a constant function vanishes. -/
 @[simp]

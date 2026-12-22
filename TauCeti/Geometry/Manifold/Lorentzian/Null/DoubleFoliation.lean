@@ -108,8 +108,8 @@ private theorem null_pair {x : M} (hx : x ∈ U) :
 /-- The two gradients of a double null foliation are linearly independent. -/
 theorem linearIndependent_gradient {x : M} (hx : x ∈ U) :
     LinearIndependent ℝ ![g.gradient u x, g.gradient w x] :=
-  LinearMap.BilinForm.linearIndependent_pair_of_null (g.symm x) (h.null_pair hx).1
-    (h.null_pair hx).2.1 (h.null_pair hx).2.2
+  LinearMap.BilinForm.linearIndependent_pair_of_null (h.null_pair hx).1 (h.null_pair hx).2.1
+    (h.null_pair hx).2.2
 
 /-- **The two differentials of a double null foliation are linearly independent.** -/
 theorem linearIndependent {x : M} (hx : x ∈ U) :
@@ -179,7 +179,7 @@ theorem restrict_nondegenerate :
   obtain ⟨h1, h2, h3⟩ := h.null_pair hFU
   rw [h.range_mfderiv_eq hinj hFU hdim hu hw]
   exact LinearMap.BilinForm.restrict_orthogonal_span_pair_nondegenerate_of_null
-    (g.nondegenerate _) (g.symm _) h1 h2 h3
+    (g.nondegenerate _) (g.symm _).isRefl h1 h2 h3
 
 /-- **Signature of the common levels.** In signature `(p, q)`, the metric induced on the common
 levels of a double null foliation has signature `(p - 1, q - 1)`. -/

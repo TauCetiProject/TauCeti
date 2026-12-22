@@ -7,14 +7,13 @@ module
 
 public import Mathlib.Geometry.Manifold.Immersion
 public import TauCeti.Geometry.Manifold.Lorentzian.TimeOrientation
-public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Gradient
+public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Normal
 import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Manifold.Immersion.DefiningFunction
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.LinearAlgebra.BilinearForm.Null.Hyperplane
 import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.QuadraticForm.Signature
-import TauCeti.Topology.VectorBundle.Smul
 
 /-!
 # Null hypersurfaces
@@ -27,12 +26,14 @@ spanned by a null vector, and, where the image of `F` lies in a level of a funct
 `du ≠ 0`, that `g⁻¹(du, du) = 0`, written here as `g(grad u, grad u) = 0` for the metric gradient
 `grad u = (du)^♯` (`TauCeti.Manifold.ContMDiffNondegenerateMetric.gradient`).
 
-A *normal* of `F` is a continuous nowhere vanishing section `L` of the ambient tangent bundle along
-`F` that is orthogonal to the tangent image. The gradient of a function that is locally constant
-along `F`, with nonzero differential, is a normal. When `F` is a null hypersurface a normal is a
-*null normal*: it is null and tangent to `F`, spans the radical of the induced form, and is unique
-up to a continuous nowhere vanishing factor. The gradient of a local defining function of `F` is a
-normal, so null normals exist locally; a global one exists only when the normal line is trivial.
+A *normal* of `F` (`TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn`) is a continuous
+nowhere vanishing section `L` of the ambient tangent bundle along `F` that is orthogonal to the
+tangent image. The gradient of a function that is locally constant along `F`, with nonzero
+differential, is a normal (`TauCeti.Manifold.ContMDiffNondegenerateMetric.isNormalOn_gradient`).
+When `F` is a null hypersurface a normal is a *null normal*: it is null and tangent to `F`, spans
+the radical of the induced form, and is unique up to a continuous nowhere vanishing factor. The
+gradient of a local defining function of `F` is a normal, so null normals exist locally; a global
+one exists only when the normal line is trivial.
 The form induced on the tangent image has inertia indices `(p - 1, q - 1)`, and so has the
 nondegenerate form induced on its quotient by the null line.
 
@@ -47,8 +48,6 @@ The manifolds `M` and `S` may have boundary and corners.
 ## Main definitions
 
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface`: null hypersurfaces.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn`: normals of a map on a subset of its
-  source; for a null hypersurface, null normals.
 
 ## Main results
 
@@ -59,8 +58,6 @@ The manifolds `M` and `S` may have boundary and corners.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.sigPos_sigNeg_restrict` and
   `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.sigPos_sigNeg_lift_radical`:
   the indices `(p - 1, q - 1)` of the induced form and of its nondegenerate quotient.
-* `TauCeti.Manifold.ContMDiffNondegenerateMetric.isNormalOn_gradient`: the gradient of a function
-  that is locally constant along a map is a normal.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNullHypersurface.exists_isNormalOn`: local
   existence of null normals.
 * `TauCeti.Manifold.ContMDiffNondegenerateMetric.IsNormalOn.isNull`,
@@ -115,35 +112,7 @@ structure IsNullHypersurface (F : S → M) : Prop where
   not_nondegenerate (y : S) :
     ¬ ((g (F y)).toBilinForm.restrict (mfderiv J I F y).range).Nondegenerate
 
-variable (J) in
-/-- A **normal** on `s` of a map `F : S → M`: a section `L` of the ambient tangent bundle along `F`
-that is continuous on `s`, vanishes nowhere on `s` and is orthogonal there to the tangent image of
-`F`. For a null hypersurface it is a *null normal*, a null vector tangent to `F`; see
-`IsNormalOn.isNull` and `IsNormalOn.mem_range_mfderiv`. -/
-structure IsNormalOn (F : S → M) (L : (y : S) → TangentSpace I (F y)) (s : Set S) : Prop where
-  /-- The section is continuous on `s`. -/
-  continuousOn : ContinuousOn (fun y ↦ TotalSpace.mk' E (E := TangentSpace I) (F y) (L y)) s
-  /-- The section vanishes nowhere on `s`. -/
-  ne_zero : ∀ y ∈ s, L y ≠ 0
-  /-- The section is orthogonal to the tangent image. -/
-  apply_mfderiv : ∀ y ∈ s, ∀ v : TangentSpace J y, g (F y) (L y) (mfderiv J I F y v) = 0
-
 variable {g} {F : S → M}
-
-/-- A normal on a set is one on every subset. -/
-theorem IsNormalOn.mono {L : (y : S) → TangentSpace I (F y)} {s t : Set S}
-    (hL : g.IsNormalOn J F L s) (hts : t ⊆ s) : g.IsNormalOn J F L t :=
-  ⟨hL.continuousOn.mono hts, fun y hy ↦ hL.ne_zero y (hts hy),
-    fun y hy ↦ hL.apply_mfderiv y (hts hy)⟩
-
-/-- A normal lies in the orthogonal complement of the tangent image. -/
-theorem IsNormalOn.mem_orthogonal {L : (y : S) → TangentSpace I (F y)} {s : Set S}
-    (hL : g.IsNormalOn J F L s) {y : S} (hy : y ∈ s) :
-    L y ∈ (g (F y)).toBilinForm.orthogonal (mfderiv J I F y).range := by
-  rw [LinearMap.BilinForm.mem_orthogonal_iff]
-  rintro _ ⟨v, rfl⟩
-  rw [ContinuousLinearMap.toBilinForm_apply, g.apply_comm]
-  exact hL.apply_mfderiv y hy v
 
 section FiniteDimensional
 
@@ -196,24 +165,11 @@ theorem not_restrict_range_mfderiv_nondegenerate_iff {y : S} {u : M → ℝ}
       g (F y) (g.gradient u (F y)) (g.gradient u (F y)) = 0 := by
   rw [(isRegularPoint_iff_mvfderiv_ne_zero.mpr hdu).range_mfderiv_eq_ker_mfderiv hu hinj
     (by simpa using hdim), ← ker_mvfderiv, not_iff_comm]
-  have hξ : (mvfderiv I u (F y) : TangentSpace I (F y) →ₗ[ℝ] ℝ) ≠ 0 :=
-    (ContinuousLinearMap.coe_inj (g := 0)).not.mpr hdu
+  have hξ : (mvfderiv I u (F y) : TangentSpace I (F y) →ₗ[ℝ] ℝ) ≠ 0 := by
+    rw [ne_eq, ← ContinuousLinearMap.toLinearMap_zero, ContinuousLinearMap.coe_inj]
+    exact hdu
   rw [LinearMap.BilinForm.restrict_ker_nondegenerate_iff (g.nondegenerate (F y)) (isRefl (F y)) hξ,
     ← flat_eq_toDual, flat_symm, ← gradient_def, ContinuousLinearMap.toBilinForm_apply]
-
-/-- **Gradients are normals.** If `u` is `C¹` with nonzero differential at the points of `F(s)` and
-is locally constant along `F` near each point of `s`, then `grad u` is a normal of `F` on `s`. -/
-theorem isNormalOn_gradient {u : M → ℝ} {s : Set S} (hF : ContinuousOn F s)
-    (hu : ∀ y ∈ s, ContMDiffAt I 𝓘(ℝ) 1 u (F y)) (hdu : ∀ y ∈ s, mvfderiv I u (F y) ≠ 0)
-    (hconst : ∀ y ∈ s, ∀ᶠ z in 𝓝 y, u (F z) = u (F y)) :
-    g.IsNormalOn J F (fun y ↦ g.gradient u (F y)) s := by
-  refine ⟨fun y hy ↦ ?_, fun y hy ↦ g.gradient_eq_zero_iff.not.mpr (hdu y hy), fun y hy v ↦ ?_⟩
-  · exact (g.continuousAt_gradient (hu y hy)).comp_continuousWithinAt (f := F) (hF y hy)
-  · have h : mfderiv J I F y v ∈ (mvfderiv I u (F y)).ker := by
-      rw [ker_mvfderiv]
-      exact range_mfderiv_le_ker_mfderiv_of_eventually_eq (hconst y hy) ⟨v, rfl⟩
-    rw [apply_gradient_left]
-    exact LinearMap.mem_ker.mp h
 
 namespace IsNullHypersurface
 
@@ -337,15 +293,6 @@ theorem exists_continuousOn_eq_smul (hL : g.IsNormalOn J F L s)
     rw [Pi.div_apply, eq_div_iff hz0, comp_apply, comp_apply, ← hc z hzs, hlin z hz, hlin z hz,
       map_smul, map_smul, smul_eq_mul]
   · rw [← hc y hy, h0, zero_smul]
-
-omit [FiniteDimensional ℝ E] in
-/-- Rescaling a normal by a continuous nowhere vanishing function gives a normal. -/
-theorem smul {c : S → ℝ} (hL : g.IsNormalOn J F L s) (hc : ContinuousOn c s)
-    (hc0 : ∀ y ∈ s, c y ≠ 0) : g.IsNormalOn J F (fun y ↦ c y • L y) s :=
-  ⟨(VectorBundle.continuous_smul ℝ E (TangentSpace I : M → Type _)).comp_continuousOn
-      (hc.prodMk hL.continuousOn),
-    fun y hy ↦ smul_ne_zero (hc0 y hy) (hL.ne_zero y hy), fun y hy v ↦ by
-      rw [map_smul, smul_apply, hL.apply_mfderiv y hy v, smul_zero]⟩
 
 end IsNormalOn
 

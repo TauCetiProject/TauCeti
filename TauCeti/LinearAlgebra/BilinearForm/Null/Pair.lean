@@ -13,12 +13,13 @@ import TauCeti.LinearAlgebra.QuadraticForm.Signature
 /-!
 # The orthogonal complement of a pair of null vectors
 
-Let `b` be a symmetric bilinear form and let `x`, `y` be vectors with `b x x = b y y = 0` and
-`b x y ≠ 0`. They are linearly independent, `b` is nondegenerate on the plane they span, and this
-plane has inertia indices `(1, 1)`. So, if `b` has indices `(p, q)`, the orthogonal complement of
-the plane has indices `(p - 1, q - 1)`, and `b` is nondegenerate on it as soon as `b` is. For a
-Lorentzian form the complement is positive definite; it is the tangent space of the spheres of a
-double null foliation. The form `b` itself may be degenerate.
+Let `b` be a bilinear form and let `x`, `y` be vectors with `b x x = b y y = 0` and `b x y ≠ 0`.
+They are linearly independent; if `b` is reflexive, it is nondegenerate on the plane they span, and
+if `b` is symmetric this plane has inertia indices `(1, 1)`. So, if a symmetric `b` has indices
+`(p, q)`, the orthogonal complement of the plane has indices `(p - 1, q - 1)`, and a reflexive `b`
+is nondegenerate on it as soon as `b` is. For a Lorentzian form the complement is positive
+definite; it is the tangent space of the spheres of a double null foliation. The form `b` itself
+may be degenerate.
 
 ## Main results
 
@@ -40,36 +41,39 @@ variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {b : LinearMap.Bi
   {x y : V}
 
 /-- Two null vectors that are not orthogonal are linearly independent. -/
-theorem linearIndependent_pair_of_null (hs : b.IsSymm) (hx : b x x = 0) (hy : b y y = 0)
-    (hxy : b x y ≠ 0) : LinearIndependent K ![x, y] := by
+theorem linearIndependent_pair_of_null (hx : b x x = 0) (hy : b y y = 0) (hxy : b x y ≠ 0) :
+    LinearIndependent K ![x, y] := by
   rw [LinearIndependent.pair_iff]
   intro s t h
+  -- Pair `s x + t y` with `x` on the left and with `y` on the right.
   have h1 := congrArg (b x) h
-  have h2 := congrArg (b y) h
-  simp only [map_add, map_smul, hx, hy, hs.eq y x, smul_eq_mul, map_zero, mul_zero, zero_add,
-    add_zero, mul_eq_zero, hxy, or_false] at h1 h2
+  have h2 := congrArg (fun v ↦ b v y) h
+  simp only [map_add, map_smul, LinearMap.add_apply, LinearMap.smul_apply, hx, hy, smul_eq_mul,
+    map_zero, LinearMap.zero_apply, mul_zero, zero_add, add_zero, mul_eq_zero, hxy,
+    or_false] at h1 h2
   exact ⟨h2, h1⟩
 
-/-- A symmetric form is nondegenerate on the plane spanned by two null vectors that are not
+/-- A reflexive form is nondegenerate on the plane spanned by two null vectors that are not
 orthogonal. -/
-theorem restrict_span_pair_nondegenerate_of_null (hs : b.IsSymm) (hx : b x x = 0)
+theorem restrict_span_pair_nondegenerate_of_null (hr : b.IsRefl) (hx : b x x = 0)
     (hy : b y y = 0) (hxy : b x y ≠ 0) : (b.restrict (Submodule.span K {x, y})).Nondegenerate := by
-  rw [restrict_nondegenerate_iff_disjoint_orthogonal hs.isRefl, Submodule.disjoint_def]
+  have hyx : b y x ≠ 0 := fun h ↦ hxy (hr y x h)
+  rw [restrict_nondegenerate_iff_disjoint_orthogonal hr, Submodule.disjoint_def]
   intro z hz hz'
   obtain ⟨s, t, rfl⟩ := Submodule.mem_span_pair.mp hz
   obtain ⟨h1, h2⟩ := mem_orthogonal_span_pair_iff.mp hz'
-  simp only [map_add, map_smul, hx, hy, hs.eq y x, smul_eq_mul, mul_zero, zero_add, add_zero,
-    mul_eq_zero, hxy, or_false] at h1 h2
+  simp only [map_add, map_smul, hx, hy, smul_eq_mul, mul_zero, zero_add, add_zero, mul_eq_zero,
+    hxy, hyx, or_false] at h1 h2
   rw [h1, h2, zero_smul, zero_smul, add_zero]
 
-/-- A symmetric form that is nondegenerate on the whole space is nondegenerate on the orthogonal
+/-- A reflexive form that is nondegenerate on the whole space is nondegenerate on the orthogonal
 complement of two null vectors that are not orthogonal. -/
 theorem restrict_orthogonal_span_pair_nondegenerate_of_null [FiniteDimensional K V]
-    (hb : b.Nondegenerate) (hs : b.IsSymm) (hx : b x x = 0) (hy : b y y = 0) (hxy : b x y ≠ 0) :
+    (hb : b.Nondegenerate) (hr : b.IsRefl) (hx : b x x = 0) (hy : b y y = 0) (hxy : b x y ≠ 0) :
     (b.restrict (b.orthogonal (Submodule.span K {x, y}))).Nondegenerate :=
-  nondegenerate_restrict_orthogonal_of_sup_eq_top hs.isRefl hb.2
-    (b.isCompl_orthogonal_of_restrict_nondegenerate hs.isRefl
-      (restrict_span_pair_nondegenerate_of_null hs hx hy hxy)).sup_eq_top
+  nondegenerate_restrict_orthogonal_of_sup_eq_top hr hb.2
+    (b.isCompl_orthogonal_of_restrict_nondegenerate hr
+      (restrict_span_pair_nondegenerate_of_null hr hx hy hxy)).sup_eq_top
 
 variable [LinearOrder K] [IsStrictOrderedRing K]
 
@@ -83,10 +87,10 @@ theorem sigPos_sigNeg_restrict_span_pair_of_null (hs : b.IsSymm) (hx : b x x = 0
   let _ : Invertible (2 : K) := invertibleOfNonzero two_ne_zero
   have hsum : sigPos Q + sigNeg Q = finrank K P :=
     QuadraticForm.sigPos_add_sigNeg_of_nondegenerate _
-      ((restrict_span_pair_nondegenerate_of_null hs hx hy hxy).toQuadraticMap
+      ((restrict_span_pair_nondegenerate_of_null hs.isRefl hx hy hxy).toQuadraticMap
         (isSymm_iff_flip.mp (hs.restrict P)))
   have hdim : finrank K P = 2 := by
-    have h := finrank_span_eq_card (linearIndependent_pair_of_null hs hx hy hxy)
+    have h := finrank_span_eq_card (linearIndependent_pair_of_null hx hy hxy)
     rwa [Matrix.range_cons_cons_empty, Fintype.card_fin] at h
   have : FiniteDimensional K P := FiniteDimensional.of_finrank_pos (by omega)
   -- The vector `x + t y` has square `2 t b(x, y)`, of either sign.
@@ -114,7 +118,7 @@ theorem sigPos_sigNeg_restrict_orthogonal_span_pair_of_null [FiniteDimensional K
         sigPos b.toQuadraticMap - 1 ∧
       sigNeg (b.restrict (b.orthogonal (Submodule.span K {x, y}))).toQuadraticMap =
         sigNeg b.toQuadraticMap - 1 := by
-  have hP := restrict_span_pair_nondegenerate_of_null hs hx hy hxy
+  have hP := restrict_span_pair_nondegenerate_of_null hs.isRefl hx hy hxy
   obtain ⟨h1, h2⟩ := sigPos_sigNeg_restrict_span_pair_of_null hs hx hy hxy
   rw [sigPos_toQuadraticMap_eq_add_restrict_orthogonal hs.isRefl hP,
     sigNeg_toQuadraticMap_eq_add_restrict_orthogonal hs.isRefl hP, h1, h2]
