@@ -50,7 +50,8 @@ hypothesis on `-1 ∈ Γ` or on the regularity of the cusps is needed.
 
 * `TauCeti.IsWeakForm`: the predicate.
 * `TauCeti.IsWeakForm.mono`, `TauCeti.IsWeakForm.add`, `TauCeti.IsWeakForm.smul`,
-  `TauCeti.IsWeakForm.mul`, `TauCeti.IsWeakForm.pow`: closure properties.
+  `TauCeti.IsWeakForm.mul`, `TauCeti.IsWeakForm.pow`, `TauCeti.IsWeakForm.aeval`: closure
+  properties.
 * `TauCeti.IsWeakForm.of_slash_eq`: a weak form on one subgroup that is invariant under another is
   a weak form on the other.
 * `TauCeti.IsWeakForm.slash`: slashing by `g` gives a weak form on the conjugate `g⁻¹ Γ g`;
@@ -193,6 +194,18 @@ theorem pow (hf : IsWeakForm Γ k f) (n : ℕ) : IsWeakForm Γ (n * k) (f ^ n) :
     convert ih.mul hf using 1
     push_cast
     ring
+
+open Polynomial in
+/-- A polynomial in a weak form of weight `0` is a weak form of weight `0`. -/
+theorem aeval {R : Type*} [CommSemiring R] [Algebra R ℂ] (hf : IsWeakForm Γ 0 f) (P : R[X]) :
+    IsWeakForm Γ 0 (Polynomial.aeval f P) := by
+  induction P using Polynomial.induction_on' with
+  | add p q hp hq =>
+    rw [map_add]
+    exact hp.add hq
+  | monomial n a =>
+    rw [aeval_monomial]
+    simpa [Pi.algebraMap_def] using (isWeakForm_const (algebraMap R ℂ a)).mul (hf.pow n)
 
 end IsWeakForm
 
