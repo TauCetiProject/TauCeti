@@ -33,7 +33,8 @@ to `m`-th roots of unity in an algebraically closed field `F` over the residue f
 character `T` of the multiplicative group of `F` turns them into powers of `exp (2πi/m)`. The *tame
 exponent* of `s ∈ I_A` at level `m` is the exponent of that power. The usual levels are
 `m = N(v) ^ h - 1`, for which `μ_m` is the multiplicative group of the extension of degree `h` of
-the residue field.
+the residue field; they are prime to `p`
+(`IsDedekindDomain.HeightOneSpectrum.coprime_absNorm_pow_sub_one`).
 
 A reduction `φ : integralClosure (𝓞 K) Ω →ₐ[𝓞 K] F` at `A` is not unique, and the tame exponent
 depends on it. So `TauCeti.PadicAlgCl.IsTameExponentAt` says that `a` is a tame exponent of `s` for
@@ -52,6 +53,8 @@ field of `v` in `F`: a homomorphism that vanishes on the maximal ideal of `A` va
   `m`-th root `z ∈ Ω`.
 * `TauCeti.PadicAlgCl.inertiaKummerCharacterAt_surjective`: the character of a uniformizer is
   surjective.
+* `TauCeti.PadicAlgCl.isTameExponentAt_iff_of_isUniformizer`: tame exponents in terms of the Kummer
+  character of any uniformizer of `K_v`.
 * `TauCeti.PadicAlgCl.isTameExponentAt_iff`: tame exponents in terms of `s(z)/z`, for `z ^ m` a
   uniformizer in `K`.
 * `TauCeti.PadicAlgCl.isTameExponentAt_congr`: tame exponents depend only on the place `A`, not on
@@ -98,15 +101,6 @@ private theorem coprime_ringChar_residueField {m : ℕ} (hm : m.Coprime p) :
   have := TauCeti.charP_residueField Kᵥ p
   rwa [ringChar.eq 𝓀[Kᵥ] p]
 
-omit [Normal K Ω] in
-include K in
-/-- `Ω` has primitive roots of unity of every order. -/
-private theorem nonempty_primitiveRoots {m : ℕ} (hm : m ≠ 0) : (primitiveRoots m Ω).Nonempty := by
-  have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap K Ω).injective
-  have : NeZero (m : Ω) := ⟨Nat.cast_ne_zero.mpr hm⟩
-  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ω m
-  exact ⟨ζ, (mem_primitiveRoots (Nat.pos_of_ne_zero hm)).mpr hζ⟩
-
 omit [Normal K Ω] [IsAlgClosed Ω] in
 /-- The embedding `ι⁻¹ ∘ e` of `Ω` in the algebraic closure of `K_v`. -/
 private abbrev toAlgebraicClosure : Ω →+* AlgebraicClosure Kᵥ :=
@@ -117,8 +111,10 @@ closure of `K_v`. -/
 private def rootsOfUnityEquiv {m : ℕ} (hm : m ≠ 0) :
     rootsOfUnity m Ω ≃* rootsOfUnity m (AlgebraicClosure Kᵥ) :=
   haveI : NeZero m := ⟨hm⟩
+  haveI : CharZero Ω := charZero_of_injective_algebraMap (algebraMap K Ω).injective
+  haveI : NeZero (m : Ω) := ⟨Nat.cast_ne_zero.mpr hm⟩
   rootsOfUnityEquivOfPrimitiveRoots
-    (toAlgebraicClosure K e).injective (nonempty_primitiveRoots K hm)
+    (toAlgebraicClosure K e).injective (HasEnoughRootsOfUnity.primitiveRoots_nonempty Ω m)
 
 /-- The homomorphism from `I_A` to the inertia group of `K_v` given by the inverse of
 `absoluteGaloisGroupEquivDecompositionSubgroup K e`. -/
@@ -152,6 +148,8 @@ theorem apply_inertiaKummerCharacterAt {a : (Kᵥ)ˣ} (hm' : m.Coprime (ringChar
         ((inertiaKummerCharacter Kᵥ m hm' a ⟨τ, hτ⟩ : (AlgebraicClosure Kᵥ)ˣ) :
           AlgebraicClosure Kᵥ) := by
   have : NeZero m := ⟨ne_zero_of_coprime_ringChar hm'⟩
+  have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap K Ω).injective
+  have : NeZero (m : Ω) := ⟨Nat.cast_ne_zero.mpr (NeZero.ne m)⟩
   have hinv : inertiaHom K e ⟨absoluteGaloisGroupEquivDecompositionSubgroup K e τ,
       absoluteGaloisGroupEquivDecompositionSubgroup_mem_inertiaSubgroup K e hτ⟩ = ⟨τ, hτ⟩ :=
     Subtype.ext ((absoluteGaloisGroupEquivDecompositionSubgroup K e).symm_apply_apply τ)
@@ -159,7 +157,7 @@ theorem apply_inertiaKummerCharacterAt {a : (Kᵥ)ˣ} (hm' : m.Coprime (ringChar
   rw [AlgEquiv.symm_apply_apply, inertiaKummerCharacterAt, MonoidHom.comp_apply,
     MonoidHom.comp_apply, hinv]
   exact rootsOfUnityEquivOfPrimitiveRoots_symm_apply (toAlgebraicClosure K e).injective
-    (nonempty_primitiveRoots K (NeZero.ne m)) _
+    (HasEnoughRootsOfUnity.primitiveRoots_nonempty Ω m) _
 
 /-- **The Kummer character at a place of `Ω` is `s(z)/z`.** If `a ∈ K_vˣ` is the image of `b ∈ K`,
 the value at `s ∈ I_A` is `s(z)/z` for every `z ∈ Ω` with `z ^ m = b`. In particular it depends on
@@ -177,6 +175,8 @@ theorem coe_inertiaKummerCharacterAt_apply {a : (Kᵥ)ˣ} {b : K} (hab : (a : K�
     apply (algebraicClosureEquiv K e).injective
     rw [map_pow, AlgEquiv.apply_symm_apply, ← map_pow, hz, hab, algebraicClosureEquiv_algebraMap]
     exact ((e.comp (algebraMap K Ω)).adicCompletionAlgHom_algebraMap p b).symm
+  -- `Field.absoluteGaloisGroup Kᵥ` is a `def`, so `τ` acts on `AlgebraicClosure Kᵥ` only once it is
+  -- seen as an element of `Gal(AlgebraicClosure Kᵥ/Kᵥ)`, the type the lemmas below are stated for.
   let τ' : Gal(AlgebraicClosure Kᵥ/Kᵥ) := τ
   apply e.injective
   have key := apply_inertiaKummerCharacterAt (hm := hm) (a := a)
@@ -226,18 +226,29 @@ def IsTameExponentAt {m : ℕ} (hm : m.Coprime p) (T : MulChar F ℂ) (a : ℕ) 
 
 variable {K e} {m : ℕ} {hm : m.Coprime p} {T : MulChar F ℂ} {a : ℕ} {s : Ω ≃ₐ[K] Ω}
 
-omit [Normal K Ω] [IsAlgClosed Ω] in
-/-- A uniformizer at `v` in `K` is a uniformizer of `K_v`. -/
-private theorem exists_isUniformizer_eq {ϖ : K}
-    (hϖ : ((e.comp (algebraMap K Ω)).padicPrime p).valuation K ϖ = WithZero.exp (-1)) :
-    ∃ π : (Kᵥ)ˣ, (π : Kᵥ) = algebraMap K Kᵥ ϖ ∧ IsUniformizer Kᵥ π := by
-  have hval : Valued.v (algebraMap K Kᵥ ϖ) = WithZero.exp (-1) :=
-    (HeightOneSpectrum.valuedAdicCompletion_eq_valuation' _ ϖ).trans hϖ
-  have h0 : algebraMap K Kᵥ ϖ ≠ 0 := fun h0 ↦
-    WithZero.exp_ne_zero (hval.symm.trans (by rw [h0, map_zero]))
-  refine ⟨Units.mk0 _ h0, rfl, ?_⟩
-  rw [HeightOneSpectrum.isUniformizer_iff_valued_eq_exp_neg_one]
-  exact hval
+/-- An element with a tame exponent lies in `I_A`. -/
+theorem IsTameExponentAt.mem_inertiaSubgroup (h : IsTameExponentAt K e hm T a s) :
+    s ∈ (((integerValuationSubring p).comap e).inertiaSubgroup K).map (Subgroup.subtype _) := by
+  obtain ⟨i, -, -, -, rfl, -⟩ := h
+  exact ⟨i, i.property, by simp⟩
+
+/-- **Tame exponents for a fixed uniformizer.** For any uniformizer `π` of `K_v`, `a` is a tame
+exponent of `s` exactly when `T (φ ζ) = exp (2πi/m) ^ a` for `ζ` the value at `s` of the Kummer
+character of `π` and some reduction `φ` at `A`. -/
+theorem isTameExponentAt_iff_of_isUniformizer {π : (Kᵥ)ˣ} (hπ : IsUniformizer Kᵥ π) :
+    IsTameExponentAt K e hm T a s ↔
+      ∃ (i : ((integerValuationSubring p).comap e).inertiaSubgroup K)
+        (φ : integralClosure (𝓞 K) Ω →ₐ[𝓞 K] F) (t : integralClosure (𝓞 K) Ω),
+        ((i : _) : Ω ≃ₐ[K] Ω) = s ∧
+        (∀ u : integralClosure (𝓞 K) Ω,
+          ((integerValuationSubring p).comap e).valuation (u : Ω) < 1 → φ u = 0) ∧
+        (t : Ω) = ((inertiaKummerCharacterAt K e m hm π i : Ωˣ) : Ω) ∧
+        T (φ t) = Complex.exp (2 * Real.pi * Complex.I / m) ^ a := by
+  constructor
+  · rintro ⟨i, π', φ, t, hs, hπ', hφ, ht, hT⟩
+    exact ⟨i, φ, t, hs, hφ, by rw [ht, inertiaKummerCharacterAt_eq_of_isUniformizer hπ' hπ], hT⟩
+  · rintro ⟨i, φ, t, hs, hφ, ht, hT⟩
+    exact ⟨i, π, φ, t, hs, hπ, hφ, ht, hT⟩
 
 /-- **Tame exponents in terms of a root of a uniformizer.** Let `ϖ ∈ K` be a uniformizer at `v` and
 `z ∈ Ω` with `z ^ m = ϖ`. Then `a` is a tame exponent of `s` exactly when `s ∈ I_A` and `T` takes
@@ -251,16 +262,16 @@ theorem isTameExponentAt_iff {ϖ : K}
         (∀ u : integralClosure (𝓞 K) Ω,
           ((integerValuationSubring p).comap e).valuation (u : Ω) < 1 → φ u = 0) ∧
         (t : Ω) = s z / z ∧ T (φ t) = Complex.exp (2 * Real.pi * Complex.I / m) ^ a := by
-  obtain ⟨π, hπϖ, hπ⟩ := exists_isUniformizer_eq hϖ
+  obtain ⟨π, hπϖ, hπ⟩ :=
+    ((e.comp (algebraMap K Ω)).padicPrime p).exists_isUniformizer_coe_eq_algebraMap hϖ
   constructor
-  · rintro ⟨i, π', φ, t, rfl, hπ', hφ, ht, hT⟩
-    refine ⟨⟨i, i.property, rfl⟩, φ, t, hφ, ?_, hT⟩
-    rw [ht, inertiaKummerCharacterAt_eq_of_isUniformizer hπ' hπ,
-      coe_inertiaKummerCharacterAt_apply hπϖ hz]
-  · rintro ⟨⟨i, hi, rfl⟩, φ, t, hφ, ht, hT⟩
-    refine ⟨⟨i, hi⟩, π, φ, t, rfl, hπ, hφ, ?_, hT⟩
+  · intro h
+    obtain ⟨i, φ, t, rfl, hφ, ht, hT⟩ := (isTameExponentAt_iff_of_isUniformizer hπ).mp h
+    refine ⟨h.mem_inertiaSubgroup, φ, t, hφ, ?_, hT⟩
     rw [ht, coe_inertiaKummerCharacterAt_apply hπϖ hz]
-    rfl
+  · rintro ⟨⟨i, hi, rfl⟩, φ, t, hφ, ht, hT⟩
+    refine (isTameExponentAt_iff_of_isUniformizer hπ).mpr ⟨⟨i, hi⟩, φ, t, by simp, hφ, ?_, hT⟩
+    rw [ht, coe_inertiaKummerCharacterAt_apply hπϖ hz, Subgroup.coe_subtype]
 
 /-- Tame exponents depend only on the place `A`: two embeddings of `Ω` in `ℚ_pᵃˡᵍ` that induce the
 same place give the same tame exponents. -/
@@ -320,8 +331,9 @@ theorem exists_isTameExponentAt_one
     obtain ⟨x, y, hxy⟩ := Nat.isCoprime_iff_coprime.mpr hm
     simpa [h, hpF] using congrArg (Int.cast : ℤ → F) hxy
   have : NeZero (m : F) := ⟨hmF⟩
-  obtain ⟨ζ, hζ⟩ := nonempty_primitiveRoots (Ω := Ω) K hm0
-  rw [mem_primitiveRoots (NeZero.pos m)] at hζ
+  have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap K Ω).injective
+  have : NeZero (m : Ω) := ⟨Nat.cast_ne_zero.mpr hm0⟩
+  obtain ⟨ζ, hζ⟩ := HasEnoughRootsOfUnity.exists_isPrimitiveRoot Ω m
   let t : integralClosure (𝓞 K) Ω := ⟨ζ, .of_pow (NeZero.pos m) (hζ.pow_eq_one ▸ isIntegral_one)⟩
   have ht : IsPrimitiveRoot t m := .of_map_of_injective (f := (integralClosure (𝓞 K) Ω).subtype) hζ
     Subtype.val_injective
@@ -335,23 +347,6 @@ theorem exists_isTameExponentAt_one
   refine ⟨_, i, π, φ, t ^ j, rfl, hπ, hφ, ?_, ?_⟩
   · rw [hi]; simp [t]
   · rw [map_pow, map_pow, hj, pow_one]
-
-omit [Normal K Ω] [IsAlgClosed Ω] in
-/-- The levels `N(v) ^ h - 1`, `h ≠ 0`, are prime to `p`. -/
-theorem coprime_absNorm_padicPrime_pow_sub_one (h : ℕ) (hh : h ≠ 0) :
-    (Ideal.absNorm ((e.comp (algebraMap K Ω)).padicPrime p).asIdeal ^ h - 1).Coprime p := by
-  have hdvd : p ∣ Ideal.absNorm ((e.comp (algebraMap K Ω)).padicPrime p).asIdeal := by
-    have hmem : ((Ideal.absNorm ((e.comp (algebraMap K Ω)).padicPrime p).asIdeal : ℕ) : 𝓞 K) ∈
-        ((e.comp (algebraMap K Ω)).padicPrime p).asIdeal := Ideal.absNorm_mem _
-    rw [← map_natCast (algebraMap ℤ (𝓞 K)), ← Ideal.mem_comap, ← Ideal.under_def,
-      ← Ideal.over_def ((e.comp (algebraMap K Ω)).padicPrime p).asIdeal (Ideal.span {(p : ℤ)}),
-      Ideal.mem_span_singleton] at hmem
-    exact_mod_cast hmem
-  obtain ⟨k, hk⟩ := Nat.exists_eq_add_one_of_ne_zero (pow_ne_zero h
-    (Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors.mpr
-      (mem_nonZeroDivisors_of_ne_zero ((e.comp (algebraMap K Ω)).padicPrime p).ne_bot)))
-  rw [hk, Nat.add_sub_cancel]
-  exact Nat.Coprime.coprime_dvd_right (hk ▸ dvd_pow hdvd hh) (by simp)
 
 end TameExponent
 

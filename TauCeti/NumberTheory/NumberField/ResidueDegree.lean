@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Ideal.Int
 public import Mathlib.RingTheory.RamificationInertia.Inertia
 public import TauCeti.NumberTheory.NumberField.PrimeIdeal
 import Mathlib.RingTheory.DedekindDomain.Factorization
+import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.Finite.Card
 import TauCeti.NumberTheory.RamificationInertia.Tower
 import TauCeti.RingTheory.DedekindDomain.PrimesAbove
@@ -36,6 +37,8 @@ objects that description involves and records their elementary theory.
 
 * `TauCeti.absNorm_eq_rationalPrimeBelow_pow`: the absolute norm of `𝔭` is the rational prime
   below it raised to the residue degree.
+* `IsDedekindDomain.HeightOneSpectrum.coprime_absNorm_pow_sub_one`: for `𝔭` over `p` and `h ≠ 0`,
+  `N(𝔭) ^ h - 1` is prime to `p`.
 * `TauCeti.mem_higherDegreePrimes_iff_not_prime_absNorm`: a height-one prime has residue degree
   above one exactly when its absolute norm is not a prime number;
   `TauCeti.notMem_higherDegreePrimes_iff_prime_absNorm` and `TauCeti.compl_higherDegreePrimes`
@@ -132,6 +135,18 @@ theorem absNorm_eq_rationalPrimeBelow_pow (𝔭 : HeightOneSpectrum (𝓞 K)) :
     Ideal.absNorm 𝔭.asIdeal =
       rationalPrimeBelow 𝔭 ^ Ideal.inertiaDeg 𝔭.asIdeal ℤ :=
   (Ideal.absNorm_pow_inertiaDeg (Ideal.under ℤ 𝔭.asIdeal) 𝔭.asIdeal).symm
+
+/-- For a height-one prime `𝔭` over `p` and `h ≠ 0`, the number `N(𝔭) ^ h - 1` is prime to `p`:
+`N(𝔭) ^ h` is a positive power of `p`. -/
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.coprime_absNorm_pow_sub_one
+    (𝔭 : HeightOneSpectrum (𝓞 K)) {p : ℕ} [𝔭.asIdeal.LiesOver (Ideal.span {(p : ℤ)})] {h : ℕ}
+    (hh : h ≠ 0) : (Ideal.absNorm 𝔭.asIdeal ^ h - 1).Coprime p := by
+  have h0 : Ideal.absNorm 𝔭.asIdeal ≠ 0 :=
+    Ideal.absNorm_ne_zero_iff_mem_nonZeroDivisors.mpr (mem_nonZeroDivisors_of_ne_zero 𝔭.ne_bot)
+  have hf : 𝔭.asIdeal.inertiaDeg ℤ ≠ 0 := (Ideal.inertiaDeg_pos 𝔭.asIdeal ℤ).ne'
+  rw [← Ideal.pow_inertiaDeg p 𝔭.asIdeal] at h0 ⊢
+  rw [← pow_mul]
+  exact (Nat.coprime_pow_sub_one (ne_zero_pow hf h0) (Nat.mul_ne_zero hf hh)).symm
 
 /-- A height-one prime has residue degree above one exactly when its absolute norm is not a prime
 number: the norm is `p ^ f`, which is prime precisely for `f = 1`. -/

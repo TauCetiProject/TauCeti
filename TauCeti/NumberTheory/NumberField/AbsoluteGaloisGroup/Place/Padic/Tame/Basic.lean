@@ -145,15 +145,8 @@ theorem exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top_of_isTameG
       (K := K)]
     exact (CharP.prime_ringChar 𝓀[Kᵥ]).coprime_iff_not_dvd.mp m.property.2.symm
   obtain ⟨π, hπ, y, hy, hprim⟩ := hgen.exists_root m.val hmn
-  have hπ_val : Valued.v (algebraMap K Kᵥ π) = WithZero.exp (-1) :=
-    (HeightOneSpectrum.valuedAdicCompletion_eq_valuation'
-      ((e.comp (algebraMap K Ω)).padicPrime p) π).trans hπ
-  have hπ0 : (algebraMap K Kᵥ π) ≠ 0 := fun h0 ↦
-    WithZero.exp_ne_zero (hπ_val.symm.trans (by rw [h0, map_zero]))
-  let πu : (Kᵥ)ˣ := Units.mk0 (algebraMap K Kᵥ π) hπ0
-  have hπu : TauCeti.IsUniformizer Kᵥ πu := by
-    rw [((e.comp (algebraMap K Ω)).padicPrime p).isUniformizer_iff_valued_eq_exp_neg_one]
-    exact hπ_val
+  obtain ⟨πu, hπu_eq, hπu⟩ :=
+    ((e.comp (algebraMap K Ω)).padicPrime p).exists_isUniformizer_coe_eq_algebraMap hπ
   let ι : AlgebraicClosure Kᵥ ≃ₐ[ℚ_[p]] PadicAlgCl p := algebraicClosureEquiv K e
   let α : AlgebraicClosure Kᵥ := ι.symm (e y)
   have hα : α ^ (m : ℕ) = algebraMap Kᵥ (AlgebraicClosure Kᵥ) πu := by
@@ -161,7 +154,7 @@ theorem exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top_of_isTameG
     have h1 : ι (α ^ (m : ℕ)) = e (y ^ (m : ℕ)) := by
       rw [map_pow, AlgEquiv.apply_symm_apply, map_pow]
     have h2 : ι (algebraMap Kᵥ (AlgebraicClosure Kᵥ) πu) = e (algebraMap K Ω π) := by
-      rw [algebraicClosureEquiv_algebraMap]
+      rw [algebraicClosureEquiv_algebraMap, hπu_eq]
       exact (e.comp (algebraMap K Ω)).adicCompletionAlgHom_algebraMap p π
     rw [h1, h2, hy]
   let τe : Gal(AlgebraicClosure Kᵥ/Kᵥ) := τ
