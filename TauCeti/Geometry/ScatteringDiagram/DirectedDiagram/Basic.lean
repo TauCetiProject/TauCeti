@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.ScatteringDiagram.DirectedWall.Basic
 public import TauCeti.Geometry.ScatteringDiagram.Path.Consistency
-public import TauCeti.Geometry.ScatteringDiagram.Path.Restriction
+public import TauCeti.Geometry.ScatteringDiagram.Path.Completed
 
 /-!
 # Directed scattering diagrams
@@ -134,15 +134,35 @@ theorem sum_wall_inr {κ : Type*} (D : DirectedDiagram (d := d) h H ι)
     (E : DirectedDiagram (d := d) h H κ) (j : κ) :
     (D.sum E).wall (Sum.inr j) = E.wall j := (rfl)
 
+/-- The common wall data used for finite-order transport. -/
+def toCompletedWallFamily :
+    CompletedWallFamily (d.bchTower (fun n => (ℒ n).restrictScalars ℚ)) ι V where
+  support j := (D.wall j).support
+  normal j := h.realCharacter (D.wall j).normal
+  label j := (D.wall j).label
+  finite_active := D.finite_active
+
+/-- The family preserves the wall supports. -/
+@[simp] theorem toCompletedWallFamily_support (j : ι) :
+    D.toCompletedWallFamily.support j = (D.wall j).support := (rfl)
+
+/-- The family uses the given coorienting normals. -/
+@[simp] theorem toCompletedWallFamily_normal (j : ι) :
+    D.toCompletedWallFamily.normal j = h.realCharacter (D.wall j).normal := (rfl)
+
+/-- The family preserves the completed labels. -/
+@[simp] theorem toCompletedWallFamily_label (j : ι) :
+    D.toCompletedWallFamily.label j = (D.wall j).label := (rfl)
+
 /-- The indices whose labels are nonidentity at order `k`. -/
 def active (k : ℕ) : Set ι :=
-  Function.mulSupport (fun j => projection k (D.wall j).label)
+  D.toCompletedWallFamily.active k
 
 /-- A wall is active exactly when its projected label is nonidentity. -/
 @[simp]
 theorem mem_active (k : ℕ) (j : ι) :
     j ∈ D.active k ↔ projection k (D.wall j).label ≠ 1 :=
-  Iff.rfl
+  D.toCompletedWallFamily.mem_active k j
 
 /-- An embedding that preserves projected labels preserves and reflects activity. -/
 theorem mem_active_iff_of_projection_eq {κ : Type*}
@@ -182,19 +202,19 @@ theorem mem_range_activeEmbedding {κ : Type*}
 
 /-- The active index type is finite at each cutoff. -/
 instance finiteActive (k : ℕ) : Finite (D.active k) :=
-  Set.finite_coe_iff.mpr (D.finite_active k)
+  D.toCompletedWallFamily.finiteActive k
 
 /-- Lowering the cutoff can only remove active walls. -/
-theorem active_mono : Monotone D.active := by
-  intro k l hkl j hj
-  rw [D.mem_active] at hj ⊢
-  intro hlabel
-  apply hj
-  rw [← CompletedGroup.map_projection k l hkl, hlabel]
-  exact ((d.bchTower (fun n => (ℒ n).restrictScalars ℚ)).map (homOfLE hkl).op).hom.map_one
+theorem active_mono : Monotone D.active := D.toCompletedWallFamily.active_mono
 
 /-- The active walls' supports at order `k`, retaining their original indices. -/
 abbrev levelSupport (k : ℕ) (j : D.active k) : Set V := (D.wall j).support
+
+/-- The affine span of each active support is a proper subspace. -/
+theorem affineSpan_levelSupport_ne_top (k : ℕ) (j : D.active k) :
+    affineSpan ℝ (D.levelSupport k j) ≠ ⊤ :=
+  (affineSpan ℝ (D.levelSupport k j)).ne_top_of_finrank_direction_add_one_eq
+    (D.wall j).finrank_direction_add_one
 
 /-- The real conormal of an active wall at a given cutoff. -/
 abbrev levelNormal (k : ℕ) (j : D.active k) : V →ₗ[ℝ] ℝ :=
@@ -219,38 +239,37 @@ theorem exists_levelPath (k : ℕ) (x y : WallComplement (D.levelSupport k)) :
 def levelPathProduct (k : ℕ) {x y : WallComplement (D.levelSupport k)}
     (p : AdmissiblePLPath x y) :
     (d.bchTower (fun n => (ℒ n).restrictScalars ℚ)).obj (op k) :=
-  p.wallPathProduct (fun j : D.active k => h.realCharacter (D.wall j).normal)
-    (fun j => projection k (D.wall j).label) (D.commute_projection_of_affineSpan_eq k)
+  D.toCompletedWallFamily.levelPathProduct D.commute_projection_of_affineSpan_eq k p
 
 /-- Finite-order transport is the wall-family product on the active supports. -/
 theorem levelPathProduct_def (k : ℕ) {x y : WallComplement (D.levelSupport k)}
     (p : AdmissiblePLPath x y) :
     D.levelPathProduct k p =
       p.wallPathProduct (fun j : D.active k => h.realCharacter (D.wall j).normal)
-        (fun j => projection k (D.wall j).label) (D.commute_projection_of_affineSpan_eq k) := (rfl)
+        (fun j => projection k (D.wall j).label) (D.commute_projection_of_affineSpan_eq k) :=
+  D.toCompletedWallFamily.levelPathProduct_eq_wallPathProduct
+    D.commute_projection_of_affineSpan_eq k p
 
 /-- The constant path has identity transport. -/
 @[simp]
 theorem levelPathProduct_nil (k : ℕ) (x : WallComplement (D.levelSupport k)) :
-    D.levelPathProduct k (Quiver.Path.nil : AdmissiblePLPath x x) = 1 := by
-  simp [levelPathProduct_def]
+    D.levelPathProduct k (Quiver.Path.nil : AdmissiblePLPath x x) = 1 :=
+  D.toCompletedWallFamily.levelPathProduct_nil D.commute_projection_of_affineSpan_eq k x
 
 /-- The later path's product is the left factor of the concatenated product. -/
 @[simp]
 theorem levelPathProduct_comp (k : ℕ) {x y z : WallComplement (D.levelSupport k)}
     (p : AdmissiblePLPath x y) (q : AdmissiblePLPath y z) :
-    D.levelPathProduct k (p.comp q) = D.levelPathProduct k q * D.levelPathProduct k p := by
-  simp [levelPathProduct_def]
+    D.levelPathProduct k (p.comp q) = D.levelPathProduct k q * D.levelPathProduct k p :=
+  D.toCompletedWallFamily.levelPathProduct_comp D.commute_projection_of_affineSpan_eq k p q
 
 /-- Reversing an admissible path inverts its transport. -/
 @[simp]
 theorem levelPathProduct_reverse (k : ℕ) {x y : WallComplement (D.levelSupport k)}
     (p : AdmissiblePLPath x y) :
-    D.levelPathProduct k p.reverse = (D.levelPathProduct k p)⁻¹ := by
-  simp only [levelPathProduct_def]
-  exact p.wallPathProduct_reverse (fun j : D.active k => h.realCharacter (D.wall j).normal)
-    (fun j => projection k (D.wall j).label) (D.commute_projection_of_affineSpan_eq k)
-    (fun j => (D.wall j).direction_support.symm.le)
+    D.levelPathProduct k p.reverse = (D.levelPathProduct k p)⁻¹ :=
+  D.toCompletedWallFamily.levelPathProduct_reverse D.commute_projection_of_affineSpan_eq
+    (fun j => (D.wall j).direction_support.symm.le) k p
 
 /-- Lowering the cutoff restricts a path to the surviving walls and projects its transport. -/
 theorem truncationMap_levelPathProduct {k l : ℕ} (hkl : k ≤ l)
@@ -259,19 +278,8 @@ theorem truncationMap_levelPathProduct {k l : ℕ} (hkl : k ≤ l)
         (D.levelPathProduct l p) =
       D.levelPathProduct k
         ((WallComplement.restrictPrefunctor (D.levelSupport l)
-          (Set.inclusion (D.active_mono hkl))).mapPath p) := by
-  let f := Set.inclusion (D.active_mono hkl)
-  let F := ((d.bchTower (fun n => (ℒ n).restrictScalars ℚ)).map (homOfLE hkl).op).hom
-  have hproj (j : ι) : F (projection l (D.wall j).label) = projection k (D.wall j).label :=
-    CompletedGroup.map_projection k l hkl (D.wall j).label
-  have hone (j : D.active l) (hj : j ∉ Set.range f) : F (projection l (D.wall j).label) = 1 := by
-    by_contra hne
-    have ha : j.val ∈ D.active k := (D.mem_active k j).mpr
-      (by simpa only [hproj] using hne)
-    exact hj ⟨⟨j.val, ha⟩, Subtype.ext rfl⟩
-  rw [levelPathProduct_def, levelPathProduct_def, Quiver.Path.map_wallPathProduct]
-  exact (p.wallPathProduct_restrict_congr (Set.inclusion_injective (D.active_mono hkl)) rfl
-    (funext fun j => (hproj j).symm) hone).symm
+          (Set.inclusion (D.active_mono hkl))).mapPath p) :=
+  D.toCompletedWallFamily.map_levelPathProduct D.commute_projection_of_affineSpan_eq hkl p
 
 /-- A directed diagram is consistent at order `k` if transport depends only on the endpoints. -/
 def IsLevelConsistent (k : ℕ) : Prop :=
@@ -368,11 +376,24 @@ private theorem exists_levelPathProduct_eq_one_of_ball (k : ℕ) {a : V} {r : �
     (fun j => (D.wall j).isConvexPolyhedron) (fun j => (D.wall j).finrank_direction_add_one)
     Metric.isOpen_ball (fun z hz j _ => hoff z hz j) ((convex_ball a r).segment_subset hx hy)
 
-private theorem exists_levelTransportShift {κ μ : Type*}
-    (E : DirectedDiagram (d := d) h H κ) (F : DirectedDiagram (d := d) h H μ)
+/-- Equal diagrams give equal finite transport on paths with the same vertex values. -/
+theorem levelPathProduct_eq_of_map_vertices_eq {A B : DirectedDiagram (d := d) h H ι}
+    (hAB : A = B) {k : ℕ}
+    {u v : WallComplement (A.levelSupport k)} {u' v' : WallComplement (B.levelSupport k)}
+    (q : AdmissiblePLPath u v) (r : AdmissiblePLPath u' v')
+    (hqr : q.vertices.map WallComplement.val = r.vertices.map WallComplement.val) :
+    A.levelPathProduct k q = B.levelPathProduct k r := by
+  subst hAB; rw [levelPathProduct_def, levelPathProduct_def]
+  exact Quiver.Path.wallPathProduct_eq_of_map_vertices_eq _ _ _ q r hqr
+
+/-- Two coincident endpoints can be moved off any finite family of proper affine spans
+while preserving both finite-order transports. -/
+theorem exists_levelTransportShift {κ μ : Type*} [Finite κ]
+    (W : κ → Set V) (hne : ∀ j, affineSpan ℝ (W j) ≠ ⊤)
+    (F : DirectedDiagram (d := d) h H μ)
     (k : ℕ) (x : WallComplement (D.levelSupport k)) (x' : WallComplement (F.levelSupport k))
     (hx : x.val = x'.val) :
-    ∃ (z : WallComplement (E.levelSupport k)) (u : WallComplement (D.levelSupport k))
+    ∃ (z : WallComplement W) (u : WallComplement (D.levelSupport k))
       (v : WallComplement (F.levelSupport k))
       (p : AdmissiblePLPath x u) (q : AdmissiblePLPath x' v),
       u.val = z.val ∧ z.val = v.val ∧ D.levelPathProduct k p = 1 ∧ F.levelPathProduct k q = 1 := by
@@ -385,9 +406,7 @@ private theorem exists_levelTransportShift {κ μ : Type*}
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.mp hU x.val hxU
   let := h.finiteDimensional
   obtain ⟨z, hz, hzE⟩ := AffineSubspace.exists_dist_lt_genericLocus
-    (fun j => affineSpan ℝ (E.levelSupport k j))
-    (fun j => (affineSpan ℝ (E.levelSupport k j)).ne_top_of_finrank_direction_add_one_eq
-      (E.wall j).finrank_direction_add_one) x.val hr
+    (fun j => affineSpan ℝ (W j)) hne x.val hr
   have hD (a : V) (ha : a ∈ Metric.ball x.val r) (j : D.active k) :
       a ∉ D.levelSupport k j := mem_iInter.mp (hball ha).1 j
   have hF (a : V) (ha : a ∈ Metric.ball x.val r) (j : F.active k) :
@@ -409,13 +428,55 @@ theorem LevelTransportEquiv.trans {κ μ : Type*} {k : ℕ}
     D.LevelTransportEquiv F k := by
   apply (D.levelTransportEquiv_iff F k).mpr
   intro x y x' y' p q hx hy
-  obtain ⟨a, _, _, pa, qa, hDa, hFa, hpa, hqa⟩ := D.exists_levelTransportShift E F k x x' hx
-  obtain ⟨b, _, _, pb, qb, hDb, hFb, hpb, hqb⟩ := D.exists_levelTransportShift E F k y y' hy
+  have hne := E.affineSpan_levelSupport_ne_top k
+  obtain ⟨a, _, _, pa, qa, hDa, hFa, hpa, hqa⟩ :=
+    D.exists_levelTransportShift (E.levelSupport k) hne F k x x' hx
+  obtain ⟨b, _, _, pb, qb, hDb, hFb, hpb, hqb⟩ :=
+    D.exists_levelTransportShift (E.levelSupport k) hne F k y y' hy
   obtain ⟨r⟩ := E.exists_levelPath k a b
   have hleft := (D.levelTransportEquiv_iff E k).mp hDE ((pa.reverse.comp p).comp pb) r hDa hDb
   have hright := (E.levelTransportEquiv_iff F k).mp hEF r ((qa.reverse.comp q).comp qb) hFa hFb
   simpa only [levelPathProduct_comp, levelPathProduct_reverse, hpa, hpb, hqa, hqb,
     inv_one, mul_one, one_mul] using hleft.trans hright
+
+section MapPathComparison
+
+variable {Γ' Λ' V' L' : Type*} [AddCommGroup Γ'] [DecidableEq Γ'] [AddCommGroup Λ']
+  [LieRing L'] [LieAlgebra R L'] [LieAlgebra ℚ L'] [IsScalarTower ℚ R L']
+  [NormedAddCommGroup V'] [NormedSpace ℝ V']
+  {ρ' : Γ' →+ Λ'} {ℳ : Γ' → Submodule R L'} {d' : PositiveDegrees Γ'}
+  [GradedLieAlgebra ℳ] [IsPositiveGrading d' ℳ]
+  {i' : Λ' →+ V'} {h' : Toric.IsIntegralLattice i'} {H' : DirectedWallSpaces ρ' ℳ}
+
+/-- Two consistent targets have equal transport if simultaneous shifts of matched endpoints
+into the images of two path maps preserve the products, and the mapped products agree. -/
+theorem levelTransportEquiv_of_mapPath {D : DirectedDiagram (d := d) h H ι}
+    {κ : Type*} {F : DirectedDiagram (d := d) h H κ} {a k : ℕ}
+    {D' : DirectedDiagram (d := d') h' H' ι} {F' : DirectedDiagram (d := d') h' H' κ}
+    (P : WallComplement (D.levelSupport a) ⥤q WallComplement (D'.levelSupport k))
+    (Q : WallComplement (F.levelSupport a) ⥤q WallComplement (F'.levelSupport k))
+    (hD : D'.IsLevelConsistent k) (hF : F'.IsLevelConsistent k)
+    (shift : ∀ (x : WallComplement (D'.levelSupport k)) (x' : WallComplement (F'.levelSupport k)),
+      x.val = x'.val → ∃ (u : WallComplement (D.levelSupport a))
+        (v : WallComplement (F.levelSupport a)) (p : AdmissiblePLPath x (P.obj u))
+        (q : AdmissiblePLPath x' (Q.obj v)), u.val = v.val ∧ D'.levelPathProduct k p = 1 ∧
+          F'.levelPathProduct k q = 1)
+    (agree : ∀ ⦃u v : WallComplement (D.levelSupport a)⦄
+      ⦃u' v' : WallComplement (F.levelSupport a)⦄ (p : AdmissiblePLPath u v)
+      (q : AdmissiblePLPath u' v'), u.val = u'.val → v.val = v'.val →
+        D'.levelPathProduct k (P.mapPath p) = F'.levelPathProduct k (Q.mapPath q)) :
+    D'.LevelTransportEquiv F' k := by
+  refine (D'.levelTransportEquiv_iff F' k).mpr fun x y x' y' p q hx hy => ?_
+  obtain ⟨ux, vx, px, qx, huvx, hpx, hqx⟩ := shift x x' hx
+  obtain ⟨uy, vy, py, qy, huvy, hpy, hqy⟩ := shift y y' hy
+  obtain ⟨rD⟩ := D.exists_levelPath a ux uy
+  obtain ⟨rF⟩ := F.exists_levelPath a vx vy
+  have h1 := hD.levelPathProduct_eq ((px.reverse.comp p).comp py) (P.mapPath rD)
+  have h2 := hF.levelPathProduct_eq ((qx.reverse.comp q).comp qy) (Q.mapPath rF)
+  simpa only [levelPathProduct_comp, levelPathProduct_reverse, hpx, hpy, hqx, hqy,
+    inv_one, mul_one, one_mul] using h1.trans ((agree rD rF huvx huvy).trans h2.symm)
+
+end MapPathComparison
 
 /-- Transport equivalence is transitive at every cutoff. -/
 theorem TransportEquiv.trans {κ μ : Type*}

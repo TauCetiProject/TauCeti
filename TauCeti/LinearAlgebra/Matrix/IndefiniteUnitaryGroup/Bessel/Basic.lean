@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ColumnRowFixing
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
+import TauCeti.Data.Matrix.Mul
 
 /-!
 # The split hermitian form, levels, floors, and the Bessel subgroups
@@ -74,7 +75,9 @@ products of the frame with its image under `γ`.
   `TauCeti.vecMul_splitGram_apply_inl` and their `eStar` forms are the same for vectors, and
   `TauCeti.star_single_inl_dotProduct_splitGram_mulVec`,
   `TauCeti.star_single_eStar_dotProduct_splitGram_mulVec` give `h(e_a, w) = w(e*_a)` and
-  `h(e*_a, w) = w(e_a)` for the split form `h`.
+  `h(e*_a, w) = w(e_a)` for the split form `h`;
+  `TauCeti.splitGram_mulVec_apply_of_splitFloor_lt` states the exchange for vectors at any index
+  of floor below `ϱ`, through `TauCeti.oppositeSplitIndex`.
 * `TauCeti.vecMul_splitGram_apply_eq_zero_of_besselFloor_le`,
   `TauCeti.star_dotProduct_splitGram_mulVec_eq_zero_of_besselFloor`: for `a < ϱ`, the vectors
   supported on the floors above `a` are orthogonal to those supported on the floors at most `a`.
@@ -607,6 +610,15 @@ theorem splitGram_mulVec_apply_eStar (a : Fin ϱ) (w : SplitIndex ϱ μ → R) :
     (splitGram ϱ T *ᵥ w) (.inr (.inr a)) = w (.inl a) := by
   simp [mulVec, dotProduct, Fintype.sum_sum_type, Matrix.one_apply]
 
+/-- Away from the middle block, that is, at an index `i` of floor below `ϱ`, the entry of `J w` is
+the entry of `w` at the opposite index, for the Gram matrix `J` of the split form. -/
+theorem splitGram_mulVec_apply_of_splitFloor_lt {i : SplitIndex ϱ μ} (hi : splitFloor i < ϱ)
+    (w : SplitIndex ϱ μ → R) : (splitGram ϱ T *ᵥ w) i = w (oppositeSplitIndex i) := by
+  rcases i with a | j | a
+  · simp
+  · simp at hi
+  · simp
+
 /-- The entry `e_a` of `x J` is the entry `e*_a` of `x`, for the Gram matrix `J` of the split
 form. -/
 @[simp]
@@ -954,6 +966,52 @@ def floorFixingSubgroup (l : ℕ) : Subgroup (unitaryGroupOf (splitGram ϱ T)) :
   simp only [floorFixingSubgroup, Subgroup.mem_subgroupOf, mem_columnRowFixingSubgroup_iff,
     Set.mem_ofPred_eq, Set.notMem_empty, false_implies, implies_true, and_true]
   exact ⟨fun h i j hj ↦ h j hj i, fun h j hj i ↦ h i j hj⟩
+
+variable {ϱ T} in
+/-- The vector `σ⁻¹ f_b` for a vector `f_b` of the frame `(e_0, …, e_{ϱ-1}, z)`. -/
+def frameOrbitPoint (b : Fin (ϱ + 1)) (σ : unitaryGroupOf (splitGram ϱ T)) :
+    BesselIndex ϱ κ → R :=
+  ((σ⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R).val *ᵥ
+    Pi.single (besselFrame b) 1
+
+variable {ϱ T} in
+/-- `frameOrbitPoint b σ` is `σ⁻¹ f_b`. -/
+theorem frameOrbitPoint_def (b : Fin (ϱ + 1)) (σ : unitaryGroupOf (splitGram ϱ T)) :
+    frameOrbitPoint b σ =
+      ((σ⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R).val *ᵥ
+        Pi.single (besselFrame b) 1 := (rfl)
+
+variable {ϱ T} in
+@[simp]
+theorem frameOrbitPoint_one (b : Fin (ϱ + 1)) :
+    frameOrbitPoint b (1 : unitaryGroupOf (splitGram ϱ T)) = Pi.single (besselFrame b) 1 := by
+  rw [frameOrbitPoint_def, inv_one, Subgroup.coe_one, Units.val_one, one_mulVec]
+
+variable {ϱ T} in
+/-- `(σ τ)⁻¹ f_b = τ⁻¹ (σ⁻¹ f_b)`. -/
+@[simp]
+theorem frameOrbitPoint_mul (b : Fin (ϱ + 1)) (σ τ : unitaryGroupOf (splitGram ϱ T)) :
+    frameOrbitPoint b (σ * τ) =
+      ((τ⁻¹ : unitaryGroupOf (splitGram ϱ T)) : GL (BesselIndex ϱ κ) R).val *ᵥ
+        frameOrbitPoint b σ := by
+  rw [frameOrbitPoint_def, frameOrbitPoint_def, _root_.mul_inv_rev, Subgroup.coe_mul,
+    Units.val_mul, ← mulVec_mulVec]
+
+variable {ϱ T} in
+/-- An element `s` of `H_l` fixes the frame vector `f_b` of floor below `l`: `s⁻¹ f_b = f_b`. -/
+theorem frameOrbitPoint_of_mem_floorFixingSubgroup {l : ℕ} {b : Fin (ϱ + 1)}
+    (hb : besselFloor (besselFrame (κ := κ) b) < l) {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ floorFixingSubgroup ϱ T l) : frameOrbitPoint b s = Pi.single (besselFrame b) 1 :=
+  mulVec_single_one_eq_single_one_iff.2 fun i ↦
+    (mem_floorFixingSubgroup ϱ T).1 (inv_mem hs) i _ hb
+
+variable {ϱ T} in
+/-- For `s ∈ H_l` and a frame vector `f_b` of floor below `l`, `(s σ)⁻¹ f_b = σ⁻¹ f_b`. -/
+theorem frameOrbitPoint_mul_of_mem_floorFixingSubgroup {l : ℕ} {b : Fin (ϱ + 1)}
+    (hb : besselFloor (besselFrame (κ := κ) b) < l) {s : unitaryGroupOf (splitGram ϱ T)}
+    (hs : s ∈ floorFixingSubgroup ϱ T l) (σ : unitaryGroupOf (splitGram ϱ T)) :
+    frameOrbitPoint b (s * σ) = frameOrbitPoint b σ := by
+  rw [frameOrbitPoint_mul, frameOrbitPoint_of_mem_floorFixingSubgroup hb hs, frameOrbitPoint_def]
 
 theorem besselU0_le_besselU : besselU0 ϱ T ≤ besselU ϱ T := inf_le_left
 

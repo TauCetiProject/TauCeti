@@ -39,6 +39,13 @@ The definitions take junk values off the connected case: `R(a ↔ a) = 0`, and o
 network the inverse of the grounded Laplacian is Mathlib's junk value `0`, so every voltage and
 every effective resistance vanishes.
 
+Deleting the rows and the columns of a finite set `B` of vertices instead of a single vertex gives
+the Green function `g_B` of the Dirichlet problem outside `B`, the inverse of the Laplacian
+restricted to the vertices outside `B`, a symmetric matrix. When every vertex can reach `B` it
+recovers each potential vanishing on `B` from its Laplacian outside `B`. For `B = {z}` it is the
+inverse of the grounded Laplacian at `z`, so its columns are voltages and its diagonal entries are
+effective resistances.
+
 The edge-indexed `TauCeti.ResistorNetwork.effectiveResistance` is defined for a family of
 resistors through a choice of potential; here the voltage is the explicit column of an inverse
 matrix, so that it is a function of the conductances alone. On a connected network the two agree
@@ -55,9 +62,13 @@ disconnected network, even between two vertices of one component.
   vertex deleted.
 * `TauCeti.ElectricalNetwork.voltage`: the voltage of a unit current from `a` to `z`.
 * `TauCeti.ElectricalNetwork.effResistance`: the effective resistance `R(a ↔ z)`.
+* `TauCeti.ElectricalNetwork.dirichletGreen`: the Green function `g_B` of the Dirichlet problem
+  outside `B`.
 
 ## Main results
 
+* `TauCeti.ElectricalNetwork.isUnit_det_laplacian_submatrix`: a principal submatrix of the
+  Laplacian is invertible when every vertex can reach one of the deleted vertices.
 * `TauCeti.ElectricalNetwork.isUnit_det_groundedLaplacian_iff`: the grounded Laplacian is invertible
   exactly when the network is connected.
 * `TauCeti.ElectricalNetwork.voltage_apply_comm`: reciprocity, the voltage at `x` of a unit current
@@ -79,6 +90,13 @@ disconnected network, even between two vertices of one component.
 * `TauCeti.ElectricalNetwork.dotProduct_inv_groundedLaplacian_mulVec`: **effective resistance
   through any grounding**, `bᵀ (L_z)⁻¹ b = R(x ↔ y)` for `b = δ_x - δ_y` with the coordinate `z`
   deleted, whatever the grounded vertex `z`.
+* `TauCeti.ElectricalNetwork.dirichletGreen_mulVec_laplacian_mulVec`: the Green function solves
+  the Dirichlet problem.
+* `TauCeti.ElectricalNetwork.dirichletGreen_singleton_apply` and
+  `TauCeti.ElectricalNetwork.dirichletGreen_singleton_apply_self`: for `B = {z}` the Green function
+  is given by voltages, with diagonal entries `R(a ↔ z)`.
+* `SimpleGraph.laplacian_unitNetwork`: the Laplacian of the unit network of a simple graph `G` is
+  `G.lapMatrix ℝ`.
 
 ## References
 
@@ -183,6 +201,33 @@ theorem laplacian_reweight_const (c : ℝ≥0) :
       weight_def, ← Finset.mul_sum, mul_sub]
   · simp only [laplacian_apply_of_ne _ h, Matrix.smul_apply, smul_eq_mul, reweight_cond, mul_neg]
 
+/-! ### Principal submatrices of the Laplacian -/
+
+/-- The principal submatrix of the Laplacian on the vertices satisfying `p` acts on a function on
+those vertices as the Laplacian acts on its extension by `0` to the other vertices. -/
+theorem laplacian_submatrix_mulVec_apply (p : V → Prop) [DecidablePred p] (g : {x // p x} → ℝ)
+    (x : {x // p x}) :
+    (N.laplacian.submatrix Subtype.val Subtype.val *ᵥ g) x =
+      (N.laplacian *ᵥ Function.extend Subtype.val g 0) x :=
+  (dotProduct_extend_zero Subtype.val_injective (fun y => N.laplacian x y) g).symm
+
+/-- The principal submatrix of the Laplacian on the vertices satisfying `p` is invertible when every
+vertex can reach a vertex outside `p`: a potential vanishing outside `p` and harmonic on `p`
+vanishes by the maximum principle. -/
+theorem isUnit_det_laplacian_submatrix {p : V → Prop} [DecidablePred p]
+    (hp : ∀ v, ∃ b, ¬p b ∧ N.graph.Reachable v b) :
+    IsUnit (N.laplacian.submatrix (Subtype.val : {x // p x} → V) Subtype.val).det := by
+  rw [isUnit_iff_ne_zero, Ne, ← exists_mulVec_eq_zero_iff]
+  rintro ⟨g, hg0, hg⟩
+  have hext : Function.extend Subtype.val g 0 = 0 :=
+    N.eq_of_eqOn_of_harmonicAt (B := {x | ¬p x})
+      (fun x hx => Function.extend_val_apply' (p := p) hx)
+      (fun x hx => by
+        rw [harmonicAt_iff_laplacian_mulVec_apply_eq_zero,
+          ← N.laplacian_submatrix_mulVec_apply p g ⟨x, not_not.1 hx⟩, hg, Pi.zero_apply])
+      (fun x _ => N.harmonicAt_const 0 x) fun x => (hp x).imp fun _ hb => hb
+  exact hg0 (funext fun x => by simpa [Function.extend_val_apply x.property] using congrFun hext x)
+
 /-! ### The grounded Laplacian -/
 
 /-- The grounded Laplacian at `z`: the Laplacian with the row and the column of `z` deleted. -/
@@ -203,25 +248,11 @@ theorem groundedLaplacian_apply (z : V) (x y : {x // x ≠ z}) :
 theorem isSymm_groundedLaplacian (z : V) : (N.groundedLaplacian z).IsSymm :=
   N.isSymm_laplacian.submatrix _
 
-/-- The grounded Laplacian acts on a function on the vertices other than `z` as the Laplacian acts
-on its extension by `0` at `z`. -/
-private theorem groundedLaplacian_mulVec_apply (z : V) (g : {x // x ≠ z} → ℝ) (x : {x // x ≠ z}) :
-    (N.groundedLaplacian z *ᵥ g) x = (N.laplacian *ᵥ Function.extend Subtype.val g 0) x :=
-  (dotProduct_extend_zero Subtype.val_injective (fun y => N.laplacian x y) g).symm
-
 /-- On a preconnected network the grounded Laplacian at any vertex is invertible: a potential
 vanishing at the grounded vertex and harmonic elsewhere vanishes by the maximum principle. -/
 theorem isUnit_det_groundedLaplacian (hN : N.graph.Preconnected) (z : V) :
-    IsUnit (N.groundedLaplacian z).det := by
-  rw [isUnit_iff_ne_zero, Ne, ← exists_mulVec_eq_zero_iff]
-  rintro ⟨g, hg0, hg⟩
-  have hext : Function.extend Subtype.val g 0 = 0 :=
-    N.eq_of_eqOn_of_harmonicAt (B := {z}) (by simp)
-      (fun x hx => by
-        rw [harmonicAt_iff_laplacian_mulVec_apply_eq_zero,
-          ← N.groundedLaplacian_mulVec_apply z g ⟨x, hx⟩, hg, Pi.zero_apply])
-      (fun x _ => N.harmonicAt_const 0 x) fun x => ⟨z, rfl, hN x z⟩
-  exact hg0 (funext fun x => by simpa [Function.extend_val_apply x.property] using congrFun hext x)
+    IsUnit (N.groundedLaplacian z).det :=
+  N.isUnit_det_laplacian_submatrix (p := (· ≠ z)) fun x => ⟨z, fun h => h rfl, hN x z⟩
 
 /-- On a disconnected network the grounded Laplacian at any vertex is singular: the indicator of
 a component not containing the grounded vertex lies in its kernel. -/
@@ -243,7 +274,8 @@ theorem det_groundedLaplacian_eq_zero_of_not_connected (hN : ¬N.graph.Connected
     · exact Function.extend_val_apply (p := (· ≠ z)) hx
   rw [← exists_mulVec_eq_zero_iff]
   refine ⟨g, fun h => by simpa [g] using congrFun h ⟨u, huz⟩, funext fun x => ?_⟩
-  rw [N.groundedLaplacian_mulVec_apply, hext, laplacian_mulVec_apply, Pi.zero_apply]
+  rw [groundedLaplacian_def, N.laplacian_submatrix_mulVec_apply, hext, laplacian_mulVec_apply,
+    Pi.zero_apply]
   refine Finset.sum_eq_zero fun y _ => ?_
   rcases (N.nonneg x y).eq_or_lt with hc | hc
   · simp [← hc]
@@ -322,7 +354,8 @@ theorem laplacian_mulVec_voltage_apply (hN : N.graph.Preconnected) (hx : x ≠ z
     (N.laplacian *ᵥ N.voltage a z) x = if x = a then 1 else 0 := by
   rcases eq_or_ne a z with rfl | ha
   · simp [hx]
-  rw [N.voltage_eq_extend ha, ← N.groundedLaplacian_mulVec_apply z _ ⟨x, hx⟩]
+  rw [N.voltage_eq_extend ha, ← N.laplacian_submatrix_mulVec_apply (· ≠ z) _ ⟨x, hx⟩,
+    ← groundedLaplacian_def]
   have h := congrFun (congrFun (mul_nonsing_inv _ (N.isUnit_det_groundedLaplacian hN z))
     ⟨x, hx⟩) ⟨a, ha⟩
   rw [Matrix.mul_apply, Matrix.one_apply] at h
@@ -499,8 +532,9 @@ theorem laplacian_mulVec_extend_inv_groundedLaplacian_mulVec (hN : N.graph.Preco
     N.laplacian *ᵥ Function.extend Subtype.val
       ((N.groundedLaplacian z)⁻¹ *ᵥ (f ∘ (Subtype.val : {x // x ≠ z} → V))) 0 = f := by
   refine N.laplacian_mulVec_eq_of_forall_ne z (fun x hx => ?_) hf
-  rw [← N.groundedLaplacian_mulVec_apply z _ ⟨x, hx⟩, mulVec_mulVec,
-    mul_nonsing_inv _ (N.isUnit_det_groundedLaplacian hN z), one_mulVec, Function.comp_apply]
+  rw [← N.laplacian_submatrix_mulVec_apply (· ≠ z) _ ⟨x, hx⟩, ← groundedLaplacian_def,
+    mulVec_mulVec, mul_nonsing_inv _ (N.isUnit_det_groundedLaplacian hN z), one_mulVec,
+    Function.comp_apply]
 
 /-- **Effective resistance through any grounding.** For all vertices `z`, `x`, `y`, let `b` be
 `δ_x - δ_y` with the coordinate `z` deleted, and let `L_z` be the grounded Laplacian at `z`. Then
@@ -527,4 +561,112 @@ theorem dotProduct_inv_groundedLaplacian_mulVec (z x y : V) :
     ← dotProduct_extend_zero Subtype.val_injective, ← hW, hd, sub_dotProduct,
     single_one_dotProduct, single_one_dotProduct]
 
+/-! ### The Green function of the Dirichlet problem -/
+
+section DirichletGreen
+
+variable {N} {B : Finset V}
+
+variable (N) in
+/-- The Green function `g_B` of the Dirichlet problem outside a finite set `B` of vertices: the
+inverse of the Laplacian with the rows and the columns of the vertices of `B` deleted, a matrix
+indexed by the vertices outside `B`. When every vertex can reach `B` it inverts the restricted
+Laplacian (`TauCeti.ElectricalNetwork.dirichletGreen_mul_laplacian_submatrix`) and
+`g_B x y = P_y(τ_x < τ_B) / cap({x}, B)` (`TauCeti.ElectricalNetwork.dirichletGreen_apply`).
+When the restricted Laplacian is singular, for instance when `B` is empty, `g_B` is Mathlib's junk
+value `0`. -/
+noncomputable def dirichletGreen (B : Finset V) : Matrix {x // x ∉ B} {x // x ∉ B} ℝ :=
+  (N.laplacian.submatrix Subtype.val Subtype.val)⁻¹
+
+variable (N) in
+/-- The Green function outside `B` is the inverse of the Laplacian restricted to the vertices
+outside `B`. -/
+theorem dirichletGreen_def (B : Finset V) :
+    N.dirichletGreen B = (N.laplacian.submatrix Subtype.val Subtype.val)⁻¹ := (rfl)
+
+/-- The Green function is a symmetric matrix, since the Laplacian is. No connectivity is
+assumed. -/
+theorem isSymm_dirichletGreen (B : Finset V) : (N.dirichletGreen B).IsSymm :=
+  (N.isSymm_laplacian.submatrix _).inv
+
+/-- **Symmetry of the Green function**: `g_B x y = g_B y x`. No connectivity is assumed. -/
+theorem dirichletGreen_apply_comm (B : Finset V) (x y : {x // x ∉ B}) :
+    N.dirichletGreen B x y = N.dirichletGreen B y x :=
+  (isSymm_dirichletGreen B).apply y x
+
+/-- The Laplacian restricted to the vertices outside `B` is invertible when every vertex can
+reach `B`. -/
+private theorem isUnit_det_laplacian_submatrix_compl (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) :
+    IsUnit (N.laplacian.submatrix (Subtype.val : {x // x ∉ B} → V) Subtype.val).det :=
+  N.isUnit_det_laplacian_submatrix fun v => (hB v).imp fun _ hb => ⟨not_not.2 hb.1, hb.2⟩
+
+/-- If every vertex can reach `B`, the Green function outside `B` is a right inverse of the
+restricted Laplacian. -/
+@[simp]
+theorem laplacian_submatrix_mul_dirichletGreen (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) :
+    N.laplacian.submatrix Subtype.val Subtype.val * N.dirichletGreen B = 1 :=
+  mul_nonsing_inv _ (isUnit_det_laplacian_submatrix_compl hB)
+
+/-- If every vertex can reach `B`, the Green function outside `B` is a left inverse of the
+restricted Laplacian. -/
+@[simp]
+theorem dirichletGreen_mul_laplacian_submatrix (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b) :
+    N.dirichletGreen B * N.laplacian.submatrix Subtype.val Subtype.val = 1 :=
+  nonsing_inv_mul _ (isUnit_det_laplacian_submatrix_compl hB)
+
+/-- **The Green function solves the Dirichlet problem.** If every vertex can reach `B`, a potential
+`f` vanishing on `B` is recovered outside `B` from its Laplacian there:
+`f x = ∑_{y ∉ B} g_B x y (L f) y` for every `x ∉ B`. -/
+@[simp]
+theorem dirichletGreen_mulVec_laplacian_mulVec (hB : ∀ v, ∃ b ∈ B, N.graph.Reachable v b)
+    {f : V → ℝ} (hf : ∀ x ∈ B, f x = 0) :
+    N.dirichletGreen B *ᵥ ((N.laplacian *ᵥ f) ∘ Subtype.val) = f ∘ Subtype.val := by
+  have hext : Function.extend Subtype.val (f ∘ Subtype.val : {x // x ∉ B} → ℝ) 0 = f := by
+    funext v
+    by_cases hv : v ∈ B
+    · rw [Function.extend_val_apply' (p := (· ∉ B)) (not_not.2 hv), Pi.zero_apply, hf v hv]
+    · exact Function.extend_val_apply (p := (· ∉ B)) hv
+  have hL : (N.laplacian *ᵥ f) ∘ Subtype.val =
+      N.laplacian.submatrix Subtype.val Subtype.val *ᵥ (f ∘ Subtype.val : {x // x ∉ B} → ℝ) :=
+    funext fun x => by rw [Function.comp_apply, N.laplacian_submatrix_mulVec_apply, hext]
+  rw [hL, mulVec_mulVec, dirichletGreen_mul_laplacian_submatrix hB, one_mulVec]
+
+/-- **The Green function outside a vertex is given by voltages.** For `B = {z}` and vertices `x`,
+`a` other than `z`, `g_{{z}} x a` is the voltage at `x` of a unit current from `a` to `z`. No
+connectivity is assumed. -/
+theorem dirichletGreen_singleton_apply (z : V) (x a : {x // x ∉ ({z} : Finset V)}) :
+    N.dirichletGreen {z} x a = N.voltage a z x := by
+  have ha : (a : V) ≠ z := Finset.mem_singleton.not.1 a.property
+  have hx : (x : V) ≠ z := Finset.mem_singleton.not.1 x.property
+  let e : {x // x ∉ ({z} : Finset V)} ≃ {x // x ≠ z} :=
+    Equiv.subtypeEquivRight fun _ => Finset.mem_singleton.not
+  have hL : N.laplacian.submatrix (Subtype.val : {x // x ∉ ({z} : Finset V)} → V) Subtype.val =
+      (N.groundedLaplacian z).submatrix e e := by
+    ext
+    simp [e]
+  rw [dirichletGreen_def, hL, inv_submatrix_equiv, submatrix_apply, N.voltage_apply_of_ne ha hx,
+    Equiv.subtypeEquivRight_apply, Equiv.subtypeEquivRight_apply]
+
+/-- The diagonal entries of the Green function outside a vertex `z` are effective resistances:
+`g_{{z}} a a = R(a ↔ z)`. No connectivity is assumed. -/
+theorem dirichletGreen_singleton_apply_self (z : V) (a : {x // x ∉ ({z} : Finset V)}) :
+    N.dirichletGreen {z} a a = N.effResistance a z := by
+  rw [dirichletGreen_singleton_apply, effResistance_def]
+
+end DirichletGreen
+
 end TauCeti.ElectricalNetwork
+
+namespace SimpleGraph
+
+variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
+
+/-- The Laplacian of the unit network of `G` is the Laplacian matrix `G.lapMatrix ℝ` of `G`. -/
+@[simp]
+theorem laplacian_unitNetwork : G.unitNetwork.laplacian = G.lapMatrix ℝ := by
+  have h : of G.unitNetwork.cond = G.adjMatrix ℝ := by
+    ext x y
+    simp [adjMatrix_apply]
+  rw [TauCeti.ElectricalNetwork.laplacian_def, h, laplacian_adjMatrix]
+
+end SimpleGraph

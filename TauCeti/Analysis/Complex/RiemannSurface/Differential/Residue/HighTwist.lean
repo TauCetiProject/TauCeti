@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.Divisor.RiemannRoch
 public import TauCeti.Geometry.Manifold.Instances.Sigma
+import TauCeti.AlgebraicGeometry.WeilDivisor.Sigma
 import TauCeti.Analysis.Complex.RiemannSurface.Differential.Residue.Duality
 import TauCeti.Analysis.Complex.RiemannSurface.Divisor.Cohomology.DisjointUnion
 
@@ -55,17 +56,8 @@ theorem eventually_subsingleton_divisorCechCohomology_one_sigma_add_nsmul
     (hD : ∀ i, 0 < WeilDivisor.degree
       (WeilDivisor.pullback (f := Sigma.mk i) sigma_mk_injective D)) :
     ∀ᶠ n : ℕ in atTop, Subsingleton (divisorCechCohomology (A + n • D) 1) := by
-  -- The support of D meets every summand.
-  have : Finite ι := by
-    apply Finite.of_surjective (fun p : D.support ↦ p.val.fst)
-    intro i
-    have hne : WeilDivisor.pullback (f := Sigma.mk i) sigma_mk_injective D ≠ 0 := by
-      intro he
-      have hp := hD i
-      rw [he, map_zero] at hp
-      exact hp.false
-    obtain ⟨x, hx⟩ := Finsupp.support_nonempty_iff.mpr hne
-    exact ⟨⟨⟨i, x⟩, (WeilDivisor.mem_support_pullback sigma_mk_injective).mp hx⟩, rfl⟩
+  have : Finite ι := WeilDivisor.finite_index_of_pullback_sigmaMk_ne_zero (D := D) fun i ↦
+    ne_zero_of_map (hD i).ne'
   refine Eventually.mono ?_ fun _ h ↦ subsingleton_divisorCechCohomology_one_sigma_of_degree_gt h
   refine eventually_all.mpr fun i ↦ ?_
   let R := WeilDivisor.pullback (X := X i) (f := Sigma.mk i) sigma_mk_injective

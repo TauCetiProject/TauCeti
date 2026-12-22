@@ -11,7 +11,7 @@ public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import Mathlib.Combinatorics.SimpleGraph.Metric
 public import Mathlib.Data.Nat.Dist
 public import Mathlib.Combinatorics.SimpleGraph.Trails
-public import TauCeti.Combinatorics.SimpleGraph.Transitive
+public import TauCeti.Combinatorics.SimpleGraph.Transitive.Basic
 public import TauCeti.Data.Fin.Basic
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
 import TauCeti.Combinatorics.SimpleGraph.Degree

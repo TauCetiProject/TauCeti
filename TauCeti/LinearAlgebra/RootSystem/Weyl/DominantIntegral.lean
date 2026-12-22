@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.LinearAlgebra.RootSystem.Inversions.StrongExchange
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Numerator
 
@@ -60,6 +61,11 @@ The dot-action versions follow by applying these to the `ρ`-shift `x = λ + ρ`
   dominant integral weight in its Weyl orbit;
   `TauCeti.sub_dotAction_mem_posRootCone_of_dominantIntegral` and
   `TauCeti.dotAction_eq_self_of_dominantIntegral` are the dot-action forms.
+* `TauCeti.exists_coroot'_dotAction_add_weylVector_eq_of_dominantIntegral`: if `β` is a positive
+  root that `v⁻¹` makes negative, the coroot of `β` takes a natural value on `(s_β v) ⬝ λ + ρ`, the
+  natural number behind the Verma embeddings along the Bruhat order;
+  `TauCeti.exists_coroot'_dotAction_add_weylVector_eq_of_bruhatStep` restates it for a step
+  `u → s_β u` of the Bruhat order: the coroot of `β` takes a natural value on `u ⬝ λ + ρ`.
 * `TauCeti.coeff_weylNumerator_self_of_dominantIntegral`: **`N(λ)` has coefficient `1` at `λ`**,
   and `TauCeti.coeff_weylNumerator_eq_zero_of_dominantIntegral_of_ne`: **coefficient `0` at every
   other dominant integral weight**, with
@@ -150,16 +156,6 @@ end Free
 
 /-! ### The Weyl orbit of a dominant integral weight -/
 
-omit [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced] in
-/-- The reflection identity used in the inversion descent for a dominant integral weight. -/
-private theorem sub_mul_ofIdx_smul (v : P.weylGroup) (i : ι) :
-    x - (v * _root_.RootPairing.weylGroup.ofIdx P i) • x =
-      (x - v • x) + P.coroot' i x • P.root (P.weylGroupToPerm v i) := by
-  simp only [mul_smul, _root_.RootPairing.weylGroup.ofIdx_smul,
-    _root_.RootPairing.Equiv.reflection_smul, _root_.RootPairing.reflection_apply, smul_sub,
-    smul_comm, P.weylGroup_apply_root]
-  abel
-
 /-- **The Weyl orbit of a dominant integral weight lies below it in the positive root cone.**
 
 The induction is along ascents (`RootPairing.weylGroup_induction_on_mul_ofIdx`): if the simple
@@ -173,7 +169,7 @@ theorem sub_weylGroup_smul_mem_posRootCone_of_dominantIntegral
   | mul_ofIdx v i hi hvpos ih =>
     obtain ⟨m, hm⟩ := hx i hi
     -- the reflection formula, with the coefficient read as a natural multiple
-    rw [sub_mul_ofIdx_smul, hm, Nat.cast_smul_eq_nsmul]
+    rw [_root_.RootPairing.sub_mul_ofIdx_smul, hm, Nat.cast_smul_eq_nsmul]
     exact add_mem ih
       (nsmul_mem (root_mem_posRootCone_of_mem_posRoots P b ((mem_posRoots P b _).mpr hvpos)) m)
 
@@ -269,6 +265,53 @@ theorem dotAction_injective_of_dominantIntegral
     (forall_coroot'_add_weylVector_eq_natCast_add_one hlam) hfix
   rw [inv_mul_eq_one] at hone
   exact hone.symm
+
+/-- **The coroot of an inversion on a dot translate.** Let `λ` be dominant integral, and let `β`
+be a positive root that `v⁻¹` makes negative. Then the coroot of `β` takes a natural value on
+`(s_β v) ⬝ λ + ρ = s_β v (λ + ρ)`: that value is `-⟨λ + ρ, (v⁻¹ β)^∨⟩`, and the coroot of the
+positive root `-v⁻¹ β` takes a value in `1 + ℕ` on the strictly dominant weight `λ + ρ`. -/
+theorem exists_coroot'_dotAction_add_weylVector_eq_of_dominantIntegral
+    (hlam : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i lam = (n : R)) {β : ι} {v : P.weylGroup}
+    (hv : β ∈ inversions P b v⁻¹) :
+    ∃ n : ℕ, P.coroot' β (dotAction P b (_root_.RootPairing.weylGroup.ofIdx P β * v) lam +
+      weylVector P b) = (n : R) := by
+  let := P.indexNeg
+  -- `v⁻¹ β` is a negative root, so `-v⁻¹ β` is positive.
+  have hneg : -P.weylGroupToPerm v⁻¹ β ∈ posRoots P b := by
+    rw [mem_posRoots, _root_.RootPairing.Base.IsPos.neg_iff_not]
+    exact ((mem_inversions P b _ β).mp hv).2
+  obtain ⟨n, hn⟩ := exists_coroot'_eq_natCast_add_one_of_mem_posRoots
+    (forall_coroot'_add_weylVector_eq_natCast_add_one hlam) hneg
+  refine ⟨n + 1, ?_⟩
+  have hv' : P.coroot' β (v • (lam + weylVector P b)) =
+      P.coroot' (P.weylGroupToPerm v⁻¹ β) (lam + weylVector P b) := by
+    simpa using _root_.RootPairing.coroot'_weylGroupToPerm_smul P v (P.weylGroupToPerm v⁻¹ β)
+      (lam + weylVector P b)
+  -- The reflection `s_β` negates the pairing with the coroot of `β`.
+  have hs : P.coroot' β ((_root_.RootPairing.weylGroup.ofIdx P β * v) • (lam + weylVector P b)) =
+      -P.coroot' β (v • (lam + weylVector P b)) := by
+    rw [mul_smul, _root_.RootPairing.weylGroup.ofIdx_smul,
+      _root_.RootPairing.Equiv.reflection_smul, _root_.RootPairing.coroot'_reflection_self]
+  rw [_root_.RootPairing.indexNeg_neg, _root_.RootPairing.coroot'_reflectionPerm_self,
+    LinearMap.neg_apply] at hn
+  rw [dotAction_add_weylVector, hs, hv', hn, Nat.cast_succ]
+
+omit [P.flip.IsReduced] in
+/-- **The coroot of a Bruhat step on a dot translate.** Let `λ` be dominant integral, and let
+`u → v = s_β u` be a step of the Bruhat order with `β` a positive root. Then the coroot of `β` takes
+a natural value on `u ⬝ λ + ρ`. -/
+theorem exists_coroot'_dotAction_add_weylVector_eq_of_bruhatStep
+    (hlam : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i lam = (n : R)) {u v : P.weylGroup}
+    (h : (weylCoxeterSystem P b).BruhatStep u v) {β : ι} (hβ : b.IsPos β)
+    (hv : v = _root_.RootPairing.weylGroup.ofIdx P β * u) :
+    ∃ n : ℕ, P.coroot' β (dotAction P b u lam + weylVector P b) = (n : R) := by
+  have := P.flip_isReduced
+  -- Reflecting back, `u = s_β v`, so `β` is an inversion of `v⁻¹`.
+  have hu : u = _root_.RootPairing.weylGroup.ofIdx P β * v := by
+    rw [hv, ← mul_assoc, _root_.RootPairing.weylGroup.ofIdx_mul_self, one_mul]
+  rw [hu]
+  exact exists_coroot'_dotAction_add_weylVector_eq_of_dominantIntegral hlam
+    ((_root_.RootPairing.bruhatStep_ofIdx_mul_iff_mem_inversions P b v hβ).mp (hu ▸ h))
 
 end DotAction
 

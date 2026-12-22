@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.HopfAlgebra.FiniteDual.CartierDuality.Basic
 public import TauCeti.AlgebraicGeometry.AffineGroupScheme.Equivalence
 public import TauCeti.CategoryTheory.Monoidal.Mon
+import TauCeti.CategoryTheory.Equivalence.Trans
 
 /-!
 # Cartier duality over an affine base
@@ -42,13 +43,19 @@ inverse of the double-dual isomorphism `cartierDualDualIso`.
   `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.coordinateHopfAlgebra`: the Cartier dual of a
   group scheme and its coordinate Hopf algebra, related by `cartierDual_eq` and
   `coordinateHopfAlgebraCartierDualIso`.
+  `cartierDualFunctor_map` computes the dual of a morphism. The forward coordinate comparison
+  comes from the unit of the equivalence by `coordinateHopfAlgebraCartierDualIso_hom`.
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.hopfSpecCoordinateHopfAlgebraIso`:
   the comparison with the Hopf spectrum of the coordinate algebra in the ambient affine category.
 * `TauCeti.FiniteLocallyFreeCommAffineGroupSchemeCat.cartierDualDualIso`: the double-dual
   isomorphism `G ≅ D(D(G))`, natural by `cartierDualDualIso_hom_naturality`.
+  `cartierDualDualIso_inv` describes the inverse via evaluation on the coordinate Hopf
+  algebra, the dual of the coordinate comparison and the Hopf spectrum counit.
 
 ## References
 
+* M. Demazure and A. Grothendieck, *Schémas en groupes (SGA 3)*, Exposé VIIA, §3.3,
+  for Cartier duality.
 * W. C. Waterhouse, *Introduction to Affine Group Schemes*, Chapter 2.
 * J. S. Milne, *Algebraic Groups* (2017), Section 11.c, with Aside 11.17 for a base ring.
 -/
@@ -332,6 +339,24 @@ theorem cartierDual_eq (R : Type u) [CommRing R]
           (op (FiniteLocallyFreeBicommutativeHopfAlgCat.dual (coordinateHopfAlgebra R G))) :=
   (rfl)
 
+open TauCeti renaming
+  finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat → E in
+/-- The Cartier dual of a morphism is the Hopf spectrum of the dual coordinate map. -/
+@[simp]
+theorem cartierDualFunctor_map {R : Type u} [CommRing R]
+    {G H : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)} (f : G ⟶ H) :
+    (cartierDualFunctor R).map f.op =
+      (E R).functor.map
+        (FiniteLocallyFreeBicommutativeHopfAlgCat.dualMap ((E R).inverse.map f).unop).op := by
+  -- The source and target depend on the functor. Apply the map law to the composite
+  -- in cartierDuality_functor so that both endpoints reduce along with the map.
+  refine (Functor.comp_map (E R).rightOp.inverse
+    (FiniteLocallyFreeBicommutativeHopfAlgCat.dualFunctor.rightOp ⋙ (E R).functor) f.op).trans ?_
+  rw [Functor.comp_map, Equivalence.rightOp_inverse_map, Quiver.Hom.unop_op,
+    Functor.rightOp_map, Quiver.Hom.op_unop]
+  exact (E R).functor.congr_map (congrArg Quiver.Hom.op
+    (FiniteLocallyFreeBicommutativeHopfAlgCat.dualFunctor_map ((E R).inverse.map f)))
+
 /-- Cartier dualization of a Hopf spectrum is the Hopf spectrum of the finite dual. -/
 noncomputable def cartierDualHopfSpecIso (R : Type u) [CommRing R]
     (H : FiniteLocallyFreeBicommutativeHopfAlgCat.{u} R) :
@@ -381,6 +406,22 @@ noncomputable abbrev coordinateHopfAlgebraCartierDualIso (R : Type u) [CommRing 
       FiniteLocallyFreeBicommutativeHopfAlgCat.dual (coordinateHopfAlgebra R G) :=
   (coordinateHopfAlgebraCartierDualNatIso R).app G
 
+open TauCeti renaming
+  finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat → E in
+open FiniteLocallyFreeBicommutativeHopfAlgCat (dual) in
+/-- The map from the coordinates of the Cartier dual to the finite dual of the coordinates
+of `G` is the unit of the Hopf spectrum equivalence viewed in the opposite direction. -/
+theorem coordinateHopfAlgebraCartierDualIso_hom {R : Type u} [CommRing R]
+    (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) :
+    (coordinateHopfAlgebraCartierDualIso R G).hom =
+      ((E R).unit.app (op (dual (coordinateHopfAlgebra R G)))).unop := by
+  rw [coordinateHopfAlgebraCartierDualIso, Iso.app_hom,
+    coordinateHopfAlgebraCartierDualNatIso, Functor.isoWhiskerLeft_hom,
+    Functor.whiskerLeft_app, Iso.symm_hom]
+  -- The whiskering functor is the composite of coordinates and finite dualization,
+  -- so its value at G is definitionally the dual of coordinateHopfAlgebra R G.
+  exact (E R).rightOp_unitIso_inv_app (dual (coordinateHopfAlgebra R G))
+
 /-- **Cartier duality is involutive.** Every finite locally free commutative affine group scheme
 is naturally isomorphic to its Cartier double dual. -/
 noncomputable def cartierDualDualNatIso (R : Type u) [CommRing R] :
@@ -408,6 +449,32 @@ theorem cartierDualDualNatIso_inv_app (R : Type u) [CommRing R]
     (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) :
     (cartierDualDualNatIso R).inv.app G = (cartierDuality R).counitIso.hom.app G :=
   (rfl)
+
+open TauCeti renaming
+  finiteLocallyFreeBicommutativeHopfAlgCatOpEquivFiniteLocallyFreeCommAffineGroupSchemeCat → E in
+open FiniteLocallyFreeBicommutativeHopfAlgCat
+  (evalIso dualMap dual dualFunctor_map cartierDuality_counitIso_inv_app) in
+/-- The inverse biduality map from the double Cartier dual to `G` is the Hopf spectrum of
+evaluation followed on coordinates by the dual of the coordinate comparison. The counit
+identifies the spectrum of the coordinate algebra of `G` with `G`. -/
+@[reassoc]
+theorem cartierDualDualIso_inv {R : Type u} [CommRing R]
+    (G : FiniteLocallyFreeCommAffineGroupSchemeCat (CommRingCat.of R)) :
+    (cartierDualDualIso R G).inv =
+      (E R).functor.map ((evalIso (coordinateHopfAlgebra R G)).hom ≫
+        dualMap (coordinateHopfAlgebraCartierDualIso R G).hom).op ≫ (E R).counit.app G := by
+  rw [cartierDualDualIso, Iso.app_inv, cartierDualDualNatIso_inv_app]
+  simp only [cartierDuality, Equivalence.trans_counit_app, Equivalence.trans_functor,
+    Equivalence.trans_inverse, Functor.comp_map, Functor.comp_obj]
+  simp only [Equivalence.counit, Equivalence.symm_counitIso, Iso.symm_hom,
+    Equivalence.rightOp_unitIso_inv_app, Equivalence.rightOp_counitIso_hom_app,
+    Equivalence.rightOp_functor_map, Equivalence.rightOp_inverse_obj,
+    cartierDuality_counitIso_inv_app, Quiver.Hom.op_unop]
+  rw [coordinateHopfAlgebraCartierDualIso_hom, op_comp, Functor.map_comp_assoc]
+  -- By the Hopf cartierDuality_functor and cartierDuality_inverse, the remaining
+  -- map is finite dualization applied to the spectrum unit at the dual algebra.
+  have hmap := dualFunctor_map ((E R).unit.app (op (dual (coordinateHopfAlgebra R G))))
+  exact congrArg (· ≫ _) ((E R).functor.congr_map (congrArg Quiver.Hom.op hmap))
 
 /-- The double-dual isomorphism is natural in the group scheme. -/
 @[reassoc]

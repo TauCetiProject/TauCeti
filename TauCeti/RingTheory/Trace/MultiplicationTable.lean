@@ -7,8 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
+public import Mathlib.RingTheory.TensorProduct.Free
 public import Mathlib.RingTheory.Trace.Basic
 import TauCeti.LinearAlgebra.Dual.Basis
+import TauCeti.RingTheory.NormTrace.BaseChange
 
 /-!
 # Multiplication tables and weighted Hermite matrices
@@ -39,6 +41,9 @@ alone.
 * `TauCeti.weightedHermiteMatrix_eq_toMatrix`: the weighted Hermite matrix is the matrix of
   `(traceForm K A).compl₂ (lmul K A h)`.
 * `TauCeti.weightedHermiteMatrix_mul_basis_toMatrix`: the change-of-basis law `Pᵀ H P`.
+* `TauCeti.weightedHermiteMatrix_baseChange`: after extension of scalars to `T`, the weighted
+  Hermite matrix of `1 ⊗ h` in the extended basis is the image of that of `h` under
+  `K → T`.
 * `TauCeti.MultiplicationTable.mulCoords_eq_repr_mul`: on a represented table the coordinate
   product is the multiplication of `A`.
 * `TauCeti.MultiplicationTable.iterate_mulCoords_unit`: iterated coordinate multiplication on
@@ -130,6 +135,18 @@ theorem weightedHermiteMatrix_mul_basis_toMatrix {ι' : Type*} [Fintype ι'] [De
   rw [weightedHermiteMatrix_eq_toMatrix, weightedHermiteMatrix_eq_toMatrix,
     LinearMap.BilinForm.toMatrix_mul_basis_toMatrix]
 
+open scoped TensorProduct in
+/-- Extension of scalars: for a commutative `K`-algebra `T`, the weighted Hermite matrix of
+`1 ⊗ h` in the extended basis `1 ⊗ b` of `T ⊗[K] A` over `T` is the weighted Hermite matrix of `h`
+in `b` with its entries mapped by `algebraMap K T`. -/
+theorem weightedHermiteMatrix_baseChange (T : Type*) [CommRing T] [Algebra K T]
+    (b : Module.Basis ι K A) (h : A) :
+    weightedHermiteMatrix (Algebra.TensorProduct.basis T b) ((1 : T) ⊗ₜ[K] h) =
+      (weightedHermiteMatrix b h).map (algebraMap K T) := by
+  have := Module.Free.of_basis b
+  ext i j
+  simp [Algebra.TensorProduct.basis_apply, Algebra.TensorProduct.tmul_mul_tmul]
+
 end WeightedHermiteMatrix
 
 /-- Coordinates of the unit and of the products of basis vectors indexed by `Fin n`. -/
@@ -214,6 +231,12 @@ theorem hermiteMatrix_apply [NonUnitalNonAssocSemiring K] (t : MultiplicationTab
     t.hermiteMatrix v i j = ∑ k, t.product i j k *
       ∑ l, v l * ∑ m, t.product l k m * ∑ r, t.product m r r :=
   (rfl)
+
+/-- At the zero coordinate vector the table's Hermite matrix is zero. -/
+@[simp]
+theorem hermiteMatrix_zero [NonUnitalNonAssocSemiring K] (t : MultiplicationTable K n) :
+    t.hermiteMatrix 0 = 0 :=
+  Matrix.ext fun i j => by simp [hermiteMatrix_apply]
 
 section Algebra
 

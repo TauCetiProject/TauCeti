@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Normalization
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Normalization.Finite
 public import TauCeti.AlgebraicGeometry.Normalization.IsIso
+import TauCeti.AlgebraicGeometry.Scheme.IntegrallyClosed
 
 /-!
 # The finite normalization of an integral scheme is a modification
@@ -66,13 +67,8 @@ instance isModification_fromNormalization_fromSpecStalk_genericPoint
     have : Nonempty V := ⟨⟨_, hηV⟩⟩
     have := isFinite_fromNormalization_fromSpecStalk_genericPoint_iff.mp ‹_› V hV ‹_›
     -- Some nonzero `s` makes `Γ(Y, V)_s` integrally closed, and `ν` is an isomorphism over `D(s)`.
-    obtain ⟨s, hs, _⟩ := Ring.IsN1.exists_isIntegrallyClosed_localization_away (R := Γ(Y, V))
-    have := hV.isLocalization_basicOpen s
-    have : IsIntegrallyClosed Γ(Y, Y.basicOpen s) := .of_equiv
-      (IsLocalization.algEquiv (Submonoid.powers s) (Localization.Away s) _).toRingEquiv
+    obtain ⟨s, ⟨y, hy⟩, _⟩ := hV.exists_basicOpen_nonempty_isIntegrallyClosed
     have hiso := isIso_morphismRestrict_fromNormalization_of_isIntegrallyClosed (hV.basicOpen s)
-    obtain ⟨y, hy⟩ : (Y.basicOpen s : Set Y).Nonempty :=
-      (TopologicalSpace.Opens.ne_bot_iff_nonempty _).mp ((basicOpen_eq_bot_iff _).not.mpr hs)
     refine ⟨Y.basicOpen s, (Y.basicOpen s).isOpen.dense ⟨y, hy⟩,
       (ν ⁻¹ᵁ Y.basicOpen s).isOpen.dense ⟨_, ((asIso (ν ∣_ Y.basicOpen s)).inv ⟨y, hy⟩).property⟩,
           hiso⟩

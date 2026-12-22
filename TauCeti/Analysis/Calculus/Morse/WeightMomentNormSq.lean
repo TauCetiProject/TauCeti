@@ -131,7 +131,7 @@ theorem norm_add_sum_smul_sq_eq_iff_of_fderiv_eq_zero {x₀ x : W × (ι → ℂ
   set b := ν + x₀.1 + ∑ i, ‖x₀.2 i‖ ^ 2 • w i
   -- `p(x) - p(x₀)` is the sum of the two nonnegative terms `‖a - b‖²` and
   -- `2 ∑ ‖zᵢ‖² ⟪b, wᵢ⟫`, so it vanishes exactly when both do.
-  have h0 := add_eq_zero_iff_of_nonneg (sq_nonneg ‖a - b‖)
+  have h0 := add_eq_zero_iff_of_nonneg_left (sq_nonneg ‖a - b‖)
     (mul_nonneg zero_le_two (sum_sq_norm_mul_inner_nonneg hx))
   rw [norm_add_sum_smul_sq_eq_of_fderiv_eq_zero hx₀ x, add_assoc, add_eq_left, h0]
   simp [sub_eq_zero, Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_norm_mul_inner_nonneg hx i,

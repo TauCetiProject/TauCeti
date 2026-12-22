@@ -10,10 +10,12 @@ public import TauCeti.Geometry.Symplectic.Floer.Pregluing
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Realization
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Stationary
 public import TauCeti.Geometry.Symplectic.Floer.Splicing
+import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 import TauCeti.Topology.UniformSpace.HeineCantor
+import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
 /-!
 # The linearized Floer operator along a pre-glued map
@@ -36,12 +38,20 @@ cylindrical datum `K = H_t dt` (`TauCeti.SymplecticForm.floerLinearization`, wit
   are `C¹`-close to the stationary cylinder over `x`. The coefficients are continuous functions of
   the time `t`, the value and the slice velocity `∂t w`, so they are close too. Periodicity in `t`
   makes the continuity uniform over all times, since the times then range over the compact
-  interval `[0, 1]`.
+  interval `[0, 1]`. The argument runs at the times of any set on which this continuity is
+  uniform; for strips, with no periodicity, these are the times `t ∈ [0, 1]` of the strip.
 * **Convergence of the coefficients.** Along a map converging to `x` in `C¹` at an end, the
   coefficients converge uniformly to those `J_t(x t)` and `-J_t(x t) dX_{H_t}(x t)` of the
   stationary cylinder over `x` (`TauCeti.SymplecticForm.tendstoUniformly_floerLinearizationCoeff`),
   so the coefficient field on jets converges uniformly to that of the stationary cylinder operator
-  (`TauCeti.SymplecticForm.tendstoUniformly_floerJetCoeff_stationaryJetCoeff`).
+  (`TauCeti.SymplecticForm.tendstoUniformly_floerJetCoeff_stationaryJetCoeff`). Convergence at the
+  times `t ∈ [0, 1]` alone gives the convergence of the coefficient fields there
+  (`TauCeti.SymplecticForm.tendstoUniformlyOn_curry_floerJetCoeff`), the form in which the linear
+  gluing estimates consume it, for cylinders and strips alike. For maps of period one in `t`,
+  exponential bounds on `t ∈ [0, 1]` give this convergence
+  (`TauCeti.SymplecticForm.tendstoUniformly_atTop_and_atBot_of_exp_bounds`). Coefficient fields
+  followed by a rotation of `J_t` by a unit vector are compared through the unrotated ones
+  (`TauCeti.SymplecticForm.norm_sub_le_of_rotation_comp_floerJetCoeff`).
 * **The uniform estimate.** These are the closeness hypotheses of the splicing estimate
   `TauCeti.SymplecticForm.setIntegral_sobolev_le_mul_setIntegral_floerLinearization_of_splice`,
   on the half-cylinders `s ≤ T` and `s ≥ -T` for the neck length `T = R / 2`, which grows with
@@ -54,7 +64,11 @@ cylindrical datum `K = H_t dt` (`TauCeti.SymplecticForm.floerLinearization`, wit
   coefficient field `TauCeti.gluedCoeff`, equal to that of `D_u` at `(s + R, t)` for `s < 0` and to
   that of `D_v` at `(s - R, t)` for `s ≥ 0`. For every `ε > 0` and every large `R`, the
   coefficient field of `D_{w_R}` is within `ε` of it at every point of the cylinder
-  (`eventually_forall_norm_floerJetCoeff_preglue_sub_le`). Hence, when the coefficients of `D_u`
+  (`eventually_forall_norm_floerJetCoeff_preglue_sub_le`). For strips broken at a chord, converging
+  uniformly in `t ∈ [0, 1]` and with no periodicity, the same holds at every point of the strip
+  `ℝ × [0, 1]` (`eventually_forall_mem_norm_floerJetCoeff_preglue_sub_le`), which
+  `TauCeti.Geometry.Symplectic.Floer.Gluing.Strip` turns into the linear and nonlinear gluing of
+  strips. Hence, when the coefficients of `D_u`
   and `D_v` are essentially bounded, so are those of `D_{w_R}`
   (`eventually_memLp_floerJetCoeff_preglue`), and on the Sobolev completions
   `W^{1,q}(ℝ × S¹, V) → L^q(ℝ × S¹, V)` (`TauCeti.SymplecticForm.floerSobolevOperator q`), for
@@ -117,8 +131,8 @@ private theorem floerLinearizationCoeff_eq_cylCoeff (ω : SymplecticForm V)
   ext y
   simp [floerLinearizationCoeff_apply, cylCoeff]
 
-/-- **The coefficients near an orbit.** For a continuous loop `x` and a compact set `T` of times,
-the coefficients `J_t(y)` and `C(t, y, η)` of the linearized operator are uniformly close to their
+/-- **The coefficients near a curve.** For a map `x` continuous on a compact set `T` of times, the
+coefficients `J_t(y)` and `C(t, y, η)` of the linearized operator are uniformly close to their
 values at the jet `(x t, X_{H_t}(x t))` of `x`, at every jet `(y, η)` close enough to it. -/
 private theorem exists_pos_forall_cylCoeff_sub_lt_of_mem (ω : SymplecticForm V)
     (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) {T : Set ℝ}
@@ -174,6 +188,30 @@ private theorem exists_pos_forall_cylCoeff_sub_lt_of_mem (ω : SymplecticForm V)
   rw [hc]
   exact (norm_sub_le _ _).trans_lt (by linarith)
 
+/-- **Closeness of the coefficients near a curve, at two jets.** For a map `x` continuous on a
+compact set `T` of times, the coefficients `J_t(y)` and `C(t, y, η)` of the linearized operator are
+uniformly close at any two jets `(y, η)`, `(y', η')` close enough to the jet `(x t, X_{H_t}(x t))`
+of `x`, at every time `t ∈ T`. -/
+private theorem exists_pos_forall_mem_cylCoeff_sub_lt (ω : SymplecticForm V)
+    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) {T : Set ℝ}
+    (hT : IsCompact T) (hx : ContinuousOn x T) {ε : ℝ} (hε : 0 < ε) :
+    ∃ δ > 0, ∀ t ∈ T, ∀ y y' η η', ‖y - x t‖ < δ → ‖y' - x t‖ < δ →
+      ‖η - ω.hamiltonianVectorField (H t) (x t)‖ < δ →
+      ‖η' - ω.hamiltonianVectorField (H t) (x t)‖ < δ →
+      ‖J t y - J t y'‖ < ε ∧ ‖cylCoeff ω J H t y η - cylCoeff ω J H t y' η'‖ < ε := by
+  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_cylCoeff_sub_lt_of_mem ω hJ hH hT hx (half_pos hε)
+  refine ⟨δ, hδ, fun t ht y y' η η' hy hy' hη hη' ↦ ?_⟩
+  -- Both jets are compared with the jet of `x` at `t`.
+  obtain ⟨e₁, e₂⟩ := h t ht y η hy hη
+  obtain ⟨e₁', e₂'⟩ := h t ht y' η' hy' hη'
+  refine ⟨(norm_sub_le_norm_sub_add_norm_sub _ (J t (x t)) _).trans_lt ?_,
+    (norm_sub_le_norm_sub_add_norm_sub _
+      (cylCoeff ω J H t (x t) (ω.hamiltonianVectorField (H t) (x t))) _).trans_lt ?_⟩
+  · rw [norm_sub_rev (J t (x t))]
+    linarith
+  · rw [norm_sub_rev (cylCoeff ω J H t (x t) _)]
+    linarith
+
 /-- **Closeness of the coefficients near a periodic orbit.** For `J` and `H` of period one in `t`
 and a continuous loop `x` of period one, the coefficients `J_t(y)` and `C(t, y, η)` of the
 linearized operator are uniformly close at any two jets `(y, η)`, `(y', η')` close enough to the jet
@@ -181,14 +219,13 @@ linearized operator are uniformly close at any two jets `(y, η)`, `(y', η')` c
 private theorem exists_pos_forall_cylCoeff_sub_lt (ω : SymplecticForm V)
     (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
     (hHp : Periodic H 1) (hx : Continuous x) (hxp : Periodic x 1) {ε : ℝ} (hε : 0 < ε) :
-    ∃ δ > 0, ∀ t y y' η η', ‖y - x t‖ < δ → ‖y' - x t‖ < δ →
+    ∃ δ > 0, ∀ t ∈ (univ : Set ℝ), ∀ y y' η η', ‖y - x t‖ < δ → ‖y' - x t‖ < δ →
       ‖η - ω.hamiltonianVectorField (H t) (x t)‖ < δ →
       ‖η' - ω.hamiltonianVectorField (H t) (x t)‖ < δ →
       ‖J t y - J t y'‖ < ε ∧ ‖cylCoeff ω J H t y η - cylCoeff ω J H t y' η'‖ < ε := by
-  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_cylCoeff_sub_lt_of_mem ω hJ hH
-    (isCompact_Icc (a := (0 : ℝ)) (b := 1))
-    hx.continuousOn (half_pos hε)
-  refine ⟨δ, hδ, fun t y y' η η' hy hy' hη hη' ↦ ?_⟩
+  obtain ⟨δ, hδ, h⟩ := exists_pos_forall_mem_cylCoeff_sub_lt ω hJ hH
+    (isCompact_Icc (a := (0 : ℝ)) (b := 1)) hx.continuousOn hε
+  refine ⟨δ, hδ, fun t _ y y' η η' hy hy' hη hη' ↦ ?_⟩
   -- Reduce to a time `t' ∈ [0, 1)`, where `J`, `H` and `x` take the same values.
   obtain ⟨t', ht', he⟩ := (show Periodic (fun t ↦ (J t, H t, x t)) 1 from fun t ↦ by
     simp only [hJp t, hHp t, hxp t]).exists_mem_Ico₀ one_pos t
@@ -198,15 +235,7 @@ private theorem exists_pos_forall_cylCoeff_sub_lt (ω : SymplecticForm V)
     simp only [cylCoeff, hJt, hHt]
   rw [hJt, hc, hc]
   simp only [hxt, hHt] at hy hy' hη hη'
-  obtain ⟨e₁, e₂⟩ := h t' (Ico_subset_Icc_self ht') y η hy hη
-  obtain ⟨e₁', e₂'⟩ := h t' (Ico_subset_Icc_self ht') y' η' hy' hη'
-  refine ⟨(norm_sub_le_norm_sub_add_norm_sub _ (J t' (x t')) _).trans_lt ?_,
-    (norm_sub_le_norm_sub_add_norm_sub _
-      (cylCoeff ω J H t' (x t') (ω.hamiltonianVectorField (H t') (x t'))) _).trans_lt ?_⟩
-  · rw [norm_sub_rev (J t' (x t'))]
-    linarith
-  · rw [norm_sub_rev (cylCoeff ω J H t' (x t') _)]
-    linarith
+  exact h t' (Ico_subset_Icc_self ht') y y' η η' hy hy' hη hη'
 
 /-- **The coefficients along a map converging to an orbit.** Let `J` be a `C¹` family and `H` a
 `C²` Hamiltonian, both of period one in `t`, and let `x` be a continuous loop of period one. If
@@ -235,7 +264,7 @@ theorem tendstoUniformly_floerLinearizationCoeff (ω : SymplecticForm V)
     have hdst := hds t
     rw [dist_comm, dist_eq_norm] at hst hdst
     have h₀ (y : V) : ‖y - y‖ < δ := by rwa [sub_self, norm_zero]
-    obtain ⟨h₁, h₂⟩ := h t _ _ _ _ hst (h₀ (x t))
+    obtain ⟨h₁, h₂⟩ := h t (mem_univ _) _ _ _ _ hst (h₀ (x t))
       ((ContinuousLinearMap.norm_apply_stdComplexLineImag_sub_le _ _).trans_lt hdst) (h₀ (X t))
     -- Along the stationary cylinder the term in the derivative of `J` vanishes.
     have hc : cylCoeff ω J H t (x t) (X t) =
@@ -376,6 +405,68 @@ theorem norm_rotation_comp_floerJetCoeff_le (ω : SymplecticForm V)
   exact (opNorm_comp_le _ _).trans (mul_le_mul (((Jq ζ.2 (v ζ)).norm_rotation_le hc).trans
     (by linarith)) hvB (norm_nonneg _) (by positivity))
 
+/-- **Exponential bounds on `[0, 1]` give uniform convergence.** If maps `U` and `v` of period one
+in `t` converge in `C¹` to an orbit `x` of a Hamiltonian `H` of period one, at the exponential rate
+`κ > 0` on `t ∈ [0, 1]`, as `s → ∞` and `s → -∞` respectively, then they and their derivatives
+converge uniformly in `t ∈ ℝ`. Typically `U` is a map read in an end chart, such as `u ∘ φ'_q`. -/
+theorem tendstoUniformly_atTop_and_atBot_of_exp_bounds (ω : SymplecticForm V)
+    {H : ℝ → V → ℝ} (hH : Periodic H 1) {x : ℝ → V} (hxp : Periodic x 1) {U v : ℝ × ℝ → V}
+    (hUp : ∀ s, Periodic (fun t ↦ U (s, t)) 1) (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
+    {C κ : ℝ} (hκ : 0 < κ)
+    (hUx' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, ‖U (s, t) - x t‖ ≤ C * Real.exp (-(κ * s)))
+    (hdUx' : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ U (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (-(κ * s)))
+    (hvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, ‖v (s, t) - x t‖ ≤ C * Real.exp (κ * s))
+    (hdvx' : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1,
+      ‖fderiv ℝ v (s, t) - (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))‖ ≤
+        C * Real.exp (κ * s)) :
+    TendstoUniformly (fun s t ↦ U (s, t)) x atTop ∧
+      TendstoUniformly (fun s t ↦ fderiv ℝ U (s, t))
+        (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop ∧
+      TendstoUniformly (fun s t ↦ v (s, t)) x atBot ∧
+      TendstoUniformly (fun s t ↦ fderiv ℝ v (s, t))
+        (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot := by
+  have hgp : Periodic (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) 1 :=
+    fun t ↦ by simp only [hH t, hxp t]
+  have hctop := Real.tendsto_const_mul_exp_neg_mul_atTop C hκ
+  have hcbot := Real.tendsto_const_mul_exp_mul_atBot C hκ
+  exact ⟨Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos hUp hxp hctop hUx',
+    Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos
+      (fderiv_add_snd_of_periodic_snd hUp) hgp hctop hdUx',
+    Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos hvp hxp hcbot hvx',
+    Periodic.tendstoUniformly_of_forall_mem_Icc_norm_sub_le one_pos
+      (fderiv_add_snd_of_periodic_snd hvp) hgp hcbot hdvx'⟩
+
+/-- **Comparing rotated coefficient fields of the end datum.** Let `X` be within `e` of the
+coefficient field on jets of the datum `H_t dt` with the structures `J_t` along `w` at `ζ`,
+followed by the rotation of `J_t` along `w` by a unit vector `τ`
+(`TauCeti.AlmostComplexStructure.rotation`), and let `Y` be within `e'` of the same for `w'` at a
+point `ζ'` with the same angular coordinate. If the two coefficient fields are within
+`η ≤ 1` of each other and the second is bounded by `B`, then `X` and `Y` are within
+`e + e' + (2 B + 2) η`. -/
+theorem norm_sub_le_of_rotation_comp_floerJetCoeff (ω : SymplecticForm V)
+    {Ji : ℝ → V → AlmostComplexStructure V} {H : ℝ → V → ℝ} {w w' : ℝ × ℝ → V} {ζ ζ' : ℝ × ℝ}
+    (ht : ζ.2 = ζ'.2) {τ : ℝ × ℝ} (hτ : τ.1 ^ 2 + τ.2 ^ 2 = 1) {X Y : V × V × V →L[ℝ] V}
+    {e e' η B : ℝ}
+    (hX : ‖X - ((Ji ζ.2 (w ζ)).rotation τ).comp
+      (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun p ↦ H p.2) w ζ)‖ ≤ e)
+    (hY : ‖((Ji ζ'.2 (w' ζ')).rotation τ).comp
+      (ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun p ↦ H p.2) w' ζ') - Y‖ ≤ e')
+    (hδ : ‖ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun p ↦ H p.2) w ζ -
+      ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun p ↦ H p.2) w' ζ'‖ ≤ η) (hη : η ≤ 1)
+    (hB : ‖ω.floerJetCoeff (fun p y ↦ (Ji p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
+        (fun p ↦ H p.2) w' ζ'‖ ≤ B) :
+    ‖X - Y‖ ≤ e + e' + (2 * B + 2) * η :=
+  norm_sub_le_of_comp_firstOrderJetCoeff (ω.floerJetCoeff_def _ _ _ _ _)
+    (ω.floerJetCoeff_def _ _ _ _ _) (by
+      rw [← ht]
+      exact (Ji ζ.2 (w ζ)).norm_rotation_comp_sub_comp_le (Ji ζ.2 (w' ζ')) hτ _ _) hX hY hδ hη hB
+
 /-- **Bounded coefficients along a map converging to an orbit.** If `u(s, ·)` converges in `C¹` to
 an orbit `x` of `X_{H_t}` along `l`, uniformly in `t`, then the coefficient field on jets of the
 datum `H_t dt` along `u` is eventually bounded along `l`, uniformly in `t ∈ [0, 1]`. -/
@@ -440,6 +531,88 @@ private theorem norm_preglue_sub_lt_and_norm_fderiv_preglue_sub_lt {R δ B : ℝ
   have h₂ := mul_le_mul (hB (-z.1)) hc.le (norm_nonneg _) hB0
   nlinarith
 
+/-- **The coefficients along the pre-glued map, at a set of times.** Let `T` be a set of times at
+which the coefficients `J_t(y)` and `C(t, y, η)` are uniformly close at any two jets close enough
+to the jet `(x t, X_{H_t}(x t))` of the orbit `x`. Let `u` be differentiable on a positive end,
+converging to `x` in `C¹` as `s → +∞`, and `v` differentiable on a negative end, converging to `x`
+in `C¹` as `s → -∞`, both uniformly in `t ∈ T`. Then for every `ε > 0` and every large `R`, at the
+points `z` with `z.2 ∈ T`, the coefficients `J_t(w_R)` and `C_{w_R}` of the linearized operator
+along the pre-glued map `w_R` are within `ε` of those along the translate `u(· + R, ·)` for
+`s ≤ R / 2`, and within `ε` of those along the translate `v(· - R, ·)` for `s ≥ -R / 2`. -/
+private theorem eventually_norm_floerLinearizationCoeff_preglue_sub_le_of_forall_mem
+    (ω : SymplecticForm V) {T : Set ℝ} {ε : ℝ} (hε : 0 < ε)
+    (hjet : ∃ δ > 0, ∀ t ∈ T, ∀ y y' η η', ‖y - x t‖ < δ → ‖y' - x t‖ < δ →
+      ‖η - ω.hamiltonianVectorField (H t) (x t)‖ < δ →
+      ‖η' - ω.hamiltonianVectorField (H t) (x t)‖ < δ →
+      ‖J t y - J t y'‖ < ε ∧ ‖cylCoeff ω J H t y η - cylCoeff ω J H t y' η'‖ < ε)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hud : ∀ᶠ s in atTop, ∀ t ∈ T, DifferentiableAt ℝ u (s, t))
+    (hux : TendstoUniformlyOn (fun s t ↦ u (s, t)) x atTop T)
+    (hdux : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop T)
+    (hvd : ∀ᶠ s in atBot, ∀ t ∈ T, DifferentiableAt ℝ v (s, t))
+    (hvx : TendstoUniformlyOn (fun s t ↦ v (s, t)) x atBot T)
+    (hdvx : TendstoUniformlyOn (fun s t ↦ fderiv ℝ v (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot T) :
+    ∀ᶠ R in atTop,
+      (∀ z : ℝ × ℝ, z.2 ∈ T → z.1 ≤ R / 2 →
+        ‖J z.2 (preglue x u v R z) - J z.2 (u (z + (R, 0)))‖ ≤ ε ∧
+        ‖ω.floerLinearizationCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+            (preglue x u v R) z -
+          ω.floerLinearizationCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+            (fun p ↦ u (p + (R, 0))) z‖ ≤ ε) ∧
+      (∀ z : ℝ × ℝ, z.2 ∈ T → -(R / 2) ≤ z.1 →
+        ‖J z.2 (preglue x u v R z) - J z.2 (v (z - (R, 0)))‖ ≤ ε ∧
+        ‖ω.floerLinearizationCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+            (preglue x u v R) z -
+          ω.floerLinearizationCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
+            (fun p ↦ v (p - (R, 0))) z‖ ≤ ε) := by
+  set X : ℝ → V := fun t ↦ ω.hamiltonianVectorField (H t) (x t)
+  obtain ⟨δ, hδ, hjet⟩ := hjet
+  obtain ⟨B, hB⟩ := exists_abs_deriv_pregluingCutoff_le
+  set B' := max B 0
+  have hB' (s : ℝ) : |deriv pregluingCutoff s| ≤ B' := (hB s).trans (le_max_left _ _)
+  have hB'0 : 0 ≤ B' := le_max_right _ _
+  -- On the far ends, `u` and `v` are `δ'`-close to `x` in `C¹` at the times of `T`.
+  set δ' := δ / (2 * (B' + 1))
+  have hδ' : 0 < δ' := by positivity
+  have hδδ' : 2 * (B' + 1) * δ' = δ := by simp only [δ']; field_simp
+  obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 (hud.and ((Metric.tendstoUniformlyOn_iff.1 hux δ' hδ').and
+    (Metric.tendstoUniformlyOn_iff.1 hdux δ' hδ')))
+  obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 (hvd.and ((Metric.tendstoUniformlyOn_iff.1 hvx δ' hδ').and
+    (Metric.tendstoUniformlyOn_iff.1 hdvx δ' hδ')))
+  filter_upwards [eventually_ge_atTop (2 * s₁), eventually_ge_atTop (-(2 * s₂)),
+    eventually_ge_atTop 2] with R hR₁ hR₂ hR₃
+  -- On the neck `|s| ≤ R / 2`, the jets of `w_R`, `u(· + R, ·)` and `v(· - R, ·)` are `δ`-close to
+  -- the jet of `x`.
+  have hneck (z : ℝ × ℝ) (hzT : z.2 ∈ T) (hz₁ : -(R / 2) ≤ z.1) (hz₂ : z.1 ≤ R / 2) :
+      (‖preglue x u v R z - x z.2‖ < δ ∧
+        ‖fderiv ℝ (preglue x u v R) z stdComplexLineImag - X z.2‖ < δ) ∧
+      (‖u (z + (R, 0)) - x z.2‖ < δ ∧
+        ‖fderiv ℝ (fun p ↦ u (p + (R, 0))) z stdComplexLineImag - X z.2‖ < δ) ∧
+      (‖v (z - (R, 0)) - x z.2‖ < δ ∧
+        ‖fderiv ℝ (fun p ↦ v (p - (R, 0))) z stdComplexLineImag - X z.2‖ < δ) := by
+    obtain ⟨hud', hu', hdu'⟩ := hs₁ (z.1 + R) (by linarith)
+    obtain ⟨hvd', hv', hdv'⟩ := hs₂ (z.1 - R) (by linarith)
+    rw [← hδδ']
+    exact norm_preglue_sub_lt_and_norm_fderiv_preglue_sub_lt hB' hB'0 (hx z.2) (hud' z.2 hzT)
+      (hvd' z.2 hzT) (hu' z.2 hzT) (hdu' z.2 hzT) (hv' z.2 hzT) (hdv' z.2 hzT)
+  refine ⟨fun z hzT hz ↦ ?_, fun z hzT hz ↦ ?_⟩
+  · simp only [floerLinearizationCoeff_eq_cylCoeff]
+    by_cases hz₁ : z.1 < -1
+    · -- Off the neck, `w_R` is the translate of `u`.
+      rw [preglue_of_le_neg_one hz₁.le, fderiv_preglue_of_lt_neg_one hz₁, fderiv_comp_add_right]
+      simp [hε.le]
+    · obtain ⟨⟨hw, hdw⟩, ⟨hu, hdu⟩, -⟩ := hneck z hzT (by linarith) hz
+      exact (hjet z.2 hzT _ _ _ _ hw hu hdw hdu).imp le_of_lt le_of_lt
+  · simp only [floerLinearizationCoeff_eq_cylCoeff]
+    by_cases hz₁ : 1 < z.1
+    · -- Off the neck, `w_R` is the translate of `v`.
+      rw [preglue_of_one_le hz₁.le, fderiv_preglue_of_one_lt hz₁, fderiv_comp_sub]
+      simp [hε.le]
+    · obtain ⟨⟨hw, hdw⟩, -, ⟨hv, hdv⟩⟩ := hneck z hzT hz (by linarith)
+      exact (hjet z.2 hzT _ _ _ _ hw hv hdw hdv).imp le_of_lt le_of_lt
+
 /-- **The coefficients along the pre-glued map.** Let `J` be a `C¹` family and `H` a `C²`
 Hamiltonian, both of period one in `t`, and let `x` be an orbit of `X_{H_t}` of period one. Let
 `u` be differentiable on a positive end, converging to `x` in `C¹` as `s → +∞`, and `v`
@@ -473,52 +646,13 @@ theorem eventually_norm_floerLinearizationCoeff_preglue_sub_le (ω : SymplecticF
             (preglue x u v R) z -
           ω.floerLinearizationCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2)
             (fun p ↦ v (p - (R, 0))) z‖ ≤ ε) := by
-  set X : ℝ → V := fun t ↦ ω.hamiltonianVectorField (H t) (x t)
+  -- Periodicity makes the closeness of the coefficients uniform over all times.
   have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
-  obtain ⟨δ, hδ, hjet⟩ := exists_pos_forall_cylCoeff_sub_lt ω hJ hH hJp hHp hxc hxp hε
-  obtain ⟨B, hB⟩ := exists_abs_deriv_pregluingCutoff_le
-  set B' := max B 0
-  have hB' (s : ℝ) : |deriv pregluingCutoff s| ≤ B' := (hB s).trans (le_max_left _ _)
-  have hB'0 : 0 ≤ B' := le_max_right _ _
-  -- On the far ends, `u` and `v` are `δ'`-close to `x` in `C¹`.
-  set δ' := δ / (2 * (B' + 1))
-  have hδ' : 0 < δ' := by positivity
-  have hδδ' : 2 * (B' + 1) * δ' = δ := by simp only [δ']; field_simp
-  obtain ⟨s₁, hs₁⟩ := eventually_atTop.1 (hud.and ((Metric.tendstoUniformly_iff.1 hux δ' hδ').and
-    (Metric.tendstoUniformly_iff.1 hdux δ' hδ')))
-  obtain ⟨s₂, hs₂⟩ := eventually_atBot.1 (hvd.and ((Metric.tendstoUniformly_iff.1 hvx δ' hδ').and
-    (Metric.tendstoUniformly_iff.1 hdvx δ' hδ')))
-  filter_upwards [eventually_ge_atTop (2 * s₁), eventually_ge_atTop (-(2 * s₂)),
-    eventually_ge_atTop 2] with R hR₁ hR₂ hR₃
-  -- On the neck `|s| ≤ R / 2`, the jets of `w_R`, `u(· + R, ·)` and `v(· - R, ·)` are `δ`-close to
-  -- the jet of `x`.
-  have hneck (z : ℝ × ℝ) (hz₁ : -(R / 2) ≤ z.1) (hz₂ : z.1 ≤ R / 2) :
-      (‖preglue x u v R z - x z.2‖ < δ ∧
-        ‖fderiv ℝ (preglue x u v R) z stdComplexLineImag - X z.2‖ < δ) ∧
-      (‖u (z + (R, 0)) - x z.2‖ < δ ∧
-        ‖fderiv ℝ (fun p ↦ u (p + (R, 0))) z stdComplexLineImag - X z.2‖ < δ) ∧
-      (‖v (z - (R, 0)) - x z.2‖ < δ ∧
-        ‖fderiv ℝ (fun p ↦ v (p - (R, 0))) z stdComplexLineImag - X z.2‖ < δ) := by
-    obtain ⟨hud', hu', hdu'⟩ := hs₁ (z.1 + R) (by linarith)
-    obtain ⟨hvd', hv', hdv'⟩ := hs₂ (z.1 - R) (by linarith)
-    rw [← hδδ']
-    exact norm_preglue_sub_lt_and_norm_fderiv_preglue_sub_lt hB' hB'0 (hx z.2) (hud' z.2)
-      (hvd' z.2) (hu' z.2) (hdu' z.2) (hv' z.2) (hdv' z.2)
-  refine ⟨fun z hz ↦ ?_, fun z hz ↦ ?_⟩
-  · simp only [floerLinearizationCoeff_eq_cylCoeff]
-    by_cases hz₁ : z.1 < -1
-    · -- Off the neck, `w_R` is the translate of `u`.
-      rw [preglue_of_le_neg_one hz₁.le, fderiv_preglue_of_lt_neg_one hz₁, fderiv_comp_add_right]
-      simp [hε.le]
-    · obtain ⟨⟨hw, hdw⟩, ⟨hu, hdu⟩, -⟩ := hneck z (by linarith) hz
-      exact (hjet z.2 _ _ _ _ hw hu hdw hdu).imp le_of_lt le_of_lt
-  · simp only [floerLinearizationCoeff_eq_cylCoeff]
-    by_cases hz₁ : 1 < z.1
-    · -- Off the neck, `w_R` is the translate of `v`.
-      rw [preglue_of_one_le hz₁.le, fderiv_preglue_of_one_lt hz₁, fderiv_comp_sub]
-      simp [hε.le]
-    · obtain ⟨⟨hw, hdw⟩, -, ⟨hv, hdv⟩⟩ := hneck z hz (by linarith)
-      exact (hjet z.2 _ _ _ _ hw hv hdw hdv).imp le_of_lt le_of_lt
+  filter_upwards [ω.eventually_norm_floerLinearizationCoeff_preglue_sub_le_of_forall_mem hε
+    (exists_pos_forall_cylCoeff_sub_lt ω hJ hH hJp hHp hxc hxp hε) hx
+    (hud.mono fun _ h t _ ↦ h t) hux.tendstoUniformlyOn hdux.tendstoUniformlyOn
+    (hvd.mono fun _ h t _ ↦ h t) hvx.tendstoUniformlyOn hdvx.tendstoUniformlyOn] with R ⟨h₁, h₂⟩
+  exact ⟨fun z ↦ h₁ z (mem_univ _), fun z ↦ h₂ z (mem_univ _)⟩
 
 /-- **The uniform estimate along the pre-glued map.** Under the hypotheses of
 `TauCeti.SymplecticForm.eventually_norm_floerLinearizationCoeff_preglue_sub_le`, with `u` and `v`
@@ -658,38 +792,83 @@ theorem floerJetCoeff_comp_sub_eq (ω : SymplecticForm V) (J : ℝ → V → V �
 
 /-- **The coefficients on an end converge to those along the orbit.** If `u` converges in `C¹` to
 the stationary cylinder `(s, t) ↦ x t` over the orbit `x` along a filter `l` of `s`, uniformly in
-`t`, then the coefficient field on jets of the linearized operator of the datum `K = H_t dt` along
-`u` at `(s, t)` converges along `l`, uniformly in `t ∈ [0, 1]`, to that along the stationary
-cylinder at `(0, t)`. -/
+`t ∈ [0, 1]`, then the coefficient field on jets of the linearized operator of the datum
+`K = H_t dt` along `u` at `(s, t)` converges along `l`, uniformly in `t ∈ [0, 1]`, to that along the
+stationary cylinder at `(0, t)`. Neither periodicity in `t` nor convergence at other times is
+needed, so this applies to strips as well as to cylinders. -/
 theorem tendstoUniformlyOn_curry_floerJetCoeff (ω : SymplecticForm V)
-    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) (hJp : Periodic J 1)
-    (hHp : Periodic H 1) (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
-    (hxp : Periodic x 1) {l : Filter ℝ}
-    (hux : TendstoUniformly (fun s t ↦ u (s, t)) x l)
-    (hdux : TendstoUniformly (fun s t ↦ fderiv ℝ u (s, t))
-      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) l) :
+    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) {l : Filter ℝ}
+    (hux : TendstoUniformlyOn (fun s t ↦ u (s, t)) x l (Icc 0 1))
+    (hdux : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) l (Icc 0 1)) :
     TendstoUniformlyOn
       (Function.curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u))
       (fun t ↦ ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (fun p ↦ x p.2)
         (0, t)) l (Icc 0 1) := by
   have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
   refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
-  obtain ⟨δ, hδ, hjet⟩ := exists_pos_forall_cylCoeff_sub_lt ω hJ hH hJp hHp hxc hxp (half_pos hε)
-  filter_upwards [Metric.tendstoUniformly_iff.1 hux δ hδ,
-    Metric.tendstoUniformly_iff.1 hdux δ hδ] with s hu hdu t _
+  obtain ⟨δ, hδ, hjet⟩ := exists_pos_forall_cylCoeff_sub_lt_of_mem ω hJ hH isCompact_Icc
+    hxc.continuousOn (half_pos hε)
+  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hux δ hδ,
+    Metric.tendstoUniformlyOn_iff.1 hdux δ hδ] with s hu hdu t ht
   have hy : ‖u (s, t) - x t‖ < δ := by
     rw [← dist_eq_norm, dist_comm]
-    exact hu t
+    exact hu t ht
   have hη : ‖fderiv ℝ u (s, t) stdComplexLineImag - ω.hamiltonianVectorField (H t) (x t)‖ < δ :=
     (ContinuousLinearMap.norm_apply_stdComplexLineImag_sub_le _ _).trans_lt (by
       rw [← dist_eq_norm, dist_comm]
-      exact hdu t)
-  obtain ⟨hJt, hC⟩ := hjet t (u (s, t)) (x t) _ (ω.hamiltonianVectorField (H t) (x t)) hy
-    (by simpa using hδ) hη (by simpa using hδ)
+      exact hdu t ht)
+  obtain ⟨hJt, hC⟩ := hjet t ht (u (s, t)) _ hy hη
   rw [dist_eq_norm, Function.curry_apply, floerJetCoeff_eq_cylCoeff, floerJetCoeff_eq_cylCoeff,
     fderiv_stationary_stdComplexLineImag ω hx, norm_sub_rev]
   dsimp only
   exact (norm_firstOrderJetCoeff_sub_le _ _ _ _).trans_lt (by linarith)
+
+/-- **The coefficients along the pre-glued map are close to the glued ones, at a set of times.**
+Under the hypotheses of
+`eventually_norm_floerLinearizationCoeff_preglue_sub_le_of_forall_mem`, with the closeness of the
+coefficients at the times of `T` for every tolerance, for every `ε > 0` and every large `R`, at
+every point `z` with `z.2 ∈ T`, the coefficient field on jets of the
+linearized operator along the pre-glued map `w_R` is within `ε` of the glued coefficient field
+`TauCeti.gluedCoeff` of the linearized operators along `u` and `v`. -/
+private theorem eventually_forall_norm_floerJetCoeff_preglue_sub_le_of_forall_mem
+    (ω : SymplecticForm V) {T : Set ℝ}
+    (hjet : ∀ ε > 0, ∃ δ > 0, ∀ t ∈ T, ∀ y y' η η', ‖y - x t‖ < δ → ‖y' - x t‖ < δ →
+      ‖η - ω.hamiltonianVectorField (H t) (x t)‖ < δ →
+      ‖η' - ω.hamiltonianVectorField (H t) (x t)‖ < δ →
+      ‖J t y - J t y'‖ < ε ∧ ‖cylCoeff ω J H t y η - cylCoeff ω J H t y' η'‖ < ε)
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hud : ∀ᶠ s in atTop, ∀ t ∈ T, DifferentiableAt ℝ u (s, t))
+    (hux : TendstoUniformlyOn (fun s t ↦ u (s, t)) x atTop T)
+    (hdux : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop T)
+    (hvd : ∀ᶠ s in atBot, ∀ t ∈ T, DifferentiableAt ℝ v (s, t))
+    (hvx : TendstoUniformlyOn (fun s t ↦ v (s, t)) x atBot T)
+    (hdvx : TendstoUniformlyOn (fun s t ↦ fderiv ℝ v (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot T)
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ R in atTop, ∀ z : ℝ × ℝ, z.2 ∈ T →
+      ‖ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x u v R) z -
+        Function.uncurry (gluedCoeff
+          (Function.curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u))
+          (Function.curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v))
+          R) z‖ ≤ ε := by
+  filter_upwards [ω.eventually_norm_floerLinearizationCoeff_preglue_sub_le_of_forall_mem
+    (half_pos hε) (hjet _ (half_pos hε)) hx hud hux hdux hvd hvx hdvx, eventually_ge_atTop 0]
+    with R ⟨h₁, h₂⟩ hR ⟨s, t⟩ ht
+  rw [Function.uncurry_apply_pair]
+  rcases lt_or_ge s 0 with hs | hs
+  · -- For `s < 0` the glued coefficient is that along the translate `u(· + R, ·)`.
+    obtain ⟨hJt, hC⟩ := h₁ (s, t) ht (by dsimp only; linarith)
+    rw [gluedCoeff_of_neg _ _ _ hs, Function.curry_apply, ← floerJetCoeff_comp_add_eq,
+      floerJetCoeff_def, floerJetCoeff_def]
+    exact (norm_firstOrderJetCoeff_sub_le _ _ _ _).trans (by linarith)
+  · -- For `s ≥ 0` the glued coefficient is that along the translate `v(· - R, ·)`.
+    obtain ⟨hJt, hC⟩ := h₂ (s, t) ht (by dsimp only; linarith)
+    rw [gluedCoeff_of_nonneg _ _ _ hs, Function.curry_apply, ← floerJetCoeff_comp_sub_eq,
+      floerJetCoeff_def, floerJetCoeff_def]
+    exact (norm_firstOrderJetCoeff_sub_le _ _ _ _).trans (by linarith)
 
 /-- **The coefficients along the pre-glued map are close to the glued ones.** Under the hypotheses
 of `TauCeti.SymplecticForm.eventually_norm_floerLinearizationCoeff_preglue_sub_le`, for every
@@ -715,20 +894,46 @@ theorem eventually_forall_norm_floerJetCoeff_preglue_sub_le (ω : SymplecticForm
           (Function.curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u))
           (Function.curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v))
           R) z‖ ≤ ε := by
-  filter_upwards [ω.eventually_norm_floerLinearizationCoeff_preglue_sub_le hJ hH hJp hHp hx hxp
-    hud hux hdux hvd hvx hdvx (half_pos hε), eventually_ge_atTop 0] with R ⟨h₁, h₂⟩ hR ⟨s, t⟩
-  rw [Function.uncurry_apply_pair]
-  rcases lt_or_ge s 0 with hs | hs
-  · -- For `s < 0` the glued coefficient is that along the translate `u(· + R, ·)`.
-    obtain ⟨hJt, hC⟩ := h₁ (s, t) (by dsimp only; linarith)
-    rw [gluedCoeff_of_neg _ _ _ hs, Function.curry_apply, ← floerJetCoeff_comp_add_eq,
-      floerJetCoeff_def, floerJetCoeff_def]
-    exact (norm_firstOrderJetCoeff_sub_le _ _ _ _).trans (by linarith)
-  · -- For `s ≥ 0` the glued coefficient is that along the translate `v(· - R, ·)`.
-    obtain ⟨hJt, hC⟩ := h₂ (s, t) (by dsimp only; linarith)
-    rw [gluedCoeff_of_nonneg _ _ _ hs, Function.curry_apply, ← floerJetCoeff_comp_sub_eq,
-      floerJetCoeff_def, floerJetCoeff_def]
-    exact (norm_firstOrderJetCoeff_sub_le _ _ _ _).trans (by linarith)
+  -- Periodicity makes the closeness of the coefficients uniform over all times.
+  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
+  filter_upwards [ω.eventually_forall_norm_floerJetCoeff_preglue_sub_le_of_forall_mem
+    (fun _ hε' ↦ exists_pos_forall_cylCoeff_sub_lt ω hJ hH hJp hHp hxc hxp hε') hx
+    (hud.mono fun _ h t _ ↦ h t) hux.tendstoUniformlyOn hdux.tendstoUniformlyOn
+    (hvd.mono fun _ h t _ ↦ h t) hvx.tendstoUniformlyOn hdvx.tendstoUniformlyOn hε] with R hR z
+  exact hR z (mem_univ _)
+
+/-- **The coefficients along the pre-glued strip are close to the glued ones.** Let `J` be a `C¹`
+family of endomorphisms, `H` a `C²` Hamiltonian and `x` an orbit of `X_{H_t}`, with no periodicity
+in `t`. Let `u` be differentiable on a positive end, converging to `x` in `C¹` as `s → +∞`, and
+`v` differentiable on a negative end, converging to `x` in `C¹` as `s → -∞`, both uniformly in
+`t ∈ [0, 1]`, as Floer strips converging to a chord `x` do. Then for every `ε > 0` and every large
+`R`, at every point of the strip `ℝ × [0, 1]`, the coefficient field on jets of the linearized
+operator along the pre-glued map `w_R`, for the datum `K = H_t dt`, is within `ε` of the glued
+coefficient field `TauCeti.gluedCoeff` of the linearized operators along `u` and `v`. -/
+theorem eventually_forall_mem_norm_floerJetCoeff_preglue_sub_le (ω : SymplecticForm V)
+    (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H))
+    (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t)
+    (hud : ∀ᶠ s in atTop, ∀ t ∈ Icc (0 : ℝ) 1, DifferentiableAt ℝ u (s, t))
+    (hux : TendstoUniformlyOn (fun s t ↦ u (s, t)) x atTop (Icc 0 1))
+    (hdux : TendstoUniformlyOn (fun s t ↦ fderiv ℝ u (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atTop (Icc 0 1))
+    (hvd : ∀ᶠ s in atBot, ∀ t ∈ Icc (0 : ℝ) 1, DifferentiableAt ℝ v (s, t))
+    (hvx : TendstoUniformlyOn (fun s t ↦ v (s, t)) x atBot (Icc 0 1))
+    (hdvx : TendstoUniformlyOn (fun s t ↦ fderiv ℝ v (s, t))
+      (fun t ↦ (snd ℝ ℝ ℝ).smulRight (ω.hamiltonianVectorField (H t) (x t))) atBot (Icc 0 1))
+    {ε : ℝ} (hε : 0 < ε) :
+    ∀ᶠ R in atTop, ∀ z ∈ univ ×ˢ Icc (0 : ℝ) 1,
+      ‖ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) (preglue x u v R) z -
+        Function.uncurry (gluedCoeff
+          (Function.curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) u))
+          (Function.curry (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) v))
+          R) z‖ ≤ ε := by
+  -- The times of the strip form the compact interval `[0, 1]`, so the closeness is uniform there.
+  have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
+  filter_upwards [ω.eventually_forall_norm_floerJetCoeff_preglue_sub_le_of_forall_mem
+    (fun _ hε' ↦ exists_pos_forall_mem_cylCoeff_sub_lt ω hJ hH isCompact_Icc hxc.continuousOn hε')
+    hx hud hux hdux hvd hvx hdvx hε] with R hR z hz
+  exact hR z hz.2
 
 /-- **The weighted pre-gluing error beyond the neck.** Let `J_t(y)` be a `C¹` family of
 endomorphisms and `x` a continuous loop, let `u` converge to `x` as `s → ∞` and `v` converge to `x`
@@ -807,7 +1012,7 @@ theorem eventually_forall_mul_norm_floerOperator_preglue_comp_sub_le (ω : Sympl
 
 /-- The coefficient field on jets of the linearized operator of the datum `K = H_t dt` along a `C¹`
 map is continuous. -/
-private theorem continuous_floerJetCoeff_snd (ω : SymplecticForm V)
+theorem continuous_floerJetCoeff_snd (ω : SymplecticForm V)
     (hJ : ContDiff ℝ 1 (uncurry J)) (hH : ContDiff ℝ 2 (uncurry H)) {w : ℝ × ℝ → V}
     (hw : ContDiff ℝ 1 w) :
     Continuous (ω.floerJetCoeff (fun p ↦ J p.2) (fun _ _ ↦ 0) (fun p ↦ H p.2) w) :=
