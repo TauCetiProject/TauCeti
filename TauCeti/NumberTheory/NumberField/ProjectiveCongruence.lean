@@ -21,7 +21,7 @@ If an integral matrix `A` of determinant one reduces to the identity modulo `I`,
 `det (1 - A) = 2 - tr A` lies in `I²`. If its projective class is nontrivial of finite order,
 every complex embedding sends this determinant into the open real interval `(0, 4)`.
 The determinant bound `Matrix.det_mem_pow_card` and the strict conjugate norm bound
-`NumberField.RingOfIntegers.abs_norm_mem_Ioo_pow` then give `0 < N(I) < 2 ^ [K : ℚ]`.
+`NumberField.RingOfIntegers.abs_norm_lt_pow` then give `0 < N(I) < 2 ^ [K : ℚ]`.
 
 Over a quadratic field this leaves only the ideal norms `1`, `2`, and `3`. Since the absolute
 norm of an ideal belongs to the ideal, the image of the principal congruence subgroup in
@@ -62,9 +62,11 @@ theorem natAbs_norm_two_sub_trace_mem_Ioo_of_isOfFinOrder_mk (A : SL(2, 𝓞 K))
       norm_num at ht ⊢
       exact ht
     rwa [he', Complex.norm_of_nonneg ht'.1.le]
-  have hnorm := RingOfIntegers.abs_norm_mem_Ioo_pow x hx
-  rw [Set.mem_Ioo, ← Int.cast_abs, Int.abs_eq_natAbs] at hnorm
-  exact ⟨by exact_mod_cast hnorm.1, by exact_mod_cast hnorm.2⟩
+  obtain ⟨σ₀⟩ := (inferInstance : Nonempty (K →+* ℂ))
+  have hx0 : x ≠ 0 := fun h ↦ by simpa [h] using (hx σ₀).1
+  have hlt := RingOfIntegers.abs_norm_lt_pow x (fun σ ↦ (hx σ).2.le) ⟨σ₀, (hx σ₀).2⟩
+  rw [← Int.cast_abs, Int.abs_eq_natAbs] at hlt
+  exact ⟨Int.natAbs_pos.mpr (Algebra.norm_ne_zero_iff.mpr hx0), by exact_mod_cast hlt⟩
 
 end Matrix.SpecialLinearGroup
 

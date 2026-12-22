@@ -504,13 +504,28 @@ variable {n : ℕ} in
 /-- **`GL_(n+1)/P_({a}ᶜ)` is a Grassmannian.** The maximal standard parabolic `P_({a}ᶜ)`, whose
 Levi label omits only the simple reflection `a`, is the stabilizer of the coordinate subspace
 spanned by `e₀, …, e_a`. So `GL_(n+1)/P_({a}ᶜ)` is the Grassmannian of quotients of `R^(n+1)` of
-rank `#(Iic a)ᶜ = n - a`, that is, of the direct summands of rank `a + 1`. -/
+rank `n - a`, that is, of the direct summands of rank `a + 1`. -/
 noncomputable def fppfHomogeneousQuotientStandardWeightIsoGrassmannian (a : Fin n) :
     CommHopfAlgCat.fppfHomogeneousQuotient (coordinateHopfAlgebra R (n + 1))
         (weightParabolicDefiningHopfIdeal R (standardWeight ({a}ᶜ : Finset (Fin n)))) ≅
-      CommAlgCat.pointsSheaf
-        (Over.mk (Grassmannian.toSpec R (Fin (n + 1) → R) (Finset.Iic a.castSucc)ᶜ.card)) :=
-  fppfHomogeneousQuotientIsoGrassmannian R _ _ (standardWeight_compl_singleton_lt_iff a)
+      CommAlgCat.pointsSheaf (Over.mk (Grassmannian.toSpec R (Fin (n + 1) → R) (n - a))) :=
+  fppfHomogeneousQuotientIsoGrassmannian R _ _ (standardWeight_compl_singleton_lt_iff a) ≪≫
+    eqToIso (congrArg (fun r ↦ CommAlgCat.pointsSheaf
+        (Over.mk (Grassmannian.toSpec R (Fin (n + 1) → R) r)))
+      (by simp [Finset.card_compl, Fin.card_Iic]))
+
+variable {n : ℕ} in
+/-- The isomorphism `GL_(n+1)/P_({a}ᶜ) ≅ Gr(n - a, R^(n+1))` is the orbit map of the coordinate
+subspace spanned by `e₀, …, e_a`, followed by the identification of its quotient rank
+`#(Iic a)ᶜ` with `n - a`. -/
+@[simp]
+theorem fppfHomogeneousQuotientStandardWeightIsoGrassmannian_hom (a : Fin n) :
+    (fppfHomogeneousQuotientStandardWeightIsoGrassmannian R a).hom =
+      fppfHomogeneousQuotientToGrassmannian R _ _ (standardWeight_compl_singleton_lt_iff a) ≫
+        eqToHom (congrArg (fun r ↦ CommAlgCat.pointsSheaf
+            (Over.mk (Grassmannian.toSpec R (Fin (n + 1) → R) r)))
+          (by simp [Finset.card_compl, Fin.card_Iic])) :=
+  (rfl)
 
 end Quotient
 

@@ -419,7 +419,7 @@ theorem eq_zero_of_isDomainBetween_of_maslovIndex_nonpos_lensSpace (χ : ZMod p 
 
 /-- The lens space diagram is weakly admissible. -/
 theorem weaklyAdmissible_lensSpace : (lensSpace p q r).WeaklyAdmissible :=
-  weaklyAdmissible_iff.mpr fun P hP _ => by simpa using hP
+  weaklyAdmissible_of_periodicDomains_eq_bot periodicDomains_lensSpace
 
 /-- Each region `R_j` has four corners, at the points `x_j`, `x_{j+1}`, `x_{j+q}` and
 `x_{j+q+1}`. -/

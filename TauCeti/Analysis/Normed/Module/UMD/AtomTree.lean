@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Analysis.Normed.Module.UMD.Tangent
 public import TauCeti.Probability.Martingale.AtomTree
+import TauCeti.Analysis.Normed.Group.InfiniteSum
+import TauCeti.MeasureTheory.Function.Lp.Basic
+import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
 # Decoupling on a tree of atoms
@@ -27,6 +30,13 @@ replaced by its value at an independent point of the same cell, so the terms are
 the position of `x` within its cell. The levels are indexed by all integers and `μ` may be
 infinite.
 
+The same comparison holds for unconditionally convergent series. Each resampled term has the same
+`Lᵖ` norm as `φ i` (`TauCeti.AtomTree.eLpNorm_indicator_resample`), so it defines a class in
+`Lᵖ(μ ⊗ ν; E)`. If `∑ i, φ i` converges unconditionally in `Lᵖ(μ; E)`, then the resampled series
+converges unconditionally, and conversely for unimodular coefficients. The sums satisfy the same
+two bounds. Since the finite bounds hold for every finite set of cells, the Cauchy criterion for
+finite subsums transfers from one series to the other (`Summable.of_norm_sum_le`).
+
 The proof works on `Ω × T` with the filtration whose level `n` reveals the cell of level `k₀ + n`
 containing `x`, together with the samples of the cells of `s` of lower level
 (`TauCeti.AtomTree.resampleFiltration`). Given this information, `x` and the sample of its cell
@@ -43,6 +53,12 @@ applies, with the phases read off the cells as predictable coefficients.
   coefficients of norm at most one, is bounded by `C` times the original sum.
 * `TauCeti.UMD.CubeBound.eLpNorm_sum_le_indicator_resample`: the original sum is bounded by `C`
   times the decoupled sum with unimodular coefficients.
+* `TauCeti.UMD.CubeBound.summable_smul_toLp_indicator_resample`,
+  `TauCeti.UMD.CubeBound.norm_tsum_smul_toLp_indicator_resample_le`: the decoupled series of an
+  unconditionally convergent series converges unconditionally, with the resampled-side bound.
+* `TauCeti.UMD.CubeBound.summable_toLp_of_summable_indicator_resample`,
+  `TauCeti.UMD.CubeBound.norm_tsum_toLp_le_indicator_resample`: conversely, with the original-side
+  bound.
 
 ## References
 
@@ -198,6 +214,116 @@ theorem CubeBound.eLpNorm_sum_le_indicator_resample (hC : CubeBound 𝕜 E p C) 
     _ = _ := congrArg (eLpNorm · p (μ.prod ν)) hT.symm
     _ ≤ _ := key
     _ = _ := by rw [hF]
+
+/-! ### Unconditionally convergent series -/
+
+variable [Fact (1 ≤ p)]
+
+omit [NormedSpace ℝ E] [CompleteSpace E] [Fact (1 ≤ p)] in
+/-- The `Lᵖ` class of a finite combination of the resampled terms is represented by the pointwise
+combination. -/
+private theorem coeFn_sum_smul_toLp_indicator_resample (hy : ∀ i, Measurable (y i))
+    (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i))
+    (hφ : ∀ i, MemLp (φ i) p μ) (hsupp : ∀ i, Function.support (φ i) ⊆ A.cell i) (c : ι → 𝕜)
+    (s : Finset ι) :
+    ⇑(∑ i ∈ s, c i • (A.memLp_indicator_resample hy hlaw (hφ i) (hsupp i)).toLp _) =ᵐ[μ.prod ν]
+      fun w ↦ ∑ i ∈ s, (A.cell i).indicator (fun _ ↦ c i • φ i (y i w.2)) w.1 :=
+  (Lp.coeFn_finsetSum_smul_toLp _ c).trans
+    (.of_forall fun w ↦ by simp only [← Set.indicator_const_smul_apply])
+
+/-- The finite resampled-side bound, for the `Lᵖ` classes of the terms. -/
+private theorem norm_sum_smul_toLp_indicator_resample_le (hC : CubeBound 𝕜 E p C)
+    (hptop : p ≠ ∞) (hy : ∀ i, Measurable (y i)) (hind : iIndepFun y ν)
+    (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i))
+    (hφ : ∀ i, MemLp (φ i) p μ) (hsupp : ∀ i, Function.support (φ i) ⊆ A.cell i)
+    (hmean : ∀ i, ∫ x, φ i x ∂μ = 0) (hconst : ∀ i, A.ConstOnChildren i (φ i))
+    {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ ≤ 1) (s : Finset ι) :
+    ‖∑ i ∈ s, c i • (A.memLp_indicator_resample hy hlaw (hφ i) (hsupp i)).toLp _‖ ≤
+      C * ‖∑ i ∈ s, (hφ i).toLp (φ i)‖ :=
+  Lp.norm_le_mul_norm_of_eLpNorm_le
+    (coeFn_sum_smul_toLp_indicator_resample A hy hlaw hφ hsupp c s)
+    (Lp.coeFn_finsetSum_toLp hφ)
+    (hC.eLpNorm_sum_indicator_resample_le A Fact.out hptop hy hind hlaw s
+      (fun i _ ↦ hφ i) (fun i _ ↦ hsupp i) (fun i _ ↦ hmean i) (fun i _ ↦ hconst i)
+      (fun i _ ↦ hc i))
+
+/-- The finite original-side bound, for the `Lᵖ` classes of the terms. -/
+private theorem norm_sum_toLp_le_indicator_resample (hC : CubeBound 𝕜 E p C)
+    (hptop : p ≠ ∞) (hy : ∀ i, Measurable (y i)) (hind : iIndepFun y ν)
+    (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i))
+    (hφ : ∀ i, MemLp (φ i) p μ) (hsupp : ∀ i, Function.support (φ i) ⊆ A.cell i)
+    (hmean : ∀ i, ∫ x, φ i x ∂μ = 0) (hconst : ∀ i, A.ConstOnChildren i (φ i))
+    {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ = 1) (s : Finset ι) :
+    ‖∑ i ∈ s, (hφ i).toLp (φ i)‖ ≤
+      C * ‖∑ i ∈ s, c i • (A.memLp_indicator_resample hy hlaw (hφ i) (hsupp i)).toLp _‖ :=
+  Lp.norm_le_mul_norm_of_eLpNorm_le (Lp.coeFn_finsetSum_toLp hφ)
+    (coeFn_sum_smul_toLp_indicator_resample A hy hlaw hφ hsupp c s)
+    (hC.eLpNorm_sum_le_indicator_resample A Fact.out hptop hy hind hlaw s
+      (fun i _ ↦ hφ i) (fun i _ ↦ hsupp i) (fun i _ ↦ hmean i) (fun i _ ↦ hconst i)
+      (fun i _ ↦ hc i))
+
+/-- **Decoupling of a series on a tree of atoms, resampled side.** In the setting of
+`TauCeti.UMD.CubeBound.eLpNorm_sum_indicator_resample_le`, if the terms `φ i` form an
+unconditionally convergent series in `Lᵖ(μ; E)`, then so do their resampled versions
+`(x, t) ↦ 1_{A.cell i}(x) c i φ i (y i t)` in `Lᵖ(μ ⊗ ν; E)`, for any coefficients `c i` of norm at
+most one. -/
+theorem CubeBound.summable_smul_toLp_indicator_resample (hC : CubeBound 𝕜 E p C)
+    (hptop : p ≠ ∞) (hy : ∀ i, Measurable (y i)) (hind : iIndepFun y ν)
+    (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i))
+    (hφ : ∀ i, MemLp (φ i) p μ) (hsupp : ∀ i, Function.support (φ i) ⊆ A.cell i)
+    (hmean : ∀ i, ∫ x, φ i x ∂μ = 0) (hconst : ∀ i, A.ConstOnChildren i (φ i))
+    {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ ≤ 1) (hsum : Summable fun i ↦ (hφ i).toLp (φ i)) :
+    Summable fun i ↦ c i • (A.memLp_indicator_resample hy hlaw (hφ i) (hsupp i)).toLp _ :=
+  hsum.of_norm_sum_le
+    (norm_sum_smul_toLp_indicator_resample_le A hC hptop hy hind hlaw hφ hsupp hmean hconst hc)
+
+/-- **Decoupling of a series on a tree of atoms, resampled side.** In the setting of
+`TauCeti.UMD.CubeBound.summable_smul_toLp_indicator_resample`, the sum of the resampled series has
+`Lᵖ(μ ⊗ ν)` norm at most `C` times that of `∑' i, φ i`. -/
+theorem CubeBound.norm_tsum_smul_toLp_indicator_resample_le (hC : CubeBound 𝕜 E p C)
+    (hptop : p ≠ ∞) (hy : ∀ i, Measurable (y i)) (hind : iIndepFun y ν)
+    (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i))
+    (hφ : ∀ i, MemLp (φ i) p μ) (hsupp : ∀ i, Function.support (φ i) ⊆ A.cell i)
+    (hmean : ∀ i, ∫ x, φ i x ∂μ = 0) (hconst : ∀ i, A.ConstOnChildren i (φ i))
+    {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ ≤ 1) (hsum : Summable fun i ↦ (hφ i).toLp (φ i)) :
+    ‖∑' i, c i • (A.memLp_indicator_resample hy hlaw (hφ i) (hsupp i)).toLp _‖ ≤
+      C * ‖∑' i, (hφ i).toLp (φ i)‖ :=
+  hsum.norm_tsum_le_of_norm_sum_le
+    (hC.summable_smul_toLp_indicator_resample A hptop hy hind hlaw hφ hsupp hmean hconst hc hsum)
+    (norm_sum_smul_toLp_indicator_resample_le A hC hptop hy hind hlaw hφ hsupp hmean hconst hc)
+
+/-- **Decoupling of a series on a tree of atoms, original side.** In the setting of
+`TauCeti.UMD.CubeBound.eLpNorm_sum_le_indicator_resample`, if for unimodular coefficients `c i` the
+resampled terms `(x, t) ↦ 1_{A.cell i}(x) c i φ i (y i t)` form an unconditionally convergent series
+in `Lᵖ(μ ⊗ ν; E)`, then the terms `φ i` form an unconditionally convergent series in
+`Lᵖ(μ; E)`. -/
+theorem CubeBound.summable_toLp_of_summable_indicator_resample (hC : CubeBound 𝕜 E p C)
+    (hptop : p ≠ ∞) (hy : ∀ i, Measurable (y i)) (hind : iIndepFun y ν)
+    (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i))
+    (hφ : ∀ i, MemLp (φ i) p μ) (hsupp : ∀ i, Function.support (φ i) ⊆ A.cell i)
+    (hmean : ∀ i, ∫ x, φ i x ∂μ = 0) (hconst : ∀ i, A.ConstOnChildren i (φ i))
+    {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ = 1)
+    (hsum : Summable fun i ↦ c i • (A.memLp_indicator_resample hy hlaw (hφ i) (hsupp i)).toLp _) :
+    Summable fun i ↦ (hφ i).toLp (φ i) :=
+  hsum.of_norm_sum_le
+    (norm_sum_toLp_le_indicator_resample A hC hptop hy hind hlaw hφ hsupp hmean hconst hc)
+
+/-- **Decoupling of a series on a tree of atoms, original side.** In the setting of
+`TauCeti.UMD.CubeBound.summable_toLp_of_summable_indicator_resample`, the sum `∑' i, φ i` has
+`Lᵖ(μ)` norm at most `C` times that of the sum of the resampled series. -/
+theorem CubeBound.norm_tsum_toLp_le_indicator_resample (hC : CubeBound 𝕜 E p C)
+    (hptop : p ≠ ∞) (hy : ∀ i, Measurable (y i)) (hind : iIndepFun y ν)
+    (hlaw : ∀ i, ν.map (y i) = (μ (A.cell i))⁻¹ • μ.restrict (A.cell i))
+    (hφ : ∀ i, MemLp (φ i) p μ) (hsupp : ∀ i, Function.support (φ i) ⊆ A.cell i)
+    (hmean : ∀ i, ∫ x, φ i x ∂μ = 0) (hconst : ∀ i, A.ConstOnChildren i (φ i))
+    {c : ι → 𝕜} (hc : ∀ i, ‖c i‖ = 1)
+    (hsum : Summable fun i ↦ c i • (A.memLp_indicator_resample hy hlaw (hφ i) (hsupp i)).toLp _) :
+    ‖∑' i, (hφ i).toLp (φ i)‖ ≤
+      C * ‖∑' i, c i • (A.memLp_indicator_resample hy hlaw (hφ i) (hsupp i)).toLp _‖ :=
+  hsum.norm_tsum_le_of_norm_sum_le
+    (hC.summable_toLp_of_summable_indicator_resample A hptop hy hind hlaw hφ hsupp hmean hconst hc
+      hsum)
+    (norm_sum_toLp_le_indicator_resample A hC hptop hy hind hlaw hφ hsupp hmean hconst hc)
 
 end Decoupling
 
