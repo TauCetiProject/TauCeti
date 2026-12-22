@@ -60,6 +60,8 @@ values along every orbit sum to one (`MeasureTheory.isOrbitCutoff_count_iff`).
   under `β μ` has the distribution of `F ∘ T` under any measure `m` unfolding to `μ` along `T`.
 * `MeasureTheory.identDistrib_cutoffMeasure_of_measurePreserving`: the same for the measure
   `ν.cutoffMeasure μ` weighted by the chosen cutoff.
+* `MeasureTheory.ae_cutoffMeasure_iff`: an invariant measurable property holds almost everywhere for
+  `ν.cutoffMeasure μ` exactly when it does for `μ`.
 * `MeasureTheory.IsOrbitCutoff.identDistrib_withDensity`: independence of the cutoff.
 * `MeasureTheory.identDistrib_cutoffMeasure_comp`: change of variables along an equivariant measure
   preserving map.
@@ -216,6 +218,21 @@ theorem IsOrbitCutoff.le_one [Monoid H] [MulAction H X] [MeasurableSingletonClas
   rw [← (isOrbitCutoff_count_iff.mp hβ).2 x]
   simpa using le_tsum (fun h : H ↦ β (h • x)) 1
 
+/-- If the acting group is trivial, the only orbit cutoff for counting measure is the constant
+function `1`, so the cutoff measure of `μ` is `μ`. -/
+@[to_additive (attr := simp) Measure.addCutoffMeasure_count_of_subsingleton
+  /-- If the acting additive group is trivial, the only additive orbit cutoff for counting measure
+is the constant function `1`, so the cutoff measure of `μ` is `μ`. -/]
+theorem Measure.cutoffMeasure_count_of_subsingleton [Monoid H] [MulAction H X] [Subsingleton H]
+    (μ : Measure X) : (count : Measure H).cutoffMeasure μ = μ := by
+  have h_sum (β : X → ℝ≥0∞) (x : X) : ∑' h : H, β (h • x) = β x := by
+    rw [tsum_eq_single 1 fun h hh ↦ (hh (Subsingleton.elim h 1)).elim, one_smul]
+  have : HasOrbitCutoff (count : Measure H) X :=
+    ⟨1, isOrbitCutoff_count_iff.2 ⟨measurable_const, fun x ↦ h_sum 1 x⟩⟩
+  have h_one : (Measure.orbitCutoff (count : Measure H) : X → ℝ≥0∞) = 1 := funext fun x ↦
+    (h_sum _ x).symm.trans ((isOrbitCutoff_count_iff.1 (isOrbitCutoff_orbitCutoff _)).2 x)
+  rw [cutoffMeasure_def, h_one, withDensity_one]
+
 /-! ### Unfolding along a measure that unfolds to `μ` -/
 
 section Unfold
@@ -360,6 +377,25 @@ instance (ν : Measure H) (μ : Measure X) [SFinite μ] : SFinite (ν.cutoffMeas
 theorem measurePreserving_cutoffMeasure [HasOrbitCutoff ν X] :
     MeasurePreserving (fun p : X × H ↦ p.2 • p.1) ((ν.cutoffMeasure μ).prod ν) μ :=
   (isOrbitCutoff_orbitCutoff ν).measurePreserving_smul
+
+/-- **Null sets of the cutoff measure.** An `H`-invariant measurable property of `x ∈ X` holds
+almost everywhere for `ν.cutoffMeasure μ` exactly when it holds almost everywhere for `μ`. -/
+@[to_additive ae_addCutoffMeasure_iff]
+theorem ae_cutoffMeasure_iff [HasOrbitCutoff ν X] {p : X → Prop} (hp : MeasurableSet {x | p x})
+    (hp_inv : ∀ (h : H) (x : X), p (h • x) ↔ p x) :
+    (∀ᵐ x ∂ν.cutoffMeasure μ, p x) ↔ ∀ᵐ x ∂μ, p x := by
+  have h := measurePreserving_cutoffMeasure (ν := ν) (μ := μ)
+  have h_prod : (∀ᵐ x ∂μ, p x) ↔ ∀ᵐ y ∂(ν.cutoffMeasure μ).prod ν, p y.1 := by
+    conv_lhs => rw [← h.map_eq]
+    simp only [ae_map_iff h.aemeasurable hp, hp_inv]
+  rw [h_prod]
+  refine ⟨fun h' ↦ quasiMeasurePreserving_fst.ae h', fun h' ↦ ?_⟩
+  filter_upwards [ae_ae_of_ae_prod h'] with x hx
+  -- The cutoff has integral one along the orbit of `x`, so `ν` is not zero.
+  have : NeZero ν := ⟨by
+    rintro rfl
+    simpa using (isOrbitCutoff_orbitCutoff (X := X) (0 : Measure H)).lintegral_smul x⟩
+  simpa only [Filter.eventually_const] using hx
 
 /-- **Unfolding for nonnegative functions** over the orbit space:
 `∫_{H\X} ∫_H f (h • x) dν(h) = ∫_X f dμ`. -/

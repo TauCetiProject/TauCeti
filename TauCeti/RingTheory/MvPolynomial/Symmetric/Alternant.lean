@@ -416,14 +416,30 @@ theorem sum_sign_smul_prod_pow_card_lt_eq_prod {ι β : Type*} [DecidableEq ι] 
   simpa only [map_sum, Units.smul_def, map_zsmul, map_prod, map_pow, map_sub, eval_X] using
     congrArg (eval x) (sum_sign_smul_prod_X_pow_card_lt_eq_prod (R := R) f hl)
 
-/-- Reversing the staircase exponents multiplies the ascending alternant by the reversal's sign. -/
+/-- **Reversing the variables** carries the alternant with exponents `j + d j`, on the increasing
+staircase, to the one with exponents `d (N - 1 - i) + (N - 1 - i)`, on the decreasing staircase, up
+to the sign of the reversal. -/
+theorem alternant_val_add_eq_sign_smul {N : ℕ} (d : Fin N → ℕ) :
+    alternant (Fin N) R (fun j ↦ j + d j) = Perm.sign (Fin.revPerm (n := N)) •
+      alternant (Fin N) R (fun i ↦ d (Fin.rev i) + (N - 1 - i)) := by
+  rw [← alternant_comp_perm]
+  congr 1
+  funext j
+  simp only [Function.comp_apply, Fin.revPerm_apply, Fin.rev_rev, Fin.val_rev]
+  omega
+
+/-- Reversing the staircase exponents multiplies the ascending alternant by the reversal's sign.
+This is the case `d = 0` of `TauCeti.alternant_val_add_eq_sign_smul`. -/
 theorem alternant_rev_fin_val_eq_sign_smul (n : ℕ) :
     alternant (Fin n) R (fun i => (Fin.rev i).val) =
       Perm.sign (Fin.revPerm : Perm (Fin n)) • alternant (Fin n) R (fun i => i.val) := by
-  rw [← alternant_comp_perm]
-  apply congrArg (alternant (Fin n) R)
+  have h := alternant_val_add_eq_sign_smul (R := R) (0 : Fin n → ℕ)
+  simp only [Pi.zero_apply, add_zero, zero_add] at h
+  rw [h, smul_smul, Int.units_mul_self, one_smul]
+  congr 1
   funext i
-  simp only [Function.comp_apply, Fin.revPerm_apply]
+  simp only [Fin.val_rev]
+  omega
 
 /-- The descending-staircase alternant is the Vandermonde product with differences
 `X i - X j` for `i < j`. -/

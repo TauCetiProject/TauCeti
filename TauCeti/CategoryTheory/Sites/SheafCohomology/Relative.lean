@@ -67,6 +67,9 @@ What this file adds is the formulation with Mathlib's `Sheaf.H'` and its cohomol
   the long exact sequence of the pair, whose exactness is
   `relativeH'.exact_toH'_cohomologyPresheaf_map`, `relativeH'.exact_cohomologyPresheaf_map_δ` and
   `relativeH'.exact_δ_toH'`;
+* `CategoryTheory.Sheaf.relativeH'.toH'_map` and `CategoryTheory.Sheaf.relativeH'.map_δ`: the
+  compatibility of the maps induced by a commutative square with the long exact sequences of the
+  two pairs;
 * `CategoryTheory.Sheaf.relativeH'.subsingleton_one`: vanishing of `H¹(V, U; F)` when sections lift
   along `i` and `H¹(V, F)` vanishes;
 * `CategoryTheory.Sheaf.relativeH'.toH'AddEquiv`: `Hⁿ(V, U; F) ≃+ Hⁿ(V, F)` when the free sheaf
@@ -216,6 +219,31 @@ theorem exact_δ_toH' {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) :
     (RelativeExt.exact_δ_toExt (freeYonedaSheafFunctor J) F i h)
 
 end exact
+
+section map
+
+variable {U' V' : C} (i' : U' ⟶ V') (a : U' ⟶ U) (b : V' ⟶ V) (w : i' ≫ b = a ≫ i)
+
+/-- The maps `Hⁿ(V, U; F) ⟶ Hⁿ(V, F)` of the long exact sequences of the pairs commute with the maps
+induced by a commutative square, which on `Hⁿ(V, F)` is restriction along `b`. -/
+lemma toH'_map {n : ℕ} (x : F.relativeH' i n) :
+    toH' F i' n (RelativeExt.map (freeYonedaSheafFunctor J) F i i' a b w n x) =
+      (F.cohomologyPresheaf n).map b.op (toH' F i n x) := by
+  apply (F.H'AddEquivExt n V').injective
+  refine Eq.trans ?_ (F.cohomologyPresheaf_map_apply b n _).symm
+  rw [H'AddEquivExt_toH', H'AddEquivExt_toH', ← RelativeExt.toExt_apply, RelativeExt.toExt_map,
+    RelativeExt.toExt_apply]
+
+/-- The connecting maps `Hⁿ(U, F) ⟶ Hⁿ⁺¹(V, U; F)` of the long exact sequences of the pairs commute
+with the maps induced by a commutative square, which on `Hⁿ(U, F)` is restriction along `a`. -/
+lemma map_δ [Mono i] [Mono i'] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x : F.H' n₀ U) :
+    RelativeExt.map (freeYonedaSheafFunctor J) F i i' a b w n₁ (δ F i h x) =
+      δ F i' h ((F.cohomologyPresheaf n₀).map a.op x) :=
+  (RelativeExt.map_δ (freeYonedaSheafFunctor J) F i i' a b w h (F.H'AddEquivExt n₀ U x)).trans
+    (congrArg (RelativeExt.δ (freeYonedaSheafFunctor J) F i' h)
+      (F.cohomologyPresheaf_map_apply a n₀ x).symm)
+
+end map
 
 /-- Under the identifications of degree-zero relative cohomology with the sections restricting to
 zero along `i` (`TauCeti.CategoryTheory.FreeSheafSections.relativeExtZeroEquiv`) and of degree-zero

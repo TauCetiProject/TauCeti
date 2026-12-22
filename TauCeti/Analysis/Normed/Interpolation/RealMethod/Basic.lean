@@ -169,7 +169,8 @@ theorem kMethodConst_eq {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {q : ℝ≥0∞} (hq0 
   rw [lintegral_add_left ((by fun_prop : Measurable fun s : ℝ =>
       ENNReal.ofReal (Real.exp ((1 - θ) * r * s))).indicator measurableSet_Iic),
     lintegral_indicator measurableSet_Iic, lintegral_indicator measurableSet_Iic.compl, compl_Iic,
-    lintegral_Iic_ofReal_exp_mul (by positivity), lintegral_Ioi_ofReal_exp_neg_mul (by positivity),
+    lintegral_Iic_ofReal_exp_mul (by positivity) 0, mul_zero, Real.exp_zero, one_div,
+    lintegral_Ioi_ofReal_exp_neg_mul (by positivity),
     ← ENNReal.ofReal_add (by positivity) (by positivity),
     ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity)]
   congr 1
@@ -182,8 +183,6 @@ theorem kMethodConst_eq {θ : ℝ} (hθ : θ ∈ Ioo 0 1) {q : ℝ≥0∞} (hq0 
 theorem kMethodConst_ne_zero (θ : ℝ) {q : ℝ≥0∞} (hq : q ≠ 0) : kMethodConst θ q ≠ 0 := by
   rw [kMethodConst, Ne, eLpNorm_eq_zero_iff hq]
   intro h
-  have : (ae multHaar).NeBot :=
-    ae_neBot.2 fun h0 => by simpa [h0] using multHaar_Icc_one_exp_one
   obtain ⟨t, ht, hft⟩ := (ae_pos_multHaar.and h).exists
   exact (mul_pos (Real.rpow_pos_of_pos ht _) (lt_min one_pos ht)).ne' hft
 

@@ -80,13 +80,10 @@ theorem besselFrameVolume_pos (y : G) : 0 < besselFrameVolume y := by
     dsimp only [w]
     rw [mulVec_mulVec, mulVec_mulVec, hmul]
     exact congrFun hker i
-  have hgram : Fᴴ * J * F = single (Fin.last r) (Fin.last r) (-1 : ℂ) :=
-    besselFrame_selfGram
   have hform : star w ⬝ᵥ (J *ᵥ w) = -(star (x (Fin.last r)) * x (Fin.last r)) := by
     dsimp only [w]
-    rw [mem_unitaryGroupOf_iff_forall_dotProduct.mp (y⁻¹).property,
-      ← star_dotProduct_conjTranspose_mul_mul_mulVec, hgram]
-    simp [Matrix.single_mulVec_eq, dotProduct_smul, mul_comm]
+    rw [mem_unitaryGroupOf_iff_forall_dotProduct.mp (y⁻¹).property]
+    simpa using star_mulVec_dotProduct_splitGram_mulVec_besselFrame (R := ℂ) (κ := κ) (N := 1) x
   have hw : w = 0 := by
     by_contra hw
     have hp := dotProduct_star_self_pos_iff.mpr hw

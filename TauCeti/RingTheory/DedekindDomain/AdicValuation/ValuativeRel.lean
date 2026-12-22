@@ -59,9 +59,10 @@ When `K_v` is a nonarchimedean local field, the steps of its unit filtration are
 * `IsDedekindDomain.HeightOneSpectrum.normalizedValuationWithZero_adicCompletion`: the
   zero-preserving normalized valuation of such a completion is the inverse of its adic valuation;
   consequently a unit of `K_v` is a uniformizer exactly when its adic valuation is `exp (-1)`
-  (`isUniformizer_iff_valued_eq_exp_neg_one`), `adicCompletionCongr` preserves uniformizers
-  (`isUniformizer_unitsMap_adicCompletionCongr_iff`), and the fractional ideal `𝓂 ^ m` of the
-  valuative relation is the ball `Valued.v x ≤ exp (-m)`
+  (`isUniformizer_iff_valued_eq_exp_neg_one`), an element of `K` of valuation `exp (-1)` is a
+  uniformizer of `K_v` (`exists_isUniformizer_coe_eq_algebraMap`), `adicCompletionCongr` preserves
+  uniformizers (`isUniformizer_unitsMap_adicCompletionCongr_iff`), and the fractional ideal `𝓂 ^ m`
+  of the valuative relation is the ball `Valued.v x ≤ exp (-m)`
   (`valuation_le_uniformizer_zpow_iff_valued_le`).
 * `IsDedekindDomain.HeightOneSpectrum.compactSpace_adicCompletionIntegers`: the local integer ring
   of an adic completion carrying a nonarchimedean local-field structure is compact.
@@ -299,6 +300,17 @@ theorem isUniformizer_iff_valued_eq_exp_neg_one [Finite (R ⧸ v.asIdeal)]
   -- What remains is a normalization of `ℤᵐ⁰` values.
   rw [TauCeti.isUniformizer_def, ← WithZero.coe_inj, hπ]
   simp [inv_eq_iff_eq_inv, ← WithZero.exp_eq_coe_ofAdd]
+
+/-- An element of `K` with `v`-adic valuation `exp (-1)` is a uniformizer of `K_v`. -/
+theorem exists_isUniformizer_coe_eq_algebraMap [Finite (R ⧸ v.asIdeal)] {ϖ : K}
+    (hϖ : v.valuation K ϖ = WithZero.exp (-1)) :
+    ∃ π : (v.adicCompletion K)ˣ, (π : v.adicCompletion K) = algebraMap K _ ϖ ∧
+      TauCeti.IsUniformizer (v.adicCompletion K) π := by
+  have hval : Valued.v (algebraMap K (v.adicCompletion K) ϖ) = WithZero.exp (-1) :=
+    (v.valuedAdicCompletion_eq_valuation' ϖ).trans hϖ
+  have h0 : algebraMap K (v.adicCompletion K) ϖ ≠ 0 := fun h0 ↦
+    WithZero.exp_ne_zero (hval.symm.trans (by rw [h0, map_zero]))
+  exact ⟨Units.mk0 _ h0, rfl, v.isUniformizer_iff_valued_eq_exp_neg_one.mpr hval⟩
 
 /-- `adicCompletionCongr` preserves uniformizers. -/
 theorem isUniformizer_unitsMap_adicCompletionCongr_iff
