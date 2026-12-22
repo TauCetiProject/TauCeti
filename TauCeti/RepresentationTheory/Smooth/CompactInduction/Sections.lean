@@ -641,6 +641,7 @@ def compactInductionRestrictCompl (σ : Representation A H V) (Y : SubMulAction 
       LinearMap.codRestrict_apply, LinearMap.id_apply, MonoidHom.comp_apply, Subgroup.subtype_apply,
       compactInduction_apply_apply]
 
+@[simp]
 theorem compactInductionRestrictCompl_apply (σ : Representation A H V)
     (Y : SubMulAction Q (G ⧸ H)) (hY : IsOpen (Y : Set (G ⧸ H)))
     (f : σ.compactInduction.toSubmodule) (x : H.invCosetPreimage (↑Yᶜ : Set (G ⧸ H))) :
