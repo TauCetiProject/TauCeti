@@ -232,8 +232,11 @@ theorem isCompact_dsupport_extendBundleDistributionCLM
   exact closure_minimal (fun y hy hyL ↦ hy (hAφ y (interior_subset hyL)))
     isOpen_interior.isClosed_compl
 
+section Extension
+
 variable [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
-  [MeasurableSpace E'] [BorelSpace E'] [J.Boundaryless] [T2Space N] [SigmaCompactSpace N] in
+  [MeasurableSpace E'] [BorelSpace E'] [J.Boundaryless] [T2Space N] [SigmaCompactSpace N]
+
 /-- The action of `A` on distributional sections sends the distributional section of a locally
 integrable section `u` of `W` to that of a locally integrable section `v` of `V` as soon as
 `∫ (Aᵗ φ) (u) = ∫ φ (v)` for every dual-density test `φ` of `V`. -/
@@ -249,14 +252,28 @@ theorem extendBundleDistributionCLM_ofSection_of_integralDensity_eq {u : (y : N)
     BundleDistribution.ofSection_apply hv]
   exact h φ
 
-variable [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
-  [MeasurableSpace E'] [BorelSpace E'] [J.Boundaryless] [T2Space N] [SigmaCompactSpace N] in
+/-- **Operators with a density transpose extend to distributional sections.** If `A` has a
+density transpose, its action on distributional sections sends the distributional section of a
+test `t` of `W` to the distributional section of `A t`. -/
+theorem IsDensityTranspose.extendBundleDistributionCLM_ofSection (h : A.IsDensityTranspose B)
+    (t : BundleTest J F' W) :
+    A.extendBundleDistributionCLM (BundleDistribution.ofSection J F' (⇑t)) =
+      BundleDistribution.ofSection I F (⇑(A t)) :=
+  extendBundleDistributionCLM_ofSection_of_integralDensity_eq
+    (t.contMDiff.continuous.locallyIntegrableSection J)
+    ((A t).contMDiff.continuous.locallyIntegrableSection I) fun φ ↦
+      h.isDensityTranspose_densityTranspose φ t
+
+end Extension
+
 /-- **Density transposition is compatible with differences.** If `B` is a density transpose of
 `A` and `B'` one of `A'`, then `B - B'` is a density transpose of `A - A'`. -/
 theorem IsDensityTranspose.sub {A' : BundleTest J F' W →L[ℝ] BundleTest I F V}
     {B' : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W}
     (hA : A.IsDensityTranspose B) (hA' : A'.IsDensityTranspose B') :
     (A - A').IsDensityTranspose (B - B') := fun φ t ↦ by
+  borelize E
+  borelize E'
   have hl : (fun y ↦ (B - B') φ y (t y) : RoughDensity J N (Module.finrank ℝ E')) =
       (fun y ↦ B φ y (t y)) - fun y ↦ B' φ y (t y) := by
     funext y
@@ -340,22 +357,9 @@ theorem extendBundleDistributionCLM_id :
   ext T φ
   simp
 
-section ofSection
+section Sub
 
-variable [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
-
-/-- **Operators with a density transpose extend to distributional sections.** If `A` has a
-density transpose, its action on distributional sections sends the distributional section of a
-test `t` of `W` to the distributional section of `A t`. -/
-theorem IsDensityTranspose.extendBundleDistributionCLM_ofSection (h : A.IsDensityTranspose B)
-    (t : BundleTest J F' W) :
-    A.extendBundleDistributionCLM (BundleDistribution.ofSection J F' (⇑t)) =
-      BundleDistribution.ofSection I F (⇑(A t)) :=
-  extendBundleDistributionCLM_ofSection_of_integralDensity_eq
-    (t.contMDiff.continuous.locallyIntegrableSection J)
-    ((A t).contMDiff.continuous.locallyIntegrableSection I) fun φ ↦ by
-      rw [h.densityTranspose_eq]
-      exact h φ t
+omit [MeasurableSpace E'] [BorelSpace E']
 
 variable {A' : BundleTest J F' W →L[ℝ] BundleTest I F V}
 
@@ -363,8 +367,9 @@ variable {A' : BundleTest J F' W →L[ℝ] BundleTest I F V}
 difference of their density transposes. -/
 theorem densityTranspose_sub (hA : ∃ B, A.IsDensityTranspose B)
     (hA' : ∃ B, A'.IsDensityTranspose B) :
-    (A - A').densityTranspose = A.densityTranspose - A'.densityTranspose :=
-  (hA.choose_spec.isDensityTranspose_densityTranspose.sub
+    (A - A').densityTranspose = A.densityTranspose - A'.densityTranspose := by
+  borelize E'
+  exact (hA.choose_spec.isDensityTranspose_densityTranspose.sub
     hA'.choose_spec.isDensityTranspose_densityTranspose).densityTranspose_eq
 
 /-- **The action on distributional sections of a difference** is the difference of the actions,
@@ -376,7 +381,7 @@ theorem extendBundleDistributionCLM_sub (hA : ∃ B, A.IsDensityTranspose B)
   ext T φ
   simp [densityTranspose_sub hA hA']
 
-end ofSection
+end Sub
 
 variable {E'' H'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℝ E''] [FiniteDimensional ℝ E'']
   [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''} {L : Type*} [TopologicalSpace L]

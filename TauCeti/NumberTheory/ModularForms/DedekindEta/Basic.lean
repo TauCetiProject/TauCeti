@@ -31,6 +31,7 @@ and at `c τ` for real `c > 0`, where the branches of `√(c τ)` and `√τ` di
 ## Main results
 
 * `TauCeti.ModularForm.eta_eq_exp_mul_tprod`: `η(τ) = e^{2π i τ / 24} ∏_{n ≥ 1} (1 - qⁿ)`.
+* `TauCeti.ModularForm.conj_eta`: `conj (η(τ)) = η(-conj τ)` for every `τ : ℂ`.
 * `TauCeti.ModularForm.norm_eta_q_lt_one`: the factors `qⁿ` of the product have modulus less
   than one.
 * `TauCeti.ModularForm.discriminant_eq_qParam_mul_tprod_pow`: `Δ(τ) = q (∏_{n ≥ 1} (1 - qⁿ))²⁴`,
@@ -54,7 +55,7 @@ and at `c τ` for real `c > 0`, where the branches of `√(c τ)` and `√τ` di
 public section
 
 open Complex Filter Topology
-open scoped Real ModularForm Manifold
+open scoped ComplexConjugate Real ModularForm Manifold
 
 namespace TauCeti.ModularForm
 
@@ -64,6 +65,18 @@ theorem eta_eq_exp_mul_tprod (τ : ℂ) :
     η τ = cexp (2 * π * I * τ / 24) * ∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1)) := by
   simp only [_root_.ModularForm.eta, _root_.ModularForm.eta_q_eq_pow, Function.Periodic.qParam,
     ofReal_ofNat]
+
+/-- Conjugation of the eta function: `conj (η(τ)) = η(-conj τ)` for every `τ : ℂ`, since the factors
+of the product have this symmetry. -/
+theorem conj_eta (τ : ℂ) : conj (η τ) = η (-conj τ) := by
+  have hexp (c : ℝ) : conj (cexp (2 * π * I * τ / c)) = cexp (2 * π * I * -conj τ / c) := by
+    simp [← exp_conj, map_ofNat]
+  have h₁ := hexp 1
+  have h₂ := hexp 24
+  simp only [ofReal_one, div_one, ofReal_ofNat] at h₁ h₂
+  rw [eta_eq_exp_mul_tprod, eta_eq_exp_mul_tprod, map_mul, h₂,
+    Function.LeftInverse.map_tprod _ continuous_conj continuous_conj conj_conj]
+  simp only [map_sub, map_one, map_pow, h₁]
 
 /-- On the upper half-plane, the powers `eta_q n τ = q^(n+1)` of `q = e^{2π i τ}` have modulus
 less than one. -/

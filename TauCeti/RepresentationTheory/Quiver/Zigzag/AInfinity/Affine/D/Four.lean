@@ -145,12 +145,12 @@ theorem liuWangAffineD4Coefficients_apply (c : k) (d : Fin 4 → (AffineDynkinTy
     refine ⟨fun h ↦ ?_, fun h ↦ h ▸ rfl⟩
     have h0 := liuWangAffineD4Walk_injective (congrFun h 0)
     simpa using h0
-  simp only [liuWangAffineD4Coefficients, Finsupp.finsetSum_apply, Finsupp.single_apply]
+  simp only [liuWangAffineD4Coefficients, sum_apply, Finsupp.single_apply]
   split_ifs with h
   · obtain ⟨j, rfl⟩ := h
     simp only [hinj]
     simp
-  · refine Finset.sum_eq_zero fun j _ ↦ ite_eq_right fun hj ↦ h ⟨j, hj.symm⟩
+  · refine Finset.sum_eq_zero fun j _ ↦ ite_eq_right fun hj ↦ h ⟨j, hj⟩
 
 variable {k} in
 /-- Liu--Wang's coefficients are supported on closed walks, read in product order. -/

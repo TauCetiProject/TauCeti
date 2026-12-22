@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.BumpFunction.Basic
+public import TauCeti.Analysis.Complex.ReImTopology
 public import TauCeti.Analysis.Sobolev.Local.Basic
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.Analysis.Calculus.TangentCone.Basic
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Sobolev.Trace.Reflection.HalfSpace
+import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 
 /-!
 # Smooth functions on relatively open subsets of the closed upper half-plane
@@ -34,11 +36,15 @@ map also extends to a `Cᵏ` map across the axis, by
 * `ContDiffOn.memWkpLoc_inter_setOf_im_nonneg`: `Cᵏ` maps on `Ω ∩ {z | 0 ≤ z.im}` are in the
   local Sobolev class of order `k` there, as maps that are `Cᵏ` on any set of unique
   differentiability are (`ContDiffOn.memWkpLoc_of_uniqueDiffOn`).
+* `TauCeti.exists_forall_hasWeakFDerivOn_upperHalf_eLpNorm_le_of_norm_fderivWithin_le`: bounds on
+  the derivatives of a family of `C¹` maps up to the real axis bound their weak derivatives in
+  `Lᵖ` on upper halves.
 -/
 
 public section
 
-open Set Filter MeasureTheory
+open Set Filter MeasureTheory TopologicalSpace
+open scoped NNReal
 
 noncomputable section
 
@@ -119,5 +125,35 @@ theorem _root_.ContDiffOn.memWkpLoc_inter_setOf_im_nonneg [CompleteSpace F] {f :
     {Ω : Set ℂ} (hf : ContDiffOn ℝ k f (Ω ∩ {z | 0 ≤ z.im})) (hΩ : IsOpen Ω) :
     MemWkpLoc p (Ω ∩ {z | 0 ≤ z.im}) k f :=
   hf.memWkpLoc_of_uniqueDiffOn hΩ.uniqueDiffOn_inter_setOf_im_nonneg
+
+/-- **Gradient bounds up to the real axis bound the weak derivatives in `Lᵖ`.** If the maps `u n`
+are `C¹` on `Ω ∩ {0 ≤ im}`, for an open `Ω`, and their derivatives within `{0 ≤ im}` are bounded
+on each compact subset of `Ω ∩ {0 ≤ im}` uniformly in `n`, then on the upper half `W⁺` of each
+open `W` with compact closure in `Ω` the `u n` have weak derivatives bounded in `Lᵖ(W⁺)`
+uniformly in `n`, namely their classical derivatives. This is the derivative hypothesis of the
+compactness theorems for the Cauchy–Riemann equation up to the real axis. -/
+theorem exists_forall_hasWeakFDerivOn_upperHalf_eLpNorm_le_of_norm_fderivWithin_le
+    [CompleteSpace F] {κ : Type*} {Ω : Opens ℂ} {u : κ → ℂ → F}
+    (hu : ∀ n, ContDiffOn ℝ 1 (u n) ((Ω : Set ℂ) ∩ {z | 0 ≤ z.im}))
+    (hb : ∀ C, IsCompact C → C ⊆ (Ω : Set ℂ) ∩ {z | 0 ≤ z.im} →
+      ∃ M, ∀ n, ∀ y ∈ C, ‖fderivWithin ℝ (u n) {z | 0 ≤ z.im} y‖ ≤ M)
+    (W : Opens ℂ) (hWc : IsCompact (closure (W : Set ℂ))) (hWΩ : closure (W : Set ℂ) ⊆ Ω) :
+    ∃ c : ℝ≥0, ∀ n, ∃ D, HasWeakFDerivOn volume W.upperHalf (u n) D ∧
+      eLpNorm D p (volume.restrict W.upperHalf) ≤ c := by
+  obtain ⟨M, hM⟩ := hb (closure (W : Set ℂ) ∩ {z | 0 ≤ z.im})
+    (hWc.inter_right (Complex.isClosed_setOfPred_le_im 0)) (inter_subset_inter_left _ hWΩ)
+  have hW : (W.upperHalf : Set ℂ) ⊆ closure (W : Set ℂ) ∩ {z | 0 ≤ z.im} :=
+    (Opens.coe_upperHalf_subset W).trans (inter_subset_inter_left _ subset_closure)
+  obtain ⟨c, hc⟩ := exists_eLpNorm_le_of_ae_norm_le (μ := volume) (F := ℂ →L[ℝ] F) (p := p)
+    ((measure_mono (hW.trans inter_subset_left)).trans_lt hWc.measure_lt_top).ne M
+  have huW (n : κ) : ContDiffOn ℝ 1 (u n) W.upperHalf :=
+    (hu n).mono (hW.trans (inter_subset_inter_left _ hWΩ))
+  refine ⟨c, fun n => ⟨fderiv ℝ (u n), (huW n).hasWeakFDerivOn_fderiv, hc _
+    (((huW n).continuousOn_fderiv_of_isOpen W.upperHalf.isOpen le_rfl).aestronglyMeasurable
+      W.upperHalf.isOpen.measurableSet)
+    ((ae_restrict_mem W.upperHalf.isOpen.measurableSet).mono fun z hz => ?_)⟩⟩
+  -- Off the real axis the derivative within the half-plane is the derivative.
+  rw [← fderivWithin_of_mem_nhds (setOfPred_le_im_mem_nhds (Opens.mem_upperHalf.1 hz).2)]
+  exact hM n z (hW hz)
 
 end TauCeti

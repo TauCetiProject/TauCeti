@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Vertex
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Lattice
 public import TauCeti.Geometry.Toric.Delzant.VertexCone
+import TauCeti.Geometry.Toric.Delzant.Interior
 
 /-!
 # The moment polytope of a symplectic toric manifold is Delzant
@@ -69,6 +70,8 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   symplectic toric manifold is a Delzant polytope, with a unique facet presentation.
 * `existsUnique_isDelzant_facetPolyhedron_eq_convexHull_range_periodLattice`: the same for the
   period lattice `TauCeti.periodLatticeMap I G` of `G` itself.
+* `closure_interior_convexHull_range`: the moment polytope is the closure of its interior, as
+  every Delzant polytope is.
 
 ## References
 
@@ -336,6 +339,27 @@ theorem existsUnique_isDelzant_facetPolyhedron_eq_convexHull_range_periodLattice
         convexHull ℝ (range fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) :=
   h.existsUnique_isDelzant_facetPolyhedron_eq_convexHull_range hσ hG hdim
     (isIntegralLattice_periodLatticeMap I G) (mulInvariantExp_two_pi_smul_eq_one_iff I G)
+
+/-- **The moment polytope of a symplectic toric manifold is the closure of its interior.** Let a
+torus `G` act smoothly and effectively on a compact connected symplectic manifold `(M, σ)` without
+boundary, preserving `σ`, with moment map `μ`, and with `dim M = 2 dim G`. Then the moment
+polytope `conv μ(M)` is the closure of its interior: it is a Delzant polytope for the period
+lattice of `G`, hence full-dimensional. -/
+theorem closure_interior_convexHull_range
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' = 2 * finrank ℝ E) :
+    closure (interior (convexHull ℝ
+      (range fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)))) =
+      convexHull ℝ (range fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) := by
+  rcases isEmpty_or_nonempty M with hM | hM
+  · simp [range_eq_empty]
+  obtain ⟨F, ⟨hF, hΔ, hFΔ⟩, -⟩ :=
+    h.existsUnique_isDelzant_facetPolyhedron_eq_convexHull_range_periodLattice hσ hG hdim
+  have : Finite F := hF.to_subtype
+  rw [← hFΔ]
+  exact hΔ.closure_interior_facetPolyhedron (isIntegralLattice_periodLatticeMap I G).injective
 
 end SmoothTwoForm.IsMomentMap
 

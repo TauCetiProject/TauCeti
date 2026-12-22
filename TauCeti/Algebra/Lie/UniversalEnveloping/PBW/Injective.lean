@@ -113,7 +113,7 @@ private theorem pbwEval_prod_sub_mem (x : L) (l : List L) :
 /-- The degree-`n` homogeneous component of the evaluation, as a linear map on the `n`-th PBW
 graded piece. It kills the preceding filtration step because the evaluation sends it into total
 degree less than `n`. -/
-private noncomputable def pbwSymbol (n : ℕ) : PBWGradedPiece R L n →ₗ[R] MvPolynomial ι R :=
+private noncomputable def pbwBasisSymbol (n : ℕ) : PBWGradedPiece R L n →ₗ[R] MvPolynomial ι R :=
   (previousRestricted (_root_.UniversalEnvelopingAlgebra.ι R (L := L)).toLinearMap n).liftQ
     (homogeneousComponent n ∘ₗ b.pbwEval ∘ₗ
       (wordFiltration (_root_.UniversalEnvelopingAlgebra.ι R (L := L)).toLinearMap n).subtype)
@@ -130,8 +130,8 @@ private noncomputable def pbwSymbol (n : ℕ) : PBWGradedPiece R L n →ₗ[R] M
           exact homogeneousComponent_eq_zero _ _
             (Nat.lt_succ_of_le ((mem_restrictTotalDegree ι k _).1 (pbwEval_mem b ha))))
 
-private theorem pbwSymbol_mk_prod (l : List L) :
-    pbwSymbol b l.length (Submodule.Quotient.mk
+private theorem pbwBasisSymbol_mk_prod (l : List L) :
+    pbwBasisSymbol b l.length (Submodule.Quotient.mk
       (⟨(l.map (_root_.UniversalEnvelopingAlgebra.ι R)).prod,
         prod_map_mem_wordFiltration
           (_root_.UniversalEnvelopingAlgebra.ι R (L := L)).toLinearMap le_rfl⟩ :
@@ -146,7 +146,7 @@ private theorem pbwSymbol_mk_prod (l : List L) :
     rw [map_list_prod, List.map_map]
     exact congrArg List.prod
       (List.map_congr_left fun x _ ↦ SymmetricAlgebra.equivMvPolynomial_ι b x)
-  rw [pbwSymbol, Submodule.liftQ_apply, LinearMap.comp_apply, LinearMap.comp_apply,
+  rw [pbwBasisSymbol, Submodule.liftQ_apply, LinearMap.comp_apply, LinearMap.comp_apply,
     Submodule.subtype_apply, Submodule.coe_mk]
   cases l with
   | nil => simp [Module.Basis.pbwEval_one]
@@ -157,10 +157,11 @@ private theorem pbwSymbol_mk_prod (l : List L) :
           (pbwEval_prod_sub_mem b x l))), zero_add, ← hprod,
         homogeneousComponent_of_mem hhom, ite_eq_left rfl]
 
-/-- The degree-`n` symbol is a left inverse of the degree-`n` component of the canonical map, up
-to the polynomial algebra isomorphism attached to `b`. -/
-private theorem pbwSymbol_pbwHomogeneousComponentMap (n : ℕ) (p : homogeneousSubmodule R L n) :
-    pbwSymbol b n (pbwHomogeneousComponentMap R L n p) =
+/-- The degree-`n` basis symbol is a left inverse of the degree-`n` component of the canonical
+map, up to the polynomial algebra isomorphism attached to `b`. -/
+private theorem pbwBasisSymbol_pbwHomogeneousComponentMap (n : ℕ)
+    (p : homogeneousSubmodule R L n) :
+    pbwBasisSymbol b n (pbwHomogeneousComponentMap R L n p) =
       SymmetricAlgebra.equivMvPolynomial b p := by
   obtain ⟨p, hp⟩ := p
   have hS := homogeneousSubmodule_eq_span R L n
@@ -168,7 +169,7 @@ private theorem pbwSymbol_pbwHomogeneousComponentMap (n : ℕ) (p : homogeneousS
   induction hspan using Submodule.span_induction with
   | mem q hq =>
       obtain ⟨l, rfl, rfl⟩ := hq
-      rw [pbwHomogeneousComponentMap_prod_map_ι, pbwSymbol_mk_prod]
+      rw [pbwHomogeneousComponentMap_prod_map_ι, pbwBasisSymbol_mk_prod]
   | zero =>
       have h0 : (⟨0, hp⟩ : homogeneousSubmodule R L n) = 0 := rfl
       rw [h0, map_zero, map_zero, Submodule.coe_zero, map_zero]
@@ -183,8 +184,8 @@ include b in
 private theorem pbwHomogeneousComponentMap_injective_of_basis (n : ℕ) :
     Function.Injective (pbwHomogeneousComponentMap R L n) := by
   intro p q h
-  have := congrArg (pbwSymbol b n) h
-  rw [pbwSymbol_pbwHomogeneousComponentMap, pbwSymbol_pbwHomogeneousComponentMap] at this
+  have := congrArg (pbwBasisSymbol b n) h
+  rw [pbwBasisSymbol_pbwHomogeneousComponentMap, pbwBasisSymbol_pbwHomogeneousComponentMap] at this
   exact Subtype.ext ((SymmetricAlgebra.equivMvPolynomial b).injective this)
 
 end Basis

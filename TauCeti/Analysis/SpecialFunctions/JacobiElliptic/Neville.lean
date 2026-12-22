@@ -55,6 +55,7 @@ lowest terms, and its junk values are exactly at its poles.
   (`TauCeti.jacobiSnTau_zero`, `TauCeti.jacobiCnTau_zero`, `TauCeti.jacobiDnTau_zero`).
 * `TauCeti.differentiable_nevilleTheta`: each `θ_p(·|τ)` is entire.
 * `TauCeti.hasDerivAt_jacobiGlaisherTau`: the quotient rule for `pq(·|τ) = θ_p/θ_q`.
+* `TauCeti.nevilleTheta_n_ne_zero_iff`: `θ_n(u|τ) ≠ 0 ↔ θ₄(u/θ₃²(0|τ)|τ) ≠ 0`, for every `τ`.
 * `TauCeti.nevilleTheta_eq_zero_iff_zeroOffset`: the zero set of each Neville theta, using
   `TauCeti.JacobiLetter.zeroOffset` for its half-period offset.
 * `TauCeti.nevilleTheta_ne_zero_of_eq_zero`: two different Neville thetas have no common zero.
@@ -347,6 +348,13 @@ theorem zeroOffset_d : zeroOffset .d = (1 / 2, 1 / 2) := (rfl)
 theorem zeroOffset_n : zeroOffset .n = (0, 1 / 2) := (rfl)
 
 end JacobiLetter
+
+/-- `θ_n(u|τ) ≠ 0` if and only if `θ₄(u/θ₃²(0|τ)|τ) ≠ 0`, for all `τ` and `u`. -/
+theorem nevilleTheta_n_ne_zero_iff (τ u : ℂ) :
+    nevilleTheta .n τ u ≠ 0 ↔ jacobiThetaFour (u / jacobiThetaThree 0 τ ^ 2) τ ≠ 0 := by
+  rcases le_or_gt τ.im 0 with hτ | hτ
+  · simp [nevilleTheta_undef _ hτ, jacobiThetaFour_undef _ hτ]
+  rw [nevilleTheta_n, div_ne_zero_iff, and_iff_left (jacobiThetaFour_zero_ne_zero hτ)]
 
 /-- The zeros of the Neville thetas: `θ_p(u|τ) = 0` exactly when `u/θ₃²(0|τ)` is
 `(m + a + (n + b)τ)π` with `(a, b) = JacobiLetter.zeroOffset p` and `m, n ∈ ℤ`. -/

@@ -21,8 +21,9 @@ commutativity nor a local basis of compact open subgroups as an extra hypothesis
 
 Compactness makes integrality uniform outside a finite set. Openness supplies the reverse
 inclusion at almost every coordinate. A closed subgroup containing every single-coordinate
-part of a point contains that point, by convergence of finite truncations. These facts give
-both product comparisons and allow compact adelic levels to be compared with local levels.
+part of a point contains that point, by convergence of finite multiplicative indicators.
+These facts give both product comparisons and allow compact adelic levels to be compared with
+local levels.
 
 ## References
 
@@ -59,10 +60,9 @@ theorem exists_subset_levelOpenSubgroup_of_isCompact
 point of that subset. -/
 theorem eventually_forall_mem_of_isCompact
     (hB : ∀ i, IsOpen (B i : Set (G i))) {C : Set (Πʳ i, [G i, B i])} (hC : IsCompact C) :
-    ∀ᶠ i in cofinite, ∀ x ∈ C, x i ∈ B i := by
-  obtain ⟨S, hS⟩ := exists_subset_levelOpenSubgroup_of_isCompact hB hC
-  filter_upwards [S.finite_toSet.compl_mem_cofinite] with i hi x hx
-  exact (mem_levelOpenSubgroup B S _ x).mp (hS hx) i hi
+    ∀ᶠ i in cofinite, ∀ x ∈ C, x i ∈ B i :=
+  (RestrictedProduct.eventually_forall_mem_open_of_isCompact hC).mono
+    fun i h x hx ↦ h x hx _ (hB i) subset_rfl
 
 end TauCeti
 
@@ -78,39 +78,22 @@ single-coordinate parts. -/
 theorem mem_of_forall_mulSingle_mem [DecidableEq ι]
     (U : Subgroup (Πʳ i, [G i, B i])) (hU : IsClosed (U : Set (Πʳ i, [G i, B i])))
     {x : Πʳ i, [G i, B i]} (hx : ∀ i, RestrictedProduct.mulSingle B i (x i) ∈ U) : x ∈ U := by
-  let f (S : Finset ι) : Πʳ i, [G i, B i] :=
-    ⟨fun i ↦ if i ∈ S then x i else 1,
-      Filter.Eventually.mono S.finite_toSet.compl_mem_cofinite fun i hi ↦ by
-        dsimp only
-        split_ifs with hiS
-        · exact (hi hiS).elim
-        · exact (B i).one_mem⟩
-  have hf (S : Finset ι) : f S ∈ U := by
+  have hf (S : Finset ι) : x.mulIndicator S ∈ U := by
     induction S using Finset.induction_on with
-    | empty =>
-      have heq : f ∅ = 1 := by ext i; simp [f]
-      rw [heq]
-      exact U.one_mem
+    | empty => simpa only [RestrictedProduct.mulIndicator_empty] using U.one_mem
     | @insert i S hi ih =>
-      have heq : f (insert i S) = RestrictedProduct.mulSingle B i (x i) * f S := by
-        ext j
-        rw [RestrictedProduct.mul_apply]
-        by_cases hji : j = i
-        · subst j
-          simp [f, hi]
-        · simp [f, hji, RestrictedProduct.mulSingle_eq_of_ne _ _ hji]
-      rw [heq]
+      rw [RestrictedProduct.mulIndicator_insert x hi]
       exact U.mul_mem (hx i) ih
-  have ht : Tendsto f atTop (𝓝 x) := by
+  have ht : Tendsto (fun S : Finset ι ↦ x.mulIndicator S) atTop (𝓝 x) := by
     refine (tendsto_restrictedProduct_iff_of_eventually_mem
       (le_principal_iff.mpr x.eventually) (.of_forall fun S i hi ↦ ?_)).mpr ?_
-    · dsimp [f]
+    · rw [RestrictedProduct.mulIndicator_apply]
       split_ifs
       exacts [hi, (B i).one_mem]
     · intro i
       refine tendsto_const_nhds.congr' ?_
       filter_upwards [eventually_ge_atTop ({i} : Finset ι)] with S hS
-      simp [f, hS (Finset.mem_singleton_self i)]
+      simp [hS (Finset.mem_singleton_self i)]
   exact hU.mem_of_tendsto ht (.of_forall hf)
 
 /-- Openness of a subgroup forces it to contain the reference subgroup supported at one index

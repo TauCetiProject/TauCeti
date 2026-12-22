@@ -10,14 +10,17 @@ public import TauCeti.Probability.LargeDeviations.LegendreRate
 /-!
 # Chernoff's bound for sample means
 
-For a probability law `ν` on the real line, let `M_n` be the mean of `n + 1` independent
-observations. The exponential Markov inequality `MeasureTheory.Measure.sampleMeanLaw_Ici_mul_le`
-gives Chernoff's bound at a fixed slope,
-`MeasureTheory.Measure.log_sampleMeanLaw_Ici_le_of_logMGF_le`: for `t ≥ 0` with
-`ν.logMGF t ≤ r`, `log P(M_n ≥ x) ≤ (n + 1) (r - t x)`. Optimizing over `t`, with Jensen's
-inequality for negative slopes, gives Chernoff's bound
-`MeasureTheory.Measure.log_sampleMeanLaw_Ici_le`: for an integrable `ν`, `x` above the mean and
-every `n`, `(n+1)⁻¹ log P(M_n ≥ x) ≤ -legendreRate (logMGF ν) x`.
+For a probability law `ν` on a real inner product space, let `M_n` be the mean of `n + 1`
+independent observations, with law `ν.sampleMeanLaw n`. For an arbitrary, possibly nonmeasurable,
+set `s`, the value `ν.sampleMeanLaw n s` is the outer probability that `M_n ∈ s`. The exponential
+Markov inequality `MeasureTheory.Measure.sampleMeanLaw_mul_le_of_forall_le_inner` gives Chernoff's
+bound at a fixed slope, `MeasureTheory.Measure.log_sampleMeanLaw_le_of_logMGF_le`: if
+`ν.logMGF t ≤ r` and every point `y` of `s` has `a ≤ ⟪t, y⟫`, then
+`log (ν.sampleMeanLaw n s) ≤ (n + 1) (r - a)`. On the real line, a slope `t ≥ 0` and `a = t x`
+bound the upper tail `[x, ∞)`, and a slope `t ≤ 0` the lower tail `(-∞, x]`. Optimizing over `t`,
+with Jensen's inequality for negative slopes, gives Chernoff's bound
+`MeasureTheory.Measure.log_sampleMeanLaw_Ici_le`: for an integrable `ν` on `ℝ`, `x` above the
+mean and every `n`, `(n+1)⁻¹ log P(M_n ≥ x) ≤ -legendreRate (logMGF ν) x`.
 
 The Chernoff argument follows `CKMA.logProbabilityRate_Ici_le` in lean-CKMA
 (<https://github.com/bjbraams/lean-CKMA>), file `CKMA/Probability/LargeDeviations/Cramer.lean`,
@@ -34,54 +37,59 @@ open scoped ENNReal RealInnerProductSpace
 
 namespace MeasureTheory.Measure
 
-/-- **The exponential Markov inequality for real sample means.** For `t ≥ 0`, the probability
-that the mean of `n + 1` observations from `ν` is at least `x`, times `exp (t (n + 1) x)`, is at
-most the `(n + 1)`-st power of the exponential moment `∫ exp (t y) dν(y)`. -/
-theorem sampleMeanLaw_Ici_mul_le (ν : Measure ℝ) [IsProbabilityMeasure ν] {t : ℝ} (ht : 0 ≤ t)
-    (x : ℝ) (n : ℕ) :
-    ν.sampleMeanLaw n (Ici x) * ENNReal.ofReal (Real.exp (t * ((n + 1 : ℕ) * x))) ≤
-      (∫⁻ y, ENNReal.ofReal (Real.exp (t * y)) ∂ν) ^ (n + 1) := by
-  set ε := ENNReal.ofReal (Real.exp (t * ((n + 1 : ℕ) * x)))
-  have hn : (0 : ℝ) ≤ (n + 1 : ℕ) := by positivity
-  have hsub : Ici x ⊆ {y : ℝ | ε ≤
+section InnerProductSpace
+
+variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+  [OpensMeasurableSpace E] [MeasurableAdd₂ E] [MeasurableConstSMul ℝ E]
+
+/-- **The exponential Markov inequality for sample means.** If every point `y` of a set `s`, not
+necessarily measurable, satisfies `a ≤ ⟪t, y⟫`, then the outer probability
+`ν.sampleMeanLaw n s` that the mean of `n + 1` observations from `ν` lies in `s`, times
+`exp ((n + 1) a)`, is at most the `(n + 1)`-st power of the exponential moment
+`∫⁻ y, ENNReal.ofReal (exp ⟪t, y⟫) ∂ν`, which takes values in `ℝ≥0∞` and may be infinite. -/
+theorem sampleMeanLaw_mul_le_of_forall_le_inner (ν : Measure E) [IsProbabilityMeasure ν]
+    {t : E} {a : ℝ} {s : Set E} (hs : ∀ y ∈ s, a ≤ ⟪t, y⟫) (n : ℕ) :
+    ν.sampleMeanLaw n s * ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) * a)) ≤
+      (∫⁻ y, ENNReal.ofReal (Real.exp ⟪t, y⟫) ∂ν) ^ (n + 1) := by
+  set ε := ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) * a))
+  have hsub : s ⊆ {y : E | ε ≤
       ENNReal.ofReal (Real.exp ⟪((n + 1 : ℕ) : ℝ) • t, y⟫)} := by
     intro y hy
     apply ENNReal.ofReal_le_ofReal
     apply Real.exp_le_exp.2
-    rw [real_inner_smul_left, RCLike.inner_apply, conj_trivial]
-    nlinarith [mul_le_mul_of_nonneg_left hy (mul_nonneg hn ht)]
-  calc ν.sampleMeanLaw n (Ici x) * ε
+    rw [real_inner_smul_left]
+    exact mul_le_mul_of_nonneg_left (hs y hy) (by positivity)
+  calc ν.sampleMeanLaw n s * ε
       ≤ ε * ν.sampleMeanLaw n {y | ε ≤
           ENNReal.ofReal (Real.exp ⟪((n + 1 : ℕ) : ℝ) • t, y⟫)} := by
         rw [mul_comm]
         gcongr
     _ ≤ ∫⁻ y, ENNReal.ofReal (Real.exp ⟪((n + 1 : ℕ) : ℝ) • t, y⟫) ∂ν.sampleMeanLaw n :=
         mul_meas_ge_le_lintegral₀ (by fun_prop) ε
-    _ = (∫⁻ y, ENNReal.ofReal (Real.exp (t * y)) ∂ν) ^ (n + 1) := by
-        rw [lintegral_exp_inner_sampleMeanLaw_smul]
-        simp_rw [← real_inner_comm t, RCLike.inner_apply, conj_trivial]
+    _ = (∫⁻ y, ENNReal.ofReal (Real.exp ⟪t, y⟫) ∂ν) ^ (n + 1) :=
+        lintegral_exp_inner_sampleMeanLaw_smul ν n t
 
-/-- **Chernoff's bound at a fixed slope.** If `t ≥ 0` and `ν.logMGF t ≤ r`, then the mean `M_n`
-of `n + 1` independent observations from `ν` satisfies `log P(M_n ≥ x) ≤ (n + 1) (r - t x)`. -/
-theorem log_sampleMeanLaw_Ici_le_of_logMGF_le (ν : Measure ℝ) [IsProbabilityMeasure ν]
-    {t r : ℝ} (ht : 0 ≤ t) (hr : ν.logMGF t ≤ r) (x : ℝ) (n : ℕ) :
-    ENNReal.log (ν.sampleMeanLaw n (Ici x)) ≤ ((((n + 1 : ℕ) : ℝ) * (r - t * x) : ℝ) : EReal) := by
-  have hM : ∫⁻ y, ENNReal.ofReal (Real.exp (t * y)) ∂ν ≤ ENNReal.ofReal (Real.exp r) := by
-    simpa [RCLike.inner_apply, mul_comm] using (logMGF_le_coe_iff t r).1 hr
-  -- The exponential Markov inequality: `P(M_n ≥ x) ≤ exp ((n + 1) r - t (n + 1) x)`.
-  have hP : ν.sampleMeanLaw n (Ici x) ≤
-      ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) * r - t * (((n + 1 : ℕ) : ℝ) * x))) := by
+/-- **Chernoff's bound at a fixed slope.** If every point `y` of a set `s`, not necessarily
+measurable, satisfies `a ≤ ⟪t, y⟫`, and `ν.logMGF t ≤ r`, then the outer probability
+`ν.sampleMeanLaw n s` that the mean `M_n` of `n + 1` independent observations from `ν` lies in
+`s` satisfies `log (ν.sampleMeanLaw n s) ≤ (n + 1) (r - a)`. -/
+theorem log_sampleMeanLaw_le_of_logMGF_le (ν : Measure E) [IsProbabilityMeasure ν]
+    {t : E} {r a : ℝ} (hr : ν.logMGF t ≤ r) {s : Set E} (hs : ∀ y ∈ s, a ≤ ⟪t, y⟫) (n : ℕ) :
+    ENNReal.log (ν.sampleMeanLaw n s) ≤ ((((n + 1 : ℕ) : ℝ) * (r - a) : ℝ) : EReal) := by
+  -- The exponential Markov inequality: `P(M_n ∈ s) ≤ exp ((n + 1) r - (n + 1) a)`.
+  have hP : ν.sampleMeanLaw n s ≤
+      ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) * r - ((n + 1 : ℕ) : ℝ) * a)) := by
     rw [Real.exp_sub, ENNReal.ofReal_div_of_pos (Real.exp_pos _),
       ENNReal.le_div_iff_mul_le (by simp [Real.exp_pos]) (by simp)]
-    refine (sampleMeanLaw_Ici_mul_le ν ht x n).trans ?_
-    calc (∫⁻ y, ENNReal.ofReal (Real.exp (t * y)) ∂ν) ^ (n + 1)
-        ≤ ENNReal.ofReal (Real.exp r) ^ (n + 1) := by gcongr
+    refine (sampleMeanLaw_mul_le_of_forall_le_inner ν hs n).trans ?_
+    calc (∫⁻ y, ENNReal.ofReal (Real.exp ⟪t, y⟫) ∂ν) ^ (n + 1)
+        ≤ ENNReal.ofReal (Real.exp r) ^ (n + 1) := by gcongr; exact (logMGF_le_coe_iff t r).1 hr
       _ = ENNReal.ofReal (Real.exp (((n + 1 : ℕ) : ℝ) * r)) := by
         rw [← ENNReal.ofReal_pow (Real.exp_pos _).le, ← Real.exp_natCast_mul]
   refine (ENNReal.log_monotone hP).trans_eq ?_
-  rw [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp]
-  congr 1
-  ring
+  rw [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp, mul_sub]
+
+end InnerProductSpace
 
 /-- **Chernoff's bound.** For an integrable probability law `ν` on `ℝ` and `x` at least its mean,
 the mean `M_n` of `n + 1` independent observations satisfies
@@ -114,7 +122,8 @@ theorem log_sampleMeanLaw_Ici_le (ν : Measure ℝ) [IsProbabilityMeasure ν] (h
     rw [hr, ← EReal.coe_sub, ← EReal.coe_neg, neg_sub]
     calc ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : EReal) * ENNReal.log (sampleMeanLaw ν n (Ici x))
         ≤ ((((n + 1 : ℕ) : ℝ)⁻¹ : ℝ) : EReal) * ((((n + 1 : ℕ) : ℝ) * (r - t * x) : ℝ) : EReal) :=
-          mul_le_mul_of_nonneg_left (log_sampleMeanLaw_Ici_le_of_logMGF_le ν ht hr.le x n)
+          mul_le_mul_of_nonneg_left (log_sampleMeanLaw_le_of_logMGF_le ν hr.le (a := t * x)
+            (fun y hy ↦ by rw [Real.inner_apply]; exact mul_le_mul_of_nonneg_left hy ht) n)
             (EReal.coe_nonneg.2 (by positivity))
       _ = ((r - x * t : ℝ) : EReal) := by
           rw [← EReal.coe_mul, inv_mul_cancel_left₀ (by positivity), mul_comm x t]

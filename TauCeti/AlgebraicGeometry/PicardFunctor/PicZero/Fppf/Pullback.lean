@@ -9,7 +9,6 @@ public import Mathlib.CategoryTheory.Monoidal.Cartesian.CommGrp_
 public import Mathlib.CategoryTheory.Whiskering
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Degree.Component
 public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Fppf.BaseChange
-public import TauCeti.AlgebraicGeometry.PicardFunctor.Pullback
 public import TauCeti.AlgebraicGeometry.Pullback.Over
 public import TauCeti.CategoryTheory.Comma.Over.Pullback
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.Grp.RepresentableBy
@@ -72,21 +71,9 @@ theorem relativePicardFppfSheafFiberDegree_pullback_eq_zero {K : Type u} [Field 
     relativePicardFppfSheafFiberDegree X.hom ξ
       ((relativePicardFppfSheafPullback h).hom.app T σ) = 0 := by
   let g := ξ ≫ T.unop.hom
-  let φ : Over.mk g ⟶ T.unop := Over.homMk ξ
-  obtain ⟨a, ha⟩ := exists_relativePicardToFppfSheaf_app_eq_of_isAlgClosed Y.hom g
-    ((relativePicardFppfSheaf Y.hom).obj.map φ.op σ)
-  have hb : (relativePicardToFppfSheaf X.hom).app (op (Over.mk g))
-      (relativePicardAddPresheafMk X.hom _
-        (LineBundleClass.pullback (Over.pullbackLeftMap g h) a)) =
-      (relativePicardFppfSheaf X.hom).obj.map φ.op
-        ((relativePicardFppfSheafPullback h).hom.app T σ) := by
-    refine (relativePicardFppfSheafPullback_app_mk h (op (Over.mk g)) a).symm.trans ?_
-    rw [ha]
-    exact NatTrans.naturality_apply (relativePicardFppfSheafPullback h).hom φ.op σ
-  rw [relativePicardFppfSheafFiberDegree_eq_of_restrict_eq X.hom ξ _ _ hb,
-    relativePicardFiberDegree_mk_eq_eulerDegree X.hom g]
-  rw [relativePicardFppfSheafFiberDegree_eq_of_restrict_eq Y.hom ξ _ _ ha,
-    relativePicardFiberDegree_mk_eq_eulerDegree Y.hom g] at hσ
+  obtain ⟨a, ha, hb⟩ := exists_relativePicardFppfSheafFiberDegree_pullback_eq_eulerDegree h ξ σ
+  rw [hb]
+  rw [ha] at hσ
   exact eulerDegree_pullback_baseChange_eq_zero h g a hσ
 
 end FiberDegree

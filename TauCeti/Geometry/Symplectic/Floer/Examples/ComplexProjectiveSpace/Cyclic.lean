@@ -108,10 +108,12 @@ theorem exists_pos_forall_eq_zero_of_odd_momentFunction (hw : Injective w) :
   obtain ⟨ε₀, hε₀, h⟩ := exists_pos_forall_even_grading_add_momentFunction (ω := ω) hc hw
   refine ⟨ε₀, hε₀, fun ε hε hεle X hX Ham hXH hHam hHamε R _ m k hk hm ↦ ?_⟩
   have hev := h ε hε hεle hX hXH hHam hHamε
-  -- Read modulo `2`, every cochain degree is `0` and `k` is `1`.
-  refine gradedMatrix_eq_zero_of_map_eq (D := m) hm (Int.castAddHom (ZMod 2)) ?_ fun p q ↦ ?_
-  · simpa [ZMod.intCast_eq_zero_iff_even] using hk
-  · simp only [Int.coe_castAddHom, intCast_sub_eq_zero (hev q), intCast_sub_eq_zero (hev p)]
+  -- Every cochain degree is even, so all of them are congruent modulo `2`.
+  refine gradedMatrix_eq_zero_of_odd_of_modEq (D := m) hm hk fun p q ↦ ?_
+  have hp := Int.even_iff.1 (hev p)
+  have hq := Int.even_iff.1 (hev q)
+  rw [Int.ModEq]
+  omega
 
 include hc in
 /-- **The cyclic Floer complex of a small Morse Hamiltonian on `CPⁿ⁺¹`.** For pairwise distinct

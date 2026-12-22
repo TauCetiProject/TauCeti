@@ -291,9 +291,9 @@ theorem exists_isInvariantSesqForm_isPosSemidef_apply_self_ne_zero (ρ : Represe
       rw [map_smulₛₗ, Finsupp.sum_smul_index' (fun i => by simp), smul_eq_mul, Finsupp.mul_sum]
       exact Finsupp.sum_congr fun i _ => by simp [mul_assoc])
     (fun x y y' => by
-      simp only [map_add, Finsupp.add_apply, mul_add, Finsupp.sum, Finset.sum_add_distrib])
+      simp only [map_add, add_apply, mul_add, Finsupp.sum, Finset.sum_add_distrib])
     (fun c x y => by
-      simp only [map_smul, Finsupp.smul_apply, smul_eq_mul, Finsupp.mul_sum]
+      simp only [map_smul, smul_apply, smul_eq_mul, Finsupp.mul_sum]
       exact Finsupp.sum_congr fun i _ => by simp only [RingHom.id_apply]; ring)
   have hH₀apply : ∀ x y : V, H₀ x y = (b.repr x).sum fun i a => (starRingEnd ℂ) a * b.repr y i :=
     fun x y => by simp only [H₀, LinearMap.mk₂'ₛₗ_apply]

@@ -236,7 +236,7 @@ theorem ext_coord {p q : MilnorTotalSpace G} (hw : ∀ i, weight i p = weight i 
 @[simp] theorem weight_vertex (i j : ℕ) (a : G) :
     weight i (vertex j a) = if i = j then 1 else 0 := by
   classical
-  rw [weight_def, val_vertex, Finsupp.mapDomain_single]; simp [Finsupp.single_apply, eq_comm]
+  rw [weight_def, val_vertex, Finsupp.mapDomain_single]; simp [Finsupp.single_apply]
 @[simp] theorem label_vertex (i : ℕ) (a : G) : label i (vertex i a) = a :=
   (eq_label_of_val_pos (p := vertex i a) (by simp)).symm
 @[simp] theorem weight_basepoint (G : Type u) [One G] (i : ℕ) :

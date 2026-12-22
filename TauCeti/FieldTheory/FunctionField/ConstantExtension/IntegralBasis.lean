@@ -147,7 +147,7 @@ theorem mem_constantSpanIntegers_iff {ι : Type*} [Fintype ι] (b : Basis ι k k
       obtain ⟨f, hf, rfl⟩ := hx
       intro j
       rw [Algebra.algebraMap_eq_smul_one, ← map_one (algebraMap k' F'), map_smul,
-        Finsupp.smul_apply, smul_eq_mul, constantBasisOfFinrankEq_repr_algebraMap]
+        smul_apply, smul_eq_mul, constantBasisOfFinrankEq_repr_algebraMap]
       exact mul_mem hf (P.algebraMap_mem_integers _)
     | zero => simp
     | add x y _ _ hx hy => intro j; simpa using add_mem (hx j) (hy j)
@@ -161,9 +161,9 @@ theorem mem_constantSpanIntegers_iff {ι : Type*} [Fintype ι] (b : Basis ι k k
         rw [constantBasisOfFinrankEq_apply, map_mul, Algebra.smul_def, Algebra.smul_def,
           Algebra.smul_def]
         ring
-      rw [hcx, map_sum, Finsupp.finsetSum_apply]
+      rw [hcx, map_sum, sum_apply]
       refine sum_mem fun i _ ↦ ?_
-      rw [map_smul, Finsupp.smul_apply, smul_eq_mul, constantBasisOfFinrankEq_repr_algebraMap]
+      rw [map_smul, smul_apply, smul_eq_mul, constantBasisOfFinrankEq_repr_algebraMap]
       exact mul_mem (hx i) (P.algebraMap_mem_integers _)
   · intro hz
     rw [← (constantBasisOfFinrankEq h hn b).sum_repr z]

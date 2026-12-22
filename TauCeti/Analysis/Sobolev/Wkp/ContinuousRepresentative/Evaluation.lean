@@ -35,6 +35,8 @@ for a representative continuous there.
   `u ∈ W^{k,p}(Ω)` is continuous on `Ω`.
 * `TauCeti.Wkp.evalL`: evaluation of the continuous representative at a point of `Ω`, as a
   continuous linear functional on `W^{k,p}(Ω)`.
+* `TauCeti.Wkp.evalL_polynomialL`: on a bounded domain, evaluating the Sobolev class of a
+  polynomial gives the value of the polynomial.
 * `TauCeti.Wkp.exists_abs_preciseRepresentative_le_sum_seminorm`: the uniform pointwise bound by
   diameter-weighted seminorms on domains star-shaped with respect to a ball.
 * `TauCeti.Wkp.exists_abs_le_sum_seminorm_of_mem_closure`: the same bound on the closure of `Ω`,
@@ -172,6 +174,17 @@ theorem evalL_eq_of_continuousOn
     evalL hkp x u = f x :=
   eqOn_preciseRepresentative_of_continuousOn Ω.isOpen (Lp.locallyIntegrableOn _ Fact.out) hu hf
     x.property
+
+/-- On a bounded domain, point evaluation of the Sobolev class of a polynomial is the value of the
+polynomial. -/
+theorem evalL_polynomialL
+    (hkp : (Fintype.card ι : ℝ≥0∞) < k * p ∨ (p = 1 ∧ Fintype.card ι ≤ k))
+    (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι))) {m : ℕ}
+    (q : polynomialsDegLE ι m) (x : Ω) :
+    evalL hkp x (polynomialL (mu := μ) (p := p) hΩ k m q) = (q : EuclideanSpace ℝ ι → ℝ) x :=
+  evalL_eq_of_continuousOn hkp
+    (contDiff_of_mem_polynomialsDegLE (n := 0) q.property).continuous.continuousOn
+    (value_polynomialL_ae hΩ k m q) x
 
 /-- **The pointwise bound for the continuous representative** (Brenner–Scott, Lemma 4.3.4). Let
 `μ` be an additive Haar measure on `ℝⁿ`, `1 ≤ p ≤ ∞`, and suppose `n < k p`, or `p = 1` and

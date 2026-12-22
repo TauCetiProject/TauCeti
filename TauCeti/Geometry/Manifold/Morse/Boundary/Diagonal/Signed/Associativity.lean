@@ -467,7 +467,8 @@ theorem signedMorseCupProduct_signedMorseCupProduct_sub_eq_iff :
     have := signedMorseTreeHomotopy_formula_apply_single hf₀ hf₁ hf₂ hf₃ hg hg'
       (hX₀ := hX₀) (hX₁ := hX₁) (hX₂ := hX₂) (hX₃ := hX₃) (hY := hY) (hY' := hY') (𝔬₀ := 𝔬₀)
       (𝔬₁ := 𝔬₁) (𝔬₂ := 𝔬₂) (𝔬₃ := 𝔬₃) (𝔬ₑ := 𝔬ₑ) (𝔬ₑ' := 𝔬ₑ') (τ := τ)
-      (Finsupp.lapply (R := R) q) (Finsupp.lapply (R := R) r) (Finsupp.lapply (R := R) s) p
+      (FunLike.evalLinearMap R (_ →₀ R) q) (FunLike.evalLinearMap R (_ →₀ R) r)
+      (FunLike.evalLinearMap R (_ →₀ R) s) p
     rw [sub_eq_zero.2 (h _ _ _)] at this
     simpa [Finsupp.single_apply] using this.symm
   · -- Both sides agree on every critical point `p`, where their difference is a sum of defects.

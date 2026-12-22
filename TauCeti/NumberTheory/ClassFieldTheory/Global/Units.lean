@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ClassFieldTheory.Global.PlacePermutation.Archimedean
 public import TauCeti.NumberTheory.NumberField.Units.Log.Embedding
 import TauCeti.Algebra.Module.ZLattice.BaseChange
+import TauCeti.Algebra.MonoidAlgebra.Basic
 import TauCeti.RepresentationTheory.Homological.TateCohomology.Lattice
 
 /-!
@@ -89,8 +90,8 @@ can be arbitrary. -/
 private def augmentationCoordEquiv :
     augmentationLattice K L ≃ₗ[ℤ] ({w : InfinitePlace L // w ≠ w₀} → ℤ) :=
   LinearEquiv.ofBijective
-    (LinearMap.funLeft ℤ ℤ Subtype.val ∘ₗ Finsupp.lcoeFun ∘ₗ
-      (MonoidAlgebra.coeffLinearEquiv ℤ).toLinearMap ∘ₗ
+    (LinearMap.funLeft ℤ ℤ Subtype.val ∘ₗ
+      (MonoidAlgebra.coeffFunLinearEquiv ℤ).toLinearMap ∘ₗ
       (augmentationSubrepresentation ℤ (L ≃ₐ[K] L) (InfinitePlace L)).toSubmodule.subtype) <| by
     refine ⟨(injective_iff_map_eq_zero _).2 fun v hv ↦ ?_, fun y ↦ ?_⟩
     · have hv' (w : InfinitePlace L) (hw : w ≠ w₀) :
@@ -118,7 +119,7 @@ private theorem augmentationCoordEquiv_apply (v : augmentationLattice K L)
     (w : {w : InfinitePlace L // w ≠ w₀}) :
     augmentationCoordEquiv K L v w = (v : MonoidAlgebra ℤ (InfinitePlace L)).coeff w.val := by
   simp only [augmentationCoordEquiv]
-  rfl
+  exact MonoidAlgebra.coeffFunLinearEquiv_apply _ _
 
 variable (K L) in
 open Classical in

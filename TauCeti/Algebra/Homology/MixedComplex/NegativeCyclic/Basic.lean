@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.Limits.Shapes.ConcreteCategory
 public import Mathlib.CategoryTheory.Limits.Shapes.Products
 public import TauCeti.Algebra.Homology.MixedComplex.Basic
 
@@ -44,6 +45,9 @@ and the column of `u ^ i` is `M` shifted by `2 i`), so the product total complex
 * `TauCeti.MixedComplex.negativeCyclic_d_π_zero`,
   `TauCeti.MixedComplex.negativeCyclic_d_π_succ`: the coefficients of the differential.
 * `TauCeti.MixedComplex.negativeCyclicMap_f_π`: the coefficients of an induced map.
+* `TauCeti.MixedComplex.negativeCyclic_ext`, `TauCeti.MixedComplex.exists_negativeCyclicπ_eq`: in
+  a concrete category whose forgetful functor preserves products indexed by `ℕ`, an element of
+  `CC⁻(M)_n` is determined by its coefficients, and every family of coefficients occurs.
 
 ## References
 
@@ -130,7 +134,7 @@ lemma negativeCyclic_hom_ext {n : ℤ} {Z : C} {f g : Z ⟶ M.negativeCyclic.X n
   Pi.hom_ext _ _ h
 
 /-- The `u ^ 0`-coefficient of the differential of `CC⁻(M)` is `b x_0`. -/
-@[simp, reassoc]
+@[simp, reassoc, elementwise (attr := simp)]
 lemma negativeCyclic_d_π_zero (n m : ℤ) :
     M.negativeCyclic.d n m ≫ M.negativeCyclicπ m 0 = M.negativeCyclicπ n 0 ≫ M.complex.d _ _ :=
   Pi.lift_comp_π _ _
@@ -141,6 +145,29 @@ lemma negativeCyclic_d_π_succ (n m : ℤ) (i : ℕ) :
     M.negativeCyclic.d n m ≫ M.negativeCyclicπ m (i + 1) =
       M.negativeCyclicπ n (i + 1) ≫ M.complex.d _ _ + M.negativeCyclicπ n i ≫ M.B _ _ :=
   Pi.lift_comp_π _ _
+
+section Elements
+
+variable {FC : C → C → Type*} {CC : C → Type v} [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)]
+  [ConcreteCategory.{v} C FC] [PreservesLimitsOfShape (Discrete ℕ) (CategoryTheory.forget C)]
+
+/-- In a concrete category whose forgetful functor preserves products indexed by `ℕ`, two
+elements of `CC⁻(M)_n` with the same coefficients are equal. -/
+@[ext]
+lemma negativeCyclic_ext {n : ℤ} {x y : ToType (M.negativeCyclic.X n)}
+    (h : ∀ i, M.negativeCyclicπ n i x = M.negativeCyclicπ n i y) : x = y :=
+  (Concrete.productEquiv fun i : ℕ ↦ M.complex.X (n + 2 * i)).injective <| funext fun i ↦
+    (Concrete.productEquiv_apply_apply _ x i).trans
+      ((h i).trans (Concrete.productEquiv_apply_apply _ y i).symm)
+
+/-- In a concrete category whose forgetful functor preserves products indexed by `ℕ`, every
+family of coefficients is that of an element of `CC⁻(M)_n`. -/
+lemma exists_negativeCyclicπ_eq {n : ℤ} (c : ∀ i : ℕ, ToType (M.complex.X (n + 2 * i))) :
+    ∃ x : ToType (M.negativeCyclic.X n), ∀ i, M.negativeCyclicπ n i x = c i :=
+  ⟨(Concrete.productEquiv fun i : ℕ ↦ M.complex.X (n + 2 * i)).symm c,
+    Concrete.productEquiv_symm_apply_π _ c⟩
+
+end Elements
 
 variable {M} {N P : MixedComplex C}
 
@@ -155,7 +182,7 @@ noncomputable def negativeCyclicMap (f : M ⟶ N) : M.negativeCyclic ⟶ N.negat
     · simp [negativeCyclic, negativeCyclicDCoeff, Preadditive.add_comp, Preadditive.comp_add]
 
 /-- The coefficients of the chain map induced by a morphism of mixed complexes. -/
-@[simp, reassoc]
+@[simp, reassoc, elementwise (attr := simp)]
 lemma negativeCyclicMap_f_π (f : M ⟶ N) (n : ℤ) (i : ℕ) :
     (negativeCyclicMap f).f n ≫ N.negativeCyclicπ n i =
       M.negativeCyclicπ n i ≫ f.hom.f (n + 2 * i) :=

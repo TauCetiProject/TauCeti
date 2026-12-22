@@ -38,6 +38,8 @@ and the identification of morphisms with their tautological points in `Isogeny.H
   composition and addition.
 * `TauCeti.Isogeny.Hom.degree_map`: preservation of the degree.
 * `TauCeti.Isogeny.Hom.pointMap_map`: compatibility with the action on points.
+* `TauCeti.Isogeny.Hom.pointMap_map_algebraMap_baseChange`: evaluation on rational points
+  commutes with `Point.baseChange`.
 * `TauCeti.Isogeny.Hom.pointMap_map_algebraMap_map`: compatibility of the action on points of the
   base changes `W⁄L` and `W⁄M` with Mathlib's point map along an algebra homomorphism `L →ₐ[F] M`;
   for an automorphism of `L` over `F` this is Galois equivariance.
@@ -267,6 +269,15 @@ theorem pointMap_map (h : Hom W₁ W₂) (f : F →+* K) (P : W₁.Point) :
     have h₂ := he.lt_one_iff_lt_one.mpr hQ.2
     rw [Valuation.comap_apply, _root_.map_sub, FunctionField.map_algebraMap] at h₁ h₂
     exact ⟨h₁, h₂⟩
+
+/-- Extending scalars from `F` to `K` commutes with evaluating a morphism at an `F`-point. -/
+@[simp]
+theorem pointMap_map_algebraMap_baseChange [Algebra F K] (h : Hom W₁ W₂) (P : W₁.Point) :
+    (h.map (algebraMap F K)).pointMap (Point.baseChange F K (Point.equivBaseChangeSelf W₁ P)) =
+      Point.baseChange F K (Point.equivBaseChangeSelf W₂ (h.pointMap P)) := by
+  -- `mapAlong_eq_map` identifies `W⁄F` with `W` by definition at the source of `Point.map`.
+  simpa only [Point.equivBaseChangeSelf_apply, Point.mapAlong_eq_map] using
+    h.pointMap_map (algebraMap F K) P
 
 /-- A morphism transported along equalities of its source and target curves acts on the transported
 points by transport. -/

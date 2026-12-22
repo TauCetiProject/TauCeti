@@ -45,7 +45,7 @@ theorem existsUnique_mem_range_isRoot_of_lifts {R S : Type*} [CommRing R] [Ring 
     refine isUnit_iff_exists_inv.mpr ⟨Ideal.Quotient.mk _ b₀, ?_⟩
     rw [← map_mul, ← map_one (Ideal.Quotient.mk (I.comap ι)), Ideal.Quotient.eq]
     simpa [Ideal.mem_comap, derivative_map] using hu
-  obtain ⟨x, hx, hxa⟩ := g.exists_isRoot_sub_mem hga hunit
+  obtain ⟨x, hx, hxa⟩ := _root_.HenselianRing.exists_isRoot (f := g) hga hunit
   have hxa' : ι x - ι a₀ ∈ I := by simpa [Ideal.mem_comap] using hxa
   have := isLocalHom_of_le_jacobson (HenselianRing.jac (R := R) (I := I.comap ι))
   have hder : IsUnit (g.derivative.eval x) := by

@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.MultiPlace
-import TauCeti.Algebra.MvPolynomial.AevalConstX
 import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UpperTriangular.Basic
-import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
+import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.UpperTriangular.MultiInvertible
+import Mathlib.RingTheory.MvPolynomial.Tower
 
 /-!
 # Upper triangular semi-invariants at several places
@@ -85,106 +85,32 @@ variable
 
 include hf
 
-omit [DecidableEq Φ] in
-private theorem columnDegrees_of_forall_aeval_mul_of_isUpperTriangular
-    {m} (hm : m ∈ f.support) (τ : Φ) (t : Fin (n τ)) :
-    ∑ a : Fin (N τ), m ⟨τ, (a, t)⟩ = d τ t := by
-  classical
-  let A := Polynomial (MvPolynomial (Σ τ, Fin (N τ) × Fin (n τ)) R)
-  let Y : ∀ τ, Matrix (Fin (N τ)) (Fin (n τ)) A :=
-    fun τ a i => Polynomial.C (X ⟨τ, (a, i)⟩)
-  have hC : aeval (fun p => Y p.1 p.2.1 p.2.2) f = Polynomial.C f :=
-    aeval_C_X f
-  let w : (Σ τ, Fin (N τ) × Fin (n τ)) → ℕ :=
-    fun p => if p.1 = τ ∧ HEq p.2.2 t then 1 else 0
-  let B : ∀ τ', Matrix (Fin (n τ')) (Fin (n τ')) A :=
-    fun τ' => diagonal fun i => if τ' = τ ∧ HEq i t then Polynomial.X else 1
-  have h := hf A Y B (fun _ => blockTriangular_diagonal _)
-  have hchar : (∏ τ', ∏ i, B τ' i i ^ d τ' i) = Polynomial.X ^ d τ t := by
-    rw [Finset.prod_eq_single τ]
-    · simp [B, Finset.prod_ite_eq']
-    · intro τ' _ hτ'
-      simp [B, hτ']
-    · simp
-  rw [hchar, hC] at h
-  rw [mul_comm (Polynomial.X ^ d τ t)] at h
-  have hY : (fun p => (Y p.1 * B p.1) p.2.1 p.2.2) =
-      fun p => Polynomial.C (X p) * Polynomial.X ^ w p := by
-    funext p
-    dsimp only [B]
-    rw [mul_diagonal]
-    simp only [Y, w, pow_ite, pow_one, pow_zero]
-  rw [hY] at h
-  have hw := isWeightedHomogeneous_of_aeval_C_X_mul_X_pow_eq h
-  have hd := hw (mem_support_iff.mp hm)
-  simp only [Finsupp.weight_apply] at hd
-  rw [Finsupp.sum_fintype m (fun i c => c • w i) (fun _ => zero_smul _ _)] at hd
-  simp only [Fintype.sum_sigma, Fintype.sum_prod_type] at hd
-  have hw : (∑ τ', ∑ a : Fin (N τ'), ∑ i : Fin (n τ'),
-      m ⟨τ', (a, i)⟩ • w ⟨τ', (a, i)⟩) = ∑ a, m ⟨τ, (a, t)⟩ := by
-    rw [Finset.sum_eq_single τ]
-    · simp [w, Finset.sum_ite_eq']
-    · intro τ' _ hτ'
-      simp [w, hτ']
-    · simp
-  rwa [hw] at hd
-
-private theorem multiColumnOperation_eq_C_of_forall_aeval_mul_of_isUpperTriangular
-    (τ : Φ) (s t : Fin (n τ)) (hst : s < t) :
-    multiColumnOperation (N := N) R τ s t f = Polynomial.C f := by
-  classical
-  let A := Polynomial (MvPolynomial (Σ τ, Fin (N τ) × Fin (n τ)) R)
-  let Y : ∀ τ, Matrix (Fin (N τ)) (Fin (n τ)) A :=
-    fun τ a i => Polynomial.C (X ⟨τ, (a, i)⟩)
-  have hC : aeval (fun p => Y p.1 p.2.1 p.2.2) f = Polynomial.C f :=
-    aeval_C_X f
-  let B : ∀ τ', Matrix (Fin (n τ')) (Fin (n τ')) A :=
-    Function.update (fun _ => 1) τ (transvection s t Polynomial.X)
-  have hB : ∀ τ', (B τ').IsUpperTriangular := by
-    intro τ'
-    by_cases h : τ' = τ
-    · subst τ'
-      simpa [B] using blockTriangular_transvection (c := (Polynomial.X : A)) hst.le
-    · simp [B, h, blockTriangular_one]
-  have h := hf A Y B hB
-  have hchar : (∏ τ', ∏ i, B τ' i i ^ d τ' i) = 1 := by
-    apply Finset.prod_eq_one
-    intro τ' _
-    by_cases h : τ' = τ
-    · subst τ'
-      apply Finset.prod_eq_one
-      intro i _
-      have hne : ¬ (s = i ∧ t = i) := by omega
-      simp [B, transvection, hne]
-    · simp [B, h]
-  rw [hchar, one_mul, hC] at h
-  have heval : aeval (fun p => (Y p.1 * B p.1) p.2.1 p.2.2) =
-      multiColumnOperation (N := N) R τ s t := by
-    apply MvPolynomial.algHom_ext
-    rintro ⟨τ', a, i⟩
-    by_cases h : τ' = τ
-    · subst τ'
-      by_cases hi : i = t
-      · subst i
-        simp only [B, Function.update_self, aeval_X,
-          multiColumnOperation_X, dite_true, ite_true]
-        exact mul_transvection_apply_same s t a Polynomial.X (Y τ)
-      · simp only [B, Function.update_self, aeval_X, multiColumnOperation_X,
-          dite_true, hi, ite_false, add_zero]
-        exact mul_transvection_apply_of_ne s t a i hi Polynomial.X (Y τ)
-    · simp only [B, Function.update_of_ne h, aeval_X,
-        multiColumnOperation_X, h, dite_false, add_zero]
-      exact congrFun (congrFun (Matrix.mul_one (Y τ')) a) i
-  rwa [heval] at h
-
 /-- The upper triangular semi-invariance identity detects all multi-place column degrees
 and elementary column invariances. Algebras in the maximum of the coefficient and place
 universes suffice. -/
 theorem mem_multiDualWeylModule_of_forall_aeval_mul_of_isUpperTriangular :
     f ∈ multiDualWeylModule R N d := by
-  rw [mem_multiDualWeylModule]
-  exact ⟨fun _ hm => columnDegrees_of_forall_aeval_mul_of_isUpperTriangular hf hm,
-    multiColumnOperation_eq_C_of_forall_aeval_mul_of_isUpperTriangular hf⟩
+  let Y : ∀ τ, Matrix (Fin (N τ)) (Fin (n τ))
+      (MvPolynomial (Σ τ, Fin (N τ) × Fin (n τ)) R) :=
+    fun τ a i => X ⟨τ, (a, i)⟩
+  apply mem_multiDualWeylModule_of_forall_isUnit_det_aeval_mul Y
+    (by simpa only [Y, Prod.mk.eta, Sigma.eta, aeval_X_left, AlgHom.coe_id] using
+      Function.injective_id)
+  intro B hB _
+  have hC : aeval (R := R) (fun p => LaurentPolynomial.C (X p)) f =
+      LaurentPolynomial.C f := by
+    simpa only [Function.comp_def, ← LaurentPolynomial.C_eq_algebraMap,
+      aeval_X_left_apply] using
+      MvPolynomial.aeval_algebraMap_apply
+        (LaurentPolynomial (MvPolynomial (Σ τ, Fin (N τ) × Fin (n τ)) R)) (X (R := R)) f
+  have hEval : (fun p : Σ τ, Fin (N τ) × Fin (n τ) =>
+      (Y p.1).map LaurentPolynomial.C p.2.1 p.2.2) =
+      fun p => LaurentPolynomial.C (X p) := by
+    funext ⟨τ, a, i⟩
+    exact Matrix.map_apply
+  have h := hf _ (fun τ => (Y τ).map LaurentPolynomial.C) B hB
+  rw [hEval, hC] at h
+  simpa only [Y, Prod.mk.eta, Sigma.eta, aeval_X_left_apply] using h
 
 end Converse
 

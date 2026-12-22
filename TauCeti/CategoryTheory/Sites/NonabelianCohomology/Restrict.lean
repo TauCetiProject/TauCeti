@@ -26,7 +26,10 @@ finite limits, such as `TauCeti.FiniteEtaleScheme.toEtale`), and to an equivalen
 
 ## Main declarations
 
+* `CategoryTheory.Sheaf.Torsor.restrictPullbackIso`: a `u_* G`-torsor is isomorphic to the
+  restriction of its pullback along the identity of `u_* G`.
 * `CategoryTheory.Sheaf.NonabelianH1.restrict J u`: the induced map `H¹(G) → H¹(u_* G)`.
+* `CategoryTheory.Sheaf.NonabelianH1.restrict_one`: restriction preserves the trivial class.
 * `CategoryTheory.Sheaf.NonabelianH1.restrictEquiv J u G`: for `u` moreover representably flat, the
   bijection `H¹(G) ≃ H¹(u_* G)`, inverse to `NonabelianH1.pullback (𝟙 (u_* G))`.
 
@@ -48,6 +51,28 @@ variable {C : Type u₁} [Category.{v₁} C] (J : GrothendieckTopology C)
   {D : Type u₂} [Category.{v₂} D] {K : GrothendieckTopology D}
   (u : C ⥤ D) [u.IsContinuous J K] [u.IsCocontinuous J K] {G : Sheaf K GrpCat.{w}}
 
+namespace Torsor
+
+variable [RepresentablyFlat u] [HasWeakSheafify K (Type w)] [K.WEqualsLocallyBijective (Type w)]
+
+/-- A torsor under `u_* G` is isomorphic to the restriction of its pullback along the
+identity of `u_* G`, by the equivariant pullback map. -/
+def restrictPullbackIso
+    (P : Torsor ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj G)) :
+    P ≅ (P.pullback (𝟙 ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj G))).restrict J u :=
+  asIso (⟨P.toPullback _, fun _ g p ↦ P.toPullback_smul _ g p⟩ :
+    P ⟶ (P.pullback (𝟙 ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj G))).restrict J u)
+
+/-- The forward comparison is the equivariant pullback map on the underlying sheaves. -/
+@[simp]
+lemma restrictPullbackIso_hom_hom
+    (P : Torsor ((u.sheafPushforwardContinuous GrpCat.{w} J K).obj G)) :
+    (restrictPullbackIso J u P).hom.hom = P.toPullback (𝟙 _) := by
+  unfold restrictPullbackIso
+  rw [asIso_hom]
+
+end Torsor
+
 namespace NonabelianH1
 
 /-- The map `H¹(G) → H¹(u_* G)` sending the class of a `G`-torsor to the class of its restriction
@@ -59,6 +84,12 @@ def restrict :
 @[simp]
 lemma restrict_mk (Q : Torsor G) : restrict J u (mk Q) = mk (Q.restrict J u) :=
   lift_mk _ _ Q
+
+/-- Restricting the trivial torsor gives the trivial class. -/
+@[simp]
+lemma restrict_one : restrict J u (1 : NonabelianH1 G) = 1 := by
+  rw [one_def, restrict_mk, one_def]
+  exact mk_eq_mk_of_hom (Torsor.restrictTrivialIso J u G).hom
 
 variable [RepresentablyFlat u] [HasWeakSheafify K (Type w)] [K.WEqualsLocallyBijective (Type w)]
 
@@ -79,7 +110,7 @@ lemma restrict_pullback
   induction x using NonabelianH1.ind with
   | h P =>
     rw [pullback_mk, restrict_mk]
-    exact (mk_eq_mk_of_hom ⟨P.toPullback _, fun U g p ↦ P.toPullback_smul _ g p⟩).symm
+    exact (mk_eq_mk_of_hom (Torsor.restrictPullbackIso J u P).hom).symm
 
 variable (G) in
 /-- For a continuous, cocontinuous and representably flat functor `u`, restriction of torsors is a

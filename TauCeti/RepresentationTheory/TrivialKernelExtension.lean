@@ -53,6 +53,10 @@ symplectic K-theory.
   `SectionedExtension.forget` to `C_k(G; M)` forgetting the section.
 * `TauCeti.SectionedExtension.cocycle`: the cocycle `α(g, m) = g • s m - s (g • m)`.
 * `TauCeti.SectionedExtension.prodEquiv`: the `k`-linear identification `M × T ≃ V`.
+* `TauCeti.SectionedExtension.ofCocycle`: conversely, the extension `M × T ⟶ M` with action
+  `(m, t) ↦ (g • m, t + α(g, m))` built from any family `α` of `k`-linear maps `M → T`
+  vanishing on `H` and satisfying the cocycle relation; `ofCocycleKerEquiv` identifies its kernel
+  with `T`, carrying its cocycle to `α`.
 
 ## Main results
 
@@ -428,6 +432,95 @@ lemma homEquiv_symm_apply
     (φ : {φ : ker E.toTrivialKernelExtension →ₗ[k] ker E'.toTrivialKernelExtension //
       ∀ g m, φ (E.cocycle g m) = E'.cocycle g m}) :
     (homEquiv E E').symm φ = homOfKerMap φ.val φ.property := (rfl)
+
+section OfCocycle
+
+variable {T : Type w} [AddCommGroup T] [Module k T] (α : G → M.V →ₗ[k] T)
+
+/-- A family `α g : M → T` satisfying the cocycle relation vanishes at `g = 1`. -/
+lemma map_one_of_cocycle_mul (hα : ∀ g g' m, α (g * g') m = α g (M.ρ g' m) + α g' m) :
+    α 1 = 0 := by
+  ext m
+  simpa using hα 1 1 m
+
+/-- **The representation twisted by a cocycle**: for a family of `k`-linear maps `α g : M → T`
+satisfying the cocycle relation `α(g g', m) = α(g, g' • m) + α(g', m)`, the representation of `G`
+on `M × T` in which `g` acts by `(m, t) ↦ (g • m, t + α(g, m))`. -/
+def cocycleRepresentation (hα : ∀ g g' m, α (g * g') m = α g (M.ρ g' m) + α g' m) :
+    Representation k G (M.V × T) where
+  toFun g := (M.ρ g ∘ₗ LinearMap.fst k M.V T).prod
+    (LinearMap.snd k M.V T + α g ∘ₗ LinearMap.fst k M.V T)
+  map_one' := LinearMap.ext fun x ↦ Prod.ext (by simp) (by simp [map_one_of_cocycle_mul α hα])
+  map_mul' g g' := LinearMap.ext fun x ↦ Prod.ext (by simp) (by simp [hα]; abel)
+
+variable {α} (hα : ∀ g g' m, α (g * g') m = α g (M.ρ g' m) + α g' m)
+
+@[simp]
+lemma cocycleRepresentation_apply (g : G) (x : M.V × T) :
+    cocycleRepresentation α hα g x = (M.ρ g x.1, x.2 + α g x.1) := (rfl)
+
+variable (hH : ∀ h ∈ H, α h = 0)
+
+variable (α) in
+/-- **The extension of `M` by `T` with a prescribed cocycle**: for a family of `k`-linear maps
+`α g : M → T` vanishing on `H` and satisfying the cocycle relation, the projection
+`M × T ⟶ M` from the twisted representation `cocycleRepresentation α hα`, with the
+`H`-equivariant section `m ↦ (m, 0)`. Its kernel is `T` and its cocycle is `α`
+(`ofCocycleKerEquiv_cocycle`). -/
+@[expose] def ofCocycle : SectionedExtension k H M :=
+  ofSection (Rep.of (cocycleRepresentation α hα))
+    (Rep.ofHom ⟨LinearMap.fst k M.V T, fun _ ↦ LinearMap.ext fun _ ↦ by simp⟩)
+    (fun g x hx ↦ by
+      simp only [Rep.hom_ofHom, Representation.IntertwiningMap.coe_mk, LinearMap.fst_apply] at hx
+      ext <;> simp [hx])
+    (LinearMap.inl k M.V T) (fun h hh m ↦ by ext <;> simp [hH h hh]) fun _ ↦ (rfl)
+
+@[simp]
+lemma ofCocycle_left : (ofCocycle α hα hH).left = Rep.of (cocycleRepresentation α hα) := (rfl)
+
+@[simp]
+lemma ofCocycle_left_ρ_apply (g : G) (x : M.V × T) :
+    (ofCocycle α hα hH).left.ρ g x = ((M.ρ g x.1, x.2 + α g x.1) : M.V × T) := (rfl)
+
+-- The `simp` normal form writes the source and target of the projection as `left` and `M`.
+@[simp]
+lemma ofCocycle_hom_apply (x : M.V × T) :
+    (Rep.Hom.hom (A := (ofCocycle α hα hH).left) (B := M) (ofCocycle α hα hH).hom) x = x.1 :=
+  (rfl)
+
+@[simp]
+lemma ofCocycle_s_apply (m : M.V) : (ofCocycle α hα hH).s m = ((m, 0) : M.V × T) := (rfl)
+
+lemma mem_ker_ofCocycle_iff (x : M.V × T) :
+    x ∈ ker (ofCocycle α hα hH).toTrivialKernelExtension ↔ x.1 = 0 :=
+  (mem_ker _).trans (Eq.congr_left (ofCocycle_hom_apply hα hH x))
+
+/-- The kernel of `ofCocycle α hα hH`, the vectors `(0, t)` of `M × T`, is `T`. -/
+def ofCocycleKerEquiv : ker (ofCocycle α hα hH).toTrivialKernelExtension ≃ₗ[k] T where
+  toFun x := (x.val : M.V × T).2
+  map_add' _ _ := (rfl)
+  map_smul' _ _ := (rfl)
+  invFun t := ⟨((0, t) : M.V × T), (mem_ker_ofCocycle_iff hα hH _).2 (rfl)⟩
+  left_inv x := Subtype.ext <| Prod.ext ((mem_ker_ofCocycle_iff hα hH _).1 x.property).symm (rfl)
+  right_inv _ := (rfl)
+
+lemma ofCocycleKerEquiv_apply (x : ker (ofCocycle α hα hH).toTrivialKernelExtension) :
+    ofCocycleKerEquiv hα hH x = (x.val : M.V × T).2 := (rfl)
+
+@[simp]
+lemma coe_ofCocycleKerEquiv_symm_apply (t : T) :
+    (((ofCocycleKerEquiv hα hH).symm t).val : M.V × T) = (0, t) := (rfl)
+
+/-- The cocycle of `ofCocycle α hα hH` is `α`. -/
+@[simp]
+lemma ofCocycleKerEquiv_cocycle (g : G) (m : M.V) :
+    ofCocycleKerEquiv hα hH ((ofCocycle α hα hH).cocycle g m) = α g m := by
+  simp only [ofCocycleKerEquiv_apply, coe_cocycle_apply, ofCocycle_left_ρ_apply, ofCocycle_s_apply]
+  -- The subtraction is that of `M × T`, but its instance is the one carried by the middle term of
+  -- `ofCocycle α hα hH`, which `Prod.snd_sub` does not match syntactically.
+  exact (sub_zero _).trans (zero_add _)
+
+end OfCocycle
 
 variable (H M)
 

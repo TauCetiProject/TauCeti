@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Polygon.Basic
-public import Mathlib.LinearAlgebra.Quotient.Defs
+public import TauCeti.LinearAlgebra.AffineSpace.Projection
 public import Mathlib.Topology.MetricSpace.HausdorffDimension
 public import TauCeti.Geometry.Polygon.Basic
 import TauCeti.LinearAlgebra.CrossProduct
@@ -21,9 +21,9 @@ point. This is the regular position of Crowell and Fox (Chapter I).
 
 This file defines the regularity condition, `Polygon.IsRegularProjection R poly π`, for an
 arbitrary map `π` out of the ambient affine space of a polygon `poly : Polygon P n` (Mathlib's
-`Polygon`), and proves that regular projections are generic. Projecting along a direction
-`d : V`, `Polygon.projAlong R p₀ d`, is the quotient map `V → V ⧸ R ∙ d`, after choosing an origin
-`p₀ : P`; its fibres are the lines parallel to `d` (`Polygon.projAlong_eq_projAlong_iff`). A
+`Polygon`), and proves that regular projections are generic. The map `TauCeti.projAlong` and its
+fibre characterization, `TauCeti.projAlong_eq_projAlong_iff`, are imported from
+`TauCeti.LinearAlgebra.AffineSpace.Projection`. A
 correspondence of points that carries "lies above, seen from `d`" to "lies above, seen from `d'`",
 and equal points to equal points, also carries the fibres of the projection along `d` into those of
 the projection along `d'` (`Polygon.projAlong_eq_projAlong_of_exists_pos_smul_eq_vsub`). For a
@@ -44,8 +44,6 @@ along `d` is (`Polygon.isRegularProjection_map_projAlong_iff`).
 
 ## Main definitions
 
-* `Polygon.projAlong R p₀ d`: the affine projection `P →ᵃ[R] V ⧸ R ∙ d` along the direction `d`,
-  with origin `p₀`.
 * `Polygon.IsRegularProjection R poly π`: no three distinct points of the polygon have the same
   image under `π`, and no vertex has the same image as another point of the polygon.
 
@@ -95,37 +93,12 @@ equivalence.
 
 public section
 
-open Set Module
+open Set Module TauCeti
 
 namespace Polygon
 
 variable {R V P Q Q' : Type*} {n : ℕ}
 
-section ProjAlong
-
-variable [Ring R] [AddCommGroup V] [Module R V] [AddTorsor V P]
-
-variable (R) in
-/-- The **projection along `d`** with origin `p₀`: the affine map `P →ᵃ[R] V ⧸ R ∙ d` sending
-`p` to the class of `p -ᵥ p₀`. Its fibres are the lines parallel to `d`
-(`projAlong_eq_projAlong_iff`). -/
-def projAlong (p₀ : P) (d : V) : P →ᵃ[R] V ⧸ R ∙ d :=
-  (R ∙ d).mkQ.toAffineMap.comp (AffineEquiv.vaddConst R p₀).symm.toAffineMap
-
-/-- The projection along `d` sends `p` to the class of `p -ᵥ p₀`. -/
-theorem projAlong_apply (p₀ : P) (d : V) (p : P) :
-    projAlong R p₀ d p = Submodule.Quotient.mk (p -ᵥ p₀) :=
-  (rfl)
-
-/-- Two points have the same projection along `d` exactly when they lie on a line parallel
-to `d`. -/
-@[simp]
-theorem projAlong_eq_projAlong_iff {p₀ : P} {d : V} {x y : P} :
-    projAlong R p₀ d x = projAlong R p₀ d y ↔ ∃ a : R, a • d = x -ᵥ y := by
-  rw [projAlong_apply, projAlong_apply, Submodule.Quotient.eq, vsub_sub_vsub_cancel_right,
-    Submodule.mem_span_singleton]
-
-end ProjAlong
 
 section Fibres
 

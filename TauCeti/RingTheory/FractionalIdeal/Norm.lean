@@ -14,7 +14,7 @@ import TauCeti.RingTheory.Localization.FiniteDimensional
 # Fractional ideal norms: positivity, lower bound and prime factorization
 
 Mathlib defines the rational-valued absolute norm `FractionalIdeal.absNorm` on fractional ideals of
-a Dedekind domain `R` that is finite free over `ℤ`, and proves `FractionalIdeal.absNorm_nonneg` and
+a Dedekind domain `R` with finite quotients, and proves `FractionalIdeal.absNorm_nonneg` and
 `FractionalIdeal.absNorm_eq_zero_iff`. This file records the corresponding strict positivity
 characterization for nonzero fractional ideals and bounds the field norm of a nonzero member
 from below by the ideal norm. It also computes the logarithmic norm of a product of integer
@@ -50,10 +50,17 @@ open scoped nonZeroDivisors
 
 namespace FractionalIdeal
 
+-- A domain that is module-finite over `ℤ` has finite quotients, as `FractionalIdeal.absNorm`
+-- requires; this mirrors the local instance in `Mathlib.RingTheory.FractionalIdeal.Norm`. Only the
+-- lemmas that also use `Algebra.norm` over `ℤ` or `ℚ` take `Module.Finite ℤ R` and rely on it.
+local instance {R : Type*} [CommRing R] [IsDomain R] [Module.Finite ℤ R] :
+    Ring.HasFiniteQuotients R :=
+  .of_module_finite ℤ R
+
 section Positivity
 
-variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Module.Free ℤ R] [Module.Finite ℤ R]
-  {K : Type*} [CommRing K] [IsDomain K] [Algebra R K] [IsFractionRing R K]
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Ring.HasFiniteQuotients R]
+  {K : Type*} [CommRing K] [Algebra R K] [IsFractionRing R K]
 
 /-- The absolute norm of a fractional ideal is positive if and only if the ideal is nonzero. -/
 @[simp]
@@ -69,7 +76,7 @@ end Positivity
 /-- The logarithmic norm of a product of integer powers of fractional ideals is the sum of the
 logarithmic norms weighted by the exponents. Only factors with nonzero exponent must be nonzero. -/
 theorem log_absNorm_prod_zpow {R K ι : Type*} [CommRing R] [IsDedekindDomain R]
-    [Module.Free ℤ R] [Module.Finite ℤ R] [Field K] [Algebra R K] [IsFractionRing R K]
+    [Ring.HasFiniteQuotients R] [Field K] [Algebra R K] [IsFractionRing R K]
     (S : Finset ι) (I : ι → FractionalIdeal R⁰ K) (n : ι → ℤ)
     (hI : ∀ i ∈ S, n i ≠ 0 → I i ≠ 0) :
     Real.log (absNorm (∏ i ∈ S, I i ^ n i) : ℝ) =
@@ -100,7 +107,6 @@ theorem absNorm_le_abs_norm_of_mem {R K : Type*} [CommRing R] [IsDedekindDomain 
     intro h
     rw [h, coeIdeal_bot] at hJ
     exact mul_ne_zero (spanSingleton_ne_zero_iff.mpr hx₀) (inv_ne_zero hI) hJ.symm
-  have : Ring.HasFiniteQuotients R := .of_module_finite ℤ R
   have hnorm : (1 : ℚ) ≤ J.absNorm := by
     exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Ideal.absNorm_eq_zero_iff.not.mpr hJ₀)
   rw [← coeIdeal_absNorm (K := K), hJ, map_mul, map_inv₀, absNorm_span_singleton,
@@ -109,7 +115,7 @@ theorem absNorm_le_abs_norm_of_mem {R K : Type*} [CommRing R] [IsDedekindDomain 
 
 section Factorization
 
-variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Module.Free ℤ R] [Module.Finite ℤ R]
+variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Ring.HasFiniteQuotients R]
   {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
 
 /-- **Prime-factorization formula for the norm of an invertible fractional ideal.** -/
@@ -143,7 +149,7 @@ end FractionalIdeal
 namespace IsDedekindDomain.HeightOneSpectrum
 
 variable {R : Type*} [CommRing R] [IsDedekindDomain R] [Module.Free ℤ R] [Module.Finite ℤ R]
-  {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] [Algebra ℚ K] [Module.Finite ℚ K]
+  {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K] [Algebra ℚ K]
 
 /-- **Prime-factorization formula for the rational field norm.** For a nonzero element `a : K`, the
 product over all height-one primes of `(#(R ⧸ v)) ^ (-log (v.valuation K a))` equals
@@ -152,6 +158,7 @@ theorem finprod_zpow_neg_log_valuation_eq_abs_norm {a : K} (ha : a ≠ 0) :
     (∏ᶠ v : HeightOneSpectrum R,
         (Nat.card (R ⧸ v.asIdeal) : ℚ) ^ (-WithZero.log (v.valuation K a))) =
       |Algebra.norm ℚ a| := by
+  have : Ring.HasFiniteQuotients R := .of_module_finite ℤ R
   simpa [FractionalIdeal.count_spanSingleton_eq_neg_log_valuation] using
     FractionalIdeal.finprod_zpow_count_eq_absNorm
       (FractionalIdeal.spanSingleton_ne_zero_iff (S := R⁰).mpr ha)

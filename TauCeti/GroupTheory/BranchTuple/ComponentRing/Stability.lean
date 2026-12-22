@@ -126,18 +126,18 @@ private theorem coeff_stabilizationSum_mul_of_minimalFor (hc : c.IsNonsplitting)
   have hgen : generated (o a ^ m * x) = generated x :=
     (mem_stratum.mp (mapsTo_of_pow_mul_stratum hax _ m (mem_stratum_self x))).2
   conv_lhs => rw [← sum_coeff_single f, Finsupp.sum, Finset.mul_sum, coeff_sum,
-    Finsupp.finsetSum_apply]
+    _root_.sum_apply]
   rw [sum_eq_single_of_mem x hx.prop]
   · -- The diagonal term survives and the outside blocks miss the target.
     rw [stabilizationSum_mul_single hc hax ha]
-    simp only [coeff_add, Finsupp.add_apply, coeff_smul_apply, coeff_single,
-      Finsupp.single_eq_same, coeff_sum, Finsupp.finsetSum_apply]
+    simp only [coeff_add, add_apply, coeff_smul_apply, coeff_single,
+      Finsupp.single_eq_same, coeff_sum, _root_.sum_apply]
     refine (congrArg (_ + ·) (sum_eq_zero fun b hb ↦ ?_)).trans (add_zero _)
     exact Finsupp.single_eq_of_ne fun he ↦
       (generated_lt_of_pow_mul (mem_filter.mp hb).2 hm).ne (hgen.symm.trans (congrArg generated he))
   · -- Any other contributing word would generate the same subgroup by minimality.
     intro y hy hyx
-    rw [stabilizationSum_eq_sum_single, Finset.sum_mul, coeff_sum, Finsupp.finsetSum_apply]
+    rw [stabilizationSum_eq_sum_single, Finset.sum_mul, coeff_sum, _root_.sum_apply]
     refine sum_eq_zero fun b _ ↦ ?_
     rw [single_mul_single, coeff_single]
     refine Finsupp.single_eq_of_ne fun he ↦ hyx ?_
@@ -169,7 +169,7 @@ private theorem stabilizationSum_mul_ne_zero (hc : c.IsNonsplitting)
   have h := coeff_stabilizationSum_mul_of_minimalFor hc hm (hp a a.property) hf hx ha
     (hinj _ a ha)
   intro he
-  rw [he, coeff_zero, Finsupp.zero_apply] at h
+  rw [he, coeff_zero, zero_apply] at h
   exact Finsupp.mem_support_iff.mp hx.prop (hu.smul_eq_zero.mp h.symm)
 
 end Injectivity

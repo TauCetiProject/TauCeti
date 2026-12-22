@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Homology.ModuleCat.FlatQuotient
 public import TauCeti.RingTheory.Spectrum.Prime.Grauert
 
 import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Kernel
+import TauCeti.Algebra.Homology.ModuleCat.Semicontinuity
 import TauCeti.RingTheory.Flat.Reduced.ConstantRank
 
 /-!

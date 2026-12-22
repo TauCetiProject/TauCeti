@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Filtration
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Defs
 public import TauCeti.RingTheory.Ideal.AssociatedGraded
+import Mathlib.RingTheory.Nakayama
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
 /-!
@@ -85,6 +86,25 @@ theorem localOrder_eq_natCast_iff (I : Ideal R) (n : ℕ) :
       rw [← Nat.cast_add_one, natCast_le_localOrder_iff] at hge
       exact hge
     exact le_antisymm (Order.le_of_lt_add_one hlt) ((natCast_le_localOrder_iff I n).mpr h1)
+
+/-- Each nonzero power of a finitely generated maximal ideal in a local ring has order
+equal to its exponent. -/
+theorem localOrder_maximalIdeal_pow_of_ne_bot
+    (hfg : (maximalIdeal R).FG) {n : ℕ}
+    (h : maximalIdeal R ^ n ≠ ⊥) : (maximalIdeal R ^ n).localOrder = n := by
+  rw [localOrder_eq_natCast_iff]
+  refine ⟨le_rfl, fun hle ↦ h ?_⟩
+  rw [pow_succ'] at hle
+  exact Submodule.eq_bot_of_le_smul_of_le_jacobson _ _ hfg.pow hle
+    (by rw [ringJacobson_eq_maximalIdeal])
+
+/-- A finitely generated maximal ideal of a local ring that is not a field has order one. -/
+theorem localOrder_maximalIdeal_eq_one_of_not_isField
+    (hfg : (maximalIdeal R).FG)
+    (h : ¬ IsField R) : (maximalIdeal R).localOrder = 1 := by
+  have hm : maximalIdeal R ^ 1 ≠ ⊥ := by
+    rwa [pow_one, ne_eq, ← isField_iff_maximalIdeal_eq]
+  simpa only [pow_one, Nat.cast_one] using localOrder_maximalIdeal_pow_of_ne_bot hfg hm
 
 /-- A principal ideal has order `1` exactly when its generator lies in `𝔪 \ 𝔪²`. -/
 theorem localOrder_span_singleton_eq_one_iff (x : R) :
@@ -293,6 +313,12 @@ theorem natCast_le_orderAt_iff (I : Ideal R) (p : PrimeSpectrum R) (n : ℕ) :
       I.map (algebraMap R (Localization.AtPrime p.asIdeal)) ≤
         maximalIdeal (Localization.AtPrime p.asIdeal) ^ n :=
   natCast_le_localOrder_iff _ _
+
+/-- An ideal contained in the `n`-th power of a prime has order at least `n` there. -/
+theorem natCast_le_orderAt_of_le_pow {I : Ideal R} {p : PrimeSpectrum R} {n : ℕ}
+    (h : I ≤ p.asIdeal ^ n) : (n : ℕ∞) ≤ I.orderAt p := by
+  rw [natCast_le_orderAt_iff, ← Localization.AtPrime.map_eq_maximalIdeal, ← Ideal.map_pow]
+  exact map_mono h
 
 /-- If the associated graded ring of a prime has no zero divisors, order thresholds at that
 prime are given by containment in its ordinary powers. -/

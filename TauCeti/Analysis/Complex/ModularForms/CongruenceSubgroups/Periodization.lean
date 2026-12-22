@@ -51,6 +51,8 @@ closed form defines the Laplacian of `Γ \ ℍ`.
   `Subgroup.periodize_const_smul`).
 * `Subgroup.continuous_periodize`, `Subgroup.contDiffOn_periodize`: regularity of
   periodizations.
+* `Subgroup.memLp_periodize`: the periodization of a continuous function with compact support lies
+  in every `Lᵖ(Γ \ ℍ, μ_Γ)`.
 * `Subgroup.hyperbolicLaplacian_periodize`: `Δ (periodize h) = periodize (Δ h)`.
 * `Subgroup.integral_mul_periodize`: the unfolding identity.
 * `Subgroup.integral_periodize_hyperbolicLaplacian_mul_conj_eq_integral_mul_conj_periodize`: the
@@ -75,7 +77,7 @@ noncomputable section
 open MeasureTheory MulAction Set Filter Topology TauCeti.UpperHalfPlane
 open UpperHalfPlane hiding I
 open Complex (I)
-open scoped MatrixGroups ComplexConjugate
+open scoped MatrixGroups ComplexConjugate ENNReal
 
 namespace Subgroup
 
@@ -158,7 +160,44 @@ theorem continuous_periodize [ContinuousAdd E] {h : ℍ → E} (hh : HasCompactS
   refine ContinuousAt.congr ?_ (hs.mono fun z hz ↦ hz.2.symm)
   exact (continuous_finsetSum s fun g _ ↦ hc.comp (continuous_const_smul g)).continuousAt
 
+/-- The periodization of `h` vanishes off the image in `Γ \ ℍ` of the support of `h`: at a point
+of `Γ \ ℍ` outside that image, every translate of `h` vanishes. -/
+theorem support_periodize_subset (h : ℍ → E) :
+    Function.support (Γ.periodize h) ⊆ Quotient.mk (orbitRel Γ ℍ) '' Function.support h := by
+  intro x hx
+  induction x using Quotient.inductionOn with | _ z =>
+  by_contra hz
+  refine hx ?_
+  rw [periodize_mk, tsum_congr fun g ↦ Function.notMem_support.mp fun hg ↦
+    hz ⟨g • z, hg, Γ.quotientMk_smul g z⟩, tsum_zero]
+
 variable {h : ℍ → ℂ}
+
+/-- The periodization of a continuous function with compact support on `ℍ` lies in every
+`Lᵖ(Γ \ ℍ, μ_Γ)`: it is bounded, and it vanishes off the image of a compact set, whose measure is
+at most the finite area of that set. -/
+theorem memLp_periodize (hh : HasCompactSupport h) (hc : Continuous h) (p : ℝ≥0∞) :
+    MemLp (Γ.periodize h) p Γ.quotientVolume := by
+  set A := Quotient.mk (orbitRel Γ ℍ) '' tsupport h
+  have hA : MeasurableSet A := Γ.measurableSet_image_quotientMk (isClosed_tsupport h).measurableSet
+  have hAfin : Γ.quotientVolume A < ∞ :=
+    (Γ.quotientVolume_image_quotientMk_le _).trans_lt hh.isCompact.measure_lt_top
+  have hcont : Continuous fun z ↦ Γ.periodize h (Quotient.mk (orbitRel Γ ℍ) z) :=
+    (continuous_periodize hh hc).comp continuous_quotient_mk'
+  obtain ⟨C, hC⟩ := hh.isCompact.exists_bound_of_continuousOn hcont.continuousOn
+  have hsupp : Function.support (Γ.periodize h) ⊆ A :=
+    (Γ.support_periodize_subset h).trans (image_mono (subset_tsupport h))
+  -- off `A` the periodization vanishes, and on `A` it takes the values of its lift on `tsupport h`
+  have hbound (x : orbitRel.Quotient Γ ℍ) : ‖Γ.periodize h x‖ ≤ max C 0 := by
+    by_cases hx : x ∈ A
+    · obtain ⟨z, hz, rfl⟩ := hx
+      exact (hC z hz).trans (le_max_left _ _)
+    · rw [Function.notMem_support.mp fun h' ↦ hx (hsupp h'), norm_zero]
+      exact le_max_right _ _
+  have : IsFiniteMeasure (Γ.quotientVolume.restrict A) := isFiniteMeasure_restrict.mpr hAfin.ne
+  rw [← indicator_eq_self.mpr hsupp, memLp_indicator_iff_restrict hA.nullMeasurableSet]
+  exact MemLp.of_bound (measurable_from_quotient.mpr hcont.measurable).aestronglyMeasurable
+    (max C 0) (ae_of_all _ hbound)
 
 /-- Read through `ofComplex`, the periodization of a compactly supported function is a finite sum
 of translates near each point of `ℍ`, over a finite set of group elements outside of which no

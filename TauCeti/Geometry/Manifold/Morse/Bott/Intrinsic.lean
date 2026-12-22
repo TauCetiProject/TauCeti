@@ -155,7 +155,8 @@ theorem SmoothEmbedding.IsNondegenerateCriticalSubmanifold.exists_sliceChart
   have hVdim : Module.finrank ℝ (LinearMap.ker
       ((LinearMap.snd ℝ E' _).comp L.symm.toLinearEquiv.toLinearMap)) = Module.finrank ℝ E' := by
     rw [LinearMap.ker_comp, Submodule.comap_equiv_eq_map_symm, LinearEquiv.finrank_map_eq,
-      LinearMap.ker_snd, LinearMap.finrank_range_of_inj LinearMap.inl_injective]
+      LinearMap.ker_snd, ← LinearMap.range_inl,
+      LinearMap.finrank_range_of_inj LinearMap.inl_injective]
   set V : Submodule ℝ E :=
     LinearMap.ker ((LinearMap.snd ℝ E' _).comp L.symm.toLinearEquiv.toLinearMap)
   set π := (ContinuousLinearMap.snd ℝ E' _).comp L.symm.toContinuousLinearMap

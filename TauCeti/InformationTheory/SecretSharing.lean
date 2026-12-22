@@ -48,6 +48,9 @@ closed under supersets and does not contain `∅`.
   probability that the shares of `T` lie in any set does not depend on the secret.
 * `TauCeti.DistributionScheme.IsCorrectOn.mono`, `TauCeti.DistributionScheme.IsPrivateOn.mono`:
   correctness passes to larger sets, privacy to smaller ones.
+* `TauCeti.DistributionScheme.isPrivateOn_of_measurePreserving`: a scheme is private on `T` when
+  law-preserving bijections of the random strings carry the shares of `T` for any secret to
+  those for any other.
 * `TauCeti.DistributionScheme.subsingleton_of_isCorrectOn_of_isPrivateOn`: a set on which a
   scheme is both correct and private exists only when there is at most one secret.
 * `TauCeti.DistributionScheme.Realizes.isUpperSet`,
@@ -221,6 +224,20 @@ theorem isPrivateOn_empty : D.IsPrivateOn ∅ := by
   have h : ∀ s r, D.sharesOn ∅ s r = v := fun _ _ =>
     funext fun i => absurd i.property (Finset.notMem_empty _)
   simp [h]
+
+/-- A scheme is perfectly private on `T` when, for every two secrets `s₁` and `s₂`, some bijection
+of the random strings preserving their law carries the shares of `T` for `s₁` to those for
+`s₂`. -/
+theorem isPrivateOn_of_measurePreserving
+    (h : ∀ s₁ s₂, ∃ e : D.Rand ≃ D.Rand, MeasurePreserving e D.law D.law ∧
+      ∀ r, D.sharesOn T s₂ (e r) = D.sharesOn T s₁ r) :
+    D.IsPrivateOn T := by
+  intro s₁ s₂ v
+  obtain ⟨e, he, hshares⟩ := h s₁ s₂
+  have hset : {r | D.sharesOn T s₁ r = v} = e ⁻¹' {r | D.sharesOn T s₂ r = v} := by
+    ext r
+    simp [hshares]
+  rw [hset, he.measure_preimage (Set.toFinite _).measurableSet.nullMeasurableSet]
 
 /-- On a set where the scheme is private, the shares of a secret at a random string of positive
 probability are also the shares of any other secret at some random string of positive

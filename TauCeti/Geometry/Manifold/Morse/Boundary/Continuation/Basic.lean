@@ -395,7 +395,6 @@ theorem morseContinuationMap_constantContinuationField (hC : 0 < C) :
     h.morseContinuationCoeff_constantContinuationField hf hC, LinearMap.id_apply]
   classical
   rw [Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
 
 end IsAdaptedPseudoGradient.IsMorseSmale
 

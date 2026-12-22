@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Stellar.Equivalence
-import Mathlib.Logic.Equiv.Fintype
 import Mathlib.SetTheory.Cardinal.Arithmetic
 import TauCeti.Data.Set.Countable
 
@@ -37,10 +36,6 @@ The proof has three steps.
   single one (`StellarEquivalentUpToRelabeling.exists_stellarEquivalent_map`), and pulling that
   one back along `f` gives the reflection.
 
-Finally, a relabeling of a complex inside its own vertex type is a stellar equivalence up to
-relabeling (`stellarEquivalentUpToRelabeling_map_self`), so simplex boundaries, and simplices,
-on vertex sets of the same size are stellar equivalent up to relabeling.
-
 ## Main results
 
 * `PreAbstractSimplicialComplex.StellarEquivalent.exists_finite_forall_map_of_injOn`: a stellar
@@ -49,9 +44,6 @@ on vertex sets of the same size are stellar equivalent up to relabeling.
   intrinsic stellar equivalence is witnessed by one common relabeling.
 * `PreAbstractSimplicialComplex.stellarEquivalentUpToRelabeling_map_iff`: injective relabelings
   reflect intrinsic stellar equivalence.
-* `PreAbstractSimplicialComplex.stellarEquivalentUpToRelabeling_simplexBoundary` and
-  `stellarEquivalentUpToRelabeling_simplex`: the standard models on vertex sets of equal size
-  are intrinsically stellar equivalent.
 -/
 
 public section
@@ -169,14 +161,6 @@ private theorem StellarEquivalent.exists_stellarEquivalent_map_of_injOn {a b : �
   rw [Embedding.coeFn_mk, Embedding.coeFn_mk, hLg, ← Function.comp_assoc, ← map_map]
   exact he.map _ (E.injective.comp Sum.inl_injective)
 
-/-- Relabeling a complex inside its own vertex type is a stellar equivalence up to
-relabeling. -/
-theorem stellarEquivalentUpToRelabeling_map_self {π : ι → ι} (hπ : Injective π) :
-    StellarEquivalentUpToRelabeling K (K.map π) := by
-  refine .of_common_relabeling ⟨Sum.inl ∘ π, Sum.inl_injective.comp hπ⟩
-    ⟨Sum.inl, Sum.inl_injective⟩ ?_
-  rw [Embedding.coeFn_mk, Embedding.coeFn_mk, map_map]
-
 /-- **Intrinsic stellar equivalence is witnessed by a single common relabeling**: the chain of
 relabelings in the definition of `StellarEquivalentUpToRelabeling` can be collapsed to one
 stellar equivalence in `ι ⊕ ℕ`. -/
@@ -214,21 +198,5 @@ theorem stellarEquivalentUpToRelabeling_map_iff {f : ι → κ} (hf : Injective 
     StellarEquivalentUpToRelabeling (K.map f) (L.map f) ↔
       StellarEquivalentUpToRelabeling K L :=
   ⟨StellarEquivalentUpToRelabeling.of_map hf, fun h => h.map f hf⟩
-
-/-! ### The standard models -/
-
-/-- Simplex boundaries on vertex sets of the same size are intrinsically stellar equivalent. -/
-theorem stellarEquivalentUpToRelabeling_simplexBoundary {V W : Finset ι} (h : V.card = W.card) :
-    StellarEquivalentUpToRelabeling (simplexBoundary V) (simplexBoundary W) := by
-  obtain ⟨π, rfl⟩ := Equiv.Perm.exists_map_finset_eq V W h
-  rw [Finset.map_eq_image, ← map_simplexBoundary V π.toEmbedding]
-  exact stellarEquivalentUpToRelabeling_map_self π.toEmbedding.injective
-
-/-- Simplices on vertex sets of the same size are intrinsically stellar equivalent. -/
-theorem stellarEquivalentUpToRelabeling_simplex {V W : Finset ι} (h : V.card = W.card) :
-    StellarEquivalentUpToRelabeling (simplex V) (simplex W) := by
-  obtain ⟨π, rfl⟩ := Equiv.Perm.exists_map_finset_eq V W h
-  rw [Finset.map_eq_image, ← map_simplex]
-  exact stellarEquivalentUpToRelabeling_map_self π.toEmbedding.injective
 
 end PreAbstractSimplicialComplex

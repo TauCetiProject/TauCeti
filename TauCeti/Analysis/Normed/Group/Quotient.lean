@@ -30,10 +30,16 @@ whose distance is at most half the seminorm of every element of `S` of positive 
 (`QuotientGroup.dist_mk_eq_dist`); for a lattice in a normed space this says that the projection to
 the torus is an isometry on small sets.
 
-For a closed additive subgroup of a proper normed group, every class has a representative
-attaining its quotient norm. A positive lower bound on the norms of nonzero subgroup elements
-gives a short-lift chart: the projection is a homeomorphism on the centered open ball of half
-the bound, and a metric isometry on the centered open ball of a quarter of the bound.
+For any subgroup of a seminormed group, a lower bound `2 * r` on the norms of nonidentity
+elements gives injectivity of the projection to left cosets on every open ball of radius `r`
+(`QuotientGroup.injOn_mk_ball`).
+
+For a proper seminormed commutative group `M`, every quotient `M ⧸ S` is proper
+(`QuotientGroup.instProperSpace`).
+For a closed additive subgroup of a proper seminormed commutative group, every class has a
+representative attaining its quotient seminorm. If the nonzero subgroup elements have norm at
+least `r > 0`, the projection is a homeomorphism on the open ball of radius `r / 2` about zero
+and an isometry on the open ball of radius `r / 4`.
 
 When `M` is ultrametric, the quotient seminorm on `M ⧸ S` is again ultrametric: each class has
 representatives whose norms approximate its quotient norm, and the ultrametric inequality for a
@@ -119,6 +125,20 @@ theorem exists_mk_eq_and_norm_eq_iff :
 
 end LeastNorm
 
+open Metric Set in
+/-- If the nonidentity elements of a subgroup have norm at least `2 * r`, the projection to
+left cosets is injective on every open ball of radius `r`. -/
+@[to_additive /-- If the nonzero elements of an additive subgroup have norm at least `2 * r`,
+the projection to left cosets is injective on every open ball of radius `r`. -/]
+theorem injOn_mk_ball {M : Type*} [SeminormedGroup M] {S : Subgroup M} (c : M) {r : ℝ}
+    (hsep : ∀ a ∈ S, a ≠ 1 → 2 * r ≤ ‖a‖) :
+    InjOn ((↑) : M → M ⧸ S) (ball c r) := by
+  intro a ha b hb h
+  by_contra hab
+  have hle := hsep (a⁻¹ * b) (QuotientGroup.eq.mp h) (mt inv_mul_eq_one.mp hab)
+  rw [← dist_eq_norm_inv_mul, two_mul] at hle
+  exact hle.not_gt ((dist_triangle_right a b c).trans_lt (add_lt_add ha hb))
+
 section Small
 
 variable {M : Type*} [SeminormedCommGroup M] {S : Subgroup M}
@@ -147,6 +167,21 @@ theorem dist_mk_eq_dist {x y : M} (h : ∀ s ∈ S, 0 < ‖s‖ → 2 * dist x y
   exact norm_mk_eq_norm fun s hs hs0 ↦ (dist_eq_norm_div x y) ▸ h s hs hs0
 
 end Small
+
+open Metric in
+/-- The quotient of a proper seminormed commutative group by any subgroup is proper. -/
+@[to_additive /-- The quotient of a proper seminormed additive commutative group by any additive
+subgroup is proper. -/]
+instance instProperSpace {M : Type*} [SeminormedCommGroup M] [ProperSpace M] (S : Subgroup M) :
+    ProperSpace (M ⧸ S) := by
+  refine ProperSpace.of_seq_closedBall (x := 1) Filter.tendsto_id ?_
+  refine Filter.Eventually.of_forall fun r ↦ ?_
+  -- Lifts in the slightly larger ball suffice even when the infimum is not attained.
+  refine ((isCompact_closedBall (1 : M) (r + 1)).image (continuous_mk (N := S))).of_isClosed_subset
+    isClosed_closedBall ?_
+  intro x hx
+  obtain ⟨a, ha, hnorm⟩ := norm_lt_iff.mp ((mem_closedBall_one_iff.mp hx).trans_lt (lt_add_one r))
+  exact ⟨a, mem_closedBall_one_iff.mpr hnorm.le, ha⟩
 
 section Ultrametric
 
@@ -457,28 +492,14 @@ theorem exists_mk_eq_norm_eq [ProperSpace M] [IsClosed (S : Set M)] (x : M ⧸ S
   obtain ⟨a, ha, hdist⟩ := hf.exists_infDist_eq_dist (mk_surjective x) 0
   exact ⟨a, ha, by rw [norm_eq_infDist, hdist, dist_zero_left]⟩
 
-/-- If the nonzero subgroup elements have norm at least `2 * r`, the quotient map is
-injective on the open ball of radius `r` about zero. -/
-theorem injOn_mk_ball_zero {r : ℝ} (hsep : ∀ a ∈ S, a ≠ 0 → 2 * r ≤ ‖a‖) :
-    InjOn ((↑) : M → M ⧸ S) (ball 0 r) := by
-  intro a ha b hb h
-  by_contra hab
-  have hm : b - a ∈ S := by
-    simpa only [sub_eq_add_neg, add_comm] using QuotientAddGroup.eq.mp h
-  have hle := hsep (b - a) hm (sub_ne_zero.mpr (Ne.symm hab))
-  rw [mem_ball, dist_zero_right] at ha hb
-  linarith [norm_sub_le b a]
-
 /-- A class of norm strictly less than half the subgroup separation has a unique lift in the
 corresponding open ball. -/
 theorem existsUnique_mk_eq_mem_ball_zero {r : ℝ}
     (hsep : ∀ a ∈ S, a ≠ 0 → 2 * r ≤ ‖a‖) (x : M ⧸ S) (hx : ‖x‖ < r) :
     ∃! a : M, (a : M ⧸ S) = x ∧ a ∈ ball 0 r := by
-  obtain ⟨a, ha, hnorm⟩ := exists_norm_mk_lt x (sub_pos.mpr hx)
-  have har : a ∈ ball 0 r := by
-    rw [mem_ball, dist_zero_right]
-    linarith
-  exact ⟨a, ⟨ha, har⟩, fun b hb ↦ injOn_mk_ball_zero hsep hb.2 har (hb.1.trans ha.symm)⟩
+  obtain ⟨a, ha, hnorm⟩ := norm_lt_iff.mp hx
+  have har := mem_ball_zero_iff.mpr hnorm
+  exact ⟨a, ⟨ha, har⟩, fun b hb ↦ injOn_mk_ball 0 hsep hb.2 har (hb.1.trans ha.symm)⟩
 
 /-- The quotient map preserves the norm on the open ball of half the subgroup separation. -/
 theorem norm_mk_eq_norm_of_mem_ball_zero {r : ℝ}
@@ -498,10 +519,10 @@ noncomputable def ballZeroHomeomorph {r : ℝ}
     simpa only [f, mem_ball, dist_zero_right, norm_mk_eq_norm_of_mem_ball_zero hsep a.property]
       using a.property
   let e := Equiv.ofBijective (Set.codRestrict f _ hf) ⟨fun a b hab ↦
-    Subtype.ext (injOn_mk_ball_zero hsep a.property b.property (congrArg Subtype.val hab)),
+    Subtype.ext (injOn_mk_ball 0 hsep a.property b.property (congrArg Subtype.val hab)),
     fun b ↦ by
-      have hb : ‖b.val‖ < r := by simpa only [mem_ball, dist_zero_right] using b.property
-      obtain ⟨a, ha, _⟩ := existsUnique_mk_eq_mem_ball_zero hsep b.val hb
+      obtain ⟨a, ha, _⟩ :=
+        existsUnique_mk_eq_mem_ball_zero hsep b.val (mem_ball_zero_iff.mp b.property)
       exact ⟨⟨a, ha.2⟩, Subtype.ext ha.1⟩⟩
   exact e.toHomeomorphOfContinuousOpen
     ((continuous_mk.comp continuous_subtypeVal).codRestrict hf)

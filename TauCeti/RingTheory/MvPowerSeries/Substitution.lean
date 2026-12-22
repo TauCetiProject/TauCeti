@@ -190,8 +190,7 @@ theorem map_subst_toMvPolynomial {σ η R S : Type*} [Finite σ] [Fintype η]
   rw [map_subst A.hasSubst_toMvPolynomial]
   congr 1
   funext x
-  ext n
-  simp only [Matrix.toMvPolynomial_map, coeff_map, MvPolynomial.coeff_coe, MvPolynomial.coeff_map]
+  rw [Matrix.toMvPolynomial_map, MvPolynomial.coe_map]
 
 open WithPiTopology
 

@@ -108,20 +108,16 @@ theorem twelfthRootOfUnity_eq :
   rw [twelfthRootOfUnity, Complex.exp_pi_mul_I_div_six]
   ring
 
-/-- `(√3) ^ 2 = 3` in `ℂ`. -/
-private theorem sq_sqrt_three : (Real.sqrt 3 : ℂ) ^ 2 = 3 :=
-  mod_cast Complex.sq_ofReal_sqrt zero_le_three
-
 /-- `u ^ 2 + 1 = √3 u`, that is, `u + u⁻¹ = √3`. -/
 theorem twelfthRootOfUnity_sq_add_one :
     twelfthRootOfUnity ^ 2 + 1 = Real.sqrt 3 * twelfthRootOfUnity := by
   rw [twelfthRootOfUnity_eq]
-  linear_combination (-1 / 4 : ℂ) * sq_sqrt_three + (1 / 4 : ℂ) * Complex.I_sq
+  linear_combination (-1 / 4 : ℂ) * Complex.sq_ofReal_sqrt_three + (1 / 4 : ℂ) * Complex.I_sq
 
 /-- `u ^ 3 = i`. -/
 theorem twelfthRootOfUnity_pow_three : twelfthRootOfUnity ^ 3 = Complex.I := by
   rw [twelfthRootOfUnity_eq]
-  linear_combination (Real.sqrt 3 / 8 + 3 * Complex.I / 8 : ℂ) * sq_sqrt_three +
+  linear_combination (Real.sqrt 3 / 8 + 3 * Complex.I / 8 : ℂ) * Complex.sq_ofReal_sqrt_three +
     (3 * Real.sqrt 3 / 8 + Complex.I / 8 : ℂ) * Complex.I_sq
 
 theorem twelfthRootOfUnity_ne_zero : twelfthRootOfUnity ≠ 0 :=
@@ -132,7 +128,7 @@ theorem conj_twelfthRootOfUnity : conj twelfthRootOfUnity = twelfthRootOfUnity�
   refine eq_inv_of_mul_eq_one_left ?_
   rw [twelfthRootOfUnity_eq]
   simp only [map_div₀, map_add, Complex.conj_ofReal, Complex.conj_I, map_ofNat]
-  linear_combination (1 / 4 : ℂ) * sq_sqrt_three - (1 / 4 : ℂ) * Complex.I_sq
+  linear_combination (1 / 4 : ℂ) * Complex.sq_ofReal_sqrt_three - (1 / 4 : ℂ) * Complex.I_sq
 
 /-- The primitive cube root of unity `ω = exp (2 π i / 3)` is `u ^ 4`. -/
 theorem coe_cubeRootPow_one : (cubeRootPow 1 : ℂ) = twelfthRootOfUnity ^ 4 := by
@@ -149,7 +145,7 @@ private theorem coeff_one_gaussianBraidGenerator :
   have hs := Complex.ofReal_sqrt_ne_zero three_pos
   field_simp
   linear_combination (Real.sqrt 3 * twelfthRootOfUnity + 3 : ℂ) * twelfthRootOfUnity_sq_add_one +
-    twelfthRootOfUnity ^ 2 * sq_sqrt_three
+    twelfthRootOfUnity ^ 2 * Complex.sq_ofReal_sqrt_three
 
 /-- The coefficient `u * (1 + u ^ 2) / 3` of `U_j` and `U_j ^ 2` in
 `u • ((1 + u ^ 2) • p_j - 1)` is `-(1 / √3) u ^ 8 = -(1 / √3) ω⁻¹`. -/
@@ -162,7 +158,7 @@ private theorem coeff_cubicSite_gaussianBraidGenerator :
   field_simp
   linear_combination (twelfthRootOfUnity ^ 2 * 3) * hu6 +
     (Real.sqrt 3 * twelfthRootOfUnity) * twelfthRootOfUnity_sq_add_one +
-    twelfthRootOfUnity ^ 2 * sq_sqrt_three
+    twelfthRootOfUnity ^ 2 * Complex.sq_ofReal_sqrt_three
 
 /-! ### The Gaussian braid generators -/
 

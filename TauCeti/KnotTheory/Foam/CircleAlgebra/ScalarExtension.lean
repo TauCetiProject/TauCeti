@@ -74,7 +74,7 @@ open Classical in
   classical
   rw [topSchurCoeff, ← schurBasis_apply R S N a ha μ, Module.Basis.coord_apply,
     Module.Basis.repr_self]
-  simp only [Finsupp.single_apply, Subtype.ext_iff]
+  simp only [Finsupp.single_apply, Subtype.ext_iff, eq_comm]
 
 open Classical in
 /-- The top coefficient is uniquely specified by its rectangular Schur values. -/

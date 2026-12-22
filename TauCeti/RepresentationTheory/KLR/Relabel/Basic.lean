@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Restrict
+public import TauCeti.RepresentationTheory.KLR.Restrict.Basic
 
 /-!
 # Relabelling the colours of a quiver Hecke algebra

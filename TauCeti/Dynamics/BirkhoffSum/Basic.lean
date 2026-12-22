@@ -6,10 +6,12 @@ Authors: Claude
 module
 
 public import Mathlib.Algebra.GroupWithZero.Action.Defs
+public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Dynamics.BirkhoffSum.Basic
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Order.BigOperators.Group.Finset
 
 /-!
 # Birkhoff sums of iterates, scalar multiples and coboundaries
@@ -21,6 +23,7 @@ and the Birkhoff sums of a coboundary `ψ ∘ T - ψ` telescope: at time `n` and
 
 ## Main results
 
+* `TauCeti.birkhoffSum_mono` preserves the pointwise order of the summands.
 * `TauCeti.birkhoffSum_iterate_birkhoffSum`:
   `birkhoffSum (f^[k]) (birkhoffSum f g k) n x = birkhoffSum f g (k * n) x`.
 * `TauCeti.birkhoffSum_smul_apply` and `TauCeti.birkhoffSum_smul`:
@@ -35,6 +38,13 @@ public section
 namespace TauCeti
 
 variable {α M : Type*} [AddCommMonoid M]
+
+/-- Pointwise order of the observables gives the same order of their Birkhoff sums. -/
+@[gcongr] theorem birkhoffSum_mono {T : α → α} [PartialOrder M]
+    [IsOrderedAddMonoid M] {g f : α → M} (h : g ≤ f) (n : ℕ) (x : α) :
+    birkhoffSum T g n x ≤ birkhoffSum T f n x := by
+  unfold birkhoffSum
+  exact Finset.sum_le_sum fun i _ ↦ h (T^[i] x)
 
 /-- The Birkhoff sums of `birkhoffSum f g k` along `f^[k]` at time `n` are the Birkhoff sums of `g`
 along `f` at time `k * n`. -/

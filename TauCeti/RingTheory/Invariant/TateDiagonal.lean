@@ -119,7 +119,7 @@ norm `MonoidHom.twistedNorm` of `σ`, which is multiplicative as `A` is commutat
 are fixed by `σ` when `σ ^ p = 1` (`RingEquiv.apply_cyclicNorm`). -/
 def cyclicNorm : A →* A where
   toFun := MonoidHom.twistedNorm ((σ : A →+* A) : A →* A) p
-  map_one' := by simp [MonoidHom.twistedNorm_ringHom_eq_prod_pow]
+  map_one' := by simp
   map_mul' a b := by simp [MonoidHom.twistedNorm_ringHom_eq_prod_pow, prod_mul_distrib]
 
 theorem cyclicNorm_eq_twistedNorm (a : A) :
