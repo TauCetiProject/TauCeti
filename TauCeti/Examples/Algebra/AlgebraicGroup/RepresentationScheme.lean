@@ -85,7 +85,7 @@ theorem intEquiv_apply (a : A) :
 
 variable {k A} {S : Type*} [Fintype S] [DecidableEq S]
   {s : S → Multiplicative ℤ × Multiplicative ℤ} (hs : Subgroup.closure (Set.range s) = ⊤)
-  {R : Type*} [CommRing R] [Algebra k R]
+  {R : Type*} [CommSemiring R] [Algebra k R]
 
 /-- The points of the representation scheme of `ℤ × ℤ` are the pairs of commuting points of
 `G`. -/

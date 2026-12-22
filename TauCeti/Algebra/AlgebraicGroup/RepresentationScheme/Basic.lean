@@ -135,13 +135,18 @@ variable {k A}
 
 /-- An algebra homomorphism kills the relations of a word exactly when the word is trivial on the
 corresponding tuple of points. -/
-theorem forall_map_relation_eq_zero_iff {R : Type*} [CommRing R] [Algebra k R]
+theorem forall_map_relation_eq_zero_iff {R : Type*} [CommSemiring R] [Algebra k R]
     (f : (⨂[k] _ : S, A) →ₐ[k] R) (w : FreeGroup S) :
     (∀ a, f (relation k A w a) = 0) ↔
       AlgHom.mapValue f (HopfAlgebra.universalWordPoint k A w) = 1 := by
   rw [WithConv.ext_iff, AlgHom.ext_iff]
   refine forall_congr' fun a ↦ ?_
-  rw [relation, map_sub, AlgHom.commutes, sub_eq_zero, AlgHom.convOne_apply]
+  -- `R` is only a semiring, so a difference is killed by `f` through additivity.
+  have h (x y : ⨂[k] _ : S, A) : f (x - y) = 0 ↔ f x = f y := by
+    refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+    · rw [← sub_add_cancel x y, map_add, h, zero_add]
+    · rw [sub_eq_add_neg, map_add, h, ← map_add, add_neg_cancel, map_zero]
+  rw [relation, h, AlgHom.commutes, AlgHom.convOne_apply]
   simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
 
 /-- When the relations between the generators are the normal closure of a set of relators, the
@@ -214,7 +219,7 @@ theorem universalHom_apply_generator (i : S) (a : A) :
   rw [h]
   simp only [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply]
 
-variable [Fintype S] {R R' : Type*} [CommRing R] [Algebra k R] [CommRing R'] [Algebra k R']
+variable [Fintype S] {R R' : Type*} [CommSemiring R] [Algebra k R] [CommSemiring R'] [Algebra k R']
 
 /-- The algebra homomorphism attached to a homomorphism from `Γ` to the points of `G`: it evaluates
 a function on `G^S` at the images of the generators. -/
@@ -226,8 +231,9 @@ noncomputable def ofHom (s : S → Γ) (ρ : Γ →* WithConv (A →ₐ[k] R)) :
       rintro _ ⟨w, hw, a, rfl⟩
       refine (forall_map_relation_eq_zero_iff _ w).mpr ?_ a
       have h : FreeGroup.lift (ρ ∘ s) = ρ.comp (FreeGroup.lift s) := by ext; simp
-      rw [HopfAlgebra.mapValue_tupleEval_universalWordPoint, h, MonoidHom.comp_apply,
-        MonoidHom.mem_ker.mp hw, map_one]
+      simp only [HopfAlgebra.mapValue_universalWordPoint, HopfAlgebra.tupleEval_comp_singleAlgHom,
+        toConv_ofConv]
+      rw [h, MonoidHom.comp_apply, MonoidHom.mem_ker.mp hw, map_one]
     exact hle hx
 
 /-- The homomorphism attached to `ρ` evaluates functions on `G^S` at the images of the
@@ -313,7 +319,7 @@ variable {k A A' A'' : Type*} [CommRing k] [CommRing A] [_root_.HopfAlgebra k A]
   [DecidableEq S] [Fintype S'] [DecidableEq S'] [Fintype S''] [DecidableEq S'']
   {s : S → Γ} {s' : S' → Γ'} {s'' : S'' → Γ''}
   (hs : Subgroup.closure (Set.range s) = ⊤) (hs' : Subgroup.closure (Set.range s') = ⊤)
-  {R : Type*} [CommRing R] [Algebra k R]
+  {R : Type*} [CommSemiring R] [Algebra k R]
 
 /-- Functoriality of the representation scheme. A homomorphism `α : Γ' →* Γ` and a homomorphism of
 group schemes `G → G'`, given by `φ : A' →ₐc[k] A` on coordinate rings, induce the morphism

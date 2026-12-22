@@ -7,20 +7,22 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Coaction
 public import TauCeti.Algebra.AlgebraicGroup.RepresentationScheme.Basic
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.OfAlgHom
+public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.NaturalAction
 
 /-!
 # The conjugation action on the representation scheme
 
 Let `G` be an affine group scheme over `k` with coordinate Hopf algebra `A`, and let `Γ` be a group
 with a finite generating family `s`. The group scheme `G` acts on the right on the representation
-scheme `Hom(Γ, G)` by conjugation, `(ρ, g) ↦ g⁻¹ ρ g`. This file gives the action as a comodule
-algebra structure of the representing algebra over `A`. The acted-on variable is the first tensor
-factor of the coaction, as `TauCeti.ComoduleAlgebra` requires, and conjugating by the inverse point
-makes the coaction coassociative.
+scheme `Hom(Γ, G)` by conjugation, `(ρ, g) ↦ g⁻¹ ρ g`. This file defines the action on points,
+natural in the algebra of values, and takes from it the comodule algebra structure of the
+representing algebra over `A`. The acted-on variable is the first tensor factor of the coaction, as
+`TauCeti.ComoduleAlgebra` requires, and conjugating by the inverse point makes the coaction
+coassociative.
 
 ## Main declarations
 
+* `TauCeti.RepresentationScheme.conjugationAction`: the action on points.
 * `TauCeti.RepresentationScheme.conjugationCoactAlgHom`: the coordinate map of the action.
 * `TauCeti.RepresentationScheme.homEquiv_productMap_comp_conjugationCoactAlgHom`: on points the
   action is `(ρ, g) ↦ g⁻¹ ρ g`.
@@ -41,18 +43,47 @@ namespace TauCeti
 
 namespace RepresentationScheme
 
-variable {k A : Type*} [CommRing k] [CommRing A] [_root_.HopfAlgebra k A]
-  {Γ S : Type*} [Group Γ] [Fintype S] [DecidableEq S] {s : S → Γ}
-  (hs : Subgroup.closure (Set.range s) = ⊤) {R : Type*} [CommRing R] [Algebra k R]
+universe u v w t
+
+variable {k : Type u} {A : Type v} [CommRing k] [CommRing A] [_root_.HopfAlgebra k A]
+  {Γ : Type t} {S : Type w} [Group Γ] [Fintype S] [DecidableEq S] {s : S → Γ}
+  (hs : Subgroup.closure (Set.range s) = ⊤) {R : Type*} [CommSemiring R] [Algebra k R]
+
+/-- The right action `(ρ, g) ↦ g⁻¹ ρ g` of an affine group scheme on the points of the
+representation scheme. -/
+noncomputable def conjugationAction :
+    ComoduleAlgebra.NaturalAction k A (RepresentationAlgebra k A s) where
+  act p g := (homEquiv hs).symm ((MulAut.conj g⁻¹).toMonoidHom.comp (homEquiv hs p))
+  act_one p := (homEquiv hs).symm_apply_eq.mpr <| MonoidHom.ext fun γ ↦ by simp
+  act_mul p g h := congrArg (homEquiv hs).symm <| MonoidHom.ext fun γ ↦ by
+    rw [Equiv.apply_symm_apply]
+    simp [mul_assoc]
+  comp_act φ p g := (homEquiv hs).injective <| MonoidHom.ext fun γ ↦ by
+    rw [homEquiv_comp, Equiv.apply_symm_apply, Equiv.apply_symm_apply, homEquiv_comp]
+    simp only [MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      MulAut.conj_apply, inv_inv]
+    simp only [map_mul, map_inv]
+
+/-- The conjugation action on points, through the homomorphisms attached to the points. For points
+with values in an algebra in any universe, see
+`TauCeti.RepresentationScheme.homEquiv_productMap_comp_conjugationCoactAlgHom`. -/
+theorem homEquiv_conjugationAction_act {R : Type max u v w} [CommSemiring R] [Algebra k R]
+    (f : RepresentationAlgebra k A s →ₐ[k] R) (g : WithConv (A →ₐ[k] R)) :
+    homEquiv hs ((conjugationAction hs).act f g) =
+      (MulAut.conj g⁻¹).toMonoidHom.comp (homEquiv hs f) :=
+  (homEquiv hs).apply_symm_apply _
 
 variable (k A) in
 /-- The coordinate map of the right action `(ρ, g) ↦ g⁻¹ ρ g` of an affine group scheme on the
 representation scheme. -/
 noncomputable def conjugationCoactAlgHom :
     RepresentationAlgebra k A s →ₐ[k] RepresentationAlgebra k A s ⊗[k] A :=
-  ofHom s <| (MulAut.conj (toConv (Algebra.TensorProduct.includeRight :
-      A →ₐ[k] RepresentationAlgebra k A s ⊗[k] A))⁻¹).toMonoidHom.comp
-    ((AlgHom.mapValue Algebra.TensorProduct.includeLeft).comp (universalHom k A hs))
+  (conjugationAction hs).coactAlgHom
+
+/-- The coaction of the conjugation action on points is `conjugationCoactAlgHom`. -/
+@[simp]
+theorem coactAlgHom_conjugationAction :
+    (conjugationAction hs).coactAlgHom = conjugationCoactAlgHom k A hs := (rfl)
 
 /-- The coaction carries the universal homomorphism to its conjugate by the universal point. -/
 theorem mapValue_conjugationCoactAlgHom_universalHom (γ : Γ) :
@@ -61,8 +92,8 @@ theorem mapValue_conjugationCoactAlgHom_universalHom (γ : Γ) :
           A →ₐ[k] RepresentationAlgebra k A s ⊗[k] A))⁻¹ *
         AlgHom.mapValue Algebra.TensorProduct.includeLeft (universalHom k A hs γ) *
         toConv Algebra.TensorProduct.includeRight := by
-  rw [← MonoidHom.comp_apply, ← homEquiv_apply, conjugationCoactAlgHom, ← homEquiv_symm_apply hs,
-    Equiv.apply_symm_apply]
+  rw [← MonoidHom.comp_apply, ← homEquiv_apply, conjugationCoactAlgHom,
+    ComoduleAlgebra.NaturalAction.coactAlgHom_def, homEquiv_conjugationAction_act, homEquiv_apply]
   simp only [MonoidHom.comp_apply, MulEquiv.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
     MulAut.conj_apply, inv_inv]
 
@@ -121,57 +152,6 @@ theorem homEquiv_productMap_comp_conjugationCoactAlgHom
     Algebra.TensorProduct.productMap_left, Algebra.TensorProduct.productMap_right, toConv_ofConv]
   simp [homEquiv_apply]
 
-private theorem coassoc_conjugationCoactAlgHom :
-    ((Algebra.TensorProduct.assoc k k k (RepresentationAlgebra k A s) A A).toAlgHom.comp
-        (Algebra.TensorProduct.map (conjugationCoactAlgHom k A hs) (AlgHom.id k A))).comp
-        (conjugationCoactAlgHom k A hs) =
-      (Algebra.TensorProduct.map (AlgHom.id k _) (Bialgebra.comulAlgHom k A)).comp
-        (conjugationCoactAlgHom k A hs) := by
-  refine (homEquiv hs).injective <| MonoidHom.ext fun γ ↦ ?_
-  rw [homEquiv_apply, homEquiv_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
-    mapValue_comp_conjugationCoactAlgHom_universalHom,
-    mapValue_comp_conjugationCoactAlgHom_universalHom]
-  let J : RepresentationAlgebra k A s ⊗[k] A →ₐ[k] RepresentationAlgebra k A s ⊗[k] (A ⊗[k] A) :=
-    Algebra.TensorProduct.map (AlgHom.id k _) Algebra.TensorProduct.includeLeft
-  -- The first component of the left-hand side is the coaction with the first acting variable.
-  have hl : ((Algebra.TensorProduct.assoc k k k (RepresentationAlgebra k A s) A A).toAlgHom.comp
-      (Algebra.TensorProduct.map (conjugationCoactAlgHom k A hs) (AlgHom.id k A))).comp
-        Algebra.TensorProduct.includeLeft = J.comp (conjugationCoactAlgHom k A hs) := by
-    have hJ : (Algebra.TensorProduct.assoc k k k (RepresentationAlgebra k A s) A A).toAlgHom.comp
-        Algebra.TensorProduct.includeLeft = J := by
-      ext <;> simp [J, Algebra.TensorProduct.one_def]
-    rw [AlgHom.comp_assoc, Algebra.TensorProduct.map_comp_includeLeft, ← AlgHom.comp_assoc, hJ]
-  have hr : ((Algebra.TensorProduct.assoc k k k (RepresentationAlgebra k A s) A A).toAlgHom.comp
-      (Algebra.TensorProduct.map (conjugationCoactAlgHom k A hs) (AlgHom.id k A))).comp
-        Algebra.TensorProduct.includeRight =
-      Algebra.TensorProduct.includeRight.comp Algebra.TensorProduct.includeRight := by
-    ext a
-    simp [Algebra.TensorProduct.one_def]
-  rw [hl, hr, mapValue_comp_conjugationCoactAlgHom_universalHom,
-    Algebra.TensorProduct.map_comp_includeLeft, Algebra.TensorProduct.map_comp_includeRight,
-    AlgHom.comp_id, Algebra.TensorProduct.map_comp_includeLeft,
-    Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id, AlgHom.toConv_comp_comulAlgHom]
-  -- The identity is proved in a general group: the rewriting does not see through the group
-  -- structure of the convolution points.
-  have h {M : Type _} [Group M] (x y m : M) :
-      y⁻¹ * (x⁻¹ * m * x) * y = (x * y)⁻¹ * m * (x * y) := by
-    simp only [mul_inv_rev, mul_assoc]
-  exact h (M := WithConv (A →ₐ[k] RepresentationAlgebra k A s ⊗[k] (A ⊗[k] A))) _ _ _
-
-private theorem counit_conjugationCoactAlgHom :
-    (Algebra.TensorProduct.map (AlgHom.id k _) (Bialgebra.counitAlgHom k A)).comp
-        (conjugationCoactAlgHom k A hs) = Algebra.TensorProduct.includeLeft := by
-  refine (homEquiv hs).injective <| MonoidHom.ext fun γ ↦ ?_
-  have hr : toConv ((Algebra.TensorProduct.includeRight :
-      k →ₐ[k] RepresentationAlgebra k A s ⊗[k] k).comp (Bialgebra.counitAlgHom k A)) = 1 := by
-    refine WithConv.ext (AlgHom.ext fun a ↦ ?_)
-    simp [AlgHom.convOne_apply, Algebra.algebraMap_eq_smul_one, Algebra.TensorProduct.one_def,
-      ← TensorProduct.tmul_smul]
-  rw [homEquiv_apply, homEquiv_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
-    mapValue_comp_conjugationCoactAlgHom_universalHom,
-    Algebra.TensorProduct.map_comp_includeLeft, Algebra.TensorProduct.map_comp_includeRight,
-    AlgHom.comp_id, hr, inv_one, one_mul, mul_one]
-
 /-- **The conjugation action of an affine group scheme on the representation scheme**, as a
 comodule algebra structure on the representing algebra. Its coaction is
 `TauCeti.RepresentationScheme.conjugationCoactAlgHom`. It is not an instance, since it depends on
@@ -179,16 +159,16 @@ the proof that `s` generates `Γ`. -/
 @[implicit_reducible]
 noncomputable def conjugationComoduleAlgebra :
     ComoduleAlgebra k A (RepresentationAlgebra k A s) :=
-  ComoduleAlgebra.ofAlgHom (conjugationCoactAlgHom k A hs) (coassoc_conjugationCoactAlgHom hs)
-    (counit_conjugationCoactAlgHom hs)
+  (conjugationAction hs).toComoduleAlgebra
 
 /-- The coaction of the conjugation comodule algebra is `conjugationCoactAlgHom`. It is not a simp
-lemma, since `TauCeti.ComoduleAlgebra.coactAlgHom_ofAlgHom` already proves it by `simp`. -/
+lemma, since `TauCeti.ComoduleAlgebra.NaturalAction.coactAlgHom_toComoduleAlgebra` and
+`coactAlgHom_conjugationAction` already prove it by `simp`. -/
 theorem conjugationComoduleAlgebra_coactAlgHom :
     letI := conjugationComoduleAlgebra (k := k) (A := A) hs
     ComoduleAlgebra.coactAlgHom k A (RepresentationAlgebra k A s) =
       conjugationCoactAlgHom k A hs :=
-  ComoduleAlgebra.coactAlgHom_ofAlgHom _ _ _
+  ((conjugationAction hs).coactAlgHom_toComoduleAlgebra).trans (coactAlgHom_conjugationAction hs)
 
 /-- **Class functions give invariant functions on the representation scheme.** If `a` is a
 conjugation-invariant function on `G`, then `ρ ↦ a (ρ γ)` is invariant under conjugation for every
