@@ -27,12 +27,15 @@ integrable. For every `η ∈ H`, the function `y ↦ 𝔟_x(τ(y) η)` is the B
 * `TauCeti.besselMap_apply_eq_besselAverage`: `𝔟_x(τ(y) w)` is the Bessel average of the
   matrix coefficient `g ↦ ⟪ξ, τ(g) w⟫` at `y`; for `y = 1` this is
   `TauCeti.besselMap_eq_besselAverage`.
-* `TauCeti.besselMap_map`: for a right-invariant measure `ν`, the Bessel map is equivariant,
+* `TauCeti.besselMap_map`: for a right-invariant measure `ν` on a group `S` with measurable
+  multiplication, the Bessel map is equivariant,
   `𝔟_x(τ(j r) w) = ρ(r) 𝔟_x(w)`, for every `w ∈ H` (both sides are `0` when the integrals
   diverge).
-* `TauCeti.integrable_besselMap_integrand_of_mem_span`: if every orbital integral of the
-  matrix coefficient `g ↦ ⟪ξ, τ(g) η⟫` converges absolutely, the integral defining `𝔟_x(w)`
-  converges absolutely for every `w` in the span of the vectors `τ(g) η`.
+* `TauCeti.integrable_besselMap_integrand_of_mem_span`: if the integrals defining
+  `𝔟_x(τ(y) η)` converge absolutely for every `y` (for instance when the orbit `s ↦ ρ(s)⁻¹ v` is
+  a.e. strongly measurable and every orbital integral of the matrix coefficient
+  `g ↦ ⟪ξ, τ(g) η⟫` converges absolutely), the integral defining `𝔟_x(w)` converges absolutely
+  for every `w` in the span of the vectors `τ(g) η`.
 * `TauCeti.besselLinearMap`: under the same hypothesis, `𝔟_x` is linear on that span.
 * `TauCeti.besselLinearMap_eq_zero_iff`: this linear map is zero exactly when the Bessel
   average of `g ↦ ⟪ξ, τ(g) η⟫` vanishes identically.
@@ -77,9 +80,10 @@ variable {ν : Measure S} {j : S →* G} {τ : G →* H ≃ₗᵢ[ℂ] H} {ρ : 
 /-- At `τ(y) w`, the Bessel map is the Bessel average of the matrix coefficient
 `g ↦ ⟪ξ, τ(g) w⟫` at `y`. On the indefinite unitary group, with `j` the inclusion of the Bessel
 subgroup and `ρ = TauCeti.besselSRepresentation π`, `TauCeti.isBesselFunction_besselAverage` then
-shows that `y ↦ 𝔟_x(τ(y) w)` is a Bessel function of type `π` under its hypotheses: `ν` right
-invariant and s-finite, the coefficient `g ↦ ⟪ξ, τ(g) w⟫` measurable, the orbit `s ↦ ρ(s)⁻¹ v`
-a.e. strongly measurable, and the orbital integrals of its norm bounded uniformly. -/
+shows that `y ↦ 𝔟_x(τ(y) w)` is a Bessel function of type `π` under its hypotheses: a σ-algebra
+on the unitary group with measurable multiplication (`MeasurableMul₂`), `ν` right invariant and
+s-finite, the coefficient `g ↦ ⟪ξ, τ(g) w⟫` measurable, the orbit `s ↦ ρ(s)⁻¹ v` a.e. strongly
+measurable, and the orbital integrals of its norm bounded uniformly. -/
 theorem besselMap_apply_eq_besselAverage (y : G) (w : H) :
     besselMap ν j τ ρ ξ v x (τ y w) =
       besselAverage ν j ρ (fun g ↦ ⟪ξ, τ g w⟫_ℂ) v x y := by
@@ -106,78 +110,69 @@ theorem besselMap_eq_besselAverage (w : H) :
   ext g
   simp only [map_smul, inner_smul_right, Pi.smul_apply, smul_eq_mul]
 
-/-- For the Dirac measure at `1`, the Bessel map is `w ↦ ⟪ξ, τ(x⁻¹) w⟫ • v`. -/
+/-- When `E` is complete and the singletons of `S` are measurable, the Bessel map for the Dirac
+measure at `1` is `w ↦ ⟪ξ, τ(x⁻¹) w⟫ • v`. -/
 @[simp] theorem besselMap_dirac [CompleteSpace E] [MeasurableSingletonClass S] (w : H) :
     besselMap (Measure.dirac 1) j τ ρ ξ v x w = ⟪ξ, τ x⁻¹ w⟫_ℂ • v := by
   rw [besselMap_def, integral_dirac, map_one, mul_one, inv_one, map_one,
     LinearIsometryEquiv.coe_one, id]
 
-/-- The Bessel map is additive where the scalar integrands `s ↦ ⟪ξ, τ(x⁻¹ j(s)) w_i⟫` are
-integrable. The orbit of `v` need only be a.e. strongly measurable. -/
-theorem besselMap_add {w₁ w₂ : H} (hv : AEStronglyMeasurable (fun s : S ↦ ρ s⁻¹ v) ν)
-    (h₁ : Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s) w₁⟫_ℂ) ν)
-    (h₂ : Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s) w₂⟫_ℂ) ν) :
+/-- The Bessel map is additive where the integrands `s ↦ ⟪ξ, τ(x⁻¹ j(s)) w_i⟫ • ρ(s)⁻¹ v` of
+`𝔟_x(w₁)` and `𝔟_x(w₂)` are integrable. -/
+theorem besselMap_add {w₁ w₂ : H}
+    (h₁ : Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s) w₁⟫_ℂ • ρ s⁻¹ v) ν)
+    (h₂ : Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s) w₂⟫_ℂ • ρ s⁻¹ v) ν) :
     besselMap ν j τ ρ ξ v x (w₁ + w₂) =
       besselMap ν j τ ρ ξ v x w₁ + besselMap ν j τ ρ ξ v x w₂ := by
   simp only [besselMap_eq_besselAverage]
-  rw [← besselAverage_add_coeff x 1 (integrable_besselAverage_integrand x 1 hv
-    (by simpa only [mul_one] using h₁)) (integrable_besselAverage_integrand x 1 hv
-    (by simpa only [mul_one] using h₂))]
+  rw [← besselAverage_add_coeff (c₁ := fun g ↦ ⟪ξ, τ g w₁⟫_ℂ) (c₂ := fun g ↦ ⟪ξ, τ g w₂⟫_ℂ) x 1
+    (by simpa only [mul_one] using h₁) (by simpa only [mul_one] using h₂)]
   congr 1
   ext g
   simp only [map_add, inner_add_right, Pi.add_apply]
 
-/-- If every orbital integral of the matrix coefficient `g ↦ ⟪ξ, τ(g) η⟫` converges absolutely,
-then so does the scalar integrand `s ↦ ⟪ξ, τ(x⁻¹ j(s)) w⟫` of `𝔟_x(w)` for every `w` in the
-span of the vectors `τ(g) η`. -/
-theorem integrable_besselMap_coeff_of_mem_span
-    (horbit : ∀ y, Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s * y) η⟫_ℂ) ν) {w : H}
+/-- If the integrals `∫ ⟪ξ, τ(x⁻¹ j(s) y) η⟫ • ρ(s)⁻¹ v dν(s)` defining `𝔟_x(τ(y) η)` converge
+absolutely for every `y`, then the integral defining `𝔟_x(w)` converges absolutely for every `w`
+in the span of the vectors `τ(g) η`. By `TauCeti.integrable_besselAverage_integrand`, the
+hypothesis holds when the orbit `s ↦ ρ(s)⁻¹ v` is a.e. strongly measurable and every orbital
+integral of the matrix coefficient `g ↦ ⟪ξ, τ(g) η⟫` converges absolutely. -/
+theorem integrable_besselMap_integrand_of_mem_span
+    (horbit : ∀ y, Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s * y) η⟫_ℂ • ρ s⁻¹ v) ν) {w : H}
     (hw : w ∈ Submodule.span ℂ (Set.range fun g ↦ τ g η)) :
-    Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s) w⟫_ℂ) ν := by
+    Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s) w⟫_ℂ • ρ s⁻¹ v) ν := by
   induction hw using Submodule.span_induction with
   | mem w hw =>
     obtain ⟨y, rfl⟩ := hw
     simpa only [map_mul, LinearIsometryEquiv.coe_mul, Function.comp_apply] using horbit y
   | zero => simp
-  | add w₁ w₂ _ _ h₁ h₂ => simpa only [map_add, inner_add_right, Pi.add_def] using h₁.add h₂
-  | smul a w _ h => simpa only [map_smul, inner_smul_right] using h.const_mul a
+  | add w₁ w₂ _ _ h₁ h₂ =>
+    simpa only [map_add, inner_add_right, add_smul, Pi.add_def] using h₁.add h₂
+  | smul a w _ h => simpa only [map_smul, inner_smul_right, mul_smul, Pi.smul_def] using h.smul a
 
-/-- If every orbital integral of the matrix coefficient `g ↦ ⟪ξ, τ(g) η⟫` converges absolutely,
-then the integral defining `𝔟_x(w)` converges absolutely for every `w` in the span of the
-vectors `τ(g) η`. -/
-theorem integrable_besselMap_integrand_of_mem_span
-    (hv : AEStronglyMeasurable (fun s : S ↦ ρ s⁻¹ v) ν)
-    (horbit : ∀ y, Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s * y) η⟫_ℂ) ν) {w : H}
-    (hw : w ∈ Submodule.span ℂ (Set.range fun g ↦ τ g η)) :
-    Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s) w⟫_ℂ • ρ s⁻¹ v) ν := by
-  simpa only [mul_one] using integrable_besselAverage_integrand (c := fun g ↦ ⟪ξ, τ g w⟫_ℂ) x 1
-    hv (by simpa only [mul_one] using integrable_besselMap_coeff_of_mem_span horbit hw)
-
-/-- The Bessel map as a linear map on the span of the vectors `τ(g) η`, when every orbital
-integral of the matrix coefficient `g ↦ ⟪ξ, τ(g) η⟫` converges absolutely. -/
-noncomputable def besselLinearMap (hv : AEStronglyMeasurable (fun s : S ↦ ρ s⁻¹ v) ν)
-    (horbit : ∀ y, Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s * y) η⟫_ℂ) ν) :
+/-- The Bessel map as a linear map on the span of the vectors `τ(g) η`, when the integrals
+`∫ ⟪ξ, τ(x⁻¹ j(s) y) η⟫ • ρ(s)⁻¹ v dν(s)` defining `𝔟_x(τ(y) η)` converge absolutely for every
+`y`. -/
+noncomputable def besselLinearMap
+    (horbit : ∀ y, Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s * y) η⟫_ℂ • ρ s⁻¹ v) ν) :
     Submodule.span ℂ (Set.range fun g ↦ τ g η) →ₗ[ℂ] E where
   toFun w := besselMap ν j τ ρ ξ v x (w : H)
-  map_add' w₁ w₂ := besselMap_add hv
-    (integrable_besselMap_coeff_of_mem_span horbit w₁.property)
-    (integrable_besselMap_coeff_of_mem_span horbit w₂.property)
+  map_add' w₁ w₂ := besselMap_add (integrable_besselMap_integrand_of_mem_span horbit w₁.property)
+    (integrable_besselMap_integrand_of_mem_span horbit w₂.property)
   map_smul' a w := besselMap_smul a (w : H)
 
 /-- The linear map `TauCeti.besselLinearMap` is `TauCeti.besselMap` on the span. -/
-@[simp] theorem besselLinearMap_apply (hv : AEStronglyMeasurable (fun s : S ↦ ρ s⁻¹ v) ν)
-    (horbit : ∀ y, Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s * y) η⟫_ℂ) ν)
+@[simp] theorem besselLinearMap_apply
+    (horbit : ∀ y, Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s * y) η⟫_ℂ • ρ s⁻¹ v) ν)
     (w : Submodule.span ℂ (Set.range fun g ↦ τ g η)) :
-    besselLinearMap hv horbit w = besselMap ν j τ ρ ξ v x (w : H) :=
+    besselLinearMap horbit w = besselMap ν j τ ρ ξ v x (w : H) :=
   (rfl)
 
-/-- The Bessel map vanishes on the span of the vectors `τ(g) η` exactly when the Bessel average
-of the matrix coefficient `g ↦ ⟪ξ, τ(g) η⟫`, which is the function `y ↦ 𝔟_x(τ(y) η)`, vanishes
-identically. -/
+/-- Under the hypothesis of `TauCeti.besselLinearMap`, the Bessel map vanishes on the span of the
+vectors `τ(g) η` exactly when the Bessel average of the matrix coefficient `g ↦ ⟪ξ, τ(g) η⟫`,
+which is the function `y ↦ 𝔟_x(τ(y) η)`, vanishes identically. -/
 theorem besselLinearMap_eq_zero_iff
-    (hv : AEStronglyMeasurable (fun s : S ↦ ρ s⁻¹ v) ν)
-    (horbit : ∀ y, Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s * y) η⟫_ℂ) ν) :
-    besselLinearMap hv horbit = 0 ↔
+    (horbit : ∀ y, Integrable (fun s ↦ ⟪ξ, τ (x⁻¹ * j s * y) η⟫_ℂ • ρ s⁻¹ v) ν) :
+    besselLinearMap horbit = 0 ↔
       ∀ y, besselAverage ν j ρ (fun g ↦ ⟪ξ, τ g η⟫_ℂ) v x y = 0 := by
   refine ⟨fun h y ↦ ?_, fun h ↦ LinearMap.ext_on Submodule.span_span_coe_preimage ?_⟩
   · simpa [besselMap_apply_eq_besselAverage] using
@@ -185,7 +180,8 @@ theorem besselLinearMap_eq_zero_iff
   · rintro ⟨w, hw⟩ ⟨y, rfl⟩
     simpa [besselMap_apply_eq_besselAverage] using h y
 
-/-- For a right-invariant measure `ν`, the Bessel map is equivariant:
+/-- For a right-invariant measure `ν` on a group `S` with measurable multiplication, the Bessel
+map is equivariant:
 `𝔟_x(τ(j r) w) = ρ(r) 𝔟_x(w)` for every `w`, without any integrability (where the integrals
 diverge, both sides are `0`). -/
 @[simp] theorem besselMap_map [MeasurableMul S] [ν.IsMulRightInvariant] (r : S) (w : H) :
