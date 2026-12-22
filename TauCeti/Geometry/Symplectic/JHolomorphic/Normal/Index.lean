@@ -20,12 +20,11 @@ into a manifold of real dimension four with a smooth almost complex structure `J
 normal bundle `N` is a complex line bundle of degree `d = c₁(N)[S]`, and the normal
 Cauchy–Riemann operator `D_N` of `f` (`TauCeti.SmoothEmbedding.normalCauchyRiemannOperator`) is
 a smooth real Cauchy–Riemann operator on it, realized as `W^{1,p}(S, N) → Lᵖ(S, Λ^{0,1} ⊗ N)`,
-`1 < p < ∞`. By the Riemann–Roch formula, whenever `χ(S) ≠ 0`, that is for every genus except
-`1`, this realization has index `χ(S) + 2 d`
-(`TauCeti.SmoothEmbedding.index_sobolevL_normalCauchyRiemannOperator_eq_of_eulerChar_ne_zero`).
+`1 < p < ∞`. By the Riemann–Roch formula this realization has index `χ(S) + 2 d`
+(`TauCeti.SmoothEmbedding.index_sobolevL_normalCauchyRiemannOperator_eq`).
 By the adjunction identity `⟨c₁(TX, J), f_*[S]⟩ = χ(S) + d`
 (`TauCeti.SmoothEmbedding.evalFundamentalClass_firstChernClass_eq_eulerChar_add_normal`), this is
-`C · C - κ · C` for the embedded curve `C`.
+`C · C - κ · C` for the embedded curve `C`. On a torus the index is `2 d`.
 
 The degree `d` is written, as in `TauCeti.EmbeddedPseudoholomorphicCurve.normalChernNumber`, as
 the first Chern class of `(N, J_N)` evaluated on the fundamental class of `S` for its complex
@@ -71,12 +70,12 @@ variable [RiemannianBundle (fun y : X ↦ TangentSpace I' y)]
   [IsContMDiffRiemannianBundle I' ∞ V (fun y : X ↦ TangentSpace I' y)]
 
 /-- **The index of the normal operator of an embedded curve.** For a pseudoholomorphic embedding
-`f` of a closed connected Riemann surface `S` with `χ(S) ≠ 0` and complex normal bundle `N`, the
+`f` of a closed connected Riemann surface `S` with complex normal bundle `N`, the
 realization `W^{1,p}(S, N) → Lᵖ(S, Λ^{0,1} ⊗ N)`, `1 < p < ∞`, of the normal Cauchy–Riemann
 operator of `f` has index `χ(S) + 2 c₁(N)[S]`, by the Riemann–Roch formula. On the sphere,
-`χ(S) = 2`, this is `2 (c₁(N)[S] + 1)`. -/
-theorem index_sobolevL_normalCauchyRiemannOperator_eq_of_eulerChar_ne_zero
-    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f) (hχ : eulerChar S ≠ 0)
+`χ(S) = 2`, this is `2 (c₁(N)[S] + 1)`, and on a torus it is `2 c₁(N)[S]`. -/
+theorem index_sobolevL_normalCauchyRiemannOperator_eq
+    (hf : IsPseudoholomorphic (ofComplexManifold ℂ S) J f)
     (A : letI := f.normalSpaceFiberBundle hn hdim
       letI := f.normalSpaceVectorBundle hn hdim
       FiniteBundleAtlas ℂ S ℂ (JN).Fiber)
@@ -101,7 +100,7 @@ theorem index_sobolevL_normalCauchyRiemannOperator_eq_of_eulerChar_ne_zero
   let := f.normalSpaceVectorBundle hn hdim
   let := VectorBundle.restrictScalars ℝ ℂ ℂ (JN).Fiber
   have := hNs
-  exact IsRealCauchyRiemannOperator.index_sobolevL_eq_eulerChar_add_two_mul_of_eulerChar_ne_zero A
-    _ _ hχ hp hp_top (evalFundamentalClass_complexEulerClass_normal f J hn hdim hJ)
+  exact IsRealCauchyRiemannOperator.index_sobolevL_eq_eulerChar_add_two_mul A _ _ hp hp_top
+    (evalFundamentalClass_complexEulerClass_normal f J hn hdim hJ)
 
 end TauCeti.SmoothEmbedding
