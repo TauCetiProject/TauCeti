@@ -92,6 +92,7 @@ theorem globalFunctions_eq_integralClosure : globalFunctions R u = integralClosu
     (globalFunctions R u).val
 
 /-- An element of `B` lies in `A₀ ∩ A∞` if and only if it is integral over `R`. -/
+@[simp]
 theorem mem_globalFunctions_iff_isIntegral {b : B} : b ∈ globalFunctions R u ↔ IsIntegral R b := by
   rw [globalFunctions_eq_integralClosure, mem_integralClosure_iff]
 
@@ -99,7 +100,7 @@ theorem mem_globalFunctions_iff_isIntegral {b : B} : b ∈ globalFunctions R u �
 over `R`, for instance the function field of a curve over the fraction field `K` of `R`. The
 global functions `A₀ ∩ A∞` of the normalization of `ℙ¹_R` in `F` are the integral closure of `R`
 in the algebraic closure `K_c = algebraicClosure K F` of `K` inside `F`, as a subring of `F`. -/
-theorem globalFunctions_eq_map_integralClosure (K : Type u) {F : Type u} [Field K] [Field F]
+theorem globalFunctions_eq_map_integralClosure (K : Type*) {F : Type u} [Field K] [Field F]
     [Algebra R K] [Algebra K F] [Algebra R F] [IsScalarTower R K F] (t : Fˣ) :
     globalFunctions R t = (integralClosure R (algebraicClosure K F)).map
       ((algebraicClosure K F).val.restrictScalars R) := by
