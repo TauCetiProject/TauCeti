@@ -67,6 +67,8 @@ because the oracles are (`TauCeti.IsSGD.memLp_iterate_of_strongConvexOn`).
 
 * `TauCeti.IsSGD.of_indep_noise`: gradients perturbed by independent centred noise of variance at
   most `σ ^ 2` form such an oracle.
+* `TauCeti.IsSGD.of_indep_index`: when the gradient is a finite average of Lipschitz maps with
+  spread at most `σ ^ 2`, the map selected by an independent random index forms such an oracle.
 * `TauCeti.IsSGD.memLp_iterate`, `TauCeti.IsSGD.memLp_gradient`,
   `TauCeti.IsSGD.integrable_norm_iterate_sub_sq`, `TauCeti.IsSGD.integrable_apply_iterate`:
   integrability along the iterates.
@@ -169,6 +171,74 @@ theorem of_indep_noise [IsFiniteMeasure P] {ξ : ℕ → Ω → E} (hL : Lipschi
     filter_upwards [(hind n).condExp_ae_eq_integral (ℱ.le n)
       ((hξm n).norm.pow 2).aestronglyMeasurable] with ω hω
     exact hω.trans_le (hvar n)
+
+/-- **Sampling one term of a finite average.** Let the gradient of `f` be the average
+`∇ f y = ∑ i, p i • G i y` of finitely many Lipschitz maps `G i` against weights `p i`, with spread
+`∑ i, p i * ‖G i y - ∇ f y‖ ^ 2` at most `σ ^ 2` at every point `y`. Let the index `I n` be revealed
+at time `n + 1`, independent of the past `ℱ n`, with `P(I n = i) = p i`. Then the recursion
+`x (n + 1) = x n - η n • G (I n) (x n)`, started at a square integrable point known at time `0`,
+is stochastic gradient descent for the oracle `G (I n) (x n)`. For a finite sum
+`f = ∑ i, p i * f i` with `G i = ∇ f i`, this is stochastic gradient descent sampling one term
+per step. -/
+theorem of_indep_index [IsFiniteMeasure P] {ι : Type*} [Fintype ι] [MeasurableSpace ι]
+    [MeasurableSingletonClass ι] {G : ι → E → E} {L : ι → ℝ≥0} {I : ℕ → Ω → ι} {p : ι → ℝ}
+    (hG : ∀ i, LipschitzWith (L i) (G i)) (hx₀ : StronglyMeasurable[ℱ 0] (x 0))
+    (hx : MemLp (x 0) 2 P) (hstep : ∀ n ω, x (n + 1) ω = x n ω - η n • G (I n ω) (x n ω))
+    (hI : ∀ n, Measurable[ℱ (n + 1)] (I n))
+    (hind : ∀ n, Indep (MeasurableSpace.comap (I n) inferInstance) (ℱ n) P)
+    (hlaw : ∀ n i, P.real (I n ⁻¹' {i}) = p i) (hgrad : ∀ y, ∇ f y = ∑ i, p i • G i y)
+    (hvar : ∀ y, ∑ i, p i * ‖G i y - ∇ f y‖ ^ 2 ≤ σ ^ 2) :
+    IsSGD ℱ P f η σ x (fun n ω ↦ G (I n ω) (x n ω)) := by
+  -- Following the branch selected by an index preserves measurability and square integrability.
+  have hsm {m : MeasurableSpace Ω} {y : Ω → E} {J : Ω → ι} (hy : StronglyMeasurable[m] y)
+      (hJ : Measurable[m] J) : StronglyMeasurable[m] fun ω ↦ G (J ω) (y ω) :=
+    (@stronglyMeasurable_uncurry_of_countable Ω E ι _ _ _ m _ (fun i ω ↦ G i (y ω))
+      fun i ↦ (hG i).continuous.comp_stronglyMeasurable hy).comp_measurable
+      (hJ.prodMk measurable_id)
+  have hmem {y : Ω → E} {J : Ω → ι} (hy : MemLp y 2 P)
+      (hm : AEStronglyMeasurable (fun ω ↦ G (J ω) (y ω)) P) :
+      MemLp (fun ω ↦ G (J ω) (y ω)) 2 P :=
+    (memLp_finsetSum Finset.univ fun i _ ↦
+      ((hG i).comp_memLp_of_isFiniteMeasure hy).norm).of_le hm (.of_forall fun ω ↦ by
+        refine (Finset.single_le_sum (fun i _ ↦ norm_nonneg (G i (y ω)))
+          (Finset.mem_univ (J ω))).trans (Real.le_norm_self _))
+  have hadapted : StronglyAdapted ℱ x := fun n ↦ by
+    induction n with
+    | zero => exact hx₀
+    | succ n ih =>
+      have ih' := ih.mono (ℱ.mono n.le_succ)
+      rw [funext (hstep n)]
+      exact ih'.sub ((hsm ih' (hI n)).const_smul (η n))
+  have hI' (n : ℕ) : Measurable (I n) := (hI n).mono (ℱ.le _) le_rfl
+  have hx₂ (n : ℕ) : MemLp (x n) 2 P := by
+    induction n with
+    | zero => exact hx
+    | succ n ih =>
+      rw [funext (hstep n)]
+      exact ih.sub ((hmem ih ((hsm ((hadapted n).mono (ℱ.le n)) (hI' n)).aestronglyMeasurable)
+        ).const_smul (η n))
+  have hGx (n : ℕ) (i : ι) : MemLp (fun ω ↦ G i (x n ω)) 2 P :=
+    (hG i).comp_memLp_of_isFiniteMeasure (hx₂ n)
+  have hcont : Continuous (∇ f) :=
+    (continuous_finsetSum _ fun i _ ↦ (hG i).continuous.const_smul (p i)).congr
+      fun y ↦ (hgrad y).symm
+  refine ⟨hstep, hadapted, fun n ↦ hsm ((hadapted n).mono (ℱ.mono n.le_succ)) (hI n),
+    fun n ↦ (hmem (hx₂ n) ((hsm ((hadapted n).mono (ℱ.le n)) (hI' n)).aestronglyMeasurable)
+      ).integrable_norm_pow two_ne_zero, fun n ↦ ?_, fun n ↦ ?_⟩
+  · filter_upwards [Probability.condExp_eval_ae_eq_sum_of_indep (ℱ.le n) (hI' n) (hind n)
+      (fun i ↦ (hG i).continuous.comp_stronglyMeasurable (hadapted n))
+      fun i ↦ (hGx n i).integrable one_le_two] with ω hω
+    rw [hω, hgrad]
+    simp only [hlaw]
+  · have hgradx : MemLp (fun ω ↦ ∇ f (x n ω)) 2 P := by
+      simp_rw [hgrad]
+      exact memLp_finsetSum _ fun i _ ↦ (hGx n i).const_smul (p i)
+    filter_upwards [Probability.condExp_eval_ae_eq_sum_of_indep (ℱ.le n) (hI' n) (hind n)
+      (h := fun i ω ↦ ‖G i (x n ω) - ∇ f (x n ω)‖ ^ 2)
+      (fun i ↦ (((hG i).continuous.sub hcont).norm.pow 2).comp_stronglyMeasurable (hadapted n))
+      fun i ↦ ((hGx n i).sub hgradx).integrable_norm_pow two_ne_zero] with ω hω
+    refine hω.trans_le ?_
+    simpa only [hlaw, smul_eq_mul] using hvar (x n ω)
 
 /-! ### Square integrability along the iterates -/
 
