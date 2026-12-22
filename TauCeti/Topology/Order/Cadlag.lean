@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Order.SuccPred.Limit
 public import Mathlib.Topology.Order.Cadlag
 import Mathlib.Topology.Instances.Nat
+import Mathlib.Topology.Order.AtTopBotIxx
 import TauCeti.Topology.Order.LeftRightLim
 
 /-!
@@ -39,6 +41,13 @@ reaches `ε` if and only if its values on `(-∞, T]` admit a uniform upper boun
 (`IsCadlag.forall_lt_and_leftLim_lt_iff_exists_le`), yielding the conditionally complete supremum
 criterion `IsCadlag.exists_le_or_le_leftLim_iff_le_sSup` and its complete-order form
 `IsCadlag.exists_le_or_le_leftLim_iff_le_biSup`.
+
+On a linear order which may have gaps, the left value of a function `f` at `s` is its limit along
+`atTop` on `Iio s`. It lies in every closed set containing the values of `f` on some `[a, s)` with
+`a < s` (`IsClosed.mem_of_tendsto_atTop_Iio`), and the function of left values on `(a, b]`, extended
+by zero, is left-continuous (`TauCeti.isLeftContinuous_indicator_Ioc_of_tendsto_atTop_Iio`). At a
+point without predecessor, the left value of a càdlàg path is its left limit
+(`IsCadlag.tendsto_atTop_Iio_leftLim`).
 -/
 
 public section
@@ -77,7 +86,46 @@ theorem leftLim_add_one_eq_of_not_continuousAt {α : Type*} [LinearOrder α]
 
 end Monotone
 
+/-- The left value of a function at `s` lies in every closed set which contains the values of the
+function on some `[a, s)` with `a < s`. -/
+theorem IsClosed.mem_of_tendsto_atTop_Iio {X Y : Type*} [LinearOrder X] [TopologicalSpace Y]
+    {C : Set Y} (hC : IsClosed C) {f : X → Y} {a s : X} {y : Y} (has : a < s)
+    (hf : Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 y)) (hfC : ∀ x ∈ Ico a s, f x ∈ C) : y ∈ C := by
+  have : Nonempty (Iio s) := ⟨⟨a, has⟩⟩
+  refine hC.mem_of_tendsto hf ?_
+  filter_upwards [eventually_ge_atTop (⟨a, has⟩ : Iio s)] with x hx
+  exact hfC x ⟨hx, x.property⟩
+
 namespace TauCeti
+
+/-- If `f'` is the function of left values of `f` on `(a, b]`, then `f'`, extended by zero, is
+left-continuous. -/
+theorem isLeftContinuous_indicator_Ioc_of_tendsto_atTop_Iio {X Y : Type*} [LinearOrder X]
+    [TopologicalSpace X] [OrderTopology X] [TopologicalSpace Y] [RegularSpace Y] [Zero Y]
+    {f f' : X → Y} {a b : X}
+    (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))) :
+    IsLeftContinuous ((Ioc a b).indicator f') := by
+  intro s
+  have hzero {x : X} (hx : x ∉ Ioc a b) : (Ioc a b).indicator f' x = 0 := indicator_of_notMem hx _
+  obtain hsa | has := le_or_gt s a
+  · refine continuousWithinAt_const.congr_of_eventuallyEq ?_ (hzero fun h ↦ h.1.not_ge hsa)
+    filter_upwards [self_mem_nhdsWithin] with x hx
+    exact hzero fun h ↦ (h.1.trans hx).not_ge hsa
+  obtain hbs | hsb := lt_or_ge b s
+  · refine continuousWithinAt_const.congr_of_eventuallyEq ?_ (hzero fun h ↦ h.2.not_gt hbs)
+    filter_upwards [Ioo_mem_nhdsLT hbs] with x hx
+    exact hzero fun h ↦ h.2.not_gt hx.1
+  have hs : s ∈ Ioc a b := ⟨has, hsb⟩
+  have : Nonempty (Iio s) := ⟨⟨a, has⟩⟩
+  rw [ContinuousWithinAt, indicator_of_mem hs]
+  refine (closed_nhds_basis (f' s)).tendsto_right_iff.2 fun V ⟨hV, hVc⟩ ↦ ?_
+  -- On `(c, s)` the path stays in the closed set `V`, hence so do its left values.
+  obtain ⟨c, hc⟩ := mem_atTop_sets.1 (hf' s hs hV)
+  filter_upwards [Ioo_mem_nhdsLT (max_lt has c.property)] with x hx
+  have hxab : x ∈ Ioc a b := ⟨(le_max_left _ _).trans_lt hx.1, hx.2.le.trans hsb⟩
+  rw [indicator_of_mem hxab]
+  exact hVc.mem_of_tendsto_atTop_Iio ((le_max_right _ _).trans_lt hx.1) (hf' x hxab)
+    fun y hy ↦ hc ⟨y, hy.2.trans hx.2⟩ hy.1
 
 /-- A single step, with the right-hand value at the jump, is càdlàg. -/
 theorem isCadlag_ite_le {ι E : Type*} [LinearOrder ι] [TopologicalSpace ι]
@@ -135,6 +183,12 @@ theorem tendsto_nhdsGT_leftLim {X Y : Type*} [LinearOrder X] [TopologicalSpace X
     [OrderTopology X] [TopologicalSpace Y] [RegularSpace Y] {f : X → Y} (hf : IsCadlag f)
     (x : X) : Tendsto f.leftLim (𝓝[>] x) (𝓝 (f x)) :=
   (hf.isRightContinuous x).tendsto.leftLim_nhdsGT
+
+/-- At a point without predecessor, the left value of a càdlàg path is its left limit. -/
+theorem tendsto_atTop_Iio_leftLim {X Y : Type*} [LinearOrder X] [TopologicalSpace X]
+    [OrderTopology X] [TopologicalSpace Y] {f : X → Y} (hf : IsCadlag f) {s : X}
+    (hs : Order.IsSuccPrelimit s) : Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f.leftLim s)) :=
+  (tendsto_comp_coe_Iio_atTop hs).2 (hf.tendsto_nhdsLT_leftLim s)
 
 /-- Stopping a càdlàg path at a deterministic horizon preserves the càdlàg property. -/
 theorem comp_min_const {X Y : Type*} [LinearOrder X] [TopologicalSpace X] [OrderClosedTopology X]

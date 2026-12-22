@@ -315,9 +315,8 @@ theorem vectorMeasureIcc_sub (hf : BoundedVariationOn f (Icc a b))
       (Ioc_subset_Ioc_right hx.2), BoundedVariationOn.vectorMeasure_Ioc _ hx.1]
   refine VectorMeasure.ext_of_restrict_Ioc hab (vectorMeasureIcc_restrict _ hab) ?_
     fun x hx ↦ ?_
-  · nth_rw 2 [← hf.vectorMeasureIcc_restrict hab, ← hg.vectorMeasureIcc_restrict hab]
-    ext s
-    simp
+  · rw [VectorMeasure.restrict_sub, hf.vectorMeasureIcc_restrict hab,
+      hg.vectorMeasureIcc_restrict hab]
   · rw [sub_apply, hincr _ _ x hx, hincr _ _ x hx, hincr _ _ x hx, hlim, hlim]
     abel
 

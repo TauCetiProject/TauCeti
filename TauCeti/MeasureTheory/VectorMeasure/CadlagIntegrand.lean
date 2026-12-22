@@ -10,15 +10,18 @@ public import Mathlib.Topology.Order.Cadlag
 public import TauCeti.MeasureTheory.VectorMeasure.FiniteHorizon
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.Order.SuccPred.IntervalSucc
-import Mathlib.Topology.Order.AtTopBotIxx
+import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.MeasureTheory.VectorMeasure.Integral
+import TauCeti.Topology.Order.Cadlag
+import TauCeti.Topology.Order.FineGrid
 
 /-!
 # Integrals of left limits against vector measures
 
 A bounded function `f` on a linearly ordered time set has a left value `f'` at `s` if `f x → f' s`
 as `x` increases through the times `x < s`. This file studies the integral of the function of left
-values against a vector measure `μ` of finite variation on `(a, b]`.
+values against a vector measure `μ` of finite variation on `(a, b]`. The time set is a
+second-countable linear order with its order topology, and its open sets are measurable.
 
 * The left values are integrable against `μ` on `(a, b]`.
 * The integral is the limit of the sums `∑ i, B (f (τ i)) (μ (τ i, τ (i + 1)])` over finer and
@@ -27,9 +30,9 @@ values against a vector measure `μ` of finite variation on `(a, b]`.
 
 For a path `g` which is right-continuous and of bounded variation, these are the
 Riemann–Stieltjes sums `∑ i, B (f (τ i)) (g (τ (i + 1)) - g (τ i))`. When `f` and `g` jump at the
-same time, the limit depends on where `f` is evaluated: the left ends give the integral of the left
-values, which is the one that appears in the integration by parts and change-of-variables formulas
-of stochastic calculus. Sums for a continuous `f`, with arbitrary tags, are treated in
+same time, the limit can depend on where `f` is evaluated: the left ends give the integral of the
+left values, which is the one that appears in the integration by parts and change-of-variables
+formulas of stochastic calculus. Sums for a continuous `f`, with arbitrary tags, are treated in
 `TauCeti.MeasureTheory.VectorMeasure.RiemannSums`.
 
 ## Conventions
@@ -38,11 +41,16 @@ The time set may have gaps, as `ℕ` does. The left value at a time with a prede
 the predecessor, while `Function.leftLim` is then the value at the time itself. To cover both cases,
 the statements for general time sets take a function `f'` with
 `Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))` on `(a, b]`. In a densely ordered time set one can
-take `f' = f.leftLim` for a càdlàg path `f`, and the statements in the namespace
-`BoundedVariationOn` are for that case.
+take `f' = f.leftLim` for a càdlàg path `f`. The statements in the namespace `BoundedVariationOn`
+are for that case: they assume in addition that the order is dense, that its closed intervals are
+compact and that the measurable sets are the Borel sets, as the Stieltjes measure of a path does.
 
 The grids become fine in the sense that every `[c, d)` with `a ≤ c < d ≤ b` eventually contains a
 grid point. On the real line, this holds as soon as the mesh tends to `0`.
+
+This condition on the grids, the description of left values by limits along `atTop` on `Iio s`, and
+the argument for the convergence of the step functions at a fixed time are shared with TauCeti
+PR #66272, on limits of sums along grids of a càdlàg path.
 
 ## Main results
 
@@ -51,7 +59,8 @@ grid point. On the real line, this holds as soon as the mesh tends to `0`.
 * `MeasureTheory.VectorMeasure.tendstoUniformlyOn_sum_left_min_Ioc` and
   `MeasureTheory.VectorMeasure.tendsto_sum_left_Ioc`: convergence of the sums for a vector measure.
 * `MeasureTheory.VectorMeasure.tendstoUniformlyOn_sum_left_min_sub`: convergence of the
-  Riemann–Stieltjes sums for a vector measure with cumulative function `g`, on any time set.
+  Riemann–Stieltjes sums for a vector measure with cumulative function `g`, on a time set which may
+  have gaps.
 * `BoundedVariationOn.integrable_leftLim_vectorMeasureIcc`,
   `BoundedVariationOn.tendstoUniformlyOn_sum_left_min_sub` and
   `BoundedVariationOn.tendsto_sum_left_sub`: the case of a càdlàg path and the Stieltjes measure of
@@ -72,74 +81,6 @@ open scoped ENNReal Topology
 
 variable {κ X E F G : Type*} [LinearOrder X]
 
-section LeftValues
-
-variable [TopologicalSpace X] [OrderTopology X] {a b : X}
-
-/-- If `f'` is the function of left values of `f` on `(a, b]`, then `f'`, extended by zero, is
-left-continuous. -/
-private theorem isLeftContinuous_indicator_leftValue [TopologicalSpace E] [RegularSpace E]
-    [Zero E] {f f' : X → E}
-    (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))) :
-    IsLeftContinuous ((Ioc a b).indicator f') := by
-  intro s
-  have hzero {x : X} (hx : x ∉ Ioc a b) : (Ioc a b).indicator f' x = 0 := indicator_of_notMem hx _
-  obtain hsa | has := le_or_gt s a
-  · refine continuousWithinAt_const.congr_of_eventuallyEq ?_ (hzero fun h ↦ h.1.not_ge hsa)
-    filter_upwards [self_mem_nhdsWithin] with x hx
-    exact hzero fun h ↦ (h.1.trans hx).not_ge hsa
-  obtain hbs | hsb := lt_or_ge b s
-  · refine continuousWithinAt_const.congr_of_eventuallyEq ?_ (hzero fun h ↦ h.2.not_gt hbs)
-    filter_upwards [Ioo_mem_nhdsLT hbs] with x hx
-    exact hzero fun h ↦ h.2.not_gt hx.1
-  have hs : s ∈ Ioc a b := ⟨has, hsb⟩
-  have : Nonempty (Iio s) := ⟨⟨a, has⟩⟩
-  rw [ContinuousWithinAt, indicator_of_mem hs]
-  refine (closed_nhds_basis (f' s)).tendsto_right_iff.2 fun V ⟨hV, hVc⟩ ↦ ?_
-  -- On `(c, s)` the path stays in the closed set `V`, hence so do its left values.
-  obtain ⟨c, hc⟩ := mem_atTop_sets.1 (hf' s hs hV)
-  filter_upwards [Ioo_mem_nhdsLT (max_lt has c.property)] with x hx
-  have hax : a < x := (le_max_left _ _).trans_lt hx.1
-  have hcx : (c : X) < x := (le_max_right _ _).trans_lt hx.1
-  have : Nonempty (Iio x) := ⟨⟨a, hax⟩⟩
-  have hxab : x ∈ Ioc a b := ⟨hax, hx.2.le.trans hsb⟩
-  rw [indicator_of_mem hxab]
-  refine IsClosed.mem_of_tendsto hVc (hf' x hxab) ?_
-  filter_upwards [eventually_ge_atTop (⟨c, hcx⟩ : Iio x)] with y hy
-  exact hc ⟨y, y.property.trans hx.2⟩ hy
-
-omit [TopologicalSpace X] [OrderTopology X] in
-/-- The left values of a function on `(a, b]` satisfy every bound of the function on `[a, b]`. -/
-private theorem norm_leftValue_le [SeminormedAddCommGroup E] {f f' : X → E}
-    (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))) {C : ℝ}
-    (hC : ∀ s ∈ Icc a b, ‖f s‖ ≤ C) {s : X} (hs : s ∈ Ioc a b) : ‖f' s‖ ≤ C := by
-  have : Nonempty (Iio s) := ⟨⟨a, hs.1⟩⟩
-  refine le_of_tendsto (hf' s hs).norm ?_
-  filter_upwards [eventually_ge_atTop (⟨a, hs.1⟩ : Iio s)] with x hx
-  exact hC x ⟨hx, (le_of_lt x.property).trans hs.2⟩
-
-/-- In a second-countable order, the grids which become fine along a filter `l` become fine along
-a coarser, countably generated filter. This gives access to dominated convergence for arbitrary
-families of grids. -/
-private theorem exists_isCountablyGenerated_fine [SecondCountableTopology X] {l : Filter κ}
-    {τ : κ → ℕ → X} (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i, τ k i ∈ Ico c d) :
-    ∃ l' : Filter κ, l ≤ l' ∧ l'.IsCountablyGenerated ∧
-      ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l', ∃ i, τ k i ∈ Ico c d := by
-  obtain ⟨D, -, hDc, hD⟩ := exists_countable_subset_mem_closure_inter_Ici (univ : Set X)
-  obtain ⟨D', -, hDc', hD'⟩ := exists_countable_subset_mem_closure_inter_Iic (univ : Set X)
-  let S : Set (X × X) := {p ∈ D ×ˢ D' | a ≤ p.1 ∧ p.1 < p.2 ∧ p.2 ≤ b}
-  have : Countable S := ((hDc.prod hDc').mono (sep_subset _ _)).to_subtype
-  refine ⟨⨅ p : S, 𝓟 {k | ∃ i, τ k i ∈ Ico p.val.1 p.val.2}, ?_, inferInstance, ?_⟩
-  · refine le_iInf fun ⟨p, _, hap, hp, hpb⟩ ↦ le_principal_iff.2 (hfine _ _ hap hp hpb)
-  intro c d hac hcd hdb
-  obtain ⟨x, hxd, hxD, hcx⟩ := mem_closure_iff.1 (hD c (mem_univ c)) _ isOpen_Iio hcd
-  obtain ⟨y, hxy, hyD, hyd⟩ := mem_closure_iff.1 (hD' d (mem_univ d)) _ isOpen_Ioi hxd
-  filter_upwards [mem_iInf_of_mem (⟨(x, y), ⟨hxD, hyD⟩, hac.trans hcx, hxy, hyd.trans hdb⟩ : S)
-    (mem_principal_self _)] with k ⟨i, hi⟩
-  exact ⟨i, Ico_subset_Ico hcx hyd hi⟩
-
-end LeftValues
-
 section Step
 
 variable {a b s : X} {n : ℕ} {τ : ℕ → X}
@@ -158,9 +99,8 @@ private theorem exists_leftStepSum_eq [AddCommMonoid E] (f : X → E) (hτ : Mon
   simp only [mem_iUnion, mem_Ico, zero_le, true_and, Nat.succ_eq_succ, Nat.succ_eq_add_one] at hs
   obtain ⟨i, hi, hsi⟩ := hs
   refine ⟨i, hi, hsi.1, fun j hj ↦ hτ (not_lt.1 fun h ↦ (hsi.2.trans (hτ h)).not_gt hj), ?_⟩
-  rw [leftStepSum, Finset.sum_eq_single_of_mem i (Finset.mem_range.2 hi), indicator_of_mem hsi]
-  exact fun j _ hji ↦ indicator_of_notMem
-    (disjoint_left.1 (hτ.pairwise_disjoint_on_Ioc_succ hji.symm) hsi) _
+  exact Finset.sum_indicator_apply_of_mem (hτ.pairwise_disjoint_on_Ioc_succ.set_pairwise _)
+    (Finset.mem_range.2 hi) hsi fun j _ ↦ f (τ j)
 
 private theorem norm_leftStepSum_le [SeminormedAddCommGroup E] {f : X → E} {C : ℝ}
     (hC : ∀ x ∈ Icc a b, ‖f x‖ ≤ C) (hτ : Monotone τ) (h₀ : τ 0 = a) (hn : τ n = b)
@@ -169,6 +109,13 @@ private theorem norm_leftStepSum_le [SeminormedAddCommGroup E] {f : X → E} {C 
   obtain ⟨i, hi, -, -, heq⟩ := exists_leftStepSum_eq f hτ hs
   rw [heq]
   exact hC _ ⟨hτ i.zero_le, hτ hi.le⟩
+
+/-- The left values of a function on `(a, b]` satisfy every bound of the function on `[a, b]`. -/
+private theorem norm_leftValue_le [SeminormedAddCommGroup E] {f f' : X → E}
+    (hf' : ∀ s ∈ Ioc a b, Tendsto (fun x : Iio s ↦ f x) atTop (𝓝 (f' s))) {C : ℝ}
+    (hC : ∀ s ∈ Icc a b, ‖f s‖ ≤ C) (hs : s ∈ Ioc a b) : ‖f' s‖ ≤ C :=
+  mem_closedBall_zero_iff.1 <| Metric.isClosed_closedBall.mem_of_tendsto_atTop_Iio hs.1 (hf' s hs)
+    fun x hx ↦ mem_closedBall_zero_iff.2 (hC x ⟨hx.1, hx.2.le.trans hs.2⟩)
 
 private theorem stronglyMeasurable_leftStepSum [TopologicalSpace X] [OrderClosedTopology X]
     [MeasurableSpace X] [OpensMeasurableSpace X] [SeminormedAddCommGroup E] (f : X → E)
@@ -203,7 +150,12 @@ private theorem tendsto_lintegral_leftStepSum_sub [TopologicalSpace X] [OrderTop
     (hτ : ∀ k, Monotone (τ k)) (h₀ : ∀ k, τ k 0 = a) (hn : ∀ k, τ k (n k) = b)
     (hfine : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l, ∃ i, τ k i ∈ Ico c d) :
     Tendsto (fun k ↦ ∫⁻ s, ‖leftStepSum f (τ k) (n k) s - f' s‖ₑ ∂m) l (𝓝 0) := by
-  obtain ⟨l', hl, _, hfine'⟩ := exists_isCountablyGenerated_fine hfine
+  -- Dominated convergence needs a countably generated filter.
+  obtain ⟨l', hl, _, hfine'⟩ :=
+    TauCeti.exists_isCountablyGenerated_eventually_inter_Ico_nonempty (S := fun k ↦ range (τ k))
+      (by simpa [Set.Nonempty] using hfine)
+  replace hfine' : ∀ c d, a ≤ c → c < d → d ≤ b → ∀ᶠ k in l', ∃ i, τ k i ∈ Ico c d := by
+    simpa [Set.Nonempty] using hfine'
   have hfin : ∫⁻ _, ENNReal.ofReal (C + C) ∂m ≠ ∞ := by
     simpa using ENNReal.mul_ne_top ENNReal.ofReal_ne_top (measure_ne_top m univ)
   have hdom := tendsto_lintegral_filter_of_dominated_convergence' (l := l') (μ := m)
@@ -224,7 +176,7 @@ end Step
 
 namespace MeasureTheory.VectorMeasure
 
-variable [TopologicalSpace X] [OrderTopology X] [MeasurableSpace X] [BorelSpace X]
+variable [TopologicalSpace X] [OrderTopology X] [MeasurableSpace X] [OpensMeasurableSpace X]
   [NormedAddCommGroup E] [NormedAddCommGroup F] {μ : VectorMeasure X F} {f f' : X → E} {a b : X}
 
 /-- **The left values of a bounded function are integrable** on `(a, b]` against every vector
@@ -236,8 +188,9 @@ theorem integrableOn_Ioc_of_tendsto_atTop_Iio [SecondCountableTopology X]
   obtain ⟨C, hC⟩ := isBounded_iff_forall_norm_le.1 hf
   have hmeas : AEStronglyMeasurable f' (μ.variation.restrict (Ioc a b)) :=
     (aestronglyMeasurable_indicator_iff measurableSet_Ioc).1
-      (isLeftContinuous_indicator_leftValue hf').stronglyMeasurable.aestronglyMeasurable
-  change Integrable f' (μ.restrict (Ioc a b)).variation
+      (TauCeti.isLeftContinuous_indicator_Ioc_of_tendsto_atTop_Iio
+        hf').stronglyMeasurable.aestronglyMeasurable
+  unfold VectorMeasure.IntegrableOn VectorMeasure.Integrable
   rw [variation_restrict measurableSet_Ioc]
   exact MeasureTheory.IntegrableOn.of_bound hμ.lt_top hmeas C <|
     (ae_restrict_mem measurableSet_Ioc).mono fun s hs ↦
@@ -255,7 +208,7 @@ private theorem setIntegral_leftStepSum [OrderClosedTopology X] [CompleteSpace G
       ∑ i ∈ Finset.range n, B (f (τ i)) (μ (Ioc (min (τ i) t) (min (τ (i + 1)) t))) := by
   have : IsFiniteMeasure (μ.restrict (Ioc a t)).variation := by
     rw [variation_restrict measurableSet_Ioc]
-    exact ⟨by simpa using (measure_mono (Ioc_subset_Ioc_right ht)).trans_lt hμ.lt_top⟩
+    exact isFiniteMeasure_restrict.2 (measure_ne_top_of_subset (Ioc_subset_Ioc_right ht) hμ)
   simp only [leftStepSum]
   rw [integral_finsetSum _ fun i _ ↦ (MeasureTheory.integrable_const _).indicator measurableSet_Ioc]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -286,7 +239,7 @@ theorem tendstoUniformlyOn_sum_left_min_Ioc
   replace hC (x : X) (hx : x ∈ Icc a b) : ‖f x‖ ≤ C := hC _ (mem_image_of_mem f hx)
   let ν := μ.restrict (Ioc a b)
   have hν : ν.variation = μ.variation.restrict (Ioc a b) := variation_restrict measurableSet_Ioc
-  have : IsFiniteMeasure ν.variation := ⟨by simpa [hν] using hμ.lt_top⟩
+  have : IsFiniteMeasure ν.variation := hν ▸ isFiniteMeasure_restrict.2 hμ
   have hmem : ∀ᵐ s ∂ν.variation, s ∈ Ioc a b := hν ▸ ae_restrict_mem measurableSet_Ioc
   have hint : ν.Integrable f' := integrableOn_Ioc_of_tendsto_atTop_Iio hμ hf hf'
   have hstep (k : κ) : ν.Integrable (leftStepSum f (τ k) (n k)) :=
@@ -346,12 +299,6 @@ variable [DenselyOrdered X] [TopologicalSpace X] [OrderTopology X] [SecondCounta
   [NormedAddCommGroup E] [NormedAddCommGroup F] [CompleteSpace F]
   {g : X → F} {y : X → E} {a b : X}
 
-omit [SecondCountableTopology X] [CompactIccSpace X] [MeasurableSpace X] [BorelSpace X] in
-/-- In a densely ordered space, the left value of a càdlàg path is its left limit. -/
-private theorem tendsto_atTop_Iio_leftLim (hy : IsCadlag y) (s : X) :
-    Tendsto (fun x : Iio s ↦ y x) atTop (𝓝 (y.leftLim s)) :=
-  (tendsto_comp_coe_Iio_atTop (.of_dense s)).2 (hy.tendsto_nhdsLT_leftLim s)
-
 /-- The left limit of a càdlàg path is integrable against the Stieltjes measure of a path of
 bounded variation on `[a, b]`. -/
 theorem integrable_leftLim_vectorMeasureIcc (hg : BoundedVariationOn g (Icc a b)) (hab : a ≤ b)
@@ -359,7 +306,7 @@ theorem integrable_leftLim_vectorMeasureIcc (hg : BoundedVariationOn g (Icc a b)
   rw [← hg.vectorMeasureIcc_restrict hab]
   exact VectorMeasure.integrableOn_Ioc_of_tendsto_atTop_Iio (measure_ne_top _ _)
     (isBounded_image_of_isCadlag_of_isCompact hy isCompact_Icc)
-    fun s _ ↦ tendsto_atTop_Iio_leftLim hy s
+    fun s _ ↦ hy.tendsto_atTop_Iio_leftLim (.of_dense s)
 
 variable [NormedSpace ℝ E] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
   {l : Filter κ}
@@ -381,7 +328,7 @@ theorem tendstoUniformlyOn_setIntegral_leftLim_of_tendsto_eVariationOn
     (.of_forall fun k ↦ ((hg k).integrable_leftLim_vectorMeasureIcc hab hy).integrableOn)
     (hh.integrable_leftLim_vectorMeasureIcc hab hy).integrableOn
     (isBounded_iff_forall_norm_le.2 ⟨C, forall_mem_image.2 fun s hs ↦
-      norm_leftValue_le (fun s _ ↦ tendsto_atTop_Iio_leftLim hy s)
+      norm_leftValue_le (fun s _ ↦ hy.tendsto_atTop_Iio_leftLim (.of_dense s))
         (fun x hx ↦ hC _ (mem_image_of_mem y hx)) hs⟩)
     (tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim
       (fun _ ↦ zero_le) fun k ↦ ?_)
@@ -405,7 +352,7 @@ theorem tendstoUniformlyOn_sum_left_min_sub (hg : BoundedVariationOn g (Icc a b)
       (fun t ↦ ∫ᵛ s in Ioc a t, y.leftLim s ∂[B; hg.vectorMeasureIcc hab]) l (Icc a b) := by
   refine VectorMeasure.tendstoUniformlyOn_sum_left_min_sub (fun c d hac hcd hdb ↦ ?_)
     (measure_ne_top _ _) (isBounded_image_of_isCadlag_of_isCompact hy isCompact_Icc)
-    (fun s _ ↦ tendsto_atTop_Iio_leftLim hy s) hτ h₀ hn hfine
+    (fun s _ ↦ hy.tendsto_atTop_Iio_leftLim (.of_dense s)) hτ h₀ hn hfine
   have hc : c ∈ Icc a b := ⟨hac, hcd.trans hdb⟩
   have hd : d ∈ Icc a b := ⟨hac.trans hcd, hdb⟩
   exact hg.vectorMeasureIcc_Ioc hab (hgr c hc) (hgr d hd) hc hd hcd
