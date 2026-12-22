@@ -9,11 +9,10 @@ public import Mathlib.NumberTheory.NumberField.Discriminant.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FirstMinimum
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.LinearAlgebra.LinearIndependent.Update
-import TauCeti.LinearAlgebra.SesquilinearForm.Rank
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Determinant
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.FrameFor.FramedHermitianSpace
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.ShortIsotropic
 import TauCeti.NumberTheory.NumberField.Global.Adeles.Minkowski.Second
-import TauCeti.Topology.Instances.Matrix.Prod
 
 /-!
 # The isotropic subspace of a point high in a cusp
@@ -52,61 +51,8 @@ open scoped NumberField.AdeleRing NNReal
 
 namespace TauCeti.FramedHermitianSpace
 
-section FrameLength
-
-variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
-  {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
-
-/-- The frame as one matrix in `GL_n(𝔸)`. -/
-private noncomputable abbrev frameGL : GL ι 𝔸[E] :=
-  (GeneralLinearGroup.prodEquiv ι (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm V.frame
-
-private theorem map_snd_frameGL :
-    GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) V.frameGL = V.frame.2 := by
-  ext i j : 2
-  simp [GeneralLinearGroup.val_prodEquiv_symm_apply]
-
-private theorem map_fst_frameGL :
-    GeneralLinearGroup.map (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) V.frameGL = V.frame.1 := by
-  ext i j : 2
-  simp [GeneralLinearGroup.val_prodEquiv_symm_apply]
-
-/-- The lattice of the frame in `GL_n(𝔸)` is `Λ_V`. -/
-private theorem mem_frameLattice_frameGL_iff {ξ : ι → E} :
-    ξ ∈ (GeneralLinearGroup.map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) V.frameGL).frameLattice ↔
-      ξ ∈ V.lattice := by
-  rw [map_snd_frameGL, GeneralLinearGroup.mem_frameLattice_iff, mem_lattice_iff]
-  rfl
-
-/-- The length of a rational vector at the frame in `GL_n(𝔸)` is its length in `V`. -/
-private theorem frameLength_frameGL (ξ : ι → E) :
-    GeneralLinearGroup.frameLength V.frameGL ξ = V.vectorLength ξ := by
-  have hfst (i : ι) : (((↑V.frameGL⁻¹ : Matrix ι ι 𝔸[E]) *ᵥ (algebraMap E 𝔸[E] ∘ ξ)) i).1 =
-      ((↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ
-        (algebraMap E (InfiniteAdeleRing E) ∘ ξ)) i := by
-    rw [← map_fst_frameGL, ← map_inv]
-    exact RingHom.map_mulVec (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) _ _ i
-  rw [GeneralLinearGroup.frameLength_def, vectorLength_def, EuclideanSpace.norm_eq,
-    Fintype.sum_prod_type]
-  simp only [archCoords_apply, InfinitePlace.Completion.norm_extensionEmbedding, hfst]
-
-end FrameLength
-
 variable {E : Type} {ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι]
   [DecidableEq ι] {s : ι → ℤˣ} (V : FramedHermitianSpace E s)
-
-private theorem ideleNorm_det_frameGL : ideleNorm (GeneralLinearGroup.det V.frameGL) = 1 := by
-  rw [← V.ideleNorm_det_frame]
-  congr 1
-  refine Units.ext (Prod.ext ?_ ?_)
-  · refine (congrArg Units.val (GeneralLinearGroup.map_det
-      (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) V.frameGL)).symm.trans ?_
-    rw [map_fst_frameGL]
-    simp
-  · refine (congrArg Units.val (GeneralLinearGroup.map_det
-      (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) V.frameGL)).symm.trans ?_
-    rw [map_snd_frameGL]
-    simp
 
 /-- Minkowski's second theorem for the lattice of `V`, with the vectors indexed by `Fin (m + 1)`. -/
 private theorem exists_linearIndependent_mem_lattice_prod_vectorLength_sq_le {m : ℕ}
@@ -119,11 +65,12 @@ private theorem exists_linearIndependent_mem_lattice_prod_vectorLength_sq_le {m 
     positivity
   obtain ⟨v, hv, hmem, -, hprod⟩ :=
     GeneralLinearGroup.exists_linearIndependent_ideleNorm_det_mul_prod_frameLength_le_rootDiscr
-      V.frameGL
+      V.adelicFrame
   let e : Fin (m + 1) ≃ Fin (Fintype.card ι) := finCongr hm.symm
-  refine ⟨v ∘ e, hv.comp e e.injective, fun j ↦ V.mem_frameLattice_frameGL_iff.1 (hmem (e j)), ?_⟩
-  simp only [ideleNorm_det_frameGL, Units.val_one, NNReal.coe_one, one_mul, frameLength_frameGL,
-    Finset.prod_pow] at hprod
+  refine ⟨v ∘ e, hv.comp e e.injective,
+    fun j ↦ V.frameLattice_map_snd_adelicFrame.le (hmem (e j)), ?_⟩
+  simp only [ideleNorm_det_adelicFrame, Units.val_one, NNReal.coe_one, one_mul,
+    frameLength_adelicFrame, Finset.prod_pow] at hprod
   rw [← e.prod_comp, pow_mul, mul_comm (Fintype.card (InfinitePlace E)) (Fintype.card ι),
     pow_mul] at hprod
   exact (pow_le_pow_iff_left₀ (by positivity) (by positivity) Fintype.card_ne_zero).1 hprod
@@ -179,20 +126,6 @@ theorem exists_basis_mem_lattice_prod_vectorLength_sq_le {m : ℕ} (hm : Fintype
     rw [h]
     exact (pow_le_pow_left₀ (Finset.prod_nonneg fun _ _ ↦ V.vectorLength_nonneg _) hu_prod
       2).trans hprod
-
-/-- If the first minimum of `V` is below one, the dimension of `V` is at least two: the lattice of
-`V` contains a nonzero isotropic vector, and the form of `V` is nondegenerate. -/
-theorem two_le_card_of_firstMinimum_lt_one (h : V.firstMinimum < 1) : 2 ≤ Fintype.card ι := by
-  obtain ⟨x, -, hx, hiso, -⟩ := V.exists_isotropic_vectorLength_eq_firstMinimum h
-  have hle : Submodule.span E {x} ≤ (Submodule.span E {x}).orthogonalBilin V.gramForm := by
-    rw [Submodule.span_singleton_le_iff_mem, Submodule.mem_orthogonalBilin_span]
-    rintro _ rfl
-    rwa [gramForm_apply]
-  have hdim := (Submodule.span E {x}).finrank_add_finrank_orthogonalBilin V.nondegenerate_gramForm.1
-  have hrank := Submodule.finrank_mono hle
-  rw [Module.finrank_fintype_fun_eq_card] at hdim
-  rw [finrank_span_singleton hx] at hdim hrank
-  omega
 
 variable (E ι) in
 /-- **The isotropic subspace of a point high in a cusp.** There is `κ > 0`, depending only on `E`

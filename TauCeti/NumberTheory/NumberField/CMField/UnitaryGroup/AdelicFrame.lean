@@ -267,6 +267,10 @@ normal form and the `simpNF` linter rejects the attribute. -/
 theorem star_gramForm (x y : ι → E) : star (V.gramForm x y) = V.gramForm y x := by
   simpa only [gramForm_apply] using V.isHermitian_gram.star_dotProduct_mulVec_comm x y
 
+/-- The rational Gram pairing is reflexive: orthogonality is symmetric. -/
+theorem isRefl_gramForm : V.gramForm.IsRefl := fun x y h ↦ by
+  rw [← V.star_gramForm x y, h, star_zero]
+
 /-- The rational Gram pairing is nondegenerate. -/
 theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
   have hd : V.gram.Nondegenerate :=
