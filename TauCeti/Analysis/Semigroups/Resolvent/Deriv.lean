@@ -45,7 +45,7 @@ The contraction case `(omega, M) = (0, 1)` is recorded as a corollary.
 
 ## Implementation notes
 
-Mathlib's `spectrum.hasDerivAt_resolvent_const_left` proves the same derivative formula for the
+Mathlib's `hasDerivAt_resolvent_const_left` proves the same derivative formula for the
 resolvent of an element of a Banach algebra. It does not apply here: the generator of a
 C₀-semigroup need not be bounded (it is a densely defined operator on a subspace, and is
 bounded exactly for the uniformly continuous semigroups), so in general there is no algebra
@@ -115,7 +115,7 @@ private theorem norm_resolventFun_second_order_le (hb : S.HasGrowthBound omega M
 
 /-- **The resolvent is differentiable in the spectral parameter**, with derivative `-R(lambda)²`
 taken in the operator norm. This is the semigroup analogue of Mathlib's
-`spectrum.hasDerivAt_resolvent_const_left`, proved from the resolvent identity because the
+`hasDerivAt_resolvent_const_left`, proved from the resolvent identity because the
 generator need not be a bounded operator. -/
 theorem hasDerivAt_resolventFun (hb : S.HasGrowthBound omega M) {lambda : ℝ}
     (hl : omega < lambda) :

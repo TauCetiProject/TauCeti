@@ -120,7 +120,7 @@ private lemma toPushforwardSubscheme_inf_eq_zero {T : X.Modules} (x : T ⟶ Sche
   -- Evaluate the composites and the zero morphisms on `t`.
   simp only [Scheme.Modules.Hom.comp_app, Scheme.Modules.Hom.zero_app, AddCommGrpCat.hom_comp,
     AddCommGrpCat.hom_zero, AddMonoidHom.coe_comp, Function.comp_apply,
-    AddMonoidHom.zero_apply] at hI' hJ' ⊢
+    zero_apply] at hI' hJ' ⊢
   refine (I ⊓ J).subschemeι_app_eq_zero_iff.mpr ?_
   rw [sections_inf]
   exact ⟨I.subschemeι_app_eq_zero_iff.mp hI', J.subschemeι_app_eq_zero_iff.mp hJ'⟩

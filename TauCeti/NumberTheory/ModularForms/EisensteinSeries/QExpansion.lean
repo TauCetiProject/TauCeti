@@ -197,8 +197,8 @@ theorem qExpansion_identity_zmod (f : ZMod v → ℂ) {k : ℕ} (hk : 2 ≤ k) (
 /-- **Reading `q`-coefficients off a double series.** If `f τ - V` is the sum over `c, k ≥ 1` of
 `K w(c, k) q_h^(c k)`, then the constant `q_h`-coefficient of `f` is `V` and for `n ≥ 1` its
 `n`-th coefficient is `K ∑_{c k = n} w(c, k)`: the double series is regrouped by `n = c k`
-(`HasSum.sum_divisorsAntidiagonal`). Every Eisenstein series expansion in this file and in weight
-one is read off through this. -/
+(`HasSum.sum_divisorsAntidiagonal_mul_pow`). Every Eisenstein series expansion in this file and in
+weight one is read off through this. -/
 theorem qExpansion_coeff_of_hasSum_pnat {F : Type*} [FunLike F ℍ ℂ]
     {Γ : Subgroup (GL (Fin 2) ℝ)} {k : ℤ} [ModularFormClass F Γ k] {f : F} {h : ℝ} (hh : 0 < h)
     (hΓ : h ∈ Γ.strictPeriods) (V K : ℂ) (w : ℕ → ℕ → ℂ)
@@ -206,25 +206,16 @@ theorem qExpansion_coeff_of_hasSum_pnat {F : Type*} [FunLike F ℍ ℂ]
       K * w p.1 p.2 * Function.Periodic.qParam h τ ^ ((p.1 : ℕ) * p.2)) (f τ - V)) (n : ℕ) :
     (qExpansion h f).coeff n =
       if n = 0 then V else K * ∑ x ∈ n.divisorsAntidiagonal, w x.1 x.2 := by
-  set a : ℕ → ℂ := fun n ↦ ∑ x ∈ n.divisorsAntidiagonal, w x.1 x.2 with ha
-  refine (ModularFormClass.qExpansion_coeff_unique (c := fun n ↦ if n = 0 then V else K * a n)
-    hh hΓ (fun τ ↦ ?_) n).symm
-  set q := Function.Periodic.qParam h τ
-  -- regroup the double series by `n = c k`; each group carries `q ^ n`
-  have hgroup (n : ℕ+) : ∑ x ∈ (n : ℕ).divisorsAntidiagonal, K * w x.1 x.2 * q ^ (x.1 * x.2) =
-      K * a n * q ^ (n : ℕ) := by
-    rw [ha, Finset.mul_sum, Finset.sum_mul]
-    refine Finset.sum_congr rfl fun x hx ↦ ?_
-    rw [(Nat.mem_divisorsAntidiagonal.mp hx).1]
-  have H := (hf τ).sum_divisorsAntidiagonal (f := fun c k ↦ K * w c k * q ^ (c * k))
-  simp_rw [hgroup] at H
-  have H' := (hasSum_pnat_iff (f := fun n : ℕ ↦ K * a n * q ^ n)).mp H
-  convert! H'.add (hasSum_ite_eq 0 V) using 1
-  · ext m
-    rcases eq_or_ne m 0 with rfl | hm
-    · simp [a]
-    · simp [hm]
-  · simp [a]
+  refine (ModularFormClass.qExpansion_coeff_unique (f := f) (c := fun n ↦
+    if n = 0 then V else K * ∑ x ∈ n.divisorsAntidiagonal, w x.1 x.2) hh hΓ (fun τ ↦ ?_) n).symm
+  -- regroup the double series by `n = c k`, and add the constant term `V`
+  have H := ((hf τ).sum_divisorsAntidiagonal_mul_pow (f := fun c k ↦ K * w c k)).add
+    (hasSum_ite_eq 0 V)
+  rw [sub_add_cancel] at H
+  refine H.congr_fun fun m ↦ ?_
+  rcases eq_or_ne m 0 with rfl | hm
+  · simp
+  · simp [hm, Finset.mul_sum]
 
 /-! ### The Eisenstein series with character -/
 

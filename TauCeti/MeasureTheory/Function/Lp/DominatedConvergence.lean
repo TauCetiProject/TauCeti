@@ -61,6 +61,9 @@ The results on `Lᵖ` seminorms over sets only need a topology and an extended n
   in `Lᵖ` outside the ball of radius `r` about a point tends to zero as `r → ∞`.
 * `TauCeti.limsup_eLpNorm_restrict_le`: `limsup ‖g‖_{Lᵖ(s n)} ≤ ‖g‖_{Lᵖ(limsup s n)}` for
   `p < ∞` when the `s n` lie in a set `t` with `g ∈ Lᵖ(t)`.
+* `TauCeti.tendsto_eLpNorm_cutoff_smul_add_sub`: for cutoffs `ρ n` on the line with
+  `|ρ n'| ≤ C (1 + |s|)⁻¹`, `ρ n g + ρ n' k → g` in `Lᵖ` when `g` and `(1 + |s|)⁻¹ k` are in `Lᵖ`,
+  with the pointwise error estimate `TauCeti.norm_smul_add_smul_sub_le`.
 -/
 
 public section
@@ -343,5 +346,63 @@ theorem limsup_eLpNorm_restrict_le {α E : Type*} [MeasurableSpace α] {μ : Mea
   rw [Function.comp_def] at hmap
   rw [← hmap]
   exact ENNReal.rpow_le_rpow (limsup_setLIntegral_le hm.aemeasurable hs hst hfin) hpos
+
+/-- **The pointwise error of a truncation.** For `|r| ≤ 1` and `|r'| ≤ C (1 + |t|)⁻¹`,
+`‖r g + r' k - g‖ ≤ (2 + |C|) (‖g‖ + ‖(1 + |t|)⁻¹ k‖)`. -/
+theorem norm_smul_add_smul_sub_le {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {r r' C t : ℝ} (hr : |r| ≤ 1) (hr' : |r'| ≤ C * (1 + |t|)⁻¹) (g k : E) :
+    ‖r • g + r' • k - g‖ ≤ (2 + |C|) * (‖g‖ + ‖(1 + |t|)⁻¹ • k‖) := by
+  have ht : (0 : ℝ) < 1 + |t| := by positivity
+  have hid : r • g + r' • k - g = (r - 1) • g + (r' * (1 + |t|)) • ((1 + |t|)⁻¹ • k) := by
+    rw [smul_smul, mul_assoc, mul_inv_cancel₀ ht.ne', mul_one, sub_smul, one_smul]
+    abel
+  have h₁ : |r - 1| ≤ 2 + |C| := by
+    linarith [abs_sub r 1, abs_one (α := ℝ), abs_nonneg C]
+  have h₂ : |r' * (1 + |t|)| ≤ 2 + |C| := by
+    rw [abs_mul, abs_of_pos ht]
+    calc |r'| * (1 + |t|) ≤ C * (1 + |t|)⁻¹ * (1 + |t|) := by gcongr
+      _ = C := by field_simp
+      _ ≤ 2 + |C| := by linarith [le_abs_self C]
+  rw [hid]
+  refine (norm_add_le _ _).trans ?_
+  rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_eq_abs]
+  exact (add_le_add (mul_le_mul_of_nonneg_right h₁ (norm_nonneg g))
+    (mul_le_mul_of_nonneg_right h₂ (norm_nonneg ((1 + |t|)⁻¹ • k)))).trans_eq
+      (mul_add _ _ _).symm
+
+/-- **Truncation in `Lᵖ`.** Let `q < ∞`, and let `ρ n` and `ρ' n` be almost everywhere strongly
+measurable with `|ρ n| ≤ 1` and `|ρ' n s| ≤ C (1 + |s|)⁻¹`, such that at each point eventually
+`ρ n s = 1` and `ρ' n s = 0`. For `g ∈ Lᵖ` and `(1 + |s|)⁻¹ k ∈ Lᵖ`, the functions
+`ρ n g + ρ' n k` tend to `g` in `Lᵖ`. Typically `ρ n` are cutoffs on the line and `ρ' n` their
+derivatives (`TauCeti.exists_expanding_cutoff_abs_deriv_le`), and `ρ n g + ρ' n k` is a
+component of the derivative of a truncation. -/
+theorem tendsto_eLpNorm_cutoff_smul_add_sub {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {μ : Measure ℝ} {q : ℝ≥0∞} (hq : q ≠ ⊤) {C : ℝ} {ρ ρ' : ℕ → ℝ → ℝ}
+    (hρm : ∀ n, AEStronglyMeasurable (ρ n) μ) (hρ'm : ∀ n, AEStronglyMeasurable (ρ' n) μ)
+    (hρ : ∀ n s, |ρ n s| ≤ 1) (hρ' : ∀ n s, |ρ' n s| ≤ C * (1 + |s|)⁻¹)
+    (hlim : ∀ s, ∀ᶠ n in atTop, ρ n s = 1 ∧ ρ' n s = 0) {g k : ℝ → E} (hg : MemLp g q μ)
+    (hk : MemLp (fun s ↦ (1 + |s|)⁻¹ • k s) q μ) :
+    Tendsto (fun n ↦ eLpNorm ((fun s ↦ ρ n s • g s + ρ' n s • k s) - g) q μ) atTop (𝓝 0) := by
+  have hk_meas : AEStronglyMeasurable k μ := by
+    have h : AEStronglyMeasurable (fun s ↦ (1 + |s|) • ((1 + |s|)⁻¹ • k s)) μ :=
+      (by fun_prop : Continuous fun s : ℝ ↦ 1 + |s|).aestronglyMeasurable.smul
+        hk.aestronglyMeasurable
+    refine h.congr (ae_of_all _ fun s ↦ ?_)
+    simp only [smul_smul, mul_inv_cancel₀ (show (1 : ℝ) + |s| ≠ 0 by positivity), one_smul]
+  refine tendsto_eLpNorm_sub_of_ae_tendsto hq (Eventually.of_forall fun n ↦
+      ((hρm n).smul hg.aestronglyMeasurable).add ((hρ'm n).smul hk_meas))
+    (hg.norm.add hk.norm) (C := (2 + |C|).toNNReal)
+    (Eventually.of_forall fun n ↦ ae_of_all _ fun s ↦ ?_)
+    (ae_of_all _ fun s ↦ tendsto_const_nhds.congr' ((hlim s).mono fun n hn ↦ by
+      simp [hn.1, hn.2]))
+  have hb : 0 ≤ ‖g s‖ + ‖(1 + |s|)⁻¹ • k s‖ := by positivity
+  calc ‖ρ n s • g s + ρ' n s • k s - g s‖ₑ
+      = ENNReal.ofReal ‖ρ n s • g s + ρ' n s • k s - g s‖ :=
+        (ofReal_norm (ρ n s • g s + ρ' n s • k s - g s)).symm
+    _ ≤ ENNReal.ofReal ((2 + |C|) * (‖g s‖ + ‖(1 + |s|)⁻¹ • k s‖)) :=
+        ENNReal.ofReal_le_ofReal (norm_smul_add_smul_sub_le (hρ n s) (hρ' n s) (g s) (k s))
+    _ = (2 + |C|).toNNReal * ‖‖g s‖ + ‖(1 + |s|)⁻¹ • k s‖‖ₑ := by
+        rw [ENNReal.ofReal_mul (by positivity), ← ofReal_norm (‖g s‖ + _),
+          Real.norm_of_nonneg hb, ENNReal.ofNNReal_toNNReal]
 
 end TauCeti

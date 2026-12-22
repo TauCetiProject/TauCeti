@@ -44,6 +44,8 @@ these natural numbers is zero.
 
 ## Main declarations
 
+* `TauCeti.fwdDiff_iter_comp_addMonoidHom`: the iterated difference of a function composed with
+  an additive homomorphism is the iterated difference with the image step, composed likewise.
 * `TauCeti.neg_one_pow_smul_fwdDiff_iter_succ`: a negative forward difference advances the
   alternating iterate by one step.
 * `TauCeti.neg_one_pow_smul_fwdDiff_iter_eq_alternating_sum`: the alternating iterate as a
@@ -55,6 +57,10 @@ these natural numbers is zero.
 * `TauCeti.fwdDiff_iter_nsmul_eq_sum`: an iterated difference with step `m • h` as a sum of
   `m ^ r` translated iterated differences with step `h`.
 * `TauCeti.sum_neg_one_pow_mul_choose_succ`: the successor step for alternating binomial sums.
+* `TauCeti.sum_range_neg_one_pow_sub_mul_choose_mul_choose` and
+  `TauCeti.sum_range_choose_mul_neg_one_pow_sub_mul_choose`: the two orthogonality relations
+  of binomial inversion, `∑ b, (-1) ^ (n - b) C(n, b) C(b, j) = [n = j]` and
+  `∑ a, C(n, a) (-1) ^ (a - b) C(a, b) = [n = b]`.
 * `TauCeti.fwdDiff_iter_smul`: the discrete Leibniz rule, with the second factor shifted by
   the order of the difference on the first factor.
 * `TauCeti.fwdDiff_iter_smul_eq_sum_range_sum_range`: the unshifted discrete Leibniz rule, using
@@ -83,6 +89,19 @@ open scoped fwdDiff
 namespace TauCeti
 
 variable {M G : Type*} [AddCommMonoid M] [AddCommGroup G]
+
+/-- The iterated forward difference of `f ∘ φ`, for an additive homomorphism `φ`, with step `h`
+is the iterated forward difference of `f` with step `φ h`, evaluated at `φ x`. -/
+theorem fwdDiff_iter_comp_addMonoidHom {M' : Type*} [AddCommMonoid M'] (φ : M →+ M') (f : M' → G)
+    (h : M) (m : ℕ) (x : M) :
+    (Δ_[h]^[m] fun y ↦ f (φ y)) x = (Δ_[φ h]^[m] f) (φ x) := by
+  induction m generalizing f x with
+  | zero => simp only [Function.iterate_zero, id_eq]
+  | succ m ih =>
+    have hΔ : Δ_[h] (fun y ↦ f (φ y)) = fun y ↦ (Δ_[φ h] f) (φ y) := by
+      funext y
+      simp only [fwdDiff, map_add]
+    rw [Function.iterate_succ_apply, Function.iterate_succ_apply, hΔ, ih]
 
 /-- Differencing once advances the alternating iterated forward difference by one step. -/
 theorem neg_one_pow_smul_fwdDiff_iter_succ (n : ℕ) (F : M → G) (s : M) :
@@ -161,6 +180,35 @@ theorem sum_neg_one_pow_mul_choose_succ (n : ℕ) (f : ℕ → R) :
   have h := congrFun (neg_one_pow_mul_fwdDiff_iter_succ n f 1) 0
   simpa only [neg_one_pow_mul_fwdDiff_iter_eq_alternating_sum,
     smul_eq_mul, mul_one, zero_add, Pi.neg_apply, fwdDiff, neg_sub] using h.symm
+
+/-- The alternating binomial sum `∑ b ≤ n, (-1) ^ (n - b) (n choose b) (b choose j)` is `1` if
+`n = j` and `0` otherwise: it is the `n`-th forward difference of `b ↦ b choose j` at `0`. -/
+theorem sum_range_neg_one_pow_sub_mul_choose_mul_choose (n j : ℕ) :
+    ∑ b ∈ Finset.range (n + 1), (-1 : R) ^ (n - b) * n.choose b * b.choose j =
+      if n = j then 1 else 0 := by
+  have h : ∑ b ∈ Finset.range (n + 1), (-1 : ℤ) ^ (n - b) * n.choose b * b.choose j =
+      if n = j then 1 else 0 := by
+    simpa [fwdDiff_iter_eq_sum_shift, smul_eq_mul] using fwdDiff_iter_choose_zero (R := ℤ) j n
+  simpa only [Int.cast_sum, Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one,
+    Int.cast_natCast, Int.cast_ite, Int.cast_zero] using congrArg (Int.cast : ℤ → R) h
+
+/-- **Binomial inversion** of an indicator: `∑ a ≤ n, (n choose a) (-1) ^ (a - b) (a choose b)` is
+`1` if `n = b` and `0` otherwise, by the Gregory–Newton formula for the indicator of `b`. -/
+theorem sum_range_choose_mul_neg_one_pow_sub_mul_choose (n b : ℕ) :
+    ∑ a ∈ Finset.range (n + 1), (n.choose a : R) * ((-1) ^ (a - b) * a.choose b) =
+      if n = b then 1 else 0 := by
+  have h := shift_eq_sum_fwdDiff_iter 1 (fun x : ℕ ↦ if x = b then (1 : R) else 0) n 0
+  simp only [zero_add, smul_eq_mul, mul_one] at h
+  rw [h]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [fwdDiff_iter_eq_sum_shift, nsmul_eq_mul]
+  congr 1
+  simp only [zero_add, smul_eq_mul, mul_one, smul_ite, smul_zero, Finset.sum_ite_eq',
+    Finset.mem_range, zsmul_eq_mul, Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one,
+    Int.cast_natCast]
+  split_ifs with hb
+  · rfl
+  · rw [Nat.choose_eq_zero_of_lt (by omega), Nat.cast_zero, mul_zero]
 
 /-- **Discrete Leibniz rule.** The `n`-th difference of a scalar product is a binomial sum
 of products of differences. In the term with orders `i` and `j`, the second factor is evaluated

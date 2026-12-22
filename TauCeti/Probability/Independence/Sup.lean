@@ -16,6 +16,11 @@ If `m₁` is independent of `m` and `m₂` is independent of `m₁ ⊔ m`, then 
 independent of `m`. The proof checks independence on the π-system of intersections generating the
 join.
 
+Independence is also preserved by joining across two independent blocks: if `m₁` is independent of
+`n₁`, `m₂` is independent of `n₂` and the block `m₁ ⊔ n₁` is independent of the block `m₂ ⊔ n₂`,
+then `m₁ ⊔ m₂` is independent of `n₁ ⊔ n₂`. Likewise two independent families of σ-algebras that
+are independent of each other can be joined index by index.
+
 If `ℬ, 𝓛 0, 𝓛 1, …` are independent, then `ℬ` is independent of the join `⨆ i < j, 𝓛 i` of the
 first `j` of the `𝓛 i`, and `𝓛 j` is independent of `ℬ ⊔ ⨆ i < j, 𝓛 i`.
 
@@ -23,6 +28,9 @@ first `j` of the `𝓛 i`, and `𝓛 j` is independent of `ℬ ⊔ ⨆ i < j, �
 
 * `ProbabilityTheory.Indep.sup_left`: if `m₁` is independent of `m` and `m₂` is independent of
   `m₁ ⊔ m`, then `m₁ ⊔ m₂` is independent of `m`.
+* `ProbabilityTheory.Indep.sup_sup`: joining two independent pairs from independent blocks.
+* `ProbabilityTheory.iIndep.sup`: joining two independent families, independent of each other,
+  index by index.
 * `ProbabilityTheory.iIndep.indep_elim_none_iSup_lt`,
   `ProbabilityTheory.iIndep.indep_sup_iSup_lt_elim_some`: independence of `ℬ`, of the first `j`
   of the `𝓛 i` and of `𝓛 j`, for an independent family `ℬ, 𝓛 0, 𝓛 1, …`.
@@ -59,6 +67,45 @@ theorem Indep.sup_left [IsZeroOrProbabilityMeasure μ] {m₁ m₂ m : Measurable
     -- `b ∈ m₂` is independent of `a ∈ m₁ ⊔ m`
     _ = μ (b ∩ a) * μ c := by rw [(Indep_iff _ _ _).1 h₂ b a hb ha', mul_assoc]
     _ = μ (a ∩ b) * μ c := by rw [Set.inter_comm]
+
+/-- If `m₁` is independent of `n₁`, `m₂` is independent of `n₂`, and the two blocks `m₁ ⊔ n₁` and
+`m₂ ⊔ n₂` are independent, then `m₁ ⊔ m₂` is independent of `n₁ ⊔ n₂`. -/
+theorem Indep.sup_sup [IsZeroOrProbabilityMeasure μ] {m₁ m₂ n₁ n₂ : MeasurableSpace Ω}
+    (h₁ : Indep m₁ n₁ μ) (h₂ : Indep m₂ n₂ μ) (h : Indep (m₁ ⊔ n₁) (m₂ ⊔ n₂) μ)
+    (hm₁ : m₁ ≤ mΩ) (hm₂ : m₂ ≤ mΩ) (hn₁ : n₁ ≤ mΩ) (hn₂ : n₂ ≤ mΩ) :
+    Indep (m₁ ⊔ m₂) (n₁ ⊔ n₂) μ := by
+  -- `n₁ ⊔ n₂` is independent of `m₁`, and `m₂` is independent of the join of the other three.
+  have hm₁n : Indep (n₁ ⊔ n₂) m₁ μ := h₁.symm.sup_left
+    (indep_of_indep_of_le h.symm le_sup_right (sup_comm n₁ m₁).le) hn₁ hn₂ hm₁
+  have hm₂n : Indep (n₂ ⊔ (m₁ ⊔ n₁)) m₂ μ := h₂.symm.sup_left
+    (indep_of_indep_of_le_right h (sup_comm n₂ m₂).le) hn₂ (sup_le hm₁ hn₁) hm₂
+  have hle : m₁ ⊔ (n₁ ⊔ n₂) ≤ n₂ ⊔ (m₁ ⊔ n₁) :=
+    sup_le (le_sup_of_le_right le_sup_left) (sup_le (le_sup_of_le_right le_sup_right) le_sup_left)
+  exact hm₁n.symm.sup_left (indep_of_indep_of_le_right hm₂n.symm hle) hm₁ hm₂ (sup_le hn₁ hn₂)
+
+/-- If `(m i)` and `(n i)` are independent families of σ-algebras and their joins `⨆ i, m i` and
+`⨆ i, n i` are independent, then the σ-algebras `m i ⊔ n i` are independent. -/
+theorem iIndep.sup {ι : Type*} {m n : ι → MeasurableSpace Ω} (hm : iIndep m μ) (hn : iIndep n μ)
+    (h : Indep (⨆ i, m i) (⨆ i, n i) μ) (hm_le : ∀ i, m i ≤ mΩ) (hn_le : ∀ i, n i ≤ mΩ) :
+    iIndep (fun i ↦ m i ⊔ n i) μ := by
+  refine iIndepSets.iIndep (fun i ↦ sup_le (hm_le i) (hn_le i)) _
+    (fun i ↦ MeasurableSpace.isPiSystem_inter_measurableSet (m i) (n i))
+    (fun i ↦ MeasurableSpace.sup_eq_generateFrom_inter_measurableSet (m i) (n i)) ?_
+  rw [iIndepSets_iff]
+  intro s f hf
+  choose! a b ha hb hab using hf
+  have hsplit (t : Finset ι) (ht : t ⊆ s) :
+      μ ((⋂ i ∈ t, a i) ∩ ⋂ i ∈ t, b i) = (∏ i ∈ t, μ (a i)) * ∏ i ∈ t, μ (b i) := by
+    rw [← hm.meas_biInter fun i hi ↦ ha i (ht hi), ← hn.meas_biInter fun i hi ↦ hb i (ht hi)]
+    exact (Indep_iff _ _ _).1 h _ _
+      (.biInter t.countable_toSet fun i hi ↦ le_iSup m i _ (ha i (ht hi)))
+      (.biInter t.countable_toSet fun i hi ↦ le_iSup n i _ (hb i (ht hi)))
+  calc μ (⋂ i ∈ s, f i) = μ ((⋂ i ∈ s, a i) ∩ ⋂ i ∈ s, b i) := by
+        simp_rw [← Set.iInter_inter_distrib]
+        exact congrArg μ (Set.iInter₂_congr hab)
+    _ = ∏ i ∈ s, μ (a i) * μ (b i) := by rw [hsplit s subset_rfl, Finset.prod_mul_distrib]
+    _ = ∏ i ∈ s, μ (f i) := Finset.prod_congr rfl fun i hi ↦ by
+        simpa [hab i hi] using (hsplit {i} (Finset.singleton_subset_iff.2 hi)).symm
 
 section OptionElim
 

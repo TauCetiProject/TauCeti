@@ -51,7 +51,8 @@ smooth distribution `D` is involutive exactly when `dα` vanishes on `D` for eve
 * `TauCeti.IsContMDiffDistribution.exists_isSmoothForm_ker_eq`: on a Hausdorff manifold, a smooth
   hyperplane distribution is near each point the kernel of a global smooth one-form.
 * `TauCeti.IsInvolutiveDistribution.mextDeriv_apply_eq_zero`: for an involutive `C¹` distribution,
-  the exterior derivative of a one-form annihilating it near a point vanishes on it there.
+  the exterior derivative of a (vector-valued) one-form vanishing on it near a point vanishes on it
+  there.
 * `TauCeti.isInvolutiveDistribution_iff_forall_mextDeriv`: a smooth distribution on a Hausdorff
   manifold is involutive exactly when the exterior derivative of every smooth one-form
   annihilating it vanishes on it.
@@ -241,15 +242,16 @@ variable {n : ℕ∞ω} [IsManifold I 1 M]
 
 omit [FiniteDimensional ℝ E] in
 /-- **Involutive distributions are annihilated by the exterior derivatives of their annihilators.**
-If a `C^n` distribution `D`, with `n ≠ 0`, is involutive and a one-form `α` differentiable at `x`
-annihilates `D` near `x`, then `dα_x (v, w) = 0` for all `v` and `w` in `D x`. No
-finite-dimensionality is needed. -/
-theorem IsInvolutiveDistribution.mextDeriv_apply_eq_zero (hDi : IsInvolutiveDistribution I D)
-    (hD : IsContMDiffDistribution I n k D) (hn : n ≠ 0) {α : RoughForm I M ℝ 1} {x : M}
-    (hα : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ))
-      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ) y (α y)) x)
-    (hαD : ∀ᶠ y in 𝓝 x, D y ≤ α.ker y) {v w : TangentSpace I x} (hv : v ∈ D x)
-    (hw : w ∈ D x) : mextDeriv α x ![v, w] = 0 := by
+If a `C^n` distribution `D`, with `n ≠ 0`, is involutive and a one-form `φ` with values in a normed
+space `F`, differentiable at `x`, vanishes on `D` near `x`, then `dφ_x (v, w) = 0` for all `v` and
+`w` in `D x`. No finite-dimensionality is needed. -/
+theorem IsInvolutiveDistribution.mextDeriv_apply_eq_zero {F : Type*} [NormedAddCommGroup F]
+    [NormedSpace ℝ F] (hDi : IsInvolutiveDistribution I D) (hD : IsContMDiffDistribution I n k D)
+    (hn : n ≠ 0) {φ : RoughForm I M F 1} {x : M}
+    (hφ : MDifferentiableAt I (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] F))
+      (fun y ↦ TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] F) y (φ y)) x)
+    (hφD : ∀ᶠ y in 𝓝 x, ∀ u ∈ D y, φ y ![u] = 0) {v w : TangentSpace I x} (hv : v ∈ D x)
+    (hw : w ∈ D x) : mextDeriv φ x ![v, w] = 0 := by
   obtain ⟨U, hU, hxU, X, hX⟩ := isContMDiffDistribution_iff.mp hD x
   let V := hX.extend hxU ⟨v, hv⟩
   let W := hX.extend hxU ⟨w, hw⟩
@@ -258,15 +260,15 @@ theorem IsInvolutiveDistribution.mextDeriv_apply_eq_zero (hDi : IsInvolutiveDist
   have hVD (y : M) (hy : y ∈ U) : V y ∈ D y := hX.extend_mem hxU _ hy
   have hWD (y : M) (hy : y ∈ U) : W y ∈ D y := hX.extend_mem hxU _ hy
   have hUx : U ∈ 𝓝 x := hU.mem_nhds hxU
-  have hVα : ∀ᶠ y in 𝓝 x, V y ∈ α.ker y := by
-    filter_upwards [hαD, hUx] with y hy hyU using hy (hVD y hyU)
-  have hWα : ∀ᶠ y in 𝓝 x, W y ∈ α.ker y := by
-    filter_upwards [hαD, hUx] with y hy hyU using hy (hWD y hyU)
-  have h := RoughForm.apply_mlieBracket_eq_neg_mextDeriv hα
-    ((hVU x hxU).mdifferentiableAt hUx) ((hWU x hxU).mdifferentiableAt hUx) hVα hWα
-  -- The bracket is tangent to `D`, hence annihilated by `α`.
-  have hbr : α x ![mlieBracket I V W x] = 0 :=
-    RoughForm.mem_ker.mp (hαD.self_of_nhds (hDi.mlieBracket_mem hU hVU hWU hVD hWD hxU))
+  have hVφ : ∀ᶠ y in 𝓝 x, φ y ![V y] = 0 := by
+    filter_upwards [hφD, hUx] with y hy hyU using hy _ (hVD y hyU)
+  have hWφ : ∀ᶠ y in 𝓝 x, φ y ![W y] = 0 := by
+    filter_upwards [hφD, hUx] with y hy hyU using hy _ (hWD y hyU)
+  have h := RoughForm.apply_mlieBracket_eq_neg_mextDeriv_of_eventually_eq_zero hφ
+    ((hVU x hxU).mdifferentiableAt hUx) ((hWU x hxU).mdifferentiableAt hUx) hVφ hWφ
+  -- The bracket is tangent to `D`, hence annihilated by `φ`.
+  have hbr : φ x ![mlieBracket I V W x] = 0 :=
+    hφD.self_of_nhds _ (hDi.mlieBracket_mem hU hVU hWU hVD hWD hxU)
   rwa [hbr, eq_comm, neg_eq_zero, hX.extend_apply_self, hX.extend_apply_self] at h
 
 end Local
@@ -279,7 +281,8 @@ theorem isInvolutiveDistribution_iff_forall_mextDeriv [T2Space M] [IsManifold I 
     IsInvolutiveDistribution I D ↔ ∀ α : RoughForm I M ℝ 1, IsSmoothForm I ∞ α →
       (∀ x, D x ≤ α.ker x) → ∀ x, ∀ v ∈ D x, ∀ w ∈ D x, mextDeriv α x ![v, w] = 0 := by
   refine ⟨fun hDi α hα hαD x v hv w hw ↦ hDi.mextDeriv_apply_eq_zero hD (by simp)
-    (hα.contMDiff.mdifferentiableAt (by simp)) (Eventually.of_forall hαD) hv hw, fun h ↦ ?_⟩
+    (hα.contMDiff.mdifferentiableAt (by simp))
+    (Eventually.of_forall fun y u hu ↦ RoughForm.mem_ker.mp (hαD y hu)) hv hw, fun h ↦ ?_⟩
   rw [isInvolutiveDistribution_iff]
   intro U hU V W hV hW hVD hWD x hx
   by_contra hbr

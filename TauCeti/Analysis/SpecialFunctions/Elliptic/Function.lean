@@ -119,6 +119,20 @@ protected theorem comp_add_const (hf : L.IsEllipticFunction f) (a : ℂ) :
   ⟨Meromorphic.meromorphic_fun_comp_add_const_iff_meromorphic.2 hf.meromorphic,
     fun l hl ↦ (hf.periodic l hl).add_const a⟩
 
+/-- If `f` is elliptic for `L'` and `a Λ ⊆ Λ'`, then `z ↦ f (a z + b)` is elliptic for `L`. -/
+protected theorem comp_mul_add {L' : PeriodPair} (hf : L'.IsEllipticFunction f) (a b : ℂ)
+    (h : ∀ z ∈ L.lattice, a * z ∈ L'.lattice) :
+    L.IsEllipticFunction fun z ↦ f (a * z + b) :=
+  ⟨fun z ↦ (hf.meromorphic _).comp_analyticAt (g := fun z ↦ a * z + b) (by fun_prop),
+    fun l hl z ↦ by
+      rw [mul_add, add_right_comm]
+      exact hf.periodic _ (h l hl) _⟩
+
+/-- If `f` is elliptic for `L'` and `a Λ ⊆ Λ'`, then `z ↦ f (a z)` is elliptic for `L`. -/
+protected theorem comp_mul {L' : PeriodPair} (hf : L'.IsEllipticFunction f) (a : ℂ)
+    (h : ∀ z ∈ L.lattice, a * z ∈ L'.lattice) : L.IsEllipticFunction fun z ↦ f (a * z) := by
+  simpa using hf.comp_mul_add a 0 h
+
 /-- The reflection `z ↦ f (-z)` of an elliptic function for `L` is elliptic. -/
 protected theorem comp_neg (hf : L.IsEllipticFunction f) : L.IsEllipticFunction fun z ↦ f (-z) :=
   ⟨meromorphicOn_univ.1 (hf.meromorphic.comp_analyticOnNhd analyticOnNhd_id.neg), fun l hl z ↦ by

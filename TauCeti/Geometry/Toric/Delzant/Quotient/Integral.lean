@@ -31,6 +31,8 @@ specializes these results to `M_Δ`:
   abelian group `A`, such as `ℤ`, are free abelian groups in every degree, so `M_Δ` has no torsion
   (`TauCeti.Toric.IsDelzant.free_singularHomology_int_delzantQuotient`,
   `TauCeti.Toric.IsDelzant.free_singularCohomology_int_delzantQuotient`);
+* the cohomology with coefficients in a finitely generated abelian group is finitely generated
+  (`TauCeti.Toric.IsDelzant.finite_singularCohomology_int_delzantQuotient`);
 * they vanish in odd degrees, the cohomology for every abelian group `A` of coefficients
   (`TauCeti.Toric.IsDelzant.isZero_singularHomology_int_delzantQuotient_of_odd`,
   `TauCeti.Toric.IsDelzant.isZero_singularCohomology_int_delzantQuotient_of_odd`);
@@ -39,7 +41,9 @@ specializes these results to `M_Δ`:
   is `j` (`TauCeti.Toric.IsDelzant.finrank_singularHomology_int_delzantQuotient_eq_ncard`,
   `TauCeti.Toric.IsDelzant.finrank_singularCohomology_int_delzantQuotient_eq_ncard`), the count
   of the Betti numbers of `M_Δ` in
-  `TauCeti.Toric.IsDelzant.bettiNumber_delzantQuotient_eq_ncard`.
+  `TauCeti.Toric.IsDelzant.bettiNumber_delzantQuotient_eq_ncard`; so the rank of the integral
+  cohomology in each degree is the Betti number over every division ring
+  (`TauCeti.Toric.IsDelzant.finrank_singularCohomology_int_delzantQuotient_eq_bettiNumber`).
 
 The integral coefficients are the integers lifted to the universe of `M_Δ`. Only the additive
 structure of the cohomology is computed here, not its ring structure.
@@ -78,7 +82,8 @@ include hΔ hi
 /-- The integral (co)homology of a generic component of the moment map of a Delzant toric
 manifold, done once: in every degree the integral homology is free and the cohomology with
 coefficients in a free abelian group `A` is free, they vanish in odd degrees for every abelian group
-`A`, and the integral ranks are the Betti numbers over every division ring. -/
+`A`, the integral ranks are the Betti numbers over every division ring, and the cohomology with
+coefficients in a finitely generated abelian group is finitely generated. -/
 private theorem free_and_isZero_and_finrank_delzantQuotient :
     (∀ n, Module.Free ℤ (((singularHomologyFunctor (ModuleCat.{w} ℤ) n).obj
         (ModuleCat.of ℤ (ULift.{w} ℤ))).obj (TopCat.of (DelzantQuotient i u c))) ∧
@@ -90,13 +95,16 @@ private theorem free_and_isZero_and_finrank_delzantQuotient :
       ∀ (A : Type w) [AddCommGroup A],
         IsZero ((TopCat.of (DelzantQuotient i u c)).singularCohomology
           (ModuleCat.of ℤ (ULift.{w} ℤ)) ℤ (ModuleCat.of ℤ A) n)) ∧
-    ∀ (k : Type w) [DivisionRing k] (n : ℕ),
+    (∀ (k : Type w) [DivisionRing k] (n : ℕ),
       finrank ℤ (((singularHomologyFunctor (ModuleCat.{w} ℤ) n).obj
           (ModuleCat.of ℤ (ULift.{w} ℤ))).obj (TopCat.of (DelzantQuotient i u c))) =
           bettiNumber k (DelzantQuotient i u c) n ∧
         finrank ℤ ((TopCat.of (DelzantQuotient i u c)).singularCohomology
           (ModuleCat.of ℤ (ULift.{w} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{w} ℤ)) n) =
-          bettiNumber k (DelzantQuotient i u c) n := by
+          bettiNumber k (DelzantQuotient i u c) n) ∧
+    ∀ (A : Type w) [AddCommGroup A] [Module.Finite ℤ A] (n : ℕ),
+      Module.Finite ℤ ((TopCat.of (DelzantQuotient i u c)).singularCohomology
+        (ModuleCat.of ℤ (ULift.{w} ℤ)) ℤ (ModuleCat.of ℤ A) n) := by
   have := hi.finiteDimensional
   have hβ := surjective_linearCombination_real hi.span_range_eq_top hΔ.surjective_linearCombination
   let _ := hΔ.delzantQuotientChartedSpace hi
@@ -111,7 +119,8 @@ private theorem free_and_isZero_and_finrank_delzantQuotient :
     fun _ hn ↦ ⟨h.isZero_singularHomology_of_odd hσ hσG hiso _ hn,
       fun A _ ↦ h.isZero_singularCohomology_int_of_odd hσ hσG hiso A hn⟩,
     fun k _ n ↦ ⟨h.finrank_singularHomology_int_eq_bettiNumber hσ hσG hiso k n,
-      h.finrank_singularCohomology_int_eq_bettiNumber hσ hσG hiso k n⟩⟩
+      h.finrank_singularCohomology_int_eq_bettiNumber hσ hσG hiso k n⟩,
+    fun A _ _ n ↦ h.finite_singularCohomology_int hσ hσG hiso A n⟩
 
 /-- **The integral homology of a Delzant toric manifold is free** in every degree. -/
 theorem free_singularHomology_int_delzantQuotient (n : ℕ) :
@@ -126,6 +135,15 @@ theorem free_singularCohomology_int_delzantQuotient (A : Type w) [AddCommGroup A
     Module.Free ℤ ((TopCat.of (DelzantQuotient i u c)).singularCohomology
       (ModuleCat.of ℤ (ULift.{w} ℤ)) ℤ (ModuleCat.of ℤ A) n) :=
   ((hΔ.free_and_isZero_and_finrank_delzantQuotient hi).1 n).2 A
+
+/-- **The cohomology of a Delzant toric manifold is finitely generated** in every degree, with
+coefficients in a finitely generated abelian group `A`; in particular the integral cohomology is
+finitely generated. -/
+theorem finite_singularCohomology_int_delzantQuotient (A : Type w) [AddCommGroup A]
+    [Module.Finite ℤ A] (n : ℕ) :
+    Module.Finite ℤ ((TopCat.of (DelzantQuotient i u c)).singularCohomology
+      (ModuleCat.of ℤ (ULift.{w} ℤ)) ℤ (ModuleCat.of ℤ A) n) :=
+  (hΔ.free_and_isZero_and_finrank_delzantQuotient hi).2.2.2 A n
 
 /-- **The odd integral homology of a Delzant toric manifold vanishes.** -/
 theorem isZero_singularHomology_int_delzantQuotient_of_odd {n : ℕ} (hn : Odd n) :
@@ -151,8 +169,17 @@ theorem finrank_singularHomology_int_delzantQuotient_eq_ncard {x : V}
         (ModuleCat.of ℤ (ULift.{w} ℤ))).obj (TopCat.of (DelzantQuotient i u c))) =
       {v | ∃ hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ,
         2 * {e | (hΔ.isSmoothVertex v hv).edgeBasis hi e x < 0}.ncard = j}.ncard := by
-  rw [((hΔ.free_and_isZero_and_finrank_delzantQuotient hi).2.2 (ULift.{w} ℚ) j).1,
+  rw [((hΔ.free_and_isZero_and_finrank_delzantQuotient hi).2.2.1 (ULift.{w} ℚ) j).1,
     hΔ.bettiNumber_delzantQuotient_eq_ncard hi _ hx]
+
+/-- **The integral cohomology ranks of a Delzant toric manifold are its Betti numbers.** The rank
+of `Hʲ(M_Δ; ℤ)` is the Betti number `b_j(M_Δ)` over every division ring `k`. -/
+theorem finrank_singularCohomology_int_delzantQuotient_eq_bettiNumber (k : Type w) [DivisionRing k]
+    (j : ℕ) :
+    finrank ℤ ((TopCat.of (DelzantQuotient i u c)).singularCohomology
+        (ModuleCat.of ℤ (ULift.{w} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{w} ℤ)) j) =
+      bettiNumber k (DelzantQuotient i u c) j :=
+  ((hΔ.free_and_isZero_and_finrank_delzantQuotient hi).2.2.1 k j).2
 
 /-- **The ranks of the integral cohomology of a Delzant toric manifold.** For `x ∈ V` on which no
 edge vector at any vertex of `Δ` vanishes, the rank of `Hʲ(M_Δ; ℤ)` is the number of vertices of
@@ -164,7 +191,7 @@ theorem finrank_singularCohomology_int_delzantQuotient_eq_ncard {x : V}
         (ModuleCat.of ℤ (ULift.{w} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{w} ℤ)) j) =
       {v | ∃ hv : v ∈ (facetPolyhedron i u c).extremePoints ℝ,
         2 * {e | (hΔ.isSmoothVertex v hv).edgeBasis hi e x < 0}.ncard = j}.ncard := by
-  rw [((hΔ.free_and_isZero_and_finrank_delzantQuotient hi).2.2 (ULift.{w} ℚ) j).2,
+  rw [hΔ.finrank_singularCohomology_int_delzantQuotient_eq_bettiNumber hi (ULift.{w} ℚ) j,
     hΔ.bettiNumber_delzantQuotient_eq_ncard hi _ hx]
 
 end IsDelzant
