@@ -247,9 +247,9 @@ theorem toralBinomial_smul_of_mem_weylLatticeWeight {mu : X} {w : IrreducibleInt
 
 /-! ### Words in the divided powers and finite generation -/
 
-/-- **`V_A(λ)_μ` is spanned by the words of weight `λ - μ` in the divided powers on `v_λ`**, when
-`v` is not a root of unity: the `F_(i₁)^(n₁) ⋯ F_(iₖ)^(nₖ) v_λ` with `nⱼ > 0` and
-`n₁ α_(i₁) + ⋯ + nₖ α_(iₖ) = λ - μ`. -/
+/-- **`V_A(λ)_μ` is spanned by the vectors `F_(i₁)^(n₁) ⋯ F_(iₖ)^(nₖ) v_λ`** with `nⱼ > 0` and
+`n₁ α_(i₁) + ⋯ + nₖ α_(iₖ) = λ - μ`, when `v` is not a root of unity. The words
+`F_(i₁)^(n₁) ⋯ F_(iₖ)^(nₖ)` are those which lower weights by `λ - μ`. -/
 theorem weylLatticeWeight_eq_span (hv : IsGenericQuantumParameter v) (mu : X) :
     weylLatticeWeight D K lam mu = Submodule.span ℤ[T;T⁻¹]
       ((fun l : List (ι × ℕ) => (l.map fun p =>
@@ -290,7 +290,7 @@ theorem fg_weylLatticeWeight (hv : IsGenericQuantumParameter v) (mu : X) :
     ⟨_, (D.linearIndependent_root.finite_setOf_sum_map_nsmul_eq _).image _, rfl⟩
 
 /-- **`V_A(λ)_λ = A v_λ`**, when `v` is not a root of unity: the only word with positive
-exponents and weight `0` is the empty one. -/
+exponents which lowers weights by `0` is the empty one. -/
 theorem weylLatticeWeight_self (hv : IsGenericQuantumParameter v) :
     weylLatticeWeight D K lam lam = ℤ[T;T⁻¹] ∙ highestVector D v lam := by
   have h : {l : List (ι × ℕ) | (∀ p ∈ l, 0 < p.2) ∧
