@@ -9,7 +9,9 @@ public import TauCeti.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Matrix
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.MatrixQuotient
+import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix.MulMulConjTranspose
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Unipotent.Cocompact
+import TauCeti.MeasureTheory.Measure.Haar.Quotient.Fubini
 
 /-!
 # Coefficients along the centre of a radical, and partial means
@@ -60,6 +62,9 @@ Let `f` be continuous and left invariant under the rational points `Γ_V`.
   over `E`.
 * `TauCeti.IsotropicSplitting.centerCoeff_zero_adelicUnipotent_add`: `f_{D,0}(n(x₀⁻¹ c, 0) g)` is
   periodic in `c` under the matrices over `E`.
+* `TauCeti.IsotropicSplitting.centerCoeff_rationalEmbedding_mul`: for a rational point `γ` with
+  `γ k = k a`, `f_{D,T}(γ g) = f_{D, a* T a}(g)`.
+* `TauCeti.IsotropicSplitting.continuous_partialMean`: for isotropic `u`, `f⁺` is continuous.
 
 Let moreover `u`, `v` be isotropic with `u* J₀ v = 1`, and `det T ≠ 0`.
 
@@ -310,6 +315,28 @@ theorem centerCoeff_zero_adelicUnipotent_add
 variable (hf : Continuous f)
 include hf
 
+/-- **Rational points preserving the span of the frame.** Let `γ` be a rational point acting on the
+frame `k` of `D` by `a`, that is `γ k = k a`. Then `f_{D,T}(γ g) = f_{D, a* T a}(g)`. -/
+theorem centerCoeff_rationalEmbedding_mul {γ : unitaryGroupOf V.gram} {a : Matrix p p E}
+    (hγ : ((γ : GL n E) : Matrix n n E) * D.k = D.k * a) (T : Matrix p p E)
+    (g : adelicUnitaryGroup E s) :
+    D.centerCoeff T f (V.rationalEmbedding γ * g) = D.centerCoeff (aᴴ * T * a) f g := by
+  obtain ⟨t, rfl⟩ := D.isUnit_of_mul_k hγ
+  have hcont : Continuous fun M ↦ (adeleAddChar E (matrixProdTracePairing T M) : ℂ) *
+      f (D.adelicCenter M * (V.rationalEmbedding γ * g)) :=
+    (continuous_coe_adeleAddChar_matrixProdTracePairing T).mul
+      (hf.comp (D.continuous_adelicCenter.mul continuous_const))
+  simp only [centerCoeff_def, ← matrixProdTracePairing_apply]
+  rw [← AddSubgroup.quotientMean_comp_of_surjective _ _ (continuous_matrixProdMulMulConjTranspose _)
+    (principalMatrixProdSubgroup_le_comap_matrixProdMulMulConjTranspose _)
+    (QuotientAddGroup.map_surjective_of_surjective _ _ _
+      (QuotientAddGroup.mk_surjective.comp (matrixProdMulMulConjTranspose_surjective t)) _)
+    (fun M h hh ↦ D.centerCoeff_integrand_add hΓ T _ M h hh) hcont]
+  congr with M
+  rw [matrixProdTracePairing_matrixProdMulMulConjTranspose, matrixProdMulMulConjTranspose_apply,
+    ← mul_assoc, ← D.rationalEmbedding_mul_adelicCenter hγ, mul_assoc (V.rationalEmbedding γ),
+    hΓ _ (V.rationalPoints_def ▸ ⟨γ, rfl⟩)]
+
 /-- The coefficient `f_{D,T}` is continuous. -/
 theorem continuous_centerCoeff (T : Matrix p p E) : Continuous (D.centerCoeff T f) := by
   refine (AddSubgroup.continuous_quotientMean _
@@ -360,6 +387,16 @@ private theorem continuous_centerCoeff_adelicLineShift_mul (T : Matrix p p E)
     (y : adelicUnitaryGroup E s) :
     Continuous fun b ↦ D.centerCoeff T f (D.adelicLineShift hj u b * y) :=
   (D.continuous_centerCoeff hΓ hf T).comp ((D.continuous_adelicLineShift hj u).mul continuous_const)
+
+include hu in
+/-- For isotropic `u`, the partial mean `f⁺` is continuous. -/
+theorem continuous_partialMean (T : Matrix p p E) : Continuous (D.partialMean hj u T f) :=
+  (AddSubgroup.continuous_quotientMean _
+    (F := fun g b ↦ D.centerCoeff T f (D.adelicLineShift hj u b * g))
+    (fun g ↦ D.centerCoeff_adelicLineShift_add hj hΓ hu T g)
+    ((D.continuous_centerCoeff hΓ hf T).comp
+      (((D.continuous_adelicLineShift hj u).comp continuous_snd).mul continuous_fst))).congr
+    fun g ↦ (D.partialMean_def hj u T f g).symm
 
 omit hf in
 include hu hv huv in
