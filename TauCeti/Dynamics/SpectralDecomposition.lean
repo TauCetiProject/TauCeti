@@ -8,8 +8,6 @@ module
 public import Mathlib.GroupTheory.Perm.Cycle.Basic
 public import TauCeti.Dynamics.TopologicalMixing
 
-import TauCeti.Topology.Homeomorph.Semiconj
-
 /-!
 # Spectral decompositions of homeomorphisms
 
