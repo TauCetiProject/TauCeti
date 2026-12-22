@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.KazhdanLusztig.Basis.Polynomial
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
+import TauCeti.Algebra.Polynomial.Laurent.Polynomial
 
 /-!
 # The descent recurrence of Kazhdan–Lusztig polynomials
@@ -174,20 +175,6 @@ theorem kazhdanLusztigBasis_mul_kazhdanLusztigBasis_simple {w : W} {i : B}
 
 /-! ### The descent recurrence -/
 
-/-- Under the substitution `q = v ^ 2`, multiplication by `q ^ k` becomes multiplication by
-`v ^ (2 k)`. -/
-private theorem toLaurent_expand_X_pow_mul (k : ℕ) (p : ℤ[X]) :
-    toLaurent (expand ℤ 2 (X ^ k * p)) =
-      LaurentPolynomial.T (2 * k) * toLaurent (expand ℤ 2 p) := by
-  rw [map_mul, map_mul, map_pow, expand_X, ← pow_mul, toLaurent_X_pow]
-  push_cast
-  rfl
-
-/-- Under the substitution `q = v ^ 2`, multiplication by `q` becomes multiplication by `v ^ 2`. -/
-private theorem toLaurent_expand_X_mul (p : ℤ[X]) :
-    toLaurent (expand ℤ 2 (X * p)) = T 2 * toLaurent (expand ℤ 2 p) := by
-  simp
-
 open scoped Classical in
 /-- If `s` is a right descent of `v`, the `μ`-sum in the coordinate at `T_u` of the product
 formula for `C_(vs) C_s` is `v ^ (ℓ(u) - ℓ(v))` times the image under `q ↦ v ^ 2` of the `μ`-sum
@@ -213,8 +200,8 @@ private theorem sum_kazhdanLusztigMu_smul_basisTw_repr {v : W} {i : B}
     · simp [hμ]
     obtain ⟨k, hk⟩ := odd_length_sub_of_kazhdanLusztigMu_ne_zero hμ
     have hzw := hz.length_le
-    rw [map_zsmul, map_zsmul, toLaurent_expand_X_pow_mul, basisTw_repr_kazhdanLusztigBasis,
-      mul_smul_comm, ← mul_assoc, ← T_add]
+    rw [map_zsmul, map_zsmul, LaurentPolynomial.toLaurent_expand_X_pow_mul 2,
+      basisTw_repr_kazhdanLusztigBasis, mul_smul_comm, ← mul_assoc, ← T_add]
     congr 3
     omega
   simp only [map_sum, Finset.mul_sum]
@@ -263,11 +250,13 @@ theorem pPolynomial_eq_of_isRightDescent {v : W} {i : B} (hv : cs.IsRightDescent
   simp only [basisTw_repr_kazhdanLusztigBasis]
   split_ifs with hu
   · have hus : cs.length (u * cs.simple i) + 1 = cs.length u := cs.isRightDescent_iff.mp hu
-    simp only [map_add, toLaurent_expand_X_mul, mul_add, ← mul_assoc, ← T_add]
+    simp only [map_add, map_mul, expand_X, toLaurent_X_pow, Nat.cast_ofNat, mul_add, ← mul_assoc,
+      ← T_add]
     rw [add_comm]
     congr 3 <;> omega
   · have hus : cs.length (u * cs.simple i) = cs.length u + 1 := cs.not_isRightDescent_iff.mp hu
-    simp only [map_add, toLaurent_expand_X_mul, mul_add, ← mul_assoc, ← T_add]
+    simp only [map_add, map_mul, expand_X, toLaurent_X_pow, Nat.cast_ofNat, mul_add, ← mul_assoc,
+      ← T_add]
     rw [add_comm]
     congr 3 <;> omega
 

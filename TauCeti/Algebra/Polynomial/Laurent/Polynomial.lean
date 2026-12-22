@@ -44,6 +44,8 @@ of `T⁻¹`.
   multiplication.
 * `LaurentPolynomial.invert_toLaurent_expand`: inverting the variable in `p(T ^ k)` gives
   `T ^ (-k N)` times the reflection of `p` at `T ^ k`.
+* `LaurentPolynomial.toLaurent_expand_X_pow_mul`: under `X ↦ T ^ k`, multiplication by `X ^ n`
+  becomes multiplication by `T (k n)`.
 * `LaurentPolynomial.toLaurent_comp_mapRingHom`: the inclusion of polynomials commutes with maps
   of coefficient rings.
 * `Polynomial.toLaurent_mul_T_neg_one`: `p T⁻¹ = divX p + p(0) T⁻¹`.
@@ -141,6 +143,14 @@ theorem invert_toLaurent_expand {p : R[X]} {N : ℕ} (hp : p.natDegree ≤ N) (k
     simpa using eval_unique
       ((invert (R := R)).toAlgHom.comp ((toLaurentAlg (R := R)).comp (expand R k))) p
   rw [h₂, h₁, ← eval₂_reflect_mul_pow _ _ N p hp, invOf_T, neg_neg]
+
+/-- Under the substitution `X ↦ T ^ k`, multiplication by `X ^ n` becomes multiplication by
+`T (k n)`. -/
+theorem toLaurent_expand_X_pow_mul (k n : ℕ) (p : R[X]) :
+    toLaurent (expand R k (X ^ n * p)) = T (k * n) * toLaurent (expand R k p) := by
+  rw [map_mul, map_mul, map_pow, expand_X, ← pow_mul, toLaurent_X_pow]
+  push_cast
+  rfl
 
 end CommSemiring
 
