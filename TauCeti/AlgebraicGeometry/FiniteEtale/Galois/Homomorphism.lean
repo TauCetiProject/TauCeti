@@ -40,6 +40,9 @@ right says that base change to `X` of a finite separable field extension of `k` 
   only if base change along `f` preserves connectedness.
 * `TauCeti.FiniteEtaleScheme.mapAutFiber_injective_iff`: `mapAutFiber f h` is injective if and
   only if every connected finite étale `T`-scheme is a quotient of a subobject of a base change.
+* `TauCeti.FiniteEtaleScheme.mem_range_mapAutFiber_iff`: the elements of `π₁(S, y)` in the image
+  of `mapAutFiber f h` are those preserving the fibres of the connected components of all base
+  changes `Y ×_S T`.
 
 ## References
 
@@ -88,5 +91,34 @@ theorem mapAutFiber_injective_iff (f : T ⟶ S) {x : Spec (.of Ω) ⟶ T} {y : S
   rw [← mapAut_whiskeringLeft_injective_iff (pullback f) (fiber x),
     show ⇑(mapAutFiber f h) = _ ∘ _ from funext (mapAutFiber_eq_conjAut f h),
     Function.Injective.of_comp_iff (Iso.conjAut _).injective]
+
+/-- **Image criterion for étale fundamental groups.** For a morphism `f : T ⟶ S` of connected
+schemes, an element `τ` of `π₁(S, y)` lies in the image of `π₁(T, x)` if and only if, for every
+finite étale `S`-scheme `Y`, it carries the fibre of each connected component `Z` of `Y ×_S T`
+into itself, as a subset of the fibre of `Y` at `y`. -/
+theorem mem_range_mapAutFiber_iff (f : T ⟶ S) (x : Spec (.of Ω) ⟶ T) (τ : Aut (fiber (x ≫ f))) :
+    τ ∈ Set.range (mapAutFiber f (x := x) rfl) ↔
+      ∀ (Y : FiniteEtaleScheme S) (Z : FiniteEtaleScheme T) [IsConnected Z]
+        (i : Z ⟶ (pullback f).obj Y) [Mono i] (z : (fiber x).obj Z), ∃ z' : (fiber x).obj Z,
+          τ.asIso.hom.app Y ((pullbackCompFiberIso f x).hom.app Y ((fiber x).map i z)) =
+            (pullbackCompFiberIso f x).hom.app Y ((fiber x).map i z') := by
+  let ε := pullbackCompFiberIso f x
+  have hτ : τ ∈ Set.range (mapAutFiber f (x := x) rfl) ↔ ε.conjAut.symm τ ∈
+      (((Functor.whiskeringLeft _ _ _).obj (pullback f)).mapAut (fiber x)).range := by
+    refine exists_congr fun σ ↦ ?_
+    rw [mapAutFiber_eq_conjAut, eqToIso_refl, Iso.trans_refl, MulEquiv.eq_symm_apply]
+  have happ (Y : FiniteEtaleScheme S) (w w' : (pullback f ⋙ fiber x).obj Y) :
+      (ε.conjAut.symm τ).asIso.hom.app Y w = w' ↔
+        τ.asIso.hom.app Y (ε.hom.app Y w) = ε.hom.app Y w' := by
+    have h : (ε.conjAut.symm τ).asIso.hom.app Y w =
+        (ε.app Y).inv (τ.asIso.hom.app Y ((ε.app Y).hom w)) := by
+      rw [show ε.conjAut.symm τ = ε.symm.conjAut τ from rfl, Iso.conjAut_apply]
+      rfl
+    rw [h, ← Iso.app_hom, ← (ConcreteCategory.bijective_of_isIso (ε.app Y).hom).1.eq_iff,
+      FintypeCat.inv_hom_id_apply]
+    rfl
+  rw [hτ, mem_range_mapAut_whiskeringLeft_iff]
+  simp only [happ]
+  rfl
 
 end TauCeti.FiniteEtaleScheme

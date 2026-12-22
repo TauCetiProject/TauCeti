@@ -19,6 +19,7 @@ homomorphism of fundamental groups `Aut F →* Aut (P ⋙ F)`
 (`CategoryTheory.PreGaloisCategory.continuous_mapAut_whiskeringLeft`). This is how a morphism of
 schemes `T ⟶ S` acts on étale fundamental groups, with `P` the base change of finite étale covers
 along it.
+
 This file characterises surjectivity and injectivity of this homomorphism in terms of `P`:
 
 * it is surjective if and only if `P` carries connected objects to connected objects;
@@ -47,6 +48,9 @@ stabiliser of a point `y` of the fibre of some `P.obj Y`. The connected componen
 * `CategoryTheory.PreGaloisCategory.mapAut_whiskeringLeft_injective_iff`: the homomorphism
   `Aut F →* Aut (P ⋙ F)` is injective if and only if every connected object of `C` is a quotient
   of a subobject of an object in the image of `P`.
+* `CategoryTheory.PreGaloisCategory.mem_range_mapAut_whiskeringLeft_iff`: the image of
+  `Aut F →* Aut (P ⋙ F)` consists of the automorphisms preserving the fibres of the connected
+  subobjects of the objects in the image of `P`.
 
 ## References
 
@@ -179,6 +183,35 @@ theorem mapAut_whiskeringLeft_injective_iff [FiberFunctor (P ⋙ F)] :
   ext X x
   obtain ⟨A, i, a, rfl, _, _⟩ := fiber_in_connected_component F X x
   exact (mulAction_naturality F σ i a).trans (congr_arg (F.map i) (hconn A a))
+
+/-- **Image criterion.** If `P ⋙ F` is a fibre functor, an automorphism `τ` of `P ⋙ F` lies in the
+image of the homomorphism of fundamental groups `Aut F →* Aut (P ⋙ F)` induced by `P` if and only
+if, for every object `Y` of `D`, it carries the fibre of each connected subobject of `P.obj Y` into
+itself. -/
+theorem mem_range_mapAut_whiskeringLeft_iff [FiberFunctor (P ⋙ F)] (τ : Aut (P ⋙ F)) :
+    τ ∈ (((Functor.whiskeringLeft D C FintypeCat.{w}).obj P).mapAut F).range ↔
+      ∀ (Y : D) (Z : C) [IsConnected Z] (i : Z ⟶ P.obj Y) [Mono i] (z : F.obj Z),
+        ∃ z' : F.obj Z, τ.asIso.hom.app Y (F.map i z) = F.map i z' := by
+  set φ : Aut F →* Aut (P ⋙ F) := ((Functor.whiskeringLeft D C FintypeCat.{w}).obj P).mapAut F
+  refine ⟨?_, fun h ↦ by_contra fun hτ ↦ ?_⟩
+  · rintro ⟨σ, rfl⟩ Y Z _ i _ z
+    exact ⟨σ • z, mulAction_naturality F σ i z⟩
+  -- The image is compact, hence closed, so `τ` has a neighbourhood `τ • stab(y)` avoiding it.
+  have hcl : IsClosed (φ.range : Set (Aut (P ⋙ F))) := by
+    rw [MonoidHom.coe_range]
+    exact (isCompact_range (continuous_mapAut_whiskeringLeft P F)).isClosed
+  have hV : (τ * ·) ⁻¹' (φ.range : Set (Aut (P ⋙ F)))ᶜ ∈ nhds (1 : Aut (P ⋙ F)) :=
+    (hcl.isOpen_compl.preimage (continuous_const_mul τ)).mem_nhds (by simpa using hτ)
+  obtain ⟨⟨Y, y, _⟩, -, hY⟩ := (nhds_one_has_basis_stabilizers (P ⋙ F)).mem_iff.mp hV
+  -- Some `σ` acts on `y` as `τ` does, by transitivity on the connected component of `y`.
+  obtain ⟨Z, i, z, hz, _, _⟩ := fiber_in_connected_component F (P.obj Y) y
+  obtain ⟨z', hz'⟩ := h Y Z i z
+  obtain ⟨σ, rfl⟩ := (FiberFunctor.isPretransitive_of_isConnected F Z).exists_smul_eq z z'
+  have hσ : φ σ • y = τ • y := by
+    rw [← hz]
+    exact (mulAction_naturality F σ i z).trans hz'.symm
+  exact hY (show τ⁻¹ * φ σ ∈ MulAction.stabilizer _ y by
+    rw [MulAction.mem_stabilizer_iff, mul_smul, hσ, inv_smul_smul]) (by simp)
 
 end PreGaloisCategory
 
