@@ -54,6 +54,8 @@ specialization to the adjoint representation.
   weight submodule after corestriction.
 * `TauCeti.DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp`: pushing the characters forward
   along `q : X →* Y` sums the weight submodules over the fibres of `q`.
+* `TauCeti.DiagonalizableGroup.weightSpace_regular_ne_bot`: every index occurs as a weight of the
+  regular comodule when the coalgebra morphism to `R[X]` is surjective.
 * `TauCeti.DiagonalizableGroup.orthogonalIdempotents_convPrecomp_monoidCoeff`: the coefficient
   functionals of `R[X]`, pulled back along `π`, are orthogonal idempotents for convolution.
 * `TauCeti.DiagonalizableGroup.convolutionAction_convPrecomp_monoidCoeff`: convolution by the
@@ -468,6 +470,33 @@ theorem weightSpace_quotient (N : Subcomodule R C V) (π : C →ₗc[R] MonoidAl
   rw [weightSpace_eq_map_of_surjective π N.mkQ N.mkQ_surjective x, Subcomodule.mkQ_toLinearMap]
 
 end Quotient
+
+section Regular
+
+variable {R C X : Type*} [CommSemiring R] [Nontrivial R] [AddCommMonoid C] [Module R C]
+  [Coalgebra R C]
+
+/-- **Every index is a weight of the regular comodule.** If the coalgebra morphism `π : C → R[X]`
+is surjective, the regular comodule of `C` has a nonzero vector of weight `x` for every `x`. For a
+closed diagonalizable subgroup `D(X)` of an affine group `G`, every character of `D(X)` occurs as a
+weight of the functions on `G`. -/
+theorem weightSpace_regular_ne_bot (π : C →ₗc[R] MonoidAlgebra R X)
+    (hπ : Function.Surjective π) (x : X) : weightSpace C π x ≠ ⊥ := by
+  let _ : Comodule R (MonoidAlgebra R X) C := Comodule.Corestrict (M := C) π
+  -- `π` maps the weight space of `x` onto the weight space of `x` in the regular comodule of
+  -- `R[X]`, which contains the monomial of `x`.
+  have h := π.toComoduleHom.weightSpace_eq_map_of_surjective
+    (fun y ↦ (hπ y).imp fun c hc ↦ (π.toComoduleHom_apply c).trans hc) x
+  intro hbot
+  rw [weightSpace_eq_comoduleWeightSpace] at hbot
+  rw [hbot, Submodule.map_bot] at h
+  have hx : MonoidAlgebra.single x (1 : R) ∈
+      Comodule.weightSpace R X (MonoidAlgebra R X) x := by
+    simp [Comodule.mem_weightSpace]
+  rw [h, Submodule.mem_bot, MonoidAlgebra.single_eq_zero] at hx
+  exact one_ne_zero hx
+
+end Regular
 
 section MatrixCoefficient
 
