@@ -5,25 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Completeness
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.InjectivityRadius.Distance
 
 /-!
 # The cut time and the cut locus of a point
 
 Let `p` be a point of a Riemannian manifold and `v` a tangent vector at `p`. The radial geodesic
-`t ↦ exp_p (t • v)` *minimizes* up to time `t ≥ 0` when `d(p, exp_p (t • v)) = ‖t • v‖`. The
-*cut time* of `v` is the supremum, in `[0, ∞]`, of these times. For a unit vector `v` it is the
+`t ↦ exp_p (t • v)` is defined geometrically at times with `t • v ∈ expDomain I M p`.
+It minimizes up to such a time `t ≥ 0` when `d(p, exp_p (t • v)) = ‖t • v‖`. The *cut time*
+of `v` is the supremum of the minimizing times in `[0, ∞]`. For a unit vector `v` it is the
 time after which the geodesic stops minimizing; it is `∞` for `v = 0`.
 
 Shorter radial segments of a minimizing segment minimize, so every time before the cut time is
-minimizing. On a complete manifold the minimizing times form a closed set, so the cut time itself
-is minimizing when it is finite: the minimizing times are exactly the times `t ≥ 0` up to the cut
-time. For a unit vector the cut time is at least the injectivity radius, and every cut time is
+minimizing. The cut time itself is minimizing when finite and its tangent vector lies in the
+exponential domain. On a complete manifold every tangent vector is in this domain. For a unit vector the cut time is at least the injectivity radius, and every cut time is
 positive.
 
 The *tangent cut locus* of `p` is the set of the vectors `cutTime p v • v` with `v` a unit vector
-of finite cut time, and the *cut locus* of `p` is its image under `exp_p`.
+of finite cut time for which this vector belongs to the exponential domain. The *cut locus*
+of `p` is its image under `exp_p`. A finite escape time without a geodesic endpoint therefore
+does not contribute a cut point.
 
 The cut time here is the unbounded cut time of a radial geodesic from its starting point. Cut times
 of `1`-Lipschitz rays relative to a set, a time domain and a cap are `TauCeti.rayCutTime`.
@@ -38,16 +39,16 @@ of `1`-Lipschitz rays relative to a set, a time domain and a cap are `TauCeti.ra
 
 * `TauCeti.Manifold.dist_riemannianExp_smul_eq_of_lt_cutTime`: the radial geodesic minimizes
   before the cut time.
-* `TauCeti.Manifold.dist_riemannianExp_smul_eq_of_le_cutTime`: on a complete manifold it
-  minimizes up to the cut time.
+* `TauCeti.Manifold.dist_riemannianExp_smul_eq_of_le_cutTime`: it minimizes up to the cut time
+  when the endpoint vector belongs to the exponential domain.
 * `TauCeti.Manifold.dist_riemannianExp_smul_lt_of_cutTime_lt`: it does not minimize past the cut
   time.
-* `TauCeti.Manifold.injectivityRadius_le_cutTime`: the cut time of a unit vector is at least the
+* `TauCeti.Manifold.injectivityRadiusAt_le_cutTime`: the cut time of a unit vector is at least the
   injectivity radius.
 * `TauCeti.Manifold.cutTime_pos` and `TauCeti.Manifold.cutTime_zero`: every cut time is positive,
   and the cut time of the zero vector is infinite.
 * `TauCeti.Manifold.mem_tangentCutLocus_iff`: a vector is in the tangent cut locus exactly when it
-  is nonzero and its length is the cut time of its direction.
+  lies in the exponential domain, is nonzero, and has length equal to the cut time of its direction.
 
 ## References
 
@@ -58,7 +59,7 @@ of `1`-Lipschitz rays relative to a set, a time domain and a cap are `TauCeti.ra
 
 public section
 
-open Bundle Manifold Set Topology
+open Bundle Filter Manifold Set Topology
 open scoped ContDiff Manifold ENNReal NNReal
 
 noncomputable section
@@ -79,24 +80,32 @@ variable (I M) in
 def cutTime (p : M) (v : TangentSpace I p) : ℝ≥0∞ :=
   ⨆ (t : ℝ) (_ : 0 ≤ t ∧ dist p (riemannianExp I M p (t • v)) = ‖t • v‖), ENNReal.ofReal t
 
+omit [I.Boundaryless] [IsRiemannianManifold I M] in
+/-- The cut time is the supremum of the nonnegative minimizing times. -/
+theorem cutTime_def (p : M) (v : TangentSpace I p) :
+    cutTime I M p v =
+      ⨆ (t : ℝ) (_ : 0 ≤ t ∧ dist p (riemannianExp I M p (t • v)) = ‖t • v‖),
+        ENNReal.ofReal t := by
+  rw [cutTime]
+
 variable (I M) in
 /-- The **tangent cut locus** of `p`: the vectors `cutTime p v • v`, for the unit tangent vectors
-`v` at `p` whose cut time is finite. -/
+`v` at `p` with finite cut time whose endpoint vector lies in the exponential domain. -/
 def tangentCutLocus (p : M) : Set (TangentSpace I p) :=
-  {w | ∃ v : TangentSpace I p, ‖v‖ = 1 ∧ cutTime I M p v ≠ ⊤ ∧
+  {w | w ∈ expDomain I M p ∧ ∃ v : TangentSpace I p, ‖v‖ = 1 ∧ cutTime I M p v ≠ ⊤ ∧
     (cutTime I M p v).toReal • v = w}
 
 variable (I M) in
 /-- The **cut locus** of `p`: the image of its tangent cut locus under `exp_p`, that is, the
-points at which the unit-speed geodesics from `p` stop minimizing. -/
+endpoints of unit-speed geodesics from `p` at their cut times in the exponential domain. -/
 def cutLocus (p : M) : Set M := riemannianExp I M p '' tangentCutLocus I M p
 
 omit [I.Boundaryless] [IsRiemannianManifold I M] in
 /-- The vectors of the tangent cut locus are the vectors `cutTime p v • v`, for the unit vectors
-`v` of finite cut time. -/
+`v` of finite cut time, provided the vectors belong to the exponential domain. -/
 theorem mem_tangentCutLocus_iff_exists {w : TangentSpace I p} :
-    w ∈ tangentCutLocus I M p ↔ ∃ v : TangentSpace I p, ‖v‖ = 1 ∧ cutTime I M p v ≠ ⊤ ∧
-      (cutTime I M p v).toReal • v = w := by
+    w ∈ tangentCutLocus I M p ↔ w ∈ expDomain I M p ∧
+      ∃ v : TangentSpace I p, ‖v‖ = 1 ∧ cutTime I M p v ≠ ⊤ ∧ (cutTime I M p v).toReal • v = w := by
   rw [tangentCutLocus, mem_ofPred_eq]
 
 omit [I.Boundaryless] [IsRiemannianManifold I M] in
@@ -113,6 +122,19 @@ theorem ofReal_le_cutTime (h : dist p (riemannianExp I M p (t • v)) = ‖t •
   · exact le_iSup₂_of_le (f := fun (t : ℝ) (_ : 0 ≤ t ∧
       dist p (riemannianExp I M p (t • v)) = ‖t • v‖) ↦ ENNReal.ofReal t) t ⟨ht, h⟩ le_rfl
   · simp [ENNReal.ofReal_of_nonpos ht.le]
+
+omit [I.Boundaryless] [IsRiemannianManifold I M] in
+/-- A bound for all nonnegative minimizing times is a bound for the cut time. -/
+theorem cutTime_le_iff {c : ℝ≥0∞} :
+    cutTime I M p v ≤ c ↔
+      ∀ t : ℝ, 0 ≤ t → dist p (riemannianExp I M p (t • v)) = ‖t • v‖ →
+        ENNReal.ofReal t ≤ c := by
+  constructor
+  · intro h t _ hmin
+    exact (ofReal_le_cutTime hmin).trans h
+  · intro h
+    rw [cutTime_def]
+    exact iSup₂_le fun t ht ↦ h t ht.1 ht.2
 
 omit [IsRiemannianManifold I M] in
 /-- The radial geodesic of the zero vector is constant, so its cut time is infinite. -/
@@ -135,32 +157,45 @@ theorem dist_riemannianExp_smul_lt_of_cutTime_lt (h : cutTime I M p v < ENNReal.
     dist p (riemannianExp I M p (t • v)) < ‖t • v‖ :=
   (dist_riemannianExp_le p (t • v)).lt_of_ne fun heq ↦ (ofReal_le_cutTime heq).not_gt h
 
-/-- On a complete manifold the radial geodesic minimizes up to the cut time included. -/
-theorem dist_riemannianExp_smul_eq_of_le_cutTime [CompleteSpace M] (ht : 0 ≤ t)
-    (h : ENNReal.ofReal t ≤ cutTime I M p v) :
+/-- At a time in the exponential domain, the radial geodesic minimizes up to and including
+the cut time. -/
+theorem dist_riemannianExp_smul_eq_of_le_cutTime (ht : 0 ≤ t)
+    (hdom : t • v ∈ expDomain I M p) (h : ENNReal.ofReal t ≤ cutTime I M p v) :
     dist p (riemannianExp I M p (t • v)) = ‖t • v‖ := by
   rcases ht.eq_or_lt with rfl | ht
   · simp
-  have hclosed : IsClosed {s : ℝ | dist p (riemannianExp I M p (s • v)) = ‖s • v‖} :=
-    (isClosed_setOf_dist_riemannianExp_eq_norm
-      (expDomain_eq_univ_of_completeSpace (I := I) p)).preimage
-      (continuous_id.smul continuous_const)
-  have hsub : Ico 0 t ⊆ {s : ℝ | dist p (riemannianExp I M p (s • v)) = ‖s • v‖} :=
-    fun s hs ↦ dist_riemannianExp_smul_eq_of_lt_cutTime hs.1
-      (((ENNReal.ofReal_lt_ofReal_iff ht).mpr hs.2).trans_le h)
-  have := hclosed.closure_subset_iff.mpr hsub
-  rw [closure_Ico ht.ne] at this
-  exact this ⟨ht.le, le_rfl⟩
+  have hsmul : Continuous (fun s : ℝ ↦ s • v) := continuous_id.smul continuous_const
+  have hexp : ContinuousAt (riemannianExp I M p) (t • v) :=
+    (continuousOn_riemannianExp p).continuousAt ((isOpen_expDomain p).mem_nhds hdom)
+  have hdist : ContinuousAt (fun s : ℝ ↦ dist p (riemannianExp I M p (s • v))) t :=
+    continuousAt_const.dist (hexp.comp' (f := fun s : ℝ ↦ s • v) hsmul.continuousAt)
+  have hnorm : ContinuousAt (fun s : ℝ ↦ ‖s • v‖) t := hsmul.norm.continuousAt
+  have : NeBot (𝓝[Ico 0 t] t) := mem_closure_iff_nhdsWithin_neBot.mp (by
+    rw [closure_Ico ht.ne]
+    exact ⟨ht.le, le_rfl⟩)
+  refine tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[Ico 0 t] t) hdist.continuousWithinAt
+    hnorm.continuousWithinAt ?_
+  filter_upwards [self_mem_nhdsWithin (s := Ico 0 t) (a := t)] with s hs
+  exact dist_riemannianExp_smul_eq_of_lt_cutTime hs.1
+    (((ENNReal.ofReal_lt_ofReal_iff ht).mpr hs.2).trans_le h)
 
-/-- On a complete manifold, the radial geodesic minimizes up to time `t ≥ 0` exactly when `t`
-is at most the cut time. -/
-theorem dist_riemannianExp_smul_eq_iff_le_cutTime [CompleteSpace M] (ht : 0 ≤ t) :
+/-- At a nonnegative time in the exponential domain the radial geodesic minimizes exactly
+when that time is at most the cut time. -/
+theorem dist_riemannianExp_smul_eq_iff_le_cutTime (ht : 0 ≤ t)
+    (hdom : t • v ∈ expDomain I M p) :
     dist p (riemannianExp I M p (t • v)) = ‖t • v‖ ↔ ENNReal.ofReal t ≤ cutTime I M p v :=
-  ⟨ofReal_le_cutTime, dist_riemannianExp_smul_eq_of_le_cutTime ht⟩
+  ⟨ofReal_le_cutTime, dist_riemannianExp_smul_eq_of_le_cutTime ht hdom⟩
+
+/-- On a complete manifold the exponential domain condition holds at every time. -/
+theorem dist_riemannianExp_smul_eq_iff_le_cutTime_of_completeSpace [CompleteSpace M] (ht : 0 ≤ t) :
+    dist p (riemannianExp I M p (t • v)) = ‖t • v‖ ↔ ENNReal.ofReal t ≤ cutTime I M p v :=
+  dist_riemannianExp_smul_eq_iff_le_cutTime ht (by
+    rw [expDomain_eq_univ_of_completeSpace (I := I) p]
+    exact mem_univ _)
 
 /-- **The cut time is at least the injectivity radius.** For a unit tangent vector `v`, the
 radial geodesic minimizes in every normal tangent ball. -/
-theorem injectivityRadius_le_cutTime (hv : ‖v‖ = 1) :
+theorem injectivityRadiusAt_le_cutTime (hv : ‖v‖ = 1) :
     injectivityRadiusAt I M p ≤ cutTime I M p v := by
   rw [injectivityRadiusAt_def]
   refine iSup₂_le fun r hr ↦ le_of_forall_lt_imp_le_of_dense fun c hc ↦ ?_
@@ -177,11 +212,7 @@ theorem cutTime_pos : 0 < cutTime I M p v := by
   rcases eq_or_ne v 0 with rfl | hv
   · simp
   have hv' : 0 < ‖v‖ := norm_pos_iff.2 hv
-  have hinj := injectivityRadiusAt_pos (I := I) p
-  rw [injectivityRadiusAt_def] at hinj
-  obtain ⟨r, hr⟩ := lt_iSup_iff.1 hinj
-  obtain ⟨hN, hr0⟩ := lt_iSup_iff.1 hr
-  have hr0 : 0 < r := ENNReal.ofReal_pos.1 hr0
+  obtain ⟨r, hr0, hN⟩ := exists_isNormalDomain_ball (I := I) (M := M) p
   have ht : 0 < r / (2 * ‖v‖) := by positivity
   have hmem : (r / (2 * ‖v‖)) • v ∈ Metric.ball (0 : TangentSpace I p) r := by
     rw [mem_ball_zero_iff, norm_smul, Real.norm_of_nonneg ht.le, div_mul_eq_mul_div,
@@ -190,28 +221,29 @@ theorem cutTime_pos : 0 < cutTime I M p v := by
   exact (ENNReal.ofReal_pos.2 ht).trans_le
     (ofReal_le_cutTime (hN.dist_riemannianExp_eq_of_mem_ball subset_rfl hmem))
 
-/-- A tangent vector belongs to the tangent cut locus exactly when it is nonzero and its length is
-the cut time of its direction. -/
+/-- A tangent vector belongs to the tangent cut locus exactly when it is in the exponential
+domain, is nonzero, and has length equal to the cut time of its direction. -/
 theorem mem_tangentCutLocus_iff {w : TangentSpace I p} :
-    w ∈ tangentCutLocus I M p ↔ w ≠ 0 ∧ cutTime I M p (‖w‖⁻¹ • w) = ENNReal.ofReal ‖w‖ := by
+    w ∈ tangentCutLocus I M p ↔ w ∈ expDomain I M p ∧ w ≠ 0 ∧
+      cutTime I M p (‖w‖⁻¹ • w) = ENNReal.ofReal ‖w‖ := by
   constructor
-  · rintro ⟨v, hv, hfin, rfl⟩
+  · rintro ⟨hdom, v, hv, hfin, rfl⟩
     have hT : 0 < (cutTime I M p v).toReal := ENNReal.toReal_pos cutTime_pos.ne' hfin
     have hnorm : ‖(cutTime I M p v).toReal • v‖ = (cutTime I M p v).toReal := by
       rw [norm_smul, hv, mul_one, Real.norm_eq_abs, abs_of_pos hT]
-    refine ⟨fun h ↦ hT.ne' (by simpa [h] using hnorm.symm), ?_⟩
+    refine ⟨hdom, fun h ↦ hT.ne' (by simpa [h] using hnorm.symm), ?_⟩
     rw [hnorm, smul_smul, inv_mul_cancel₀ hT.ne', one_smul, ENNReal.ofReal_toReal hfin]
-  · rintro ⟨hw, h⟩
+  · rintro ⟨hdom, hw, h⟩
     have hw' : 0 < ‖w‖ := norm_pos_iff.mpr hw
-    refine ⟨‖w‖⁻¹ • w, ?_, by simp [h], ?_⟩
+    refine ⟨hdom, ‖w‖⁻¹ • w, ?_, by simp [h], ?_⟩
     · rw [norm_smul, norm_inv, norm_norm, inv_mul_cancel₀ hw'.ne']
     · rw [h, ENNReal.toReal_ofReal hw'.le, smul_smul, mul_inv_cancel₀ hw'.ne', one_smul]
 
-/-- On a complete manifold, the radial geodesic to a vector of the tangent cut locus minimizes. -/
-theorem dist_riemannianExp_eq_of_mem_tangentCutLocus [CompleteSpace M] {w : TangentSpace I p}
+/-- The radial geodesic to a vector of the tangent cut locus minimizes. -/
+theorem dist_riemannianExp_eq_of_mem_tangentCutLocus {w : TangentSpace I p}
     (hw : w ∈ tangentCutLocus I M p) : dist p (riemannianExp I M p w) = ‖w‖ := by
-  obtain ⟨v, -, hfin, rfl⟩ := hw
-  exact dist_riemannianExp_smul_eq_of_le_cutTime ENNReal.toReal_nonneg
+  obtain ⟨hdom, v, -, hfin, rfl⟩ := hw
+  exact dist_riemannianExp_smul_eq_of_le_cutTime ENNReal.toReal_nonneg hdom
     (ENNReal.ofReal_toReal hfin).le
 
 end TauCeti.Manifold
