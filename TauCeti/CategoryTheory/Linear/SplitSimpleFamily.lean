@@ -66,6 +66,7 @@ finitely many split simple objects are read off as coordinates in bases of Hom m
 * `Module.Basis.sum_dual_comp` and `Module.Basis.sum_dual_eq`: naturality and basis independence
   of the canonical element;
 * `TauCeti.IsSplitSimpleFamily`: the hypothesis on `S : ι → C`;
+* `TauCeti.IsSplitSimpleFamily.comp_equiv`: relabel the index type of the family;
 * `TauCeti.IsSplitSimpleFamily.of_iso`: transport the family along pointwise isomorphisms,
   with arbitrary label type and no additional categorical equivalence;
 * `TauCeti.IsSplitSimpleFamily.map`: a full, faithful, essentially surjective `R`-linear functor
@@ -260,6 +261,15 @@ theorem of_iso {T : ι → C} (e : ∀ i, S i ≅ T i) : IsSplitSimpleFamily R T
   exists_iso_biproduct X := by
     obtain ⟨κ, _, f, ⟨d⟩⟩ := hS.exists_iso_biproduct X
     exact ⟨κ, inferInstance, f, ⟨d ≪≫ biproduct.mapIso (fun k ↦ e (f k))⟩⟩
+
+/-- A split simple family stays one after relabeling its index type by a bijection. -/
+theorem comp_equiv {κ : Type*} (e : κ ≃ ι) : IsSplitSimpleFamily R fun k ↦ S (e k) where
+  bijective_algebraMap k := hS.bijective_algebraMap (e k)
+  homOrthogonal _ _ h := hS.homOrthogonal (e.injective.ne h)
+  exists_iso_biproduct X := by
+    obtain ⟨K, _, f, ⟨d⟩⟩ := hS.exists_iso_biproduct X
+    exact ⟨K, inferInstance, fun k ↦ e.symm (f k),
+      ⟨d ≪≫ biproduct.mapIso fun k ↦ eqToIso (congrArg S (e.apply_symm_apply (f k)).symm)⟩⟩
 
 variable {D : Type*} [Category* D] [Preadditive D] [Linear R D] [HasFiniteBiproducts D]
 

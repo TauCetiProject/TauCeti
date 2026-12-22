@@ -23,6 +23,7 @@ relabeled F-symbols.
 
 ## Main results
 
+* `TauCeti.FusionBasis.comap_refl` and `TauCeti.FusionBasis.comap_comap`: functoriality.
 * `TauCeti.FusionBasis.comap_fSymbols`: extraction of F-symbols commutes with relabeling.
 
 ## References
@@ -37,7 +38,7 @@ noncomputable section
 
 open CategoryTheory CategoryTheory.Limits CategoryTheory.MonoidalCategory Module
 
-universe w v u u' u''
+universe w v u u' u'' u'''
 
 namespace TauCeti.FusionBasis
 
@@ -87,6 +88,43 @@ theorem comap_unitIso :
     (φ.comap σ).unitIso = φ.unitIso ≪≫ eqToIso (congrArg S σ.map_unit.symm) :=
   (rfl)
 
+/-- The basis vectors of a fusion basis at equal labels agree, up to the identifications of the
+objects. -/
+private theorem basis_eq_of_eq {a a' b b' c c' : ι'} (ha : a = a') (hb : b = b') (hc : c = c')
+    {i : Fin (N'.N a b c)} {i' : Fin (N'.N a' b' c')} (hi : (i : ℕ) = i') :
+    φ.basis a' b' c' i' = ((eqToIso (congrArg S ha)).inv ⊗ₘ (eqToIso (congrArg S hb)).inv) ≫
+      φ.basis a b c i ≫ (eqToIso (congrArg S hc)).hom := by
+  subst ha hb hc
+  obtain rfl := Fin.ext hi
+  simp
+
+/-- Relabeling along the identity does nothing, up to the identifications `S (refl a) = S a`. -/
+theorem comap_refl : φ.comap (FusionRules.Equiv.refl N') =
+    φ.congrIso fun a ↦ eqToIso (congrArg S (FusionRules.Equiv.refl_apply a).symm) := by
+  apply FusionBasis.ext
+  · rw [comap_unitIso, congrIso_unitIso]
+  · funext a b c
+    refine Basis.eq_of_apply_eq fun i ↦ ?_
+    rw [comap_basis, congrIso_basis]
+    exact φ.basis_eq_of_eq (FusionRules.Equiv.refl_apply a).symm
+      (FusionRules.Equiv.refl_apply b).symm (FusionRules.Equiv.refl_apply c).symm
+      (FusionRules.Equiv.coe_finCongr _ i).symm
+
+/-- Relabeling along `σ` and then along `τ` is relabeling along the composite of `τ` and `σ`, up to
+the identifications `S ((τ.trans σ) a) = S (σ (τ a))`. -/
+theorem comap_comap {ι'' : Type u'''} {N'' : FusionRules ι''} (τ : N''.Equiv N) :
+    (φ.comap σ).comap τ = (φ.comap (τ.trans σ)).congrIso
+      fun a ↦ eqToIso (congrArg S (FusionRules.Equiv.trans_apply τ σ a)) := by
+  apply FusionBasis.ext
+  · ext
+    simp
+  · funext a b c
+    refine Basis.eq_of_apply_eq fun i ↦ ?_
+    rw [comap_basis, comap_basis, congrIso_basis, comap_basis]
+    refine φ.basis_eq_of_eq (FusionRules.Equiv.trans_apply τ σ a)
+      (FusionRules.Equiv.trans_apply τ σ b) (FusionRules.Equiv.trans_apply τ σ c) ?_
+    simp only [FusionRules.Equiv.coe_finCongr]
+
 /-- The left family of a relabeled fusion basis. -/
 theorem comap_left (a b c d : ι) (x : N.Left a b c d) :
     (φ.comap σ).left a b c d x =
@@ -105,7 +143,9 @@ variable [Fintype ι] [DecidableEq ι] [Fintype ι'] [DecidableEq ι'] [HasFinit
   [MonoidalPreadditive C] [MonoidalLinear R C]
 
 /-- **Extraction commutes with relabeling.** The F-symbols extracted from the fusion basis relabeled
-along `σ : N ≃ N'` are those extracted from the original one, relabeled along `σ⁻¹`. -/
+along `σ : N ≃ N'` are those extracted from the original one, relabeled along `σ⁻¹`. The hypothesis
+`hS'` follows from `hS` by `TauCeti.IsSplitSimpleFamily.comp_equiv`; it is an argument because the
+left side mentions it. -/
 @[simp]
 theorem comap_fSymbols (hS : IsSplitSimpleFamily R S)
     (hS' : IsSplitSimpleFamily R fun a ↦ S (σ a)) :
