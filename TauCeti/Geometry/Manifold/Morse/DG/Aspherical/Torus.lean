@@ -86,7 +86,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `exists_coefficientDifferential_eq_and_morseFibrationComparison_add_eq_circleCos_prod_circleCos`:
   the fibration theorem over the torus, for chain systems with the signs and a fundamental chain at
   the minimum, over every commutative ring.
-* `exists_twistingChainSystem_and_forall_exists_coefficientDifferential_eq_circleCos_prod_circleCos`:
+*
+  `exists_twistingChainSystem_and_forall_exists_coefficientDifferential_eq_circleCos_prod_circleCos`:
   a representing twisting chain system with the signs exists on the torus over every commutative
   ring, and every chain system with the signs gives the fibration theorem over the torus.
 * `exists_twistingChainSystem_forall_exists_coefficientDifferential_eq_circleCos_prod_circleCos`:

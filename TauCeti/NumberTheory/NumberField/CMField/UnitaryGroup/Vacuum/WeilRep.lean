@@ -265,18 +265,15 @@ theorem dataWeilRep_ofFinite_dataVacuum_eq_finsum (g : finiteAdelicUnitaryGroup 
       (W.finMultiplier (g : GL n 𝔸ᶠ[E]) /
           ((‖W.finMultiplier (g : GL n 𝔸ᶠ[E])‖ ^ 2 : ℝ) : ℂ)) •
         ∑ᶠ q, W.finHeisenbergOp s (g • (r q : n → 𝔸ᶠ[E])) (W.dataVacuum s) := by
+  have hcard := finiteAdelicUnitaryGroup.natCard_quotient_comap_addSubgroupOf_eq_relIndexLattice g
   generalize hK : (Ôⁿ.comap ((g : GL n 𝔸ᶠ[E]) :
-    Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).addSubgroupOf Ôⁿ = K at r hr
+    Matrix n n 𝔸ᶠ[E]).mulVecLin.toAddMonoidHom).addSubgroupOf Ôⁿ = K at r hr hcard
   have hmemK (x : Ôⁿ) : x ∈ K ↔ g • (x : n → 𝔸ᶠ[E]) ∈ Ôⁿ := by
     rw [← hK, AddSubgroup.mem_addSubgroupOf,
       finiteAdelicUnitaryGroup.mem_comap_piIntegralAdeles_iff]
-  have hidx : K.index = finiteAdelicUnitaryGroup.relIndexLattice g := by
-    rw [← hK, finiteAdelicUnitaryGroup.index_addSubgroupOf_comap_piIntegralAdeles]
-  let : Fintype (Ôⁿ ⧸ K) := AddSubgroup.fintypeOfIndexNeZero <| by
-    rw [hidx]
-    exact finiteAdelicUnitaryGroup.relIndexLattice_ne_zero g
-  have hcard : Fintype.card (Ôⁿ ⧸ K) = finiteAdelicUnitaryGroup.relIndexLattice g := by
-    rw [← hidx, AddSubgroup.index, Nat.card_eq_fintype_card]
+  have : Finite (Ôⁿ ⧸ K) :=
+    Nat.finite_of_card_ne_zero (hcard ▸ finiteAdelicUnitaryGroup.relIndexLattice_ne_zero g)
+  let := Fintype.ofFinite (Ôⁿ ⧸ K)
   -- `ϱ_f(g y) vac` only depends on the class of `y ∈ Ôⁿ` modulo `Ôⁿ ∩ g⁻¹Ôⁿ`
   have hconst (x y : n → 𝔸ᶠ[E]) (hx : x ∈ Ôⁿ) (hy : y ∈ Ôⁿ) (hgy : g • y ∈ Ôⁿ) :
       W.finHeisenbergOp s (g • (x + y)) (W.dataVacuum s) =
@@ -310,7 +307,7 @@ theorem dataWeilRep_ofFinite_dataVacuum_eq_finsum (g : finiteAdelicUnitaryGroup 
     card_smul_setIntegral_eq_measureReal_smul_sum (isOpen_piIntegralAdeles _ _ _)
       ((finiteVectorMeasure_piIntegralAdeles _ _ _).trans_ne ENNReal.one_ne_top)
       (QuotientAddGroup.mk'_surjective K) hπ hrep
-  rw [measureReal_piIntegralAdeles, one_smul, hcard] at hsum
+  rw [measureReal_piIntegralAdeles, one_smul, ← Nat.card_eq_fintype_card, hcard] at hsum
   rw [W.dataWeilRep_ofFinite_dataVacuum_eq_integral h₄ h₇, finsum_eq_sum_of_fintype, ← hsum,
     norm_finMultiplier_sq_eq_relIndexLattice, ← Nat.cast_smul_eq_nsmul ℂ, smul_smul,
     Complex.ofReal_natCast, div_mul_cancel₀ _
@@ -379,8 +376,8 @@ theorem dataWeilRep_ofFinite_finHeisenbergOp_smul_dataVacuum_eq_finsum
   have hcoeff : W.finMultiplier (g : GL n 𝔸ᶠ[E]) /
       ((‖W.finMultiplier (g : GL n 𝔸ᶠ[E])‖ ^ 2 : ℝ) : ℂ) =
       (W.finMultiplier (g : GL n 𝔸ᶠ[E])⁻¹)⁻¹ := by
-    rw [W.finMultiplier_coe_inv, Complex.ofReal_pow, ← Complex.mul_conj',
-      div_mul_cancel_left₀ (W.finMultiplier_ne_zero _)]
+    rw [W.inv_finMultiplier_coe_inv, W.norm_finMultiplier_sq_eq_relIndexLattice,
+      Complex.ofReal_natCast]
   calc W.dataWeilRep s h₄ h₇ (adelicUnitaryGroup.ofFinite E s g)
         (W.finHeisenbergOp s x (c • W.dataVacuum s))
       = W.finHeisenbergOp s (g • x)

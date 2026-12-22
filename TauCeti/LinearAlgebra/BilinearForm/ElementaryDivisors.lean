@@ -361,7 +361,7 @@ theorem det_toMatrix_eq_prod_sq_of_toMatrix_eq_fromBlocks {g : ℕ} {b : Basis (
   have hbc : (BilinForm.toMatrix c B).det = (BilinForm.toMatrix b B).det := by
     rw [← toMatrixAux_eq b B, ← toMatrixAux_eq c B]
     exact LinearMap.det_toMatrix₂Aux_eq_det_toMatrix₂Aux B b c
-  rw [hbc, hb, det_fromBlocks_zero₁₁_zero₂₂, det_neg, det_diagonal, Fintype.card_fin]
+  rw [hbc, hb, det_fromBlocks_zero₁₁, det_neg, det_diagonal, Fintype.card_fin]
   have h : (-1 : ℤ) ^ g * (-1) ^ g = 1 := by
     rw [← mul_pow]
     simp

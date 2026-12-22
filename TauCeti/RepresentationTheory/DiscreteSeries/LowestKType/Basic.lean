@@ -31,6 +31,8 @@ exact doubled identities `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestK
 * `TauCeti.two_mul_paramAddRho`, `TauCeti.two_mul_lowestKType`,
   `TauCeti.DiscreteSeries.HasGap.two_mul_lowestKType`: exact doubled identities for `paramAddRho`
   and `lowestKType` under injectivity and parity (`HasGap`).
+* `TauCeti.neg_lowestKType_one`: `-(λ - ρ) = -(λ + ρ) + 2ρ` for the lowest `K`-type `λ - ρ` of the
+  sign vector `1`.
 
 ## Provenance
 
@@ -94,6 +96,13 @@ theorem two_mul_lowestKType {α : Type*} [DecidableEq α] (s : n → α) {l : n 
     2 * lowestKType s l a =
       l a + twoRhoOn l (fun _ _ ↦ True) a - 2 * twoRhoOn l (fun i j ↦ s i = s j) a := by
   rw [lowestKType_def, mul_sub, two_mul_paramAddRho hl a hpar]
+
+/-- For the sign vector `1`, for which every root is compact, the lowest `K`-type is `λ - ρ` with
+`λ + ρ = paramAddRho l`. In terms of the negated weights, `-(λ - ρ) = -(λ + ρ) + 2ρ`. -/
+theorem neg_lowestKType_one (l : n → ℤ) :
+    -lowestKType (1 : n → ℤˣ) l = -paramAddRho l + twoRhoOn l fun _ _ ↦ True := by
+  ext a
+  simp [lowestKType_def, sub_eq_neg_add, add_comm]
 
 /-- Exact doubled identity for `lowestKType s l` on any `HasGap` parameter `(s, l)`. -/
 theorem DiscreteSeries.HasGap.two_mul_lowestKType {gap : ℕ} {s : n → ℤˣ} {l : n → ℤ}
