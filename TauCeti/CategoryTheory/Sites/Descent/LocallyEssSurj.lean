@@ -40,6 +40,9 @@ of the stackification (`TauCeti.Stack.stackificationUniversal`).
   object of `G` lifts along `η` up to isomorphism; `η` is locally essentially surjective exactly
   when these sieves are covering (`isLocallyEssSurj_iff_localImageSieve_mem`).
 * `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_comp`: closure under composition.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_of_isLocallyEssSurj_fac`: if `α ≫ β`
+  is isomorphic to a locally essentially surjective strong transformation, then `β` is locally
+  essentially surjective.
 * `CategoryTheory.Pseudofunctor.StrongTrans.faithful_precomp`,
   `CategoryTheory.Pseudofunctor.StrongTrans.full_precomp`: precomposition with a locally
   essentially surjective strong transformation, respectively one which is also locally full,
@@ -171,6 +174,19 @@ instance isLocallyEssSurj_comp {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
     obtain ⟨b⟩ := e hf
     exact ⟨x, ⟨(β.app (.mk (op W))).toFunctor.mapIso a ≪≫
       β.restrictImageIso g ((H.map g.op.toLoc).toFunctor.mapIso b)⟩⟩
+
+/-- If a composite `α ≫ β` is isomorphic to a locally essentially surjective strong
+transformation `γ`, then `β` is locally essentially surjective: a local lift `x` along `γ` gives
+the local lift `α x` along `β`. -/
+theorem isLocallyEssSurj_of_isLocallyEssSurj_fac {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
+    {α : F ⟶ G} {β : G ⟶ H} {γ : F ⟶ H} (e : α ≫ β ≅ γ) {J : GrothendieckTopology C}
+    [γ.IsLocallyEssSurj J] : β.IsLocallyEssSurj J where
+  exists_covering_lift {U} z := by
+    obtain ⟨R, hR, h⟩ := IsLocallyEssSurj.exists_covering_lift (η := γ) (J := J) z
+    refine ⟨R, hR, fun V f hf ↦ ?_⟩
+    obtain ⟨x, ⟨a⟩⟩ := h f hf
+    exact ⟨(α.app (.mk (op V))).toFunctor.obj x,
+      ⟨(Cat.Hom.toNatIso (isoApp e (.mk (op V)))).app x ≪≫ a⟩⟩
 
 variable {P : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}}
   {η : F ⟶ P} {Φ Φ' : P ⟶ G} (Γ : η ≫ Φ ⟶ η ≫ Φ')
