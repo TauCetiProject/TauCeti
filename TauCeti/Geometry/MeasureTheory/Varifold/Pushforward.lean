@@ -373,7 +373,7 @@ theorem lintegral_pushforward (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W')
     ∫⁻ q, φ (q.1, q.2) ∂pushforward f W' V =
       ∫⁻ p, ENNReal.ofReal (grassmannian.jacobian (fderiv ℝ f p.1) p.2) *
         φ (pairImage f p) ∂V := by
-  have he := measurableEmbedding_prodMap_subtypeVal (W' := W') (k := k)
+  have he := measurableEmbedding_prodMap_subtypeVal (W := W') (k := k)
   refine (lintegral_pushforward_extend hf hW (hφ.comp he.measurable).aemeasurable).trans ?_
   rw [← coePair_eq]
   refine lintegral_congr fun p ↦ ?_
@@ -388,7 +388,7 @@ theorem integral_pushforward (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W')
     (hφ : StronglyMeasurable φ) :
     ∫ q, φ (q.1, q.2) ∂pushforward f W' V =
       ∫ p, grassmannian.jacobian (fderiv ℝ f p.1) p.2 • φ (pairImage f p) ∂V := by
-  have he := measurableEmbedding_prodMap_subtypeVal (W' := W') (k := k)
+  have he := measurableEmbedding_prodMap_subtypeVal (W := W') (k := k)
   refine (integral_pushforward_extend hf hW
     (hφ.comp_measurable he.measurable).aestronglyMeasurable).trans ?_
   rw [← coePair_eq]
@@ -405,7 +405,7 @@ theorem pushforward_apply (hf : ContDiffOn ℝ 1 f W) (hW : MapsTo f W W')
       ∫⁻ p, ENNReal.ofReal (grassmannian.jacobian (fderiv ℝ f p.1) p.2) *
         ((fun q : W' × grassmannian ℝ F k ↦ ((q.1 : F), (q.2 : F →L[ℝ] F))) '' s).indicator 1
           (pairImage f p) ∂V := by
-  have he := measurableEmbedding_prodMap_subtypeVal (W' := W') (k := k)
+  have he := measurableEmbedding_prodMap_subtypeVal (W := W') (k := k)
   rw [← lintegral_pushforward hf hW (measurable_one.indicator (he.measurableSet_image.2 hs)),
     ← lintegral_indicator_one hs]
   refine lintegral_congr fun q ↦ ?_
