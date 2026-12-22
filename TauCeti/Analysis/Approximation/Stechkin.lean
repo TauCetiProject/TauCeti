@@ -31,8 +31,9 @@ The proof compares each term off `Λ` with the `n` terms of `Λ`, which are at l
 `c_j^q = (c_j^p)^((q - p)/p) c_j^p` is summed over `j ∉ Λ`.
 
 The same exponent governs the opposite direction: on a set of `n` indices, a family whose `k`-th
-largest term is at most `B k^(-1/q)` (a weak `ℓ^q` bound) has `ℓ^p` quasi-norm at most a constant
-times `B n^(1/p - 1/q)`, for `0 ≤ p < q`.
+largest term is at most `B k^(-1/q)` (a weak `ℓ^q` bound) has `∑ u_i^p` at most a constant times
+`B^p n^(1 - p/q)`, for `0 ≤ p < q`; for `0 < p < q` this says that its `ℓ^p` quasi-norm is at most
+a constant times `B n^(1/p - 1/q)`.
 
 ## Main results
 
