@@ -147,6 +147,8 @@ theorem pos_and_lt_of_mem_birkhoffConfigurations (hq : 0 < q)
 noncomputable def equalGapConfiguration (ℓ : ℝ) (p q : ℕ) (c : ℝ) : ℤ → ℝ :=
   fun j => c + j * (p * ℓ / q)
 
+/-- The configuration with equal gaps evaluated at the index `j`. -/
+@[simp]
 theorem equalGapConfiguration_apply (c : ℝ) (j : ℤ) :
     equalGapConfiguration ℓ p q c j = c + j * (p * ℓ / q) :=
   (rfl)

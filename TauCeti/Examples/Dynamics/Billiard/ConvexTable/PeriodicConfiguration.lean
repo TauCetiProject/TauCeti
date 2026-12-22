@@ -47,17 +47,14 @@ theorem inner_deriv_chordDir_circle {s t : ℝ} (ht : t ∈ Ioo s (s + 2 * Real.
     ⟪deriv (circle R) s, (circle R).chordDir s t⟫ = Real.cos ((t - s) / (2 * R)) ∧
       ⟪deriv (circle R) t, (circle R).chordDir s t⟫ = Real.cos ((t - s) / (2 * R)) := by
   have hR : 0 < R := Real.pos_of_fact_two_pi_mul_pos
-  have hδ : (t - s) / (2 * R) ∈ Ioo 0 Real.pi := by
-    refine ⟨div_pos (sub_pos.2 ht.1) (by positivity), ?_⟩
+  have hsin : 0 < Real.sin ((t - s) / (2 * R)) := by
+    refine Real.sin_pos_of_pos_of_lt_pi (div_pos (sub_pos.2 ht.1) (by positivity)) ?_
     rw [div_lt_iff₀ (by positivity)]
     linarith [ht.2]
-  have hF := billiardLift_circle R s hδ
-  rw [mul_div_cancel₀ _ (by positivity : (2 * R) ≠ 0), add_sub_cancel] at hF
-  have h₁ := (circle R).hasDerivAt_chordLength_left (s := s) hδ
-  have h₂ := (circle R).hasDerivAt_chordLength_right (s := s) hδ
-  rw [hF] at h₁ h₂
-  exact ⟨neg_injective (((circle R).hasDerivAt_chordLength_left_of_mem_Ioo ht).unique h₁),
-    ((circle R).hasDerivAt_chordLength_right_of_mem_Ioo ht).unique h₂⟩
+  rw [chordDir_eq_inv_norm_smul, ← (circle R).coe_toStrictConvexBilliardTable,
+    toStrictConvexBilliardTable_circle, real_inner_comm, real_inner_comm _ (deriv _ t)]
+  exact ⟨StrictConvexBilliardTable.inner_circle_chord_deriv_left hsin,
+    StrictConvexBilliardTable.inner_circle_chord_deriv_right hsin⟩
 
 /-- **The periodic configurations of the circle** of type `(p, q)`, `0 < p < q`, are exactly the
 configurations with equal gaps. -/
@@ -216,7 +213,7 @@ example : ¬(circle 1).IsPeriodicConfiguration 1 3
   rintro ⟨c, hc⟩
   have h₀ := congrFun hc ((0 : Fin 3) : ℕ)
   have h₁ := congrFun hc ((1 : Fin 3) : ℕ)
-  rw [quasiPeriodicExtend_coe, equalGapConfiguration_apply] at h₀ h₁
+  rw [quasiPeriodicExtend_coe] at h₀ h₁
   simp at h₀ h₁
   linarith [Real.pi_pos]
 

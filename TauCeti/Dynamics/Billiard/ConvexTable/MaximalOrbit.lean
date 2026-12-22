@@ -53,7 +53,7 @@ theorem exists_isMaxOn_configurationPerimeter (hp : 0 < p) (hpq : p < q) :
   have hℓ : 0 < ℓ := Fact.out
   have hne : (closedBirkhoffConfigurations ℓ p q ∩ {s | s 0 ∈ Icc 0 ℓ}).Nonempty :=
     ⟨equalGapConfiguration ℓ p q 0, birkhoffConfigurations_subset_closedBirkhoffConfigurations
-      (equalGapConfiguration_mem hℓ hp hpq 0), by simp [equalGapConfiguration_apply, hℓ.le]⟩
+      (equalGapConfiguration_mem hℓ hp hpq 0), by simp [hℓ.le]⟩
   obtain ⟨s, hs, hmax⟩ := isCompact_closedBirkhoffConfigurations_inter.exists_isMaxOn hne
     T.continuous_configurationPerimeter.continuousOn
   refine ⟨s, hs.1, fun s' hs' => ?_⟩

@@ -29,7 +29,8 @@ convex billiard table (`TauCeti.StrictConvexBilliardTable.generatingFunction`), 
 * with `u` the unit vector along the chord (`TauCeti.ConvexTable.chordDir`) and `τ` the unit
   tangent, `∂L/∂s = −⟨τ(s), u⟩` and `∂L/∂s₁ = ⟨τ(s₁), u⟩`
   (`TauCeti.ConvexTable.hasDerivAt_chordLength_left_of_mem_Ioo`,
-  `TauCeti.ConvexTable.hasDerivAt_chordLength_right_of_mem_Ioo`);
+  `TauCeti.ConvexTable.hasDerivAt_chordLength_right_of_mem_Ioo`), so
+  `dL = ⟨τ(s₁), u⟩ ds₁ − ⟨τ(s), u⟩ ds` (`TauCeti.ConvexTable.hasFDerivAt_chordLength`);
 * along the graph of the lift, `∂L/∂s = −cos δ` and `∂L/∂s₁ = cos δ₁`
   (`TauCeti.ConvexTable.hasDerivAt_chordLength_left`,
   `TauCeti.ConvexTable.hasDerivAt_chordLength_right`), the identity
@@ -217,6 +218,23 @@ theorem hasDerivAt_chordLength_right_of_mem_Ioo {s t : ℝ} (h : t ∈ Ioo s (s 
   rw [neg_neg] at h'
   exact h'.congr_of_eventuallyEq (.of_forall fun s' => T.chordLength_eq_neg_generatingFunction _ _)
 
+/-- **The differential of the chord length** at a nondegenerate chord:
+`dL = ⟨τ(t), u⟩ dt - ⟨τ(s), u⟩ ds`, with `u` the unit vector along the chord from `γ(s)` to
+`γ(t)`. -/
+theorem hasFDerivAt_chordLength {s t : ℝ} (h : t ∈ Ioo s (s + ℓ)) :
+    HasFDerivAt (fun q : ℝ × ℝ => T.chordLength q.1 q.2)
+      (⟪deriv T t, T.chordDir s t⟫ • ContinuousLinearMap.snd ℝ ℝ ℝ -
+        ⟪deriv T s, T.chordDir s t⟫ • ContinuousLinearMap.fst ℝ ℝ ℝ) (s, t) := by
+  have hne : T t ≠ T s := sub_ne_zero.1 (norm_pos_iff.1 (T.chordLength_pos h))
+  refine ((hasFDerivAt_billiardGeneratingFunction (T.hasDerivAt s) (T.hasDerivAt t)
+    hne).neg.congr_of_eventuallyEq (.of_forall fun q => ?_)).congr_fderiv
+      (ContinuousLinearMap.ext fun x => ?_)
+  · simp only [chordLength_def, Pi.neg_apply, billiardGeneratingFunction_def, neg_neg]
+  · rw [chordDir_eq_inv_norm_smul, real_inner_smul_right, real_inner_smul_right,
+      real_inner_comm (T t - T s), real_inner_comm (T t - T s)]
+    simp
+    ring
+
 /-- The derivative of the length `L(a(x), b(x))` of a moving nondegenerate chord. -/
 theorem hasFDerivAt_chordLength_comp {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {a b : E → ℝ} {a' b' : StrongDual ℝ E} {x : E} (ha : HasFDerivAt a a' x)
@@ -224,43 +242,42 @@ theorem hasFDerivAt_chordLength_comp {E : Type*} [NormedAddCommGroup E] [NormedS
     HasFDerivAt (fun y => T.chordLength (a y) (b y))
       (⟪deriv T (b x), T.chordDir (a x) (b x)⟫ • b' -
         ⟪deriv T (a x), T.chordDir (a x) (b x)⟫ • a') x := by
-  have hL := (T.differentiableAt_chordLength (p := (a x, b x)) h).hasFDerivAt
-  have h₁' : HasDerivAt (fun r : ℝ => (r, b x)) (1, 0) (a x) :=
-    (hasDerivAt_id (a x)).prodMk (hasDerivAt_const (a x) (b x))
-  have h₂' : HasDerivAt (fun r : ℝ => (a x, r)) (0, 1) (b x) :=
-    (hasDerivAt_const (b x) (a x)).prodMk (hasDerivAt_id (b x))
-  have h₁ := (hL.comp_hasDerivAt (f := fun r => (r, b x)) (a x) h₁').unique
-    (T.hasDerivAt_chordLength_left_of_mem_Ioo h)
-  have h₂ := (hL.comp_hasDerivAt (f := fun r => (a x, r)) (b x) h₂').unique
-    (T.hasDerivAt_chordLength_right_of_mem_Ioo h)
-  refine (hL.comp x (ha.prodMk hb)).congr_fderiv ?_
+  refine ((T.hasFDerivAt_chordLength h).comp x (ha.prodMk hb)).congr_fderiv ?_
   ext v
-  have hv : ((a' v, b' v) : ℝ × ℝ) = a' v • (1, 0) + b' v • (0, 1) := by simp
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply, hv, map_add, map_smul,
-    map_smul, h₁, h₂]
   simp
-  ring
 
 /-! ### First and mixed derivatives along the graph of the lift -/
+
+/-- The chord leaving `γ(s)` at the angle `δ` makes the angle `δ` with the tangent at `γ(s)`. -/
+theorem inner_deriv_chordDir_billiardLift_left {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+    ⟪deriv T s, T.chordDir s (T.billiardLift (s, δ)).1⟫ = Real.cos δ := by
+  rw [T.billiardLift_fst hδ, T.exitParam_eq_nextParam hδ, ← chordDir_toStrictConvexBilliardTable,
+    ← coe_toStrictConvexBilliardTable,
+    T.toStrictConvexBilliardTable.inner_deriv_chordDir_nextParam (Real.mapsTo_cos_Ioo hδ)]
+
+/-- The chord leaving `γ(s)` at the angle `δ` makes the angle `δ₁ = F₂(s, δ)` with the tangent at
+its other end `γ(s₁)`, `s₁ = F₁(s, δ)`. -/
+theorem inner_deriv_chordDir_billiardLift_right {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
+    ⟪deriv T (T.billiardLift (s, δ)).1, T.chordDir s (T.billiardLift (s, δ)).1⟫ =
+      Real.cos (T.billiardLift (s, δ)).2 := by
+  rw [T.cos_billiardLift_snd hδ, T.billiardLift_fst hδ, T.exitParam_eq_nextParam hδ,
+    ← chordDir_toStrictConvexBilliardTable, ← coe_toStrictConvexBilliardTable,
+    T.toStrictConvexBilliardTable.chordDir_nextParam (Real.mapsTo_cos_Ioo hδ),
+    StrictConvexBilliardTable.nextTangential_def, real_inner_comm]
 
 /-- **`∂L/∂s = −cos δ`** along the graph of the lift: at `s₁ = F₁(s, δ)`. -/
 theorem hasDerivAt_chordLength_left {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     HasDerivAt (fun s' => T.chordLength s' (T.billiardLift (s, δ)).1) (-Real.cos δ) s := by
-  refine (T.hasDerivAt_chordLength_left_of_mem_Ioo (T.billiardLift_fst_mem_Ioo hδ)).congr_deriv ?_
-  rw [T.billiardLift_fst hδ, T.exitParam_eq_nextParam hδ, ← chordDir_toStrictConvexBilliardTable,
-    ← coe_toStrictConvexBilliardTable,
-    T.toStrictConvexBilliardTable.inner_deriv_chordDir_nextParam (Real.mapsTo_cos_Ioo hδ)]
+  rw [← T.inner_deriv_chordDir_billiardLift_left hδ]
+  exact T.hasDerivAt_chordLength_left_of_mem_Ioo (T.billiardLift_fst_mem_Ioo hδ)
 
 /-- **`∂L/∂s₁ = cos δ₁`** along the graph of the lift: at `s₁ = F₁(s, δ)`, with
 `δ₁ = F₂(s, δ)`. -/
 theorem hasDerivAt_chordLength_right {s δ : ℝ} (hδ : δ ∈ Ioo 0 Real.pi) :
     HasDerivAt (T.chordLength s) (Real.cos (T.billiardLift (s, δ)).2)
       (T.billiardLift (s, δ)).1 := by
-  refine (T.hasDerivAt_chordLength_right_of_mem_Ioo (T.billiardLift_fst_mem_Ioo hδ)).congr_deriv ?_
-  rw [T.cos_billiardLift_snd hδ, T.billiardLift_fst hδ, T.exitParam_eq_nextParam hδ,
-    ← chordDir_toStrictConvexBilliardTable, ← coe_toStrictConvexBilliardTable,
-    T.toStrictConvexBilliardTable.chordDir_nextParam (Real.mapsTo_cos_Ioo hδ),
-    StrictConvexBilliardTable.nextTangential_def, real_inner_comm]
+  rw [← T.inner_deriv_chordDir_billiardLift_right hδ]
+  exact T.hasDerivAt_chordLength_right_of_mem_Ioo (T.billiardLift_fst_mem_Ioo hδ)
 
 /-- **The mixed derivative of the chord length** along the graph of the lift:
 `∂_{s₁}∂_s L = sin δ sin δ₁ / L` at `s₁ = F₁(s, δ)`, with `δ₁ = F₂(s, δ)` and
