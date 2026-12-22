@@ -49,6 +49,10 @@ Chevalley--Demazure construction.
 * `TauCeti.Sl2Std.dividedPower_raise_apply` and
   `TauCeti.Sl2Std.dividedPower_lower_apply`: the integral coordinate formulas for the root
   divided powers.
+* `TauCeti.Sl2Std.dividedPower_lower_basis_zero`: `f⁽ᵏ⁾ v₀ = (n choose k) vₖ` for `k ≤ n`.
+* `TauCeti.Sl2Std.dividedPower_raise_eq_zero_of_lt` and
+  `TauCeti.Sl2Std.dividedPower_lower_eq_zero_of_lt`: the root divided powers of
+  order `k > n` vanish.
 * `TauCeti.Sl2Std.ringChoose_diag_apply`: the coordinate formula for Cartan binomials.
 * `TauCeti.Sl2Std.kostantForm_apply_mem_integralLattice`: the rank-one Kostant form preserves
   the lattice.
@@ -130,6 +134,64 @@ theorem dividedPower_lower_apply [Algebra ℚ K]
       _ = ((n - (i : ℕ) + k).choose k : K) * v ⟨(i : ℕ) - k, by omega⟩ := by
         rw [hfac, ← map_mul (algebraMap ℚ K), inv_mul_cancel₀ hk, map_one, one_mul]
   · rw [mul_zero]
+
+/-- **The divided powers of the lowering operator on the highest weight vector**:
+`f⁽ᵏ⁾ v₀ = (n choose k) vₖ` for `k ≤ n`. -/
+@[simp]
+theorem dividedPower_lower_basis_zero [Algebra ℚ K] (k : Fin (n + 1)) :
+    Associative.dividedPower (k : ℕ) (lower K n) (basis K n 0) =
+      (n.choose k : K) • basis K n k := by
+  funext i
+  refine (dividedPower_lower_apply (k : ℕ) (basis K n 0) i).trans ?_
+  rw [smul_apply, basis_apply]
+  obtain rfl | hik := eq_or_ne i k
+  · have h0 : (⟨(i : ℕ) - i, by omega⟩ : Fin (n + 1)) = 0 := Fin.ext (Nat.sub_self _)
+    rw [dite_eq_left le_rfl, h0, basis_apply, ite_eq_left rfl, ite_eq_left rfl,
+      Nat.sub_add_cancel (Nat.le_of_lt_succ i.isLt)]
+  · rw [ite_eq_right hik, mul_zero]
+    split_ifs with h
+    · have h0 : (⟨(i : ℕ) - k, by omega⟩ : Fin (n + 1)) ≠ 0 := fun h0 => hik <| Fin.ext <| by
+        have := congrArg Fin.val h0
+        simp only [Fin.val_zero] at this
+        omega
+      rw [basis_apply, ite_eq_right h0, mul_zero]
+    · rfl
+
+/-- `dividedPower_lower_basis_zero` for `K = ℚ`. Its divided powers use the `ℚ`-module structure of
+`V(n)` itself, and those of the general statement use the structure found through `Algebra ℚ K`, so
+the general statement does not rewrite them. -/
+@[simp]
+theorem dividedPower_lower_basis_zero_rat (k : Fin (n + 1)) :
+    Associative.dividedPower (k : ℕ) (lower ℚ n) (basis ℚ n 0) = (n.choose k : ℚ) • basis ℚ n k :=
+  dividedPower_lower_basis_zero k
+
+/-- The divided powers `e⁽ᵏ⁾`, `k > n`, of the raising operator vanish on `V(n)`. -/
+@[simp]
+theorem dividedPower_raise_eq_zero_of_lt [Algebra ℚ K] {k : ℕ} (hk : n < k) :
+    Associative.dividedPower k (raise K n) = 0 :=
+  LinearMap.ext fun v => funext fun i =>
+    (dividedPower_raise_apply k v i).trans (dite_eq_right (by omega))
+
+/-- `dividedPower_raise_eq_zero_of_lt` for `K = ℚ`, with the `ℚ`-module structure of `V(n)`
+itself. -/
+@[simp]
+theorem dividedPower_raise_eq_zero_of_lt_rat {k : ℕ} (hk : n < k) :
+    Associative.dividedPower k (raise ℚ n) = 0 :=
+  dividedPower_raise_eq_zero_of_lt hk
+
+/-- The divided powers `f⁽ᵏ⁾`, `k > n`, of the lowering operator vanish on `V(n)`. -/
+@[simp]
+theorem dividedPower_lower_eq_zero_of_lt [Algebra ℚ K] {k : ℕ} (hk : n < k) :
+    Associative.dividedPower k (lower K n) = 0 :=
+  LinearMap.ext fun v => funext fun i =>
+    (dividedPower_lower_apply k v i).trans (dite_eq_right (by omega))
+
+/-- `dividedPower_lower_eq_zero_of_lt` for `K = ℚ`, with the `ℚ`-module structure of `V(n)`
+itself. -/
+@[simp]
+theorem dividedPower_lower_eq_zero_of_lt_rat {k : ℕ} (hk : n < k) :
+    Associative.dividedPower k (lower ℚ n) = 0 :=
+  dividedPower_lower_eq_zero_of_lt hk
 
 private theorem zsmul_end_apply
     (z : ℤ) (f : Module.End K (Sl2Std K n))

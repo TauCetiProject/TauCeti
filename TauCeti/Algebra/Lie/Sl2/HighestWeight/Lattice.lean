@@ -29,6 +29,7 @@ all integral binary quadratic forms.
 * `TauCeti.Sl2Std.highestWeightLattice`: the lattice `U_ℤ · v₀`.
 * `TauCeti.Sl2Std.mem_highestWeightLattice_iff`: its description by coordinates.
 * `TauCeti.Sl2Std.highestWeightLatticeBasis`: its basis `f⁽ᵏ⁾ v₀`, `0 ≤ k ≤ n`.
+* `TauCeti.Sl2Std.finrank_highestWeightLattice`: its rank `n + 1`.
 * `TauCeti.Sl2Std.relIndex_highestWeightLattice`: its index in the coordinate lattice.
 * `TauCeti.Sl2Std.highestWeightLattice_eq_integralLattice_iff`: the two lattices agree exactly for
   `n ≤ 1`.
@@ -61,7 +62,7 @@ theorem highestWeightLattice_def :
   (rfl)
 
 /-- The highest weight vector lies in the lattice that it generates. -/
-@[simp]
+@[simp high]
 theorem basis_zero_mem_highestWeightLattice : basis ℚ n 0 ∈ highestWeightLattice n :=
   Subring.subset_orbitOfRep _ _ _ (Set.mem_singleton _)
 
@@ -74,111 +75,113 @@ theorem repEnveloping_mem_highestWeightLattice
 
 variable {n}
 
-/-- **The divided powers of the lowering operator on the highest weight vector**:
-`f⁽ᵏ⁾ v₀ = (n choose k) vₖ` for `k ≤ n`. -/
-theorem dividedPower_lower_basis_zero {K : Type*} [CommRing K] [Algebra ℚ K] (k : Fin (n + 1)) :
-    Associative.dividedPower (k : ℕ) (lower K n) (basis K n 0) =
-      (n.choose k : K) • basis K n k := by
-  funext i
-  refine (dividedPower_lower_apply (k : ℕ) (basis K n 0) i).trans ?_
-  rw [smul_apply, basis_apply]
-  obtain rfl | hik := eq_or_ne i k
-  · have h0 : (⟨(i : ℕ) - i, by omega⟩ : Fin (n + 1)) = 0 := Fin.ext (Nat.sub_self _)
-    rw [dite_eq_left le_rfl, h0, basis_apply, ite_eq_left rfl, ite_eq_left rfl,
-      Nat.sub_add_cancel (Nat.le_of_lt_succ i.isLt)]
-  · rw [ite_eq_right hik, mul_zero]
-    split_ifs with h
-    · have h0 : (⟨(i : ℕ) - k, by omega⟩ : Fin (n + 1)) ≠ 0 := fun h0 => hik <| Fin.ext <| by
-        have := congrArg Fin.val h0
-        simp only [Fin.val_zero] at this
-        omega
-      rw [basis_apply, ite_eq_right h0, mul_zero]
-    · rfl
-
-/- `dividedPower_lower_basis_zero` over `ℚ`, with the `ℚ`-module instance that is found directly for
-`Sl2Std ℚ n`. The public theorem uses the instance found through `Algebra ℚ K`, so `rw` fails with
-it. -/
-private theorem dividedPower_lower_basis_zero_rat (k : Fin (n + 1)) :
-    Associative.dividedPower (k : ℕ) (lower ℚ n) (basis ℚ n 0) = (n.choose k : ℚ) • basis ℚ n k :=
-  dividedPower_lower_basis_zero k
-
-/-- The divided powers `f⁽ᵏ⁾`, `k > n`, of the lowering operator vanish on the highest weight
-vector. -/
-theorem dividedPower_lower_basis_zero_of_lt {K : Type*} [CommRing K] [Algebra ℚ K] {k : ℕ}
-    (hk : n < k) : Associative.dividedPower k (lower K n) (basis K n 0) = 0 := by
-  funext i
-  exact (dividedPower_lower_apply k (basis K n 0) i).trans (dite_eq_right (by omega))
+variable (n) in
+/-- The rational basis `f⁽ᵏ⁾ v₀ = (n choose k) vₖ` of `V(n)`. -/
+private noncomputable def scaledBasis : Basis (Fin (n + 1)) ℚ (Sl2Std ℚ n) :=
+  (basis ℚ n).isUnitSMul (w := fun i => (n.choose i : ℚ)) fun i =>
+    (Nat.cast_ne_zero.2 (Nat.choose_pos (Nat.le_of_lt_succ i.isLt)).ne').isUnit
 
 variable (n) in
-/-- The vectors whose `i`-th coordinate is an integral multiple of `n choose i`. -/
-private def binomialLattice : Submodule ℤ (Sl2Std ℚ n) where
-  carrier := {v | ∀ i : Fin (n + 1), ∃ z : ℤ, v i = n.choose i * z}
-  zero_mem' i := ⟨0, by simp⟩
-  add_mem' {v w} hv hw i := by
-    obtain ⟨a, ha⟩ := hv i
-    obtain ⟨b, hb⟩ := hw i
-    exact ⟨a + b, by rw [add_apply, ha, hb]; push_cast; ring⟩
-  smul_mem' c v hv i := by
-    obtain ⟨a, ha⟩ := hv i
-    refine ⟨c * a, ?_⟩
-    rw [← Int.cast_smul_eq_zsmul ℚ, smul_apply, ha]
-    push_cast
-    ring
+private theorem scaledBasis_apply (i : Fin (n + 1)) :
+    scaledBasis n i = Associative.dividedPower (i : ℕ) (lower ℚ n) (basis ℚ n 0) := by
+  rw [scaledBasis, Basis.isUnitSMul_apply, dividedPower_lower_basis_zero_rat i]
 
-private theorem repEnveloping_mem_binomialLattice
+/-- The integral span of the vectors `(n choose k) vₖ` in coordinates. -/
+private theorem mem_span_scaledBasis_iff {v : Sl2Std ℚ n} :
+    v ∈ Submodule.span ℤ (Set.range (scaledBasis n)) ↔
+      ∀ i : Fin (n + 1), ∃ z : ℤ, v i = n.choose i * z := by
+  rw [Basis.mem_span_iff_repr_mem]
+  refine forall_congr' fun i => exists_congr fun z => ?_
+  have hc : (n.choose i : ℚ) ≠ 0 :=
+    Nat.cast_ne_zero.2 (Nat.choose_pos (Nat.le_of_lt_succ i.isLt)).ne'
+  rw [scaledBasis, Basis.repr_isUnitSMul, basis_repr_apply, Units.smul_def,
+    Units.val_inv_eq_inv_val, IsUnit.unit_spec, smul_eq_mul, eq_inv_mul_iff_mul_eq₀ hc]
+  exact eq_comm
+
+/-- The binomial identity behind the action of `e⁽ᵏ⁾` on the lattice. -/
+private theorem choose_mul_choose_sub (n i k : ℕ) :
+    n.choose i * (n - i).choose k = n.choose (i + k) * (i + k).choose k := by
+  have h := Nat.choose_mul (n := n) (Nat.le_add_right i k)
+  rw [Nat.add_sub_cancel_left] at h
+  rw [← h, Nat.choose_symm_add]
+
+/-- The binomial identity behind the action of `f⁽ᵏ⁾` on the lattice. -/
+private theorem choose_sub_mul_choose (n : ℕ) {i k : ℕ} (hk : k ≤ i) (hi : i ≤ n) :
+    n.choose (i - k) * (n - i + k).choose k = n.choose i * i.choose (i - k) := by
+  have h := Nat.choose_mul (n := n) (Nat.sub_le i k)
+  rw [show n - (i - k) = n - i + k by omega, Nat.sub_sub_self hk] at h
+  exact h.symm
+
+private theorem dividedPower_raise_mem_span_scaledBasis (k : ℕ) {w : Sl2Std ℚ n}
+    (hw : w ∈ Submodule.span ℤ (Set.range (scaledBasis n))) :
+    Associative.dividedPower k (raise ℚ n) w ∈ Submodule.span ℤ (Set.range (scaledBasis n)) := by
+  rw [mem_span_scaledBasis_iff] at hw ⊢
+  intro i
+  suffices ∃ z : ℤ, (if h : (i : ℕ) + k ≤ n then
+      (((i : ℕ) + k).choose k : ℚ) * w ⟨(i : ℕ) + k, by omega⟩ else 0) = n.choose i * z from
+    this.imp fun z hz => (dividedPower_raise_apply k w i).trans hz
+  split_ifs with h
+  · obtain ⟨z, hz⟩ := hw ⟨i + k, by omega⟩
+    refine ⟨(n - i).choose k * z, ?_⟩
+    have key : (n.choose i * (n - i).choose k : ℚ) = n.choose (i + k) * ((i : ℕ) + k).choose k := by
+      exact_mod_cast choose_mul_choose_sub n i k
+    rw [hz]
+    push_cast
+    linear_combination (-(z : ℚ)) * key
+  · exact ⟨0, by simp⟩
+
+private theorem dividedPower_lower_mem_span_scaledBasis (k : ℕ) {w : Sl2Std ℚ n}
+    (hw : w ∈ Submodule.span ℤ (Set.range (scaledBasis n))) :
+    Associative.dividedPower k (lower ℚ n) w ∈ Submodule.span ℤ (Set.range (scaledBasis n)) := by
+  rw [mem_span_scaledBasis_iff] at hw ⊢
+  intro i
+  suffices ∃ z : ℤ, (if h : k ≤ (i : ℕ) then
+      ((n - (i : ℕ) + k).choose k : ℚ) * w ⟨(i : ℕ) - k, by omega⟩ else 0) = n.choose i * z from
+    this.imp fun z hz => (dividedPower_lower_apply k w i).trans hz
+  split_ifs with h
+  · obtain ⟨z, hz⟩ := hw ⟨i - k, by omega⟩
+    refine ⟨(i : ℕ).choose (i - k) * z, ?_⟩
+    have key : (n.choose (i - k) * (n - i + k).choose k : ℚ) =
+        n.choose i * (i : ℕ).choose (i - k) := by
+      exact_mod_cast choose_sub_mul_choose n h (Nat.le_of_lt_succ i.isLt)
+    rw [hz]
+    push_cast
+    linear_combination (z : ℚ) * key
+  · exact ⟨0, by simp⟩
+
+private theorem ringChoose_diag_mem_span_scaledBasis (k : ℕ) {w : Sl2Std ℚ n}
+    (hw : w ∈ Submodule.span ℤ (Set.range (scaledBasis n))) :
+    (Ring.choose (diag ℚ n) k : Module.End ℚ (Sl2Std ℚ n)) w ∈
+      Submodule.span ℤ (Set.range (scaledBasis n)) := by
+  rw [mem_span_scaledBasis_iff] at hw ⊢
+  intro i
+  obtain ⟨z, hz⟩ := hw i
+  refine ⟨Ring.choose ((n : ℤ) - 2 * (i : ℕ)) k * z, (ringChoose_diag_apply k w i).trans ?_⟩
+  rw [hz, Int.cast_mul, ← TauCeti.Ring.choose_intCast (R := ℚ)]
+  push_cast
+  ring
+
+/-- The integral span of the vectors `(n choose k) vₖ` is stable under the Kostant form, since it is
+stable under the generators `e⁽ᵏ⁾`, `f⁽ᵏ⁾` and `(h choose k)`. -/
+private theorem repEnveloping_mem_span_scaledBasis
     {u : _root_.UniversalEnvelopingAlgebra ℚ (LieAlgebra.SpecialLinear.sl (Fin 2) ℚ)}
-    (hu : u ∈ 𝒰) {v : Sl2Std ℚ n} (hv : v ∈ binomialLattice n) :
-    repEnveloping ℚ n u v ∈ binomialLattice n := by
+    (hu : u ∈ 𝒰) {v : Sl2Std ℚ n} (hv : v ∈ Submodule.span ℤ (Set.range (scaledBasis n))) :
+    repEnveloping ℚ n u v ∈ Submodule.span ℤ (Set.range (scaledBasis n)) := by
   refine UniversalEnvelopingAlgebra.kostantForm_apply_mem _ _ (repEnveloping ℚ n)
-    (binomialLattice n) (fun j k w hw => ?_) (fun j k w hw => ?_) u hu hv
+    (Submodule.span ℤ (Set.range (scaledBasis n))) (fun j k w hw => ?_) (fun j k w hw => ?_) u hu hv
   · rw [Associative.map_dividedPower]
     fin_cases j
     · simp only [Fin.isValue, Fin.zero_eta, Matrix.cons_val_zero]
       rw [repEnveloping_ι_slFinTwoBasis]
-      intro i
-      suffices ∃ z : ℤ, (if h : (i : ℕ) + k ≤ n then
-          (((i : ℕ) + k).choose k : ℚ) * w ⟨(i : ℕ) + k, by omega⟩ else 0) = n.choose i * z from
-        this.imp fun z hz => (dividedPower_raise_apply k w i).trans hz
-      split_ifs with h
-      · obtain ⟨z, hz⟩ := hw ⟨i + k, by omega⟩
-        refine ⟨(n - i).choose k * z, ?_⟩
-        have key : (n.choose i * (n - i).choose k : ℚ) =
-            n.choose (i + k) * ((i : ℕ) + k).choose k := by
-          rw [← Nat.choose_symm_add]
-          have := Nat.choose_mul (n := n) (Nat.le_add_right (i : ℕ) k)
-          rw [Nat.add_sub_cancel_left] at this
-          exact_mod_cast this.symm
-        rw [hz]
-        push_cast
-        linear_combination (-(z : ℚ)) * key
-      · exact ⟨0, by simp⟩
+      exact dividedPower_raise_mem_span_scaledBasis k hw
     · simp only [Fin.isValue, Fin.mk_one, Matrix.cons_val_one, Matrix.cons_val_fin_one]
       rw [repEnveloping_ι_slFinTwoBasis]
-      intro i
-      suffices ∃ z : ℤ, (if h : k ≤ (i : ℕ) then
-          ((n - (i : ℕ) + k).choose k : ℚ) * w ⟨(i : ℕ) - k, by omega⟩ else 0) = n.choose i * z from
-        this.imp fun z hz => (dividedPower_lower_apply k w i).trans hz
-      split_ifs with h
-      · obtain ⟨z, hz⟩ := hw ⟨i - k, by omega⟩
-        refine ⟨(i : ℕ).choose (i - k) * z, ?_⟩
-        have key := Nat.choose_mul (n := n) (Nat.sub_le (i : ℕ) k)
-        rw [show n - (i - k) = n - i + k by omega, Nat.sub_sub_self h] at key
-        have key' : (n.choose (i - k) * (n - i + k).choose k : ℚ) =
-            n.choose i * (i : ℕ).choose (i - k) := by exact_mod_cast key.symm
-        rw [hz]
-        push_cast
-        linear_combination (z : ℚ) * key'
-      · exact ⟨0, by simp⟩
+      exact dividedPower_lower_mem_span_scaledBasis k hw
   · rw [Ring.map_choose]
     fin_cases j
     simp only [Fin.isValue, Fin.zero_eta, Matrix.cons_val_fin_one]
     rw [repEnveloping_ι_slFinTwoBasis]
-    intro i
-    obtain ⟨z, hz⟩ := hw i
-    refine ⟨Ring.choose ((n : ℤ) - 2 * (i : ℕ)) k * z, (ringChoose_diag_apply k w i).trans ?_⟩
-    rw [hz, Int.cast_mul, ← TauCeti.Ring.choose_intCast (R := ℚ)]
-    push_cast
-    ring
+    exact ringChoose_diag_mem_span_scaledBasis k hw
 
 private theorem dividedPower_lower_mem_highestWeightLattice (k : ℕ) :
     Associative.dividedPower k (lower ℚ n) (basis ℚ n 0) ∈ highestWeightLattice n := by
@@ -190,28 +193,25 @@ private theorem dividedPower_lower_mem_highestWeightLattice (k : ℕ) :
   simp only [Fin.isValue, Matrix.cons_val_one, Matrix.cons_val_fin_one] at h
   rwa [repEnveloping_ι_slFinTwoBasis] at h
 
+variable (n) in
+private theorem highestWeightLattice_eq_span :
+    highestWeightLattice n = Submodule.span ℤ (Set.range (scaledBasis n)) := by
+  refine le_antisymm ?_ (Submodule.span_le.2 ?_)
+  · rw [highestWeightLattice_def, Subring.orbitOfRep_le_iff]
+    rintro u hu _ rfl
+    refine repEnveloping_mem_span_scaledBasis hu (Submodule.subset_span ⟨0, ?_⟩)
+    rw [scaledBasis_apply, Fin.val_zero, Associative.dividedPower_zero, one_apply_eq_self]
+  · rintro _ ⟨i, rfl⟩
+    rw [scaledBasis_apply]
+    exact dividedPower_lower_mem_highestWeightLattice i
+
 /-- **The lattice generated by the highest weight vector in coordinates**: a vector of `V(n)` lies
 in `U_ℤ · v₀` exactly when its `i`-th coordinate is an integral multiple of `n choose i`, for
 every `i`. -/
+@[simp]
 theorem mem_highestWeightLattice_iff {v : Sl2Std ℚ n} :
     v ∈ highestWeightLattice n ↔ ∀ i : Fin (n + 1), ∃ z : ℤ, v i = n.choose i * z := by
-  refine ⟨fun hv => ?_, fun hv => ?_⟩
-  · have hle : highestWeightLattice n ≤ binomialLattice n := by
-      rw [highestWeightLattice_def, Subring.orbitOfRep_le_iff]
-      rintro u hu _ rfl
-      refine repEnveloping_mem_binomialLattice hu fun i => ?_
-      obtain rfl | hi := eq_or_ne i 0
-      · exact ⟨1, by simp⟩
-      · exact ⟨0, by simp [hi]⟩
-    exact hle hv
-  · choose z hz using hv
-    have h : v = ∑ i, z i • Associative.dividedPower (i : ℕ) (lower ℚ n) (basis ℚ n 0) := by
-      conv_lhs => rw [← (basis ℚ n).sum_repr v]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [basis_repr_apply, hz, dividedPower_lower_basis_zero_rat i, ← Int.cast_smul_eq_zsmul ℚ,
-        smul_smul, mul_comm]
-    rw [h]
-    exact sum_mem fun i _ => Submodule.smul_mem _ _ (dividedPower_lower_mem_highestWeightLattice i)
+  rw [highestWeightLattice_eq_span, mem_span_scaledBasis_iff]
 
 variable (n)
 
@@ -219,31 +219,7 @@ variable (n)
 theorem highestWeightLattice_le_integralLattice : highestWeightLattice n ≤ integralLattice n :=
   fun v hv => (mem_integralLattice_iff n).2 fun i => by
     obtain ⟨z, hz⟩ := mem_highestWeightLattice_iff.1 hv i
-    exact ⟨n.choose i * z, by rw [hz]; push_cast; rfl⟩
-
-/-- The rational basis `f⁽ᵏ⁾ v₀ = (n choose k) vₖ` of `V(n)`. -/
-private noncomputable def scaledBasis : Basis (Fin (n + 1)) ℚ (Sl2Std ℚ n) :=
-  (basis ℚ n).isUnitSMul (w := fun i => (n.choose i : ℚ)) fun i =>
-    (Nat.cast_ne_zero.2 (Nat.choose_pos (Nat.le_of_lt_succ i.isLt)).ne').isUnit
-
-private theorem scaledBasis_apply (i : Fin (n + 1)) :
-    scaledBasis n i = Associative.dividedPower (i : ℕ) (lower ℚ n) (basis ℚ n 0) := by
-  rw [scaledBasis, Basis.isUnitSMul_apply, dividedPower_lower_basis_zero_rat i]
-
-private theorem highestWeightLattice_eq_span :
-    highestWeightLattice n = Submodule.span ℤ (Set.range (scaledBasis n)) := by
-  refine le_antisymm (fun v hv => ?_) (Submodule.span_le.2 ?_)
-  · choose z hz using mem_highestWeightLattice_iff.1 hv
-    rw [← (basis ℚ n).sum_repr v]
-    refine sum_mem fun i _ => ?_
-    have h : (basis ℚ n).repr v i • basis ℚ n i = z i • scaledBasis n i := by
-      rw [basis_repr_apply, hz, scaledBasis_apply, dividedPower_lower_basis_zero_rat i,
-        ← Int.cast_smul_eq_zsmul ℚ, smul_smul, mul_comm]
-    rw [h]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
-  · rintro _ ⟨i, rfl⟩
-    rw [scaledBasis_apply]
-    exact dividedPower_lower_mem_highestWeightLattice i
+    exact ⟨n.choose i * z, by rw [hz]; push_cast; ring⟩
 
 /-- **The divided-power basis** `f⁽ᵏ⁾ v₀`, `0 ≤ k ≤ n`, of the lattice generated by the highest
 weight vector `v₀` of `V(n)`. -/
@@ -258,8 +234,31 @@ theorem coe_highestWeightLatticeBasis (k : Fin (n + 1)) :
   rw [highestWeightLatticeBasis, Basis.map_apply, LinearEquiv.coe_ofEq_apply,
     Basis.restrictScalars_apply, scaledBasis_apply]
 
+noncomputable instance : Module.Free ℤ (highestWeightLattice n) :=
+  .of_basis (highestWeightLatticeBasis n)
+
+noncomputable instance : Module.Finite ℤ (highestWeightLattice n) :=
+  .of_basis (highestWeightLatticeBasis n)
+
+/-- The lattice generated by the highest weight vector has rank `n + 1`. -/
+@[simp]
+theorem finrank_highestWeightLattice : finrank ℤ (highestWeightLattice n) = n + 1 := by
+  rw [finrank_eq_card_basis (highestWeightLatticeBasis n), Fintype.card_fin]
+
+/-- The lattice generated by the highest weight vector spans `V(n)` over `ℚ`. -/
+theorem span_highestWeightLattice_eq_top :
+    Submodule.span ℚ (highestWeightLattice n : Set (Sl2Std ℚ n)) = ⊤ :=
+  top_unique <| (scaledBasis n).span_eq.ge.trans <| Submodule.span_mono <| by
+    rw [highestWeightLattice_eq_span]
+    exact Submodule.subset_span
+
+instance : Submodule.IsFullLattice ℚ (highestWeightLattice n) where
+  toIsLattice := .mono ℚ (highestWeightLattice_le_integralLattice n)
+  span_eq_top := span_highestWeightLattice_eq_top n
+
 /-- **The index of the lattice generated by the highest weight vector** of `V(n)` in the coordinate
 lattice is `∏ₖ (n choose k)`. For `n = 2` it is `2`. -/
+@[simp]
 theorem relIndex_highestWeightLattice :
     (highestWeightLattice n).toAddSubgroup.relIndex (integralLattice n).toAddSubgroup =
       ∏ k : Fin (n + 1), n.choose k := by
@@ -273,6 +272,7 @@ theorem relIndex_highestWeightLattice :
 
 /-- The lattice generated by the highest weight vector of `V(n)` is the coordinate lattice exactly
 for `n ≤ 1`. -/
+@[simp]
 theorem highestWeightLattice_eq_integralLattice_iff :
     highestWeightLattice n = integralLattice n ↔ n ≤ 1 := by
   refine ⟨fun h => ?_, fun hn => (highestWeightLattice_le_integralLattice n).antisymm
