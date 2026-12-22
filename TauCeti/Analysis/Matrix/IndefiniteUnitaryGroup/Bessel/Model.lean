@@ -18,8 +18,8 @@ representation of `U(κ)` on `E`. Let `τ` be an isometric representation of `G`
 `c(g) = ⟪ξ, τ(g) η⟫` a matrix coefficient of it. For a right-invariant measure on `S`, take the
 Bessel map `𝔟_x : H → E` (`TauCeti.besselModelMap`) for the representation
 `s ↦ ψ(σ(s)) • π(p(s))` of `S` (`TauCeti.besselSRepresentation`). Where its integral diverges,
-`𝔟_x` is `0` by convention, so the transformation laws below hold for every vector, and are
-statements about convergent integrals on the span of the `τ(g) η` when the orbital integrals of
+`𝔟_x` is `0` by convention, so the transformation law below holds for every vector, and is a
+statement about convergent integrals on the span of the `τ(g) η` when the orbital integrals of
 `c` converge absolutely (`TauCeti.integrable_besselModelMap_integrand_of_mem_span`).
 
 ## Main results
@@ -28,9 +28,9 @@ statements about convergent integrals on the span of the `τ(g) η` when the orb
   uniformly, then `y ↦ 𝔟_x(τ(y) η)` is a Bessel function of type `π`.
 * `TauCeti.inner_besselModelMap_besselSRepresentation`: the sesquilinear form
   `(w, z) ↦ ⟪z, 𝔟_x(w)⟫` takes `(τ(s) w, π(p(s)) z)` to `ψ(σ(s))` times its value at `(w, z)`,
-  for every `s ∈ S`: it transforms by the character `ψ ∘ σ` of `S`.
-* `TauCeti.inner_besselModelMap_of_mem_besselU` and
-  `TauCeti.inner_besselModelMap_splitInclusion`: the cases `s ∈ U` and `s ∈ ι(U(κ))`.
+  for every `s ∈ S`: it transforms by the character `ψ ∘ σ` of `S`. On `U`, where `p(s) = 1`
+  (`TauCeti.besselSProj_eq_one_of_mem_besselU`), it says that `w ↦ ⟪z, 𝔟_x(w)⟫` transforms by
+  `ψ ∘ σ`; on `ι(U(κ))`, where `p(ι h) = h` and `ψ(σ(ι h)) = 1`, that the form is invariant.
 
 ## References
 
@@ -82,29 +82,5 @@ theorem inner_besselModelMap_besselSRepresentation
           (besselSRepresentation π) ξ v x w⟫_ℂ := by
   rw [← Subgroup.subtype_apply, besselModelMap_map, besselSRepresentation_apply,
     inner_smul_right, LinearIsometryEquiv.inner_map_map, Subgroup.subtype_apply]
-
-/-- On the unipotent Bessel group, the form `(w, z) ↦ ⟪z, 𝔟_x(w)⟫` transforms in `w` by the
-character `ψ ∘ σ`. -/
-theorem inner_besselModelMap_of_mem_besselU {s : besselS ϱ (middleGram (κ := κ) N)}
-    (hs : s.val ∈ besselU ϱ (middleGram N)) (w : H) (z : E) :
-    ⟪z, besselModelMap ν (besselS ϱ (middleGram (κ := κ) N)).subtype τ
-        (besselSRepresentation π) ξ v x (τ s w)⟫_ℂ =
-      besselAddChar (besselSimpleRootSum s.val) *
-        ⟪z, besselModelMap ν (besselS ϱ (middleGram (κ := κ) N)).subtype τ
-          (besselSRepresentation π) ξ v x w⟫_ℂ := by
-  rw [← Subgroup.subtype_apply, besselModelMap_map, besselSRepresentation_of_mem_besselU π hs,
-    inner_smul_right, Subgroup.subtype_apply]
-
-/-- On `ι(U(κ))`, the form `(w, z) ↦ ⟪z, 𝔟_x(w)⟫` is invariant under
-`(w, z) ↦ (τ(ι h) w, π(h) z)`. -/
-theorem inner_besselModelMap_splitInclusion (h : unitaryGroup κ ℂ) (w : H) (z : E) :
-    ⟪π h z, besselModelMap ν (besselS ϱ (middleGram (κ := κ) N)).subtype τ
-        (besselSRepresentation π) ξ v x (τ (splitInclusion ϱ N h) w)⟫_ℂ =
-      ⟪z, besselModelMap ν (besselS ϱ (middleGram (κ := κ) N)).subtype τ
-          (besselSRepresentation π) ξ v x w⟫_ℂ := by
-  simpa only [besselSRepresentation_splitInclusion, Subgroup.subtype_apply] using
-    inner_besselModelMap_map (j := (besselS ϱ (middleGram (κ := κ) N)).subtype) (τ := τ)
-      (ρ := besselSRepresentation π) (ξ := ξ) (v := v) (x := x)
-      ⟨splitInclusion ϱ N h, splitInclusion_mem_besselS N h⟩ w z
 
 end TauCeti
