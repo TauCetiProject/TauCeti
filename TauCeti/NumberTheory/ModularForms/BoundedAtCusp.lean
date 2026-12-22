@@ -77,6 +77,9 @@ lemma tendsto_slash_atImInfty_of_upperTriangular {f : ℍ → ℂ} {c : ℂ} (k 
   ext z
   simp [ModularForm.slash_apply, denom, hg]
 
+-- This proof adapts David Loeffler's `UpperHalfPlane.IsBoundedAtImInfty.slash`
+-- (Mathlib/NumberTheory/ModularForms/BoundedAtCusp.lean,
+-- commit 3b556f815b813d7d43e156c4ffc2c07abb413ce0) to track the exponential rate.
 /-- An upper triangular slash preserves exponential growth at infinity, with the exponent
 rescaled by the dilation of the imaginary part. -/
 theorem isBigO_exp_slash_of_upperTriangular {f : ℍ → ℂ} {C : ℝ} (k : ℤ)
