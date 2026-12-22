@@ -56,6 +56,8 @@ frame.
 * `Matrix.besselEichler_mul_besselDualCols`: `E(ω, μ)` sends the tuple `e* + e a + x c`
   (`Matrix.besselDualCols a c`) to `e* + e (a + ωᴴ c - μ) + x (c - ω)`.
 * `Matrix.besselEichler_apply_eStar`: the `e*`-columns of `E(ω, μ)` are `besselDualCols (-μ) (-ω)`.
+* `Matrix.besselEichler_zero_mul_apply_inl`, `Matrix.besselEichler_zero_mul_apply_inr`:
+  `E(0, μ) g` subtracts `μ` times the `e*`-rows of `g` from its `e`-rows and keeps its other rows.
 * `Matrix.conjTranspose_besselDualCols_mul_splitGram_mul_besselDualCols`: the split-form Gram
   matrix of `besselDualCols a c` is `a + aᴴ + cᴴ * c`.
 * `TauCeti.star_besselEichler_mul_splitGram_mul_besselEichler`: for `μ + μᴴ = ωᴴ ω` the Eichler
@@ -72,6 +74,11 @@ frame.
   `New.RealPlace.eichlerMatrix_mul` and `New.RealPlace.mem_besselU0_iff_unipotentOf`. There `U⁰`
   is parametrised by a complex `ϱ × κ` matrix and a real `ϱ × ϱ` matrix; here it is identified
   with the pairs `(ω, μ)` with `μ + μᴴ = ωᴴ ω`, over any commutative ring with involution.
+* `Matrix.besselEichler_zero_mul_apply_inl` adapts the move of
+  `New.Filling.exists_frameImage_mul_eq_add_fromRows` in
+  `src/New/Spanning/RemainingTerms/FrameCount.lean` of leanprover-community/riemann-hypothesis
+  at `bc0e48a9c6` (https://github.com/leanprover-community/riemann-hypothesis, Apache 2.0,
+  Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean).
 * H. Xue, *Bessel models for real unitary groups: the tempered case*, Duke Math. J. 172 (2023).
 -/
 
@@ -369,6 +376,22 @@ theorem besselEichler_mul_besselDualCols (ω c : Matrix κ (Fin ϱ) R)
   ext (i | (i | ⟨⟩) | i) b <;>
     simp [besselEichler_def, besselDualCols_def, Matrix.mul_apply, Fintype.sum_sum_type,
       Matrix.one_apply] <;> abel
+
+/-- The Eichler matrix `E(0, μ)` subtracts `μ` times the `e*`-rows from the `e`-rows: row `e_a`
+of `E(0, μ) g` is row `e_a` of `g` minus `Σ_c μ_{ac}` times row `e*_c` of `g`. -/
+@[simp] theorem besselEichler_zero_mul_apply_inl (μ : Matrix (Fin ϱ) (Fin ϱ) R)
+    {ν : Type*} (g : Matrix (BesselIndex ϱ κ) ν R) (a : Fin ϱ) (b : ν) :
+    (besselEichler (0 : Matrix κ (Fin ϱ) R) μ * g) (.inl a) b =
+      g (.inl a) b - ∑ c, μ a c * g (.inr (.inr c)) b := by
+  simp [besselEichler_def, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply,
+    sub_eq_add_neg]
+
+/-- The Eichler matrix `E(0, μ)` leaves the rows of `g` off the first isotropic block unchanged. -/
+@[simp] theorem besselEichler_zero_mul_apply_inr (μ : Matrix (Fin ϱ) (Fin ϱ) R)
+    {ν : Type*} (g : Matrix (BesselIndex ϱ κ) ν R) (i : (κ ⊕ Unit) ⊕ Fin ϱ) (b : ν) :
+    (besselEichler (0 : Matrix κ (Fin ϱ) R) μ * g) (.inr i) b = g (.inr i) b := by
+  rcases i with (i | ⟨⟩) | i <;>
+    simp [besselEichler_def, Matrix.mul_apply, Fintype.sum_sum_type, Matrix.one_apply]
 
 end Ring
 
