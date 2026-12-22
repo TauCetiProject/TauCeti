@@ -26,7 +26,7 @@ real subfield is one. A character `μ` of `U(1)`, trivial on the principal idele
 `x / conj x`, for `x ∈ E_wˣ`, is not principal, and a weight concentrated at one infinite place
 already forces `μ(x / conj x) ≠ 1` whenever `x` is not a unit of the local integers: a power of
 `μ(x / conj x)` is the monomial `∏_τ τ(γ)^{-n_τ}` of an element `γ` of `E` with the valuations of a
-power of `x`, and this monomial is `(γ / conj γ)^a` read through one embedding, which can only be a
+power of `x`, and this monomial is `(conj γ / γ)^a` read through one embedding, which can only be a
 root of unity if `γ` has the same valuation at `w` and at `conj w`.
 
 Choosing the weights of two characters to differ by the number of roots of unity at one infinite
@@ -39,13 +39,12 @@ character these twists are the algebraic Hecke characters
 `TauCeti.GlobalNumberFields.HeckeCharacter.IsSplitting.infinityType_mul_zpow_mul_normPow`, so the
 strings of values `θ_{k,j}(μ₀)(ϖ_w)` and `θ_{k,j'}(μ₁)(ϖ_w)` are disjoint at every split place.
 
+The two facts used, `IsDedekindDomain.HeightOneSpectrum.valuation_conjPlace_eq_of_isOfFinOrder`
+and `TauCeti.GlobalNumberFields.HeckeCharacter.prod_zpow_neg_normOneInfinityType_of_eq_zero`, are
+in the files of finite places of CM fields and of the norm-one infinity type.
+
 ## Main results
 
-* `IsDedekindDomain.HeightOneSpectrum.valuation_conjPlace_eq_of_isOfFinOrder`: if `conj γ / γ` is
-  a root of unity, `γ` has the same valuation at `w` and at `conj w`.
-* `TauCeti.GlobalNumberFields.HeckeCharacter.prod_zpow_neg_normOneInfinityType_of_eq_zero`: for a
-  weight concentrated at `v₀`, the monomial of `normOneInfinityType e` at `γ` is
-  `τ₀(conj γ / γ)^{e(v₀)}`.
 * `TauCeti.CMType.HasWeightTamePart.apply_ideleDivConj_ofAdicCompletion_ne_one`: a character with
   a weight that is nonzero at one infinite place and zero at all others is nontrivial at
   `x / conj x` for every non-unit `x` of the completion at a split place.
@@ -73,62 +72,6 @@ public section
 open IsDedekindDomain NumberField NumberField.InfinitePlace NumberField.InfinitePlace.Completion
   NumberField.IsCMField
 open TauCeti.GlobalNumberFields TauCeti.GlobalNumberFields.HeckeCharacter
-
-namespace IsDedekindDomain.HeightOneSpectrum
-
-variable {E : Type} [Field E] [NumberField E] [IsCMField E]
-
-/-- If `conj γ / γ` is a root of unity, then `γ` has the same valuation at a finite place `w` and
-at its conjugate. -/
-theorem valuation_conjPlace_eq_of_isOfFinOrder {γ : E}
-    (h : IsOfFinOrder (complexConj E γ / γ)) (w : HeightOneSpectrum (𝓞 E)) :
-    w.conjPlace.valuation E γ = w.valuation E γ := by
-  obtain ⟨n, hn, hδn⟩ := isOfFinOrder_iff_pow_eq_one.mp h
-  have hγ : γ ≠ 0 := by
-    rintro rfl
-    simp [zero_pow hn.ne'] at hδn
-  have h' := congrArg (w.valuation E) hδn
-  rw [map_pow, map_one, pow_eq_one_iff_left hn.ne', map_div₀,
-    div_eq_one_iff_eq ((Valuation.ne_zero_iff _).mpr hγ)] at h'
-  rw [← h']
-  simpa [w.conjPlace_conjPlace] using (w.conjPlace.valuation_conjPlace γ).symm
-
-end IsDedekindDomain.HeightOneSpectrum
-
-namespace TauCeti.GlobalNumberFields.HeckeCharacter
-
-variable {E : Type} [Field E] [NumberField E] [IsCMField E]
-
-/-- For a weight `e` that vanishes off one infinite place `v₀`, the monomial
-`∏_τ τ(γ)^{-n_τ}` of the infinity type `n = normOneInfinityType e` is `τ₀(conj γ / γ)^{e(v₀)}`,
-where `τ₀ = v₀.embedding`. -/
-theorem prod_zpow_neg_normOneInfinityType_of_eq_zero {e : InfinitePlace E → ℤ}
-    {v₀ : InfinitePlace E} (he : ∀ v ≠ v₀, e v = 0) (γ : E) :
-    ∏ τ : E →+* ℂ, τ γ ^ (-normOneInfinityType e τ) =
-      v₀.embedding (complexConj E γ / γ) ^ e v₀ := by
-  classical
-  have hne : ComplexEmbedding.conjugate v₀.embedding ≠ v₀.embedding := fun hc ↦
-    (isComplex_iff.mp (IsTotallyComplex.isComplex v₀)) (ComplexEmbedding.isReal_iff.2 hc)
-  -- Every other embedding lies over a place where `e` vanishes.
-  have hzero (τ : E →+* ℂ) (hτ : τ ≠ v₀.embedding ∧ τ ≠ ComplexEmbedding.conjugate v₀.embedding) :
-      τ γ ^ (-normOneInfinityType e τ) = 1 := by
-    obtain ⟨u, hτu⟩ : ∃ u : InfinitePlace E,
-        τ = u.embedding ∨ τ = ComplexEmbedding.conjugate u.embedding :=
-      ⟨InfinitePlace.mk τ, (embedding_mk_eq τ).imp Eq.symm fun h ↦ by
-        rw [h, ComplexEmbedding.involutive_conjugate E τ]⟩
-    have hu : u ≠ v₀ := by
-      rintro rfl
-      rcases hτu with h | h
-      exacts [hτ.1 h, hτ.2 h]
-    rcases hτu with rfl | rfl <;> simp [he u hu]
-  have hc : (ComplexEmbedding.conjugate v₀.embedding) γ = v₀.embedding (complexConj E γ) := by
-    rw [complexEmbedding_complexConj, ComplexEmbedding.conjugate_coe_eq]
-  rw [Finset.prod_eq_mul v₀.embedding (ComplexEmbedding.conjugate v₀.embedding) hne.symm
-    (fun τ _ hτ ↦ hzero τ hτ) (by simp) (by simp), normOneInfinityType_embedding,
-    normOneInfinityType_conjugate, neg_neg, hc, map_div₀, div_zpow, div_eq_mul_inv, ← zpow_neg,
-    mul_comm]
-
-end TauCeti.GlobalNumberFields.HeckeCharacter
 
 namespace TauCeti.CMType
 
@@ -183,14 +126,15 @@ theorem HasWeightTamePart.apply_ideleDivConj_ofAdicCompletion_ne_one
       Valued.v ((FiniteAdeleRing.unitsProj E v
         (FiniteAdeleRing.unitsOfAdicCompletion E w x) : v.adicCompletion E)) ^ N =
         v.valuation E (γ : E) := by
+    -- The component at `v` of the principal idele of `γ` has the valuation of `γ` at `v`.
+    have hγv : Valued.v ((FiniteAdeleRing.unitsProj E v (FiniteAdeleRing.unitEmbedding (𝓞 E) E γ) :
+        v.adicCompletion E)) = v.valuation E (γ : E) := by
+      rw [FiniteAdeleRing.coe_unitsProj_apply, FiniteAdeleRing.unitEmbedding_apply,
+        FiniteAdeleRing.algebraMap_apply, HeightOneSpectrum.valuedAdicCompletion_eq_valuation']
     have h' := (FiniteAdeleRing.mem_integralUnits_iff.mp hint) v
-    rw [← FiniteAdeleRing.coe_unitsProj_apply, map_div, map_pow, Units.val_div_eq_div_val,
-      Units.val_pow_eq_pow_val, map_div₀, map_pow,
-      FiniteAdeleRing.coe_unitsProj_apply v (FiniteAdeleRing.unitEmbedding (𝓞 E) E γ),
-      FiniteAdeleRing.unitEmbedding_apply, FiniteAdeleRing.algebraMap_apply,
-      HeightOneSpectrum.valuedAdicCompletion_eq_valuation', div_eq_one_iff_eq
-        ((Valuation.ne_zero_iff _).mpr hγ0)] at h'
-    exact h'
+    simp only [← FiniteAdeleRing.coe_unitsProj_apply, map_div, map_pow, Units.val_div_eq_div_val,
+      Units.val_pow_eq_pow_val, map_div₀, hγv] at h'
+    exact (div_eq_one_iff_eq ((Valuation.ne_zero_iff _).mpr hγ0)).mp h'
   have hw' := hcomp w
   have hwc := hcomp w.conjPlace
   rw [FiniteAdeleRing.unitsProj_unitsOfAdicCompletion] at hw'
@@ -202,8 +146,7 @@ theorem HasWeightTamePart.apply_ideleDivConj_ofAdicCompletion_ne_one
 there are characters `μ 0`, `μ 1` of the norm-one ideles, trivial on the principal ones, with
 trivial tame part and weights `c 0 ≤ e`, `c 1 ≤ e`, such that `μ 0 (x / conj x) ≠ μ 1 (x / conj x)`
 for every unit `x` of the completion at a split finite place that is not a unit of the local
-integers. The weights are multiples of the number of roots of unity of `E` and differ at one
-infinite place. -/
+integers. -/
 theorem exists_pair_hasWeightTamePart_apply_ideleDivConj_ne (Φ : CMType E)
     (e : InfinitePlace E → ℤ) :
     ∃ (μ : Fin 2 → normOneIdeles (maximalRealSubfield E) E →ₜ* Circle)
@@ -257,9 +200,8 @@ theorem exists_pair_hasWeightTamePart_apply_ideleDivConj_ne (Φ : CMType E)
   refine HasWeightTamePart.apply_ideleDivConj_ofAdicCompletion_ne_one
     (fun y hy ↦ by simp [(hμ 0).1 y hy, (hμ 1).1 y hy]) hq (v₀ := v₀)
     (fun v hv ↦ by simp [c, hv]) ?_ hw hx ?_
-  · simp only [c, Pi.add_apply, Pi.neg_apply, ite_true, Fin.val_zero, Fin.val_one, Nat.cast_zero,
-      Nat.cast_one]
-    ring_nf
+  · have hc01 : (c 0 + -c 1) v₀ = T := by simp [c]; ring
+    rw [hc01]
     omega
   simp [h]
 
@@ -304,20 +246,12 @@ theorem exists_pair_finiteComponent_ne (Φ : CMType E) (υ : HeckeCharacter E)
       ‖(x : w.adicCompletion E)‖ ^ s.re := by
     rw [norm_normPow_apply, ideleClassNorm_mk, coe_ideleNorm_ofAdicCompletion]
   have hx0 : (x : w.adicCompletion E) ≠ 0 := x.ne_zero
-  have hl : Real.log ‖(x : w.adicCompletion E)‖ ≠ 0 := by
-    have hq : (1 : ℝ) < (w.asIdeal.absNorm : ℝ) := by
-      exact_mod_cast Ideal.one_lt_absNorm w.ne_bot w.isPrime.ne_top
-    rw [FinitePlace.norm_adicCompletion_eq_absNorm_zpow w hx0, Real.log_zpow]
-    refine mul_ne_zero (fun h0 ↦ hx ?_) (Real.log_pos hq).ne'
-    rw [← WithZero.exp_log ((Valued.v).ne_zero_iff.mpr hx0), Int.cast_eq_zero.mp h0,
-      WithZero.exp_zero]
   have hjj : j = j' := by
     have h'' := congrArg (fun z : ℂˣ ↦ ‖(z : ℂ)‖) h'
     simp only [Units.val_mul, norm_mul, hnorm, one_mul, hpow] at h''
-    have hlog := congrArg Real.log h''
-    rw [Real.log_rpow (norm_pos_iff.mpr hx0), Real.log_rpow (norm_pos_iff.mpr hx0)] at hlog
-    have := mul_right_cancel₀ hl hlog
-    simp only [Complex.sub_re, Complex.intCast_re, Complex.div_ofNat_re] at this
+    have hre := (Real.rpow_right_inj (norm_pos_iff.mpr hx0)
+      (mt Valued.toNormedField.norm_eq_one_iff.mp hx)).mp h''
+    simp only [Complex.sub_re, Complex.intCast_re, Complex.div_ofNat_re] at hre
     exact_mod_cast (by linarith : (j : ℝ) = j')
   subst hjj
   have h0 := mul_right_cancel h'
