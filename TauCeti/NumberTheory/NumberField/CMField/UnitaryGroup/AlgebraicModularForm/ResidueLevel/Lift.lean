@@ -83,6 +83,8 @@ theorem algebraicModularFormsOfLevelResidueLift_apply (t : S)
       (hKH.trans (residueLevel_def w H)) hχK φ hlift hχ t
       ⟨f.val, V.algebraicModularFormsOfLevel_le_weightSpace ρ χK f.property⟩ hk
   rw [algebraicModularFormsOfLevelResidueLift, transport_apply]
-  exact congrFun (congrArg Subtype.val this) x
+  simp only [Submodule.comapSubtypeEquivOfLe_apply_coe, subrepresentation_apply,
+    LinearMap.restrict_apply, Submodule.comapSubtypeEquivOfLe_symm_apply, this,
+    coe_coind_apply]
 
 end TauCeti.FramedHermitianSpace
