@@ -6,9 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Angle
+public import Mathlib.Analysis.Complex.Circle
 
 /-!
-# The angle between `a` and `a * w`, and a rotation identity
+# The angle between `a` and `a * w`, rotation identities, and polar coordinates about a direction
 
 For a nonzero complex number `a`, the unoriented angle between `a` and `a * w` is
 `arccos (Re w / |w|)` (`Complex.angle_self_mul_right`); for `w` in the open upper half-plane this
@@ -24,6 +25,10 @@ height of a horizontal step (`Complex.im_exp_neg_mul_mul_sub`).
 * `Complex.im_exp_neg_mul_mul_ofReal_mul_exp`: `(exp (-θ I) * (r * exp (θ I))).im = 0`.
 * `Complex.im_exp_neg_mul_mul_sub`: the height of a horizontal step `y - x` (`x.im = y.im`) rotated
   by `exp (-θ * I)` is its signed length `(y - x).re` times `sin (-θ)`.
+* `Complex.angle_ofReal_mul_mul_exp_mul_I`: for a unit vector `u` and `t ∈ (-π, π]`, the angle
+  between `r * (u * exp (t * I))`, `r > 0`, and `u` is `|t|`.
+* `Complex.norm_mul_mul_exp_arg_div_mul_I`: polar coordinates about a unit direction `u`,
+  `‖w‖ * (u * exp (arg (w / u) * I)) = w`.
 -/
 
 public section
@@ -61,5 +66,23 @@ lemma im_exp_neg_mul_mul_sub (θ : ℝ) {x y : ℂ} (hxy : x.im = y.im) :
     exact h
   simp only [Complex.mul_im, Complex.sub_im, hxy, hu, sub_self, mul_zero, zero_add]
   ring
+
+open scoped Real in
+/-- The angle between a positive multiple of `u * exp (t * I)` and the unit vector `u` is `|t|`, for
+`t ∈ (-π, π]`. -/
+theorem angle_ofReal_mul_mul_exp_mul_I (u : Circle) {r t : ℝ} (hr : 0 < r)
+    (ht : t ∈ Set.Ioc (-π) π) :
+    InnerProductGeometry.angle ((r : ℂ) * (u * Complex.exp (t * Complex.I))) (u : ℂ) = |t| := by
+  rw [← Complex.real_smul, InnerProductGeometry.angle_smul_left_of_pos _ _ hr,
+    angle_eq_abs_arg (mul_ne_zero u.coe_ne_zero (Complex.exp_ne_zero _)) u.coe_ne_zero,
+    mul_div_cancel_left₀ _ u.coe_ne_zero, arg_exp_mul_I,
+    (toIocMod_eq_self _).2 (by convert ht using 2; ring)]
+
+/-- **Polar coordinates about a unit direction** `u`: `‖w‖ * (u * exp (arg (w / u) * I)) = w`. -/
+theorem norm_mul_mul_exp_arg_div_mul_I (w : ℂ) (u : Circle) :
+    (‖w‖ : ℂ) * (u * Complex.exp ((w / u).arg * Complex.I)) = w := by
+  have h := norm_mul_exp_arg_mul_I (w / u)
+  rw [norm_div, Circle.norm_coe, div_one] at h
+  rw [mul_left_comm, h, mul_div_cancel₀ _ u.coe_ne_zero]
 
 end Complex

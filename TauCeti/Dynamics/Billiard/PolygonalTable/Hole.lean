@@ -40,9 +40,9 @@ outer polygon this union would be bounded.
   bounds a region containing the table.
 * `TauCeti.PolygonalTable.carrier_eq_filledHull_sdiff`: the table is the outer region minus the
   open holes.
-* `TauCeti.PolygonalTable.interiorAngle_component`,
-  `TauCeti.PolygonalTable.interiorAngle_component_of_ne`: the interior angles of the table in
-  terms of those of the polygons.
+* `TauCeti.PolygonalTable.interiorAngle_component_outerIndex`,
+  `TauCeti.PolygonalTable.interiorAngle_component_of_ne_outerIndex`: the interior angles of the
+  table in terms of those of the polygons.
 * `TauCeti.PolygonalTable.sum_interiorAngle`: **the angle sum of a polygonal table**.
 
 ## References
@@ -129,9 +129,7 @@ private theorem local_alternative {p : ℂ} (hp : p ∈ (T.component i).toPolygo
 /-- Near a frontier point there are interior points. -/
 private theorem exists_mem_interior_of_eventually {p : ℂ} (hp : p ∈ frontier T.carrier)
     {q : ℂ → Prop} (hq : ∀ᶠ z in 𝓝 p, q z) : ∃ z ∈ interior T.carrier, q z := by
-  have hcl : p ∈ closure (interior T.carrier) :=
-    T.closure_interior.symm ▸ T.isClosed_carrier.frontier_subset hp
-  obtain ⟨z, hz, hzi⟩ := mem_closure_iff_nhds.1 hcl _ hq
+  obtain ⟨z, hz, hzi⟩ := mem_closure_iff_nhds.1 (T.frontier_subset_closure_interior hp) _ hq
   exact ⟨z, hzi, hz⟩
 
 variable {i} in
@@ -309,7 +307,7 @@ theorem carrier_eq_filledHull_sdiff :
 
 /-- **The interior angle of a table at a point of its outer polygon** is the interior angle of the
 polygon. -/
-theorem interiorAngle_component {p : ℂ}
+theorem interiorAngle_component_outerIndex {p : ℂ}
     (hp : p ∈ (T.component T.outerIndex).toPolygon.boundary ℝ) :
     T.interiorAngle p = (ofSimplePolygon (T.component T.outerIndex)).interiorAngle p :=
   (T.local_of_subset T.carrier_subset_filledHull_outerIndex hp).2
@@ -317,7 +315,7 @@ theorem interiorAngle_component {p : ℂ}
 variable {T i} in
 /-- **The interior angle of a table at a point of a hole** is `2 * π` minus the interior angle of
 the polygon bounding the hole. -/
-theorem interiorAngle_component_of_ne (hi : i ≠ T.outerIndex) {p : ℂ}
+theorem interiorAngle_component_of_ne_outerIndex (hi : i ≠ T.outerIndex) {p : ℂ}
     (hp : p ∈ (T.component i).toPolygon.boundary ℝ) :
     T.interiorAngle p = 2 * π - (ofSimplePolygon (T.component i)).interiorAngle p :=
   (T.local_of_not_subset (fun h => hi (carrier_subset_filledHull_iff.1 h)) hp).2
@@ -329,25 +327,23 @@ theorem sum_interiorAngle :
   have hmem (i) (j : Fin (T.component i).numVertices) :
       (T.component i).toPolygon j ∈ (T.component i).toPolygon.boundary ℝ :=
     (T.component i).toPolygon.apply_mem_boundary ℝ j
-  have hhole (i) (hi : i ≠ T.outerIndex) :
-      ∑ j, T.interiorAngle ((T.component i).toPolygon j) =
-        ((T.component i).numVertices + 2) * π := by
-    simp_rw [interiorAngle_component_of_ne hi (hmem i _), Finset.sum_sub_distrib,
-      sum_interiorAngle_ofSimplePolygon, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
-      nsmul_eq_mul]
-    ring
-  have houter : ∑ j, T.interiorAngle ((T.component T.outerIndex).toPolygon j) =
-      ((T.component T.outerIndex).numVertices - 2) * π := by
-    simp_rw [T.interiorAngle_component (hmem _ _), sum_interiorAngle_ofSimplePolygon]
+  -- The polygon `i` contributes `(n_i - 2) * π` if it is the outer one, and `(n_i + 2) * π` if it
+  -- bounds a hole.
+  have hcomp (i) : ∑ j, T.interiorAngle ((T.component i).toPolygon j) =
+      ((T.component i).numVertices + 2) * π - if i = T.outerIndex then 4 * π else 0 := by
+    split_ifs with hi
+    · subst hi
+      simp_rw [T.interiorAngle_component_outerIndex (hmem _ _), sum_interiorAngle_ofSimplePolygon]
+      ring
+    · simp_rw [interiorAngle_component_of_ne_outerIndex hi (hmem i _), Finset.sum_sub_distrib,
+        sum_interiorAngle_ofSimplePolygon, Finset.sum_const, Finset.card_univ, Fintype.card_fin,
+        nsmul_eq_mul]
+      ring
   rw [Fintype.sum_sigma, T.ncard_vertexSet, Fintype.card_sigma]
-  simp only [Side.start_mk, Fintype.card_fin]
-  rw [← Finset.add_sum_erase _ _ (Finset.mem_univ T.outerIndex), houter,
-    Finset.sum_congr rfl fun i hi => hhole i (Finset.ne_of_mem_erase hi), ← Finset.sum_mul,
-    Finset.sum_add_distrib, Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _),
-    Finset.card_univ, Fintype.card_fin, Nat.add_sub_cancel,
-    ← Finset.add_sum_erase _ _ (Finset.mem_univ T.outerIndex)]
+  simp only [Side.start_mk, hcomp, Finset.sum_sub_distrib, Finset.sum_ite_eq', Finset.mem_univ,
+    ite_true, ← Finset.sum_mul, Finset.sum_add_distrib, Finset.sum_const, Finset.card_univ,
+    Fintype.card_fin, nsmul_eq_mul]
   push_cast
-  simp only [nsmul_eq_mul]
   ring
 
 /-- **The angle sum of a polygonal table, over its vertex set.** -/

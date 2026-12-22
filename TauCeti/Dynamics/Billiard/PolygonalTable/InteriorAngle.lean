@@ -37,8 +37,8 @@ For the table bounded by a simple polygon with `n` vertices, the interior angles
 
 * `TauCeti.PolygonalTable.exists_isSectorAt_interiorAngle`: near a point of its frontier, a table
   is a sector whose opening is the interior angle.
-* `TauCeti.PolygonalTable.interiorAngle_of_mem_sideInterior`: the angle at a point of the relative
-  interior of a side is `π`.
+* `TauCeti.PolygonalTable.interiorAngle_eq_pi_of_mem_sideInterior`: the angle at a point of the
+  relative interior of a side is `π`.
 * `TauCeti.PolygonalTable.interiorAngle_start_eq_or`: the angle at a vertex in terms of the two
   sides through it.
 * `TauCeti.PolygonalTable.interiorAngle_start_of_convex`: the angle at a vertex of a convex table.
@@ -76,9 +76,9 @@ theorem interiorAngle_def (v : ℂ) : T.interiorAngle v = sectorAngle T.carrier 
 variable {T}
 
 /-- The interior angle has the junk value `0` off the frontier. -/
-theorem interiorAngle_of_notMem_frontier {v : ℂ} (hv : v ∉ frontier T.carrier) :
+theorem interiorAngle_eq_zero_of_notMem_frontier {v : ℂ} (hv : v ∉ frontier T.carrier) :
     T.interiorAngle v = 0 :=
-  sectorAngle_of_notMem_frontier hv
+  sectorAngle_eq_zero_of_notMem_frontier hv
 
 /-- If the table is a sector at `v`, its interior angle at `v` is the opening of this sector. -/
 theorem interiorAngle_eq_of_isSectorAt {v : ℂ} {u : Circle} {α : ℝ}
@@ -86,11 +86,6 @@ theorem interiorAngle_eq_of_isSectorAt {v : ℂ} {u : Circle} {α : ℝ}
   h.sectorAngle_eq
 
 variable (T)
-
-/-- Every point of the frontier lies in the closure of the interior. -/
-private theorem mem_closure_interior {v : ℂ} (hv : v ∈ frontier T.carrier) :
-    v ∈ closure (interior T.carrier) :=
-  T.closure_interior.symm ▸ T.isClosed_carrier.frontier_subset hv
 
 /-- Near a point `c`, the frontier of the table is the union of the sides through `c`. -/
 private theorem eventually_mem_frontier_iff (c : ℂ) :
@@ -110,7 +105,7 @@ theorem exists_isSectorAt_start (s : T.Side) : ∃ α u, IsSectorAt T.carrier s.
   have hne : (Side.next.symm s).start ≠ s.start := fun h =>
     Side.start_ne_finish T (Side.next.symm s) (h.trans (Side.finish_symm_next s).symm)
   refine exists_isSectorAt_of_segment T.isClosed_carrier
-    (T.mem_closure_interior (T.vertexSet_subset_frontier s.start_mem_vertexSet))
+    (T.frontier_subset_closure_interior (T.vertexSet_subset_frontier s.start_mem_vertexSet))
     (s.start_ne_finish T).symm hne
     (not_sameRay_of_segment_inter_subset (s.start_ne_finish T).symm hne ?_) ?_
   · rw [← side_eq_segment, ← hside, side_inter_side_symm_next]
@@ -144,7 +139,8 @@ theorem exists_isSectorAt_of_mem_sideInterior {s : T.Side} {p : ℂ} (hp : p ∈
     rw [← hrf, angle_smul_right_of_pos _ _ hr, angle_self (sub_ne_zero.2 hps.symm)] at hπ
     exact Real.pi_ne_zero hπ.symm
   obtain ⟨α, u, hu, hα⟩ := exists_isSectorAt_of_segment T.isClosed_carrier
-    (T.mem_closure_interior (T.sideInterior_subset_frontier s hp)) hps.symm hpf.symm hray (by
+    (T.frontier_subset_closure_interior (T.sideInterior_subset_frontier s hp)) hps.symm hpf.symm
+    hray (by
       filter_upwards [T.eventually_mem_frontier_iff p] with z hz
       rw [hz, hsub]
       refine ⟨fun ⟨t, ht, hzt⟩ => ?_, fun h => ⟨s, T.sideInterior_subset_side s hp, h⟩⟩
@@ -157,7 +153,7 @@ theorem exists_isSectorAt_of_mem_sideInterior {s : T.Side} {p : ℂ} (hp : p ∈
 variable {T}
 
 /-- **The interior angle at a point of the relative interior of a side is `π`.** -/
-theorem interiorAngle_of_mem_sideInterior {s : T.Side} {p : ℂ} (hp : p ∈ T.sideInterior s) :
+theorem interiorAngle_eq_pi_of_mem_sideInterior {s : T.Side} {p : ℂ} (hp : p ∈ T.sideInterior s) :
     T.interiorAngle p = π :=
   let ⟨_, hu⟩ := exists_isSectorAt_of_mem_sideInterior hp
   interiorAngle_eq_of_isSectorAt hu
@@ -166,13 +162,15 @@ theorem interiorAngle_of_mem_sideInterior {s : T.Side} {p : ℂ} (hp : p ∈ T.s
 angle. -/
 theorem exists_isSectorAt_interiorAngle {v : ℂ} (hv : v ∈ frontier T.carrier) :
     ∃ u, IsSectorAt T.carrier v u (T.interiorAngle v) := by
+  rw [interiorAngle_def]
+  refine exists_isSectorAt_sectorAngle ?_
   by_cases hvv : v ∈ T.vertexSet
   · obtain ⟨s, rfl⟩ := T.mem_vertexSet_iff.1 hvv
     obtain ⟨α, u, hu, -⟩ := T.exists_isSectorAt_start s
-    exact ⟨u, by rwa [interiorAngle_eq_of_isSectorAt hu]⟩
+    exact ⟨α, u, hu⟩
   · obtain ⟨s, hs, -⟩ := T.existsUnique_mem_sideInterior hv hvv
     obtain ⟨u, hu⟩ := exists_isSectorAt_of_mem_sideInterior hs
-    exact ⟨u, by rwa [interiorAngle_eq_of_isSectorAt hu]⟩
+    exact ⟨π, u, hu⟩
 
 /-- The interior angle at a point of the frontier lies in `(0, 2π)`. -/
 theorem interiorAngle_mem_Ioo {v : ℂ} (hv : v ∈ frontier T.carrier) :
@@ -222,12 +220,6 @@ theorem interiorAngle_start_of_convex (hT : Convex ℝ T.carrier) (s : T.Side) :
   have h₂ := angle_le_pi (s.finish - s.start) ((Side.next.symm s).start - s.start)
   linarith
 
-/-- The side before the one indexed by the edge `j + 1` of a simple polygon is the one indexed by
-`j`. -/
-private theorem symm_next_ofSimplePolygonSideEquiv (p : SimplePolygon ℝ ℂ) (j : Fin p.numVertices) :
-    Side.next.symm (ofSimplePolygonSideEquiv p (finRotate _ j)) = ofSimplePolygonSideEquiv p j :=
-  (Equiv.symm_apply_eq _).2 (Side.start_injective _ (by simp))
-
 /-- The interior angle at vertex `j + 1` of a convex table bounded by a simple polygon is the angle
 between the directions from this vertex to the vertices `j + 2` and `j`. -/
 theorem interiorAngle_ofSimplePolygon_of_convex (p : SimplePolygon ℝ ℂ)
@@ -237,7 +229,7 @@ theorem interiorAngle_ofSimplePolygon_of_convex (p : SimplePolygon ℝ ℂ)
         (p.toPolygon j - p.toPolygon (finRotate _ j)) := by
   have h := (ofSimplePolygon p).interiorAngle_start_of_convex hp
     (ofSimplePolygonSideEquiv p (finRotate _ j))
-  rwa [symm_next_ofSimplePolygonSideEquiv, Side.start_ofSimplePolygonSideEquiv,
+  rwa [Side.symm_next_ofSimplePolygonSideEquiv, Side.start_ofSimplePolygonSideEquiv,
     Side.start_ofSimplePolygonSideEquiv, Side.finish_ofSimplePolygonSideEquiv] at h
 
 /-- The interior angle at vertex `j + 1` of a simple polygon is `π` exactly when this vertex lies
@@ -248,7 +240,7 @@ theorem interiorAngle_ofSimplePolygon_eq_pi_iff (p : SimplePolygon ℝ ℂ) (j :
         (p.toPolygon (finRotate _ (finRotate _ j))) := by
   have h := (ofSimplePolygon p).interiorAngle_start_eq_pi_iff
     (ofSimplePolygonSideEquiv p (finRotate _ j))
-  rwa [symm_next_ofSimplePolygonSideEquiv, Side.start_ofSimplePolygonSideEquiv,
+  rwa [Side.symm_next_ofSimplePolygonSideEquiv, Side.start_ofSimplePolygonSideEquiv,
     Side.start_ofSimplePolygonSideEquiv, Side.finish_ofSimplePolygonSideEquiv] at h
 
 /-- **The angle sum of a simple polygon**: the interior angles of the table bounded by a simple

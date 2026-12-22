@@ -49,6 +49,8 @@ which the reflection of the billiard flow in the side is defined.
 * `TauCeti.PolygonalTable.frontier_eq_iUnion_side`: the frontier of the table is the union of its
   sides.
 * `TauCeti.PolygonalTable.finite_vertexSet`: a table has finitely many vertices.
+* `TauCeti.PolygonalTable.frontier_subset_closure_interior`: the frontier of a table lies in the
+  closure of its interior.
 * `TauCeti.PolygonalTable.Side.start_injective`: distinct sides start at distinct vertices.
 * `TauCeti.PolygonalTable.start_mem_side_iff`, `TauCeti.PolygonalTable.side_inter_side_symm_next`:
   the sides through a vertex are the one starting there and the previous one, and they meet only at
@@ -192,8 +194,8 @@ theorem Side.finish_notMem_sideInterior (s : T.Side) : s.finish ∉ T.sideInteri
   rw [sideInterior_eq_openSegment, right_mem_openSegment_iff]
   exact s.start_ne_finish
 
-/-- The **next side** `⟨i, j + 1⟩` along the boundary polygon `i` of the side `⟨i, j⟩`; its inverse is
-the previous side. -/
+/-- The **next side** `⟨i, j + 1⟩` along the boundary polygon `i` of the side `⟨i, j⟩`; its inverse
+is the previous side. -/
 def Side.next : T.Side ≃ T.Side :=
   Equiv.sigmaCongrRight fun _ => finRotate _
 
@@ -231,6 +233,11 @@ variable (T)
 /-- A table is closed. -/
 theorem isClosed_carrier : IsClosed T.carrier :=
   T.isCompact_carrier.isClosed
+
+/-- The frontier of a table lies in the closure of its interior. -/
+theorem frontier_subset_closure_interior : frontier T.carrier ⊆ closure (interior T.carrier) := by
+  rw [T.closure_interior]
+  exact T.isClosed_carrier.frontier_subset
 
 /-- A table has nonempty interior. -/
 theorem nonempty_interior : (interior T.carrier).Nonempty :=
@@ -513,6 +520,18 @@ theorem Side.start_ofSimplePolygonSideEquiv (p : SimplePolygon ℝ ℂ) (j : Fin
 theorem Side.finish_ofSimplePolygonSideEquiv (p : SimplePolygon ℝ ℂ) (j : Fin p.numVertices) :
     (ofSimplePolygonSideEquiv p j).finish = p.toPolygon (finRotate _ j) :=
   (rfl)
+
+/-- The side after the one indexed by the edge `j` of `p` is the one indexed by the next edge. -/
+@[simp]
+theorem Side.next_ofSimplePolygonSideEquiv (p : SimplePolygon ℝ ℂ) (j : Fin p.numVertices) :
+    Side.next (ofSimplePolygonSideEquiv p j) = ofSimplePolygonSideEquiv p (finRotate _ j) :=
+  (rfl)
+
+/-- The side before the one indexed by the edge `j + 1` of `p` is the one indexed by `j`. -/
+theorem Side.symm_next_ofSimplePolygonSideEquiv (p : SimplePolygon ℝ ℂ)
+    (j : Fin p.numVertices) :
+    Side.next.symm (ofSimplePolygonSideEquiv p (finRotate _ j)) = ofSimplePolygonSideEquiv p j :=
+  (Equiv.symm_apply_eq _).2 (Side.next_ofSimplePolygonSideEquiv p j).symm
 
 /-- The side of `ofSimplePolygon p` indexed by the edge `j` of `p` is that edge. -/
 @[simp]

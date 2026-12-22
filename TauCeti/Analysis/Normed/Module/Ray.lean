@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Basic
+public import Mathlib.Analysis.Convex.Segment
 public import Mathlib.Analysis.Normed.Module.Ray
 public import TauCeti.LinearAlgebra.Ray
 import TauCeti.Analysis.Convex.Topology
@@ -25,12 +26,19 @@ sum of the coefficients, with a constant depending only on the two vectors.
 In a real normed space, the segment between two points of a ray keeps any lower bound on the norm
 of its ends, since the norm is additive along a ray (`SameRay.norm_add`).
 
+Near its endpoint `c`, a segment `[c, a]` coincides with the ray from `c` through `a`, and the
+points of a ray from `c` tend to `c` without reaching it.
+
 ## Main results
 
 * `TauCeti.sameRay_of_partition_of_monotoneOn_norm`: rays chain through a partition when the norm
   is nondecreasing.
 * `TauCeti.exists_mul_add_le_norm_sub_of_not_sameRay`: distinct rays have a uniform
   lower bound for differences of nonnegative multiples.
+* `TauCeti.tendsto_add_smul_nhdsGT_nhdsNE`: a ray from `c` tends to `c` through points other than
+  `c`.
+* `TauCeti.eventually_mem_segment_iff_sameRay`: near its endpoint `c`, a segment from `c` is the ray
+  from `c` through its other endpoint.
 * `SameRay.le_norm_smul_add_smul`: a convex combination of two points of a ray of norm at least
   `r` has norm at least `r`.
 -/
@@ -88,6 +96,40 @@ theorem exists_mul_add_le_norm_sub_of_not_sameRay {v₁ v₂ : E} (h : ¬ SameRa
   exact (mul_comm _ _).trans_le (mul_le_mul_of_nonneg_left (hmin hv) hab.le)
 
 end Separation
+
+section Germ
+
+open Filter Topology
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {a c w : E}
+
+/-- Along the ray from `c` in a nonzero direction `w`, the points `c + t • w` tend to `c` through
+points other than `c` as `t` decreases to `0`. -/
+theorem tendsto_add_smul_nhdsGT_nhdsNE (hw : w ≠ 0) :
+    Tendsto (fun t : ℝ => c + t • w) (𝓝[>] 0) (𝓝[≠] c) := by
+  refine tendsto_nhdsWithin_iff.2 ⟨((by fun_prop : Continuous fun t : ℝ => c + t • w).tendsto'
+    0 c (by simp)).mono_left nhdsWithin_le_nhds, ?_⟩
+  filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+  simp [ht.ne', hw]
+
+/-- **Near its endpoint `c`, the segment `[c, a]` is the ray from `c` through `a`.** -/
+theorem eventually_mem_segment_iff_sameRay (ha : a ≠ c) :
+    ∀ᶠ z in 𝓝[≠] c, z ∈ segment ℝ c a ↔ SameRay ℝ (z - c) (a - c) := by
+  have ha' : a - c ≠ 0 := sub_ne_zero.2 ha
+  filter_upwards [eventually_nhdsWithin_of_eventually_nhds
+    (Metric.ball_mem_nhds c (norm_pos_iff.2 ha')), self_mem_nhdsWithin] with z hz hzc
+  rw [segment_eq_image']
+  constructor
+  · rintro ⟨t, ht, rfl⟩
+    rw [add_sub_cancel_left]
+    exact SameRay.sameRay_nonneg_smul_left _ ht.1
+  · intro h
+    obtain ⟨r, hr, hrz⟩ := h.symm.exists_pos_left ha' (sub_ne_zero.2 hzc)
+    refine ⟨r, ⟨hr.le, ?_⟩, by simp only [hrz, add_sub_cancel]⟩
+    rw [dist_eq_norm, ← hrz, norm_smul, Real.norm_of_nonneg hr.le] at hz
+    exact ((mul_lt_iff_lt_one_left (norm_pos_iff.2 ha')).1 hz).le
+
+end Germ
 
 end TauCeti
 
