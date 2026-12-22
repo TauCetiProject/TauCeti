@@ -155,6 +155,8 @@ compact.
 * `Measure.measure_mul_mem_le_preimage_mul_inv` gives a uniform bound for a right invariant
   measure on a subgroup `U`. For every `g`, the set of elements `u` of `U` with `u * g ∈ K`
   has measure at most that of the elements of `U` in `K * K⁻¹`.
+* `Measure.one_le_of_measure_mul_le`, `Measure.one_le_of_measure_add_le`: for a left-invariant
+  measure, `μ (S * A) ≤ K * μ A` with `0 < μ A < ∞` and `0 < μ S` forces `1 ≤ K`.
 -/
 
 public section
@@ -611,6 +613,20 @@ theorem measurePreserving_div_left_restrict [MeasurableInv G] (μ : Measure G) [
 theorem measurePreserving_inv_mul_right [MeasurableInv G] (μ : Measure G) [μ.IsMulLeftInvariant]
     [μ.IsInvInvariant] (x : G) : MeasurePreserving (fun a : G ↦ a⁻¹ * x) μ μ := by
   simpa only [mul_inv_rev, inv_inv] using μ.measurePreserving_mul_right_inv x⁻¹
+
+/-- If `μ A` is positive and finite, `μ S` is positive, and `μ (S * A) ≤ K * μ A` for a
+left-invariant measure `μ`, then `1 ≤ K`. -/
+@[to_additive /-- If `μ A` is positive and finite, `μ S` is positive, and `μ (S + A) ≤ K * μ A`
+for a left-addition-invariant measure `μ`, then `1 ≤ K`. -/]
+theorem one_le_of_measure_mul_le {μ : Measure G} [μ.IsMulLeftInvariant] {A S : Set G}
+    (hA₀ : μ A ≠ 0) (hA₁ : μ A ≠ ∞) (hS₀ : μ S ≠ 0) {K : ℝ}
+    (hSA : μ (S * A) ≤ ENNReal.ofReal K * μ A) : 1 ≤ K := by
+  obtain ⟨s₀, hs₀⟩ := nonempty_of_measure_ne_zero hS₀
+  have hle : 1 * μ A ≤ ENNReal.ofReal K * μ A :=
+    calc 1 * μ A = μ (s₀ • A) := by rw [one_mul, measure_smul]
+      _ ≤ μ (S * A) := measure_mono (Set.smul_set_subset_mul hs₀)
+      _ ≤ ENNReal.ofReal K * μ A := hSA
+  exact ENNReal.one_le_ofReal.mp ((ENNReal.mul_le_mul_iff_left hA₀ hA₁).1 hle)
 
 end LeftInvariant
 

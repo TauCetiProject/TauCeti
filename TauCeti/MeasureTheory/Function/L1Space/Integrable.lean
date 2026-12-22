@@ -733,8 +733,8 @@ theorem integrable_kernel_of_integral_smul_eq_self {S 𝕜 V : Type*} [RCLike �
 
 /-- For an integrable `n`-th power of the norm of `g`, the lower Lebesgue integral of `‖g‖ₑ ^ n`
 equals `ENNReal.ofReal` of the Bochner integral of `‖g‖ ^ n`. -/
-theorem lintegral_enorm_pow_eq_ofReal_integral {Ω E : Type*} [MeasurableSpace Ω]
-    [SeminormedAddCommGroup E] {ν : Measure Ω} {n : ℕ} {g : Ω → E}
+theorem _root_.MeasureTheory.Integrable.lintegral_enorm_pow_eq_ofReal_integral {Ω E : Type*}
+    [MeasurableSpace Ω] [SeminormedAddCommGroup E] {ν : Measure Ω} {n : ℕ} {g : Ω → E}
     (hg : Integrable (fun x ↦ ‖g x‖ ^ n) ν) :
     ∫⁻ x, ‖g x‖ₑ ^ n ∂ν = ENNReal.ofReal (∫ x, ‖g x‖ ^ n ∂ν) := by
   rw [ofReal_integral_eq_lintegral_ofReal hg (.of_forall fun _ ↦ by positivity)]

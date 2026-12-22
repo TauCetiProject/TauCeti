@@ -9,6 +9,7 @@ public import Mathlib.Probability.ConditionalProbability
 public import TauCeti.MeasureTheory.Group.Convolution.Basic
 import TauCeti.Algebra.Group.Pointwise.Set.Pow
 import TauCeti.MeasureTheory.Function.Lp.AverageProduct
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.Translation
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.Opposite
@@ -63,14 +64,6 @@ open Measure
 
 variable {G E 𝕜 : Type*} {mG : MeasurableSpace G} [RCLike 𝕜]
 
-/-- Pointwise bound on a normalised indicator: `‖(μ.real W)⁻¹ • W.indicator 1 x‖ ≤ (μ.real W)⁻¹`. -/
-private theorem norm_normalizedIndicator_le {μ : Measure G} (W : Set G) (x : G) :
-    ‖(μ.real W)⁻¹ • W.indicator (1 : G → 𝕜) x‖ ≤ (μ.real W)⁻¹ := by
-  rw [norm_smul, Real.norm_of_nonneg (inv_nonneg.2 measureReal_nonneg)]
-  simpa only [Pi.one_apply, norm_one, mul_one] using
-    mul_le_mul_of_nonneg_left (norm_indicator_le_norm_self (s := W) (1 : G → 𝕜) x)
-      (inv_nonneg.2 measureReal_nonneg)
-
 /-- Convolving a normalised indicator `μ_A = (μ.real A)⁻¹ • A.indicator 1` with `f` computes the
 expectation of `y ↦ f (y⁻¹ * x)` under the conditional measure `μ[|A]`. -/
 theorem normalizedIndicator_mconvolution_apply {μ : Measure G} [Mul G] [Inv G] {A : Set G}
@@ -100,11 +93,8 @@ theorem normalizedIndicator_mconvolution_ae_eq_cond [Group G] [MeasurableMul₂ 
     {A : Set G} (hA : MeasurableSet A) {f f₀ : G → 𝕜} (hff₀ : f =ᵐ[μ] f₀) :
     ((μ.real A)⁻¹ • A.indicator (1 : G → 𝕜) ⋆ₘ[μ] f) =ᵐ[μ]
       fun x ↦ ∫ y, f₀ (y⁻¹ * x) ∂μ[|A] := by
-  have hprod : ∀ᵐ p : G × G ∂(μ.prod μ[|A]), f (p.2⁻¹ * p.1) = f₀ (p.2⁻¹ * p.1) :=
-    (quasiMeasurePreserving_inv_mul_swap μ μ[|A]).ae hff₀
-  filter_upwards [ae_ae_of_ae_prod hprod] with x hx
-  rw [normalizedIndicator_mconvolution_apply hA]
-  exact integral_congr_ae hx
+  filter_upwards [mconvolution_congr_ae (ν := μ) .rfl hff₀] with x hx
+  rw [hx, normalizedIndicator_mconvolution_apply hA]
 
 /-- Convolution with a normalised indicator on the right, read as a left convolution on the
 opposite group `Gᵐᵒᵖ`. -/
@@ -154,22 +144,22 @@ theorem mconvolution_indicator_assoc_apply [Group G] [MeasurableMul₂ G] [Measu
     (((measurable_const.indicator hW).const_smul (μ.real W)⁻¹).comp
       (measurable_mul.inv.mul_const x)).aestronglyMeasurable
   exact (hμA_int.mul_prod hB_int).mul_bdd hW_meas
-    (.of_forall fun p ↦ norm_normalizedIndicator_le W ((p.1 * p.2)⁻¹ * x))
+    (.of_forall fun p ↦ norm_measureReal_inv_smul_indicator_one_le W ((p.1 * p.2)⁻¹ * x))
 
 /-- Left translation commutes with taking the difference against a right convolution with a
 normalised indicator `μ_W`. -/
 theorem leftTranslate_sub_mconvolution_normalized [Group G] [MeasurableMul G] [MeasurableInv G]
-    {μ : Measure G} [μ.IsMulLeftInvariant] [μ.IsInvInvariant] {W : Set G} (hW : MeasurableSet W)
+    {μ : Measure G} [μ.IsMulLeftInvariant] {W : Set G} (hW : MeasurableSet W)
     {h : G → 𝕜} (hh : Integrable h μ) (x y : G) :
     (h ⋆ₘ[μ] (μ.real W)⁻¹ • W.indicator (1 : G → 𝕜)) (x⁻¹ * y) -
         (h ⋆ₘ[μ] (μ.real W)⁻¹ • W.indicator (1 : G → 𝕜)) y =
       ((fun z ↦ h (x⁻¹ * z) - h z) ⋆ₘ[μ] (μ.real W)⁻¹ • W.indicator (1 : G → 𝕜)) y := by
   set μW : G → 𝕜 := (μ.real W)⁻¹ • W.indicator 1
-  have hμW_meas : AEStronglyMeasurable μW μ :=
-    ((measurable_const.indicator hW).const_smul (μ.real W)⁻¹).aestronglyMeasurable
+  have hμW_meas : AEStronglyMeasurable (fun z ↦ μW (z⁻¹ * y)) μ :=
+    (((measurable_const.indicator hW).const_smul (μ.real W)⁻¹).comp
+      (measurable_inv.mul_const y)).aestronglyMeasurable
   have hint_bdd (u : G → 𝕜) (hu : Integrable u μ) : Integrable (fun z ↦ u z * μW (z⁻¹ * y)) μ :=
-    hu.mul_bdd (hμW_meas.comp_measurePreserving (Measure.measurePreserving_inv_mul_right μ y))
-      (.of_forall fun z ↦ norm_normalizedIndicator_le W (z⁻¹ * y))
+    hu.mul_bdd hμW_meas (.of_forall fun z ↦ norm_measureReal_inv_smul_indicator_one_le W (z⁻¹ * y))
   rw [congrFun (mconvolution_comp_mul_left (f := h) (g := μW) (μ := μ) x⁻¹) y]
   exact (sub_mconvolution_apply
     (hint_bdd _ ((measurePreserving_mul_left μ x⁻¹).integrable_comp_of_integrable hh))
@@ -251,9 +241,9 @@ theorem norm_comp_inv_mul_sub_le_of_mem_pow [SeminormedAddCommGroup E] {h : G �
     exact (ENNReal.ofReal_le_ofReal_iff (mul_nonneg (Nat.cast_nonneg _) h0)).1
       (by rwa [ofReal_norm])
 
-/-- Iterated `Lᵖ` almost periods: if `1 ≤ p` and every `x ∈ A` satisfies
-`‖L_x h - h‖_p ≤ δ`, then every `x ∈ A ^ j` satisfies `‖L_x h - h‖_p ≤ j • δ`. -/
-theorem eLpNorm_comp_inv_mul_sub_le_of_mem_pow [MeasurableMul G] [NormedAddCommGroup E]
+/-- Iterated `Lᵖ` almost periods: for a left-invariant measure `μ`, if `1 ≤ p` and every `x ∈ A`
+satisfies `‖L_x h - h‖_p ≤ δ`, then every `x ∈ A ^ j` satisfies `‖L_x h - h‖_p ≤ j • δ`. -/
+theorem eLpNorm_comp_inv_mul_sub_le_of_mem_pow [MeasurableMul G] [SeminormedAddCommGroup E]
     {μ : Measure G} [μ.IsMulLeftInvariant] {p : ℝ≥0∞} (hp : 1 ≤ p) {h : G → E}
     {A : Set G} {δ : ℝ≥0∞} (hA : ∀ x ∈ A, eLpNorm (fun y ↦ h (x⁻¹ * y) - h y) p μ ≤ δ)
     (j : ℕ) {x : G} (hx : x ∈ A ^ j) :

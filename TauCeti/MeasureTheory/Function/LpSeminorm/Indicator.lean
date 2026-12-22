@@ -58,6 +58,11 @@ such set serves finitely many functions at once
 For `1 ≤ p`, a product `v • a` approximated by `1_s ψ • b` has error at most the part of `v • a`
 on `sᶜ`, the multiplier error `ψ • a - v • a`, and `‖1_s ψ‖_∞` times the error `a - b` on `s`
 (`TauCeti.eLpNorm_smul_sub_indicator_smul_le`).
+
+For the normalised indicator `(μ.real W)⁻¹ • W.indicator 1`, its pointwise norm is at most
+`(μ.real W)⁻¹` (`MeasureTheory.norm_measureReal_inv_smul_indicator_one_le`), and for a
+null-measurable set `W` with `0 < μ W < ∞` and `q ≠ 0` its `L^q` seminorm is
+`(μ W)⁻¹ * μ W ^ (1 / q.toReal)` (`MeasureTheory.eLpNorm_measureReal_inv_smul_indicator_one`).
 -/
 
 public section
@@ -294,3 +299,27 @@ theorem TauCeti.eLpNorm_smul_sub_indicator_smul_le {α 𝕜 E : Type*} [Measurab
     (add_le_add le_rfl (eLpNorm_indicator_le _ hs))) ?_)
   rw [eLpNorm_indicator_eq_eLpNorm_restrict hs, eLpNorm_indicator_eq_eLpNorm_restrict hs]
   exact eLpNorm_smul_le_eLpNorm_top_mul_eLpNorm p hψ.restrict
+
+/-- Pointwise bound on a normalised indicator: `‖(μ.real W)⁻¹ • W.indicator 1 x‖ ≤ (μ.real W)⁻¹`. -/
+theorem MeasureTheory.norm_measureReal_inv_smul_indicator_one_le {α 𝕜 : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup 𝕜] [NormedSpace ℝ 𝕜] [One 𝕜] [NormOneClass 𝕜]
+    {μ : Measure α} (W : Set α) (x : α) :
+    ‖(μ.real W)⁻¹ • W.indicator (1 : α → 𝕜) x‖ ≤ (μ.real W)⁻¹ := by
+  have hnn : 0 ≤ (μ.real W)⁻¹ := inv_nonneg.2 ENNReal.toReal_nonneg
+  rw [norm_smul, Real.norm_of_nonneg hnn]
+  simpa only [Pi.one_apply, norm_one, mul_one] using
+    mul_le_mul_of_nonneg_left (norm_indicator_le_norm_self (s := W) (1 : α → 𝕜) x) hnn
+
+/-- The `L^q` seminorm of the normalised indicator `(μ.real W)⁻¹ • W.indicator 1` of a
+null-measurable set `W` of positive finite measure is `(μ W)⁻¹ * μ W ^ (1 / q.toReal)` for every
+`q ≠ 0` (including `q = ∞`, where the second factor is `1`). -/
+theorem MeasureTheory.eLpNorm_measureReal_inv_smul_indicator_one {α 𝕜 : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup 𝕜] [NormedSpace ℝ 𝕜] [One 𝕜] [NormOneClass 𝕜]
+    {μ : Measure α} {W : Set α} (hW : NullMeasurableSet W μ) (hW₀ : μ W ≠ 0) (hW₁ : μ W ≠ ∞)
+    {q : ℝ≥0∞} (hq : q ≠ 0) :
+    eLpNorm ((μ.real W)⁻¹ • W.indicator (1 : α → 𝕜)) q μ = (μ W)⁻¹ * μ W ^ (1 / q.toReal) := by
+  rw [eLpNorm_const_smul, Pi.one_def, eLpNorm_indicator_const' hW hW₀ hq]
+  have hcoeff : ‖(μ.real W)⁻¹‖ₑ = (μ W)⁻¹ := by
+    rw [measureReal_def, ← ofReal_norm, Real.norm_of_nonneg (inv_nonneg.2 ENNReal.toReal_nonneg),
+      ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos hW₀ hW₁), ENNReal.ofReal_toReal hW₁]
+  simp only [eNorm_one, one_mul, hcoeff]
