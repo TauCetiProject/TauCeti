@@ -66,6 +66,8 @@ Mathlib's `IsSl2Triple.HasPrimitiveVectorWith.lie_e_pow_succ_toEnd_f`.
 * `IsSl2Triple.exists_hasPrimitiveVectorWith_pow_toEnd_e`: raising a nonzero `h`-eigenvector in a
   torsion-free Noetherian module over a characteristic-zero domain produces a primitive vector
   (adapting Mathlib's `IsSl2Triple.exists_hasPrimitiveVectorWith`).
+* `IsSl2Triple.exists_hasPrimitiveVectorWith_pow_toEnd_e_of_exists_pow_eq_zero`: raising a nonzero
+  `h`-eigenvector killed by a power of `e` produces a primitive vector, in any module.
 * `TauCeti.pow_toEnd_f_toNat_add_one_eq_zero_of_hasPrimitiveVectorWith`: the endpoint of an
   integral-weight string in a torsion-free Noetherian module, with
   `TauCeti.ad_pow_lie_eq_zero_of_isSl2Triple_of_lie_h_eq_smul_of_lie_f_eq_zero` as the
@@ -287,8 +289,9 @@ theorem pow_toEnd_e_pow_toEnd_f_eq_zero (P : t.HasPrimitiveVectorWith m μ) {i j
   rw [pow_succ' (toEnd K L M e), mul_apply_eq_comp, pow_toEnd_e_pow_toEnd_f_self P i, map_smul,
     toEnd_apply_apply, P.lie_e, smul_zero]
 
-/-- Raising an eigenvector killed by a power of `e` to a primitive vector needs no
-Noetherian hypothesis on the ambient module. -/
+/-- **Raising an eigenvector killed by a power of `e`.** If some power of `e` kills a nonzero
+`h`-eigenvector `m` of eigenvalue `μ`, then some power `eᵏ • m` is a primitive vector of weight
+`μ + 2k`. No finiteness hypothesis on `M` is needed. -/
 theorem _root_.IsSl2Triple.exists_hasPrimitiveVectorWith_pow_toEnd_e_of_exists_pow_eq_zero
     (t : IsSl2Triple h e f)
     (hm : ⁅h, m⁆ = μ • m) (hm0 : m ≠ 0)

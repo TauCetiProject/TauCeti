@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.KacMoody.Integrable
+public import TauCeti.Algebra.Lie.KacMoody.HighestWeight
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Basic
 import TauCeti.Algebra.Lie.Sl2.Lefschetz
 import TauCeti.Algebra.Lie.Sl2.TripleOrZero.Spectrum
@@ -70,8 +70,8 @@ theorem exists_apply_coroot_eq_intCast_of_mem_weightSpace (hdiag : A i i = 2)
     (hf : ∀ m : M, ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) m = 0)
     (hv : v ∈ weightSpace R M μ) (hv0 : v ≠ 0) :
     ∃ z : ℤ, μ (R.coroot i) = z :=
-  (isSl2TripleOrZero_generators (R := R) hdiag).exists_int_of_lie_h_eq_smul he hf
-    (mem_weightSpace_iff.mp hv _) hv0
+  IsSl2TripleOrZero.exists_int_of_lie_h_eq_smul_of_exists_pow_apply_eq_zero
+    (isSl2TripleOrZero_generators (R := R) hdiag) he hf (mem_weightSpace_iff.mp hv _) hv0
 
 attribute [local instance 100] LieRing.ofAssociativeRing in
 /-- For `μ(hᵢ) = n ≥ 0`, the weight spaces of `μ` and of `μ - nαᵢ` have the same rank: `fᵢⁿ` and
