@@ -146,20 +146,6 @@ private lemma cupDerivations_append_append_add_mem {p q : ℕ} (l : Fin p → De
   rw [← neg_mem_iff, ← hochschildBimoduleCoboundary_derivation_comp]
   exact mem_hochschildBimoduleCoboundaries_succ_iff.2 ⟨_, rfl⟩
 
-/-- A family indexed by `Fin (p + 2 + q)` is the concatenation of its first `p` entries, its
-entries at `p` and `p + 1`, and its last `q` entries. -/
-private lemma eq_append_append {X : Type*} {p q : ℕ} (f : Fin (p + 2 + q) → X) :
-    f = Fin.append (Fin.append (fun t ↦ f (Fin.castAdd q (Fin.castAdd 2 t)))
-      ![f (Fin.castAdd q (Fin.natAdd p 0)), f (Fin.castAdd q (Fin.natAdd p 1))])
-      fun t ↦ f (Fin.natAdd (p + 2) t) := by
-  ext1 t
-  induction t using Fin.addCases with
-  | left t =>
-    induction t using Fin.addCases with
-    | left t => simp
-    | right t => fin_cases t <;> simp
-  | right t => simp
-
 /-- Interchanging two neighbouring derivations changes the sign of the class of their cup
 product. -/
 private lemma cupDerivations_comp_swap_add_mem {p q : ℕ} (hn : n = p + 2 + q)
@@ -167,6 +153,16 @@ private lemma cupDerivations_comp_swap_add_mem {p q : ℕ} (hn : n = p + 2 + q)
     cupDerivations (derivs ∘ Equiv.swap i j) + cupDerivations derivs ∈
       hochschildBimoduleCoboundaries k A A n := by
   subst hn
+  -- split a family into its first `p` entries, its entries at `p` and `p + 1`, and the rest
+  have hsplit (f : Fin (p + 2 + q) → Derivation k A A) :
+      f = Fin.append (Fin.append (fun t ↦ f (Fin.castAdd q (Fin.castAdd 2 t)))
+        ![f (Fin.castAdd q (Fin.natAdd p 0)), f (Fin.castAdd q (Fin.natAdd p 1))])
+        fun t ↦ f (Fin.natAdd (p + 2) t) := by
+    conv_lhs => rw [← Fin.append_castAdd_natAdd (f := f),
+      ← Fin.append_castAdd_natAdd (f := fun t ↦ f (Fin.castAdd q t))]
+    congr 2
+    funext t
+    fin_cases t <;> simp
   have hfix (t : Fin (p + 2 + q)) (ht : (t : ℕ) < p ∨ p + 2 ≤ t) :
       derivs (Equiv.swap i j t) = derivs t :=
     congrArg derivs <| Equiv.swap_apply_of_ne_of_ne (Fin.ne_of_val_ne (by omega))
@@ -176,11 +172,11 @@ private lemma cupDerivations_comp_swap_add_mem {p q : ℕ} (hn : n = p + 2 + q)
   convert cupDerivations_append_append_add_mem
     (fun t ↦ derivs (Fin.castAdd q (Fin.castAdd 2 t))) (derivs j) (derivs i)
     (fun t ↦ derivs (Fin.natAdd (p + 2) t)) using 3
-  · rw [eq_append_append (derivs ∘ Equiv.swap i j), hi', hj']
+  · rw [hsplit (derivs ∘ Equiv.swap i j), hi', hj']
     simp only [Function.comp_apply, Equiv.swap_apply_left, Equiv.swap_apply_right]
     congr 2 <;> funext t <;> exact hfix _ (by simp)
   · rw [← hi', ← hj']
-    exact eq_append_append derivs
+    exact hsplit derivs
 
 /-- **Permuting derivations multiplies the class of their cup product by the sign**:
 `D_{σ(1)} ∪ ⋯ ∪ D_{σ(n)} - sgn(σ) (D₁ ∪ ⋯ ∪ Dₙ)` is a Hochschild coboundary. -/
