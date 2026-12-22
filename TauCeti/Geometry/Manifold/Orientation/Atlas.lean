@@ -25,21 +25,31 @@ public import Mathlib.Geometry.Manifold.MFDeriv.Atlas
 An oriented subatlas of the maximal atlas determines an actual orientation, also at boundary and
 corner points (`TauCeti.IsOrientedAtlas.orientation`).
 
-Conversely, on a `C¹` manifold without boundary (`BoundarylessManifold I M`, while the model `I`
-itself may have boundary) modelled on a nontrivial space, every orientation `o` comes from an
-oriented atlas: for a fixed orientation `μ` of the model space, the charts of the maximal atlas
-whose derivatives carry `o` to `μ` at every point of their sources form an oriented atlas
-(`TauCeti.isOrientedAtlas_setOf_isOrientationPreservingAt`), which determines `o` from `μ`
-(`TauCeti.orientation_isOrientedAtlas_setOf_isOrientationPreservingAt`). They cover the manifold:
-near a point where a chart reverses orientation, the chart may be followed by a reflection of `E`
-fixing the image of that point, which lies in the interior of the range of the model
+Fix an orientation `o` of the manifold and a model orientation `μ`. Call a chart positive at a
+point if its derivative carries `o` to `μ` there. The charts of the maximal atlas that are positive
+throughout their sources form an oriented atlas exactly when each point admits a chart positive
+at that point (`TauCeti.isOrientedAtlas_setOf_isOrientationPreservingAt_iff`). Whenever they do,
+the atlas with model orientation `μ` recovers `o`
+(`TauCeti.IsOrientedAtlas.orientation_setOf_isOrientationPreservingAt`). Both statements hold
+at boundary and corner points. If a linear symmetry of negative determinant preserves the
+model range, postcomposing with it turns any reversing chart into a positive one at the point
+(`TauCeti.isOrientedAtlas_setOf_isOrientationPreservingAt_of_det_neg`).
+
+On a `C¹` manifold without boundary (`BoundarylessManifold I M`, while the model `I` itself may
+have boundary) modelled on a nontrivial space, such charts always exist
+(`TauCeti.isOrientedAtlas_setOf_isOrientationPreservingAt`). Near a point where a chart reverses
+orientation, the chart may be followed by a reflection of `E` fixing the image of that point,
+which lies in the interior of the range of the model
 (`TauCeti.exists_mem_maximalAtlas_isOrientationPreservingAt_of_isOrientationReversingAt`). In
 dimension zero the maximal atlas is itself oriented. Hence a `C¹` manifold without boundary is
 orientable if and only if it has an oriented atlas (`TauCeti.orientable_iff_exists_atlas`,
-[Lee, Proposition 15.6]). The boundary hypothesis cannot be dropped: `Set.Icc 0 1` is orientable,
-but its charts send each endpoint to the boundary point of the half-line, so a chart at `0` is
-increasing near `0` and a chart at `1` is decreasing near `1`, and no atlas of `Set.Icc 0 1` is
-oriented.
+[Lee, Proposition 15.6]).
+
+`TauCeti.Geometry.Manifold.Orientation.Corners` proves the same equivalence for half-space and
+quadrant models of dimension at least two, including manifolds with boundary. The boundary
+hypothesis cannot be dropped in general. A nondegenerate closed interval is orientable, but its
+half-line charts point in opposite directions at the two endpoints, so it has no oriented atlas
+(`TauCeti.not_isOrientedAtlas_Icc`).
 
 When the given atlas is itself oriented, every model orientation is the model orientation of an
 orientation lift all of whose chart signs are `1` (`Manifold.OrientationLift.ofHasGroupoid`). It
@@ -49,6 +59,12 @@ computations with it involve no signs.
 ## Main results
 
 * `TauCeti.IsOrientedAtlas.orientation`: the orientation determined by an oriented atlas.
+* `TauCeti.isOrientationPreservingAt_chartAt_self_iff`: the preferred chart at a point carries an
+  orientation there to the model orientation exactly when its tangent orientation is the model one.
+* `TauCeti.IsOrientedAtlas.orientation_eq_of_isOrientationPreservingAt`: an orientation carried
+  to the model orientation by charts of an oriented atlas is the orientation of that atlas.
+* `TauCeti.isOrientedAtlas_setOf_isOrientationPreservingAt_iff`: the positive charts form an
+  oriented atlas exactly when every point admits a chart positive there.
 * `TauCeti.isOrientedAtlas_setOf_isOrientationPreservingAt`: the charts carrying an orientation to
   a fixed model orientation form an oriented atlas of a manifold without boundary.
 * `TauCeti.orientable_iff_exists_atlas`: a `C¹` manifold without boundary is orientable if and only
@@ -190,6 +206,24 @@ theorem IsOrientedAtlas.orientation_spec {A : Set (OpenPartialHomeomorph M H)}
   rw [IsOrientedAtlas.orientation, Manifold.Orientation.orientationAt_mk]
   exact (hA.orientationData model hι).property e he x hx
 
+/-- The preferred chart at `x` carries an orientation `o` at `x` to the constant model orientation
+`μ` exactly when the tangent orientation of `o` at `x`, read in that chart, is `μ`: the derivative
+of a chart at its own centre is the identity of the model. -/
+theorem isOrientationPreservingAt_chartAt_self_iff {o : Manifold.Orientation I M ι}
+    {μ : Orientation ℝ E ι} {hι : Fintype.card ι = Module.finrank ℝ E} {x : M} :
+    Manifold.Orientation.IsOrientationPreservingAt o (Manifold.Orientation.model (I := I) μ hι)
+      (chartAt H x) x ↔ Manifold.Orientation.orientationAt o x = μ := by
+  -- The derivative of the preferred chart at its own centre is the identity of the model.
+  have hD : ((ContinuousLinearEquiv.refl ℝ E : E ≃L[ℝ] E) : E →L[ℝ] E) =
+      mfderiv I I (chartAt H x) x := by
+    ext v
+    rw [mfderiv_chartAt_eq_tangentCoordChange (mem_chart_source H x)]
+    exact (tangentCoordChange_self (mem_extChartAt_source x)).symm
+  rw [Manifold.Orientation.isOrientationPreservingAt_iff_of_coe_eq _ _ _ x _ hD,
+    Manifold.Orientation.orientationAt_model]
+  exact Iff.of_eq (congrArg (· = μ)
+    (Equiv.ext_iff.mp (Orientation.map_refl (R := ℝ) (M := E) ι) _))
+
 /-- At a point whose preferred chart belongs to the oriented atlas, the constructed tangent
 orientation, read in that chart, is the chosen model orientation. -/
 theorem IsOrientedAtlas.orientationAt_orientation {A : Set (OpenPartialHomeomorph M H)}
@@ -197,15 +231,9 @@ theorem IsOrientedAtlas.orientationAt_orientation {A : Set (OpenPartialHomeomorp
     (hι : Fintype.card ι = Module.finrank ℝ E) {x : M} (hx : chartAt H x ∈ A) :
     Manifold.Orientation.orientationAt (hA.orientation model hι) x = model := by
   obtain ⟨L, hL, hmap⟩ := hA.orientation_spec model hι hx (mem_chart_source H x)
-  -- The derivative of the preferred chart at its own centre is the identity of the model.
-  have hLv (v : TangentSpace I x) : L v = v := by
-    have := congrArg (fun f : TangentSpace I x →L[ℝ] E ↦ f v) hL
-    simp only [ContinuousLinearEquiv.coe_coe] at this
-    rw [this, mfderiv_chartAt_eq_tangentCoordChange (mem_chart_source H x)]
-    exact tangentCoordChange_self (mem_extChartAt_source x)
-  have hrefl : L.toLinearEquiv = LinearEquiv.refl ℝ E := LinearEquiv.ext hLv
-  rw [hrefl] at hmap
-  exact (Equiv.ext_iff.mp (Orientation.map_refl (R := ℝ) (M := E) ι) _).symm.trans hmap
+  exact (isOrientationPreservingAt_chartAt_self_iff (hι := hι)).1
+    ((Manifold.Orientation.isOrientationPreservingAt_iff _ _ _ _).2
+      ⟨L, hL, hmap.trans (Manifold.Orientation.orientationAt_model _ _ _).symm⟩)
 
 /-- Reversing the chosen model orientation reverses the manifold orientation determined by an
 oriented atlas. -/
@@ -260,6 +288,24 @@ end Manifold.OrientationLift
 section OfOrientation
 
 open Manifold.Orientation
+
+/-- **Characterization of the orientation of an oriented atlas.** An orientation `o` is the
+orientation of the oriented atlas `A` with model orientation `μ` as soon as every point lies in
+the source of a chart of `A` which carries `o` there to the constant model orientation. -/
+theorem IsOrientedAtlas.orientation_eq_of_isOrientationPreservingAt
+    {A : Set (OpenPartialHomeomorph M H)} (hA : IsOrientedAtlas I n A)
+    (μ : Orientation ℝ E ι) (hι : Fintype.card ι = Module.finrank ℝ E)
+    {o : Manifold.Orientation I M ι}
+    (h : ∀ x, ∃ e ∈ A, x ∈ e.source ∧
+      IsOrientationPreservingAt o (model (I := I) μ hι) e x) :
+    hA.orientation μ hι = o := by
+  ext x
+  obtain ⟨e, he, hx, hpres⟩ := h x
+  obtain ⟨L, hL, hmap⟩ := hA.orientation_spec μ hι he hx
+  obtain ⟨D, hD, hDmap⟩ := (isOrientationPreservingAt_iff _ _ _ _).1 hpres
+  rw [orientationAt_model] at hDmap
+  obtain rfl : L = D := ContinuousLinearEquiv.coe_injective (hL.trans hD.symm)
+  exact (Orientation.map ι L.toLinearEquiv).injective (hmap.trans hDmap.symm)
 
 /-- A self-map of the model space `H` which preserves the constant orientation of `H` at every
 point of `s` preserves orientation on `s` in the sense of coordinate changes. -/
@@ -363,6 +409,93 @@ theorem exists_mem_maximalAtlas_isOrientationPreservingAt_of_isOrientationRevers
     exact (isOrientationReversingAt_modelWithCorners_symm_comp_comp_of_det_neg μ o.card_eq hAd hR
       hy'.1.2 hy'.2).comp (hcr y hy'.1.1)
 
+/-- A chart preserving orientations at a point restricts to a chart of the same maximal
+atlas preserving orientations throughout its source and still containing the point. -/
+theorem exists_restr_mem_maximalAtlas_isOrientationPreservingAt
+    {o : Manifold.Orientation I M ι} {o' : Manifold.Orientation I H ι}
+    {e : OpenPartialHomeomorph M H} (he : e ∈ IsManifold.maximalAtlas I n M)
+    {x : M} (hx : x ∈ e.source) (hp : IsOrientationPreservingAt o o' e x) :
+    ∃ U : Set M, e.restr U ∈ IsManifold.maximalAtlas I n M ∧ x ∈ (e.restr U).source ∧
+      ∀ y ∈ (e.restr U).source, IsOrientationPreservingAt o o' (e.restr U) y := by
+  have he₁ : e ∈ IsManifold.maximalAtlas I 1 M :=
+    IsManifold.maximalAtlas_subset_of_le (ENat.one_le_iff_ne_zero_withTop.mpr (NeZero.ne n)) he
+  have hd := (contMDiffOn_of_mem_maximalAtlas he₁).contMDiffAt (e.open_source.mem_nhds hx)
+  obtain ⟨U, hU, ho, hxU⟩ := mem_nhds_iff.mp (eventually_isOrientationPreservingAt hd hp)
+  refine ⟨U, restr_mem_maximalAtlas _ he ho, ?_⟩
+  rw [e.restr_source' _ ho]
+  exact ⟨⟨hx, hxU⟩, fun _ hy ↦ hU hy.2⟩
+
+/-- The charts carrying `o` to `μ` throughout their sources form an oriented atlas exactly
+when every point admits a chart carrying `o` to `μ` at that point. No assumption about the
+boundary is needed for this local criterion. -/
+theorem isOrientedAtlas_setOf_isOrientationPreservingAt_iff
+    (o : Manifold.Orientation I M ι) (μ : Orientation ℝ E ι) :
+    IsOrientedAtlas I n {e | e ∈ IsManifold.maximalAtlas I n M ∧
+      ∀ x ∈ e.source, IsOrientationPreservingAt o (model (I := I) μ o.card_eq) e x} ↔
+    ∀ x : M, ∃ e ∈ IsManifold.maximalAtlas I n M, x ∈ e.source ∧
+      IsOrientationPreservingAt o (model (I := I) μ o.card_eq) e x := by
+  have hsub : IsManifold.maximalAtlas I n M ⊆ IsManifold.maximalAtlas I 1 M :=
+    IsManifold.maximalAtlas_subset_of_le (ENat.one_le_iff_ne_zero_withTop.mpr (NeZero.ne n))
+  constructor
+  · intro hA x
+    obtain ⟨e, he, hx⟩ := hA.exists_mem_source x
+    exact ⟨e, he.1, hx, he.2 x hx⟩
+  · intro h
+    refine ⟨fun _ he ↦ he.1, fun x ↦ ?_, fun he he' ↦
+      symm_trans_mem_orientationPreservingGroupoid_of_isOrientationPreservingAt
+        (hsub he.1) (hsub he'.1) he.2 he'.2⟩
+    obtain ⟨e, he, hx, hp⟩ := h x
+    obtain ⟨U, heU, hxU, hpU⟩ := exists_restr_mem_maximalAtlas_isOrientationPreservingAt he hx hp
+    exact ⟨e.restr U, ⟨heU, hpU⟩, hxU⟩
+
+variable (n) [IsManifold I n M] in
+/-- If the model range has a linear symmetry of negative determinant, the positive charts
+for any orientation form an oriented atlas, even on a manifold with corners. -/
+theorem isOrientedAtlas_setOf_isOrientationPreservingAt_of_det_neg
+    (o : Manifold.Orientation I M ι) (μ : Orientation ℝ E ι)
+    {R : E ≃L[ℝ] E} (hR : R '' range I = range I)
+    (hdet : LinearMap.det (R : E →ₗ[ℝ] E) < 0) :
+    IsOrientedAtlas I n {e | e ∈ IsManifold.maximalAtlas I n M ∧
+      ∀ x ∈ e.source, IsOrientationPreservingAt o (model (I := I) μ o.card_eq) e x} := by
+  apply (isOrientedAtlas_setOf_isOrientationPreservingAt_iff o μ).mpr
+  intro x
+  let c := chartAt H x
+  have hc : c ∈ IsManifold.maximalAtlas I n M := IsManifold.chart_mem_maximalAtlas x
+  have hx : x ∈ c.source := mem_chart_source H x
+  rcases (c.isLocalDiffeomorphAt_of_mem_maximalAtlas hc hx
+    ).isOrientationPreservingAt_or_isOrientationReversingAt (NeZero.ne n) o
+      (model (I := I) μ o.card_eq) with hp | hr
+  · exact ⟨c, hc, hx, hp⟩
+  · -- Transport along the identity on M to postcompose only the chart.
+    refine ⟨_, R.transHomeomorph_modelHomeomorph_mem_maximalAtlas hR
+      (Diffeomorph.refl I M n) le_rfl hc, hx, ?_⟩
+    have hrev := (R.isOrientationReversingAt_modelHomeomorph_iff hR μ o.card_eq (c x)).2 hdet
+    exact hrev.comp hr
+
+/-- Whenever the charts carrying `o` to `μ` form an oriented atlas, it recovers `o` exactly. -/
+@[simp]
+theorem IsOrientedAtlas.orientation_setOf_isOrientationPreservingAt
+    {o : Manifold.Orientation I M ι} {μ : Orientation ℝ E ι}
+    (hA : IsOrientedAtlas I n {e | e ∈ IsManifold.maximalAtlas I n M ∧
+      ∀ x ∈ e.source, IsOrientationPreservingAt o (model (I := I) μ o.card_eq) e x}) :
+    hA.orientation μ o.card_eq = o := by
+  refine hA.orientation_eq_of_isOrientationPreservingAt μ o.card_eq fun x ↦ ?_
+  obtain ⟨e, he, hx⟩ := hA.exists_mem_source x
+  exact ⟨e, he, hx, he.2 x hx⟩
+
+variable (n) in
+/-- If the positive charts form an oriented atlas of order `n` for every choice of manifold
+and model orientations, then orientability is equivalent to admitting an oriented atlas
+of that order. -/
+theorem orientable_iff_exists_atlas_of_positive_charts
+    (h : ∀ (o : Manifold.Orientation I M (Fin (Module.finrank ℝ E)))
+      (μ : Orientation ℝ E (Fin (Module.finrank ℝ E))),
+      IsOrientedAtlas I n {e | e ∈ IsManifold.maximalAtlas I n M ∧
+        ∀ x ∈ e.source, IsOrientationPreservingAt o (model (I := I) μ o.card_eq) e x}) :
+    Orientable I M ↔ ∃ A : Set (OpenPartialHomeomorph M H), IsOrientedAtlas I n A := by
+  refine ⟨fun ⟨⟨o⟩⟩ ↦ ?_, fun ⟨_, hA⟩ ↦ hA.orientable⟩
+  exact ⟨_, h o (Module.finBasis ℝ E).orientation⟩
+
 section Boundaryless
 
 variable [BoundarylessManifold I M]
@@ -373,52 +506,23 @@ every point of their sources form an oriented atlas. -/
 theorem isOrientedAtlas_setOf_isOrientationPreservingAt [Nontrivial E]
     (o : Manifold.Orientation I M ι) (μ : Orientation ℝ E ι) :
     IsOrientedAtlas I 1 {e | e ∈ IsManifold.maximalAtlas I 1 M ∧
-      ∀ x ∈ e.source, IsOrientationPreservingAt o (model (I := I) μ o.card_eq) e x} where
-  subset_maximalAtlas _ he := he.1
-  exists_mem_source x := by
-    set c := chartAt H x
-    have hc : c ∈ IsManifold.maximalAtlas I 1 M := IsManifold.chart_mem_maximalAtlas x
-    have hcx : ContMDiffAt I I 1 c x := (contMDiffOn_of_mem_maximalAtlas hc).contMDiffAt
-      (c.open_source.mem_nhds (mem_chart_source H x))
-    -- Restricting `c` to the interior of the set where a property holds gives a chart of the
-    -- maximal atlas around `x` with that property on its source, if it holds near `x`.
-    have restr : ∀ {P : M → Prop}, (∀ᶠ y in 𝓝 x, P y) →
-        c.restr (interior {y | P y}) ∈ IsManifold.maximalAtlas I 1 M ∧
-          x ∈ (c.restr (interior {y | P y})).source ∧
-            ∀ y ∈ (c.restr (interior {y | P y})).source, P y := fun hP ↦
-      ⟨restr_mem_maximalAtlas _ hc isOpen_interior, by
-        rw [c.restr_source' _ isOpen_interior]
-        exact ⟨mem_chart_source H x, mem_interior_iff_mem_nhds.2 hP⟩, fun y hy ↦ by
-        rw [c.restr_source' _ isOpen_interior] at hy
-        exact interior_subset hy.2⟩
-    rcases (c.isLocalDiffeomorphAt_of_mem_maximalAtlas hc (mem_chart_source H x)
-      ).isOrientationPreservingAt_or_isOrientationReversingAt one_ne_zero o
-        (model (I := I) μ o.card_eq) with hx | hx
-    · -- Restrict the chart to the open set where it already preserves orientation.
-      obtain ⟨he, hxe, hpres⟩ := restr (eventually_isOrientationPreservingAt hcx hx)
-      exact ⟨_, ⟨he, hpres⟩, hxe⟩
-    · -- Restrict the chart to the open set where it reverses orientation, then reflect.
-      obtain ⟨hU, hxU, hrev⟩ := restr (eventually_isOrientationReversingAt hcx hx)
-      obtain ⟨e, he, hxe, hpres⟩ :=
-        exists_mem_maximalAtlas_isOrientationPreservingAt_of_isOrientationReversingAt hU hrev hxU
-          (BoundarylessManifold.isInteriorPoint (x := x))
-      exact ⟨e, ⟨he, hpres⟩, hxe⟩
-  symm_trans_mem he he' :=
-    symm_trans_mem_orientationPreservingGroupoid_of_isOrientationPreservingAt he.1 he'.1 he.2 he'.2
-
-/-- The oriented atlas of the charts which carry `o` to `μ` determines the orientation `o`
-from the model orientation `μ`. -/
-theorem orientation_isOrientedAtlas_setOf_isOrientationPreservingAt [Nontrivial E]
-    (o : Manifold.Orientation I M ι) (μ : Orientation ℝ E ι) :
-    (isOrientedAtlas_setOf_isOrientationPreservingAt o μ).orientation μ o.card_eq = o := by
-  set hA := isOrientedAtlas_setOf_isOrientationPreservingAt o μ
-  ext x
-  obtain ⟨e, he, hx⟩ := hA.exists_mem_source x
-  obtain ⟨L, hL, hmap⟩ := hA.orientation_spec μ o.card_eq he hx
-  obtain ⟨D, hD, hDmap⟩ := (isOrientationPreservingAt_iff _ _ _ _).1 (he.2 x hx)
-  rw [orientationAt_model] at hDmap
-  obtain rfl : L = D := ContinuousLinearEquiv.coe_injective (hL.trans hD.symm)
-  exact (Orientation.map ι L.toLinearEquiv).injective (hmap.trans hDmap.symm)
+      ∀ x ∈ e.source, IsOrientationPreservingAt o (model (I := I) μ o.card_eq) e x} := by
+  apply (isOrientedAtlas_setOf_isOrientationPreservingAt_iff o μ).mpr
+  intro x
+  set c := chartAt H x
+  have hc : c ∈ IsManifold.maximalAtlas I 1 M := IsManifold.chart_mem_maximalAtlas x
+  have hx : x ∈ c.source := mem_chart_source H x
+  rcases (c.isLocalDiffeomorphAt_of_mem_maximalAtlas hc hx
+    ).isOrientationPreservingAt_or_isOrientationReversingAt one_ne_zero o
+      (model (I := I) μ o.card_eq) with hp | hr
+  · exact ⟨c, hc, hx, hp⟩
+  · rw [← isOrientationPreservingAt_neg_right] at hr
+    obtain ⟨U, hcU, hxU, hrU⟩ := exists_restr_mem_maximalAtlas_isOrientationPreservingAt hc hx hr
+    simp only [isOrientationPreservingAt_neg_right] at hrU
+    obtain ⟨e, he, hxe, hpres⟩ :=
+      exists_mem_maximalAtlas_isOrientationPreservingAt_of_isOrientationReversingAt
+        hcU hrU hxU (BoundarylessManifold.isInteriorPoint (x := x))
+    exact ⟨e, he, hxe, hpres x hxe⟩
 
 end Boundaryless
 
@@ -427,10 +531,11 @@ variable (I M) in
 if it has an oriented atlas. -/
 theorem orientable_iff_exists_atlas [BoundarylessManifold I M] :
     Orientable I M ↔ ∃ A : Set (OpenPartialHomeomorph M H), IsOrientedAtlas I 1 A := by
-  refine ⟨fun ⟨⟨o⟩⟩ ↦ ?_, fun ⟨_, hA⟩ ↦ hA.orientable⟩
   rcases subsingleton_or_nontrivial E with hE | hE
-  · exact ⟨_, isOrientedAtlas_maximalAtlas_of_subsingleton I 1 M⟩
-  · exact ⟨_, isOrientedAtlas_setOf_isOrientationPreservingAt o (Module.finBasis ℝ E).orientation⟩
+  · have hA := isOrientedAtlas_maximalAtlas_of_subsingleton I 1 M
+    exact iff_of_true hA.orientable ⟨_, hA⟩
+  · exact orientable_iff_exists_atlas_of_positive_charts 1
+      isOrientedAtlas_setOf_isOrientationPreservingAt
 
 end OfOrientation
 

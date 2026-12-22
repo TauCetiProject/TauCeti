@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass
+public import TauCeti.AlgebraicGeometry.EllipticCurve.JacobianCurve
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Universal
 public import TauCeti.AlgebraicGeometry.EllipticCurve.VariableChange.Representable
 public import TauCeti.RingTheory.MvPolynomial.ToricIdeal.Basic
@@ -82,7 +82,7 @@ and `β`.
   only be checked on elliptic curves, still over every commutative ring.
 * `WeierstrassCurve.isIntegralModularForm_smul_iff`: for a nonzero integer `n`, `n • f` is an
   integral modular form of weight `k` exactly when `f` is.
-* `WeierstrassCurve.IsIntegralModularForm.six_pow_mul_eq_specialize_shortCurve`: an integral
+* `WeierstrassCurve.IsIntegralModularForm.six_pow_mul_eq_specialize_jacobianCurve`: an integral
   modular form `f` of weight `k` satisfies `6ᵏ f = f(0, 0, 0, -27c₄, -54c₆)`.
 * `WeierstrassCurve.isIntegralModularForm_iff_exists_six_pow_mul_mem_adjoin`: the integral
   modular forms of weight `k` are the weighted homogeneous `f` of weight `k` with
@@ -327,12 +327,12 @@ theorem isIntegralModularForm_iff_of_mem_adjoin
 
 /-- **Integral modular forms after inverting `6`.** If `f` is an integral modular form of weight
 `k`, then `6ᵏ f` is the value of `f` at the short Weierstrass equation
-`y² = x³ - 27c₄x - 54c₆` of the universal curve. Over `ℤ[1/6]` every Weierstrass equation is
-carried to this one by the change of variables `(1/6, r, s, t)` for suitable `r`, `s`, `t`. -/
-theorem IsIntegralModularForm.six_pow_mul_eq_specialize_shortCurve
+`jacobianCurve c₄ c₆ : y² = x³ - 27c₄x - 54c₆` of the universal curve. Over `ℤ[1/6]` every
+Weierstrass equation is carried to this one by the change of variables `(1/6, r, s, t)` for
+suitable `r`, `s`, `t`. -/
+theorem IsIntegralModularForm.six_pow_mul_eq_specialize_jacobianCurve
     (hf : IsIntegralModularForm k f) :
-    6 ^ k * f =
-      (shortCurve (-27 * Universal.curve.c₄) (-54 * Universal.curve.c₆)).specialize f := by
+    6 ^ k * f = (jacobianCurve Universal.curve.c₄ Universal.curve.c₆).specialize f := by
   -- Compare both sides in the fraction field `K` of `ℤ[a₁, ⋯, a₆]`, where `2` and `3` are units.
   let K := FractionRing (MvPolynomial Coeff ℤ)
   let φ := algebraMap (MvPolynomial Coeff ℤ) K
@@ -349,10 +349,9 @@ theorem IsIntegralModularForm.six_pow_mul_eq_specialize_shortCurve
     rw [hf.specialize_smul, inv_one, Units.val_one, one_pow, one_mul]
   -- The scaling by `u = 1/6` carries `ofCInvariants W.c₄ W.c₆` to `y² = x³ - 27c₄x - 54c₆`.
   have hS : (⟨(Units.mk0 6 h6)⁻¹, 0, 0, 0⟩ : VariableChange K) • ofCInvariants W.c₄ W.c₆ =
-      (shortCurve (-27 * Universal.curve.c₄) (-54 * Universal.curve.c₆)).map φ := by
-    rw [ofCInvariants_eq_shortCurve, smul_shortCurve, map_shortCurve, inv_inv, Units.val_mk0]
-    simp only [W, map_c₄, map_c₆, map_mul, map_neg, map_ofNat]
-    congr 1 <;> field_simp <;> ring
+      (jacobianCurve Universal.curve.c₄ Universal.curve.c₆).map φ := by
+    rw [smul_ofCInvariants_eq_jacobianCurve, map_jacobianCurve]
+    simp only [W, map_c₄, map_c₆]
   have h := hf.specialize_smul (ofCInvariants W.c₄ W.c₆) ⟨(Units.mk0 6 h6)⁻¹, 0, 0, 0⟩
   rw [hS, specialize_map, inv_inv, Units.val_mk0, ← hW₀, specialize_map,
     Universal.specialize_curve] at h
@@ -364,9 +363,9 @@ theorem IsIntegralModularForm.six_pow_mul_eq_specialize_shortCurve
 weight `k` then `6ᵏ f` lies in the subring `ℤ[c₄, c₆]`. -/
 theorem IsIntegralModularForm.six_pow_mul_mem_adjoin (hf : IsIntegralModularForm k f) :
     6 ^ k * f ∈ Algebra.adjoin ℤ {Universal.curve.c₄, Universal.curve.c₆} := by
-  rw [hf.six_pow_mul_eq_specialize_shortCurve]
+  rw [hf.six_pow_mul_eq_specialize_jacobianCurve]
   -- The specialization is an `aeval`, with values `0`, `-27c₄` and `-54c₆` in `ℤ[c₄, c₆]`.
-  set S := shortCurve (-27 * Universal.curve.c₄) (-54 * Universal.curve.c₆)
+  set S := jacobianCurve Universal.curve.c₄ Universal.curve.c₆
   have h : S.specialize f ∈ (aeval fun i ↦ S.specialize.toIntAlgHom (X i)).range :=
     ⟨f, (DFunLike.congr_fun (aeval_unique S.specialize.toIntAlgHom) f).symm⟩
   rw [aeval_range] at h
@@ -462,7 +461,7 @@ private lemma eq_zero_of_aeval_eq_X_pow_mul_aeval {R : Type*} [CommSemiring R]
   have hshift (d d' : Fin 2 →₀ ℕ) : A d + .single 0 6 ≠ A d' := fun hd ↦ by
     have h0 := DFunLike.congr_fun hd 0
     have h1 := DFunLike.congr_fun hd 1
-    simp only [Finsupp.add_apply, (hA d).1, (hA d).2, (hA d').1, (hA d').2] at h0 h1
+    simp only [add_apply, (hA d).1, (hA d).2, (hA d').1, (hA d').2] at h0 h1
     simp at h0 h1
     omega
   have hg : (![X 0 ^ 4, X 0 ^ 6 * X 1] : Fin 2 → MvPolynomial (Fin 2) R) =
@@ -474,7 +473,7 @@ private lemma eq_zero_of_aeval_eq_X_pow_mul_aeval {R : Type*} [CommSemiring R]
   constructor
   · ext d
     rw [← TauCeti.coeff_aeval_single_linearCombination hAinj, h, coeff_monomial_mul',
-      AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply]
+      AddMonoidAlgebra.coeff_zero, zero_apply]
     split_ifs with h6
     · rw [TauCeti.coeff_aeval_single_of_notMem_range, mul_zero]
       rintro ⟨d', hd'⟩
@@ -483,7 +482,7 @@ private lemma eq_zero_of_aeval_eq_X_pow_mul_aeval {R : Type*} [CommSemiring R]
   · ext d
     have h' := congrArg (·.coeff (A d + .single 0 6)) h
     simp only [coeff_monomial_mul', le_add_self, ↓reduceIte, add_tsub_cancel_right, one_mul] at h'
-    rw [AddMonoidAlgebra.coeff_zero, Finsupp.zero_apply,
+    rw [AddMonoidAlgebra.coeff_zero, zero_apply,
       ← TauCeti.coeff_aeval_single_linearCombination hAinj, ← h',
       TauCeti.coeff_aeval_single_of_notMem_range _ fun ⟨d', hd'⟩ ↦ hshift d d' hd'.symm]
 

@@ -158,6 +158,27 @@ theorem arrows_cons {s t x : V} (p : ArrowWalk Q s t) (e : Q t x) :
     (p.cons e).arrows = p.arrows ++ [⟨_, _, e⟩] :=
   (rfl)
 
+/-- The ordered list of arrows determines a walk with given endpoints. -/
+theorem arrows_injective {s t : V} :
+    Function.Injective (arrows : ArrowWalk Q s t → List (Σ x y, Q x y)) := by
+  intro p q hpq
+  induction p with
+  | nil => cases q <;> simp_all
+  | cons p e ih =>
+    cases q with
+    | nil => simp at hpq
+    | cons q f =>
+      have h := congrArg List.reverse hpq
+      simp only [arrows_cons, List.reverse_append, List.reverse_singleton, List.singleton_append,
+        List.cons.injEq, List.reverse_inj] at h
+      obtain ⟨rfl, he⟩ := Sigma.mk.inj_iff.1 h.1
+      obtain rfl := eq_of_heq (Sigma.mk.inj_iff.1 (eq_of_heq he)).2
+      rw [ih h.2]
+
+@[simp]
+theorem arrows_inj {s t : V} {p q : ArrowWalk Q s t} : p.arrows = q.arrows ↔ p = q :=
+  arrows_injective.eq_iff
+
 @[simp]
 theorem vertices_nil (s : V) : (nil s : ArrowWalk Q s s).vertices = [s] :=
   (rfl)
@@ -1123,6 +1144,12 @@ theorem PositiveHom.pos_of_mem_arrows_mapPath_incl (p : ArrowWalk (PositiveHom c
   obtain ⟨a, -, rfl⟩ := List.mem_map.1 ha
   exact a.2.2.property
 
+/-- A walk along the arrows of positive capacity is a path exactly when it is a path in `Q`. -/
+@[simp] theorem PositiveHom.isPath_mapPath_incl_iff {p : ArrowWalk (PositiveHom c) s t} :
+    ArrowWalk.IsPath (Q := Q) (@Prefunctor.mapPath V ⟨PositiveHom c⟩ V ⟨Q⟩ (incl c) s t p) ↔
+      p.IsPath := by
+  rw [ArrowWalk.isPath_def, ArrowWalk.isPath_def, ArrowWalk.vertices_mapPath_of_obj_eq_id _ rfl]
+
 /-- A walk along the arrows of positive capacity is a cycle exactly when it is a cycle in `Q`. -/
 theorem PositiveHom.isCycle_mapPath_incl_iff {p : ArrowWalk (PositiveHom c) s s} :
     ArrowWalk.IsCycle (Q := Q) (@Prefunctor.mapPath V ⟨PositiveHom c⟩ V ⟨Q⟩ (incl c) s s p) ↔
@@ -1344,6 +1371,14 @@ def ReachableAvoiding (X : Set V) (s t : V) : Prop :=
 theorem reachableAvoiding_def :
     ReachableAvoiding Q X s t ↔ ∃ p : ArrowWalk Q s t, ∀ v ∈ p.vertices, v ∉ X :=
   Iff.rfl
+
+/-- With no direct arrow between distinct terminals, deleting all nonterminals separates them. -/
+theorem not_reachableAvoiding_nonterminals (hst : s ≠ t) (hadj : IsEmpty (Q s t)) :
+    ¬ReachableAvoiding Q {v | v ≠ s ∧ v ≠ t} s t := by
+  intro h
+  obtain ⟨p, hp⟩ := reachableAvoiding_def.1 h
+  obtain ⟨v, hv, hvs, hvt⟩ := p.exists_mem_vertices_ne_ne hst hadj
+  exact hp v hv ⟨hvs, hvt⟩
 
 theorem ReachableAvoiding.source_notMem (h : ReachableAvoiding Q X s t) : s ∉ X :=
   let ⟨p, hp⟩ := h

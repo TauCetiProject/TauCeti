@@ -25,6 +25,11 @@ spaces (`TauCeti.Probability.map_linearIsometryEquiv_map_smul_stdGaussian`), cen
 Gaussian laws assign equal mass to opposite half-lines (giving positive-variance half-line mass
 `2⁻¹`), and centered real Gaussian laws and their independent products are invariant under
 multiplication by deterministic scalars of unit modulus.
+For a centered Gaussian measure `μ` and `|a| ≤ 1`, the vector `a X + √(1 - a²) Y` again has law
+`μ` for independent `X` and `Y` with law `μ`
+(`ProbabilityTheory.IsGaussian.map_smul_add_sqrt_smul_eq_self`), since it is the first coordinate
+of a rotation of `(X, Y)`; with `a = e^{-t}` this is the invariance of a centered Gaussian law under
+the Ornstein–Uhlenbeck (Mehler) transition.
 In particular, the standard Gaussian measure of a set and integrals against it are invariant under
 linear isometry equivalences (`LinearIsometryEquiv.stdGaussian_image`,
 `LinearIsometryEquiv.integral_comp_stdGaussian`), such as the
@@ -78,6 +83,36 @@ theorem integral_comp_sub_eq_zero_of_odd (μ : Measure E) [IsGaussian μ]
         (integral_map_equiv (μ := μ) (MeasurableEquiv.addRight (-μ[id])) f).symm
     _ = 0 := integral_eq_zero_of_odd (Filter.Eventually.of_forall hf)
 
+section Mehler
+
+variable {μ : Measure E} [IsGaussian μ]
+
+/-- **Mehler's interpolation.** For a centred Gaussian measure `μ`, `|a| ≤ 1` and independent
+vectors `X` and `Y` with law `μ`, the vector `a X + √(1 - a²) Y` again has law `μ`. This is the
+first coordinate of the rotation of angle `arccos a`, under which `μ.prod μ` is invariant
+(`ProbabilityTheory.IsGaussian.map_rotation_eq_self`). -/
+theorem map_smul_add_sqrt_smul_eq_self (hμ : μ[id] = 0) {a : ℝ} (ha : |a| ≤ 1) :
+    (μ.prod μ).map (fun q ↦ a • q.1 + √(1 - a ^ 2) • q.2) = μ := by
+  have hf : (fun q : E × E ↦ a • q.1 + √(1 - a ^ 2) • q.2) =
+      Prod.fst ∘ ContinuousLinearMap.rotation (Real.arccos a) := by
+    funext q
+    simp only [Function.comp_apply, ContinuousLinearMap.rotation_apply,
+      Real.cos_arccos (abs_le.1 ha).1 (abs_le.1 ha).2, Real.sin_arccos]
+  rw [hf, ← Measure.map_map measurable_fst (ContinuousLinearMap.rotation _).continuous.measurable,
+    map_rotation_eq_self hμ, Measure.map_fst_prod, measure_univ, one_smul]
+
+/-- The integral form of `ProbabilityTheory.IsGaussian.map_smul_add_sqrt_smul_eq_self`:
+`E f(a X + √(1 - a²) Y) = E f(X)` for `|a| ≤ 1` and independent vectors `X` and `Y` with the same
+centred Gaussian law `μ`. -/
+theorem integral_comp_smul_add_sqrt_smul {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (hμ : μ[id] = 0) {a : ℝ} (ha : |a| ≤ 1) {f : E → F} (hf : AEStronglyMeasurable f μ) :
+    ∫ q, f (a • q.1 + √(1 - a ^ 2) • q.2) ∂μ.prod μ = ∫ x, f x ∂μ := by
+  have h := map_smul_add_sqrt_smul_eq_self hμ ha
+  rw [← h] at hf
+  rw [← integral_map (by fun_prop) hf, h]
+
+end Mehler
+
 end ProbabilityTheory.IsGaussian
 
 namespace TauCeti.Probability
@@ -129,6 +164,13 @@ theorem measurePreserving_reflection_gaussianReal (θ : ℝ) :
   convert ((MeasurePreserving.id (gaussianReal 0 1)).prod hneg).comp hrot using 1
   funext p
   simp [ContinuousLinearMap.rotation_apply, sub_eq_add_neg, add_comm]
+
+/-- A rotated coordinate of two independent standard Gaussians is standard Gaussian. -/
+theorem measurePreserving_rot_fst_gaussianReal (θ : ℝ) :
+    MeasurePreserving (fun p : ℝ × ℝ => cos θ * p.1 + sin θ * p.2)
+      (Measure.prod (gaussianReal 0 1) (gaussianReal 0 1)) (gaussianReal 0 1) :=
+  (measurePreserving_fst (μ := gaussianReal 0 1) (ν := gaussianReal 0 1)).comp
+    (measurePreserving_reflection_gaussianReal θ)
 
 /-- Every linear isometry equivalence between finite-dimensional real inner product spaces
 intertwines scaled standard Gaussian measures; in particular, a linear isometry self-equivalence

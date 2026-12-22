@@ -44,6 +44,8 @@ opposite orientation would make it negative.
   oriented tangent bases.
 * `TauCeti.SmoothTwoForm.Tames.wedgePow_apply_ne_zero`: a taming `κ` has `κ^n` nonzero at every
   point.
+* `TauCeti.SmoothTwoForm.Tames.exists_basis_wedgePow_apply_pos`: in positive dimension, a taming
+  `κ` has `κ^n` positive on some positively oriented tangent basis at every point.
 * `TauCeti.formPowIntegral_zero`, `TauCeti.formPowIntegral_const_mul`,
   `TauCeti.formPowIntegral_neg`, `TauCeti.formPowIntegral_add`, `TauCeti.formPowIntegral_sub`:
   linearity in `g`, additivity on continuous `g` on a compact manifold.
@@ -111,6 +113,24 @@ theorem Tames.wedgePow_apply_ne_zero {κ : SmoothTwoForm 𝓘(ℝ, E) X}
     Pi.smul_apply]
   exact smul_ne_zero (by positivity)
     (hκ.isNondegenerate.volumeForm_apply_ne_zero (finrank_real_of_complex E) x)
+
+/-- **A positively oriented frame on which the top power is positive.** On a complex manifold of
+positive dimension, if a smooth two-form `κ` tames the complex structure, then at every point there
+is a tangent basis, positively oriented for the canonical orientation, on which the top power
+`κ^n`, `n = finrank ℂ E`, is positive. -/
+theorem Tames.exists_basis_wedgePow_apply_pos [NeZero (finrank ℂ E)]
+    {κ : SmoothTwoForm 𝓘(ℝ, E) X}
+    (hκ : κ.Tames (SmoothAlmostComplexStructure.ofComplexManifold E X)) (x : X) :
+    ∃ b : Basis (Fin (2 * finrank ℂ E)) ℝ (TangentSpace 𝓘(ℝ, E) x),
+      b.orientation = (complexManifoldOrientation E X).orientationAt x ∧
+        0 < (SmoothForm.wedgePow κ (finrank ℂ E)).val x b := by
+  have : Nonempty (Fin (2 * finrank ℂ E)) :=
+    ⟨⟨0, Nat.mul_pos two_pos (Nat.pos_of_ne_zero (NeZero.ne _))⟩⟩
+  let b := ((complexManifoldOrientation E X).orientationAt x).someBasis
+    ((complexManifoldOrientation E X).finrank_tangentSpace_eq x).symm
+  have hb : b.orientation = (complexManifoldOrientation E X).orientationAt x :=
+    Orientation.someBasis_orientation _ _
+  exact ⟨b, hb, hκ.wedgePow_apply_pos b hb⟩
 
 /-- A Hermitian metric, a two-form compatible with the complex structure, has top power `κ^n`
 nonzero at every point. -/
@@ -201,12 +221,7 @@ theorem Tames.formPowIntegral_pos [CompactSpace X]
     (hκ : κ.Tames (SmoothAlmostComplexStructure.ofComplexManifold E X)) {g : X → ℝ}
     (hg : Continuous g) (hg0 : ∀ x, 0 ≤ g x) {x₀ : X} (hx₀ : 0 < g x₀) :
     0 < formPowIntegral κ g := by
-  have : Nonempty (Fin (2 * finrank ℂ E)) :=
-    ⟨⟨0, Nat.mul_pos two_pos (Nat.pos_of_ne_zero (NeZero.ne _))⟩⟩
-  let b := ((complexManifoldOrientation E X).orientationAt x₀).someBasis
-    ((complexManifoldOrientation E X).finrank_tangentSpace_eq x₀).symm
-  have hb : b.orientation = (complexManifoldOrientation E X).orientationAt x₀ :=
-    Orientation.someBasis_orientation _ _
+  obtain ⟨b, hb, hpos⟩ := hκ.exists_basis_wedgePow_apply_pos x₀
   refine integralTopForm_pos _
     ((SmoothForm.wedgePow κ (finrank ℂ E)).isSmoothForm.fun_smul_of_continuous hg)
     (isClosed_tsupport _).isCompact
@@ -214,7 +229,7 @@ theorem Tames.formPowIntegral_pos [CompactSpace X]
   · rw [_root_.smul_apply, smul_eq_mul]
     exact mul_nonneg (hg0 x) (hκ.wedgePow_apply_pos c hc).le
   · rw [_root_.smul_apply, smul_eq_mul]
-    exact mul_pos hx₀ (hκ.wedgePow_apply_pos b hb)
+    exact mul_pos hx₀ hpos
 
 /-- **The volume is positive**: on a nonempty compact complex manifold of positive dimension, a
 two-form `κ` taming the complex structure, for instance a Hermitian metric, has

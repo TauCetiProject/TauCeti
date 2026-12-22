@@ -290,6 +290,13 @@ theorem toLinearEquiv_trans (e : Isometry L M) (f : Isometry M N) :
     ((e.trans f : Isometry L N) : V ≃ₗ[ℚ] U) = (e : V ≃ₗ[ℚ] W).trans (f : W ≃ₗ[ℚ] U) :=
   (rfl)
 
+/-- The rational linear equivalence underlying the inverse isometry is the inverse of the
+underlying equivalence. This is not a simp lemma: the simp normal form of the inverse applied to
+a vector is `e.symm y`, as in `ambientEquiv_symm_apply`. -/
+theorem toLinearEquiv_symm (e : Isometry L M) :
+    ((e.symm : Isometry M L) : W ≃ₗ[ℚ] V) = (e : V ≃ₗ[ℚ] W).symm :=
+  (rfl)
+
 @[simp]
 theorem ambientEquiv_refl (L : IntegralLattice V) :
     (refl L).ambientEquiv = LinearEquiv.refl ℤ V := by

@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Bicategory.Functor.Cat
 public import Mathlib.CategoryTheory.Groupoid
 public import Mathlib.CategoryTheory.Pi.Basic
+public import TauCeti.CategoryTheory.Bicategory.Functor.Cat
 public import TauCeti.CategoryTheory.Bicategory.Functor.LocallyDiscrete
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
@@ -103,14 +103,14 @@ of the `F i`, componentwise. -/
 def pi : Pseudofunctor (LocallyDiscrete Cᵒᵖ) Cat.{max w v', max w u'} :=
   LocallyDiscrete.mkCatPseudofunctor (obj := fun X ↦ Cat.of (Fiber F X)) (map F)
     (mapIdIso F) (mapCompIso F)
-    (fun _ _ _ _ _ _ hfg hgh hfgh hfgh' _ ↦ funext fun i ↦
+    (fun _ _ _ _ _ _ hfg hgh hfgh _ ↦ funext fun i ↦
       (F i).mapComp'_hom_app_comp_map_mapComp'_hom_app _ _ _ _ _ _
         (congrArg Quiver.Hom.toLoc hfg) (congrArg Quiver.Hom.toLoc hgh)
-        (congrArg Quiver.Hom.toLoc hfgh) (congrArg Quiver.Hom.toLoc hfgh') _)
-    (fun _ hf _ ↦ funext fun i ↦
-      (F i).mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ (congrArg Quiver.Hom.toLoc hf) _)
-    (fun _ hf _ ↦ funext fun i ↦
-      (F i).mapComp'_hom_app_comp_mapId'_hom_app _ rfl _ (congrArg Quiver.Hom.toLoc hf) _)
+        (congrArg Quiver.Hom.toLoc hfgh) _)
+    (fun _ _ ↦ funext fun i ↦
+      (F i).mapComp'_hom_app_comp_map_mapId'_hom_app _ rfl _ _)
+    (fun _ _ ↦ funext fun i ↦
+      (F i).mapComp'_hom_app_comp_mapId'_hom_app _ rfl _ _)
 
 namespace pi
 

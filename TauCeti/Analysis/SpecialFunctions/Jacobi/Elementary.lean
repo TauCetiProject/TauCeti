@@ -57,32 +57,6 @@ public section
 
 namespace Complex
 
-/-- The Jacobi function in Pfaff's form with the variable `tanh² t` and the prefactor
-`(cosh² t)^{-a} = exp(-2 a log cosh t)`. -/
-private theorem jacobiFunction_eq_exp_mul_regularizedGaussHGFun_tanh_sq (α β lam : ℂ) (t : ℝ) :
-    jacobiFunction α β lam t =
-      exp (-(2 * Real.log (Real.cosh t)) * ((α + β + 1 + I * lam) / 2)) *
-        (Gamma (α + 1) * regularizedGaussHGFun ((α + β + 1 + I * lam) / 2)
-          (α + 1 - (α + β + 1 - I * lam) / 2) (α + 1) ((Real.tanh t : ℂ) ^ 2)) := by
-  have hbase : (1 - (-(Real.sinh t : ℂ) ^ 2)) = ((Real.cosh t ^ 2 : ℝ) : ℂ) := by
-    rw [Real.cosh_sq]
-    push_cast
-    ring
-  have harg : (-(Real.sinh t : ℂ) ^ 2) / ((-(Real.sinh t : ℂ) ^ 2) - 1) =
-      (Real.tanh t : ℂ) ^ 2 := by
-    rw [Real.tanh_eq_sinh_div_cosh, ofReal_div, div_pow,
-      show -(Real.sinh t : ℂ) ^ 2 - 1 = -((Real.cosh t ^ 2 : ℝ) : ℂ) by
-        rw [Real.cosh_sq]; push_cast; ring]
-    push_cast
-    rw [neg_div_neg_eq]
-  have hpow : (((Real.cosh t ^ 2 : ℝ) : ℂ)) ^ (-((α + β + 1 + I * lam) / 2)) =
-      exp (-(2 * Real.log (Real.cosh t)) * ((α + β + 1 + I * lam) / 2)) := by
-    rw [cpow_def_of_ne_zero (ofReal_ne_zero.2 (by positivity)), ← ofReal_log (by positivity),
-      Real.log_pow]
-    push_cast
-    ring_nf
-  rw [jacobiFunction_def, hbase, harg, hpow]
-
 /-- **The Fourier case**: `φ_λ^{(-1/2,-1/2)}(t) = cos λt`, the spherical function of the real
 line, for every complex `λ` and real `t`. -/
 theorem jacobiFunction_cos (lam : ℂ) (t : ℝ) :

@@ -31,7 +31,9 @@ for quotients), and each lemma `Nat.prod_…` or `TauCeti.prod_…` has an addit
 or `TauCeti.sum_…`.
 
 `Nat.prod_divisors_filter_dvd` reindexes divisors divisible by a fixed `m ∣ n` as `m` times
-the divisors of `n / m`.
+the divisors of `n / m`, and `Nat.divisors_two_mul_filter_odd` identifies the odd divisors of
+`2 m` with those of `m`. For a prime `q ∤ m`, `Nat.prod_divisors_prime_mul` pairs each divisor
+`d` of `m` with the divisor `q * d` of `q * m`.
 
 For `n ≠ 0`, `Nat.prod_divisorsAntidiagonal_ite_dvd` regroups a product over the factor pairs
 `(a, b)` of `n`, restricted to `a ∣ m`, as a product over the divisors of `gcd(m, n)`.
@@ -119,6 +121,26 @@ theorem prod_divisors_filter_dvd {m n : ℕ} (h : m ∣ n) (f : ℕ → M) :
   · exact Nat.mul_div_cancel_left d hm
   · exact Nat.mul_div_cancel' (Finset.mem_filter.mp hd).2
 
+/-- The odd divisors of `2 m` are the odd divisors of `m`. -/
+theorem divisors_two_mul_filter_odd (m : ℕ) :
+    {d ∈ (2 * m).divisors | Odd d} = {d ∈ m.divisors | Odd d} := by
+  ext d
+  simp only [Finset.mem_filter, mem_divisors, mul_ne_zero_iff, ne_eq, OfNat.ofNat_ne_zero,
+    not_false_eq_true, true_and, and_congr_left_iff]
+  intro hd _
+  exact ⟨(coprime_two_right.mpr hd).dvd_of_dvd_mul_left, (·.mul_left 2)⟩
+
+/-- For a prime `q` not dividing `m`, the divisors of `q * m` are the divisors `d` of `m`
+together with the `q * d`, so a product over them pairs `f d` with `f (q * d)`. -/
+@[to_additive sum_divisors_prime_mul /-- For a prime `q` not dividing `m`, the divisors of
+`q * m` are the divisors `d` of `m` together with the `q * d`, so a sum over them pairs `f d`
+with `f (q * d)`. -/]
+theorem prod_divisors_prime_mul {q m : ℕ} (hq : q.Prime) (hqm : ¬q ∣ m) (f : ℕ → M) :
+    ∏ d ∈ (q * m).divisors, f d = ∏ d ∈ m.divisors, (f d * f (q * d)) := by
+  rw [((Nat.Prime.coprime_iff_not_dvd hq).2 hqm).divisors_mul, Finset.prod_map]
+  simp [Finset.prod_attach (f := fun p : ℕ × ℕ ↦ f (p.1 * p.2)), Finset.prod_product,
+    hq.divisors, Finset.prod_pair hq.one_lt.ne, Finset.prod_mul_distrib]
+
 /-- The product over the divisors `d` of `N` of `f d` restricted to `a = N + d`. -/
 @[to_additive /-- The sum over the divisors `d` of `N` of `f d` restricted to `a = N + d`. -/]
 theorem prod_divisors_ite_eq_add {N : ℕ} (hN : N ≠ 0) (a : ℕ) (f : ℕ → M) :
@@ -167,6 +189,16 @@ theorem prod_divisorsAntidiagonal_ite_dvd {n : ℕ} (hn : n ≠ 0) (m : ℕ) (f 
   refine Finset.prod_congr rfl fun a ha ↦ ?_
   have ha' := Nat.dvd_gcd_iff.mp (Nat.dvd_of_mem_divisors ha)
   rw [Nat.div_mul_div_comm ha'.2 ha'.1, ← sq, mul_comm n m]
+
+/-- In a sum over common divisors of `m` and a prime `p`, the index `m * p / d ^ 2`
+is `m * p` for `d = 1` and `m / p` for the additional term when `p ∣ m`. -/
+theorem Prime.sum_divisors_gcd {A : Type*} [AddCommMonoid A] {p : ℕ} (hp : p.Prime)
+    (m : ℕ) (f : ℕ → ℕ → A) :
+    ∑ d ∈ (m.gcd p).divisors, f d (m * p / d ^ 2) =
+      f 1 (m * p) + if p ∣ m then f p (m / p) else 0 := by
+  rw [← Nat.divisors_filter_dvd_of_dvd hp.ne_zero (Nat.gcd_dvd_right m p),
+    Finset.sum_filter, hp.sum_divisors, add_comm]
+  simp [Nat.dvd_gcd_iff, sq, Nat.mul_div_mul_right _ _ hp.pos]
 
 /-- On the factor pairs with increasing factors, dividing the value at the larger factor by that
 at the smaller factor gives the full divisor product divided by the product at the minimum

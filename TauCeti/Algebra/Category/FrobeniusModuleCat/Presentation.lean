@@ -7,8 +7,10 @@ module
 
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.CyclicVector
 public import TauCeti.Algebra.Category.FrobeniusModuleCat.SkewLaurent
-import TauCeti.Algebra.SkewMonoidAlgebra.Division
+public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Support
+import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Division
 import Mathlib.LinearAlgebra.Isomorphisms
+import TauCeti.LinearAlgebra.Quotient.SpanSingleton
 
 /-!
 # Cyclic presentations of difference modules
@@ -20,6 +22,15 @@ zero is nonzero over a nontrivial coefficient ring. Over a valued field the two 
 coefficients therefore contribute the endpoints of the Newton polygon.
 
 The presentation uses `IsCyclicVector.basis` and `FrobeniusModuleCat.skewLaurentEquivalence`.
+The lemmas `laurentInfDegree_toLaurent_cyclicOperator`, `laurentSupDegree_toLaurent_cyclicOperator`
+and `degWidth_toLaurent_cyclicOperator` compute the endpoint exponents and width.
+
+The predicate `HasCyclicPresentation` allows any nonzero presenting operator and transports
+along isomorphisms via `HasCyclicPresentation.of_iso`. Its sources include cyclic vectors
+(`hasCyclicPresentation_of_isCyclicVector`), the unit operator for subsingleton and zero modules
+(`hasCyclicPresentation_of_subsingleton` and `hasCyclicPresentation_zero`), and the cyclic vector
+theorem over a field with infinite-order shift (`hasCyclicPresentation_of_not_isOfFinOrder`).
+
 For the difference-equation presentation, see Ramis, Sauloy and Zhang,
 *Local analytic classification of q-difference equations*, §2.1.1.
 -/
@@ -29,6 +40,8 @@ open CategoryTheory Module Multiplicative SkewMonoidAlgebra
 attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
 
 namespace TauCeti.FrobeniusModuleCat
+
+section CommRing
 
 variable {K : Type*} [CommRing K] [MulSemiringAction (Multiplicative ℤ) K]
 
@@ -60,9 +73,9 @@ public theorem coeff_cyclicOperator
   rw [cyclicOperator, SkewPolynomial.coeff_sub, SkewPolynomial.coeff_monomial,
     SkewPolynomial.coeff_sum_monomial_fin]
   by_cases hj : j < n
-  · have hn : n ≠ j := by omega
+  · have hn : j ≠ n := by omega
     simp [hj, hn]
-  · simp [hj, eq_comm]
+  · simp [hj]
 
 /-- The coefficient of the cyclic operator at the leading exponent is one. -/
 @[simp] public theorem coeff_cyclicOperator_self
@@ -81,8 +94,8 @@ public theorem coeff_cyclicOperator_zero_ne_zero
     simp
   let : NeZero n := ⟨hn⟩
   have hb (i : Fin n) : h.basis i = M.frobeniusEquiv^[i.val] v := by
-    rw [M.coe_frobeniusEquiv, ← LinearMap.toAddMonoidHom_coe M.frobenius]
-    exact h.basis_apply i
+    rw [M.coe_frobeniusEquiv]
+    exact h.basis_apply_frobenius i
   rw [coeff_cyclicOperator, dite_eq_left (Nat.pos_of_ne_zero (NeZero.ne n)),
     ← M.coe_frobeniusEquiv, neg_ne_zero]
   exact M.frobeniusEquiv.repr_iterate_zero_ne_zero h.basis hb
@@ -109,11 +122,9 @@ private theorem eq_zero_of_smul_cyclicVector_of_window
   simp only [Finset.sum_smul, _root_.map_sum, skewLaurentObjAddEquiv_symm_single_natCast_smul,
     AddEquiv.symm_apply_apply, map_zero] at he
   have he' : ∑ i : Fin n, r.coeff (ofAdd (i.val : ℤ)) • h.basis i = 0 := by
-    rw [← LinearMap.toAddMonoidHom_coe M.frobenius] at he
-    simp only [h.basis_apply]
-    exact he
+    simpa only [h.basis_apply_frobenius] using he
   have hc (i : Fin n) : r.coeff (ofAdd (i.val : ℤ)) = 0 := by
-    simpa only [h.basis.repr_sum_self, map_zero, Finsupp.zero_apply] using
+    simpa only [h.basis.repr_sum_self, map_zero, zero_apply] using
       congrArg (fun x ↦ h.basis.repr x i) he'
   rw [← sum_single_coeff_of_window r hr]
   simp only [hc, single_zero, Finset.sum_const_zero]
@@ -136,6 +147,45 @@ private theorem coeff_toLaurent_cyclicOperator_eq_zero
     rw [SkewPolynomial.coeff_toLaurent_of_nonneg _ (by omega)]
     exact coeff_cyclicOperator_eq_zero_of_lt h hi'
 
+/-- The Laurent image of a cyclic operator is nonzero over a nontrivial coefficient ring. -/
+@[simp]
+public theorem toLaurent_cyclicOperator_ne_zero [Nontrivial K]
+    {M : Diff} {v : M.carrier} (h : IsCyclicVector K M.frobenius.toAddMonoidHom n v) :
+    SkewPolynomial.toLaurent K (cyclicOperator h) ≠ 0 := by
+  intro hz
+  have hlead : (SkewPolynomial.toLaurent K (cyclicOperator h)).coeff (ofAdd (n : ℤ)) = 1 := by
+    rw [SkewPolynomial.coeff_toLaurent_natCast, coeff_cyclicOperator_self]
+  rw [hz] at hlead
+  simp at hlead
+
+/-- The least exponent in the support of a cyclic operator is zero. -/
+@[simp]
+public theorem laurentInfDegree_toLaurent_cyclicOperator [Nontrivial K]
+    {M : Diff} {v : M.carrier} (h : IsCyclicVector K M.frobenius.toAddMonoidHom n v) :
+    (SkewPolynomial.toLaurent K (cyclicOperator h)).laurentInfDegree = 0 := by
+  refine (laurentInfDegree_eq_iff (toLaurent_cyclicOperator_ne_zero h)).mpr ⟨?_, ?_⟩
+  · rw [← Nat.cast_zero (R := ℤ), SkewPolynomial.coeff_toLaurent_natCast]
+    exact coeff_cyclicOperator_zero_ne_zero h
+  · exact fun _ hi ↦ coeff_toLaurent_cyclicOperator_eq_zero h (.inl hi)
+
+/-- The greatest exponent in the support of a cyclic operator is its length. -/
+@[simp]
+public theorem laurentSupDegree_toLaurent_cyclicOperator [Nontrivial K]
+    {M : Diff} {v : M.carrier} (h : IsCyclicVector K M.frobenius.toAddMonoidHom n v) :
+    (SkewPolynomial.toLaurent K (cyclicOperator h)).laurentSupDegree = n := by
+  refine (laurentSupDegree_eq_iff (toLaurent_cyclicOperator_ne_zero h)).mpr ⟨?_, ?_⟩
+  · rw [SkewPolynomial.coeff_toLaurent_natCast, coeff_cyclicOperator_self]
+    exact one_ne_zero
+  · exact fun _ hi ↦ coeff_toLaurent_cyclicOperator_eq_zero h (.inr hi)
+
+/-- The support width of a cyclic operator is its length. -/
+@[simp]
+public theorem degWidth_toLaurent_cyclicOperator [Nontrivial K]
+    {M : Diff} {v : M.carrier} (h : IsCyclicVector K M.frobenius.toAddMonoidHom n v) :
+    (SkewPolynomial.toLaurent K (cyclicOperator h)).degWidth = n := by
+  rw [degWidth_eq_toNat_sub, laurentSupDegree_toLaurent_cyclicOperator h,
+    laurentInfDegree_toLaurent_cyclicOperator h, sub_zero, Int.toNat_natCast]
+
 /-- The monic skew polynomial of degree `n` killing a given cyclic vector is unique. -/
 public theorem eq_cyclicOperator_of_monic
     {M : Diff} {v : M.carrier} (h : IsCyclicVector K M.frobenius.toAddMonoidHom n v)
@@ -146,7 +196,7 @@ public theorem eq_cyclicOperator_of_monic
   apply sub_eq_zero.mp
   apply eq_zero_of_smul_cyclicVector_of_window h
   · intro j hj
-    rw [coeff_sub, Finsupp.sub_apply]
+    rw [coeff_sub, sub_apply]
     rcases hj with hj | hj
     · rw [SkewPolynomial.coeff_toLaurent_eq_zero_of_neg _ hj,
         coeff_toLaurent_cyclicOperator_eq_zero h (Or.inl hj), sub_self]
@@ -229,5 +279,69 @@ public noncomputable def cyclicPresentation
   rw [cyclicPresentation, LinearEquiv.trans_apply, Submodule.quotEquivOfEq_mk,
     LinearMap.quotKerEquivOfSurjective_apply_mk]
   exact LinearMap.toSpanSingleton_apply _ _ _ _
+
+public section
+
+/-- The skew Laurent module of `M` is isomorphic to `D ⧸ D P` for some nonzero skew Laurent
+operator `P`. -/
+abbrev HasCyclicPresentation (M : Diff) : Prop :=
+  ∃ P : D, P ≠ 0 ∧
+    Nonempty ((D ⧸ Ideal.span {P}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj M)
+
+/-- A cyclic vector supplies a presentation by its cyclic operator. -/
+theorem hasCyclicPresentation_of_isCyclicVector [Nontrivial K] {M : Diff} {n : ℕ} {e : M.carrier}
+    (h : IsCyclicVector K M.frobenius.toAddMonoidHom n e) : M.HasCyclicPresentation :=
+  ⟨_, toLaurent_cyclicOperator_ne_zero h, ⟨cyclicPresentation h⟩⟩
+
+/-- A cyclic presentation transports along a difference-module isomorphism. -/
+theorem HasCyclicPresentation.of_iso {M N : Diff} (hM : M.HasCyclicPresentation) (e : M ≅ N) :
+    N.HasCyclicPresentation := by
+  obtain ⟨P, hP, ⟨φ⟩⟩ := hM
+  exact ⟨P, hP, ⟨φ.trans ((skewLaurentEquivalence K).functor.mapIso e).toLinearEquiv⟩⟩
+
+/-- The quotient by the unit operator presents a subsingleton module. -/
+noncomputable def presentationOfSubsingleton (M : Diff) [Subsingleton M.carrier] :
+    (D ⧸ Ideal.span {(1 : D)}) ≃ₗ[D] (skewLaurentEquivalence K).functor.obj M := by
+  have : Subsingleton (D ⧸ Ideal.span {(1 : D)}) :=
+    Submodule.subsingleton_quotient_span_singleton_of_isUnit isUnit_one
+  have : Subsingleton ((skewLaurentEquivalence K).functor.obj M) :=
+    M.skewLaurentObjAddEquiv.symm.injective.subsingleton
+  exact LinearEquiv.ofSubsingleton _ _
+
+/-- A subsingleton module is presented by the unit operator. -/
+theorem hasCyclicPresentation_of_subsingleton [Nontrivial K] (M : Diff) [Subsingleton M.carrier] :
+    M.HasCyclicPresentation :=
+  ⟨1, one_ne_zero, ⟨M.presentationOfSubsingleton⟩⟩
+
+open CategoryTheory.Limits
+open scoped ZeroObject
+
+/-- The zero module is presented by the unit operator. -/
+theorem hasCyclicPresentation_zero [Nontrivial K] : (0 : Diff).HasCyclicPresentation := by
+  have : Subsingleton ((0 : Diff).carrier) :=
+    ModuleCat.subsingleton_of_isZero ((forget _).map_isZero (isZero_zero Diff))
+  exact hasCyclicPresentation_of_subsingleton _
+
+end
+
+end CommRing
+
+public section
+section Field
+
+variable {K : Type*} [Field K] [MulSemiringAction (Multiplicative ℤ) K]
+
+local notation "σ" => MulSemiringAction.toRingEquiv (Multiplicative ℤ) K (ofAdd (1 : ℤ))
+local notation "Diff" => FrobeniusModuleCat (σ : K →+* K)
+
+/-- Finite-dimensional modules admit cyclic presentations when the shift has infinite order. -/
+theorem hasCyclicPresentation_of_not_isOfFinOrder (M : Diff) [FiniteDimensional K M.carrier]
+    (hσ : ¬ IsOfFinOrder σ) : M.HasCyclicPresentation := by
+  obtain ⟨e, he⟩ := exists_cyclicVector M hσ
+  exact hasCyclicPresentation_of_isCyclicVector he
+
+end Field
+
+end
 
 end TauCeti.FrobeniusModuleCat

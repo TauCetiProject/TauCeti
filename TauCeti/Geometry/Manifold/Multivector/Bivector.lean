@@ -1,0 +1,291 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Multivector.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Differential
+public import TauCeti.Geometry.Manifold.VectorField.Derivation
+import TauCeti.Geometry.Manifold.MFDeriv.Localized
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+
+/-!
+# Bivector fields and their brackets on functions
+
+A smooth bivector field `π` on a real manifold `M`, a degree-two `TauCeti.MultivectorField`,
+defines the bracket `{f, g} = π(df, dg)` of smooth functions
+(`TauCeti.MultivectorField.poissonBracket`), the alternating biderivation of
+Crainic–Fernandes–Marcut, equation (2.3).
+
+The bracket is antisymmetric (`TauCeti.MultivectorField.poissonBracket_skew`), `ℝ`-bilinear, and a
+derivation in each argument: `{f, ·}` is a Mathlib `Derivation`
+(`TauCeti.MultivectorField.poissonBracketDerivation`), the differential followed by the
+`C^∞(M)`-linear map `β ↦ π(df, β)`, so the bracket satisfies the Leibniz rules
+`TauCeti.MultivectorField.poissonBracket_mul_right` and
+`TauCeti.MultivectorField.poissonBracket_mul_left` and vanishes on constants. It is local: its value
+at a point only depends on the germs of the two functions there
+(`TauCeti.MultivectorField.poissonBracket_apply_eq_of_eventuallyEq`).
+
+On a finite-dimensional model,
+
+* the sharp map `π♯` takes smooth covector fields to smooth vector fields, characterised by
+  `β(π♯α) = π(α, β)` for every covector `β` (`TauCeti.MultivectorField.sharp`,
+  `TauCeti.MultivectorField.apply_sharp_apply`), and `{f, ·}` is the derivative along the vector
+  field `π♯df` (`TauCeti.MultivectorField.poissonBracketDerivation_eq_vectorFieldDerivation`);
+* on a Hausdorff base the bracket determines the bivector field: any two covectors at a point are
+  the differentials there of smooth functions `f`, `g`, so `π(α, β) = {f, g}(x)`
+  (`TauCeti.MultivectorField.exists_poissonBracket_apply_eq`), and bivector fields with the same
+  bracket are equal (`TauCeti.MultivectorField.eq_of_poissonBracket_eq`,
+  `TauCeti.MultivectorField.poissonBracket_injective`).
+
+No Jacobi identity is assumed here: Poisson bivector fields are those whose bracket satisfies it.
+
+## References
+
+* M. Crainic, R. L. Fernandes, I. Marcut, *Lectures on Poisson Geometry*, Graduate Studies in
+  Mathematics 217, American Mathematical Society (2021), §2.1, Proposition 2.1 and equation (2.3),
+  and §2.2, equation (2.8).
+-/
+
+public section
+
+noncomputable section
+
+open Filter Manifold
+open scoped ContDiff Topology
+
+namespace TauCeti.MultivectorField
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
+
+local notation "Ω¹" => Cₛ^∞⟮I; E →L[ℝ] ℝ, fun x : M ↦ TangentSpace I x →L[ℝ] ℝ⟯
+local notation "𝔛" => Cₛ^∞⟮I; E, (TangentSpace I : M → Type _)⟯
+
+/-! ### The bracket of functions -/
+
+/-- The bracket `{f, g} = π(df, dg)` of two smooth functions defined by a bivector field `π`. -/
+def poissonBracket (π : MultivectorField I M 2) (f g : C^∞⟮I, M; ℝ⟯) : C^∞⟮I, M; ℝ⟯ :=
+  π.evalAlternating ![mvfderivDerivation I M f, mvfderivDerivation I M g]
+
+/-- The bracket `{f, g}` at `x` is `π` evaluated on the differentials of `f` and `g` at `x`. -/
+@[simp]
+theorem poissonBracket_apply (π : MultivectorField I M 2) (f g : C^∞⟮I, M; ℝ⟯) (x : M) :
+    π.poissonBracket f g x = π x ![mvfderiv I f x, mvfderiv I g x] := by
+  rw [poissonBracket, ContMDiffSection.evalAlternating_apply]
+  congr 1
+  funext i
+  fin_cases i <;> simp
+
+/-- The derivation `{f, ·}` of smooth functions defined by a bivector field `π`: the differential
+`g ↦ dg` followed by the `C^∞(M)`-linear map `β ↦ π(df, β)` on covector fields. -/
+def poissonBracketDerivation (π : MultivectorField I M 2) (f : C^∞⟮I, M; ℝ⟯) :
+    Derivation ℝ C^∞⟮I, M; ℝ⟯ C^∞⟮I, M; ℝ⟯ :=
+  (π.evalAlternating.toMultilinearMap.toLinearMap ![mvfderivDerivation I M f, 0] 1).compDer
+    (mvfderivDerivation I M)
+
+@[simp]
+theorem poissonBracketDerivation_apply (π : MultivectorField I M 2) (f g : C^∞⟮I, M; ℝ⟯) :
+    π.poissonBracketDerivation f g = π.poissonBracket f g := by
+  have hupd : Function.update ![mvfderivDerivation I M f, 0] 1 (mvfderivDerivation I M g) =
+      ![mvfderivDerivation I M f, mvfderivDerivation I M g] := by
+    funext i
+    fin_cases i <;> rfl
+  simp [poissonBracketDerivation, poissonBracket, hupd]
+
+variable (π π' : MultivectorField I M 2) (f g h : C^∞⟮I, M; ℝ⟯)
+
+/-- The bracket of a bivector field is antisymmetric. -/
+theorem poissonBracket_skew : -π.poissonBracket g f = π.poissonBracket f g := by
+  have hswap : ![mvfderivDerivation I M g, mvfderivDerivation I M f] =
+      ![mvfderivDerivation I M f, mvfderivDerivation I M g] ∘ Equiv.swap (0 : Fin 2) 1 := by
+    funext i
+    fin_cases i <;> rfl
+  rw [poissonBracket, poissonBracket, hswap, AlternatingMap.map_swap _ _ (by decide), neg_neg]
+
+@[simp]
+theorem poissonBracket_self : π.poissonBracket f f = 0 :=
+  π.evalAlternating.map_eq_zero_of_eq _ (i := 0) (j := 1) rfl (by decide)
+
+/-- The bracket is a derivation in its second argument. -/
+theorem poissonBracket_mul_right :
+    π.poissonBracket f (g * h) = g * π.poissonBracket f h + h * π.poissonBracket f g := by
+  simp only [← poissonBracketDerivation_apply, Derivation.leibniz, smul_eq_mul]
+
+/-- The bracket is a derivation in its first argument. -/
+theorem poissonBracket_mul_left :
+    π.poissonBracket (f * g) h = f * π.poissonBracket g h + g * π.poissonBracket f h := by
+  rw [← poissonBracket_skew, poissonBracket_mul_right, ← poissonBracket_skew π h g,
+    ← poissonBracket_skew π h f]
+  ring
+
+@[simp]
+theorem poissonBracket_add_right :
+    π.poissonBracket f (g + h) = π.poissonBracket f g + π.poissonBracket f h := by
+  simp only [← poissonBracketDerivation_apply, map_add]
+
+@[simp]
+theorem poissonBracket_add_left :
+    π.poissonBracket (f + g) h = π.poissonBracket f h + π.poissonBracket g h := by
+  rw [← poissonBracket_skew, poissonBracket_add_right, neg_add, poissonBracket_skew,
+    poissonBracket_skew]
+
+@[simp]
+theorem poissonBracket_smul_right (c : ℝ) :
+    π.poissonBracket f (c • g) = c • π.poissonBracket f g := by
+  simp only [← poissonBracketDerivation_apply, Derivation.map_smul]
+
+@[simp]
+theorem poissonBracket_smul_left (c : ℝ) :
+    π.poissonBracket (c • f) g = c • π.poissonBracket f g := by
+  rw [← poissonBracket_skew, poissonBracket_smul_right, ← smul_neg, poissonBracket_skew]
+
+@[simp]
+theorem poissonBracket_neg_right : π.poissonBracket f (-g) = -π.poissonBracket f g := by
+  simp only [← poissonBracketDerivation_apply, map_neg]
+
+@[simp]
+theorem poissonBracket_neg_left : π.poissonBracket (-f) g = -π.poissonBracket f g := by
+  rw [← poissonBracket_skew, poissonBracket_neg_right, poissonBracket_skew]
+
+@[simp]
+theorem poissonBracket_sub_right :
+    π.poissonBracket f (g - h) = π.poissonBracket f g - π.poissonBracket f h := by
+  simp only [← poissonBracketDerivation_apply, map_sub]
+
+@[simp]
+theorem poissonBracket_sub_left :
+    π.poissonBracket (f - g) h = π.poissonBracket f h - π.poissonBracket g h := by
+  rw [← poissonBracket_skew, poissonBracket_sub_right, neg_sub, ← poissonBracket_skew π h f,
+    ← poissonBracket_skew π h g, neg_sub_neg]
+
+@[simp]
+theorem poissonBracket_zero_right : π.poissonBracket f 0 = 0 := by
+  rw [← poissonBracketDerivation_apply, map_zero]
+
+@[simp]
+theorem poissonBracket_zero_left : π.poissonBracket 0 g = 0 := by
+  rw [← poissonBracket_skew, poissonBracket_zero_right, neg_zero]
+
+@[simp]
+theorem poissonBracket_one_right : π.poissonBracket f 1 = 0 := by
+  rw [← poissonBracketDerivation_apply, Derivation.map_one_eq_zero]
+
+@[simp]
+theorem poissonBracket_one_left : π.poissonBracket 1 g = 0 := by
+  rw [← poissonBracket_skew, poissonBracket_one_right, neg_zero]
+
+/-- The bracket with a constant function vanishes. -/
+@[simp]
+theorem poissonBracket_algebraMap_right (c : ℝ) :
+    π.poissonBracket f (algebraMap ℝ C^∞⟮I, M; ℝ⟯ c) = 0 := by
+  rw [← poissonBracketDerivation_apply, Derivation.map_algebraMap]
+
+/-- The bracket with a constant function vanishes. -/
+@[simp]
+theorem poissonBracket_algebraMap_left (c : ℝ) :
+    π.poissonBracket (algebraMap ℝ C^∞⟮I, M; ℝ⟯ c) g = 0 := by
+  rw [← poissonBracket_skew, poissonBracket_algebraMap_right, neg_zero]
+
+/-- The zero bivector field has the zero bracket. -/
+@[simp]
+theorem zero_poissonBracket : (0 : MultivectorField I M 2).poissonBracket f g = 0 := by
+  rw [poissonBracket, ContMDiffSection.evalAlternating_zero, _root_.zero_apply]
+
+@[simp]
+theorem add_poissonBracket :
+    (π + π').poissonBracket f g = π.poissonBracket f g + π'.poissonBracket f g := by
+  simp only [poissonBracket, ContMDiffSection.evalAlternating_add, _root_.add_apply]
+
+/-- Multiplying a bivector field by a smooth function multiplies its bracket by that function. -/
+@[simp]
+theorem smul_poissonBracket (u : C^∞⟮I, M; ℝ⟯) :
+    (u • π).poissonBracket f g = u * π.poissonBracket f g := by
+  simp only [poissonBracket, ContMDiffSection.evalAlternating_smul, _root_.smul_apply,
+    smul_eq_mul]
+
+@[simp]
+theorem neg_poissonBracket : (-π).poissonBracket f g = -π.poissonBracket f g := by
+  simp [poissonBracket]
+
+@[simp]
+theorem sub_poissonBracket :
+    (π - π').poissonBracket f g = π.poissonBracket f g - π'.poissonBracket f g := by
+  simp [poissonBracket]
+
+/-- The bracket is local: its value at `x` only depends on the germs of the two functions at
+`x`. -/
+theorem poissonBracket_apply_eq_of_eventuallyEq {f f' g g' : C^∞⟮I, M; ℝ⟯} {x : M}
+    (hf : (f : M → ℝ) =ᶠ[𝓝 x] f') (hg : (g : M → ℝ) =ᶠ[𝓝 x] g') :
+    π.poissonBracket f g x = π.poissonBracket f' g' x := by
+  rw [poissonBracket_apply, poissonBracket_apply, hf.mvfderiv_eq, hg.mvfderiv_eq]
+
+/-! ### The sharp map -/
+
+section Sharp
+
+variable [FiniteDimensional ℝ E]
+
+/-- The sharp map `π♯` of a bivector field `π`, from smooth covector fields to smooth vector
+fields: `π♯α` is the vector field with `β(π♯α) = π(α, β)` for every covector `β`. -/
+def sharp : Ω¹ →ₗ[C^∞⟮I, M; ℝ⟯] 𝔛 where
+  toFun α := degreeOneEquiv I M (π.interior α)
+  map_add' α β := by rw [ContMDiffSection.interior_add_right, map_add]
+  map_smul' u α := by rw [ContMDiffSection.interior_smul_right, map_smul, RingHom.id_apply]
+
+/-- A covector `β` takes `π♯α` to `π(α, β)`. -/
+@[simp]
+theorem apply_sharp_apply (α : Ω¹) (x : M) (β : TangentSpace I x →L[ℝ] ℝ) :
+    β (π.sharp α x) = π x ![α x, β] := by
+  rw [sharp, LinearMap.coe_mk, AddHom.coe_mk, apply_degreeOneEquiv_apply,
+    ContMDiffSection.interior_apply]
+
+/-- The bracket `{f, g}` is the derivative of `g` along the vector field `π♯df`. -/
+theorem poissonBracket_apply_eq_mvfderiv_sharp (x : M) :
+    π.poissonBracket f g x = mvfderiv I g x (π.sharp (mvfderivDerivation I M f) x) := by
+  rw [apply_sharp_apply, poissonBracket_apply, mvfderivDerivation_apply]
+
+/-- The derivation `{f, ·}` is the derivation of the vector field `π♯df`. -/
+theorem poissonBracketDerivation_eq_vectorFieldDerivation :
+    π.poissonBracketDerivation f = vectorFieldDerivation (π.sharp (mvfderivDerivation I M f)) := by
+  ext g x
+  rw [poissonBracketDerivation_apply, ContMDiffSection.vectorFieldDerivation_apply_apply,
+    poissonBracket_apply_eq_mvfderiv_sharp]
+
+end Sharp
+
+/-! ### Recovery of the bivector field from its bracket -/
+
+section Recovery
+
+variable [FiniteDimensional ℝ E] [T2Space M]
+
+/-- On a Hausdorff manifold, the value of a bivector field `π` on any two covectors at `x` is the
+value at `x` of the bracket of two smooth functions with these covectors as differentials. -/
+theorem exists_poissonBracket_apply_eq (x : M) (α β : TangentSpace I x →L[ℝ] ℝ) :
+    ∃ f g : C^∞⟮I, M; ℝ⟯, mvfderiv I f x = α ∧ mvfderiv I g x = β ∧
+      π.poissonBracket f g x = π x ![α, β] := by
+  obtain ⟨f, -, hf⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) x (0 : ℝ) α
+  obtain ⟨g, -, hg⟩ := exists_contMDiffMap_mvfderiv_eq (I := I) x (0 : ℝ) β
+  exact ⟨f, g, hf, hg, by rw [poissonBracket_apply, hf, hg]⟩
+
+/-- On a Hausdorff manifold, a bivector field is determined by its bracket on smooth functions. -/
+theorem eq_of_poissonBracket_eq {π π' : MultivectorField I M 2}
+    (h : ∀ f g, π.poissonBracket f g = π'.poissonBracket f g) : π = π' := by
+  ext x v
+  obtain ⟨f, g, hf, hg, -⟩ := π.exists_poissonBracket_apply_eq x (v 0) (v 1)
+  have hv : v = ![mvfderiv I f x, mvfderiv I g x] := by
+    funext i
+    fin_cases i <;> simp [hf, hg]
+  rw [hv, ← poissonBracket_apply, ← poissonBracket_apply, h]
+
+theorem poissonBracket_injective :
+    Function.Injective (poissonBracket : MultivectorField I M 2 → _) :=
+  fun _ _ h ↦ eq_of_poissonBracket_eq fun f g ↦ congr_fun₂ h f g
+
+end Recovery
+
+end TauCeti.MultivectorField

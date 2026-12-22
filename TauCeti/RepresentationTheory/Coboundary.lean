@@ -54,6 +54,23 @@ theorem coboundary_apply (ρ : Representation R Γ T) (x : T) (g : Γ) :
     ρ.coboundary x g = ρ g x - x := by
   rfl
 
+/-- Coboundaries for `ρ.comp φ` are the pullbacks of coboundaries for `ρ`. -/
+theorem coboundary_comp_apply {Γ' : Type*} [Monoid Γ'] (ρ : Representation R Γ T) (φ : Γ' →* Γ)
+    (x : T) (g' : Γ') :
+    Representation.coboundary (ρ.comp φ) x g' = ρ.coboundary x (φ g') := by
+  simp [coboundary_apply]
+
+/-- Pullback along a surjective monoid homomorphism `φ : Γ' →* Γ` preserves and reflects
+coboundaries. -/
+theorem comp_mem_range_coboundary_iff {Γ' : Type*} [Monoid Γ'] (ρ : Representation R Γ T)
+    {φ : Γ' →* Γ} (hφ_surj : Function.Surjective φ) {c : Γ → T} :
+    c ∘ φ ∈ LinearMap.range (Representation.coboundary (ρ.comp φ)) ↔
+      c ∈ LinearMap.range ρ.coboundary := by
+  refine ⟨fun ⟨x, hx⟩ ↦ ⟨x, funext fun g ↦ ?_⟩, fun ⟨x, hx⟩ ↦ ⟨x, funext fun g' ↦ ?_⟩⟩
+  · obtain ⟨g', rfl⟩ := hφ_surj g
+    simpa only [coboundary_comp_apply, Function.comp_apply] using congrFun hx g'
+  · simpa only [coboundary_comp_apply, Function.comp_apply] using congrFun hx (φ g')
+
 /-- Coboundaries commute with any scalar action on `T` that commutes with `ρ`. -/
 theorem coboundary_smul {S : Type*} [DistribSMul S T] (ρ : Representation R Γ T) (s : S) (x : T)
     (hs : ∀ g : Γ, ρ g (s • x) = s • ρ g x) :

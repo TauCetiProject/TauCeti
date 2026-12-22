@@ -10,9 +10,11 @@ public import Mathlib.Algebra.Order.Star.Basic
 public import Mathlib.Algebra.Star.MonoidHom
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.Algebra.Star.Unitary
+public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import Mathlib.Logic.Small.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.Tactic.NoncommRing
+import Mathlib.LinearAlgebra.Basis.Prod
 import Mathlib.RingTheory.Finiteness.Basic
 import Mathlib.RingTheory.Finiteness.Prod
 
@@ -45,6 +47,7 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
 * `Unitization.inr_snd_of_fst_eq_zero`: an element with scalar part `0` lies in `A`.
 * `Unitization.instSmall`: the unitization of `w`-small types is `w`-small.
 * `Unitization.instModuleFinite`: the unitization of finite modules is a finite module.
+* `Unitization.instModuleFree`: the unitization of free modules is free.
 * `Unitization.instModuleMulOpposite`: `A` is a right `Unitization R A`-module, by
   `a • x = x.fst • a + a * x.snd` (`Unitization.inr_op_smul`).
 * `Unitization.conjStar`: the element `u * x * star u` of `A`, for `u` in the unitization and
@@ -61,6 +64,8 @@ unitization are Murray–von Neumann equivalent in `A`, through the partial isom
   `Unitization R A → Unitization S A`, `(r, a) ↦ (algebraMap R S r, a)`.
 * `Unitization.fstHom_comp_mapScalars`, `Unitization.mapScalars_map`: change of scalars lies over
   `algebraMap R S` on the augmentations and commutes with `Unitization.map`.
+* `Unitization.eq_of_fst_eq_of_mapScalars_eq`, `Unitization.exists_fst_eq_and_mapScalars_eq`:
+  `Unitization R A` is the fibre product of `R` and `Unitization S A` over `S`.
 * `Unitization.fstStarAlgHom`: the augmentation `(r, a) ↦ r` as a star algebra homomorphism.
 * `Unitization.fstAlgEquivOfSubsingleton`, `Unitization.fstStarAlgEquivOfSubsingleton`: when `A`
   is a subsingleton, the augmentation `Unitization.fstHom` upgrades to an algebra (or `⋆`-algebra)
@@ -124,6 +129,12 @@ instance instModuleFinite {S R A : Type*} [Semiring S] [AddCommMonoid R] [AddCom
     [Module S R] [Module S A] [Module.Finite S R] [Module.Finite S A] :
     Module.Finite S (Unitization R A) :=
   .equiv (linearEquiv S R A).symm
+
+/-- The unitization is free over `S` when both summands are free over `S`. -/
+instance instModuleFree {S R A : Type*} [Semiring S] [AddCommMonoid R] [AddCommMonoid A]
+    [Module S R] [Module S A] [Module.Free S R] [Module.Free S A] :
+    Module.Free S (Unitization R A) :=
+  .of_equiv (linearEquiv S R A).symm
 
 section RightModule
 
@@ -361,6 +372,21 @@ theorem fst_mapScalars (x : Unitization R A) :
 @[simp]
 theorem snd_mapScalars (x : Unitization R A) : (mapScalars R S A x).snd = x.snd := by
   simp [mapScalars, Algebra.algebraMap_eq_smul_one]
+
+/-- An element of the forced unitization over `R` is determined by its scalar part and its change
+of scalars to `S`, which keeps the component in `A`. -/
+theorem eq_of_fst_eq_of_mapScalars_eq {x y : Unitization R A} (hfst : x.fst = y.fst)
+    (h : mapScalars R S A x = mapScalars R S A y) : x = y :=
+  Unitization.ext hfst (by simpa using congrArg (·.snd) h)
+
+/-- An element of the forced unitization over `S` whose scalar part comes from `r : R` is the
+change of scalars of an element with scalar part `r`. With
+`Unitization.eq_of_fst_eq_of_mapScalars_eq`, this makes `Unitization R A` the fibre product of `R`
+and `Unitization S A` over `S`. -/
+theorem exists_fst_eq_and_mapScalars_eq {x : Unitization S A} {r : R}
+    (h : x.fst = algebraMap R S r) :
+    ∃ y : Unitization R A, y.fst = r ∧ mapScalars R S A y = x :=
+  ⟨inl r + inr x.snd, by simp, Unitization.ext (by simp [h]) (by simp)⟩
 
 /-- Change of scalars of forced unitizations lies over `algebraMap R S` on the augmentations. -/
 @[simp]

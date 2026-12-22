@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Leray
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.Basic
 public import TauCeti.Topology.Sheaves.Leray.Colimit
 import Mathlib.Algebra.Category.Grp.Zero
-import Mathlib.Analysis.Complex.RemovableSingularity
 import TauCeti.Algebra.Category.Grp.IsSheafFor
 import TauCeti.Analysis.Complex.Laurent.Expansion
 import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.AddCommGrp
@@ -167,24 +166,11 @@ theorem exists_sub_eq_sphereDiscCover
   set a := circleLaurentCoeff f 0 1
   -- the principal part in the coordinate `w = 1/z`, holomorphic across `w = 0`
   let h : ℂ → ℂ := fun w ↦ laurentNegPart a 0 w⁻¹
-  have hh0 : h 0 = 0 := by
-    simp only [h, inv_zero, laurentNegPart_def, sub_zero]
-    exact (tsum_congr fun n ↦ by rw [zero_zpow _ (by omega), zero_smul]).trans tsum_zero
   have hh : DifferentiableOn ℂ h (Metric.eball 0 (ENNReal.ofReal 2)) := by
-    refine (Complex.differentiableOn_compl_singleton_and_continuousAt_iff
-      (Metric.isOpen_eball.mem_nhds (Metric.mem_eball_self (by simp)))).1 ⟨fun w hw ↦ ?_, ?_⟩
-    · have hw0 : w ≠ 0 := hw.2
-      have hw2 : ‖w‖ < 2 := mem_eball_ofReal_two.1 hw.1
-      refine (((hL.differentiableOn_laurentNegPart w⁻¹ ?_).differentiableAt
-        (Metric.isClosed_closedBall.isOpen_compl.mem_nhds ?_)).comp w
-          (differentiableAt_inv hw0)).differentiableWithinAt <;>
-      · rw [Set.mem_compl_iff, Metric.mem_closedBall, dist_zero_right, not_le, norm_inv,
-          lt_inv_comm₀ (by norm_num) (norm_pos_iff.2 hw0)]
-        linarith
-    · rw [← continuousWithinAt_compl_self, ContinuousWithinAt, hh0]
-      refine hL.tendsto_laurentNegPart_cocompact.comp ?_
-      rw [← Metric.cobounded_eq_cocompact]
-      exact tendsto_inv₀_nhdsNE_zero
+    have hh := hL.differentiableOn_laurentNegPart_inv
+    rw [← ENNReal.ofReal_inv_of_pos (by norm_num : 0 < (1 / 2 : ℝ)),
+      show (1 / 2 : ℝ)⁻¹ = 2 by norm_num] at hh
+    simpa only [h, a, zero_add] using hh
   refine ⟨holomorphicStructureSheafModules.ofContMDiff _
       (Manifold.mdifferentiable_restrict_comp_chart affineChart_mem_maximalAtlas
         (W := sphereDiscCover 0) Set.inter_subset_left (g := laurentPosPart a 0)

@@ -9,6 +9,8 @@ public import TauCeti.Analysis.ODE.DysonSeries
 public import Mathlib.Analysis.Matrix.Normed
 public import TauCeti.LinearAlgebra.Matrix.Metzler
 import Mathlib.Analysis.Calculus.Deriv.Prod
+import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Topology.Order.ProjIcc
 
 /-!
 # The propagator of time-dependent rates
@@ -52,7 +54,11 @@ transition matrix.
   `TauCeti.Probability.eq_mul_propagator` is the same for matrix solutions of `M' = M Q`.
 * `TauCeti.Probability.propagator_mem_rowStochastic`: if `s ≤ t`, `Q` is continuous on `[s, t]`
   and `Q r` is a Q-matrix for every `r ∈ [s, t]`, then `P(s, t)` is a stochastic matrix.
-* `TauCeti.Probability.propagator_const`: for constant rates `A`, `P(s, t) = exp ((t - s) A)`.
+* `TauCeti.Probability.propagator_smul_const`: rates `a r • A` with `a` continuous between `s`
+  and `t` have the propagator `exp ((∫ r in s..t, a r) • A)`; in particular
+  `TauCeti.Probability.propagator_const`: for constant rates `A`, `P(s, t) = exp ((t - s) A)`.
+* `TauCeti.Probability.propagator_smul_of_isIdempotentElem`: for an idempotent `A`, the
+  propagator of the rates `a r • A` is `exp (∫ₛᵗ a) • A + (1 - A)`.
 
 ## Implementation notes
 
@@ -175,17 +181,46 @@ theorem hasDerivAt_propagator_left (hQ : Continuous Q) (s t : ℝ) :
   simp only [neg_apply, ContinuousLinearMap.mulLeftRight_apply,
     ← propagator_mul_propagator hQ s 0 t, neg_mul, ← mul_assoc, e, one_mul]
 
+/-- **Rates proportional to a fixed matrix.** If `a` is continuous on the interval between `s`
+and `t`, the rates `a r • A` have the propagator `P(s, t) = exp ((∫ r in s..t, a r) • A)`. The
+rates commute with each other, so the time-ordered exponential is an ordinary exponential. -/
+theorem propagator_smul_const {a : ℝ → ℝ} {s t : ℝ} (ha : ContinuousOn a (uIcc s t))
+    (A : Matrix S S ℝ) :
+    propagator (fun r ↦ a r • A) s t = NormedSpace.exp ((∫ r in s..t, a r) • A) := by
+  -- Replace `a` by a continuous extension from `uIcc s t = Icc (s ⊓ t) (s ⊔ t)`.
+  rw [uIcc] at ha
+  obtain ⟨a', ha', heq⟩ := ha.exists_continuous_eqOn_Icc
+  rw [← uIcc] at heq
+  rw [propagator_congr (Q' := fun r ↦ a' r • A) fun r hr ↦ by rw [← heq hr],
+    intervalIntegral.integral_congr heq.symm]
+  have hQ : Continuous fun r ↦ a' r • A := ha'.smul continuous_const
+  refine congrFun (TauCeti.eq_of_hasDerivAt_mul hQ (hasDerivAt_propagator_right hQ s)
+    (g := fun t ↦ NormedSpace.exp ((∫ r in s..t, a' r) • A)) (fun t ↦ ?_) (t₀ := s)
+    (by simp)) t
+  have hint : HasDerivAt (fun t ↦ ∫ r in s..t, a' r) (a' t) t :=
+    intervalIntegral.integral_hasDerivAt_right (ha'.intervalIntegrable _ _)
+      (ha'.stronglyMeasurableAtFilter _ _) ha'.continuousAt
+  have h := (hasDerivAt_exp_smul_const (𝕂 := ℝ) A (∫ r in s..t, a' r)).scomp t hint
+  simp only [Function.comp_def] at h
+  rw [mul_smul_comm]
+  exact h
+
 /-- **Constant rates.** For a constant rate matrix `A`, `P(s, t) = exp ((t - s) A)`. -/
 @[simp]
 theorem propagator_const (A : Matrix S S ℝ) (s t : ℝ) :
     propagator (fun _ ↦ A) s t = NormedSpace.exp ((t - s) • A) := by
-  refine congrFun (TauCeti.eq_of_hasDerivAt_mul continuous_const
-    (hasDerivAt_propagator_right continuous_const s)
-    (g := fun t ↦ NormedSpace.exp ((t - s) • A))
-    (fun t ↦ ?_) (t₀ := s) (by simp)) t
-  have h := (hasDerivAt_exp_smul_const (𝕂 := ℝ) A (t - s)).scomp t
-    ((hasDerivAt_id t).sub_const s)
-  simp only [Function.comp_def, id, one_smul] at h
+  simpa using propagator_smul_const (a := fun _ ↦ 1) (s := s) (t := t) continuousOn_const A
+
+/-- **Rates proportional to an idempotent.** If `A` is idempotent and `a` is continuous on the
+interval between `s` and `t`, the rates `a r • A` have the propagator
+`P(s, t) = exp (∫ r in s..t, a r) • A + (1 - A)`: on the range of `A` the masses are multiplied
+by the scalar exponential, and on the range of `1 - A` they are unchanged. -/
+theorem propagator_smul_of_isIdempotentElem {a : ℝ → ℝ} {s t : ℝ}
+    (ha : ContinuousOn a (uIcc s t)) {A : Matrix S S ℝ} (hA : IsIdempotentElem A) :
+    propagator (fun r ↦ a r • A) s t = Real.exp (∫ r in s..t, a r) • A + (1 - A) := by
+  have h := hA.exp_smul (𝕂 := ℝ) (∫ r in s..t, a r)
+  rw [← Real.exp_eq_exp_ℝ] at h
+  rw [propagator_smul_const ha]
   exact h
 
 /-- Shifting the rates by a multiple of the identity multiplies the propagator by an

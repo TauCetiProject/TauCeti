@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Probability.Independence.Basic
 import Mathlib.Probability.Independence.Process.Basic
+import TauCeti.Data.Set.Pi
+import TauCeti.Probability.Independence.Sup
 
 /-!
 # Independence from disjoint blocks of an independent family
@@ -48,8 +50,18 @@ and the two halves of a family indexed by a sum type.
   σ-algebras of disjoint blocks of an independent family are independent;
 * `ProbabilityTheory.iIndepFun.indepFun_compl_singleton` — the remaining coordinates are
   independent of a selected coordinate;
+* `ProbabilityTheory.iIndepFun.indepFun_finset_of_aemeasurable` — disjoint finite blocks of
+  coordinates are independent when only the coordinates in the blocks are a.e. measurable;
 * `ProbabilityTheory.iIndepFun.indepFun_prefix` — the finite prefix of an independent sequence
   is independent of the next coordinate;
+* `ProbabilityTheory.iIndepFun.indepFun_prefix_shift` — the finite prefix of an independent
+  sequence is independent of the sequence shifted past it;
+* `ProbabilityTheory.iIndepFun.measure_setOf_and_shift_eq_mul` — for countably valued
+  coordinates, an event of the prefix and an event of finitely many shifted coordinates are
+  independent;
+* `ProbabilityTheory.iIndepFun.indepFun_prefix_prodMk_of_indepFun` — for an independent sequence
+  of pairs whose current coordinates are independent, the earlier pairs and one current coordinate
+  are independent of the other;
 * `ProbabilityTheory.iIndepFun.indepFun_fun_sumElim` — if `Sum.elim X X'` is independent, the
   vectors `(Xᵢ)ᵢ` and `(X'ⱼ)ⱼ` are independent.
 -/
@@ -207,16 +219,91 @@ theorem iIndepFun.indepFun_compl_singleton {Ω ι : Type*} [MeasurableSpace Ω]
   exact (hind.indepFun_set₀ hdisj hX).comp measurable_id
     (measurable_pi_apply ⟨i, Set.mem_singleton i⟩)
 
+/-- The prefix `(X 0, ..., X (a - 1))` of an independent sequence is independent of the shifted
+sequence `(X a, X (a + 1), ...)`, even when the coordinates are only almost everywhere
+measurable. -/
+theorem iIndepFun.indepFun_prefix_shift {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+    {β : ℕ → Type*} [∀ i, MeasurableSpace (β i)] {X : ∀ i, Ω → β i}
+    (hindep : iIndepFun X μ) (hX : ∀ i, AEMeasurable (X i) μ) (a : ℕ) :
+    IndepFun (fun ω (i : Fin a) ↦ X i ω) (fun ω i ↦ X (a + i) ω) μ := by
+  have h := hindep.indepFun_set₀ (I := Set.Iio a) (J := Set.Ici a) (Set.Iio_disjoint_Ici le_rfl)
+    hX
+  exact h.comp
+    (by fun_prop : Measurable (fun (z : ∀ i : Set.Iio a, β i) (i : Fin a) ↦ z ⟨i, i.isLt⟩))
+    (by fun_prop : Measurable (fun (z : ∀ i : Set.Ici a, β i) (i : ℕ) ↦
+      z ⟨a + i, Set.mem_Ici.2 (Nat.le_add_right a i)⟩))
+
+/-- Two disjoint finite blocks of coordinates of an independent family are independent when only
+the coordinates in the two blocks are almost everywhere measurable. Mathlib's
+`ProbabilityTheory.iIndepFun.indepFun_finset₀` assumes this of every coordinate. -/
+theorem iIndepFun.indepFun_finset_of_aemeasurable {Ω ι : Type*} [MeasurableSpace Ω]
+    {β : ι → Type*} [∀ i, MeasurableSpace (β i)] {μ : Measure Ω} {X : ∀ i, Ω → β i}
+    (hind : iIndepFun X μ) {S T : Finset ι} (hST : Disjoint S T)
+    (hXS : ∀ i ∈ S, AEMeasurable (X i) μ) (hXT : ∀ i ∈ T, AEMeasurable (X i) μ) :
+    IndepFun (fun ω (i : S) ↦ X i ω) (fun ω (i : T) ↦ X i ω) μ := by
+  classical
+  -- Restrict the family to the indices in `S` or `T`, where every member is a.e. measurable.
+  let p : ι → Prop := fun i ↦ i ∈ S ∨ i ∈ T
+  have h := (hind.precomp (Subtype.val_injective (p := p))).indepFun_finset₀ (S.subtype p)
+    (T.subtype p) (Finset.disjoint_left.2 fun i hS hT ↦
+      Finset.disjoint_left.1 hST (Finset.mem_subtype.1 hS) (Finset.mem_subtype.1 hT))
+    fun i ↦ i.property.elim (hXS i) (hXT i)
+  exact h.comp (φ := fun z (i : S) ↦ z ⟨⟨i, .inl i.property⟩, Finset.mem_subtype.2 i.property⟩)
+    (ψ := fun z (i : T) ↦ z ⟨⟨i, .inr i.property⟩, Finset.mem_subtype.2 i.property⟩)
+    (by fun_prop) (by fun_prop)
+
 /-- The completed prefix of an independent sequence is independent of its next coordinate. -/
 theorem iIndepFun.indepFun_prefix {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     {β : ℕ → Type*} [∀ i, MeasurableSpace (β i)] {X : ∀ i, Ω → β i}
     (hindep : iIndepFun X μ) (hX : ∀ i, Measurable (X i)) (n : ℕ) :
-    IndepFun (fun ω (i : Fin n) ↦ X i ω) (X n) μ := by
-  have h := hindep.indepFun_set (Set.Iio n) {n}
-    (Set.disjoint_singleton_right.2 Set.self_notMem_Iio) hX
-  exact h.comp
-    (by fun_prop : Measurable (fun (z : ∀ i : Set.Iio n, β i) (i : Fin n) ↦ z ⟨i, i.isLt⟩))
-    (by fun_prop : Measurable (fun (z : ∀ i : ({n} : Set ℕ), β i) ↦ z ⟨n, by simp⟩))
+    IndepFun (fun ω (i : Fin n) ↦ X i ω) (X n) μ :=
+  (hindep.indepFun_prefix_shift (fun i ↦ (hX i).aemeasurable) n).comp measurable_id
+    (measurable_pi_apply 0)
+
+/-- For an independent sequence with values in a countable space, an event determined by the
+first `a` coordinates and an event determined by the first `m` coordinates of the sequence
+shifted by `a` are independent. -/
+theorem iIndepFun.measure_setOf_and_shift_eq_mul {Ω β : Type*} [MeasurableSpace Ω]
+    {μ : Measure Ω} [MeasurableSpace β] [MeasurableSingletonClass β] [Countable β]
+    {X : ℕ → Ω → β} (hindep : iIndepFun X μ) (hX : ∀ i, AEMeasurable (X i) μ) {a m : ℕ}
+    {p q : (ℕ → β) → Prop} (hp : ∀ x y, (∀ i < a, x i = y i) → p x → p y)
+    (hq : ∀ x y, (∀ i < m, x i = y i) → q x → q y) :
+    μ {ω | p (X · ω) ∧ q (fun i ↦ X (a + i) ω)} =
+      μ {ω | p (X · ω)} * μ {ω | q (fun i ↦ X (a + i) ω)} := by
+  -- The first event is read off the prefix vector.
+  have hA : (fun ω (i : Fin a) ↦ X i ω) ⁻¹'
+      {v | ∃ x : ℕ → β, (∀ i : Fin a, x i = v i) ∧ p x} = {ω | p (X · ω)} :=
+    (congrArg (Set.preimage fun ω ↦ (X · ω)) (Set.setOf_eq_preimage_restrict hp)).symm
+  -- The second event is a cylinder set of sequences, hence measurable.
+  have hB : MeasurableSet {y : ℕ → β | q y} := by
+    rw [Set.setOf_eq_preimage_restrict hq]
+    exact (by fun_prop : Measurable fun (y : ℕ → β) (i : Fin m) ↦ y i)
+      (Set.to_countable _).measurableSet
+  have h := (hindep.indepFun_prefix_shift hX a).measure_inter_preimage_eq_mul
+    {v | ∃ x : ℕ → β, (∀ i : Fin a, x i = v i) ∧ p x} _ (Set.to_countable _).measurableSet hB
+  rw [hA] at h
+  exact h
+
+/-- Let the pairs `(Z i, W i)` form an independent sequence. If the coordinates `Z n` and `W n` of
+the current pair are independent, then the prefix of earlier pairs together with `W n` is
+independent of `Z n`. -/
+theorem iIndepFun.indepFun_prefix_prodMk_of_indepFun {Ω α β : Type*} [MeasurableSpace Ω]
+    [MeasurableSpace α] [MeasurableSpace β] {μ : Measure Ω} {Z : ℕ → Ω → α} {W : ℕ → Ω → β}
+    (hind : iIndepFun (fun i ω ↦ (Z i ω, W i ω)) μ) (hZ : ∀ i, Measurable (Z i))
+    (hW : ∀ i, Measurable (W i)) {n : ℕ} (hZW : IndepFun (Z n) (W n) μ) :
+    IndepFun (fun ω ↦ ((fun i : Fin n ↦ (Z i ω, W i ω)), W n ω)) (Z n) μ := by
+  have := hind.isProbabilityMeasure
+  have hpre : Measurable fun ω (i : Fin n) ↦ (Z i ω, W i ω) :=
+    Measurable.of_eval fun i ↦ (hZ i).prodMk (hW i)
+  -- The earlier pairs are independent of the current pair, whose σ-algebra is generated by its
+  -- two coordinates.
+  have h₂ := (IndepFun_iff_Indep _ _ _).1 (hind.indepFun_prefix (fun i ↦ (hZ i).prodMk (hW i)) n)
+  rw [Prod.instMeasurableSpace, MeasurableSpace.comap_prodMk, sup_comm] at h₂
+  have h := ((IndepFun_iff_Indep _ _ _).1 hZW.symm).sup_left h₂ (hW n).comap_le hpre.comap_le
+    (hZ n).comap_le
+  rw [sup_comm, ← MeasurableSpace.comap_prodMk] at h
+  rw [IndepFun_iff_Indep]
+  exact h
 
 variable {Ω ι κ E : Type*} [MeasurableSpace Ω] [MeasurableSpace E] {μ : Measure Ω}
   {X : ι → Ω → E} {X' : κ → Ω → E}

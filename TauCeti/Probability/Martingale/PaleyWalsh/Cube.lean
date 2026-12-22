@@ -33,6 +33,20 @@ open scoped ENNReal
 
 namespace TauCeti
 
+/-- A uniform finite prefix law identifies integrals of functions of two terminal
+Paley–Walsh values with their cube integrals. No regularity of the function or independence
+outside the prefix is required. -/
+theorem integral_paleyWalshProcess_eq_cube {Ω E F : Type*} [MeasurableSpace Ω]
+    [AddCommMonoid E] [Neg E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure Ω} {r : ℕ → Ω → Bool} (V : E → E → F) (x y : E)
+    (v w : (k : ℕ) → (Fin k → Bool) → E) (n : ℕ)
+    (hr : AEMeasurable (bitPrefix r n) μ)
+    (hlaw : μ.map (bitPrefix r n) = uniformOn Set.univ) :
+    (∫ ω, V (paleyWalshProcess r x v n ω) (paleyWalshProcess r y w n ω) ∂μ) =
+      ∫ e, V (paleyWalshCube x v n e) (paleyWalshCube y w n e) ∂uniformOn Set.univ := by
+  simp only [paleyWalshProcess_eq_comp_bitPrefix, Int.toNat_natCast, Function.comp_apply]
+  rw [← hlaw, integral_map hr StronglyMeasurable.of_discrete.aestronglyMeasurable]
+
 /-- A uniform finite prefix law identifies the terminal Lᵖ seminorm with the cube seminorm.
 No independence outside this prefix is required. -/
 theorem eLpNorm_paleyWalshProcess_eq_cube {Ω E : Type*} [MeasurableSpace Ω]

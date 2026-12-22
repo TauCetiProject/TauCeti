@@ -74,6 +74,8 @@ skew-adjoint part `skewAdjointPart R x` of a skew-adjoint element `x` is `x` its
   on `S` with trivial star.
 * `Units.star_inv_mul_eq_of_star_mul_mul_eq`: for a unit `x` of a monoid with an
   antimultiplicative involution, `x* A x = B` implies `(x⁻¹)* B = A x`.
+* `Units.star_mul_inv_mul_eq_of_star_mul_mul_eq`: if `x* A x = D` and `y* B y = D` for units `x`
+  and `y`, then `(x y⁻¹)* A (x y⁻¹) = B`.
 * `Units.star_neg`: in a star ring, `star (-u) = -star u` for a unit `u`; in particular `star`
   fixes the unit `-1`.
 * `RingEquiv.toRingHom_starRingAut`: the ring map underlying `starRingAut` is `starRingEnd R`.
@@ -342,6 +344,16 @@ equation `x* J x = B` into `(x⁻¹)* B = J x`. -/
 theorem star_inv_mul_eq_of_star_mul_mul_eq {R : Type*} [Monoid R] [StarMul R] {x : Rˣ}
     {A B : R} (h : star (x : R) * A * x = B) : star (↑x⁻¹ : R) * B = A * x := by
   simp [← h, ← mul_assoc, ← star_mul]
+
+/-- If `x* A x = D` and `y* B y = D` for units `x` and `y` of a monoid with an antimultiplicative
+involution, then `(x y⁻¹)* A (x y⁻¹) = B`. For matrices, two frames carrying `A` and `B` to the
+same `D` give a congruence from `A` to `B`. -/
+theorem star_mul_inv_mul_eq_of_star_mul_mul_eq {R : Type*} [Monoid R] [StarMul R] {x y : Rˣ}
+    {A B D : R} (hx : star (x : R) * A * x = D) (hy : star (y : R) * B * y = D) :
+    star (↑(x * y⁻¹) : R) * A * ↑(x * y⁻¹) = B := by
+  calc _ = star (↑y⁻¹ : R) * (star ↑x * A * ↑x) * ↑y⁻¹ := by
+        simp only [Units.val_mul, star_mul, mul_assoc]
+    _ = B := by rw [hx, star_inv_mul_eq_of_star_mul_mul_eq hy, Units.mul_inv_cancel_right]
 
 variable {R : Type*} [Ring R] [StarRing R]
 

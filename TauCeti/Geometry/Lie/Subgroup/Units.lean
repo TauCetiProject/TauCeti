@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
+public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import TauCeti.Geometry.Lie.Adjoint.Units.Basic
 public import TauCeti.Geometry.Lie.Subgroup.Differential
 public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra
+public import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
+import TauCeti.Geometry.Lie.Exponential.LocalInverse
 import TauCeti.Geometry.Lie.Subgroup.CartanChart
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Instances.UnitsOfNormedAlgebra
@@ -43,6 +46,10 @@ translates `g · 𝔤 = 𝔤 · g`.
   line of `x : R` is the Banach-algebra exponential line.
 * `TauCeti.Lie.unitsLieAlgebraLieEquiv_symm_mem_lieSubalgebraOfSubgroup_iff`: for a closed
   subgroup, membership in its Lie algebra is that exponential line staying inside the subgroup.
+* `Subgroup.eventually_log_mem_linearLieAlgebra_of_isClosed` puts the local logarithm
+  of an element of a closed subgroup in its linear Lie algebra near the identity.
+* `Subgroup.eventually_exists_expUnit_of_isClosed` shows that each element of a closed
+  subgroup near one is the exponential of an element of its linear Lie algebra.
 * `Subgroup.star_mem_linearLieAlgebra`: the exponential-line set of a subgroup is invariant under
   a star that preserves the subgroup.
 * `Subgroup.star_mem_linearLieSubalgebra`: the same for the Lie algebra of a closed subgroup.
@@ -52,6 +59,10 @@ translates `g · 𝔤 = 𝔤 · g`.
   `g · 𝔤 = 𝔤 · g` for elements of the normalizer.
 * `Subgroup.le_of_linearLieSubalgebra_le`: a closed connected subgroup lies in every closed
   subgroup whose Lie algebra contains its own.
+* `TauCeti.Lie.EmbeddedLieSubgroupData.injective_mfderiv_unitsVal_subtypeVal` and
+  `TauCeti.Lie.EmbeddedLieSubgroupData.isSmoothEmbedding_unitsVal_subtypeVal`: the inclusion
+  `K → R` of an embedded Lie subgroup `K ≤ Rˣ` has injective differential (for any complete normed
+  algebra `R`) and is a smooth embedding (in finite dimension).
 * `TauCeti.Lie.EmbeddedLieSubgroupData.range_mvfderiv_unitsVal_subtypeVal` and
   `TauCeti.Lie.EmbeddedLieSubgroupData.range_mvfderiv_unitsVal_subtypeVal_eq_mulRight`: the
   tangent space in `R` at `g ∈ K` of an embedded Lie subgroup `K ≤ Rˣ` is `g · 𝔤 = 𝔤 · g`.
@@ -301,6 +312,27 @@ end Subgroup
 
 namespace TauCeti.Lie
 
+section CompleteEmbeddedTangent
+
+variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [CompleteSpace R]
+  {K : Subgroup Rˣ} {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+
+/-- At every `k ∈ K`, the differential of the inclusion `K → R` of an embedded Lie subgroup
+`K ≤ Rˣ` into a complete real normed algebra `R` is injective. -/
+theorem EmbeddedLieSubgroupData.injective_mfderiv_unitsVal_subtypeVal
+    (d : EmbeddedLieSubgroupData 𝓘(ℝ, R) K E') (k : K) :
+    let _ : ChartedSpace E' K := d.chartedSpace
+    Function.Injective (mfderiv 𝓘(ℝ, E') 𝓘(ℝ, R) (fun x : K ↦ ((x : Rˣ) : R)) k) := by
+  dsimp only
+  let _ : ChartedSpace E' K := d.chartedSpace
+  have hcomp : (fun x : K ↦ ((x : Rˣ) : R)) = Units.val ∘ fun x : K ↦ (x : Rˣ) := rfl
+  rw [hcomp, mfderiv_comp k (Units.hasMFDerivAt_val (𝕜 := ℝ) _).mdifferentiableAt
+    (d.contMDiff_subtypeVal.mdifferentiableAt (by simp)),
+    (Units.hasMFDerivAt_val (𝕜 := ℝ) _).mfderiv]
+  exact d.injective_mfderiv_subtypeVal k
+
+end CompleteEmbeddedTangent
+
 section EmbeddedTangent
 
 variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
@@ -317,6 +349,16 @@ theorem EmbeddedLieSubgroupData.contMDiff_unitsVal_subtypeVal
     ContMDiff 𝓘(ℝ, E') 𝓘(ℝ, R) ∞ (fun k : K ↦ ((k : Rˣ) : R)) := by
   let _ : ChartedSpace E' K := d.chartedSpace
   exact (Units.contMDiff_val (𝕜 := ℝ) (n := ∞)).comp d.contMDiff_subtypeVal
+
+/-- The inclusion `K → R` of an embedded Lie subgroup `K ≤ Rˣ` into a finite-dimensional real
+normed algebra is a smooth embedding. -/
+theorem EmbeddedLieSubgroupData.isSmoothEmbedding_unitsVal_subtypeVal
+    (d : EmbeddedLieSubgroupData 𝓘(ℝ, R) K E') :
+    let _ : ChartedSpace E' K := d.chartedSpace
+    Manifold.IsSmoothEmbedding 𝓘(ℝ, E') 𝓘(ℝ, R) ∞ (fun k : K ↦ ((k : Rˣ) : R)) := by
+  let _ : ChartedSpace E' K := d.chartedSpace
+  exact ⟨Units.isImmersion_val_comp d.isSmoothEmbedding_subtypeVal.isImmersion,
+    Units.isOpenEmbedding_val.isEmbedding.comp d.isSmoothEmbedding_subtypeVal.isEmbedding⟩
 
 variable [FiniteDimensional ℝ E']
 
@@ -413,3 +455,63 @@ theorem EmbeddedLieSubgroupData.range_mvfderiv_unitsVal_subtypeVal_eq_mulRight
 end EmbeddedTangent
 
 end TauCeti.Lie
+
+open Set Filter Topology NormedSpace TauCeti.Lie
+
+namespace Subgroup
+
+variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
+
+private theorem eventually_log_mem_linearLieAlgebra_of_data
+    {K : Subgroup Rˣ} {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] (d : EmbeddedLieSubgroupData 𝓘(ℝ, R) K E) :
+    ∀ᶠ u : K in 𝓝 1, log u.val.val ∈ K.linearLieAlgebra := by
+  let _ : ChartedSpace E K := d.chartedSpace
+  let _ : LieGroup 𝓘(ℝ, E) ∞ K := d.lieGroup
+  let L := unitsLieAlgebraEquiv.toLinearMap ∘ₗ d.lieMapSubtypeVal.toLinearMap
+  have ht : Tendsto (fun u : K ↦ L (lieLog (I := 𝓘(ℝ, E)) u)) (𝓝 1) (𝓝 0) := by
+    simpa only [Function.comp_def, lieLog_one, map_zero] using
+      L.continuous_of_finiteDimensional.continuousAt.tendsto.comp
+      (contMDiffAt_lieLog_one (I := 𝓘(ℝ, E)) (G := K)).continuousAt.tendsto
+  filter_upwards [eventually_lieExp_lieLog (I := 𝓘(ℝ, E)) (G := K),
+    ht.eventually (eventually_log_exp R)] with u hu hlog
+  let X := lieLog (I := 𝓘(ℝ, E)) u
+  have he : u.val.val = exp (L X) := by
+    have h := d.coe_lieExp_smul X 1
+    unfold X at h
+    rw [one_smul, one_smul, d.subtypeVal_apply, hu] at h
+    simpa only [L, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LieHom.coe_toLinearMap] using h
+  rw [he]
+  have hX : log (exp (L X)) = L X := by simpa only [X] using hlog
+  rw [hX]
+  rw [Subgroup.mem_linearLieAlgebra_iff_forall_exp]
+  intro t
+  refine ⟨_, (lieExp (t • X) : K).property, ?_⟩
+  have ht' := d.coe_lieExp_smul X t
+  rw [d.subtypeVal_apply] at ht'
+  exact ht'
+
+/-- The local logarithm takes values in the linear Lie algebra of any
+closed subgroup near the identity. -/
+theorem eventually_log_mem_linearLieAlgebra_of_isClosed {K : Subgroup Rˣ}
+    (hK : IsClosed (K : Set Rˣ)) :
+    ∀ᶠ u : K in 𝓝 1, log u.val.val ∈ K.linearLieAlgebra := by
+  obtain ⟨d⟩ :=
+    nonempty_embeddedLieSubgroupData_lieSubalgebraOfSubgroup_of_isClosed (I := 𝓘(ℝ, R)) hK
+  exact eventually_log_mem_linearLieAlgebra_of_data d
+
+/-- Every element of a closed subgroup near the identity is the
+exponential of a member of its linear Lie algebra. -/
+theorem eventually_exists_expUnit_of_isClosed (K : Subgroup Rˣ)
+    (hK : IsClosed (K : Set Rˣ)) :
+    ∀ᶠ u : K in 𝓝 1, ∃ X ∈ K.linearLieAlgebra, TauCeti.expUnit X = u.val := by
+  have ht : Tendsto (fun u : K ↦ u.val.val) (𝓝 1) (𝓝 1) :=
+    (Units.continuous_val.comp continuous_subtypeVal).continuousAt
+  filter_upwards [eventually_log_mem_linearLieAlgebra_of_isClosed hK,
+    ht.eventually (eventually_exp_log R)] with u hu he
+  refine ⟨log u.val.val, hu, Units.ext ?_⟩
+  rw [TauCeti.expUnit_coe]
+  exact he
+
+end Subgroup

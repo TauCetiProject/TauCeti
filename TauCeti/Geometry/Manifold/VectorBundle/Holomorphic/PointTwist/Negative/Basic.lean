@@ -107,7 +107,7 @@ abbrev negPointTwistCore (x : X) : VectorBundleCore ℂ X F (X × Bool) :=
 
 variable {F E}
 
-variable {n : ℕ∞ω} [IsManifold 𝓘(ℂ) n X]
+variable {n : ℕ∞ω}
 
 /-! ### The inclusion into `E` -/
 
@@ -129,8 +129,6 @@ theorem trivializationAt_pointTwistDiv_negPointTwistCore {x z : X} {i : X × Boo
     pointTwistFactor_mul_false hz.2 (mem_pointTwistBaseSet_decide x z), pointTwistDiv_apply,
     inv_pointTwistFactor_false_decide, ← map_smul, Trivialization.coordChangeL_apply _ _ ⟨h₀, hz.1⟩]
 
-variable [ContMDiffVectorBundle n F E 𝓘(ℂ)]
-
 /-- The inclusion of the negative point twist into `E` sends a section that is `C^n` at `z₀` to a
 section of `E` that is `C^n` at `z₀`. -/
 theorem contMDiffAt_negPointTwist_pointTwistDiv_section {x z₀ : X}
@@ -141,14 +139,18 @@ theorem contMDiffAt_negPointTwist_pointTwistDiv_section {x z₀ : X}
   classical
   have hz₀ := (negPointTwistCore F E x).mem_baseSet_at z₀
   rw [signedPointTwistCore_indexAt] at hz₀
-  rw [(trivializationAt F (negPointTwistCore F E x).Fiber z₀).contMDiffAt_section_iff
-    (mem_baseSet_trivializationAt F _ z₀),
-    signedPointTwistCore_trivializationAt] at hτ
-  refine ((trivializationAt F E z₀).contMDiffAt_section_iff
-    (mem_baseSet_trivializationAt F E z₀)).2 ?_
-  have hf : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) n (pointTwistFactor x false (decide (z₀ = x))) z₀ :=
-    (contMDiffOn_pointTwistFactor_false x _).contMDiffAt
-      ((isOpen_pointTwistBaseSet x _).mem_nhds (mem_pointTwistBaseSet_decide x z₀))
+  rw [Bundle.contMDiffAt_section_iff, signedPointTwistCore_trivializationAt] at hτ
+  refine (Bundle.contMDiffAt_section_iff z₀).2 ?_
+  have hf : ContMDiffAt 𝓘(ℂ) 𝓘(ℂ) n (pointTwistFactor x false (decide (z₀ = x))) z₀ := by
+    by_cases h : z₀ = x
+    · subst z₀
+      convert! (contMDiffAt_extChartAt (I := 𝓘(ℂ)) (n := n) (x := x)).sub
+        (contMDiffAt_const (c := chartAt ℂ x x)) using 1
+      ext z
+      simp [pointTwistCoord_apply]
+    · convert! (contMDiffAt_const (c := (1 : ℂ))) using 1
+      ext z
+      simp [h]
   refine (hf.smul hτ).congr_of_eventuallyEq ?_
   filter_upwards [((negPointTwistCore F E x).isOpen_baseSet _).mem_nhds hz₀] with z hz
   exact trivializationAt_pointTwistDiv_negPointTwistCore hz (τ z)
@@ -161,7 +163,6 @@ theorem contMDiff_negPointTwist_pointTwistDiv_section {x : X}
       (fun z ↦ TotalSpace.mk' F z (pointTwistDiv F E x z (τ z))) :=
   fun z₀ ↦ contMDiffAt_negPointTwist_pointTwistDiv_section (hτ z₀)
 
-omit [IsManifold 𝓘(ℂ) n X] [ContMDiffVectorBundle n F E 𝓘(ℂ)] in
 /-- The inclusion of the negative point twist into `E` sends continuous sections to continuous
 sections: the case `n = 0` of `TauCeti.contMDiff_negPointTwist_pointTwistDiv_section`. -/
 theorem continuous_negPointTwist_pointTwistDiv_section {x : X}
@@ -174,8 +175,6 @@ theorem continuous_negPointTwist_pointTwistDiv_section {x : X}
 /-! ### Holomorphic sections -/
 
 section Holomorphic
-
-omit [IsManifold 𝓘(ℂ) n X] [ContMDiffVectorBundle n F E 𝓘(ℂ)]
 
 /-- The derivative condition making a zero `x` of a section `σ` of a complex line bundle with fibre
 `ℂ` *transverse of sign `s`*: the real derivative `D` of the chart reading of `σ` at `x` is within
@@ -439,8 +438,6 @@ end Holomorphic
 /-! ### The pairing with the point twist -/
 
 section Pairing
-
-omit [IsManifold 𝓘(ℂ) n X] [ContMDiffVectorBundle n F E 𝓘(ℂ)]
 
 /-- The fibrewise pairing `𝒪(-x) × 𝒪(x) → 𝒪` at `z`: the product of the coordinates of the two
 vectors in their preferred charts at `z`. The coordinate changes of `𝒪(-x)` and `𝒪(x)` are inverse

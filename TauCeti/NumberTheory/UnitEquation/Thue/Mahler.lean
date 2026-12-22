@@ -6,18 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Homogenize
+public import Mathlib.Algebra.Squarefree.Basic
 public import Mathlib.NumberTheory.Height.NumberField
 public import Mathlib.NumberTheory.NumberField.Basic
 public import Mathlib.NumberTheory.SmoothNumbers
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Valuation
 
+import Mathlib.RingTheory.DedekindDomain.FiniteAdeleRing
 import TauCeti.Algebra.Field.LinearFractional
-import TauCeti.Algebra.Polynomial.Homogenize.Basic
+import TauCeti.Algebra.Polynomial.Homogenize.Squarefree
 import TauCeti.NumberTheory.Height.Basic
 import TauCeti.NumberTheory.Height.NumberField
 import TauCeti.NumberTheory.Height.Rat
 import TauCeti.NumberTheory.NumberField.Ideal.DvdAway
+import TauCeti.NumberTheory.NumberField.SplittingField
+import TauCeti.NumberTheory.NumberField.SUnits.Rat.Structure
+import TauCeti.NumberTheory.UnitEquation.TwoVariables
 import TauCeti.RingTheory.DedekindDomain.Ideal.Basic
+import TauCeti.RingTheory.DedekindDomain.SelmerGroup
 
 /-!
 # Thue–Mahler equations via unit equations in finitely generated groups
@@ -53,6 +59,12 @@ Conversely `t = μ₀ / μ₂ · γ₀ / γ₂ = (x - θ₀ y) / (x - θ₂ y)` 
   equation `a X + b Y = 1` with `a, b ≠ 0` has finitely many solutions in each finitely generated
   subgroup of `Kˣ`, which is Győry's theorem.
 
+For squarefree binary forms of degree at least three, we also prove Mahler's theorem
+unconditionally. In the splitting field of the dehomogenization, each linear factor takes
+S-unit values on solutions after enlarging the set of places. Siegel's identity in determinant
+form applies even when one factor is the second variable. The description of rational S-units
+then recovers the exponents.
+
 ## Main results
 
 * `TauCeti.NumberField.exists_mul_add_mul_eq_one_of_forall_intValuation_le`: if each `x - θᵢ y`
@@ -65,11 +77,13 @@ Conversely `t = μ₀ / μ₂ · γ₀ / γ₂ = (x - θ₀ y) / (x - θ₂ y)` 
 * `TauCeti.NumberField.finite_setOf_isCoprime_eval_homogenize_eq_mul_of_forall_finite`:
   finiteness of the coprime solutions, given finiteness of the solutions of all unit equations in
   finitely generated subgroups of `Kˣ`.
+* `MvPolynomial.finite_thueMahler`: finiteness for squarefree integral binary forms of degree
+  at least three, including the integer exponent vectors.
 
 ## References
 
 * [J.-H. Evertse, *Diophantine Approximation*, lecture notes, Leiden/Mastermath, 2019],
-  Chapter 5, Theorems 5.13 and 5.18.
+  Chapter 5, Theorems 5.13 and 5.18, and Chapter 8, Theorem 8.10.
 * N. Tzanakis and B. M. M. de Weger, *How to explicitly solve a Thue–Mahler equation*,
   Compositio Math. **84** (1992), 223–288, §§1, 5–6.
 -/
@@ -326,4 +340,113 @@ theorem finite_setOf_isCoprime_eval_homogenize_eq_mul_of_forall_finite
     simp only [ne_eq, mul_eq_zero, div_eq_zero_iff, not_or]
     exact ⟨⟨hθK (by decide), hθK (by decide)⟩, hμK _, hμK _⟩
 
+open Finset Filter
+
+/-- Outside finitely many places the scalar and the primes are units and every coefficient
+is integral. This exceptional set is independent of the point and the exponents. -/
+private theorem eventually_linear_units {a : K} (ha : a ≠ 0) (T : Finset (K × K))
+    {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) :
+    ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, ∀ (x y : ℤ) (z : S → ℤ),
+      v.valuation K (a * ∏ r ∈ T, (r.1 * x + r.2 * y)) =
+        v.valuation K (∏ p : S, ((p : ℕ) : K) ^ z p) →
+      ∀ r ∈ T, v.valuation K (r.1 * x + r.2 * y) = 1 := by
+  have unit {c : K} (hc : c ≠ 0) :
+      ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, v.valuation K c = 1 :=
+    eventually_cofinite.mpr (HeightOneSpectrum.finite_setOfPred_valuation_ne_one hc)
+  have integral (c : K) :
+      ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite, v.valuation K c ≤ 1 := by
+    simpa only [eventually_cofinite, not_le, HeightOneSpectrum.Support] using
+      HeightOneSpectrum.Support.finite (𝓞 K) c
+  have factors : ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite,
+      ∀ r ∈ T, v.valuation K r.1 ≤ 1 ∧ v.valuation K r.2 ≤ 1 :=
+    (eventually_all_finset T).mpr fun r _ ↦ (integral r.1).and (integral r.2)
+  have primes : ∀ᶠ v : HeightOneSpectrum (𝓞 K) in cofinite,
+      ∀ p : S, v.valuation K (p.val : K) = 1 :=
+    eventually_all.mpr fun p ↦ unit (Nat.cast_ne_zero.mpr (hS p p.property).ne_zero)
+  filter_upwards [unit ha, factors, primes] with v hva hvT hvS x y z h
+  have hint (n : ℤ) : v.valuation K (n : K) ≤ 1 := by
+    simpa only [map_intCast] using v.valuation_le_one (K := K) (n : 𝓞 K)
+  simp only [map_mul, hva, one_mul, map_prod, map_zpow₀, hvS, one_zpow, prod_const_one] at h
+  refine (Finset.prod_eq_one_iff_of_le_one ?_).mp h
+  intro r hr
+  apply (v.valuation K).map_add_le <;> rw [map_mul]
+  · exact (mul_le_of_le_one_left zero_le (hvT r hr).1).trans (hint x)
+  · exact (mul_le_of_le_one_left zero_le (hvT r hr).2).trans (hint y)
+
+/-- Apply the unit equation to three factors of the split form. -/
+private theorem finite_of_split (f : ℤ × ℤ → ℤ) {a : K} (ha : a ≠ 0)
+    {T : Finset (K × K)} (hT : 2 < #T)
+    (hdet : (T : Set (K × K)).Pairwise fun k l ↦ k.1 * l.2 - k.2 * l.1 ≠ 0)
+    (hfac : ∀ p, (f p : K) = a * ∏ r ∈ T, (r.1 * p.1 + r.2 * p.2))
+    {S : Finset ℕ} (hS : ∀ p ∈ S, p.Prime) :
+    {p : ℤ × ℤ | IsCoprime p.1 p.2 ∧ ∃ z : S → ℤ,
+      ((|f p| : ℤ) : ℚ) = ∏ q : S, ((q : ℕ) : ℚ) ^ z q}.Finite := by
+  classical
+  obtain ⟨k, l, m, hk, hl, hm, hkl, hkm, hlm⟩ := two_lt_card_iff.mp hT
+  have hD := eventually_cofinite.mp (eventually_linear_units ha T hS)
+  refine (finite_setOf_isCoprime_linear_mem_unit hD.toFinset (hdet hk hl hkl)
+    (hdet hk hm hkm) (hdet hm hl hlm.symm)).subset ?_
+  rintro p ⟨hp, z, he⟩
+  have heK := congrArg (algebraMap ℚ K) he
+  simp only [map_intCast, map_prod, map_zpow₀, map_natCast] at heK
+  have hn : (f p : K) ≠ 0 := by
+    have hprod : ∏ q : S, ((q : ℕ) : K) ^ z q ≠ 0 := prod_ne_zero_iff.mpr fun q _ ↦
+      zpow_ne_zero _ (Nat.cast_ne_zero.mpr (hS q q.property).ne_zero)
+    rw [← heK] at hprod
+    simpa using hprod
+  rw [hfac p, mul_ne_zero_iff, prod_ne_zero_iff] at hn
+  refine ⟨hp, fun r hr ↦ ?_⟩
+  have hrT : r ∈ T := by
+    rcases hr with rfl | rfl | rfl
+    · exact hk
+    · exact hl
+    · exact hm
+  refine ⟨Units.mk0 _ (hn.2 r hrT), fun v hv ↦ ?_, rfl⟩
+  simp only [mem_coe, Set.Finite.mem_toFinset, Set.mem_ofPred_eq, not_not] at hv
+  refine hv p.1 p.2 z ?_ r hrT
+  rw [← hfac p, ← heK]
+  rcases abs_choice (f p) with h | h <;> simp [h]
+
 end TauCeti.NumberField
+
+namespace MvPolynomial
+
+/-- **Mahler's theorem on Thue–Mahler equations.** For an integral binary form of degree
+at least three that is squarefree over the rationals, there are only finitely many primitive
+pairs with absolute value of the form equal to a product of powers of the given primes.
+The integer exponents are included in the solution. For an empty prime set this gives
+finiteness for absolute value one. -/
+theorem finite_thueMahler (F : MvPolynomial (Fin 2) ℤ) {n : ℕ} (hn : 3 ≤ n)
+    (hF : F.IsHomogeneous n) (hsq : Squarefree (F.map (Int.castRingHom ℚ)))
+    (S : Finset ℕ) (hS : ∀ p ∈ S, p.Prime) :
+    {xz : (ℤ × ℤ) × (S → ℤ) | IsCoprime xz.1.1 xz.1.2 ∧
+      ((|eval ![xz.1.1, xz.1.2] F| : ℤ) : ℚ) = ∏ p : S, ((p : ℕ) : ℚ) ^ xz.2 p}.Finite := by
+  let g : Polynomial ℚ := aeval ![Polynomial.X, 1] (F.map (Int.castRingHom ℚ))
+  let K := g.SplittingField
+  have hQ := hF.map (Int.castRingHom ℚ)
+  obtain ⟨a, ha, T, hT, hdet, -, hfac⟩ :=
+    (hQ.map (algebraMap ℚ K)).exists_linear_factors
+      (by
+        rw [aeval_X_one_map]
+        exact (Polynomial.SplittingField.splits g).natDegree_eq_card_roots.symm)
+      (fun a b _ ↦ hQ.not_sq_dvd_map_of_squarefree hsq _ a b)
+  have hcast (p : ℤ × ℤ) : (eval ![p.1, p.2] F : K) =
+      a * ∏ r ∈ T, (r.1 * p.1 + r.2 * p.2) := by
+    have h := congrArg (eval ((algebraMap ℚ K) ∘ Int.castRingHom ℚ ∘ ![p.1, p.2])) hfac
+    rw [← map_eval, ← map_eval] at h
+    simpa using h
+  refine Set.Finite.of_injOn (f := Prod.fst) ?_ ?_
+    (TauCeti.NumberField.finite_of_split (fun p ↦ eval ![p.1, p.2] F)
+      ha (hT.symm ▸ hn) hdet hcast hS)
+  · exact fun x hx ↦ ⟨hx.1, x.2, hx.2⟩
+  -- Recover the exponents from the rational S-unit with positive sign.
+  rintro ⟨p, z⟩ ⟨-, hz⟩ ⟨q, w⟩ ⟨-, hw⟩ (rfl : p = q)
+  have h : (TauCeti.sUnitsRatMulEquiv hS).symm (1, Multiplicative.ofAdd z) =
+      (TauCeti.sUnitsRatMulEquiv hS).symm (1, Multiplicative.ofAdd w) := by
+    apply Subtype.ext
+    apply Units.ext
+    simpa using hz.symm.trans hw
+  have he := (TauCeti.sUnitsRatMulEquiv hS).symm.injective h
+  exact Prod.ext rfl (congrArg (fun t ↦ t.2.toAdd) he)
+
+end MvPolynomial
