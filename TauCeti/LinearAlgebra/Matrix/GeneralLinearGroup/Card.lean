@@ -271,10 +271,7 @@ unipotent matrices form a subgroup in bijection with them. Both sides are `Nat.c
 theorem natCard_matrix_dvd_natCard_GL_sum (m k R : Type*) [Fintype m] [Fintype k]
     [DecidableEq m] [DecidableEq k] [Ring R] :
     Nat.card (Matrix m k R) ∣ Nat.card (GL (m ⊕ k) R) := by
-  let f : Multiplicative (Matrix m k R) →* GL (m ⊕ k) R :=
-    { toFun := fun X ↦ Matrix.upperBlockGL X.toAdd
-      map_one' := Matrix.upperBlockGL_zero
-      map_mul' := fun X Y ↦ Matrix.upperBlockGL_add X.toAdd Y.toAdd }
+  let f : Multiplicative (Matrix m k R) →* GL (m ⊕ k) R := Matrix.upperBlockGLHom
   have hf : Function.Injective f := fun X Y h ↦ by
     simpa [f] using congrArg (fun g : GL (m ⊕ k) R ↦ (g : Matrix (m ⊕ k) (m ⊕ k) R).toBlocks₁₂) h
   rw [← Nat.card_congr (Multiplicative.toAdd (α := Matrix m k R))]

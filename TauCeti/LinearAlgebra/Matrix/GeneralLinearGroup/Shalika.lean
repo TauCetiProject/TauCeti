@@ -87,32 +87,25 @@ section Ring
 variable [Ring R]
 
 /-- The conjugation action `X ↦ g X g⁻¹` of `GLₙ(R)` on the additive group of `n × n` matrices,
-as multiplicative automorphisms of `Multiplicative (Matrix n n R)`. -/
-def matrixConjMulAut : GL n R →* MulAut (Multiplicative (Matrix n n R)) where
-  toFun g :=
-    { toFun X := ofAdd ((g : Matrix n n R) * toAdd X * ((g⁻¹ : GL n R) : Matrix n n R))
-      invFun X := ofAdd (((g⁻¹ : GL n R) : Matrix n n R) * toAdd X * (g : Matrix n n R))
-      left_inv X := by simp [← Matrix.mul_assoc]
-      right_inv X := by simp [← Matrix.mul_assoc]
-      map_mul' X Y := by simp [Matrix.mul_add, Matrix.add_mul] }
-  map_one' := by ext X; simp
-  map_mul' g h := by ext X; simp [Matrix.mul_assoc]
+as multiplicative automorphisms of `Multiplicative (Matrix n n R)`. This is Mathlib's conjugation
+action of the units `(Matrix n n R)ˣ` on the ring `Matrix n n R`. -/
+def matrixConjMulAut : GL n R →* MulAut (Multiplicative (Matrix n n R)) :=
+  (MulAutMultiplicative (Matrix n n R)).symm.toMonoidHom.comp
+    ((DistribMulAction.toAddAut (ConjAct (GL n R)) (Matrix n n R)).comp
+      ConjAct.toConjAct.toMonoidHom)
 
 /-- `GLₙ(R)` acts on matrices by conjugation. -/
 @[simp]
 theorem toAdd_matrixConjMulAut_apply (g : GL n R) (X : Multiplicative (Matrix n n R)) :
     toAdd (matrixConjMulAut n R g X) =
       (g : Matrix n n R) * toAdd X * ((g⁻¹ : GL n R) : Matrix n n R) :=
-  (rfl)
+  ConjAct.units_smul_def _ _
 
 /-- The **Shalika homomorphism** `(X, g) ↦ u(X) diag(g, g)` from the semidirect product
 `Mₙ(R) ⋊ GLₙ(R)` to `GL₂ₙ(R)`, where `u(X) = !![1, X; 0, 1]`. -/
 def shalikaHom :
     Multiplicative (Matrix n n R) ⋊[matrixConjMulAut n R] GL n R →* GL (n ⊕ n) R :=
-  SemidirectProduct.lift
-    { toFun X := upperBlockGL (toAdd X)
-      map_one' := upperBlockGL_zero
-      map_mul' X Y := upperBlockGL_add (toAdd X) (toAdd Y) }
+  SemidirectProduct.lift upperBlockGLHom
     (fromBlocksGL.comp ((MonoidHom.id (GL n R)).prod (MonoidHom.id (GL n R))))
     fun g ↦ MonoidHom.ext fun X ↦ Units.ext <| by
       simp [MulAut.conj_apply, ← map_inv, fromBlocks_multiply, Matrix.mul_assoc]
@@ -123,8 +116,8 @@ variable {n R}
 theorem shalikaHom_apply (x : Multiplicative (Matrix n n R) ⋊[matrixConjMulAut n R] GL n R) :
     shalikaHom n R x = upperBlockGL (toAdd x.left) * fromBlocksGL (x.right, x.right) := by
   conv_lhs => rw [← SemidirectProduct.inl_left_mul_inr_right x, map_mul]
-  simp only [shalikaHom, SemidirectProduct.lift_inl, SemidirectProduct.lift_inr, MonoidHom.coe_mk,
-    OneHom.coe_mk, MonoidHom.coe_comp, Function.comp_apply, MonoidHom.prod_apply,
+  simp only [shalikaHom, SemidirectProduct.lift_inl, SemidirectProduct.lift_inr,
+    upperBlockGLHom_apply, MonoidHom.coe_comp, Function.comp_apply, MonoidHom.prod_apply,
     MonoidHom.id_apply]
 
 /-- The Shalika homomorphism sends `(X, g)` to the block matrix `!![g, X g; 0, g]`. -/
@@ -153,6 +146,11 @@ variable (n R) in
 Shalika homomorphism. -/
 def shalikaSubgroup : Subgroup (GL (n ⊕ n) R) :=
   (shalikaHom n R).range
+
+variable (n R) in
+/-- The Shalika subgroup is the range of the Shalika homomorphism. -/
+theorem range_shalikaHom : (shalikaHom n R).range = shalikaSubgroup n R :=
+  (rfl)
 
 /-- `u(X) diag(g, g)` lies in the Shalika subgroup. -/
 theorem shalikaHom_mem_shalikaSubgroup
@@ -247,6 +245,12 @@ theorem coe_shalikaLevi (s : shalikaSubgroup n R) :
       ((s : GL (n ⊕ n) R) : Matrix (n ⊕ n) (n ⊕ n) R).toBlocks₁₁ := by
   obtain ⟨x, rfl⟩ := (shalikaEquiv n R).surjective s
   simp
+
+/-- The `GLₙ(R)`-component of the preimage of `s` in `Mₙ(R) ⋊ GLₙ(R)` is the projection of `s`. -/
+@[simp]
+theorem shalikaEquiv_symm_apply_right (s : shalikaSubgroup n R) :
+    ((shalikaEquiv n R).symm s).right = shalikaLevi n R s :=
+  (rfl)
 
 /-- The upper-right block of `u(X) diag(g, g)` recovers `X` as `X = B g⁻¹`. -/
 theorem toAdd_shalikaEquiv_symm_left (s : shalikaSubgroup n R) :

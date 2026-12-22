@@ -159,16 +159,18 @@ noncomputable def charTwistLinearEquiv :
   toFun ℓ := ℓ.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ fun s v ↦ by
     simp [ℓ.apply_apply, shalikaCharacter_mul_pow_two]
     ring
-  invFun ℓ := ℓ.toLinearMap.intertwiningMap_of_isIntertwiningMap _ _ fun s v ↦ by
-    -- `ℓ (μ(det s) • ρ(s) v) = χ(s) μ(det s) ℓ(v)`; cancel the unit `μ(det s)`.
-    have h := ℓ.apply_apply s v
-    rw [charTwist_apply_apply, map_smul, smul_eq_mul, shalikaCharacter_mul_pow_two,
-      Units.val_mul, MonoidHom.comp_apply] at h
-    refine (Units.mul_right_inj (μ (GeneralLinearGroup.det (s : GL (n ⊕ n) R)))).1 ?_
-    simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, IntertwiningMap.coe_toLinearMap,
-      ofLinearCharacter_apply]
-    rw [h]
-    ring
+  invFun ℓ := ⟨ℓ.toLinearMap, fun s ↦ by
+    -- Source and target of `ℓ` are the twists by `μ ∘ det` of those of a Shalika functional of `ρ`.
+    have hσ : ofLinearCharacter (shalikaCharacter n (η * μ ^ 2) ψ) =
+        charTwist ((μ.comp GeneralLinearGroup.det).comp (shalikaSubgroup n R).subtype)
+          (ofLinearCharacter (shalikaCharacter n η ψ)) := by
+      rw [← charTwist_trivial, ← charTwist_trivial, charTwist_charTwist]
+      congr 1
+      exact MonoidHom.ext fun s ↦ by simp [shalikaCharacter_mul_pow_two, mul_comm]
+    refine (comp_charTwist_eq_charTwist_comp_iff
+      ((μ.comp GeneralLinearGroup.det).comp (shalikaSubgroup n R).subtype) ℓ.toLinearMap s).mp ?_
+    rw [← charTwist_comp, ℓ.isIntertwining' s]
+    exact congrArg (fun σ ↦ σ s ∘ₗ ℓ.toLinearMap) hσ⟩
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
   left_inv _ := rfl
