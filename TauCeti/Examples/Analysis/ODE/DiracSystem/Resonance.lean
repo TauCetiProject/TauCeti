@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.ODE.DiracSystem.Resonance
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.ResonanceFactor
+public import TauCeti.Analysis.ODE.DiracSystem.Resonance.Basic
+public import TauCeti.Analysis.ODE.DiracSystem.Resonance.Factor
 import TauCeti.Analysis.ODE.DiracSystem.Constant
 import Mathlib.Analysis.Complex.ExponentialBounds
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
@@ -18,7 +18,8 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
   zeros, so `T₀(s, C) = ∅`, `T₁(s, C) = (0, ∞)`, and every real point is resonance-free.
 * **Heights.** A zero at `s - i / (2t)` puts `t` in `T₀(s, 1)` and outside `T₁(s, 1)`
   (`mem_resonanceTimes_diff_of_zero`); for the family `z - (s - 2i / t)`, whose only zero is
-  `s - 2i / t`, every `t > 0` is in `T₀(s, 3) ∩ T₁(s, 3)` (`resonanceTimes_inter_linear`).
+  `s - 2i / t`, every `t > 0` is in `T₀(s, 3) ∩ T₁(s, 3)`
+  (`resonanceTimes_inter_lowResonanceTimes_eq_Ioi`).
 * **The factor `γ`.** `γ(1) = √2 / √(sinh 2) ≈ 0.7426` (`abs_resonanceFactor_one_sub_lt`).
 * **Compactly supported potentials.** For `q = c 1_{[0, T]}` every real point is resonance-free
   (`isDiracResonanceFree_indicator_const`).
@@ -77,7 +78,7 @@ theorem mem_resonanceTimes_diff_of_zero {F : ℝ → ℂ → ℂ} (ht : 0 < t)
 
 /-- For the family `F(t, z) = z - (s - 2i / t)`, every time `t > 0` belongs to both `T₀(s, 3)` and
 `T₁(s, 3)`: the zero `s - 2i / t` lies in `Q(s, 3 / t)`, below the height `-1 / t`. -/
-theorem resonanceTimes_inter_linear (s : ℝ) :
+theorem resonanceTimes_inter_lowResonanceTimes_eq_Ioi (s : ℝ) :
     resonanceTimes (fun t z ↦ z - (s - (2 / t : ℝ) * I)) s (fun _ ↦ 3) ∩
       lowResonanceTimes (fun t z ↦ z - (s - (2 / t : ℝ) * I)) s (fun _ ↦ 3) = Ioi 0 := by
   refine Subset.antisymm (fun t ht ↦ resonanceTimes_subset_Ioi _ _ _ ht.1)
@@ -184,8 +185,8 @@ private theorem eventually_cosh_add_ne_zero {κ w : ℂ → ℂ} (hκ : Continuo
   have key : (κ z + w z) * exp (t * κ z + t * κ z) = w z - κ z := by
     have hexp0 : exp (t * κ z) * exp (-(t * κ z)) = 1 := by rw [← exp_add]; simp
     have h0' : κ z * cosh (t * κ z) + w z * sinh (t * κ z) = 0 := by
-      field_simp at h0
-      linear_combination h0
+      have hcancel : κ z * (sinh (t * κ z) / κ z) = sinh (t * κ z) := mul_div_cancel₀ _ hκz
+      linear_combination κ z * h0 - w z * hcancel
     rw [cosh, sinh] at h0'
     rw [exp_add]
     linear_combination 2 * exp (t * κ z) * h0' + (w z - κ z) * hexp0
@@ -332,7 +333,8 @@ theorem mem_resonanceTimes_diracHermiteBiehlerDirichlet_const (hc : 0 < c) (ht :
     simp only [g] at this
     push_cast at this
     have hI : (c : ℂ) + I * -(y * I) = c + y := by linear_combination -(y : ℂ) * I_sq
-    rw [hI, this, mul_zero]
+    rw [hI]
+    linear_combination -I * this
 
 /-- For the constant potential `c > 0`, the point `0` is not resonance-free. -/
 theorem not_isDiracResonanceFree_const_zero (hc : 0 < c) :

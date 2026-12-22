@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Asymptotics.AsymptoticEquivalent
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 import TauCeti.Analysis.SpecialFunctions.Hyperbolic
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.NormSin
 
 /-!
 # The normalising factor of a resonance
@@ -93,8 +94,7 @@ theorem isEquivalent_resonanceFactor :
     rw [Real.sinh_eq, ← Real.exp_natCast_mul, mul_sub, ← Real.exp_add]
     push_cast
     ring_nf
-  change 1 / √(1 - Real.exp (-(4 * p))) = resonanceFactor p / (2 * Real.exp (-p))
-  rw [resonanceFactor_def, hsinh, Real.sqrt_div (by positivity),
+  rw [Pi.div_apply, resonanceFactor_def, hsinh, Real.sqrt_div (by positivity),
     Real.sqrt_mul (by positivity), Real.sqrt_sq (Real.exp_pos p).le, Real.exp_neg p]
   have h2 : √2 * √2 = 2 := Real.mul_self_sqrt zero_le_two
   have h3 := (Real.sqrt_pos.2 h1).ne'
@@ -104,20 +104,13 @@ theorem isEquivalent_resonanceFactor :
   field_simp
   linear_combination -h2
 
-/-- `|sin (a + ip)|² = sin² a + sinh² p` for real `a` and `p`. -/
-theorem norm_sin_ofReal_add_ofReal_mul_I_sq (a p : ℝ) :
-    ‖Complex.sin (a + p * Complex.I)‖ ^ 2 = Real.sin a ^ 2 + Real.sinh p ^ 2 := by
-  rw [Complex.sin_add_mul_I, ← Complex.ofReal_sin, ← Complex.ofReal_cos, ← Complex.ofReal_sinh,
-    ← Complex.ofReal_cosh, ← Complex.ofReal_mul, ← Complex.ofReal_mul,
-    Complex.sq_norm, Complex.normSq_add_mul_I]
-  linear_combination Real.sin a ^ 2 * Real.cosh_sq p + Real.sinh p ^ 2 * Real.sin_sq_add_cos_sq a
-
 /-- For real `a` and `p ≥ 0`, `|γ(p) sin (a + ip)|² = 2 (sin² a + sinh² p) / sinh 2p`. -/
 theorem norm_resonanceFactor_mul_sin_sq (hp : 0 ≤ p) (a : ℝ) :
     ‖(resonanceFactor p : ℂ) * Complex.sin (a + p * Complex.I)‖ ^ 2 =
       2 * (Real.sin a ^ 2 + Real.sinh p ^ 2) / Real.sinh (2 * p) := by
-  rw [norm_mul, mul_pow, norm_sin_ofReal_add_ofReal_mul_I_sq, Complex.norm_real, Real.norm_eq_abs,
-    sq_abs, resonanceFactor_sq hp, div_mul_eq_mul_div]
+  rw [norm_mul, mul_pow, Complex.norm_sq_sin_eq, Complex.norm_real, Real.norm_eq_abs, sq_abs,
+    resonanceFactor_sq hp, div_mul_eq_mul_div]
+  simp
 
 /-- For real `a` and `p`, `tanh p ≤ |γ(p) sin (a + ip)|²`. For `p ≤ 0` the left side is
 nonpositive. -/

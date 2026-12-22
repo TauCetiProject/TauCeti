@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.ResonanceSet
 public import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Basic
+public import TauCeti.Analysis.ODE.DiracSystem.Resonance.Sets
 import TauCeti.Analysis.ODE.DiracSystem.HermiteBiehler.Reflection
 import TauCeti.Analysis.ODE.DiracSystem.ZeroFree
 
@@ -132,46 +132,6 @@ theorem isDiracResonanceFree_neg_potential_iff (hq : LocallyIntegrableOn q (Ici 
     resonanceTimes_diracHermiteBiehlerDirichlet_neg_potential hq, and_comm]
 
 /-! ### Potentials vanishing near infinity -/
-
-/-- If `q` vanishes almost everywhere on `[T₀, ∞)`, the `j`-th column `X` of the fundamental
-matrix satisfies `X₀(t, z) - i X₁(t, z) = e^{-iz(t - T₀)} (X₀(T₀, z) - i X₁(T₀, z))` for
-`t ≥ T₀ ≥ 0`. -/
-private theorem diracFundamentalMatrix_sub_I_mul_eq_exp_mul_of_ae_eq_zero
-    (hq : IntegrableOn q (Icc 0 T₀)) (h0 : 0 ≤ T₀) (hq0 : ∀ᵐ r, T₀ ≤ r → q r = 0) (ht : T₀ ≤ t)
-    (z : ℂ) (j : Fin 2) :
-    diracFundamentalMatrix q t z 0 j - I * diracFundamentalMatrix q t z 1 j =
-      exp (-I * z * (t - T₀)) *
-        (diracFundamentalMatrix q T₀ z 0 j - I * diracFundamentalMatrix q T₀ z 1 j) := by
-  have hq' : IntegrableOn q (Icc T₀ t) := by
-    refine integrableOn_zero.congr_fun_ae ?_
-    filter_upwards [ae_restrict_of_ae hq0, ae_restrict_mem measurableSet_Icc] with r hr hrm
-    exact (hr hrm.1).symm
-  have hqt : IntegrableOn q (Icc 0 t) := by
-    rw [← Icc_union_Icc_eq_Icc h0 ht]
-    exact hq.union hq'
-  rw [diracFundamentalMatrix_sub_I_mul_eq_exp_mul_add_integral hqt ⟨le_rfl, h0.trans ht⟩
-    ⟨h0, ht⟩ ⟨h0.trans ht, le_rfl⟩ z j, add_eq_left]
-  refine intervalIntegral.integral_zero_ae ?_
-  filter_upwards [hq0] with r hr hrm
-  rw [uIoc_of_le ht] at hrm
-  simp [hr hrm.1.le]
-
-/-- **The free evolution of `E`.** If `q` is integrable on `[0, T₀]` and vanishes almost everywhere
-on `[T₀, ∞)`, then `E(t, z) = e^{-iz(t - T₀)} E(T₀, z)` for `t ≥ T₀ ≥ 0`. -/
-theorem diracHermiteBiehler_eq_exp_mul_of_ae_eq_zero (hq : IntegrableOn q (Icc 0 T₀))
-    (h0 : 0 ≤ T₀) (hq0 : ∀ᵐ r, T₀ ≤ r → q r = 0) (ht : T₀ ≤ t) (z : ℂ) :
-    diracHermiteBiehler q t z = exp (-I * z * (t - T₀)) * diracHermiteBiehler q T₀ z := by
-  simpa only [diracHermiteBiehler_def] using
-    diracFundamentalMatrix_sub_I_mul_eq_exp_mul_of_ae_eq_zero hq h0 hq0 ht z 0
-
-/-- **The free evolution of `E~`.** If `q` is integrable on `[0, T₀]` and vanishes almost
-everywhere on `[T₀, ∞)`, then `E~(t, z) = e^{-iz(t - T₀)} E~(T₀, z)` for `t ≥ T₀ ≥ 0`. -/
-theorem diracHermiteBiehlerDirichlet_eq_exp_mul_of_ae_eq_zero (hq : IntegrableOn q (Icc 0 T₀))
-    (h0 : 0 ≤ T₀) (hq0 : ∀ᵐ r, T₀ ≤ r → q r = 0) (ht : T₀ ≤ t) (z : ℂ) :
-    diracHermiteBiehlerDirichlet q t z =
-      exp (-I * z * (t - T₀)) * diracHermiteBiehlerDirichlet q T₀ z := by
-  simpa only [diracHermiteBiehlerDirichlet_def] using
-    diracFundamentalMatrix_sub_I_mul_eq_exp_mul_of_ae_eq_zero hq h0 hq0 ht z 1
 
 /-- **Potentials vanishing near infinity have no resonances.** If `q` is integrable on `[0, T₀]`
 and vanishes almost everywhere on `[T₀, ∞)`, every real point is resonance-free: for `t ≥ T₀` the

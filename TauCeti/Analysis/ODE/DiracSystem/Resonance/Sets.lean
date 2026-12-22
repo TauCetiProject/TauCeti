@@ -26,7 +26,7 @@ defines the boxes in which they are counted and the sets of times at which they 
 
 The size `C` is a function of the time; a constant size is `fun _ ↦ C`. For the Hermite–Biehler
 functions of a Dirac system these sets are used in
-`TauCeti.Analysis.ODE.DiracSystem.Resonance`.
+`TauCeti.Analysis.ODE.DiracSystem.Resonance.Basic`.
 
 ## Main results
 
@@ -79,7 +79,7 @@ theorem resonanceBox_mono (s : ℝ) : Monotone (resonanceBox s) := fun _ _ h _ h
   ⟨hz.1.trans h, hz.2.trans h⟩
 
 /-- A box of negative size is empty. -/
-theorem resonanceBox_of_neg (hC : C < 0) : resonanceBox s C = ∅ :=
+theorem resonanceBox_eq_empty_of_neg (hC : C < 0) : resonanceBox s C = ∅ :=
   eq_empty_of_forall_notMem fun _ hz ↦ (hz.1.trans_lt hC).not_ge (abs_nonneg _)
 
 /-- A box is compact. -/
@@ -133,10 +133,12 @@ def lowResonanceTimes (F : ℝ → ℂ → ℂ) (s : ℝ) (C : ℝ → ℝ) : Se
 variable {F G : ℝ → ℂ → ℂ} {t : ℝ} {c c' : ℝ → ℝ}
 
 /-- Membership in `T₀(s, C)`. -/
+@[simp]
 theorem mem_resonanceTimes :
     t ∈ resonanceTimes F s c ↔ 0 < t ∧ ∃ z ∈ resonanceBox s (c t / t), F t z = 0 := Iff.rfl
 
 /-- Membership in `T₁(s, C)`. -/
+@[simp]
 theorem mem_lowResonanceTimes :
     t ∈ lowResonanceTimes F s c ↔
       0 < t ∧ ∀ z ∈ resonanceBox s (c t / t), F t z = 0 → z.im < -1 / t := Iff.rfl
