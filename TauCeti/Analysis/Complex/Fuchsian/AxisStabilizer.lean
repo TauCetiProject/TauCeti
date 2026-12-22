@@ -5,12 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Axis
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Dilation
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Endpoint.Dilation
 
 import TauCeti.Analysis.Complex.Fuchsian.DilationPeriods
-import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Endpoint
-import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Translation
-import TauCeti.Topology.Algebra.Order.Archimedean
 
 /-!
 # The stabilizer of a hyperbolic ideal endpoint pair
@@ -87,20 +85,13 @@ theorem exists_zpowers_eq_stabilizer_fixedBy_of_two_lt_abs_trace [DiscreteTopolo
       IsLeast {u : ℝ | 0 < u ∧
         ∃ a ∈ stabilizer Γ (fixedBy (OnePoint ℝ) (A : PSL(2, ℝ))),
           ∀ t : ℝ, a • geodesicLine p t = geodesicLine p (u + t)} ℓ := by
-  obtain ⟨p, hs, hconj⟩ := exists_eq_conj_dilation_translationLength_of_two_lt_abs_trace htr
+  obtain ⟨p, ℓ, hs, hconj, -, hℓ⟩ := exists_isLeast_pos_dilationPeriods_of_two_lt_abs_trace hA htr
   let s := translationLength ℍ (A : PSL(2, ℝ))
-  let := discreteTopology_dilationPeriods (Γ := Γ) p
-  have hs_mem : s ∈ dilationPeriods Γ p := mem_dilationPeriods.mpr (hconj ▸ hA)
-  have hperiods : dilationPeriods Γ p ≠ ⊥ := fun h ↦ hs.ne'
-    (AddSubgroup.mem_bot.mp (h ▸ hs_mem))
-  obtain ⟨ℓ, hℓ⟩ := AddSubgroup.exists_isLeast_pos_of_discreteTopology hperiods
   have hmul := AddSubgroup.zmultiples_eq_of_isLeast_mem_and_pos hℓ
   let γ : Γ := ⟨p * ↑(dilation ℓ) * p⁻¹, mem_dilationPeriods.mp hℓ.1.1⟩
   have hγpow (n : ℤ) : ((γ ^ n : Γ) : PSL(2, ℝ)) = p * ↑(dilation (n * ℓ)) * p⁻¹ := by
-    rw [Subgroup.coe_zpow]
-    -- Express the chosen lift using the conjugation automorphism to apply `map_zpow`.
-    change (MulAut.conj p (↑(dilation ℓ) : PSL(2, ℝ))) ^ n = MulAut.conj p ↑(dilation (n * ℓ))
-    rw [← map_zpow, ← QuotientGroup.mk_zpow, dilation_zpow]
+    simp only [Subgroup.coe_zpow, γ]
+    rw [conj_zpow, ← QuotientGroup.mk_zpow, dilation_zpow]
   have hγshift (n : ℤ) (t : ℝ) : γ ^ n • geodesicLine p t = geodesicLine p (n * ℓ + t) := by
     rw [Subgroup.smul_def, hγpow, conj_dilation_smul_geodesicLine]
   have hfix : fixedBy (OnePoint ℝ) (A : PSL(2, ℝ)) =
@@ -122,9 +113,9 @@ theorem exists_zpowers_eq_stabilizer_fixedBy_of_two_lt_abs_trace [DiscreteTopolo
   · intro t
     rw [hconj, conj_dilation_smul_geodesicLine]
   · intro m n hmn
-    have hpoint := congrArg (fun a : Γ ↦ a • geodesicLine p 0) hmn
-    simp only [hγshift, add_zero] at hpoint
-    exact_mod_cast mul_right_cancel₀ hℓ.1.2.ne' (geodesicLine_injective p hpoint)
+    have h := congrArg (fun a : Γ ↦ (a : PSL(2, ℝ))) hmn
+    simp only [hγpow] at h
+    exact_mod_cast mul_right_cancel₀ hℓ.1.2.ne' (conj_dilation_injective p h)
   · refine ⟨⟨hℓ.1.2, γ, hstab ▸ mem_zpowers γ, ?_⟩, ?_⟩
     · simpa only [zpow_one, Int.cast_one, one_mul] using hγshift 1
     · rintro u ⟨hu, a, ha, hashift⟩

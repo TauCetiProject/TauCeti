@@ -5,22 +5,16 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.GroupAction.FixedPoints
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic
-public import TauCeti.Topology.Compactification.OnePoint.ProjectiveLine
-
-import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Endpoint
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Endpoint
 
 /-!
-# Dilations along an axis and their ideal endpoints
+# Ideal endpoints of dilations
 
-Conjugating a dilation by a frame shifts the unit-speed parameter of the corresponding
-geodesic line. A nonzero shift fixes exactly the two ideal endpoints. An element exchanging
-the standard endpoints `0` and `∞` squares to the identity.
+A nontrivial dilation fixes exactly the two ideal endpoints of its axis. A projective
+transformation exchanging the standard endpoints `0` and `∞` squares to the identity.
 
 ## Main results
 
-* `conj_dilation_smul_geodesicLine` gives the signed shift along the framed axis.
 * `fixedBy_dilation` and `fixedBy_conj_dilation` compute the ideal fixed points.
 * `sq_eq_one_of_smul_zero_eq_infty_of_smul_infty_eq_zero` gives the square of an endpoint exchange.
 -/
@@ -33,11 +27,6 @@ open TauCeti (pslS pslS_mul_self)
 open scoped MatrixGroups OnePoint Pointwise
 
 namespace TauCeti.UpperHalfPlane
-
-/-- Conjugating a dilation by `p` shifts the signed arclength parameter on `geodesicLine p`. -/
-theorem conj_dilation_smul_geodesicLine (p : PSL(2, ℝ)) (s t : ℝ) :
-    (p * ↑(dilation s) * p⁻¹) • geodesicLine p t = geodesicLine p (s + t) := by
-  rw [smul_geodesicLine, inv_mul_cancel_right, geodesicLine_mul_dilation]
 
 /-- The ideal fixed points of a nontrivial dilation are `0` and `∞`. -/
 theorem fixedBy_dilation {s : ℝ} (hs : s ≠ 0) :

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.Fuchsian.Covolume
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
-import Mathlib.Algebra.Group.Subgroup.Order
 import Mathlib.Analysis.Complex.UpperHalfPlane.FixedPoints
 import TauCeti.Analysis.Complex.Fuchsian.DilationPeriods
 import TauCeti.Analysis.Complex.Fuchsian.DirichletDomain.Thick
@@ -15,9 +14,7 @@ import TauCeti.Analysis.Complex.Fuchsian.Margulis
 import TauCeti.Analysis.Complex.Fuchsian.ProperAction
 import TauCeti.Analysis.Complex.UpperHalfPlane.Displacement
 import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Endpoint
-import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Translation
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
-import TauCeti.Topology.Algebra.Order.Archimedean
 import TauCeti.Topology.MetricSpace.IsometricSMul
 
 /-!
@@ -245,16 +242,10 @@ theorem IsCofinite.exists_pos_le_dist_smul_of_two_lt_abs_trace (hΓ : Γ.IsCofin
   obtain ⟨δ, hδ, hδε, hδc⟩ := hev.exists
   refine ⟨δ, hδ, fun A hA htr z ↦ ?_⟩
   -- `A` is conjugate to a dilation, and some dilation along the same axis is minimal
-  obtain ⟨σ, hs, hAeq⟩ :=
-    TauCeti.UpperHalfPlane.exists_eq_conj_dilation_translationLength_of_two_lt_abs_trace htr
-  let s := translationLength ℍ (A : PSL(2, ℝ))
-  let := discreteTopology_dilationPeriods (Γ := Γ) σ
-  have hs_mem : s ∈ dilationPeriods Γ σ := mem_dilationPeriods.mpr (hAeq ▸ hA)
-  have hperiods : dilationPeriods Γ σ ≠ ⊥ := fun h ↦ hs.ne'
-    (AddSubgroup.mem_bot.mp (h ▸ hs_mem))
-  obtain ⟨s₀, hmin⟩ := AddSubgroup.exists_isLeast_pos_of_discreteTopology hperiods
+  obtain ⟨σ, s₀, hs, -, hs_mem, hmin⟩ :=
+    exists_isLeast_pos_dilationPeriods_of_two_lt_abs_trace hA htr
   have hs₀ : 0 < s₀ := hmin.1.2
-  have hAz : s ≤ dist (A • z) z := by
+  have hAz : translationLength ℍ (A : PSL(2, ℝ)) ≤ dist (A • z) z := by
     rw [← pslMk_smul]
     exact translationLength_le_dist_smul ℍ (A : PSL(2, ℝ)) z
   refine le_trans ?_ ((hmin.2 ⟨hs_mem, hs⟩).trans hAz)
