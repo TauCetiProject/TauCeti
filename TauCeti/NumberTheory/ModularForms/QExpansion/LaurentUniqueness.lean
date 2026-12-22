@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
-public import TauCeti.Analysis.Complex.UpperHalfPlane.CuspCoordinate
+public import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Topology
 
 /-!
@@ -21,46 +21,6 @@ public noncomputable section
 open Filter Function Set UpperHalfPlane
 open scoped Topology
 namespace TauCeti.UpperHalfPlane
-/-- This reconstruction adapts Mathlib's `hasFPowerSeriesOnBall_update` and
-`hasFPowerSeriesOnBall_cuspFunction` from `Mathlib/NumberTheory/ModularForms/QExpansion.lean`:
-it uses the same update at zero and continuity argument, but starts from eventual convergence at
-`atImInfty`. The coefficient-identification step below likewise adapts `qExpansion_coeff_unique`.
--/
-private theorem hasFPowerSeriesAt_cuspFunction_of_eventually {f : ℍ → ℂ} {c : ℕ → ℂ}
-    {h : ℝ} (hh : 0 < h)
-    (hf : ∀ᶠ τ : ℍ in atImInfty,
-      HasSum (fun m ↦ c m • Function.Periodic.qParam h τ ^ m) (f τ)) :
-    HasFPowerSeriesAt (cuspFunction h f) (.ofScalars ℂ c) 0 := by
-  let g := update (cuspFunction h f) 0 (c 0)
-  have hpunct : ∀ᶠ q : ℂ in 𝓝[≠] 0,
-      HasSum (fun m ↦ c m • q ^ m) (cuspFunction h f q) := by
-    filter_upwards [self_mem_nhdsWithin,
-      eventually_nhdsWithin_of_eventually_nhds (Metric.ball_mem_nhds 0 one_pos),
-      (tendsto_comap_im_ofComplex.comp (Function.Periodic.invQParam_tendsto hh)).eventually hf]
-      with q hq hqball hsum
-    have hqnorm : ‖q‖ < 1 := by simpa [Metric.mem_ball] using hqball
-    have hqim := Function.Periodic.im_invQParam_pos_of_norm_lt_one hh hqnorm (by simpa using hq)
-    have hcusp := Function.Periodic.cuspFunction_eq_of_ne_zero h (f ∘ ofComplex) hq
-    have hcusp' : cuspFunction h f q = f (ofComplex (Function.Periodic.invQParam h q)) := by
-      simpa [UpperHalfPlane.cuspFunction] using hcusp
-    rw [hcusp']
-    simpa [UpperHalfPlane.ofComplex_apply_of_im_pos hqim,
-      Function.Periodic.qParam_right_inv hh.ne' (by simpa using hq)] using hsum
-  have hg : HasFPowerSeriesAt g (.ofScalars ℂ c) 0 := by
-    rw [hasFPowerSeriesAt_iff]
-    rw [eventually_nhdsWithin_iff] at hpunct
-    filter_upwards [hpunct] with q hq
-    by_cases hq0 : q = 0
-    · subst q
-      simpa +contextual [g, zero_pow_eq] using hasSum_ite_eq 0 (c 0)
-    · simpa [g, update_of_ne hq0, mul_comm] using hq hq0
-  have heq : g =ᶠ[𝓝[≠] 0] cuspFunction h f := by
-    filter_upwards [self_mem_nhdsWithin] with q hq
-    exact update_of_ne hq _ _
-  exact hg.congr
-    (TauCeti.UpperHalfPlane.cuspFunction_eventuallyEq_nhds_of_continuousAt
-      heq.symm hg.continuousAt).symm
-
 /-- If `f` eventually near `i∞` equals the Laurent sum with coefficients `c`, and `c` vanishes
 below `-k`, then `c n` is the `n`-th coefficient of `laurentQExpansion h f`. -/
 theorem laurentQExpansion_coeff_unique_of_eventually {f : ℍ → ℂ} {h : ℝ} (hh : 0 < h)
@@ -80,9 +40,10 @@ theorem laurentQExpansion_coeff_unique_of_eventually {f : ℍ → ℂ} {h : ℝ}
   have hcoeff (m : ℕ) : c ((m : ℤ) - k) =
       (UpperHalfPlane.qExpansion h
         (fun τ ↦ Function.Periodic.qParam h τ ^ k * f τ)).coeff m := by
-    simpa [UpperHalfPlane.qExpansion_coeff, div_eq_mul_inv, mul_comm] using
+    simpa only [FormalMultilinearSeries.coeff_ofScalars] using
       congr(FormalMultilinearSeries.coeff
-        $(hp.eq_formalMultilinearSeries hp.analyticAt.hasFPowerSeriesAt) m)
+        $(hp.eq_formalMultilinearSeries
+          (UpperHalfPlane.hasFPowerSeriesAt_cuspFunction hp.analyticAt)) m)
   rw [ TauCeti.UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul
     hh hp.analyticAt, HahnSeries.coeff_single_mul, one_mul, PowerSeries.coeff_coe]
   by_cases hn : n < -(k : ℤ)
