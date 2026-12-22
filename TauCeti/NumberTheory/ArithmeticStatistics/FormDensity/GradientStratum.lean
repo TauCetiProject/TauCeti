@@ -149,16 +149,12 @@ theorem pow_le_pow_mul_card_primitiveZeros_of_cappedValuation_eq [hp : Fact p.Pr
           exact Nat.pow_le_pow_right hp.out.pos (Nat.mul_le_mul_right _ e.le_succ)
       _ ≤ _ := Nat.mul_le_mul_left _ (card_pos.mpr ⟨x, hx⟩)
   -- Below the cap, lift `a` and `x` to an integral form `F` and an integral point `x'`.
-  set F : MvPolynomial σ ℤ := form fun m ↦ ((a m).val : ℤ)
-  set x' : σ → ℤ := fun i ↦ ((x i).val : ℤ)
-  have hmap : map (Int.castRingHom (ZMod (p ^ r))) F = form a := by
-    rw [map_form]
-    congr 1
-    funext m
-    simp
+  obtain ⟨F, hmap⟩ := map_surjective (Int.castRingHom (ZMod (p ^ r))) ZMod.intCast_surjective
+    (form a)
+  obtain ⟨x', hxx⟩ : ∃ x' : σ → ℤ, (fun j ↦ (x' j : ZMod (p ^ r))) = x :=
+    ZMod.intCast_surjective.comp_left x
   have hF (b : σ → ZMod (p ^ r)) : aeval b F = eval b (form a) := by
     rw [aeval_eq_eval₂_intCastRingHom, ← eval_map, hmap]
-  have hxx : (fun j ↦ (x' j : ZMod (p ^ r))) = x := funext fun j ↦ by simp [x']
   have hgrad (i : σ) : eval x (pderiv i (form a)) = (eval x' (pderiv i F) : ZMod (p ^ r)) := by
     rw [← aeval_intCast_eq_intCast_eval, hxx, aeval_eq_eval₂_intCastRingHom, ← eval_map,
       ← pderiv_map, hmap]
@@ -178,12 +174,12 @@ theorem pow_le_pow_mul_card_primitiveZeros_of_cappedValuation_eq [hp : Fact p.Pr
     Int.cast_zero] at hb
   refine mem_primitiveZeros.mpr ⟨mem_primitiveVectors_of_natCast_pow_dvd_sub e.succ_ne_zero
     (mem_primitiveZeros.mp hx).1 fun i ↦ ?_, hb.2⟩
-  simpa [x'] using hb.1 i
+  simpa [← hxx] using hb.1 i
 
 /-- **The local density is bounded below on a gradient stratum.** Let `p` be prime. If the
 coefficient vector `a` of a form in `n + 1` variables lies in the gradient stratum
-`R^{(e)}(p ^ r)`, that is `f_a` has a primitive zero modulo `p ^ r` at which the gradient has capped
-valuation `e`, then `σ(a; p ^ r) ≥ p ^ (-(e + 1) n)`. -/
+`R^{(e)}(p ^ r)`, that is `a` is primitive and `f_a` has a primitive zero modulo `p ^ r` at which
+the gradient has capped valuation `e`, then `σ(a; p ^ r) ≥ p ^ (-(e + 1) n)`. -/
 theorem inv_pow_le_localDensity_of_mem_gradientStratum [Fact p.Prime] {n : ℕ}
     {a : Monomials (Fin (n + 1)) d → ZMod (p ^ r)}
     (ha : a ∈ gradientStratum (Fin (n + 1)) p r d e) :

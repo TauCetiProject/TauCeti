@@ -43,9 +43,10 @@ lifts modulo `p ^ (m + 1)`: on average, each such solution has `p ^ (s - 1)` lif
 The hypothesis `m ≥ 2δ + 1` cannot be dropped: for odd `p`, `F = t²`, `A = 0`, `δ = 1` and `ℓ = 0`
 (no congruence condition) there are `p - 1` solutions modulo `p ^ 2` and none modulo `p ^ 3`.
 
-In the form used for local densities of hypersurfaces, `F` has a zero `x ∈ ℤ^σ` whose gradient has
-`p`-adic valuation exactly `e`. Moving a residue by multiples of `p ^ k`, for `k` beyond the capped
-valuation of its gradient, leaves that valuation unchanged
+In the form used for local densities of hypersurfaces, `x ∈ ℤ^σ` is an integral representative
+whose gradient has `p`-adic valuation exactly `e` and with `F(x) ≡ 0 mod p ^ min M (2e + 1)` at the
+target level `M`; it need not be an integral zero of `F`. Moving a residue by multiples of `p ^ k`,
+for `k` beyond the capped valuation of its gradient, leaves that valuation unchanged
 (`FormDensity.cappedValuation_aeval_pderiv_eq_of_dvd_sub`). Hence every residue congruent to `x`
 modulo `p ^ (e + 1)` has gradient valuation `e` again, so `R_e(p ^ M, A; p ^ (e + 1))` with centre
 `x` is the set of all solutions of `F ≡ A` congruent to `x` modulo `p ^ (e + 1)`
@@ -115,20 +116,6 @@ private theorem aeval_add_smul_eq (F : MvPolynomial σ ℤ) {r k : ℕ} (hk : r 
   aeval_add_smul_of_sq_eq_zero F (by rw [← pow_mul, ZMod.natCast_pow_eq_zero_of_le p (by omega)])
     T u
 
-omit [Fintype σ] in
-/-- Modulo `p ^ r`, translating by multiples of `p ^ k` does not change the value of `F` at a point
-`T` whose gradient is divisible by `p ^ δ`, when `r ≤ 2k` and `r ≤ k + δ`: the linear term of the
-Taylor expansion vanishes. -/
-private theorem aeval_add_smul_eq_self [Finite σ] (F : MvPolynomial σ ℤ) {r k δ : ℕ}
-    (hk : r ≤ 2 * k) (hkδ : r ≤ k + δ) {T : σ → ZMod (p ^ r)}
-    (hT : ∀ i, (p : ZMod (p ^ r)) ^ δ ∣ aeval T (pderiv i F)) (u : σ → ZMod (p ^ r)) :
-    aeval (T + (p : ZMod (p ^ r)) ^ k • u) F = aeval T F := by
-  cases nonempty_fintype σ
-  obtain ⟨w, hw⟩ : (p : ZMod (p ^ r)) ^ δ ∣ ∑ i, aeval T (pderiv i F) * u i :=
-    dvd_sum fun i _ ↦ dvd_mul_of_dvd_left (hT i) _
-  rw [aeval_add_smul_eq F hk, hw, ← mul_assoc, ← pow_add, ZMod.natCast_pow_eq_zero_of_le p hkδ,
-    zero_mul, add_zero]
-
 /-- **Translation invariance.** If `2δ < m` and `ℓ + δ ≤ m`, the set `R_δ(p ^ m, A; p ^ ℓ)` is a
 union of cosets modulo `p ^ (m - δ)`. -/
 theorem add_smul_mem_gradientValuationSolutions [NeZero p] {F : MvPolynomial σ ℤ} {A : ℤ}
@@ -142,7 +129,10 @@ theorem add_smul_mem_gradientValuationSolutions [NeZero p] {F : MvPolynomial σ 
     ((ZMod.le_cappedValuation_iff_natCast_pow_dvd _).mp hgrad.ge).2 i
   refine ⟨?_, ?_, fun i ↦ ?_⟩
   · -- The linear term of the Taylor expansion vanishes modulo `p ^ m`.
-    rw [aeval_add_smul_eq_self F (by omega) (by omega) hgdvd, hF]
+    refine (aeval_add_smul_eq_self_of_sq_eq_zero F (by
+      rw [← pow_mul, ZMod.natCast_pow_eq_zero_of_le p (by omega)]) (fun i ↦ ?_) u).trans hF
+    obtain ⟨w, hw⟩ := hgdvd i
+    rw [hw, ← mul_assoc, ← pow_add, ZMod.natCast_pow_eq_zero_of_le p (by omega), zero_mul]
   · -- The point moves by a multiple of `p ^ (m - δ)`, beyond the gradient valuation `δ`.
     rw [cappedValuation_aeval_pderiv_eq_of_dvd_sub (t := t) (t' := t + d • u) (k := m - δ)
       (by omega) fun i ↦ by simp [d], hgrad]
@@ -395,13 +385,15 @@ private theorem gradientValuationSolutions_eq_filter_of_le_two_mul_add_one [NeZe
     funext i
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul, X, ← hu i, add_sub_cancel]
   -- The linear term is divisible by `p ^ (e + 1) * p ^ e`, which vanishes modulo `p ^ M`.
-  have hgX (i : σ) : (p : ZMod (p ^ M)) ^ e ∣ aeval X (pderiv i F) := by
-    rw [aeval_intCast_eq_intCast_eval, ZMod.natCast_pow_dvd_intCast_iff he.le]
-    exact hdvd i
+  have hgX (i : σ) : (p : ZMod (p ^ M)) ^ (e + 1) * aeval X (pderiv i F) = 0 := by
+    obtain ⟨w, hw⟩ := hdvd i
+    rw [aeval_intCast_eq_intCast_eval, hw, Int.cast_mul, Int.cast_pow, Int.cast_natCast,
+      ← mul_assoc, ← pow_add, ZMod.natCast_pow_eq_zero_of_le p (by omega), zero_mul]
   have hX : aeval X F = 0 := by
     rw [aeval_intCast_eq_intCast_eval, ZMod.intCast_zmod_eq_zero_iff_dvd, Nat.cast_pow]
     exact hF
-  rw [hbX, aeval_add_smul_eq_self F (by omega) (by omega) hgX, hX, Int.cast_zero]
+  rw [hbX, aeval_add_smul_eq_self_of_sq_eq_zero F
+    (by rw [← pow_mul, ZMod.natCast_pow_eq_zero_of_le p (by omega)]) hgX, hX, Int.cast_zero]
 
 /-- **Solutions near a zero of exact gradient valuation.** Let `p` be prime and `x ∈ ℤ^σ` a zero of
 `F` modulo `p ^ min M (2e + 1)` such that `p ^ e` divides every partial derivative `∂F/∂tᵢ(x)` but
@@ -426,7 +418,7 @@ theorem pow_le_pow_mul_card_gradientValuationSolutions [hp : Fact p.Prime] {F : 
   have base {M' : ℕ} (he' : e < M') (hM' : M' ≤ 2 * e + 1) (hF' : (p : ℤ) ^ M' ∣ eval x F) :
       p ^ (M' * s) ≤ p ^ ((e + 1) * s) * #(gradientValuationSolutions p M' F 0 e x (e + 1)) := by
     rw [gradientValuationSolutions_eq_filter_of_le_two_mul_add_one he' hM' hdvd hndvd hF',
-      ZMod.card_filter_forall_natCast_pow_dvd_sub he', hs, ← pow_add]
+      ZMod.card_filter_forall_natCast_pow_dvd_sub, hs, ← pow_add]
     refine Nat.pow_le_pow_right hp0 ?_
     obtain ⟨t, rfl⟩ : ∃ t, M' = e + 1 + t := ⟨M' - (e + 1), by omega⟩
     rw [Nat.add_sub_cancel_left]
