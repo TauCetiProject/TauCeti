@@ -91,10 +91,10 @@ theorem kronecker_mulVec_uncurry {R i j k l : Type*} [NonUnitalCommSemiring R]
 /-- If `X * X' = 1`, then `M y` is read off from the Kronecker action on `vec Mᵀ`: the entry `i` of
 `A (M y)` is the sum over `j` of the entry `(i, j)` of `(A ⊗ₖ Xᵀ) (vec Mᵀ)`, which is
 `(A * M * X) i j`, times the entry `j` of `X' y`. -/
-theorem mulVec_mulVec_apply_eq_sum_kronecker_mulVec_vec {R m n : Type*} [CommSemiring R]
-    [Fintype m] [Fintype n] [DecidableEq n] (A : Matrix m m R) {X X' : Matrix n n R}
-    (h : X * X' = 1) (M : Matrix m n R) (y : n → R) (i : m) :
-    (A *ᵥ (M *ᵥ y)) i = ∑ j, ((A ⊗ₖ Xᵀ) *ᵥ (Mᵀ).vec) (i, j) * (X' *ᵥ y) j := by
+theorem mulVec_mulVec_apply_eq_sum_kronecker_mulVec_vec {R l m n k : Type*} [CommSemiring R]
+    [Fintype m] [Fintype n] [Fintype k] [DecidableEq n] (A : Matrix l m R) {X : Matrix n k R}
+    {X' : Matrix k n R} (h : X * X' = 1) (M : Matrix m n R) (y : n → R) (i : l) :
+    (A *ᵥ (M *ᵥ y)) i = ∑ j : k, ((A ⊗ₖ Xᵀ) *ᵥ (Mᵀ).vec) (i, j) * (X' *ᵥ y) j := by
   have hprod : A *ᵥ (M *ᵥ y) = (A * M * X) *ᵥ (X' *ᵥ y) := by
     rw [mulVec_mulVec, mulVec_mulVec, Matrix.mul_assoc _ X, h, Matrix.mul_one]
   rw [hprod, kronecker_mulVec_vec]
