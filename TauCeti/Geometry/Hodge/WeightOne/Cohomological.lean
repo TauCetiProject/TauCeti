@@ -134,22 +134,8 @@ the lattice, and all other Hodge numbers vanish. -/
 theorem two_mul_cohomological_hodgeNumber (p : ℤ) :
     2 * (cohomological J hℂ).hodgeNumber p =
       if p = 0 ∨ p = 1 then Module.finrank ℤ V else 0 := by
-  have hfin : Module.Finite ℂ Vℂ := hℂ.finite
-  have hrank : Module.finrank ℂ Vℂ = Module.finrank ℤ V := hℂ.finrank_eq_of_free
-  split_ifs with hp
-  · obtain ⟨q, hq, hpiece⟩ : ∃ q : ℤ, (q = -1 ∨ q = 0) ∧
-        (cohomological J hℂ).piece p = ((homological J hℂ).piece q).dualAnnihilator := by
-      obtain rfl | rfl := hp
-      · exact ⟨-1, by simp, by rw [cohomological_piece_zero, homological_piece_neg_one]⟩
-      · exact ⟨0, by simp, by rw [cohomological_piece_one, homological_piece_zero]⟩
-    have h := two_mul_homological_hodgeNumber J hℂ q
-    rw [ite_eq_left hq, Hodge.HodgeStructureOn.hodgeNumber_def] at h
-    have h' := Subspace.finrank_add_finrank_dualAnnihilator_eq ((homological J hℂ).piece q)
-    rw [Hodge.HodgeStructureOn.hodgeNumber_def, hpiece]
-    omega
-  · rw [not_or] at hp
-    rw [Hodge.HodgeStructureOn.hodgeNumber_def, cohomological_piece_eq_bot J hℂ hp.1 hp.2,
-      finrank_bot, mul_zero]
+  rw [cohomological_def, Hodge.HodgeStructure.hodgeNumber_dual, two_mul_homological_hodgeNumber]
+  exact if_congr (by omega) rfl rfl
 
 section Hom
 

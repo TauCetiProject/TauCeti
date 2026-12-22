@@ -9,7 +9,9 @@ public import TauCeti.Algebra.Module.ZLattice.Quotient.Torsion
 public import TauCeti.Topology.Algebra.Module.Submodule
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.AnalyticFamily.Immersion
 public import TauCeti.Topology.Algebra.PointTopology.Scheme.Group
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Algebra.Algebra.Tower
+import TauCeti.Algebra.Module.ZLattice.Rank
 import TauCeti.LinearAlgebra.Submodule.DirectedUnion
 import TauCeti.Topology.Algebra.Module.DiscreteSubgroup
 import TauCeti.Topology.Algebra.PointTopology.Scheme.Functoriality
@@ -69,10 +71,14 @@ nonzero integer `m`.
   uniformised group schemes lifts to a unique `ℂ`-linear map between the uniformising spaces
   (`apply_linearLift`, `eq_linearLift`). It is functorial in `g` (`linearLift_id`,
   `linearLift_comp`) and maps the kernel of the first uniformisation into that of the second
-  (`linearLift_mem_ker`).
+  (`linearLift_mem_ker`), so it restricts to a map of kernels
+  (`TauCeti.SchemePointTopology.IsUniformization.latticeMap`, with `latticeMap_id` and
+  `latticeMap_comp`).
 * `TauCeti.SchemePointTopology.IsUniformization.isZLattice_toIntSubmodule_ker`,
   `TauCeti.SchemePointTopology.IsUniformization.isZLattice`: the kernel of a uniformisation is a
-  full lattice, in the form of `IsZLattice`.
+  full lattice, in the form of `IsZLattice`; for finite-dimensional `V` it is free
+  (`free_toIntSubmodule_ker`) and finitely generated (`finite_toIntSubmodule_ker`) of rank
+  `2 * dim V` (`finrank_toIntSubmodule_ker`).
 * `TauCeti.SchemePointTopology.IsUniformization.natCard_torsionBy`: for a commutative group scheme
   `A` uniformised by a finite-dimensional `V`, the `Nat.card` of the points of `A(R)` killed by an
   integer `m` is `|m| ^ (2 * dim V)`; for `m ≠ 0` this is their number, and for `m = 0` it says
@@ -178,6 +184,27 @@ theorem isZLattice_toIntSubmodule_ker (h : IsUniformization e) :
     IsZLattice ℝ e.ker.toIntSubmodule :=
   have := h.discreteTopology_ker
   h.isZLattice (AddSubgroup.toIntSubmodule_toAddSubgroup e.ker).symm
+
+/-- The kernel of a uniformisation is a free abelian group. -/
+theorem free_toIntSubmodule_ker [FiniteDimensional ℂ V] (h : IsUniformization e) :
+    Module.Free ℤ e.ker.toIntSubmodule :=
+  have := h.discreteTopology_ker
+  have := h.isZLattice_toIntSubmodule_ker
+  ZLattice.module_free ℝ _
+
+/-- The kernel of a uniformisation is a finitely generated abelian group. -/
+theorem finite_toIntSubmodule_ker [FiniteDimensional ℂ V] (h : IsUniformization e) :
+    Module.Finite ℤ e.ker.toIntSubmodule :=
+  have := h.discreteTopology_ker
+  have := h.isZLattice_toIntSubmodule_ker
+  ZLattice.module_finite ℝ _
+
+/-- The kernel of a uniformisation by `V` has rank twice the complex dimension of `V`. -/
+theorem finrank_toIntSubmodule_ker [FiniteDimensional ℂ V] (h : IsUniformization e) :
+    finrank ℤ e.ker.toIntSubmodule = 2 * finrank ℂ V :=
+  have := h.discreteTopology_ker
+  have := h.isZLattice_toIntSubmodule_ker
+  ZLattice.finrank_eq_two_mul_finrank_complex _
 
 /-- **The linear factor through a uniformisation is unique.** Two `ℂ`-linear maps to `V` that
 agree after a uniformisation by `V` are equal. -/
@@ -340,6 +367,37 @@ theorem linearLift_mem_ker (h : IsUniformization e) (h' : IsUniformization e') (
     [IsMonHom g] {v : V} (hv : v ∈ e.ker) : h.linearLift h' g v ∈ e'.ker := by
   rw [AddMonoidHom.mem_ker] at hv ⊢
   rw [apply_linearLift, hv, toMul_zero, ← mapMonoidHom_apply, map_one, ofMul_one]
+
+/-- The map of kernels induced by a homomorphism `g : A ⟶ B` of uniformised group schemes: the
+restriction of its linear lift. -/
+noncomputable def latticeMap (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B)
+    [IsMonHom g] : e.ker.toIntSubmodule →ₗ[ℤ] e'.ker.toIntSubmodule :=
+  ((h.linearLift h' g).restrictScalars ℤ).restrict fun _ hv ↦ h.linearLift_mem_ker h' g hv
+
+/-- The map of kernels is the restriction of the linear lift. -/
+theorem latticeMap_def (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B)
+    [IsMonHom g] :
+    h.latticeMap h' g =
+      ((h.linearLift h' g).restrictScalars ℤ).restrict fun _ hv ↦ h.linearLift_mem_ker h' g hv :=
+  (rfl)
+
+/-- The map of kernels is the linear lift. -/
+@[simp]
+theorem coe_latticeMap_apply (h : IsUniformization e) (h' : IsUniformization e') (g : A ⟶ B)
+    [IsMonHom g] (x : e.ker.toIntSubmodule) :
+    (h.latticeMap h' g x : V') = h.linearLift h' g x :=
+  (rfl)
+
+/-- The identity induces the identity of the kernel. -/
+@[simp]
+theorem latticeMap_id (h : IsUniformization e) : h.latticeMap h (𝟙 A) = LinearMap.id :=
+  LinearMap.ext fun x ↦ Subtype.ext (by simp)
+
+/-- A composite induces the composite of the maps of kernels. -/
+theorem latticeMap_comp (h : IsUniformization e) (h' : IsUniformization e')
+    (h'' : IsUniformization e'') (g : A ⟶ B) [IsMonHom g] (g' : B ⟶ C) [IsMonHom g'] :
+    h.latticeMap h'' (g ≫ g') = h'.latticeMap h'' g' ∘ₗ h.latticeMap h' g :=
+  LinearMap.ext fun x ↦ Subtype.ext (by simp [h.linearLift_comp h' h'' g g'])
 
 end Map
 
