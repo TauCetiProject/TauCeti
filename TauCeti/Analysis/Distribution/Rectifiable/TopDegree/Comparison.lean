@@ -5,7 +5,6 @@ Authors: Riccardo Brasca
 -/
 module
 
-public import TauCeti.Analysis.BoundedVariation.VariationMeasure
 public import TauCeti.Analysis.Distribution.Mass.TotalVariation
 public import TauCeti.Analysis.Distribution.Rectifiable.TopDegree.Basic
 
@@ -69,11 +68,9 @@ theorem localMass_weightedIntegrationCurrent_comp_extDerivCLM_eq_totalVariationO
     (hu : LocallyIntegrableOn u Ω volume) {W : Opens E} (hW : W ≤ Ω) :
     localMass (o.weightedIntegrationCurrent u ∘L
       (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) W =
-      TauCeti.totalVariationOn volume W u := by
-  rw [← mass_comp_monoCLM hW, ← ContinuousLinearMap.coe_comp,
-    ← ContinuousLinearMap.comp_monoCLM_comp_extDerivCLM,
-    o.weightedIntegrationCurrent_comp_monoCLM hu hW]
-  exact o.mass_weightedIntegrationCurrent_comp_extDerivCLM_eq_totalVariationOn (hu.mono_set hW)
+      TauCeti.totalVariationOn volume W u :=
+  o.localMass_eq_totalVariationOn_of_apply_curryLeft_eq_integral_divergenceCLM_mul _
+    (o.weightedIntegrationCurrent_comp_extDerivCLM_apply_curryLeft hu) hW
 
 /-- For a weight locally integrable on the ambient open set, the boundary of the weighted current
 has locally finite mass exactly when the weight has finite total variation near every compact
@@ -83,36 +80,23 @@ theorem hasLocallyFiniteMass_weightedIntegrationCurrent_comp_extDerivCLM_iff {u 
     HasLocallyFiniteMass (o.weightedIntegrationCurrent u ∘L
       (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) ↔
       ∀ K, IsCompact K → K ⊆ Ω → ∃ U : Opens E, K ⊆ (U : Set E) ∧
-        TauCeti.totalVariationOn volume U u ≠ ∞ := by
-  constructor
-  · intro hT K hK hKΩ
-    obtain ⟨U, hKU, hUfin⟩ := hT.exists_open_localMass_ne_top hK hKΩ
-    refine ⟨Ω ⊓ U, subset_inter hKΩ hKU, ?_⟩
-    rw [← o.localMass_weightedIntegrationCurrent_comp_extDerivCLM_eq_totalVariationOn hu
-      inf_le_left]
-    exact ne_top_of_le_ne_top hUfin (localMass_mono inf_le_right)
-  · refine fun hfin ↦ (hasLocallyFiniteMass_iff_localMass_ne_top _).2 fun K hK hKΩ ↦ ?_
-    obtain ⟨U, hKU, hUfin⟩ := hfin K hK hKΩ
-    refine ne_top_of_le_ne_top hUfin ((localMass_mono (subset_inter hKΩ hKU)).trans ?_)
-    exact (o.localMass_weightedIntegrationCurrent_comp_extDerivCLM_eq_totalVariationOn hu
-      inf_le_left).trans_le (TauCeti.totalVariationOn_mono inf_le_right)
+        TauCeti.totalVariationOn volume U u ≠ ∞ :=
+  o.hasLocallyFiniteMass_iff_of_apply_curryLeft_eq_integral_divergenceCLM_mul _
+    (o.weightedIntegrationCurrent_comp_extDerivCLM_apply_curryLeft hu)
 
-/-- For a weight locally integrable on the ambient open set, the mass measure of the boundary
-of the weighted current is the variation measure of the weight. Both are measures on `Ω` and
-are zero by convention when the weight fails to have locally finite variation in `Ω`. -/
+/-- The mass measure of the weighted boundary equals the variation measure of its weight.
+Both are measures on `Ω` and give zero when local integrability or locally finite variation
+fails there. -/
 @[simp]
-theorem massMeasure_weightedIntegrationCurrent_comp_extDerivCLM_eq_variationMeasure {u : E → ℝ}
-    (hu : LocallyIntegrableOn u Ω volume) :
+theorem massMeasure_weightedIntegrationCurrent_comp_extDerivCLM_eq_variationMeasure (u : E → ℝ) :
     massMeasure (o.weightedIntegrationCurrent u ∘L
       (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _)) =
       TauCeti.variationMeasure volume Ω u := by
-  have hfin := o.hasLocallyFiniteMass_weightedIntegrationCurrent_comp_extDerivCLM_iff (Ω := Ω) hu
-  by_cases hT : HasLocallyFiniteMass (o.weightedIntegrationCurrent u ∘L
-      (extDerivCLM : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ) →L[ℝ] _))
-  · refine TauCeti.eq_variationMeasure hu (hfin.mp hT) fun W hW ↦ ?_
-    rw [massMeasure_preimage_coe hT W.isOpen,
-      o.localMass_weightedIntegrationCurrent_comp_extDerivCLM_eq_totalVariationOn hu hW]
-  · rw [massMeasure_of_not_hasLocallyFiniteMass hT,
-      TauCeti.variationMeasure_eq_zero_of_not (fun h ↦ hT (hfin.mpr h.2))]
+  by_cases hu : LocallyIntegrableOn u Ω volume
+  · exact o.massMeasure_eq_variationMeasure_of_apply_curryLeft_eq_integral_divergenceCLM_mul _
+      (o.weightedIntegrationCurrent_comp_extDerivCLM_apply_curryLeft hu) hu
+  · rw [o.weightedIntegrationCurrent_eq_zero_of_not_locallyIntegrableOn hu, zero_comp,
+      TauCeti.variationMeasure_eq_zero_of_not (fun h ↦ hu h.1)]
+    exact (massMeasure_eq_zero_iff hasLocallyFiniteMass_zero).2 rfl
 
 end Orientation
