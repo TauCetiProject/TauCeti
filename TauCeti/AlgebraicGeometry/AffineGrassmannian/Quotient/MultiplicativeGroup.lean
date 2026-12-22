@@ -81,7 +81,7 @@ theorem loopGrassmannian_map_projection_app_eq_basePoint_of_map_eq_zero
     (loopGrassmannian k k[T;T⁻¹]).obj.map ψ.op.op
         ((loopGrassmannianProjection k k[T;T⁻¹]).app (op (op R)) (ULift.up g)) =
       loopGrassmannianBasePoint k k[T;T⁻¹] (op (op S)) := by
-  rw [TauCeti.CategoryTheory.cosetSheaf.map_π_app.{u + 1}, ← loopGrassmannianProjection_app_one]
+  rw [loopGrassmannian_map_projection_app, ← loopGrassmannianProjection_app_one]
   congr 2
   -- The unit `1 + ε t⁻¹` maps to `1 + ψ(ε) t⁻¹ = 1`.
   have hmap : pointsMulEquiv ((loopGroup k k[T;T⁻¹]).map ψ g) = 1 := by

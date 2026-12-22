@@ -29,7 +29,8 @@ that is, `G × N ≅ G ×_{G/N} G`: `N` acts freely on `G` on the right, and its
 of `π`, which is moreover locally surjective
 (`TauCeti.CategoryTheory.cosetSheaf.isLocallySurjective_π`). No normality of the image of `N` is
 needed. Before sheafification the square is a pullback without the separatedness assumption
-(`TauCeti.CategoryTheory.cosetPresheaf.isPullback_π`).
+(`TauCeti.CategoryTheory.cosetPresheaf.isPullback_π`). For the fppf homogeneous quotient of an
+affine group by a closed subgroup, see `CommHopfAlgCat.isPullback_fppfHomogeneousQuotientTorsor`.
 
 ## Main results
 
@@ -40,9 +41,6 @@ needed. Before sheafification the square is a pullback without the separatedness
 ## References
 
 * J. S. Milne, *Algebraic Groups* (2017), §5.c, homogeneous spaces and quotient sheaves.
-* `CommHopfAlgCat.isPullback_homogeneousQuotientPresheafTorsor`, the earlier formalization of this
-  square for the homogeneous quotient of an affine group by a closed subgroup, whose pointwise
-  argument is generalized in `TauCeti.CategoryTheory.cosetPresheaf.isPullback_fst_mulRight`.
 -/
 
 public section

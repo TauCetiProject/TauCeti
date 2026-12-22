@@ -48,13 +48,9 @@ functor of cosets without a lift is the case `w' = 0`, up to `ULift`.
 * `TauCeti.CategoryTheory.cosetPresheaf.isPullback_fst_mulRight`: if `i` is injective, then
   `(g, n) ↦ g` and `(g, n) ↦ g i(n)` are the kernel pair of every map out of `G` whose fibres are
   the left cosets of `N`. The case of the projection to the cosets is
-  `TauCeti.CategoryTheory.cosetPresheaf.isPullback_π`.
-
-## References
-
-* The proof of `isPullback_fst_mulRight` generalizes that of
-  `CommHopfAlgCat.isPullback_homogeneousQuotientPresheafTorsor`, for the homogeneous quotient of an
-  affine group by a closed subgroup, which is now a special case.
+  `TauCeti.CategoryTheory.cosetPresheaf.isPullback_π`. The kernel pair of the homogeneous quotient
+  of an affine group by a closed subgroup,
+  `CommHopfAlgCat.isPullback_homogeneousQuotientPresheafTorsor`, is another special case.
 -/
 
 public section
@@ -193,10 +189,10 @@ for the pointwise multiplication of `G`. -/
 def mulRight :
     ((G ⋙ forget GrpCat.{w}) ⋙ uliftFunctor.{w'}) ⊗ ((N ⋙ forget GrpCat.{w}) ⋙ uliftFunctor.{w'}) ⟶
       (G ⋙ forget GrpCat.{w}) ⋙ uliftFunctor.{w'} :=
-  let G' := groupFunctorGrp (G ⋙ GrpCat.uliftFunctor.{w'})
-  let N' := groupFunctorGrp (N ⋙ GrpCat.uliftFunctor.{w'})
+  let G' := Functor.toGrpObject (G ⋙ GrpCat.uliftFunctor.{w'})
+  let N' := Functor.toGrpObject (N ⋙ GrpCat.uliftFunctor.{w'})
   (fst G'.X N'.X * (snd G'.X N'.X ≫
-    (groupFunctorGrpMap (Functor.whiskerRight i GrpCat.uliftFunctor.{w'})).hom.hom) :
+    (Functor.toGrpObjectMap (Functor.whiskerRight i GrpCat.uliftFunctor.{w'})).hom.hom) :
       G'.X ⊗ N'.X ⟶ G'.X)
 
 /-- Right multiplication multiplies a section of `G` by the image of a section of `N`. -/

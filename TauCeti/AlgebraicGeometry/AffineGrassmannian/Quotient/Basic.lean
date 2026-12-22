@@ -178,14 +178,22 @@ theorem loopGrassmannianProjection_app_eq_basePoint_iff (A : ((CommAlgCat.{u} k)
   rw [← loopGrassmannianProjection_app_one, eq_comm, loopGrassmannianProjection_app_eq_iff,
     inv_one, one_mul]
 
+/-- Restricting the class of a loop along a map of coefficient algebras restricts the loop.
+`simp` already proves this from `cosetSheaf.map_π_app`. -/
+theorem loopGrassmannian_map_projection_app {A B : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (f : A ⟶ B)
+    (g : (loopGroup k H).obj A.unop.unop) :
+    dsimp% (loopGrassmannian k H).obj.map f
+        ((loopGrassmannianProjection k H).app A (ULift.up g)) =
+      (loopGrassmannianProjection k H).app B (ULift.up ((loopGroup k H).map f.unop.unop g)) :=
+  cosetSheaf.map_π_app.{u + 1} (CommAlgCat.fpqcTopology k) (positiveLoopToLoopPresheaf k H) f g
+
 /-- The base point is natural in the coefficient algebra. -/
 @[simp]
 theorem loopGrassmannian_map_basePoint {A B : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (f : A ⟶ B) :
     (loopGrassmannian k H).obj.map f (loopGrassmannianBasePoint k H A) =
       loopGrassmannianBasePoint k H B := by
-  rw [loopGrassmannianBasePoint, loopGrassmannianBasePoint]
-  exact (cosetSheaf.map_π_app.{u + 1} (CommAlgCat.fpqcTopology k)
-    (positiveLoopToLoopPresheaf k H) f 1).trans (congrArg _ (congrArg ULift.up (map_one _)))
+  rw [loopGrassmannianBasePoint, loopGrassmannian_map_projection_app, map_one,
+    loopGrassmannianBasePoint]
 
 /-- **The left action of loops.** `LG(R)` acts on `Gr_G(R)`, extending left multiplication on
 cosets (`cosetSheaf.instMulAction`). -/
@@ -207,6 +215,14 @@ theorem smul_loopGrassmannianBasePoint (A : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ)
     (g : (loopGroup k H).obj A.unop.unop) :
     g • loopGrassmannianBasePoint k H A = (loopGrassmannianProjection k H).app A (ULift.up g) := by
   rw [loopGrassmannianBasePoint, smul_loopGrassmannianProjection_app, mul_one]
+
+/-- The action of loops is natural in the coefficient algebra. `simp` already proves this from
+`cosetSheaf.map_smul`. -/
+theorem loopGrassmannian_map_smul {A B : ((CommAlgCat.{u} k)ᵒᵖ)ᵒᵖ} (f : A ⟶ B)
+    (x : (loopGroup k H).obj A.unop.unop) (z : (loopGrassmannian k H).obj.obj A) :
+    (loopGrassmannian k H).obj.map f (x • z) =
+      (loopGroup k H).map f.unop.unop x • (loopGrassmannian k H).obj.map f z :=
+  cosetSheaf.map_smul.{u + 1} (CommAlgCat.fpqcTopology k) (positiveLoopToLoopPresheaf k H) f x z
 
 /-- **The loop Grassmannian of the trivial group is a point.** Every section of `Gr_G` for the
 trivial group, with coordinate Hopf algebra `k`, is the base point. -/

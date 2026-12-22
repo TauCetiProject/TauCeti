@@ -55,7 +55,7 @@ theorem pointsGroupPresheaf_ulift_forget_eq_pointsPresheaf_ulift
 lifted to the universe in which the affine-site sheafification lives. -/
 noncomputable def pointsPresheafGrp (H : _root_.CommHopfAlgCat.{u} R) :
     Grp (((CommAlgCat.{u} R)ᵒᵖ)ᵒᵖ ⥤ Type (u + 1)) :=
-  groupFunctorGrp
+  Functor.toGrpObject
     (HopfAlgebra.pointsGroupPresheaf H ⋙ GrpCat.uliftFunctor.{u + 1, u})
 
 /-- The carrier of the points presheaf group object is the universe lift of the underlying
@@ -144,7 +144,7 @@ noncomputable def pointsFppfGroupObjectIso (H : _root_.CommHopfAlgCat.{u} R) :
 points presheaves regarded as group objects in type-valued presheaves. -/
 noncomputable def pointsPresheafGrpMap {H K : _root_.CommHopfAlgCat.{u} R} (f : H ⟶ K) :
     pointsPresheafGrp K ⟶ pointsPresheafGrp H :=
-  groupFunctorGrpMap <| Functor.whiskerRight
+  Functor.toGrpObjectMap <| Functor.whiskerRight
     (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R)) (CommHopfAlgCat.Hom.mapPointsFunctor f))
     GrpCat.uliftFunctor.{u + 1, u}
 

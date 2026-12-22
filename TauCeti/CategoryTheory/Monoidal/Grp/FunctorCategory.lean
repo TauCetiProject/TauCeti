@@ -18,8 +18,8 @@ the group object, functorially in `F`. The universes of `C` and of the groups ar
 
 ## Main declarations
 
-* `TauCeti.groupFunctorGrp`: the group object of a group-valued functor.
-* `TauCeti.groupFunctorGrpMap`, `TauCeti.groupFunctorGrpIso`: the
+* `CategoryTheory.Functor.toGrpObject`: the group object of a group-valued functor.
+* `CategoryTheory.Functor.toGrpObjectMap`, `CategoryTheory.Functor.toGrpObjectIso`: the
   morphism, or isomorphism, of group objects induced by a natural transformation, or isomorphism.
 -/
 
@@ -28,7 +28,7 @@ the group object, functorially in `F`. The universes of `C` and of the groups ar
 open CategoryTheory
 open scoped CategoryTheory.MonObj
 
-namespace TauCeti
+namespace CategoryTheory.Functor
 
 universe w v u
 
@@ -37,7 +37,7 @@ noncomputable section
 variable {C : Type u} [Category.{v} C]
 
 /-- Regard a group-valued functor as a group object in type-valued functors. -/
-def groupFunctorGrp (F : C ⥤ GrpCat.{w}) : Grp (C ⥤ Type w) where
+def toGrpObject (F : C ⥤ GrpCat.{w}) : Grp (C ⥤ Type w) where
   X := F ⋙ forget GrpCat.{w}
   grp :=
     { one :=
@@ -80,17 +80,17 @@ def groupFunctorGrp (F : C ⥤ GrpCat.{w}) : Grp (C ⥤ Type w) where
 
 /-- A natural transformation of group-valued functors is a morphism of their associated group
 objects in type-valued functors. -/
-def groupFunctorGrpMap {F G : C ⥤ GrpCat.{w}} (α : F ⟶ G) :
-    groupFunctorGrp F ⟶ groupFunctorGrp G :=
+def toGrpObjectMap {F G : C ⥤ GrpCat.{w}} (α : F ⟶ G) :
+    toGrpObject F ⟶ toGrpObject G :=
   Grp.homMk'' (Functor.whiskerRight α (forget GrpCat.{w}))
     (one_f := by
-      dsimp [groupFunctorGrp]
+      dsimp [toGrpObject]
       ext X p
       -- Evaluating at the tensor unit reduces the group-object law to preservation of `1`.
       change (α.app X) 1 = 1
       exact (α.app X).hom.map_one)
     (mul_f := by
-      dsimp [groupFunctorGrp]
+      dsimp [toGrpObject]
       ext X p
       -- The group-object multiplication is pointwise multiplication in every value group.
       change (α.app X) ((p.1 : F.obj X) * (p.2 : F.obj X)) =
@@ -98,24 +98,33 @@ def groupFunctorGrpMap {F G : C ⥤ GrpCat.{w}} (α : F ⟶ G) :
       exact (α.app X).hom.map_mul p.1 p.2)
 
 /-- The morphism of group objects associated to `α` is `α` on underlying type-valued functors. -/
-theorem groupFunctorGrpMap_hom_hom {F G : C ⥤ GrpCat.{w}} (α : F ⟶ G) :
-    (groupFunctorGrpMap α).hom.hom = Functor.whiskerRight α (forget GrpCat.{w}) :=
+@[simp]
+theorem toGrpObjectMap_hom_hom {F G : C ⥤ GrpCat.{w}} (α : F ⟶ G) :
+    (toGrpObjectMap α).hom.hom = Functor.whiskerRight α (forget GrpCat.{w}) :=
   rfl
 
-/-- Passing to group objects in type-valued functors preserves composition. -/
-theorem groupFunctorGrpMap_comp {F G K : C ⥤ GrpCat.{w}} (α : F ⟶ G) (β : G ⟶ K) :
-    groupFunctorGrpMap (α ≫ β) = groupFunctorGrpMap α ≫ groupFunctorGrpMap β := by
+/-- Passing to group objects in type-valued functors preserves identities. -/
+@[simp]
+theorem toGrpObjectMap_id (F : C ⥤ GrpCat.{w}) : toGrpObjectMap (𝟙 F) = 𝟙 (toGrpObject F) := by
   apply Grp.hom_ext
-  rw [Grp.comp_hom_hom, groupFunctorGrpMap_hom_hom, groupFunctorGrpMap_hom_hom,
-    groupFunctorGrpMap_hom_hom, Functor.whiskerRight_comp]
+  rw [toGrpObjectMap_hom_hom]
+  exact Functor.whiskerRight_id' _
+
+/-- Passing to group objects in type-valued functors preserves composition. -/
+@[simp]
+theorem toGrpObjectMap_comp {F G K : C ⥤ GrpCat.{w}} (α : F ⟶ G) (β : G ⟶ K) :
+    toGrpObjectMap (α ≫ β) = toGrpObjectMap α ≫ toGrpObjectMap β := by
+  apply Grp.hom_ext
+  rw [Grp.comp_hom_hom, toGrpObjectMap_hom_hom, toGrpObjectMap_hom_hom,
+    toGrpObjectMap_hom_hom, Functor.whiskerRight_comp]
   rfl
 
 /-- A natural isomorphism of group-valued functors induces an isomorphism of their associated
 group objects in type-valued functors. -/
-def groupFunctorGrpIso {F G : C ⥤ GrpCat.{w}} (e : F ≅ G) :
-    groupFunctorGrp F ≅ groupFunctorGrp G where
-  hom := groupFunctorGrpMap e.hom
-  inv := groupFunctorGrpMap e.inv
+def toGrpObjectIso {F G : C ⥤ GrpCat.{w}} (e : F ≅ G) :
+    toGrpObject F ≅ toGrpObject G where
+  hom := toGrpObjectMap e.hom
+  inv := toGrpObjectMap e.inv
   hom_inv_id := by
     ext X x
     exact congrArg (fun f ↦ f x) (e.hom_inv_id_app X)
@@ -126,10 +135,17 @@ def groupFunctorGrpIso {F G : C ⥤ GrpCat.{w}} (e : F ≅ G) :
 /-- The forward map of the group-object isomorphism induced by a natural isomorphism is the
 group-object map induced by its forward natural transformation. -/
 @[simp]
-theorem groupFunctorGrpIso_hom {F G : C ⥤ GrpCat.{w}} (e : F ≅ G) :
-    (groupFunctorGrpIso e).hom = groupFunctorGrpMap e.hom := by
-  rw [groupFunctorGrpIso.eq_1]
+theorem toGrpObjectIso_hom {F G : C ⥤ GrpCat.{w}} (e : F ≅ G) :
+    (toGrpObjectIso e).hom = toGrpObjectMap e.hom := by
+  rw [toGrpObjectIso.eq_1]
+
+/-- The inverse map of the group-object isomorphism induced by a natural isomorphism is the
+group-object map induced by its inverse natural transformation. -/
+@[simp]
+theorem toGrpObjectIso_inv {F G : C ⥤ GrpCat.{w}} (e : F ≅ G) :
+    (toGrpObjectIso e).inv = toGrpObjectMap e.inv := by
+  rw [toGrpObjectIso.eq_1]
 
 end
 
-end TauCeti
+end CategoryTheory.Functor

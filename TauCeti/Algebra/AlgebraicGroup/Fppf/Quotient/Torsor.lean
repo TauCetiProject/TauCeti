@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Limits.Types.Pullbacks
 public import TauCeti.Algebra.AlgebraicGroup.Fppf.Quotient.Projection
 public import TauCeti.CategoryTheory.CosetPresheaf
 
@@ -70,7 +69,7 @@ variable {R : Type u} [CommRing R]
 private noncomputable def quotientSubgroupPointsPresheafGrpInclusion
     (H : _root_.CommHopfAlgCat.{u} R) (I : HopfIdeal R H) :
     pointsPresheafGrp (quotient H I) ⟶ pointsPresheafGrp H :=
-  groupFunctorGrpMap <| Functor.whiskerRight
+  Functor.toGrpObjectMap <| Functor.whiskerRight
     (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R))
       (CommHopfAlgCat.Hom.mapPointsFunctor (mkQuotient H I)))
     GrpCat.uliftFunctor.{u + 1, u}
@@ -103,11 +102,14 @@ theorem pointwiseQuotientTorsorAction_eq_mulRight
       CategoryTheory.cosetPresheaf.mulRight.{u + 1}
         (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R))
           (CommHopfAlgCat.Hom.mapPointsFunctor (mkQuotient H I))) := by
-  refine NatTrans.ext (funext fun A ↦ (pointwiseQuotientTorsorAction_app H I A).trans ?_)
-  refine ConcreteCategory.hom_ext _ _ fun p ↦ ?_
+  ext A ⟨⟨g⟩, ⟨n⟩⟩
+  rw [pointwiseQuotientTorsorAction_app, quotientPointsHom]
+  -- The left side is now `ULift.up (g * φ n)`, where `φ` is the map of points induced by
+  -- `mkQuotient H I` at `A.unop.unop`. This is by definition the component at `A` of the
+  -- whiskered map, which `mulRight_app` uses.
   exact (CategoryTheory.cosetPresheaf.mulRight_app
     (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R))
-      (CommHopfAlgCat.Hom.mapPointsFunctor (mkQuotient H I))) A p.1.down p.2.down).symm
+      (CommHopfAlgCat.Hom.mapPointsFunctor (mkQuotient H I))) A g n).symm
 
 /-- The pointwise quotient projection has the expected torsor kernel pair: two ambient points
 have the same quotient class exactly when they differ by a unique point of the closed subgroup
@@ -135,12 +137,17 @@ theorem isPullback_pointwiseQuotientTorsor
       (Functor.whiskerLeft (unopUnop (CommAlgCat.{u} R))
         (CommHopfAlgCat.Hom.mapPointsFunctor (mkQuotient H I)))
       (fun A ↦ quotientPointsHom_injective H I A.unop.unop) q fun A g g' ↦ ?_
+    -- At `A`, the transport `eqToHom` in `q` is between types that reduce to the same lift of the
+    -- points of `H`, so it is the identity by definition. The component at `A` of the whiskered
+    -- projection is by definition the component of `pointwiseQuotientProjection` at `A.unop.unop`.
     have hqA (x : HopfAlgebra.points (R := R) (H := H) A.unop.unop) :
         q.app A (ULift.up x) =
           ULift.up ((pointwiseQuotientProjection H I hI).app A.unop.unop x) :=
       pointwiseQuotientPresheafProjection_ulift_app_apply H I hI A (ULift.up x)
-    exact (iff_of_eq (congrArg₂ Eq (hqA g) (hqA g'))).trans <| ULift.up_injective.eq_iff.trans <|
-      pointwiseQuotientProjection_app_eq_iff H I hI A.unop.unop g g'
+    -- `rw [hqA]` does not match: the lifted points in the goal have the type used by `mulRight`,
+    -- which agrees with the type of sections of `(pointsPresheafGrp H).X` only by unfolding.
+    refine (Eq.congr (hqA g) (hqA g')).trans (ULift.up_injective.eq_iff.trans ?_)
+    exact pointwiseQuotientProjection_app_eq_iff H I hI A.unop.unop g g'
   rw [pointwiseQuotientPresheafGrpProjection_hom_hom]
   apply hq.of_iso (Iso.refl _) (Iso.refl _) (Iso.refl _)
     (eqToIso (pointwiseQuotientPresheafGrp_X_eq H I hI).symm)
