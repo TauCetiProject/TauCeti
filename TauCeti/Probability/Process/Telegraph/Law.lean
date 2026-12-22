@@ -61,9 +61,7 @@ private theorem ae_telegraph_sum_notMem (hT : ∀ n, Measurable (T n))
     (fun _ ↦ measurable_const.mul measurable_coe_nnreal_real)
   have hx : P.map (X n) ≪ volume := by
     have he : P.map (X n) = (expMeasure a).map (fun r ↦ w n * r) := by
-      rw [← hlaw.map_eq]
-      exact (Measure.map_map (measurable_const.mul measurable_id)
-        (measurable_coe_nnreal_real.comp (hT n))).symm
+      exact ((hasLaw_map (measurable_const_mul (w n)).aemeasurable).fun_comp hlaw).map_eq
     rw [he, expMeasure_eq_withDensity]
     exact ((Measure.quasiMeasurePreserving_smul volume hw).mono_left
       (withDensity_absolutelyContinuous _ _)).absolutelyContinuous
@@ -76,8 +74,7 @@ private theorem ae_telegraph_sum_notMem (hT : ∀ n, Measurable (T n))
   rw [Measure.map_apply (hY.add (hm n)) (hA.preimage (by fun_prop))] at hzero
   filter_upwards [measure_eq_zero_iff_ae_notMem.mp hzero] with ω hω
   rw [Finset.sum_range_succ]
-  change Y ω + X n ω + b ∉ A at hω
-  rw [show Y ω = ∑ k ∈ Finset.range n, X k ω from Finset.sum_apply _ _ _] at hω
+  simp only [Set.mem_preimage, Pi.add_apply, Y, Finset.sum_apply] at hω
   exact hω
 
 private theorem absolutelyContinuous_map_telegraphPosition_restrict (hT : ∀ n, Measurable (T n))
@@ -103,28 +100,22 @@ private theorem absolutelyContinuous_map_telegraphPosition_restrict (hT : ∀ n,
   · rw [h, mul_neg_one] at hmem
     exact hm _ hmem
 
-private theorem map_telegraphPosition_no_switch [IsProbabilityMeasure P]
+private theorem measure_sign_no_switch [IsProbabilityMeasure P]
     (hlaw : HasLaw (fun ω ↦ (T 0 ω : ℝ)) (expMeasure a) P)
-    (hσm : Measurable σ) (hT : Measurable (T 0))
-    (hind : IndepFun σ (fun ω ↦ (T 0 ω : ℝ)) P) (ht : 0 ≤ t) (c s : ℝ) :
-    (P.restrict ({ω | σ ω = s} ∩ {ω | t < (T 0 ω : ℝ)})).map (telegraphPosition c σ T t) =
-      ENNReal.ofReal (P.real {ω | σ ω = s} * Real.exp (-(a * t))) •
-        Measure.dirac (c * s * t) := by
+    (hσm : Measurable σ) (hind : IndepFun σ (fun ω ↦ (T 0 ω : ℝ)) P)
+    (ht : 0 ≤ t) (s : ℝ) :
+    P.restrict {ω | t < (T 0 ω : ℝ)} (σ ⁻¹' {s}) =
+      ENNReal.ofReal (P.real {ω | σ ω = s} * Real.exp (-(a * t))) := by
   have ha : (0 : ℝ) < a := by exact_mod_cast pos_of_hasLaw_expMeasure hlaw
-  have hE := (measurableSet_eq_fun hσm (measurable_const (a := s))).inter
-    (measurableSet_lt (measurable_const (a := t)) (measurable_coe_nnreal_real.comp hT))
-  have heq : telegraphPosition c σ T t =ᵐ[P.restrict ({ω | σ ω = s} ∩
-      {ω | t < (T 0 ω : ℝ)})] fun _ ↦ c * s * t := by
-    filter_upwards [ae_restrict_mem hE] with ω hω
-    have hs : σ ω = s := hω.1
-    rw [telegraphPosition_of_nonneg_of_le c σ T ht (le_of_lt hω.2), hs]
+  have htail : P {ω | t < (T 0 ω : ℝ)} = expMeasure a (Ioi t) :=
+    hlaw.measure_eq (p := fun x ↦ t < x) measurableSet_Ioi
+  rw [Measure.restrict_apply ((measurableSet_singleton s).preimage hσm),
+    ENNReal.ofReal_mul measureReal_nonneg, ofReal_measureReal]
   have hp := hind.measure_inter_preimage_eq_mul {s} (Ioi t)
     (measurableSet_singleton _) measurableSet_Ioi
-  rw [← Measure.map_apply_of_aemeasurable hlaw.aemeasurable measurableSet_Ioi,
-    hlaw.map_eq, measure_Ioi_expMeasure ha, ite_eq_left ht] at hp
-  rw [Measure.map_congr heq, Measure.map_const, Measure.restrict_apply_univ,
-    ENNReal.ofReal_mul measureReal_nonneg, ofReal_measureReal]
-  exact congrArg (· • Measure.dirac (c * s * t)) hp
+  rw [measure_Ioi_expMeasure ha, ite_eq_left ht] at htail
+  rw [← htail]
+  exact hp
 
 private theorem exists_map_telegraphPosition_eq_of_measurable
     (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
@@ -153,20 +144,21 @@ private theorem exists_map_telegraphPosition_eq_of_measurable
     filter_upwards [hb, hac.ae_le (Ioo_ae_eq_Icc (a := -(|c| * t)) (b := |c| * t))]
       with x hx he
     exact he.mpr (abs_le.mp hx)
-  · have hsplit : E =ᵐ[P] ({ω | σ ω = 1} ∩ E) ∪ ({ω | σ ω = -1} ∩ E) := by
-      filter_upwards [hσ] with ω hs
-      simp only [mem_union, mem_inter_iff, mem_ofPred_eq, ← or_and_right, hs, true_and]
-    have hd : Disjoint ({ω | σ ω = 1} ∩ E) ({ω | σ ω = -1} ∩ E) := by
-      simp only [Set.disjoint_left, mem_inter_iff, mem_ofPred_eq]
-      grind
-    have hatom := map_telegraphPosition_no_switch (hlaw 0) hσm (hT 0)
-      (hσT.comp measurable_id measurable_coe_nnreal_real) ht c
+  · let f (s : ℝ) := c * s * t
+    have hf : Measurable f := by unfold f; fun_prop
+    have heq : telegraphPosition c σ T t =ᵐ[P.restrict E] f ∘ σ := by
+      filter_upwards [ae_restrict_mem hE] with ω hω
+      exact telegraphPosition_of_nonneg_of_le c σ T ht (le_of_lt hω)
+    have hsign := (Measure.ae_eq_or_eq_iff_map_eq_dirac_add_dirac
+      (μ := P.restrict E) hσm.aemeasurable (show (1 : ℝ) ≠ -1 by norm_num)).mp
+        (ae_restrict_of_ae hσ)
+    have hmass := measure_sign_no_switch (hlaw 0) hσm
+      (hσT.comp measurable_id measurable_coe_nnreal_real) ht
     conv_lhs => rw [← Measure.restrict_add_restrict_compl (μ := P) hE, Measure.map_add _ _ hX]
-    congr 1
-    rw [Measure.restrict_congr_set hsplit, Measure.restrict_union hd
-      ((measurableSet_eq_fun hσm measurable_const).inter hE),
-      Measure.map_add _ _ hX, hatom 1, hatom (-1)]
-    simp
+    rw [Measure.map_congr heq, ← Measure.map_map hf hσm, hsign, hmass, hmass,
+      Measure.map_add _ _ hf, Measure.map_smul _ hf.aemeasurable,
+      Measure.map_smul _ hf.aemeasurable]
+    simp [f, E]
 
 /-- The law of the telegraph position consists of two Dirac terms for the paths without
 a switch and an absolutely continuous measure carried by the open interval between them.
