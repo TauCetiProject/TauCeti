@@ -108,7 +108,7 @@ theorem GradedPiece.map_pow {u : M →ₗ[R] M} (hu : ∀ p, F p ≤ (F p).comap
     (hun : ∀ p, F p ≤ (F p).comap (u ^ n) := fun p ↦ (F p).le_comap_pow_of_le_comap (hu p) n)
     (p : ℤ) : GradedPiece.map (u ^ n) hun p = GradedPiece.map u hu p ^ n := by
   induction n with
-  | zero => exact GradedPiece.map_id (p := p)
+  | zero => simp only [pow_zero, Module.End.one_eq_id, GradedPiece.map_id]
   | succ n ih =>
     simp only [pow_succ, Module.End.mul_eq_comp]
     rw [GradedPiece.map_comp u hu _ fun p ↦ (F p).le_comap_pow_of_le_comap (hu p) n, ih]

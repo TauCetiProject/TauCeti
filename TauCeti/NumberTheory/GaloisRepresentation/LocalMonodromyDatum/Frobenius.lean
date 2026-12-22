@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.GaloisRepresentation.LocalMonodromyDatum.Purity
-import Mathlib.Topology.Algebra.ClopenNhdofOne
 import TauCeti.NumberTheory.WeilNumber.Power
+import TauCeti.Topology.Algebra.Group.Profinite.Basic
 
 /-!
 # Weight–monodromy purity is tested on one Frobenius element
@@ -21,16 +21,14 @@ filtration of `N`. This file shows that it suffices to check this for a single F
 Two Frobenius elements `Φ` and `Φ'` differ by an element of inertia, so for a suitable `m ≥ 1`
 their `m`-th powers differ by an element `σ` of the open subgroup of inertia on which `ρ` is
 exponential: take for `m` the index of an open normal subgroup of `H` meeting inertia inside that
-subgroup. Then `ρ(σ) = exp(t(σ) N)` acts trivially on every graded piece of the monodromy
-filtration, so `ρ(Φ) ^ m` and `ρ(Φ') ^ m` induce the same endomorphism of each graded piece. An
-endomorphism is pure of weight `n` relative to `q` exactly when its `m`-th power is pure of weight
-`n` relative to `q ^ m` (`TauCeti.isPure_pow_iff`), so `Φ` and `Φ'` are pure of the same weights.
+subgroup (`Subgroup.exists_pow_eq_pow_mul_of_inv_mul_mem`). Then `ρ(σ) = exp(t(σ) N)` acts
+trivially on every graded piece of the monodromy filtration, so `ρ(Φ) ^ m` and `ρ(Φ') ^ m` induce
+the same endomorphism of each graded piece. An endomorphism is pure of weight `n` relative to `q`
+exactly when its `m`-th power is pure of weight `n` relative to `q ^ m` (`TauCeti.isPure_pow_iff`),
+so `Φ` and `Φ'` are pure of the same weights.
 
 ## Main results
 
-* `TauCeti.LocalMonodromyDatum.exists_pow_eq_pow_mul_of_inv_mul_mem_inertia`: if `x` and `y`
-  agree modulo inertia and `U` is an open subgroup of inertia, then `y ^ m = x ^ m σ` for some
-  `m ≠ 0` and `σ ∈ U`.
 * `TauCeti.LocalMonodromyDatum.IsMonodromyOperator.isGradedPure_iff_of_mem_frobenius`: two
   Frobenius elements are pure of the same weight on the graded pieces of the monodromy filtration.
 * `TauCeti.LocalMonodromyDatum.isWeightMonodromyPure_iff_of_isMonodromyOperator_of_mem_frobenius`:
@@ -56,28 +54,6 @@ variable {ℓ : ℕ} [Fact ℓ.Prime]
   {H : Type u} [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [CompactSpace H] [T2Space H]
   [TotallyDisconnectedSpace H] {D : LocalMonodromyDatum ℓ H}
 
-/-- If `x` and `y` agree modulo inertia, then for every open subgroup `U` of inertia some nonzero
-power of `y` is the same power of `x` times an element of `U`. This applies to any two Frobenius
-elements (`TauCeti.LocalMonodromyDatum.inv_mul_mem_inertia`). -/
-theorem exists_pow_eq_pow_mul_of_inv_mul_mem_inertia (U : Subgroup D.inertia)
-    (hU : IsOpen (U : Set D.inertia)) {x y : H} (hxy : x⁻¹ * y ∈ D.inertia) :
-    ∃ m ≠ 0, ∃ σ ∈ U, y ^ m = x ^ m * σ := by
-  -- An open normal subgroup `W` of `H` meets inertia inside `U`, and contains the `m`-th power of
-  -- every element for `m` its index.
-  obtain ⟨O, hO, hOU⟩ := isOpen_induced_iff.1 hU
-  have h1O : (1 : H) ∈ O := by
-    have : (1 : D.inertia) ∈ (U : Set D.inertia) := U.one_mem
-    rw [← hOU] at this
-    exact this
-  obtain ⟨W, hWO⟩ := ProfiniteGrp.exist_openNormalSubgroup_sub_open_nhds_of_one hO h1O
-  have : Finite (H ⧸ W.toSubgroup) :=
-    W.toSubgroup.quotient_finite_of_isOpen W.toOpenSubgroup.isOpen
-  refine ⟨W.toSubgroup.index, Subgroup.index_ne_zero_of_finite, ⟨(x ^ _)⁻¹ * y ^ _, ?_⟩, ?_,
-    (mul_inv_cancel_left _ _).symm⟩
-  · rw [← QuotientGroup.eq, QuotientGroup.mk_pow, QuotientGroup.mk_pow, QuotientGroup.eq.2 hxy]
-  · rw [← SetLike.mem_coe, ← hOU, Set.mem_preimage]
-    exact hWO (mul_mem (inv_mem (W.toSubgroup.pow_index_mem x)) (W.toSubgroup.pow_index_mem y))
-
 variable {E V : Type*} [Field E] [Algebra ℚ_[ℓ] E] [AddCommGroup V] [Module E V] [Module ℚ V]
   [CharZero E] [FiniteDimensional E V] {ρ : Representation E H V} {N : End E V} {w : ℤ}
 
@@ -89,7 +65,7 @@ private theorem IsMonodromyOperator.isGradedPure_of_mem_frobenius
     IsGradedPure (D.q : ℝ) w N.monodromyFiltration (ρ Φ') := by
   obtain ⟨U, hU, hρU⟩ := h.exists_isOpen
   obtain ⟨m, hm, σ, hσ, hpow⟩ :=
-    exists_pow_eq_pow_mul_of_inv_mul_mem_inertia U hU (inv_mul_mem_inertia hΦ hΦ')
+    Subgroup.exists_pow_eq_pow_mul_of_inv_mul_mem U hU (inv_mul_mem_inertia hΦ hΦ')
   have hq : (0 : ℝ) ≤ D.q := Nat.cast_nonneg _
   refine ⟨h.monodromyFiltration_le_comap hΦ', fun a ↦ ?_⟩
   rw [← isPure_pow_iff hm hq, ← GradedPiece.map_pow]
