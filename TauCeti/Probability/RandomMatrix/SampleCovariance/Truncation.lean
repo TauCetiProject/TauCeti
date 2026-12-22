@@ -15,7 +15,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Integral.Bochner.Markov
 import TauCeti.MeasureTheory.OuterMeasure.BorelCantelli
-import TauCeti.Probability.IdentDistrib
+import TauCeti.Probability.IdentDistrib.Basic
 import TauCeti.Probability.Independence.Basic
 
 /-!

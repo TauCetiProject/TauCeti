@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.Map
 public import TauCeti.Geometry.Manifold.GroupAction.Quotient.Descent
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.LevelFlow
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Level.Flow
 public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.ReducedClass
 
 /-!
@@ -18,7 +18,7 @@ Let a compact Lie group `G` act smoothly on a manifold `M` with a closed `G`-inv
 Hamiltonian torus action. Suppose that `μ` is proper, read in a basis of `𝔤` (as on a compact
 manifold), and let `c₀, c₁ ∈ 𝔤*` be joined by a segment of regular values. By
 `TauCeti.SmoothTwoForm.IsMomentMap.exists_equivariant_diffeomorph_and_homotopy`
-(in `TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.LevelFlow`), any `G`-equivariant embedded
+(in `TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.Level.Flow`), any `G`-equivariant embedded
 presentations `i₀ : P₀ → M` and `i₁ : P₁ → M` of the levels `μ⁻¹(c₀)` and `μ⁻¹(c₁)`, such as the
 regular levels themselves
 (`exists_equivariant_diffeomorph_levelSubMulAction_and_homotopy`, in the namespace

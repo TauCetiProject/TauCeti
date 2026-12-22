@@ -10,7 +10,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Path
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.Morse.GradientFlow
 import TauCeti.Analysis.InnerProductSpace.Projection.Completeness
-import TauCeti.Analysis.Normed.Group.Basic
+import TauCeti.Analysis.Normed.Group.Bounded
 import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.MeasureTheory.Function.L2Space
 
@@ -191,7 +191,7 @@ theorem inner_gradient_comp_eq_zero_of_memLp (hf : ContDiff ℝ 2 f)
         rw [Real.norm_eq_abs, mul_comm]
         exact (abs_real_inner_le_norm _ _).trans
           (mul_le_mul_of_nonneg_left (hC t) (norm_nonneg _)))
-  rw [hconst, memLp_const_iff two_ne_zero ENNReal.ofNat_ne_top, Real.volume_univ] at hmem
+  rw [hconst, memLp_const_iff ENNReal.ofNat_ne_top, Real.volume_univ] at hmem
   simpa using hmem
 
 /-! ### A potential variation pairing positively with a normal path -/
@@ -368,7 +368,7 @@ theorem range_trajectoryOperator_sup_potentialVariations_eq_top
   have hD := hγ.isFredholm_trajectoryOperator_hessianOperator hf2 hp hq hbot htop hAL
   -- Along a trajectory with limits at both ends, the gradient is bounded.
   have hg := hf2.continuous_gradient (by norm_num)
-  obtain ⟨C, hC⟩ := exists_forall_norm_le_of_tendsto (hg.comp hγ.continuous)
+  obtain ⟨C, hC⟩ := (hg.comp hγ.continuous).exists_forall_norm_le_of_tendsto
     ((hg.tendsto p).comp hbot) ((hg.tendsto q).comp htop)
   exact range_trajectoryOperator_sup_potentialVariations_eq_top_of_isClosed_of_coFG hf hn hγ hC
     hAL hU hcrit hD.isClosed_range hD.finite_coker

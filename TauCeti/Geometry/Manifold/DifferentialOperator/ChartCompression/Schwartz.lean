@@ -39,6 +39,8 @@ combined on the chart overlap by the cutoff `φ' · (φ ∘ e ∘ e'⁻¹)`
   supported over the chart overlap and equal to `1` on the support of an overlap cutoff.
 * `OpenPartialHomeomorph.tsupport_overlapCutoff_subset`: the overlap cutoff is supported where both
   cutoffs are, read through the charts.
+* `OpenPartialHomeomorph.cutoffPushforwardSchwartz_mul_apply`: the reading of a product is the
+  product of two readings, through cutoffs `ψ` and `χ` with `χ = 1` on the support of `ψ`.
 * `OpenPartialHomeomorph.contDiff_cutoffPushforwardSchwartz_of_contMDiff`: the readings in a chart
   of a family of functions jointly smooth in a parameter and the point of `M` are jointly smooth in
   the parameter and the position.
@@ -128,6 +130,21 @@ theorem support_cutoffPushforwardSchwartz_subset (ψ : 𝓓(⟨e.target, e.open_
     (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     Function.support (e.cutoffPushforwardSchwartz he ψ u) ⊆ tsupport ψ := fun y hy ↦
   subset_tsupport _ fun h ↦ hy (by rw [cutoffPushforwardSchwartz_apply, h, zero_smul])
+
+omit [T2Space M] in
+/-- **Reading a product in a chart.** If the cutoff `χ` equals `1` on the support of the cutoff
+`ψ`, the reading `ψ · ((u v) ∘ e⁻¹)` of a product is the product of the readings
+`ψ · (u ∘ e⁻¹)` and `χ · (v ∘ e⁻¹)`. -/
+theorem cutoffPushforwardSchwartz_mul_apply {ψ χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    (hχ : ∀ y ∈ tsupport ψ, χ y = 1) (u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
+    (y : CoordinateSpace n) :
+    e.cutoffPushforwardSchwartz he ψ (u * v) y =
+      e.cutoffPushforwardSchwartz he ψ u y * e.cutoffPushforwardSchwartz he χ v y := by
+  simp only [cutoffPushforwardSchwartz_apply, ContMDiffMap.coe_mul, Pi.mul_apply,
+    Complex.real_smul]
+  by_cases hy : y ∈ tsupport ψ
+  · rw [hχ y hy, Complex.ofReal_one, one_mul, mul_assoc]
+  · rw [image_eq_zero_of_notMem_tsupport hy, Complex.ofReal_zero, zero_mul, zero_mul, zero_mul]
 
 omit [T2Space M] in
 /-- For a family `g p` of complex-valued smooth functions on `M`, jointly smooth in a parameter `p`
@@ -380,6 +397,7 @@ through `e`. -/
 theorem symm_image_tsupport_overlapTestFunction_subset (φ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ))
     (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) :
     e'.symm '' tsupport (overlapTestFunction he he' φ' φ) ⊆ e.symm '' tsupport φ := by
+  rw [coe_overlapTestFunction]
   rintro _ ⟨x, hx, rfl⟩
   exact (tsupport_overlapCutoff_subset he he' φ' φ hx).2
 
@@ -390,11 +408,13 @@ theorem exists_symm_image_tsupport_subset_eq_one_overlapCutoff
     (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ρ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)) :
     ∃ χ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ), e'.symm '' tsupport χ ⊆ e.source ∧
       ∀ y ∈ tsupport (overlapCutoff he he' ρ φ), χ y = 1 := by
-  obtain ⟨-, hΦc, hΦs⟩ := overlapCutoff_spec he he' ρ φ
-  obtain ⟨χ, -, hχ1, hχs⟩ := TestFunction.exists_cutoff_tsupport_subset
-    (Ω := ⟨e'.target, e'.open_target⟩) (n := ⊤) hΦc.isCompact (e'.symm.trans e).open_source hΦs
-    fun y hy ↦ hy.1
-  exact ⟨χ, by rintro _ ⟨y, hy, rfl⟩; exact (hχs hy).2, fun y hy ↦ hχ1.self_of_nhdsSet y hy⟩
+  obtain ⟨-, -, hΦs⟩ := overlapCutoff_spec he he' ρ φ
+  rw [← coe_overlapTestFunction he he' ρ φ] at hΦs
+  obtain ⟨χ, -, hχ1, hχs⟩ :=
+    (overlapTestFunction he he' ρ φ).exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤)
+      ((e'.symm.trans e).open_source.mem_nhdsSet.2 hΦs)
+  rw [coe_overlapTestFunction] at hχ1
+  exact ⟨χ, image_subset_iff.2 fun _ hy ↦ (subset_of_mem_nhdsSet hχs hy).2, hχ1.self_of_nhdsSet⟩
 
 end Overlap
 

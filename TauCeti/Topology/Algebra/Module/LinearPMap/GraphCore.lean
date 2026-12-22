@@ -28,6 +28,9 @@ the graph of the restriction contains the whole graph,
 `LinearPMap.IsClosed.hasCore_iff_graph_subset_closure`. A closed partial map is also
 its own closure, `LinearPMap.IsClosed.closure_eq`.
 
+For a closed endomorphism `A`, the limit `y` of domain vectors `x i` with `A (x i) - z • x i → 0`
+lies in the domain and satisfies `A y = z • y`, `LinearPMap.IsClosed.apply_eq_smul_of_tendsto`.
+
 ## Provenance
 
 Adapted from the graph-limit argument in the Apache-2.0 DKPS formalization
@@ -74,6 +77,17 @@ theorem isClosed_iff_forall_tendsto [FirstCountableTopology E] [FirstCountableTo
     (by simpa only [hu₂] using hp.snd_nhds)
   exact A.mem_graph_iff.mpr ⟨⟨p.1, hp₁⟩, rfl, hp₂⟩
 
+/-- **Convergent approximate eigenvectors.** If `A` is closed and vectors `x i` of its domain
+converge to `y` with `A (x i) - z • x i → 0`, then `y` lies in the domain and `A y = z • y`. -/
+theorem IsClosed.apply_eq_smul_of_tendsto [ContinuousAdd E] [ContinuousConstSMul R E]
+    {A : E →ₗ.[R] E} (hA : A.IsClosed) {z : R} {ι : Type*} {l : Filter ι} [NeBot l]
+    {x : ι → A.domain} {y : E} (hx : Tendsto (fun i ↦ (x i : E)) l (𝓝 y))
+    (hlim : Tendsto (fun i ↦ A (x i) - z • (x i : E)) l (𝓝 0)) :
+    ∃ hy : y ∈ A.domain, A ⟨y, hy⟩ = z • y := by
+  have hAx : Tendsto (fun i ↦ A (x i)) l (𝓝 (z • y)) := by
+    simpa using hlim.add (hx.const_smul z)
+  exact hA.mem_domain_of_tendsto (fun i ↦ (x i).property) hx hAx
+
 variable [ContinuousAdd E] [ContinuousAdd F]
 variable [TopologicalSpace R] [ContinuousSMul R E] [ContinuousSMul R F]
 
@@ -83,6 +97,10 @@ theorem IsClosed.closure_eq {A : E →ₗ.[R] F} (hA : A.IsClosed) : A.closure =
   rw [← hA.isClosable.graph_closure_eq_closure_graph]
   rw [IsClosed] at hA
   exact hA.submodule_topologicalClosure_eq
+
+/-- The domain of a closed partial linear map is a core for it. -/
+theorem IsClosed.hasCore_domain {A : E →ₗ.[R] F} (hA : A.IsClosed) : A.HasCore A.domain :=
+  by simpa only [hA.closure_eq] using A.closureHasCore
 
 /-- A closed set containing the graph of the restriction of `A` to a core `S` contains the whole
 graph of `A`, since that graph is the closure of the graph of the restriction. -/

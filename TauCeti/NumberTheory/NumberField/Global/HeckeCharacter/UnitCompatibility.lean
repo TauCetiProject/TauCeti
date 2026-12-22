@@ -69,7 +69,7 @@ private theorem coe_infiniteComponent_real (χ : HeckeCharacter K) (n : Algebrai
   -- Split off the sign twist: the remaining character is the monomial of exponent `n`.
   have hsplit := realUnitsCharacter_add (n w.val.embedding : ℂ) 0 (n w.val.embedding : ZMod 2) (e w)
   rw [add_zero] at hsplit
-  rw [hsplit, ContinuousMonoidHom.mul_apply, Units.val_mul, coe_realUnitsCharacter_intCast,
+  rw [hsplit, mul_apply, Units.val_mul, coe_realUnitsCharacter_intCast,
     coe_realUnitsCharacter_apply, Complex.cpow_zero, one_mul]
   simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass]
   rw [InfinitePlace.embedding_of_isReal_apply]
@@ -232,7 +232,7 @@ theorem isOfFinOrder_embeddingCharacter_units (χ : HeckeCharacter K)
     ⟨f.ker.index, Nat.pos_of_ne_zero Subgroup.FiniteIndex.index_ne_zero, ?_⟩
   apply MonoidHom.ext
   intro u
-  simpa only [MonoidHom.pow_apply, MonoidHom.one_apply, map_pow] using
+  simpa only [pow_apply, one_apply, map_pow] using
     MonoidHom.mem_ker.mp (f.ker.pow_index_mem u)
 
 /-- Each embedding monomial value at a global integer unit is a root of unity, including units

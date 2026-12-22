@@ -110,6 +110,39 @@ theorem continuousOn_inv_div_log_pow (n : ℕ) :
     ContinuousOn.fun_mul (continuousOn_inv₀.mono fun t (ht : t ∈ Ioi 1) ↦
       mem_compl_singleton_iff.mpr (zero_lt_one.trans ht).ne') (continuousOn_inv_log_pow n)
 
+/-- The weight `(1 + log t) / (t log t)²`, the negated derivative of `1 / (t log t)`, is
+continuous to the right of `t = 1`. -/
+theorem continuousOn_one_add_log_div_sq :
+    ContinuousOn (fun t : ℝ ↦ (1 + Real.log t) / (t * Real.log t) ^ 2) (Ioi 1) := by
+  intro t ht
+  have ht0 : t ≠ 0 := (zero_lt_one.trans ht).ne'
+  have hl : Real.log t ≠ 0 := (Real.log_pos ht).ne'
+  exact ((continuousAt_const.add (Real.continuousAt_log ht0)).div
+    ((continuousAt_id.mul (Real.continuousAt_log ht0)).pow 2)
+    (pow_ne_zero _ (mul_ne_zero ht0 hl))).continuousWithinAt
+
+/-- The weight `(1 + log t) / (t log t)²` is interval integrable between endpoints `a, b > 1`. -/
+theorem intervalIntegrable_one_add_log_div_sq {a b : ℝ} (ha : 1 < a) (hb : 1 < b) :
+    IntervalIntegrable (fun t : ℝ ↦ (1 + Real.log t) / (t * Real.log t) ^ 2) volume a b :=
+  (continuousOn_one_add_log_div_sq.mono (t := uIcc a b) fun _ ht ↦
+    lt_of_lt_of_le (lt_min ha hb) ht.1).intervalIntegrable
+
+/-- The weight `(√t log² t)⁻¹` is interval integrable between endpoints `a, b > 1`. -/
+theorem intervalIntegrable_inv_sqrt_mul_log_sq {a b : ℝ} (ha : 1 < a) (hb : 1 < b) :
+    IntervalIntegrable (fun t : ℝ ↦ (√t * Real.log t ^ 2)⁻¹) volume a b := by
+  refine ContinuousOn.intervalIntegrable fun t ht ↦ ?_
+  have ht1 : 1 < t := lt_of_lt_of_le (lt_min ha hb) ht.1
+  have hpos : 0 < √t * Real.log t ^ 2 :=
+    mul_pos (Real.sqrt_pos.mpr (zero_lt_one.trans ht1)) (pow_pos (Real.log_pos ht1) 2)
+  exact (Real.continuous_sqrt.continuousAt.mul ((Real.continuousAt_log
+    (zero_lt_one.trans ht1).ne').pow 2)).inv₀ hpos.ne' |>.continuousWithinAt
+
+/-- For `t ≥ 0`, dividing by `t log² t` is dividing by `√t` and then by `√t log² t`:
+`y / (t log² t) = (y / √t) (√t log² t)⁻¹`. -/
+theorem div_mul_log_sq_eq_div_sqrt_mul_inv {t : ℝ} (y : ℝ) (ht : 0 ≤ t) :
+    y / (t * Real.log t ^ 2) = y / √t * (√t * Real.log t ^ 2)⁻¹ := by
+  rw [← div_eq_mul_inv, div_div, ← mul_assoc, Real.mul_self_sqrt ht]
+
 /-! ### The logarithmic integral -/
 
 /-- The **offset logarithmic integral** `Li x = ∫ t in 2..x, (log t)⁻¹`.

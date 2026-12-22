@@ -88,25 +88,38 @@ theorem BoundedAtCusps.isBoundedAtImInfty_mul_slash {f g : ℍ → ℂ} (hf : Bo
 
 /-! ### The transformation law of products -/
 
-/-- **The transformation law of a product.** For forms `f` of weight `k + 1/2` and `g` of weight
-`l + 1/2` on `Γ` and `γ = (a b; c d) ∈ Γ ∩ Γ₀(4)`, the product `f g` transforms in weight
-`k + l + 1` with the character `χ₄(d)^{k+l+1}`: `(f g) ∣[k+l+1] γ = χ₄(d)^{k+l+1} f g`. -/
-theorem mul_slash_of_mem_Gamma0 (f : HalfIntegralForm k Γ) (g : HalfIntegralForm l Γ)
-    {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) (hγ₀ : γ ∈ Gamma0 4) :
-    (⇑f * ⇑g) ∣[(k + l + 1 : ℤ)] γ = (ZMod.χ₄ (γ 1 1 : ZMod 4) : ℂ) ^ (k + l + 1) • (⇑f * ⇑g) := by
+/-- **The transformation law of a product of functions.** Let `γ = (a b; c d) ∈ Γ₀(4)`. If
+`f(γ z) = u j(γ, z)^{2k+1} f(z)` and `g(γ z) = v j(γ, z)^{2l+1} g(z)` for all `z ∈ ℍ`, then
+`f g` transforms in weight `k + l + 1` with the factor `u v χ₄(d)^{k+l+1}`:
+`(f g) ∣[k+l+1] γ = u v χ₄(d)^{k+l+1} f g`. -/
+theorem mul_slash_of_apply_smul {f g : ℍ → ℂ} {γ : SL(2, ℤ)} (hγ₀ : γ ∈ Gamma0 4) {u v : ℂ}
+    (hf : ∀ z, f (γ • z) = u * thetaAutomorphy γ z ^ (2 * k + 1) * f z)
+    (hg : ∀ z, g (γ • z) = v * thetaAutomorphy γ z ^ (2 * l + 1) * g z) :
+    (f * g) ∣[(k + l + 1 : ℤ)] γ =
+      (u * v * (ZMod.χ₄ (γ 1 1 : ZMod 4) : ℂ) ^ (k + l + 1)) • (f * g) := by
   ext z
   have hD : denom γ z ≠ 0 := denom_ne_zero γ z
   have hj : thetaAutomorphy γ z ^ (2 * k + 1) * thetaAutomorphy γ z ^ (2 * l + 1) =
       (ZMod.χ₄ (γ 1 1 : ZMod 4) : ℂ) ^ (k + l + 1) * denom γ z ^ (k + l + 1) := by
     rw [← pow_add, show 2 * k + 1 + (2 * l + 1) = 2 * (k + l + 1) by ring, pow_mul,
       thetaAutomorphy_sq_of_mem_Gamma0 hγ₀, mul_pow, ModularGroup.denom_apply]
-  simp only [SL_slash_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul, f.apply_smul hγ,
-    g.apply_smul hγ]
-  rw [mul_mul_mul_comm, hj]
+  simp only [SL_slash_apply, Pi.mul_apply, Pi.smul_apply, smul_eq_mul, hf, hg]
+  rw [show u * thetaAutomorphy γ z ^ (2 * k + 1) * f z * (v * thetaAutomorphy γ z ^ (2 * l + 1) *
+      g z) = u * v * (thetaAutomorphy γ z ^ (2 * k + 1) * thetaAutomorphy γ z ^ (2 * l + 1)) *
+      (f z * g z) by ring, hj]
   push_cast [zpow_neg]
   field_simp
   norm_cast
   ring
+
+/-- **The transformation law of a product.** For forms `f` of weight `k + 1/2` and `g` of weight
+`l + 1/2` on `Γ` and `γ = (a b; c d) ∈ Γ ∩ Γ₀(4)`, the product `f g` transforms in weight
+`k + l + 1` with the character `χ₄(d)^{k+l+1}`: `(f g) ∣[k+l+1] γ = χ₄(d)^{k+l+1} f g`. -/
+theorem mul_slash_of_mem_Gamma0 (f : HalfIntegralForm k Γ) (g : HalfIntegralForm l Γ)
+    {γ : SL(2, ℤ)} (hγ : γ ∈ Γ) (hγ₀ : γ ∈ Gamma0 4) :
+    (⇑f * ⇑g) ∣[(k + l + 1 : ℤ)] γ = (ZMod.χ₄ (γ 1 1 : ZMod 4) : ℂ) ^ (k + l + 1) • (⇑f * ⇑g) := by
+  simpa using mul_slash_of_apply_smul hγ₀ (u := 1) (v := 1) (by simpa using f.apply_smul hγ)
+    (by simpa using g.apply_smul hγ)
 
 /-- On `Γ ∩ Γ₁(4)` the character of `TauCeti.HalfIntegralForm.mul_slash_of_mem_Gamma0` is
 trivial: `(f g) ∣[k+l+1] γ = f g`. -/

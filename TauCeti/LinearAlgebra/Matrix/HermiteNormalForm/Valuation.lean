@@ -167,11 +167,11 @@ theorem exists_eq_submatrix_mul_blockTriangular_of_ringEquiv_pi [∀ i, PreValua
     rw [map_zero]
     funext i
     exact (congrFun₂ (hB i) j l).trans (htri i hjl)
-  · refine eq_of_forall_map_pi e.toEquiv fun i ↦ ?_
+  · refine ext_of_map_injective_family (fun i ↦ f i) (fun _ _ h ↦ e.injective h) fun i ↦ ?_
     suffices h : y.map (f i) = ((E.symm U).val.submatrix id ι * B).map (f i) from h
     rw [Matrix.map_mul, ← submatrix_map, hE U i, hB i]
     exact hmul i
-  · refine eq_of_forall_map_pi e.toEquiv fun i ↦ ?_
+  · refine ext_of_map_injective_family (fun i ↦ f i) (fun _ _ h ↦ e.injective h) fun i ↦ ?_
     suffices h : ((E.symm U)⁻¹.val.submatrix ι id * y).map (f i) = B.map (f i) from h
     rw [← map_inv, Matrix.map_mul, ← submatrix_map, hE U⁻¹ i, hB i]
     exact hinv i

@@ -56,6 +56,10 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   of finite order for monoid homomorphisms.
 * `MonoidHom.pow_natCard_eq_one`, and its additive counterpart: raising a homomorphism from a
   group into a commutative monoid to `Nat.card G` yields the trivial homomorphism.
+* `Nat.Coprime.subsingleton_monoidHom`, and its additive counterpart: a group of order prime to `n`
+  has only the trivial homomorphism to a monoid in which every element has `n`-th power `1`.
+* `MonoidHom.isOfFinOrder_of_finite_range`, and its additive counterpart: every value of a
+  homomorphism from a group with finite range has finite order.
 * `SemiconjBy.orderOf_eq_of_isRegular`, and its additive counterpart: semiconjugacy by a regular
   (left- and right-cancellative) element preserves multiplicative order in any monoid.
 * `Nat.Prime.pow_succ_dvd_orderOf_of_pow_ne_one`: a lower bound on prime-power orders.
@@ -74,11 +78,9 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   image of `g` in a quotient `G ⧸ K` divides `n` exactly when `g ^ n ∈ K`.
 * `Subgroup.mem_of_pow_mem_of_coprime_index`, and its additive counterpart: a normal subgroup
   contains `g` as soon as it contains a power of `g` with exponent coprime to its index.
+* `TauCeti.finite_of_powers_eq_top`: a group generated as a monoid by one element is finite.
 * `TauCeti.bijective_pow_of_prime_natCard`: in a group of prime order `p`, the powers
   `j ↦ g ^ j.val` (`j : Fin p`) of any non-identity element `g` enumerate the group.
-* `TauCeti.mem_of_pow_eq_one_of_dvd_natCard_of_not_sq_dvd`: for a prime `p` whose square does not
-  divide the order of the group, a normal subgroup of order divisible by `p` contains every
-  element whose `p`-th power is `1`.
 * `Subgroup.eq_top_of_natCard_dvd_lcm_orderOf`, `AddSubgroup.eq_top_of_natCard_dvd_lcm_addOrderOf`:
   in a finite group, a subgroup is the whole group when the `lcm` of the orders of some of its
   elements is divisible by the order of the group.
@@ -121,8 +123,19 @@ a common positive exponent equal to one. -/
 theorem MonoidHom.isOfFinOrder_iff_exists_pow_apply_eq_one
     {A B : Type*} [MulOneClass A] [CommMonoid B] (f : A →* B) :
     IsOfFinOrder f ↔ ∃ n, 0 < n ∧ ∀ x, f x ^ n = 1 := by
-  simp only [isOfFinOrder_iff_pow_eq_one, DFunLike.ext_iff, MonoidHom.pow_apply,
-    MonoidHom.one_apply]
+  simp only [isOfFinOrder_iff_pow_eq_one, DFunLike.ext_iff, pow_apply,
+    one_apply]
+
+/-- Every value of a homomorphism from a group to a monoid has finite order if the homomorphism
+has finite range. -/
+@[to_additive /-- Every value of a homomorphism from an additive group to an additive monoid has
+finite additive order if the homomorphism has finite range. -/]
+theorem MonoidHom.isOfFinOrder_of_finite_range {G M : Type*} [Group G] [Monoid M] (f : G →* M)
+    (h : (Set.range f).Finite) (g : G) : IsOfFinOrder (f g) := by
+  obtain ⟨m, n, hmn, hf⟩ :=
+    h.exists_lt_map_eq_of_forall_mem (f := fun n : ℕ ↦ f (g ^ n)) fun n ↦ Set.mem_range_self _
+  refine isOfFinOrder_iff_pow_eq_one.2 ⟨n - m, Nat.sub_pos_of_lt hmn, ?_⟩
+  rw [← map_pow, pow_sub g hmn.le, map_mul, ← hf, ← map_mul, mul_inv_cancel, map_one]
 
 /-- Raising a homomorphism from a group into a commutative monoid to `Nat.card G` yields the
 trivial homomorphism. -/
@@ -132,7 +145,20 @@ trivial homomorphism. -/
 theorem MonoidHom.pow_natCard_eq_one {G M : Type*} [Group G] [CommMonoid M] (f : G →* M) :
     f ^ Nat.card G = 1 := by
   ext g
-  rw [MonoidHom.pow_apply, MonoidHom.one_apply, ← map_pow, pow_card_eq_one', map_one]
+  rw [pow_apply, one_apply, ← map_pow, pow_card_eq_one', map_one]
+
+/-- If `n` is coprime to the order of a group `G`, then the trivial homomorphism is the only one
+from `G` to a monoid in which every element has `n`-th power `1`. For an infinite group
+`Nat.card G = 0`, so the hypothesis forces `n = 1`. -/
+@[to_additive
+/-- If `n` is coprime to the order of an additive group `G`, then the zero homomorphism is the only
+one from `G` to an additive monoid in which every element is annihilated by `n`. For an infinite
+group `Nat.card G = 0`, so the hypothesis forces `n = 1`. -/]
+theorem Nat.Coprime.subsingleton_monoidHom {G H : Type*} [Group G] [Monoid H] {n : ℕ}
+    (hn : n.Coprime (Nat.card G)) (hH : ∀ h : H, h ^ n = 1) : Subsingleton (G →* H) := by
+  refine subsingleton_of_forall_eq 1 fun φ ↦ MonoidHom.ext fun g ↦ ?_
+  rw [one_apply]
+  exact (pow_eq_one_iff_of_coprime hn).1 ⟨hH _, by rw [← map_pow, pow_card_eq_one', map_one]⟩
 
 namespace SemiconjBy
 
@@ -319,6 +345,12 @@ end Subgroup
 
 namespace TauCeti
 
+/-- The inverse of a power with exponent at most the order of the element is the power with
+the complementary exponent. -/
+theorem inv_pow_eq_pow_orderOf_sub {G : Type*} [Group G] (g : G) {m : ℕ} (hm : m ≤ orderOf g) :
+    (g ^ m)⁻¹ = g ^ (orderOf g - m) := by
+  rw [pow_sub g hm, pow_orderOf_eq_one, one_mul]
+
 /-- In a finite additive group with one of cardinality `q`, the cast of `q - 1` is `-1`. -/
 theorem natCast_natCard_sub_one_eq_neg_one (R : Type*) [AddGroupWithOne R] [Finite R] :
     ((Nat.card R - 1 : ℕ) : R) = -1 := by
@@ -449,16 +481,6 @@ theorem zpow_injOn_Ico_orderOf {G : Type*} [Group G] (x : G) :
   rw [Set.mem_Ico] at hs ht
   exact (zpow_eq_zpow_iff_of_natAbs_sub_lt_orderOf (by omega)).mp heq
 
-/-- For a prime `p`, if `p ^ 2` does not divide the order of a group, then a normal subgroup
-whose order is divisible by `p` contains every element whose `p`-th power is `1`. -/
-theorem mem_of_pow_eq_one_of_dvd_natCard_of_not_sq_dvd {G : Type*} [Group G] {p : ℕ}
-    (hp : p.Prime) {N : Subgroup G} [N.Normal] {a : G} (ha : a ^ p = 1) (hN : p ∣ Nat.card N)
-    (hsq : ¬ p ^ 2 ∣ Nat.card G) : a ∈ N := by
-  refine Subgroup.mem_of_pow_mem_of_coprime_index
-    (Nat.Coprime.symm (hp.coprime_iff_not_dvd.mpr fun hi ↦ hsq ?_)) (ha ▸ N.one_mem)
-  rw [← N.card_mul_index, pow_two]
-  exact Nat.mul_dvd_mul hN hi
-
 section Conj
 
 variable {G : Type*} [Group G] {s t : G} {q : ℕ}
@@ -493,6 +515,14 @@ theorem mem_normalizer_zpowers_of_mul_mul_inv_eq_pow (ht : IsOfFinOrder t)
     rw [hx', ← conj_zpow, inv_inv, hinv, zpow_mul, zpow_natCast]
 
 end Conj
+
+/-- A group generated as a monoid by one element `σ` is finite: `σ⁻¹` is a power of `σ`. -/
+theorem finite_of_powers_eq_top {G : Type*} [Group G] {σ : G} (hσ : Submonoid.powers σ = ⊤) :
+    Finite G := by
+  obtain ⟨n, hn⟩ := (Submonoid.mem_powers_iff σ⁻¹ σ).mp (hσ ▸ Submonoid.mem_top _)
+  have : Finite (Submonoid.powers σ) := (isOfFinOrder_iff_pow_eq_one.mpr
+    ⟨n + 1, n.succ_pos, by rw [pow_succ, hn, inv_mul_cancel]⟩).finite_powers
+  exact .of_surjective Subtype.val fun g ↦ ⟨⟨g, hσ ▸ Submonoid.mem_top g⟩, rfl⟩
 
 /-- In a group of prime order `p`, the powers `g ^ j` for `j : Fin p` of any non-identity element
 `g` enumerate the group. -/

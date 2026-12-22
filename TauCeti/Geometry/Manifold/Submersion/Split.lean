@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Submersion.Basic
 public import TauCeti.Geometry.Manifold.RegularValue
+import TauCeti.Geometry.Manifold.IsManifold.Interior.Chart
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
 import TauCeti.Analysis.Calculus.ImplicitFunction.Basic
 import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
@@ -258,26 +259,21 @@ theorem _root_.ContMDiffOn.exists_domChart_mem_maximalAtlas_of_surjective_mfderi
     hf.continuousAt.preimage_mem_nhds (chart_source_mem_nhds G (f x))
   let φ₀ := Φ.toOpenPartialHomeomorph.restrOpen V hV
   let φ := φ₀.transHomeomorph I.toHomeomorph.symm
-  have hIsymm : ContMDiff 𝓘(𝕜, E) I n I.symm :=
-    contMDiffOn_univ.1 (I.range_eq_univ ▸ I.contMDiffOn_symm)
-  have hφ : φ ∈ IsManifold.maximalAtlas I n M := by
-    apply OpenPartialHomeomorph.mem_maximalAtlas_of_contMDiffOn
-    · exact hIsymm.comp_contMDiffOn (Φ.contMDiffOn.mono inter_subset_left)
-    · exact (Φ.symm.contMDiffOn.mono inter_subset_left).comp I.contMDiff.contMDiffOn
-        (fun y hy ↦ hy)
+  have hφ : φ ∈ IsManifold.maximalAtlas I n M :=
+    φ₀.transHomeomorph_toHomeomorph_symm_mem_maximalAtlas (Φ.contMDiffOn.mono inter_subset_left)
+      (Φ.symm.contMDiffOn.mono inter_subset_left)
   -- A fixed standard complement lets the pointwise constructions assemble globally.
   let K : D.ker ≃L[𝕜] (Fin (Module.finrank 𝕜 E - Module.finrank 𝕜 F) → 𝕜) :=
     ContinuousLinearEquiv.ofFinrankEq <| by
       rw [D.toLinearMap.finrank_ker_eq_sub_of_surjective hs, Module.finrank_fin_fun]
   refine ⟨φ, L.trans ((ContinuousLinearEquiv.refl 𝕜 F).prodCongr K), ⟨hxΦ, hxV⟩, hφ,
     fun y hy ↦ hVc hy.2, fun v hv ↦ ?_⟩
-  have hIv : I (I.symm v) = v := I.right_inv (I.range_eq_univ.symm ▸ mem_univ v)
-  have hv₀ : v ∈ φ₀.target := by simpa [φ, hIv, I.range_eq_univ] using hv
-  have hgv : g (φ₀.symm v) = v := hlocal.localInverse_right_inv hv₀.1
+  -- Extending `φ` cancels its final `I.symm`, recovering `φ₀`.
+  simp only [φ, OpenPartialHomeomorph.extend_transHomeomorph_toHomeomorph_symm] at hv ⊢
+  have hgv : g (φ₀.symm v) = v := hlocal.localInverse_right_inv hv.1
   have hvL := congrArg (fun z ↦ (L z).1) hgv
-  -- Extending `φ` cancels its final `I.symm`, recovering `φ₀`; the first coordinate of `L g`
-  -- is exactly the target-chart expression for `f`.
-  simpa [g, c, extChartAt, φ, hIv] using hvL
+  -- The first coordinate of `L g` is exactly the target-chart expression for `f`.
+  simpa [g, c, extChartAt] using hvL
 
 /-- A map smooth on an open neighbourhood of a regular point has the submersion normal form,
 with the standard vector space of dimension `dim E - dim F` as complement. The source model is
@@ -362,6 +358,38 @@ theorem _root_.Manifold.IsSubmersion.comp_diffeomorph {E' H' M' : Type*} [Normed
     (hn : 1 ≤ n) : IsSubmersion I J n (q ∘ φ) :=
   IsSubmersion.of_comp (π := φ.symm) (by simpa only [comp_def, φ.apply_symm_apply] using hq)
     φ.symm.contMDiff φ.symm.surjective (hq.contMDiff.comp φ.contMDiff) hn
+
+omit [FiniteDimensional 𝕜 F] [IsManifold J n N] in
+/-- A submersion postcomposed with a diffeomorphism is a submersion: each differential of the
+composite is a surjective differential followed by a linear isomorphism. The two manifolds related
+by the diffeomorphism may have different models. -/
+theorem _root_.Manifold.IsSubmersion.diffeomorph_comp {E' H' M' : Type*} [NormedAddCommGroup E']
+    [NormedSpace 𝕜 E'] [FiniteDimensional 𝕜 E'] [TopologicalSpace H']
+    {J' : ModelWithCorners 𝕜 E' H'} [TopologicalSpace M'] [ChartedSpace H' M']
+    [IsManifold J' n M'] (hf : IsSubmersion I J n f) (Φ : N ≃ₘ^n⟮J, J'⟯ M') (hn : 1 ≤ n) :
+    IsSubmersion I J' n (Φ ∘ f) := by
+  have hn0 : n ≠ 0 := ne_of_gt (zero_lt_one.trans_le hn)
+  refine ((Φ.contMDiff.comp hf.contMDiff).isSubmersionOfComplement_of_surjective_mfderiv hn
+    fun x ↦ ?_).isSubmersion
+  rw [mfderiv_comp x (Φ.contMDiff.mdifferentiableAt hn0) (hf.contMDiff.mdifferentiableAt hn0),
+    ContinuousLinearMap.coe_comp, ← Φ.mfderivToContinuousLinearEquiv_coe hn0]
+  exact (Φ.mfderivToContinuousLinearEquiv hn0 _).surjective.comp (hf.surjective_mfderiv hn0 x)
+
+omit [FiniteDimensional 𝕜 F] in
+/-- **A local diffeomorphism is a submersion.** A `C^n` local diffeomorphism (`1 ≤ n`) from a
+finite-dimensional manifold with boundaryless model is a submersion: each of its differentials is
+a linear isomorphism. The two manifolds may have different models. -/
+theorem _root_.IsLocalDiffeomorph.isSubmersion (hf : IsLocalDiffeomorph I J n f) (hn : 1 ≤ n) :
+    IsSubmersion I J n f := by
+  have hn0 : n ≠ 0 := ne_of_gt (zero_lt_one.trans_le hn)
+  obtain _ | ⟨⟨x⟩⟩ := isEmpty_or_nonempty M
+  · exact (isSubmersionOfComplement_iff (F := PUnit.{1}).2 fun x ↦ isEmptyElim x).isSubmersion
+  -- The target model is finite-dimensional, being isomorphic to `E` through a differential.
+  have : FiniteDimensional 𝕜 F :=
+    (hf.mfderivToContinuousLinearEquiv hn0 x).toLinearEquiv.finiteDimensional
+  refine (hf.contMDiff.isSubmersionOfComplement_of_surjective_mfderiv hn fun y ↦ ?_).isSubmersion
+  rw [← hf.mfderivToContinuousLinearEquiv_coe hn0 y]
+  exact (hf.mfderivToContinuousLinearEquiv hn0 y).surjective
 
 omit [FiniteDimensional 𝕜 F] [IsManifold J n N] in
 /-- A composite of `C^n` submersions (`1 ≤ n`) is a submersion: each differential of the composite

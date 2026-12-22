@@ -99,6 +99,13 @@ on `H`.
 * W. Rudin, *Functional Analysis*, 2nd ed., McGraw–Hill, 1991, Theorem 13.24.
 * K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Graduate Texts in
   Mathematics 265, Springer, 2012, Section 4.3.
+
+## Kernels and spectral atoms
+
+The ambient kernel consists of vectors where the symbol vanishes almost everywhere
+for the diagonal measure, equivalently the range of its zero-set projection.
+The integral is injective exactly when that projection vanishes. These criteria
+include domain membership and support spectral-atom and eigenspace calculations.
 -/
 
 public section
@@ -216,14 +223,35 @@ theorem mem_spectralIntegral_domain_iff (P : ProjValMeasure X H) {f : X → ℂ}
     x ∈ (P.spectralIntegral f hf).domain ↔ ∫⁻ t, ‖f t‖ₑ ^ 2 ∂(P.diag x) < ∞ :=
   Iff.rfl
 
+/-- Measurable symbols with PVM-almost-everywhere equal norms have the same maximal domain. -/
+theorem spectralIntegral_domain_eq_of_ae_norm_eq (P : ProjValMeasure X H)
+    {f g : X → ℂ} (hf : Measurable f) (hg : Measurable g)
+    (hfg : (fun t => ‖f t‖) =ᶠ[P.ae] (fun t => ‖g t‖)) :
+    (P.spectralIntegral f hf).domain = (P.spectralIntegral g hg).domain := by
+  ext x
+  rw [P.mem_spectralIntegral_domain_iff, P.mem_spectralIntegral_domain_iff]
+  have hmoment : (fun t => ‖f t‖ₑ ^ 2) =ᵐ[P.diag x] (fun t => ‖g t‖ₑ ^ 2) :=
+    (P.ae_diag_of_ae x hfg).mono fun t ht => by simp only [← ofReal_norm, ht]
+  rw [lintegral_congr_ae hmoment]
+
+/-- Taking the modulus preserves the full natural domain of a spectral integral. -/
+@[simp]
+theorem spectralIntegral_norm_domain (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) :
+    (P.spectralIntegral (fun x => (‖f x‖ : ℂ))
+      (Complex.measurable_ofReal.comp hf.norm)).domain =
+      (P.spectralIntegral f hf).domain := by
+  apply P.spectralIntegral_domain_eq_of_ae_norm_eq
+  exact Filter.Eventually.of_forall fun x => by simp [Complex.norm_real]
+
 /-- Conjugating the symbol preserves the domain of the unbounded spectral integral. -/
 @[simp]
 theorem spectralIntegral_star_domain (P : ProjValMeasure X H) {f : X → ℂ}
     {hsf : Measurable (star f)} :
     (P.spectralIntegral (star f) hsf).domain =
       (P.spectralIntegral f (star_star f ▸ continuous_star.measurable.comp hsf)).domain := by
-  ext x
-  simp [P.mem_spectralIntegral_domain_iff, ← ofReal_norm]
+  exact P.spectralIntegral_domain_eq_of_ae_norm_eq hsf _
+    (Filter.Eventually.of_forall fun t => norm_star (f t))
 
 /-- A vector `x : H` belongs to the domain of `P.spectralIntegral f hf` if and only if `f` belongs
 to `L²(P.diag x)` (`MemLp f 2 (P.diag x)`). -/
@@ -294,7 +322,7 @@ theorem integral_apply_mem_spectralIntegral_domain (P : ProjValMeasure X H) {f :
   rw [P.mem_spectralIntegral_domain_iff_memLp hf, P.diag_integral]
   have hle : (P.diag x).withDensity (fun t => ‖g t‖ₑ ^ 2) ≤ (‖g‖ₑ ^ 2) • P.diag x := by
     rw [← withDensity_const]
-    exact withDensity_mono (ae_of_all _ fun t => pow_le_pow_left'
+    exact withDensity_mono (ae_of_all _ fun t => pow_le_pow_left
       (eNorm_le_iff_norm_le.2 (g.norm_coe_le_norm t)) 2)
   exact (((P.mem_spectralIntegral_domain_iff_memLp hf x).1 hx).smul_measure
     (ENNReal.pow_lt_top eNorm_lt_top).ne).mono_measure hle
@@ -597,6 +625,22 @@ theorem spectralIntegral_apply_of_ae_eq_boundedBorelFunction (P : ProjValMeasure
   rw [LinearPMap.congr_fun (P.spectralIntegral_coe_boundedBorelFunction g) _ (by simp)]
   simp
 
+/-- Every original vector belongs to the maximal domain of a bounded Borel symbol. -/
+theorem mem_spectralIntegral_domain_coe_boundedBorelFunction (P : ProjValMeasure X H)
+    (g : BoundedBorelFunction X) (x : H) :
+    x ∈ (P.spectralIntegral g g.measurable).domain := by
+  rw [P.spectralIntegral_coe_boundedBorelFunction g]
+  simp
+
+/-- The spectral integral of a bounded Borel symbol acts as its bounded integral. -/
+@[simp]
+theorem spectralIntegral_coe_boundedBorelFunction_apply (P : ProjValMeasure X H)
+    (g : BoundedBorelFunction X) (x : H) :
+    P.spectralIntegral g g.measurable
+      ⟨x, P.mem_spectralIntegral_domain_coe_boundedBorelFunction g x⟩ = P.integral g x := by
+  exact P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction
+    g.measurable (Filter.Eventually.of_forall fun _ => rfl)
+
 /-- If `f` agrees with a bounded Borel symbol `g` `P.diag x`-almost everywhere on a measurable set
 `B`, then `P.spectralIntegral f hf` acts on `P.proj B hB x` as the bounded Borel integral of
 `BoundedBorelFunction.indicator B hB g` applied to `x`. -/
@@ -848,7 +892,7 @@ private theorem adjoint_domain_le_spectralIntegral_star (P : ProjValMeasure X H)
     refine lintegral_congr fun t => ?_
     simp only [BoundedBorelFunction.star_apply, ← ofReal_norm, norm_star]
   rw [hdiag, hproj_eq n]
-  exact pow_le_pow_left' (eNorm_le_iff_norm_le.2 (P.norm_proj_apply_le _ _ _)) 2
+  exact pow_le_pow_left (eNorm_le_iff_norm_le.2 (P.norm_proj_apply_le _ _ _)) 2
 
 /-- **Hilbert adjoint of the unbounded spectral integral.** The adjoint of `P.spectralIntegral f hf`
 is `P.spectralIntegral (star f) _`. -/
@@ -1027,6 +1071,49 @@ theorem existsUnique_spectralIntegral (P : ProjValMeasure X H) (f : X → ℂ) (
       P.norm_sq_spectralIntegral_apply hf, by simp,
       P.inner_adjoint_spectralIntegral_apply hf⟩,
     fun _ hT => P.eq_spectralIntegral_of_domain_of_inner hf hT.1 hT.2.1⟩
+
+/-- An ambient vector belongs to the kernel precisely when the symbol is zero
+almost everywhere for its diagonal measure. This condition also gives domain membership. -/
+theorem mem_ker_spectralIntegral_iff_ae_eq_zero (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) (x : H) :
+    x ∈ (P.spectralIntegral f hf).ker ↔ f =ᵐ[P.diag x] 0 := by
+  rw [LinearPMap.mem_ker_iff]
+  constructor
+  · rintro ⟨y, rfl, hy⟩
+    exact (P.spectralIntegral_apply_eq_zero_iff hf y).1 hy
+  · intro h
+    have hx := P.mem_spectralIntegral_domain_of_ae_eq_boundedBorelFunction
+      hf (g := 0) (by simpa using h)
+    exact ⟨⟨x, hx⟩, rfl, (P.spectralIntegral_apply_eq_zero_iff hf ⟨x, hx⟩).2 h⟩
+
+/-- Kernel membership is equivalent to being fixed by the zero-set projection. -/
+theorem mem_ker_spectralIntegral_iff_proj_apply_eq_self (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) (x : H) :
+    x ∈ (P.spectralIntegral f hf).ker ↔
+      P.proj {t | f t = 0} (hf (measurableSet_singleton 0)) x = x := by
+  have hZ : MeasurableSet {t | f t = 0} := hf (measurableSet_singleton 0)
+  rw [P.mem_ker_spectralIntegral_iff_ae_eq_zero hf]
+  simp only [Filter.EventuallyEq, Pi.zero_apply]
+  exact MeasureTheory.ae_iff.trans (P.proj_apply_eq_self_iff hZ x).symm
+
+/-- The ambient kernel is the range of the zero-set spectral projection. -/
+theorem ker_spectralIntegral (P : ProjValMeasure X H) {f : X → ℂ}
+    (hf : Measurable f) :
+    (P.spectralIntegral f hf).ker =
+      LinearMap.range (P.proj {t | f t = 0} (hf (measurableSet_singleton 0)) : H →ₗ[ℂ] H) := by
+  ext x
+  rw [P.mem_ker_spectralIntegral_iff_proj_apply_eq_self hf]
+  exact (LinearMap.IsIdempotentElem.mem_range_iff
+    (ContinuousLinearMap.isIdempotentElem_toLinearMap_iff.2 (P.proj_idem _ _))).symm
+
+/-- The spectral integral is injective on its actual domain precisely when its
+zero-set projection vanishes. No pointwise nonvanishing hypothesis is required. -/
+theorem injective_spectralIntegral_iff_proj_eq_zero (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) :
+    Function.Injective (P.spectralIntegral f hf) ↔
+      P.proj {t | f t = 0} (hf (measurableSet_singleton 0)) = 0 := by
+  rw [← LinearPMap.ker_eq_bot, P.ker_spectralIntegral hf]
+  exact (P.proj_eq_zero_iff_range_eq_bot (hf (measurableSet_singleton 0))).symm
 
 end ProjValMeasure
 end TauCeti

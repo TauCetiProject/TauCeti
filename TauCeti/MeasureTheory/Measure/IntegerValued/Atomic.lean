@@ -28,7 +28,15 @@ No topology or local finiteness is required in the standard Borel reconstruction
 On a nonempty space the occurrences can be numbered by an initial segment `{n | n < κ}` of `ℕ`,
 for some `κ : ℕ∞` (`MeasureTheory.Measure.IsIntegerValued.exists_eq_sum_ite_dirac`).
 They can also be indexed by the naturals below the total mass
-(`MeasureTheory.Measure.IsIntegerValued.exists_eq_sum_dirac_lt_floor`).
+(`MeasureTheory.Measure.IsIntegerValued.exists_eq_sum_dirac_lt_floor`), so that a finite one is
+the sum `∑ᵢ δ_{xᵢ}` over a finite tuple `x : Fin k → X`
+(`MeasureTheory.Measure.IsIntegerValued.exists_eq_sum_fin_dirac`).
+An integer-valued measure has finitely many atoms in a set of finite mass
+(`MeasureTheory.Measure.IsIntegerValued.finite_inter_positiveSingletons`). On a standard Borel
+space a σ-finite one has finite mass in every set with finitely many atoms
+(`MeasureTheory.Measure.IsIntegerValued.finite_inter_positiveSingletons_iff`), and it vanishes
+on a set exactly when the set contains none of its atoms
+(`MeasureTheory.Measure.IsIntegerValued.measure_eq_zero_iff_disjoint_positiveSingletons`).
 
 ## References
 
@@ -166,6 +174,19 @@ theorem IsIntegerValued.exists_eq_sum_dirac_lt_floor [StandardBorelSpace X] [Sig
     ((ENat.card_subtype_natCast_lt _).trans hcard)
   exact ⟨f ∘ e, hsum.trans (Measure.sum_comp_equiv e _).symm⟩
 
+/-- A finite integer-valued measure on a standard Borel space is the sum of the Dirac measures at
+the entries of a finite tuple, one entry for each unit of mass. -/
+theorem IsIntegerValued.exists_eq_sum_fin_dirac [StandardBorelSpace X] [IsFiniteMeasure μ]
+    (hμ : μ.IsIntegerValued) : ∃ (k : ℕ) (x : Fin k → X), μ = ∑ i, dirac (x i) := by
+  obtain ⟨x, hx⟩ := hμ.exists_eq_sum_dirac_lt_floor
+  obtain ⟨k, hk⟩ := hμ.exists_eq_natCast MeasurableSet.univ (measure_lt_top μ univ)
+  let e : Fin k ≃ {n : ℕ // (n : ℕ∞) < ENat.floor (μ univ)} :=
+    Fin.equivSubtype.trans (Equiv.subtypeEquivRight fun n ↦ by
+      rw [hk, ← ENat.toENNReal_coe, ENat.floor_natCast, Nat.cast_lt])
+  refine ⟨k, x ∘ e, ?_⟩
+  rw [← sum_fintype]
+  exact hx.trans (Measure.sum_comp_equiv e _).symm
+
 /-- A σ-finite integer-valued measure on a standard Borel space is a sum of a sequence
 of Dirac occurrences. Missing indices contribute zero and repeated locations retain
 multiplicities. This is an existence result, not a measurable choice of the sequence. -/
@@ -230,5 +251,47 @@ theorem isIntegerValued_iff_exists_eq_sum_dirac [StandardBorelSpace X] [SigmaFin
   apply IsIntegerValued.sum
   intro n
   cases x n <;> simp
+
+/-- For measurable singletons, an integer-valued measure has finitely many atoms in a set of
+finite mass. -/
+theorem IsIntegerValued.finite_inter_positiveSingletons [MeasurableSingletonClass X]
+    (hμ : μ.IsIntegerValued) {Δ : Set X} (hΔ : μ Δ ≠ ∞) : (Δ ∩ μ.positiveSingletons).Finite := by
+  refine Set.not_infinite.1 fun h ↦ hΔ (top_unique ?_)
+  -- Each atom carries mass at least one.
+  calc ∞ = μ (Δ ∩ μ.positiveSingletons) :=
+        (h.meas_eq_top ⟨1, one_ne_zero, fun a ha ↦
+          hμ.one_le_apply ((mem_positiveSingletons_iff _ _).1 ha.2)⟩).symm
+    _ ≤ μ Δ := measure_mono inter_subset_left
+
+/-- On a standard Borel space, a σ-finite integer-valued measure has finitely many atoms in a set
+exactly when it has finite mass there. -/
+theorem IsIntegerValued.finite_inter_positiveSingletons_iff [StandardBorelSpace X] [SigmaFinite μ]
+    (hμ : μ.IsIntegerValued) {Δ : Set X} :
+    (Δ ∩ μ.positiveSingletons).Finite ↔ μ Δ ≠ ∞ := by
+  refine ⟨fun h ↦ ?_, hμ.finite_inter_positiveSingletons⟩
+  -- The mass of `μ` is carried by its atoms, which are finitely many in `Δ`.
+  have hdiff : μ (Δ ∩ μ.positiveSingletonsᶜ) = 0 := by
+    refine measure_mono_null (inter_subset_inter_left _ (subset_univ Δ)) ?_
+    rw [← diffusePart_apply _ _ MeasurableSet.univ, hμ.diffusePart_eq_zero]
+    simp
+  rw [← measure_inter_add_sdiff₀ Δ (measurableSet_positiveSingletons μ).nullMeasurableSet,
+    Set.sdiff_eq, hdiff, add_zero]
+  exact h.measure_lt_top_of_sigmaFinite.ne
+
+/-- For measurable singletons, the local configuration of an integer-valued measure in a set of
+finite mass consists of the points of the set of positive mass. -/
+theorem IsIntegerValued.mem_localConfig [MeasurableSingletonClass X] (hμ : μ.IsIntegerValued)
+    {Δ : Set X} (hΔ : μ Δ ≠ ∞) {a : X} : a ∈ μ.localConfig Δ ↔ a ∈ Δ ∧ μ {a} ≠ 0 :=
+  Measure.mem_localConfig (hμ.finite_inter_positiveSingletons hΔ)
+
+/-- On a standard Borel space, a σ-finite integer-valued measure vanishes on a set exactly when
+the set contains none of its atoms. -/
+theorem IsIntegerValued.measure_eq_zero_iff_disjoint_positiveSingletons [StandardBorelSpace X]
+    [SigmaFinite μ] (hμ : μ.IsIntegerValued) {s : Set X} :
+    μ s = 0 ↔ Disjoint s μ.positiveSingletons := by
+  refine ⟨fun h ↦ disjoint_left.2 fun x hxs hx ↦ (μ.mem_positiveSingletons_iff x).1 hx
+    (measure_mono_null (singleton_subset_iff.2 hxs) h), fun h ↦ ?_⟩
+  rw [← hμ.atomicPart_eq_self, atomicPart_def,
+    restrict_apply' (measurableSet_positiveSingletons μ), h.inter_eq, measure_empty]
 
 end MeasureTheory.Measure

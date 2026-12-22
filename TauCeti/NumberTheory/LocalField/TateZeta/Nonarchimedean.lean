@@ -55,6 +55,7 @@ and `dₙ = 0` for `n < -N`, which converges absolutely for `re s + r > 0`.
   `L`-factor `(1 - ω(ϖ) q ^ (-s))⁻¹`
   (`localZetaIntegral_unitsHaar_indicator_integer_of_unramified`), and for `ω = 1` it is
   `(1 - q ^ (-s))⁻¹` on `re s > 0` (`localZetaIntegral_unitsHaar_indicator_integer_one`).
+* `TauCeti.TateZeta.localZetaIntegral_comp_inv_mul`: `z(s, ω; f(a⁻¹ ·)) = ω(a) |a| ^ s z(s, ω; f)`.
 * `TauCeti.TateZeta.localZetaIntegral_eq_zero_of_apply_ne_one`: `z(s, ω; f) = 0` when `f` is
   invariant under a unit `u ∈ 𝒪[K]ˣ` with `ω(u) ≠ 1`.
 * `TauCeti.TateZeta.localZetaIntegral_eq_zero_of_ramified`: for `ω` ramified, that is
@@ -359,6 +360,23 @@ theorem localZetaIntegral_unitsHaar_indicator_integer_one {s : ℂ} (hs : 0 < s.
   simpa using localZetaIntegral_unitsHaar_indicator_integer_of_unramified
     (ω := 1) (fun _ _ ↦ rfl) hϖ (s := s) (by simpa using hs)
 
+/-- **Translating the test function.** Translating `f` by `a ∈ Kˣ` multiplies the zeta integral
+by `(ω ω_s)(a) = ω(a) |a| ^ s`: `z(s, ω; f(a⁻¹ ·)) = ω(a) |a| ^ s z(s, ω; f)`. -/
+theorem localZetaIntegral_comp_inv_mul (ν : Measure Kˣ) [ν.IsMulLeftInvariant] (ω : Kˣ →ₜ* ℂˣ)
+    (f : K → ℂ) (a : Kˣ) (s : ℂ) :
+    localZetaIntegral ν (fun x ↦ (normalizedAbsoluteValue K x : ℝ)) ω
+        (fun x ↦ f ((a⁻¹ : Kˣ) * x)) s =
+      ((ω * normalizedAbsCpowCharacter K s) a : ℂ) *
+        localZetaIntegral ν (fun x ↦ (normalizedAbsoluteValue K x : ℝ)) ω f s := by
+  -- `|a⁻¹| ^ (-s) = |a| ^ s`, through the character `ω_(-s)`.
+  have ha : (((normalizedAbsoluteValue K ((a⁻¹ : Kˣ) : K) : ℚ≥0) : ℝ) : ℂ) ^ (-s) =
+      (((normalizedAbsoluteValue K (a : K) : ℚ≥0) : ℝ) : ℂ) ^ s := by
+    rw [← coe_normalizedAbsCpowCharacter_apply, map_inv]
+    simp [Complex.cpow_neg]
+  rw [localZetaIntegral_comp_mul_left ν _ ω (fun x ↦ coe_normalizedAbsoluteValue_pos x)
+    (fun x y ↦ by simp), ha]
+  simp [map_inv, Units.val_inv_eq_inv_val, coe_normalizedAbsCpowCharacter_apply]
+
 /-- **Vanishing under a unit.** If `f` is invariant under multiplication by a unit `u ∈ 𝒪[K]ˣ`
 with `ω(u) ≠ 1`, then `z(s, ω; f) = 0` for every `s`: the substitution `x ↦ u x` multiplies the
 integral by `ω(u)⁻¹ ≠ 1`. -/
@@ -388,8 +406,7 @@ theorem localZetaIntegral_indicator_integer_of_ramified (ν : Measure Kˣ) [ν.I
     {ω : Kˣ →ₜ* ℂˣ} (hω : ¬ unitFiltration K 0 ≤ ω.ker) (s : ℂ) :
     localZetaIntegral ν (fun x ↦ (normalizedAbsoluteValue K x : ℝ)) ω
       ((𝒪[K] : Set K).indicator 1) s = 0 := by
-  refine localZetaIntegral_eq_zero_of_ramified ν hω (fun v hv x ↦ ?_) s
-  simp only [Set.indicator, SetLike.mem_coe, mem_integer_iff_normalizedAbsoluteValue_le_one,
-    map_mul, normalizedAbsoluteValue_of_mem_unitFiltration_zero hv, one_mul, Pi.one_apply]
+  exact localZetaIntegral_eq_zero_of_ramified ν hω
+    (fun _ hv x ↦ indicator_integer_mul_of_mem_unitFiltration_zero hv x) s
 
 end TauCeti.TateZeta

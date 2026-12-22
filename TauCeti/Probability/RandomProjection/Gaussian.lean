@@ -10,7 +10,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.ChiSquared.Basic
-import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.Probability.Distributions.ChiSquared.Tail
 import TauCeti.Probability.Distributions.Gaussian.ChiSquared

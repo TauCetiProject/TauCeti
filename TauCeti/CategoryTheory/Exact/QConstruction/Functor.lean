@@ -45,6 +45,8 @@ conflation-exact functors induces a natural isomorphism of the induced functors.
   reversed deflations.
 * `TauCeti.ExactStructure.QConstruction.map`: the functor `Q(E) ⥤ Q(E')` induced by a
   conflation-exact functor.
+* `TauCeti.ExactStructure.QConstruction.mapZeroObject`: the induced functor sends the zero object
+  to an object isomorphic to the zero object.
 * `TauCeti.ExactStructure.QConstruction.mapNatIso`: the natural isomorphism of induced functors
   attached to a natural isomorphism of conflation-exact functors.
 
@@ -79,7 +81,7 @@ public section
 
 namespace TauCeti
 
-open _root_.CategoryTheory Limits
+open _root_.CategoryTheory Limits ZeroObject
 
 universe v v' v'' u u' u''
 
@@ -344,6 +346,25 @@ theorem map_map_ofInflation {X Y : C} (i : X ⟶ Y) (hi : E.IsInflation i) :
 theorem map_map_ofDeflation {X Y : C} (p : X ⟶ Y) (hp : E.IsDeflation p) :
     (map hF).map (ofDeflation p hp) = ofDeflation (F.map p) (hF.map_isDeflation hp) :=
   lift_map_ofDeflation _ p hp
+
+/-- The induced functor sends the zero object to an object isomorphic to the zero object, by the
+Q-isomorphism of `F.mapZeroObject : F 0 ≅ 0`. -/
+noncomputable def mapZeroObject : (map hF).obj (mk E 0) ≅ mk E' 0 :=
+  ofIso F.mapZeroObject
+
+/-- The Q-isomorphism `mapZeroObject hF` is the Q-morphism of the inflation
+`F.mapZeroObject.hom`. -/
+@[simp]
+theorem mapZeroObject_hom :
+    (mapZeroObject hF).hom = ofInflation F.mapZeroObject.hom (E'.inflations.of_isIso _) :=
+  ofIso_hom _
+
+/-- The inverse of `mapZeroObject hF` is the Q-morphism of the inflation
+`F.mapZeroObject.inv`. -/
+@[simp]
+theorem mapZeroObject_inv :
+    (mapZeroObject hF).inv = ofInflation F.mapZeroObject.inv (E'.inflations.of_isIso _) :=
+  ofIso_inv _
 
 variable (E) in
 /-- The identity functor induces the identity of the Q-construction. -/

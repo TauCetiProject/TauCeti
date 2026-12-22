@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Algebra.Cohomology
 public import TauCeti.Algebra.Homology.DG.Algebra.Hom.Basic
 public import TauCeti.RingTheory.GradedAlgebra.Subalgebra
+public import TauCeti.Algebra.Algebra.Subalgebra.LinearMap
 
 /-!
 # Differential graded subalgebras
@@ -27,7 +29,12 @@ are sub-DG algebras of this kind.
   subalgebra containing `s` and `d s`, for `s` homogeneous.
 * `TauCeti.IsDGAlgebra.restrict`: a homogeneous subalgebra stable under `d` is a differential
   graded algebra under the restriction of `d`.
+* `TauCeti.IsDGAlgebra.mem_cycles_restrict_iff`: its cycles are the elements killed by `d`.
 * `TauCeti.DGAlgHom.subalgebraVal`: its inclusion is a morphism of differential graded algebras.
+* `TauCeti.DGAlgHom.codRestrict`: a morphism of differential graded algebras whose image lies in
+  such a subalgebra restricts its codomain to it.
+* `TauCeti.DGAlgHom.existsUnique_subalgebraVal_comp_eq`: such a morphism factors uniquely through
+  the inclusion.
 -/
 
 public section
@@ -74,6 +81,13 @@ theorem restrict (hA : IsDGAlgebra 𝒜 d) {T : Subalgebra R A} [GradedAlgebra (
   sq_zero a := Subtype.ext (hA.sq_zero a)
   leibniz ha b := Subtype.ext (hA.leibniz ((mem_grading_iff T 𝒜).1 ha) b)
 
+/-- An element of a homogeneous subalgebra stable under `d` is a cycle of the restricted
+differential exactly when `d` kills it in the ambient algebra. -/
+theorem mem_cycles_restrict_iff (hA : IsDGAlgebra 𝒜 d) {T : Subalgebra R A}
+    [GradedAlgebra (T.grading 𝒜)] (hT : ∀ a ∈ T, d a ∈ T) (t : T) :
+    t ∈ (hA.restrict hT).cycles ↔ d t = 0 := by
+  rw [mem_cycles, ← Subtype.coe_inj, coe_linearMapRestrict_apply, ZeroMemClass.coe_zero]
+
 end IsDGAlgebra
 
 namespace DGAlgHom
@@ -92,6 +106,59 @@ theorem coe_subalgebraVal (hA : IsDGAlgebra 𝒜 d) {T : Subalgebra R A}
     [GradedAlgebra (T.grading 𝒜)] (hT : ∀ a ∈ T, d a ∈ T) :
     ⇑(subalgebraVal hA hT) = Subtype.val :=
   T.coe_gradedVal 𝒜
+
+/-- Forgetting compatibility with the differentials, the inclusion of a differential graded
+subalgebra is the inclusion of the graded subalgebra. -/
+@[simp]
+theorem subalgebraVal_toGradedAlgHom (hA : IsDGAlgebra 𝒜 d) {T : Subalgebra R A}
+    [GradedAlgebra (T.grading 𝒜)] (hT : ∀ a ∈ T, d a ∈ T) :
+    (subalgebraVal hA hT).toGradedAlgHom = T.gradedVal 𝒜 := by
+  simp only [subalgebraVal]
+
+variable {B : Type*} [Ring B] [Algebra R B] {ℬ : ℤ → Submodule R B} [GradedAlgebra ℬ]
+  {dB : B →ₗ[R] B} {hB : IsDGAlgebra ℬ dB} {hA : IsDGAlgebra 𝒜 d} {T : Subalgebra R A}
+  [GradedAlgebra (T.grading 𝒜)]
+
+/-- A morphism of differential graded algebras whose image lies in a homogeneous subalgebra `T`
+stable under the differential, with its codomain restricted to `T`. -/
+def codRestrict (f : DGAlgHom hB hA) (T : Subalgebra R A) [GradedAlgebra (T.grading 𝒜)]
+    (hT : ∀ a ∈ T, d a ∈ T) (hf : ∀ b, f b ∈ T) : DGAlgHom hB (hA.restrict hT) where
+  toAlgHom := f.toGradedAlgHom.toAlgHom.codRestrict T hf
+  -- Membership in the induced grading is exactly membership in the ambient grading.
+  map_mem hb := (mem_grading_iff T 𝒜).2 (f.map_mem hb)
+  map_d' b := by
+    apply Subtype.ext
+    simpa only [T.coe_linearMapRestrict_apply d hT, GradedAlgHom.coe_mk, AlgHom.coe_codRestrict,
+      GradedAlgHom.coe_toAlgHom, coe_toGradedAlgHom] using f.map_d b
+
+/-- Codomain restriction preserves the value of a morphism in the ambient algebra. -/
+@[simp]
+theorem coe_codRestrict_apply (f : DGAlgHom hB hA) (hT : ∀ a ∈ T, d a ∈ T)
+    (hf : ∀ b, f b ∈ T) (b : B) : ((f.codRestrict T hT hf b : T) : A) = f b := by
+  simp only [codRestrict, coe_mk, GradedAlgHom.coe_mk, AlgHom.coe_codRestrict,
+    GradedAlgHom.coe_toAlgHom, coe_toGradedAlgHom]
+
+/-- The inclusion recovers a morphism from its codomain restriction. -/
+@[simp]
+theorem subalgebraVal_comp_codRestrict (f : DGAlgHom hB hA) (hT : ∀ a ∈ T, d a ∈ T)
+    (hf : ∀ b, f b ∈ T) : (subalgebraVal hA hT).comp (f.codRestrict T hT hf) = f := by
+  ext b
+  simp only [comp_apply, coe_subalgebraVal, coe_codRestrict_apply]
+
+/-- Composition with the inclusion of a differential graded subalgebra is injective. -/
+theorem subalgebraVal_comp_injective (hT : ∀ a ∈ T, d a ∈ T) :
+    Function.Injective ((subalgebraVal hA hT).comp :
+      DGAlgHom hB (hA.restrict hT) → DGAlgHom hB hA) := by
+  intro f g hfg
+  ext b
+  simpa only [comp_apply, coe_subalgebraVal] using DFunLike.congr_fun hfg b
+
+/-- A morphism of differential graded algebras with image in a homogeneous subalgebra stable under
+the differential factors uniquely through its inclusion. -/
+theorem existsUnique_subalgebraVal_comp_eq (f : DGAlgHom hB hA) (hT : ∀ a ∈ T, d a ∈ T)
+    (hf : ∀ b, f b ∈ T) : ∃! g : DGAlgHom hB (hA.restrict hT), (subalgebraVal hA hT).comp g = f :=
+  ⟨f.codRestrict T hT hf, subalgebraVal_comp_codRestrict f hT hf, fun _ hg ↦
+    subalgebraVal_comp_injective hT (hg.trans (subalgebraVal_comp_codRestrict f hT hf).symm)⟩
 
 end DGAlgHom
 

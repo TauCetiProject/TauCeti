@@ -6,14 +6,25 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.DiscreteValuationRing.Length
-public import TauCeti.RingTheory.FittingIdeal.Basic
+public import TauCeti.RingTheory.FittingIdeal.Determinant
+public import Mathlib.LinearAlgebra.ExteriorPower.Basic
+public import TauCeti.RingTheory.Length.Determinant
 import TauCeti.Algebra.Group.Action.Pow
+import TauCeti.RingTheory.FittingIdeal.ExteriorPower
 import TauCeti.RingTheory.FittingIdeal.Span
 import TauCeti.RingTheory.FittingIdeal.ValuationRing
-import TauCeti.RingTheory.Length
 
 /-!
-# Minors ideals and lengths over a discrete valuation ring
+# Fitting ideals and module lengths
+
+For a square finite free presentation over a Noetherian domain of dimension at most one,
+the cokernel length is the colength of its nonzero zeroth Fitting ideal
+(`LinearMap.length_quotient_range_eq_length_quotient_fittingIdeal_zero`). This follows from
+the determinant formula for cokernel length, and applies also over singular domains. Thus
+equal zeroth Fitting ideals of such presentations give equal cokernel lengths, even when
+the presentations have different sizes. In particular, passing to the top exterior power
+preserves the cokernel length of an injective map between free modules of equal rank
+(`LinearMap.length_quotient_range_exteriorPower_top`).
 
 Let `O` be a discrete valuation ring with valuation `v` and uniformizer `ϖ`, and `R` an
 `O`-algebra. This file compares the minors ideals (`Submodule.minorsIdeal`) of `R`-submodules with
@@ -31,19 +42,71 @@ Let `O` be a discrete valuation ring with valuation `v` and uniformizer `ϖ`, an
 
 ## Main results
 
+* `LinearMap.length_quotient_range_eq_length_quotient_fittingIdeal_zero`: the colength formula
+  for square finite free presentations over a Noetherian domain of dimension at most one.
+* `LinearMap.length_quotient_range_exteriorPower_top`: the top exterior power of an injective
+  map between free modules of equal rank has a cokernel of the same length.
 * `Submodule.pow_mul_mem_minorsIdeal_of_length_map_mkQ_le`: if the image of `P` in `F ⧸ N` has
   length at most `n`, then `ϖ ^ n` multiplies the minors of `N ⊔ span R P` into those of `N`.
 * `Submodule.exists_mem_minorsIdeal_addVal_eq_length`: some maximal minor `F` of `N ⊆ R^ι` has
   `v(π F)` equal to the colength of `π(N)`.
 * `TauCeti.fittingIdeal_zero_eq_maximalIdeal_pow_of_length_eq`: a finite `O`-module of length `n`
   has `Fitt₀ = 𝔪 ^ n`.
+* `TauCeti.length_quotient_le_length_of_fittingIdeal_zero_le`: an ideal containing `Fitt₀(Y)` has
+  colength at most the length of `Y`.
 
 ## References
 
+* W. Fulton, *Intersection Theory*, Appendix A.2 (cokernel length and determinant).
 * [Stacks Project, Tag 07Z6](https://stacks.math.columbia.edu/tag/07Z6), for Fitting ideals.
 -/
 
 public section
+
+namespace LinearMap
+
+variable {R M N : Type*} [CommRing R] [IsDomain R] [IsNoetherianRing R]
+  [Ring.KrullDimLE 1 R] [AddCommGroup M] [Module R M] [Module.Free R M] [Module.Finite R M]
+  [AddCommGroup N] [Module R N] [Module.Free R N] [Module.Finite R N]
+
+/-- For a square finite free presentation over a Noetherian domain of dimension at most one,
+the cokernel length is the colength of its zeroth Fitting ideal, provided this ideal is nonzero.
+The two free modules need only have equal rank; no bases are part of the statement. -/
+theorem length_quotient_range_eq_length_quotient_fittingIdeal_zero (f : M →ₗ[R] N)
+    (hr : Module.finrank R M = Module.finrank R N)
+    (hf : TauCeti.fittingIdeal R (N ⧸ range f) 0 ≠ ⊥) :
+    Module.length R (N ⧸ range f) =
+      Module.length R (R ⧸ TauCeti.fittingIdeal R (N ⧸ range f) 0) := by
+  classical
+  let e := LinearEquiv.ofFinrankEq N M hr.symm
+  let g := f ∘ₗ e.toLinearMap
+  have hfit : TauCeti.fittingIdeal R (N ⧸ range f) 0 = Ideal.span {g.det} := by
+    rw [← e.range_comp f]
+    exact g.fittingIdeal_coker_zero_eq_span_det
+  have hdet : g.det ≠ 0 := by
+    intro h
+    exact hf (by simpa [h] using hfit)
+  rw [hfit, ← e.range_comp f]
+  let b := Module.finBasis R N
+  rw [b.length_quotient_range_eq_length_quotient_range_toMatrix,
+    Matrix.length_quotient_range_mulVecLin_eq_ord_det _ (by
+      rwa [LinearMap.det_toMatrix]), LinearMap.det_toMatrix, Ring.ord]
+
+/-- Passing to the top exterior power preserves the cokernel length of an injective map between
+finite free modules of the same rank over a Noetherian domain of dimension at most one. Both
+lengths are the colength of the same nonzero zeroth Fitting ideal, so the ring may be singular. -/
+theorem length_quotient_range_exteriorPower_top (f : M →ₗ[R] N) {n : ℕ}
+    (hM : Module.finrank R M = n) (hN : Module.finrank R N = n) (hf : Function.Injective f) :
+    Module.length R (⋀[R]^n N ⧸ range (exteriorPower.map n f)) =
+      Module.length R (N ⧸ range f) := by
+  have hr : Module.finrank R M = Module.finrank R N := hM.trans hN.symm
+  have hfit := f.fittingIdeal_coker_zero_exteriorPower_top hM hN
+  have hne := (f.fittingIdeal_coker_zero_ne_bot_iff hr).mpr hf
+  rw [(exteriorPower.map n f).length_quotient_range_eq_length_quotient_fittingIdeal_zero
+      (by rw [exteriorPower.finrank_eq, exteriorPower.finrank_eq, hr]) (hfit ▸ hne), hfit,
+    f.length_quotient_range_eq_length_quotient_fittingIdeal_zero hr hne]
+
+end LinearMap
 
 open IsDiscreteValuationRing Module
 
@@ -171,5 +234,17 @@ theorem fittingIdeal_zero_eq_maximalIdeal_pow_of_length_eq {Y : Type*} [AddCommG
     have : Module.FinitePresentation O (Y ⧸ N) := Module.finitePresentation_of_finite O _
     rw [fittingIdeal_eq_mul_of_exact_of_finitePresentation N.injective_subtype N.mkQ_surjective
       hexact, ih hlen, fittingIdeal_congr e, fittingIdeal_quotient_zero, pow_succ]
+
+/-- **An ideal containing the zeroth Fitting ideal has colength at most the length.** Over a
+discrete valuation ring, if an ideal `J` contains the zeroth Fitting ideal of a finite module `Y`,
+then `O ⧸ J` has length at most that of `Y`. -/
+theorem length_quotient_le_length_of_fittingIdeal_zero_le {Y : Type*} [AddCommGroup Y]
+    [Module O Y] [Module.Finite O Y] {J : Ideal O} (h : fittingIdeal O Y 0 ≤ J) :
+    length O (O ⧸ J) ≤ length O Y := by
+  cases hY : length O Y with
+  | top => exact le_top
+  | coe n =>
+    rw [fittingIdeal_zero_eq_maximalIdeal_pow_of_length_eq hY] at h
+    exact (length_quotient_anti h).trans (length_quotient_pow_maximalIdeal O n).le
 
 end TauCeti

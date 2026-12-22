@@ -445,7 +445,8 @@ theorem coprod_endTailL_eq_zero_iff_of_forall_isInvertible_sub_smul
     (.of_forall hd) hbot htop (c := 0) (by linarith) hδ
   rw [coprod_endTailL_eq_zero_iff_of_injective_domainTrajectoryOperator_sub_smul hw hχ hsum
     le_rfl hAL hmem (bijective_domainTrajectoryOperator hSymm' hc).1 ⟨M, hM⟩
-    (memLp_exp_mul_mul_of_eventually_eq (half_pos hδ) (hχ 0).continuous hχbot hχtop 2)
+    (memLp_exp_mul_mul_of_eventually_eq (half_pos hδ) (hχ 0).continuous hχbot hχtop 2
+      two_ne_zero)
     (not_memLp_exp_mul_of_eventually_eq_one two_ne_zero ENNReal.ofNat_ne_top (m := -m)
       (.of_forall fun s ↦ by linarith [hm s]) hχbot)]
   exact Iff.rfl.and Subtype.ext_iff.symm

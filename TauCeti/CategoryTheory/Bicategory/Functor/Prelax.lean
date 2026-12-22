@@ -9,7 +9,10 @@ public import Mathlib.CategoryTheory.Bicategory.Functor.Prelax
 public import Mathlib.CategoryTheory.Bicategory.Strict.Basic
 
 /-!
-# Mapping 2-isomorphisms with prelax functors
+# Extensionality and mapping 2-isomorphisms with prelax functors
+
+Pointwise extensionality determines a prelax functor from its actions on objects, arrows,
+and 2-cells.
 
 These formulas lift Mathlib's identity and composition formulas for `map₂` to
 `PrelaxFunctor.map₂Iso`. They allow comparison isomorphisms to be mapped without unfolding
@@ -20,7 +23,9 @@ from hom preservation along equalities of endpoints.
 
 The congruence `PrelaxFunctorStruct.map₂_congr_heq` maps heterogeneously equal 2-morphisms, whose
 endpoints agree only up to equalities of objects and 1-morphisms, to heterogeneously equal
-2-morphisms.
+2-morphisms. When a 2-hom type is subsingleton, `PrelaxFunctor.map₂_comp_map₂` identifies the
+composite of two mapped 2-morphisms with the image of any 2-morphism sharing their source and
+target.
 
 For strict source and target bicategories, `PrelaxFunctor.associator_pasting_eq_iff_heq`
 removes the boundary associators from a pasting equation. The equation is equivalent to
@@ -36,6 +41,22 @@ namespace CategoryTheory.PrelaxFunctor
 variable {B : Type u₁} [Bicategory.{w₁, v₁} B]
   {C : Type u₂} [Bicategory.{w₂, v₂} C]
   {D : Type u₃} [Bicategory.{w₃, v₃} D]
+
+/-- Pointwise extensionality for prelax functors. Heterogeneous equalities compare arrows
+and cells whose types depend on the object map. -/
+theorem hext {F G : PrelaxFunctor B C}
+    (ho : ∀ a, F.obj a = G.obj a)
+    (hm : ∀ {a b : B} (f : a ⟶ b), HEq (F.map f) (G.map f))
+    (h₂ : ∀ {a b : B} {f g : a ⟶ b} (α : f ⟶ g), HEq (F.map₂ α) (G.map₂ α)) :
+    F = G := by
+  rcases F with ⟨⟨⟨Fo, Fm⟩, F₂⟩, _, _⟩
+  rcases G with ⟨⟨⟨Go, Gm⟩, G₂⟩, _, _⟩
+  obtain rfl : Fo = Go := funext ho
+  have hm' : @Fm = @Gm := by funext a b f; exact eq_of_heq (hm f)
+  cases hm'
+  have h₂' : @F₂ = @G₂ := by funext a b f g α; exact eq_of_heq (h₂ α)
+  cases h₂'
+  rfl
 
 /-- The identity prelax functor fixes every 2-isomorphism. -/
 @[simp]
@@ -64,6 +85,14 @@ theorem map₂_inv_eq_of_hom (F : PrelaxFunctor B C) {a b : B} {f g : a ⟶ b}
   subst hu hv
   simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at hhom ⊢
   exact congrArg Iso.inv (Iso.ext hhom : F.map₂Iso i = j)
+
+/-- When `f ⟶ h` is subsingleton (for instance in a locally discrete bicategory), a prelax functor
+sends a composite of two `2`-morphisms `f ⟶ g ⟶ h` to the image of any `2`-morphism `f ⟶ h`. -/
+@[reassoc]
+lemma map₂_comp_map₂ (F : PrelaxFunctor B C) {a b : B} {f g h : a ⟶ b} [Subsingleton (f ⟶ h)]
+    (η : f ⟶ g) (θ : g ⟶ h) (ι : f ⟶ h) :
+    F.map₂ η ≫ F.map₂ θ = F.map₂ ι := by
+  rw [← F.map₂_comp, Subsingleton.elim (η ≫ θ) ι]
 
 section Strict
 

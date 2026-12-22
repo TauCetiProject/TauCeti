@@ -18,8 +18,8 @@ A **linear character** of a monoid `G` over a commutative semiring `k` is a mult
 character `χ : G →* kˣ`. It acts on the one-dimensional `k`-module `k` by scalar multiplication.
 This file packages that action as `Representation.ofLinearCharacter χ`, bundles it as an object
 `FDRep.ofLinearCharacter χ` of `FDRep k G`, and records the facts every consumer of a linear
-character needs: over a field its character is `χ` and it is simple; over a commutative ring it
-has rank one and `g` acts with characteristic polynomial `X - χ g`. Restriction along a
+character needs: over a commutative ring it has rank one, its trace character is `χ` and `g` acts
+with characteristic polynomial `X - χ g`. Over a field it is simple. Restriction along a
 homomorphism pulls `χ` back, and two of these representations are isomorphic exactly when the two
 characters are equal.
 
@@ -51,21 +51,25 @@ representation, and its irreducibility is what the Mackey criterion decides.
   `χ g = 1`.
 * `Representation.ofLinearCharacter_one`: the trivial character carries the trivial
   representation.
-* `Representation.char_ofLinearCharacter` and `FDRep.char_ofLinearCharacter`: the trace character
-  is the original character, coerced into the coefficient field.
+* `Representation.char_ofLinearCharacter`: the trace character is the original character, coerced
+  into the coefficient ring. `FDRep.char_ofLinearCharacter` is the bundled form over a field.
 * `Representation.charpoly_ofLinearCharacter_apply`: over a commutative ring, `g` acts with
   characteristic polynomial `X - χ g`.
 * `Representation.isIrreducible_ofLinearCharacter`: a line has no room for a proper nonzero
   subrepresentation.
 * `Representation.nonempty_equiv_ofLinearCharacter_iff`: the lines of two linear characters are
   equivalent exactly when the characters are equal.
+* `Representation.IsIrreducible.exists_linearCharacter_of_commute`: over an algebraically closed
+  field, an irreducible finite-dimensional representation whose operators commute pairwise acts
+  through a linear character.
 * `Representation.IsIrreducible.nonempty_equiv_ofLinearCharacter_iff`: an irreducible
   representation is the line of `χ` exactly when each `g` acts by the scalar `χ g`.
 * `Representation.stabilizer_ofLinearCharacter_one` and
   `Representation.ker_le_stabilizer_ofLinearCharacter`: the stabilizer of `1` is the kernel of
   `χ`, which fixes every vector.
 * `Representation.mem_invariants_ofLinearCharacter`: a subgroup in the kernel of `χ` fixes every
-  vector of the line.
+  vector of the line, so its invariants are the whole line
+  (`Representation.invariants_ofLinearCharacter_comp_subtype_eq_top`).
 * `FDRep.ofLinearCharacter_def`: the bundled representation is the unbundled one, bundled.
 * `FDRep.finrank_ofLinearCharacter`: it is a line.
 * `FDRep.simple_ofLinearCharacter`: it is a simple object of `FDRep k G`, being a line.
@@ -192,14 +196,11 @@ theorem ofLinearCharacter_unitsMap_intCastRingHom [CommRing k] :
 
 /-- **The trace character of a one-dimensional representation is its multiplicative character.** -/
 @[simp]
-theorem char_ofLinearCharacter [Field k] [Monoid G] (χ : G →* kˣ) (g : G) :
+theorem char_ofLinearCharacter [CommRing k] [Monoid G] (χ : G →* kˣ) (g : G) :
     (ofLinearCharacter χ).character g = (χ g : k) := by
-  rw [character]
-  have h : ofLinearCharacter χ g = LinearMap.id.smulRight (χ g : k) := by
-    apply LinearMap.ext
-    intro x
-    simp [mul_comm]
-  rw [h, LinearMap.trace_smulRight, LinearMap.id_apply]
+  have h : ofLinearCharacter χ g = LinearMap.id.smulRight (χ g : k) :=
+    LinearMap.ext fun x ↦ by simp [mul_comm]
+  simp [character, h]
 
 /-- **The characteristic polynomial of a one-dimensional representation.** The element `g` acts
 on the line `k` with characteristic polynomial `X - χ g`. -/
@@ -269,7 +270,30 @@ theorem mem_invariants_ofLinearCharacter {k : Type u} [CommRing k] (χ : G →* 
     x ∈ invariants ((ofLinearCharacter χ).comp U.subtype) := fun u ↦
   mem_stabilizer.1 (ker_le_stabilizer_ofLinearCharacter χ x (hU u.property))
 
+/-- A subgroup in the kernel of a linear character `χ` fixes the whole line of `χ`. -/
+theorem invariants_ofLinearCharacter_comp_subtype_eq_top {k : Type u} [CommRing k]
+    (χ : G →* kˣ) {U : Subgroup G} (hU : U ≤ χ.ker) :
+    invariants ((ofLinearCharacter χ).comp U.subtype) = ⊤ :=
+  eq_top_iff.2 fun x _ ↦ mem_invariants_ofLinearCharacter χ hU x
+
 end Stabilizer
+
+/-- **An irreducible representation whose operators commute acts through a linear character.**
+Over an algebraically closed field, Schur's lemma makes each operator `ρ g` of a finite-dimensional
+irreducible representation whose operators commute pairwise a scalar, and these scalars form a
+linear character `χ` with `ρ g = χ g • id`. -/
+theorem IsIrreducible.exists_linearCharacter_of_commute [Field k] [IsAlgClosed k] [Group G]
+    {V : Type*} [AddCommGroup V] [Module k V] [FiniteDimensional k V] (ρ : Representation k G V)
+    [hρ : ρ.IsIrreducible] (hcomm : ∀ g h : G, Commute (ρ g) (ρ h)) :
+    ∃ χ : G →* kˣ, ∀ g, ρ g = (χ g : k) • LinearMap.id := by
+  have : Nontrivial V := hρ.nontrivial
+  choose c hc using fun g => hρ.exists_forall_apply_eq_smul (ρ g) fun h v =>
+    (hcomm g h).apply_apply v
+  let χ : G →* k :=
+    { toFun := c
+      map_one' := map_one_of_forall_apply_eq_smul ρ hc
+      map_mul' := map_mul_of_forall_apply_eq_smul ρ hc }
+  exact ⟨χ.toHomUnits, fun g => LinearMap.ext (hc g)⟩
 
 end Representation
 
@@ -342,18 +366,12 @@ theorem exists_character_eq_of_commute [Field k] [IsAlgClosed k] [Group G] (W : 
     ∃ χ : G →* kˣ, W.character = fun g => (χ g : k) := by
   have hW := FDRep.isIrreducible_of_simple W
   have : Nontrivial W := hW.nontrivial
-  choose c hc using fun g => hW.exists_forall_apply_eq_smul (W.ρ g) fun h v =>
-    (hcomm g h).apply_apply v
+  obtain ⟨χ, hχ⟩ := hW.exists_linearCharacter_of_commute W.ρ hcomm
   obtain ⟨v, hv⟩ := exists_ne (0 : W)
   -- The line through `v` is stable, hence everything: `W` is one-dimensional.
   have hfin : Module.finrank k W = 1 :=
-    hW.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g => ⟨c g, hc g v⟩
-  let χ : G →* k :=
-    { toFun := c
-      map_one' := Representation.map_one_of_forall_apply_eq_smul W.ρ hc
-      map_mul' := Representation.map_mul_of_forall_apply_eq_smul W.ρ hc }
-  refine ⟨χ.toHomUnits, funext fun g => ?_⟩
-  have hρ : W.ρ g = c g • LinearMap.id := LinearMap.ext (hc g)
-  simp [χ, character, hρ, hfin]
+    hW.finrank_eq_one_of_forall_exists_apply_eq_smul hv fun g => ⟨χ g, by simp [hχ]⟩
+  refine ⟨χ, funext fun g => ?_⟩
+  simp [character, hχ, hfin]
 
 end FDRep

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.MvPolynomial.Groebner.Basic
+public import TauCeti.RingTheory.MvPolynomial.Groebner.NormalForm
 import Mathlib.Data.Finsupp.PWO
 
 /-!
@@ -28,6 +28,10 @@ The restriction applies to the entire support, including the leading monomial.
   one reduced monic Gröbner basis.
 * `MonomialOrder.IsReducedGroebnerBasis.finite`: in finitely many variables a reduced monic
   Gröbner basis is finite, by Dickson's lemma.
+* `MonomialOrder.IsReducedGroebnerBasis.mem_standardMonomials_of_mem_support` and
+  `MonomialOrder.IsReducedGroebnerBasis.mem_standardMonomials_of_lt_degree`: the exponents of a
+  basis element other than its leading exponent, and the proper divisors of its leading exponent,
+  are standard monomials of the ideal.
 
 Apart from finiteness, neither the variable type nor the bases need be finite. The coefficients
 may be any commutative ring, including a ring with zero divisors; only the field corollaries
@@ -87,6 +91,25 @@ theorem IsReducedGroebnerBasis.exists_degree_eq (hG : m.IsReducedGroebnerBasis G
   subst g'
   exact ⟨h, hh, hh0, le_antisymm hhg hg'h⟩
 
+/-- Every exponent of an element `g` of a reduced basis of `I`, other than the leading exponent
+of `g`, is a standard monomial of `I`. -/
+theorem IsReducedGroebnerBasis.mem_standardMonomials_of_mem_support
+    (hG : m.IsReducedGroebnerBasis G I) {g : MvPolynomial σ R} (hg : g ∈ G) {c : σ →₀ ℕ}
+    (hc : c ∈ g.support) (hcg : c ≠ m.degree g) : c ∈ m.standardMonomials I := by
+  refine hG.isGroebnerBasis.mem_standardMonomials_iff.2 fun h hh _ hhc ↦ ?_
+  obtain rfl | hhg := eq_or_ne h g
+  · exact hcg (m.toSyn.injective (le_antisymm (m.le_degree hc) (m.toSyn_monotone hhc)))
+  · exact hG.not_degree_le g hg c hc h hh hhg hhc
+
+/-- A proper divisor of the leading exponent of an element of a reduced basis of `I` is a standard
+monomial of `I`. -/
+theorem IsReducedGroebnerBasis.mem_standardMonomials_of_lt_degree
+    (hG : m.IsReducedGroebnerBasis G I) {g : MvPolynomial σ R} (hg : g ∈ G) {c : σ →₀ ℕ}
+    (hc : c < m.degree g) : c ∈ m.standardMonomials I := by
+  refine hG.isGroebnerBasis.mem_standardMonomials_iff.2 fun h hh _ hhc ↦ ?_
+  obtain rfl := hG.eq_of_degree_le hg hh (hhc.trans hc.le)
+  exact hc.not_ge hhc
+
 /-- The empty set is a reduced monic Gröbner basis of the zero ideal. -/
 @[simp]
 theorem isReducedGroebnerBasis_empty (m : MonomialOrder σ) :
@@ -109,6 +132,14 @@ theorem IsReducedGroebnerBasis.eq_empty_iff (hG : m.IsReducedGroebnerBasis G I) 
     intro g hg
     apply hG.ne_zero g hg
     simpa [h] using hG.isGroebnerBasis.subset hg
+
+/-- Over a nontrivial ring, `{1}` is a reduced monic Gröbner basis of the unit ideal. -/
+@[simp]
+theorem isReducedGroebnerBasis_singleton_one [Nontrivial R] (m : MonomialOrder σ) :
+    m.IsReducedGroebnerBasis ({1} : Set (MvPolynomial σ R)) ⊤ := by
+  refine ⟨(isGroebnerBasis_iff_forall_exists_degree_le_degree ?_).2
+    ⟨by simp, fun _ _ _ ↦ ⟨1, rfl, one_ne_zero, by simp⟩⟩, by simp, by simp [monic_one], by simp⟩
+  simp
 
 /-- **Finiteness of reduced Gröbner bases.** In finitely many variables a reduced monic
 Gröbner basis is finite. -/
@@ -173,6 +204,12 @@ theorem IsReducedGroebnerBasis.eq_iff_ideal_eq (hG : m.IsReducedGroebnerBasis G 
     (hH : m.IsReducedGroebnerBasis H J) : G = H ↔ I = J := by
   refine ⟨fun h ↦ ?_, fun h ↦ hG.eq (h ▸ hH)⟩
   rw [hG.isGroebnerBasis.ideal_eq_span, hH.isGroebnerBasis.ideal_eq_span, h]
+
+/-- Over a nontrivial ring, a reduced monic Gröbner basis is `{1}` exactly when its ideal is the
+unit ideal. -/
+theorem IsReducedGroebnerBasis.eq_singleton_one_iff [Nontrivial R]
+    (hG : m.IsReducedGroebnerBasis G I) : G = {1} ↔ I = ⊤ :=
+  hG.eq_iff_ideal_eq (isReducedGroebnerBasis_singleton_one m)
 
 /-- **Existence of the reduced monic Gröbner basis.** An ideal with a Gröbner basis whose
 nonzero members have unit leading coefficients has a reduced monic Gröbner basis.

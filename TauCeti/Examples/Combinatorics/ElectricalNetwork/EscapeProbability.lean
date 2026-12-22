@@ -67,7 +67,7 @@ theorem effResistance_unitPath : unitPath.effResistance 0 2 = 2 := by
 
 /-- On the unit path, the walk started at `0` reaches `2` before it returns to `0` with
 probability `1/2`. -/
-theorem escapeProb_unitPath : unitPath.escapeProb 0 2 = 1 / 2 := by
+theorem escapeProb_unitPath : unitPath.escapeProb {0} {2} 0 = 1 / 2 := by
   rw [escapeProb_eq preconnected_unitPath (by decide), effResistance_unitPath, weight_def,
     Fin.sum_univ_three]
   norm_num [unitPath]
@@ -103,7 +103,7 @@ theorem effResistance_unitTriangle : unitTriangle.effResistance 0 2 = 2 / 3 := b
 
 /-- On the unit triangle, the walk started at `0` reaches `2` before it returns to `0` with
 probability `3/4`. -/
-theorem escapeProb_unitTriangle : unitTriangle.escapeProb 0 2 = 3 / 4 := by
+theorem escapeProb_unitTriangle : unitTriangle.escapeProb {0} {2} 0 = 3 / 4 := by
   rw [escapeProb_eq preconnected_unitTriangle (by decide), effResistance_unitTriangle,
     weight_def, Fin.sum_univ_three]
   norm_num [unitTriangle]
@@ -115,6 +115,10 @@ noncomputable def loopEdge : ElectricalNetwork (Fin 2) where
   cond i j := ![![1, 1], ![1, 0]] i j
   symm i j := by fin_cases i <;> fin_cases j <;> rfl
   nonneg i j := by fin_cases i <;> fin_cases j <;> norm_num
+
+/-- The conductances of the unit edge with a loop. -/
+theorem loopEdge_cond (i j : Fin 2) : loopEdge.cond i j = ![![1, 1], ![1, 0]] i j :=
+  (rfl)
 
 /-- The unit edge with a loop is connected. -/
 theorem preconnected_loopEdge : loopEdge.graph.Preconnected := by
@@ -135,7 +139,7 @@ theorem effResistance_loopEdge : loopEdge.effResistance 0 1 = 1 := by
 
 /-- On the unit edge with a loop at `0`, the walk started at `0` reaches `1` before it returns to
 `0` with probability `1/2`: the loop counts in the weight `c 0 = 2`. -/
-theorem escapeProb_loopEdge : loopEdge.escapeProb 0 1 = 1 / 2 := by
+theorem escapeProb_loopEdge : loopEdge.escapeProb {0} {1} 0 = 1 / 2 := by
   rw [escapeProb_eq preconnected_loopEdge (by decide), effResistance_loopEdge, weight_def,
     Fin.sum_univ_two]
   norm_num [loopEdge]

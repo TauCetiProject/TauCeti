@@ -14,6 +14,7 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Normed.Group.AddCircle
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
+import TauCeti.Topology.Circle.Metric
 import TauCeti.Topology.Instances.AddCircle.UnitAddTorus
 
 /-!
@@ -46,6 +47,8 @@ integrates term by term against an `L¹` function.
 * `TauCeti.norm_fourier_sub_one_le`: `‖e_n h - 1‖ ≤ ‖2πin/T‖ ‖h‖` on the circle, where `‖h‖` is
   the distance from `h` to `0`.
 * `TauCeti.one_le_norm_fourier_sub_one`: `1 ≤ ‖e_n x - 1‖` for `T / (6 |n|) ≤ x ≤ T / (3 |n|)`.
+* `TauCeti.four_mul_abs_le_norm_exp_two_pi_I_mul_sub_one`: `4 |x| ≤ |e^{2πix} - 1|` for
+  `|x| ≤ 1 / 2`.
 * `TauCeti.integral_fourier_mul_deriv_fourier_comp`: for a `C¹` lift `F` with
   `F (x + T) = F x + T`, `∫₀ᵀ e_{-n} (e_m ∘ F)' = (2πin/T) ∫₀ᵀ e_{-n} (e_m ∘ F)`.
 * `TauCeti.continuous_inv_one_sub_mul_fourier`,
@@ -72,7 +75,24 @@ public section
 open Complex Real
 open scoped ContDiff
 
+/-- On the circle of period `2π`, the Fourier monomial of order `n` at a real angle `θ`
+is `exp (n * θ * I)`. -/
+theorem AddCircle.fourier_coe_two_pi (n : ℤ) (θ : ℝ) :
+    fourier n (θ : AddCircle (2 * π)) = Complex.exp (n * θ * I) := by
+  rw [fourier_coe_apply]
+  congr 1
+  push_cast
+  field_simp
+
 namespace TauCeti
+
+/-- The opposite Fourier modes on the circle of length `2π` sum to twice a cosine. -/
+theorem fourier_add_fourier_neg_two_pi (n : ℤ) (θ : ℝ) :
+    AddCircle.fourier n (θ : AddCircle (2 * π)) + AddCircle.fourier (-n) (θ : AddCircle (2 * π)) =
+      2 * (Real.cos (n * θ) : ℂ) := by
+  rw [AddCircle.fourier_coe_two_pi, AddCircle.fourier_coe_two_pi, ofReal_cos, two_cos]
+  push_cast
+  ring_nf
 
 variable {T : ℝ}
 
@@ -93,7 +113,7 @@ theorem fourier_pow (k : ℤ) (m : ℕ) :
     simp
   | succ m ih =>
     ext x
-    rw [pow_succ, ContinuousMap.mul_apply, ih, Nat.cast_add, Nat.cast_one, add_mul, one_mul,
+    rw [pow_succ, mul_apply, ih, Nat.cast_add, Nat.cast_one, add_mul, one_mul,
       AddCircle.fourier_add]
 
 /-- The `m`-th power of the fundamental Fourier monomial `fourier 1` is `fourier m`. -/
@@ -105,7 +125,7 @@ theorem fourier_one_pow (m : ℕ) :
 theorem fourier_add_eq_mul (m n : ℤ) :
     AddCircle.fourier (T := T) (m + n) = AddCircle.fourier m * AddCircle.fourier n := by
   ext x
-  rw [AddCircle.fourier_add, ContinuousMap.mul_apply]
+  rw [AddCircle.fourier_add, mul_apply]
 
 /-- The adjoint of the Fourier monomial `fourier n` in `C(AddCircle T, ℂ)` is `fourier (-n)`. -/
 @[simp]
@@ -117,7 +137,7 @@ theorem star_fourier (n : ℤ) : star (AddCircle.fourier (T := T) n) = AddCircle
 of natural frequency `m`. -/
 theorem fourier_one_pow_apply (m : ℕ) (x : AddCircle T) :
     AddCircle.fourier 1 x ^ m = AddCircle.fourier (m : ℤ) x := by
-  simpa only [ContinuousMap.pow_apply] using
+  simpa only [pow_apply] using
     congrArg (fun f : C(AddCircle T, ℂ) ↦ f x) (fourier_one_pow m)
 
 /-- A Fourier monomial turns a sum of points into a product:
@@ -130,6 +150,21 @@ theorem fourier_apply_add (n : ℤ) (x y : AddCircle T) :
 theorem fourier_apply_sub (n : ℤ) (x y : AddCircle T) :
     AddCircle.fourier n (x - y) = AddCircle.fourier n x * AddCircle.fourier (-n) y := by
   simp [sub_eq_add_neg, AddCircle.toCircle_add]
+
+/-- Multiplying a Fourier monomial by a shifted cosine gives the two neighboring modes,
+with opposite phases determined by the shift. -/
+theorem _root_.AddCircle.cos_sub_mul_fourier (ψ β : AddCircle (2 * π)) (n : ℤ) :
+    (Real.cos_periodic.lift (ψ - β) : ℂ) * AddCircle.fourier n ψ =
+      (AddCircle.fourier (-1) β * AddCircle.fourier (n + 1) ψ +
+        AddCircle.fourier 1 β * AddCircle.fourier (n - 1) ψ) / 2 := by
+  have hcos (x : AddCircle (2 * π)) : (Real.cos_periodic.lift x : ℂ) =
+      (AddCircle.fourier 1 x + AddCircle.fourier (-1) x) / 2 := by
+    induction x using QuotientAddGroup.induction_on with | H x =>
+    simp only [Function.Periodic.lift_coe, ofReal_cos, Complex.cos, AddCircle.fourier_coe_two_pi,
+      Int.cast_neg, Int.cast_one, neg_mul, one_mul]
+  rw [hcos, fourier_apply_sub, fourier_apply_sub, neg_neg, sub_eq_add_neg n,
+    AddCircle.fourier_add, AddCircle.fourier_add]
+  ring
 
 /-- The lift `x ↦ e^{2πinx/T}` of a Fourier monomial to `ℝ` is smooth. -/
 @[fun_prop]
@@ -232,6 +267,21 @@ theorem one_le_norm_fourier_sub_one (hT : 0 < T) {n : ℤ} (hn : n ≠ 0) {x : �
       exact neg_le_abs _
   linarith
 
+/-- **Jordan's inequality for the chord to `1`.** `4 |x| ≤ |e^{2πix} - 1|` for `|x| ≤ 1 / 2`: this
+is Jordan's chord bound `TauCeti.abs_mul_abs_sub_le_pi_div_two_mul_dist_circleMap` for the unit
+circle, between the angles `2πx` and `0`. -/
+theorem four_mul_abs_le_norm_exp_two_pi_I_mul_sub_one {x : ℝ} (hx : |x| ≤ 1 / 2) :
+    4 * |x| ≤ ‖cexp (2 * π * I * x) - 1‖ := by
+  have hθ : |2 * π * x - 0| = 2 * π * |x| := by
+    rw [sub_zero, abs_mul, abs_of_pos two_pi_pos]
+  have hj := abs_mul_abs_sub_le_pi_div_two_mul_dist_circleMap 0 1 (θ := 2 * π * x) (θ' := 0)
+    (by rw [hθ]; nlinarith [pi_pos])
+  -- `hj` reads `|2πx - 0| * |1| ≤ π / 2 * dist (circleMap 0 1 (2πx)) (circleMap 0 1 0)`.
+  have hj' : 2 * π * |x| ≤ π / 2 * ‖cexp (2 * π * I * x) - 1‖ := by
+    simpa [hθ, circleMap_zero, dist_eq_norm, mul_right_comm _ I] using hj
+  rw [← mul_le_mul_iff_of_pos_left (half_pos pi_pos)]
+  linarith
+
 /-- **Integration by parts against a reparametrized monomial.** For a `C¹` lift `F` with
 `F (x + T) = F x + T`,
 `∫₀ᵀ e_{-n}(y) F'(y) (2πim/T) e_m(F y) dy = (2πin/T) ∫₀ᵀ e_{-n}(y) e_m(F y) dy`: the boundary
@@ -288,7 +338,7 @@ theorem hasSum_integral_inv_one_sub_mul_fourier {f : AddCircle T → ℂ}
       (∫ t, (1 - c * AddCircle.fourier m t)⁻¹ * f t ∂haarAddCircle) := by
   have hpow (n : ℕ) (t : AddCircle T) :
       (AddCircle.fourier m t : ℂ) ^ n = AddCircle.fourier (n * m) t := by
-    rw [← fourier_pow, ContinuousMap.pow_apply]
+    rw [← fourier_pow, pow_apply]
   set F : ℕ → AddCircle T → ℂ := fun n t ↦ c ^ n * (AddCircle.fourier (n * m) t * f t) with hF
   have hF_int (n : ℕ) : Integrable (F n) haarAddCircle :=
     (hf.bdd_mul (c := 1) (AddCircle.fourier _).continuous.aestronglyMeasurable

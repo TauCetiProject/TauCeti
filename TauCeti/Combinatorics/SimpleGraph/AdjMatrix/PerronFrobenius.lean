@@ -31,8 +31,16 @@ vertices with `m` edges that is not regular has `k_min < 2m/n < θ₁ < k_max`.
   eigenvector.
 * `SimpleGraph.Connected.eigenvalue_eq_of_nonneg`: for a connected graph, a nonzero nonnegative
   eigenvector belongs to `θ₁` and is positive.
+* `SimpleGraph.Connected.largestEigenvalue_eq_of_pos`: for a connected graph, an eigenvector with
+  positive entries belongs to `θ₁`.
 * `SimpleGraph.Connected.perronFrobenius`: for a connected graph, `θ₁` has multiplicity `1` in
   the adjacency spectrum and a positive eigenvector.
+* `SimpleGraph.Connected.secondAdjEigenvalue_lt_largestEigenvalue`: for a connected graph on at
+  least two vertices, `θ₂ < θ₁`.
+* `SimpleGraph.IsRamanujan.secondAdjEigenvalue_le_two_mul_sqrt`: a connected Ramanujan graph for
+  the parameter `q` has `θ₂ ≤ 2 √q`.
+* `SimpleGraph.IsRegularOfDegree.count_adjSpectrum_eq_one`: in a connected `k`-regular graph,
+  `k` has multiplicity `1` in the adjacency spectrum.
 * `SimpleGraph.Connected.largestEigenvalue_eq_maxDegree_iff`: for a connected graph, `θ₁` equals
   the maximum degree exactly when the graph is regular.
 * `SimpleGraph.Connected.largestEigenvalue_lt_maxDegree`: for a connected graph that is not
@@ -122,6 +130,13 @@ theorem Connected.eigenvalue_eq_of_nonneg [Nonempty V] (hG : G.Connected) {v : V
       (hA.eq_of_mulVec_eq_smul_of_nonneg hu hAu hw hw0 hAw).symm,
       hA.pos_of_mulVec_eq_smul hv hv0 h⟩
 
+/-- **Positive eigenvectors of a connected graph.** If `G` is connected, an eigenvector of the
+adjacency matrix with strictly positive entries belongs to the largest eigenvalue `θ₁`. -/
+theorem Connected.largestEigenvalue_eq_of_pos [Nonempty V] (hG : G.Connected) {v : V → ℝ}
+    (hv : ∀ x, 0 < v x) {θ : ℝ} (h : G.adjMatrix ℝ *ᵥ v = θ • v) : G.largestEigenvalue = θ :=
+  (hG.eigenvalue_eq_of_nonneg (fun x ↦ (hv x).le)
+    (fun h0 ↦ (hv (Classical.arbitrary V)).ne' (congrFun h0 _)) h).1.symm
+
 /-- **Perron–Frobenius for connected graphs.** If `G` is connected, the largest adjacency
 eigenvalue `θ₁` is a simple eigenvalue, of multiplicity `1` in the adjacency spectrum, with an
 eigenvector whose entries are all strictly positive. -/
@@ -137,6 +152,58 @@ theorem Connected.perronFrobenius [Nonempty V] (hG : G.Connected) :
       (G.card_adjSpectrum.trans_le (Fintype.card_le_one_iff_subsingleton.2 hV))
   · rw [adjSpectrum_eq_roots_charpoly, count_roots]
     exact ((isIrreducible_adjMatrix_iff (R := ℝ)).2 hG).rootMultiplicity_charpoly_eq_one hpos hAw
+
+/-- For a connected graph on at least two vertices, `θ₂ < θ₁`: the largest adjacency eigenvalue
+is simple, so it does not occur again at index `1` of the sorted spectrum. -/
+theorem Connected.secondAdjEigenvalue_lt_largestEigenvalue [Nonempty V] (hG : G.Connected)
+    (h : 2 ≤ Fintype.card V) : G.secondAdjEigenvalue < G.largestEigenvalue := by
+  refine G.secondAdjEigenvalue_le_largestEigenvalue.lt_of_ne fun heq ↦ ?_
+  have hcount := hG.perronFrobenius.1
+  rw [adjSpectrum_def, Multiset.count_map, ← Finset.filter_val, Finset.card_val] at hcount
+  -- the indices `0` and `1` both carry the value `θ₁`
+  refine (Finset.one_lt_card.2 ⟨⟨0, Fintype.card_pos⟩, ?_, ⟨1, h⟩, ?_, by simp⟩).ne' hcount
+  · simp [largestEigenvalue_def]
+  · simp [← heq, G.secondAdjEigenvalue_eq h]
+
+/-- A connected Ramanujan graph for the parameter `q` has `θ₂ ≤ 2 √q`. The Ramanujan property
+exempts `|θ₂| = q + 1`, but `θ₂ = q + 1` would force `θ₁ > q + 1 ≥ 2 √q`, against the property
+for `θ₁`, and `θ₂ = -(q + 1)` is negative. -/
+theorem IsRamanujan.secondAdjEigenvalue_le_two_mul_sqrt {q : ℕ} (hR : G.IsRamanujan q)
+    (hG : G.Connected) : G.secondAdjEigenvalue ≤ 2 * √q := by
+  have := hG.nonempty
+  rcases lt_or_ge (Fintype.card V) 2 with hV | hV
+  · rw [G.secondAdjEigenvalue_of_card_lt_two hV]
+    positivity
+  have hle (i) (hi : |G.adjEigenvalues i| ≠ q + 1) : G.adjEigenvalues i ≤ 2 * √q :=
+    (le_abs_self _).trans ((G.isRamanujan_iff_adjEigenvalues q).1 hR i hi)
+  have hlt := hG.secondAdjEigenvalue_lt_largestEigenvalue hV
+  rw [G.secondAdjEigenvalue_eq hV, largestEigenvalue_def] at hlt
+  rw [G.secondAdjEigenvalue_eq hV]
+  by_cases habs : |G.adjEigenvalues ⟨1, hV⟩| = q + 1
+  · rcases (abs_eq (by positivity)).1 habs with h | h
+    · -- `θ₁ > q + 1`, so the Ramanujan bound applies to `θ₁`, and `2 √q ≤ q + 1`
+      rw [h] at hlt
+      have h1 := hle ⟨0, Fintype.card_pos⟩
+        (by rw [abs_of_pos (by linarith [q.cast_nonneg (α := ℝ)])]; exact hlt.ne')
+      nlinarith [sq_nonneg (√(q : ℝ) - 1), Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) q)]
+    · linarith [Real.sqrt_nonneg (q : ℝ)]
+  · exact hle _ habs
+
+/-- In a connected `k`-regular graph, `k` is a simple adjacency eigenvalue: it has multiplicity
+`1` in the adjacency spectrum. -/
+theorem IsRegularOfDegree.count_adjSpectrum_eq_one {k : ℕ} (hk : G.IsRegularOfDegree k)
+    (hG : G.Connected) : G.adjSpectrum.count (k : ℝ) = 1 := by
+  have : Nonempty V := hG.nonempty
+  rw [← hk.largestEigenvalue_eq]
+  exact hG.perronFrobenius.1
+
+/-- In a connected `k`-regular graph, a function `g` that vanishes at every adjacency eigenvalue
+other than `k` sums to `g k` over the adjacency spectrum, as `k` is a simple eigenvalue. -/
+theorem IsRegularOfDegree.sum_map_adjSpectrum_eq_of_eq_zero {k : ℕ}
+    (hk : G.IsRegularOfDegree k) (hG : G.Connected) {g : ℝ → ℝ}
+    (hg : ∀ θ ∈ G.adjSpectrum, θ ≠ k → g θ = 0) : (G.adjSpectrum.map g).sum = g k := by
+  rw [Multiset.sum_map_eq_nsmul_single (k : ℝ) fun θ hθk hθ ↦ hg θ hθ hθk,
+    hk.count_adjSpectrum_eq_one hG, one_smul]
 
 /-! ### Degree bounds for connected graphs -/
 

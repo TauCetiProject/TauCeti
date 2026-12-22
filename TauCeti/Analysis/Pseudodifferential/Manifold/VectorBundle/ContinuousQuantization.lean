@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.ContinuousQuantization
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 
 /-!
@@ -265,14 +265,11 @@ private theorem continuous_sectionChartSobolevExtension_sectionQuantization
       (sectionQuantization Q₀ T T' ϱ θ hθE hθF hϱF (a y)) s q := by
   have hmem := sectionQuantizationTerm_mem (T := T) (T' := T') (ϱ := ϱ) (θ := θ) (hθE := hθE)
     (hθF := hθF) (hϱF := hϱF) hQ₀
-  simp_rw [sectionQuantization_apply,
-    sectionChartSobolevExtension_sum_of_mem _ (fun i _ ↦ Submodule.sum_mem _ fun j _ ↦
-      Submodule.sum_mem _ fun k _ ↦ hmem i j k _) hψ hρψ hq,
-    sectionChartSobolevExtension_sum_of_mem _ (fun j _ ↦ Submodule.sum_mem _ fun k _ ↦
-      hmem _ j k _) hψ hρψ hq,
-    sectionChartSobolevExtension_sum_of_mem _ (fun k _ ↦ hmem _ _ k _) hψ hρψ hq]
-  refine continuous_finsetSum _ fun i _ ↦ continuous_finsetSum _ fun j _ ↦
-    continuous_finsetSum _ fun k _ ↦ ?_
+  simp_rw [sectionQuantization_apply]
+  refine (sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq fun i _ ↦ ?_).2
+  refine sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq fun j _ ↦ ?_
+  refine sum_mem_and_continuous_sectionChartSobolevExtension _ hψ hρψ hq fun k _ ↦
+    ⟨fun y ↦ hmem i j k _, ?_⟩
   -- Each term is a scalar quantization tensored with cut-off frames.
   exact continuous_sectionChartSobolevExtension_toSpanSingleton_comp_comp_cutoffFrameCoeff hψ hρψ
     hφ₀ hφ₀ (fun _ ↦ hQ₀ _) hq (hQ₀c fun e₀ he₀ θ₀ ↦ ha (T i) (θ i) (hθE i) (finBasis ℂ V k)

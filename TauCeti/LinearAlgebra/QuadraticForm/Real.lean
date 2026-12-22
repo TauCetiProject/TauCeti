@@ -14,6 +14,7 @@ public import TauCeti.Data.SignType.Cardinality
 public import TauCeti.LinearAlgebra.QuadraticForm.Isometry
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 public import TauCeti.LinearAlgebra.QuadraticForm.UInvariant
+import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 
 /-!
 # Classification of real quadratic forms by their signature
@@ -480,7 +481,7 @@ theorem nonempty_isometryEquiv_toQuadraticForm'_one_of_posDef (hQ : Q.PosDef) :
   have hstandard : QuadraticMap.weightedSumSquares ℝ w =
       Matrix.toQuadraticForm' (1 : Matrix (Fin (Module.finrank ℝ V))
         (Fin (Module.finrank ℝ V)) ℝ) := by
-    rw [hwone, weightedSumSquares_eq_toQuadraticForm_diagonal, Matrix.diagonal_one']
+    rw [hwone, ← Matrix.toQuadraticForm'_diagonal, Matrix.diagonal_one']
   rw [hstandard] at e
   exact ⟨e⟩
 

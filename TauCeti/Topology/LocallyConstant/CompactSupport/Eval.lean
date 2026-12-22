@@ -58,7 +58,7 @@ variable (R M) in
 /-- **Evaluation at a point** `x`, as an `R`-linear map `C_c^∞(X, M) → M`. For `M = R` it is the
 Dirac functional `δ_x` on the test functions `C_c^∞(X, R)`. -/
 def evalₗ (x : X) : compactlySupported R X M →ₗ[R] M :=
-  LocallyConstant.evalₗ R x ∘ₗ (compactlySupported R X M).subtype
+  FunLike.evalLinearMap R (LocallyConstant X M) x ∘ₗ (compactlySupported R X M).subtype
 
 @[simp]
 theorem evalₗ_apply (x : X) (f : compactlySupported R X M) :

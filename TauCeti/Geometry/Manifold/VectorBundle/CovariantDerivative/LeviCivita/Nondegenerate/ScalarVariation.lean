@@ -15,6 +15,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Non
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Family
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Nondegenerate.Regularity
 import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
+import TauCeti.Analysis.InnerProductSpace.Trace.Inverse
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Trace
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
@@ -305,8 +306,8 @@ private theorem traceCLM_inverse_comp_eq (x : M) {K : E →L[ℝ] E →L[ℝ] �
         LinearMap.BilinMap.metricTrace_eq_sum Kx.toBilinForm e
     _ = _ := by
       refine Finset.sum_congr rfl fun j _ ↦ (hK (e j) (e j)).unique
-        ((g.hasDerivAt_ricciTensor_sum_of_isLeviCivitaConnection hc hcov x e.toBasis
-          (e j) (e j)).congr_deriv ?_)
+        ((g.hasDerivAt_ricciTensor_sum_of_isLeviCivitaConnection hc (.of_forall hcov)
+          x e.toBasis (e j) (e j)).congr_deriv ?_)
       simp only [e.coe_toBasis, e.coe_toBasis_repr_apply, e.repr_apply_apply]
 
 omit [IsManifold IP 1 P] in
@@ -364,7 +365,8 @@ theorem hasDerivAt_scalarCurvature (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
   have hB : HasDerivAt (F := E →L[ℝ] E →L[ℝ] ℝ) B (deriv B t) t := by
     apply DifferentiableAt.hasDerivAt (𝕜 := ℝ) (F := E →L[ℝ] E →L[ℝ] ℝ)
     exact differentiableAt_clm_apply₂.mpr fun u v ↦
-      (g.hasDerivAt_ricciTensor_of_isLeviCivitaConnection hc hcov x u v).differentiableAt
+      (g.hasDerivAt_ricciTensor_of_isLeviCivitaConnection hc
+        (.of_forall hcov) x u v).differentiableAt
   have hK (u v : TangentSpace I x) :
       HasDerivAt (fun s ↦ (cov s).ricciTensor x u v) (deriv B t u v) t :=
     hasDerivAt_clm_apply₂.mp hB u v
@@ -396,20 +398,11 @@ theorem hasDerivAt_scalarCurvature_sum (hc : ContMDiffAt 𝓘(ℝ) IP 2 c t)
   let G : TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ := g.metric (c t) x
   have hG (u v : TangentSpace I x) : G u v = inner ℝ u v :=
     g.metric_apply_eq_inner_of_apply_eq_inner hg x u v
-  have hinv : G.IsInvertible := (g.metric (c t)).isStrong.isInvertible x
-  -- The tangent fibre and model give the same contraction, a metric trace of `h ∘ g⁻¹ ∘ Ric`.
-  calc
-    _ = traceCLM ℝ (TangentSpace I x) (G.inverse ∘L (h ∘L (G.inverse ∘L Ric))) := rfl
-    _ = ∑ i, h (G.inverse (Ric (b i))) (b i) := by
-      rw [G.traceCLM_inverse_comp_eq_metricTrace hG, LinearMap.BilinMap.metricTrace_eq_sum _ b]
-      simp only [ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.comp_apply]
-    _ = ∑ i, ∑ j, h (b i) (b j) * Ric (b i) (b j) := by
-      refine Finset.sum_congr rfl fun i _ ↦ ?_
-      rw [← b.sum_repr' (G.inverse (Ric (b i)))]
-      simp only [map_sum, map_smul, sum_apply, smul_apply, smul_eq_mul]
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      rw [real_inner_comm, ← hG, hinv.self_apply_inverse, mul_comm]
-      exact congrArg (· * _) (g.variation_apply_comm _ _ x (b j) (b i))
+  -- The tangent fibre and model space have the same underlying vector space.
+  change traceCLM ℝ (TangentSpace I x) (G.inverse ∘L (h ∘L (G.inverse ∘L Ric))) =
+    ∑ i, ∑ j, h (b i) (b j) * Ric (b i) (b j)
+  exact G.traceCLM_inverse_comp_comp_inverse_comp_eq_sum_mul hG h
+    (g.variation_apply_comm _ _ x) Ric b
 
 /-- **The first variation of scalar curvature along a parallel variation.** In the setting of
 `hasDerivAt_scalarCurvature`, if the first variation `h` is parallel near `x`, then the derivative
@@ -427,7 +420,7 @@ theorem hasDerivAt_scalarCurvature_of_derivBilinearTensor_eq_zero
             ((CovariantDerivative.leviCivitaConnection I M).ricciTensor
               x).toContinuousBilinearMap))) t := by
   obtain ⟨cov, hcov, _⟩ := g.exists_isLeviCivitaConnection_comp c
-  have hK := g.hasDerivAt_ricciTensor_zero_of_derivBilinearTensor_eq_zero hc hcov
+  have hK := g.hasDerivAt_ricciTensor_zero_of_derivBilinearTensor_eq_zero hc (.of_forall hcov)
     (hh.mono fun y hy ↦ ((cov t).derivBilinearTensor_congr fun _ hY ↦
       g.apply_eq_leviCivitaConnection_of_apply_eq_inner (hcov t) hg hY).trans hy)
   -- The inverse metric, read on the model space, where `Ric'` vanishes.

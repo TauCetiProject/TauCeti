@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.IdealSheaf.Product
+public import TauCeti.AlgebraicGeometry.IdealSheaf.Product.Finite
 public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 
 /-!

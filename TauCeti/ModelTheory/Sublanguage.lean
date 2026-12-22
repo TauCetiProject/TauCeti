@@ -54,6 +54,9 @@ sublanguages of formulas and sets of formulas live in `TauCeti.ModelTheory.Infin
 * `FirstOrder.Language.Term.onTerm_restrictSymbols` and
   `FirstOrder.Language.Term.realize_restrictSymbols`: `symbSublangIncl F R` sends the restriction
   back to the term, preserving term evaluation in any expansion.
+* `FirstOrder.Language.BoundedFormula.exists_finite_forall_mem_range_onBoundedFormula`: a
+  first-order formula is the image of a formula of every symbol sublanguage containing some finite
+  sets of symbols.
 * `FirstOrder.Language.LHom.exists_comp_eq_symbSublangIncl`: the inclusion factors through any
   language map whose range contains the symbols.
 
@@ -398,6 +401,47 @@ theorem realize_expandSymbStructure_reduct {M : Type w} [S : L.Structure M]
   exact t.realize_congr_of_isExpansionOn_symbSublangIncl (R := R) (expandSymbStructure F R M) S h v
 
 end Term
+
+/-! ### First-order formulas in symbol sublanguages -/
+
+namespace BoundedFormula
+
+variable {α : Type uα}
+
+/-- A first-order formula mentions only finitely many symbols: there are finite sets `F₀` of
+function symbols and `R₀` of relation symbols such that the formula is the image of a formula of
+every symbol sublanguage containing them. -/
+theorem exists_finite_forall_mem_range_onBoundedFormula {n : ℕ} (φ : L.BoundedFormula α n) :
+    ∃ F₀ : Set (Σ k, L.Functions k), F₀.Finite ∧ ∃ R₀ : Set (Σ k, L.Relations k), R₀.Finite ∧
+      ∀ F R, F₀ ⊆ F → R₀ ⊆ R → φ ∈ Set.range
+        ((symbSublangIncl F R).onBoundedFormula : (symbSublang F R).BoundedFormula α n → _) := by
+  induction φ with
+  | falsum => exact ⟨∅, Set.finite_empty, ∅, Set.finite_empty, fun _ _ _ _ => ⟨falsum, rfl⟩⟩
+  | equal t₁ t₂ =>
+    refine ⟨t₁.functionsIn ∪ t₂.functionsIn, t₁.functionsIn_finite.union t₂.functionsIn_finite,
+      ∅, Set.finite_empty, fun F R hF _ => ⟨equal (t₁.restrictSymbols
+        (Set.subset_union_left.trans hF)) (t₂.restrictSymbols (Set.subset_union_right.trans hF)),
+        ?_⟩⟩
+    simp [LHom.onBoundedFormula, Term.bdEqual]
+  | rel r ts =>
+    refine ⟨⋃ i, (ts i).functionsIn, Set.finite_iUnion fun i => (ts i).functionsIn_finite,
+      {⟨_, r⟩}, Set.finite_singleton _, fun F R hF hR => ⟨rel ⟨r, hR rfl⟩ fun i =>
+        (ts i).restrictSymbols ((Set.subset_iUnion _ i).trans hF), ?_⟩⟩
+    simp [LHom.onBoundedFormula, Relations.boundedFormula, Function.comp_def]
+  | imp φ ψ ihφ ihψ =>
+    obtain ⟨F₁, hF₁, R₁, hR₁, h₁⟩ := ihφ
+    obtain ⟨F₂, hF₂, R₂, hR₂, h₂⟩ := ihψ
+    refine ⟨F₁ ∪ F₂, hF₁.union hF₂, R₁ ∪ R₂, hR₁.union hR₂, fun F R hF hR => ?_⟩
+    obtain ⟨φ₀, rfl⟩ := h₁ F R (Set.subset_union_left.trans hF) (Set.subset_union_left.trans hR)
+    obtain ⟨ψ₀, rfl⟩ := h₂ F R (Set.subset_union_right.trans hF) (Set.subset_union_right.trans hR)
+    exact ⟨φ₀.imp ψ₀, rfl⟩
+  | all φ ih =>
+    obtain ⟨F₀, hF₀, R₀, hR₀, h⟩ := ih
+    refine ⟨F₀, hF₀, R₀, hR₀, fun F R hF hR => ?_⟩
+    obtain ⟨φ₀, rfl⟩ := h F R hF hR
+    exact ⟨φ₀.all, rfl⟩
+
+end BoundedFormula
 
 namespace LHom
 

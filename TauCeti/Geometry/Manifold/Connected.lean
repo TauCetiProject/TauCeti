@@ -78,7 +78,7 @@ theorem isConnected_compl_of_isDiscrete_of_one_lt_rank [ConnectedSpace X]
     (h : 1 < Module.rank ℝ E) {s : Set X} (hs : IsClosed s) (hd : IsDiscrete s) :
     IsConnected sᶜ := by
   refine ⟨?_, isPreconnected_compl_of_isDiscrete_of_one_lt_rank h hs hd⟩
-  obtain ⟨x⟩ := ConnectedSpace.toNonempty (α := X)
+  obtain ⟨x⟩ := ConnectedSpace.toNonempty (X := X)
   by_cases hx : x ∈ s
   · -- A punctured neighbourhood of `x` avoiding the rest of `s` supplies a point off `s`.
     obtain ⟨u, hu, hus⟩ := isDiscrete_iff_forall_mem_exists_isOpen.1 hd x hx

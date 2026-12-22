@@ -9,7 +9,7 @@ public import TauCeti.NumericalAnalysis.FiniteElement.Mesh
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import TauCeti.Analysis.Convex.Combination
-import TauCeti.Analysis.Sobolev.W1p.Lipschitz
+import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 
 /-!

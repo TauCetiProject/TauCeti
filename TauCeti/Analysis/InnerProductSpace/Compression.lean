@@ -7,6 +7,10 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
+public import Mathlib.Analysis.Calculus.Deriv.Basic
+import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Analysis.InnerProductSpace.Continuous
 
 /-!
 # Compressions of operators
@@ -20,7 +24,10 @@ to the orthogonal complement of an eigenvector creates no new eigenvalues
 (`ContinuousLinearMap.hasEigenvalue_of_hasEigenvalue_compression_orthogonal_span_singleton`), and
 compressing an operator that commutes with linear isometries eventually shifting a dense set into a
 subspace does not decrease its norm
-(`Submodule.norm_le_norm_orthogonalProjectionOnto_comp_comp_subtypeL`).
+(`Submodule.norm_le_norm_orthogonalProjectionOnto_comp_comp_subtypeL`). Furthermore, an operator in
+the commutant of a star-preserving family `π` whose vectors `π a (X ξ)` span a dense subspace is
+uniquely determined by the compressions `(T ∘L π a).compression X`
+(`TauCeti.eq_of_commute_of_compression_comp_eq`).
 
 For an algebraic endomorphism `U` and a subspace `Z` with an orthogonal projection,
 `Submodule.orthogonalCompression Z U` is the restriction of `U` followed by projection onto `Z`.
@@ -52,6 +59,14 @@ def compression : F →L[𝕜] F :=
 theorem compression_def : A.compression X = adjoint X ∘L A ∘L X :=
   (rfl)
 
+/-- Differentiating a curve of operators commutes with compression along a fixed map. -/
+theorem _root_.HasDerivAt.compression {A : 𝕜 → E →L[𝕜] E} {A' : E →L[𝕜] E} {t : 𝕜}
+    (hA : HasDerivAt A A' t) (X : F →L[𝕜] E) :
+    HasDerivAt (fun s ↦ (A s).compression X) (A'.compression X) t := by
+  have hd := (hasDerivAt_const t (adjoint X)).clm_comp
+    (hA.clm_comp (hasDerivAt_const t X))
+  simpa only [zero_comp, zero_add, comp_zero, add_zero, ← compression_def] using hd
+
 @[simp]
 theorem compression_apply (x : F) : A.compression X x = adjoint X (A (X x)) :=
   (rfl)
@@ -76,6 +91,11 @@ theorem compression_sub (B : E →L[𝕜] E) :
   ext x
   simp
 
+/-- Compression preserves negation in the operator argument. -/
+@[simp]
+theorem compression_neg : (-A).compression X = -A.compression X := by
+  simpa only [compression_zero, zero_sub] using compression_sub (0 : E →L[𝕜] E) X A
+
 /-- Compression preserves scalar multiplication in the operator argument. -/
 @[simp]
 theorem compression_smul (c : 𝕜) : (c • A).compression X = c • A.compression X := by
@@ -86,6 +106,11 @@ theorem compression_smul (c : 𝕜) : (c • A).compression X = c • A.compress
 theorem inner_compression_apply (x y : F) :
     ⟪x, A.compression X y⟫_𝕜 = ⟪X x, A (X y)⟫_𝕜 :=
   adjoint_inner_right X x (A (X y))
+
+/-- The left-oriented matrix coefficients of a compression. -/
+theorem compression_apply_inner (x y : F) :
+    ⟪A.compression X x, y⟫_𝕜 = ⟪A (X x), X y⟫_𝕜 := by
+  rw [← inner_conj_symm, A.inner_compression_apply X, inner_conj_symm]
 
 @[simp]
 theorem compression_id : A.compression (ContinuousLinearMap.id 𝕜 E) = A := by
@@ -116,10 +141,32 @@ theorem compression_comp {G : Type*} [NormedAddCommGroup G] [InnerProductSpace �
 theorem adjoint_compression : adjoint (A.compression X) = (adjoint A).compression X := by
   simp only [compression_def, adjoint_comp, adjoint_adjoint, comp_assoc]
 
+/-- The star of the compression is the compression of the star. -/
+@[simp]
+theorem star_compression : star (A.compression X) = (star A).compression X := by
+  simp only [star_eq_adjoint, adjoint_compression]
+
 /-- The compression of a symmetric operator is symmetric. -/
 theorem isSymmetric_compression {A : E →L[𝕜] E} (hA : (A : E →ₗ[𝕜] E).IsSymmetric) :
     (A.compression X : F →ₗ[𝕜] F).IsSymmetric :=
   isSelfAdjoint_iff_isSymmetric.1 <| (isSelfAdjoint_iff_isSymmetric.2 hA).adjoint_conj X
+
+/-- If the image lies in the subspace, compression along its inclusion preserves that image. -/
+theorem coe_compression_subtypeL_apply (p : Submodule 𝕜 E) [CompleteSpace p] (x : p)
+    (hx : A x ∈ p) : (A.compression p.subtypeL x : E) = A x := by
+  simp only [compression_apply, Submodule.adjoint_subtypeL]
+  exact p.starProjection_eq_self_iff.mpr hx
+
+/-- Compression respects composition when the right factor preserves the trial subspace. -/
+theorem compression_comp_of_invariant (B : E →L[𝕜] E) (p : Submodule 𝕜 E)
+    [CompleteSpace p] (hA : ∀ x ∈ p, A x ∈ p) :
+    (B.comp A).compression p.subtypeL =
+      (B.compression p.subtypeL).comp (A.compression p.subtypeL) := by
+  apply ContinuousLinearMap.ext
+  intro x
+  simp only [compression_apply, comp_apply, Submodule.adjoint_subtypeL]
+  have h := p.starProjection_eq_self_iff.mpr (hA x x.prop)
+  exact congrArg (fun z : E ↦ p.orthogonalProjectionOnto (B z)) h.symm
 
 /-- If `u` is an eigenvector of `A`, with eigenvalue `λ`, then `A` is block upper triangular along
 `E = 𝕜 u ⊕ u^⊥`, so every eigenvalue of the compression of `A` to `u^⊥` is an eigenvalue of `A`.
@@ -277,3 +324,34 @@ theorem norm_le_norm_orthogonalProjectionOnto_comp_comp_subtypeL
     _ ≤ ‖T‖ := by simpa only [hx, hy, mul_one] using hbound (y, x)
 
 end Submodule
+
+namespace TauCeti
+
+/-- If a star-preserving family `π` of operators on `E` and an operator `X : F →L[𝕜] E` have dense
+linear span `{π a (X ξ)}`, then any operator `T` commuting with every `π a` is uniquely determined
+by the compressions `a ↦ (T ∘L π a).compression X`. -/
+theorem eq_of_commute_of_compression_comp_eq {A G : Type*} [Star A]
+    [FunLike G A (E →L[𝕜] E)] [StarHomClass G A (E →L[𝕜] E)] (π : G) (X : F →L[𝕜] E)
+    (hmin :
+      (Submodule.span 𝕜 {x : E | ∃ (a : A) (ξ : F), x = π a (X ξ)}).topologicalClosure = ⊤)
+    {T₁ T₂ : E →L[𝕜] E} (hcomm₁ : ∀ a, Commute T₁ (π a)) (hcomm₂ : ∀ a, Commute T₂ (π a))
+    (heq : ∀ a, (T₁ ∘L π a).compression X = (T₂ ∘L π a).compression X) : T₁ = T₂ := by
+  have hdense : Dense (Submodule.span 𝕜 {x : E | ∃ (a : A) (ξ : F), x = π a (X ξ)} : Set E) :=
+    Submodule.dense_iff_topologicalClosure_eq_top.2 hmin
+  have hX (ξ : F) : T₁.adjoint (X ξ) = T₂.adjoint (X ξ) := by
+    refine hdense.eq_of_inner_left_of_span ?_
+    rintro _ ⟨a, η, rfl⟩
+    simp only [ContinuousLinearMap.adjoint_inner_left]
+    simpa only [ContinuousLinearMap.inner_compression_apply,
+      ContinuousLinearMap.comp_apply] using congrArg (inner 𝕜 ξ) (DFunLike.congr_fun (heq a) η)
+  have hadj_comm (T : E →L[𝕜] E) (hT : ∀ a, Commute T (π a)) (a : A) :
+      Commute T.adjoint (π a) := by
+    rw [← ContinuousLinearMap.star_eq_adjoint, commute_star_comm, ← map_star]
+    exact hT (star a)
+  have hadj : T₁.adjoint = T₂.adjoint := by
+    refine ContinuousLinearMap.ext_on hdense ?_
+    rintro _ ⟨a, ξ, rfl⟩
+    rw [(hadj_comm T₁ hcomm₁ a).apply_apply, (hadj_comm T₂ hcomm₂ a).apply_apply, hX ξ]
+  exact ContinuousLinearMap.adjoint.injective hadj
+
+end TauCeti

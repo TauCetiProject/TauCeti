@@ -211,11 +211,9 @@ private theorem isHomogeneous_transitivityHom (A : SmoothDiscreteTopRep.{0, v, v
     (𝒩 := fun _ ↦ PiTensorProduct.totalDegreePiece (U ⧸ V.subgroupOf U)
       (fun _ ↦ A.obj.gradedResolutionPiece))
     (ℳ := fun _ ↦ smoothTensorInducedGradedResolutionPiece (V.subgroupOf U)
-      (U.subgroupOf_isOpen V hV) t (smoothResSubgroupOf hVU A)) fun _ ↦ by
-    have h := PiTensorProduct.isHomogeneous_map (ι := U ⧸ V.subgroupOf U) (a := fun _ ↦ 0)
-      fun _ ↦ isHomogeneous_smoothGradedResolutionResMap _
-        (Subgroup.continuous_subgroupOfEquivOfLe hVU) A
-    rwa [Finset.sum_const_zero] at h
+      (U.subgroupOf_isOpen V hV) t (smoothResSubgroupOf hVU A)) fun _ ↦
+    isHomogeneous_piTensorProductMap_smoothGradedResolutionResMap _
+      (Subgroup.continuous_subgroupOfEquivOfLe hVU) (U ⧸ V.subgroupOf U) A
   have hcmp := PiTensorProduct.isHomogeneous_map (ι := G ⧸ U) (a := fun _ ↦ 0)
     (g := fun _ ↦ (smoothTensorInducedGradedResolutionComparison (V.subgroupOf U)
       (U.subgroupOf_isOpen V hV) t (smoothResSubgroupOf hVU A) hA).hom.hom.toLinearMap)
@@ -255,16 +253,8 @@ private theorem transitivityHom_differential (A : SmoothDiscreteTopRep.{0, v, v}
     (U.subgroupOf_isOpen V hV) t (smoothResSubgroupOf hVU A) hA).hom.hom.toLinearMap
   -- The restriction of the total resolution commutes with the total differentials, so its
   -- factorwise tensor power commutes with their slot sums.
-  have hρ : (smoothResSubgroupOf hVU A).obj.gradedResolutionDifferential ∘ₗ ρ =
-      ρ ∘ₗ A.obj.gradedResolutionDifferential :=
-    LinearMap.ext fun y ↦ (smoothGradedResolutionResMap_differential _
-      (Subgroup.continuous_subgroupOfEquivOfLe hVU) A y).symm
-  have hρρ : PiTensorProduct.slotSum (U ⧸ V.subgroupOf U)
-        (fun _ ↦ (smoothResSubgroupOf hVU A).obj.gradedResolutionDifferential) ∘ₗ
-        PiTensorProduct.map (fun _ ↦ ρ) =
-      PiTensorProduct.map (fun _ ↦ ρ) ∘ₗ PiTensorProduct.slotSum (U ⧸ V.subgroupOf U)
-        (fun _ ↦ A.obj.gradedResolutionDifferential) :=
-    PiTensorProduct.slotSum_comp_map _ fun _ ↦ hρ
+  have hρρ := slotSum_comp_piTensorProductMap_smoothGradedResolutionResMap _
+    (Subgroup.continuous_subgroupOfEquivOfLe hVU) (U ⧸ V.subgroupOf U) A
   have hκ : (smoothTensorInducedSubgroupOf hVU t hV A).obj.gradedResolutionDifferential ∘ₗ κ =
       κ ∘ₗ PiTensorProduct.slotSum (U ⧸ V.subgroupOf U)
         (fun _ ↦ (smoothResSubgroupOf hVU A).obj.gradedResolutionDifferential) :=
@@ -321,9 +311,8 @@ theorem coeffMap_smoothTensorInducedDiagonalClass_transitivity
             (smoothGradedResolutionResMap (Subgroup.subgroupOfEquivOfLe hVU : V.subgroupOf U →* V)
               (Subgroup.continuous_subgroupOfEquivOfLe hVU) A).hom.hom z)) :
     letI : V.FiniteIndex := Subgroup.finiteIndex_of_finiteIndex_subgroupOf V U
-    TauCeti.ContinuousCohomology.coeffMap
+    (continuousCohomologyFunctor _ _ (Fintype.card (G ⧸ V) * n)).map
         (smoothTensorInducedTransitivityIso hVU s t hU hV A).inv.hom
-        (Fintype.card (G ⧸ V) * n)
         (smoothTensorInducedDiagonalClass V hV (Subgroup.compositeLeftTransversal hVU s t) A hA z hz
           hinv hdz) =
       (TauCeti.ContinuousCohomology.degreeCast _ (by
@@ -341,7 +330,7 @@ theorem coeffMap_smoothTensorInducedDiagonalClass_transitivity
     (isCompact_iff_compactSpace.2 ‹CompactSpace V›).locallyCompactSpace_of_mem_nhds_of_group
       (hV.mem_nhds V.one_mem)
   rw [smoothTensorInducedDiagonalClass_eq, smoothTensorInducedDiagonalClass_eq,
-    TauCeti.ContinuousCohomology.coeffMap_def]
+    continuousCohomologyFunctor_map]
   refine (TopRep.ResolutionContraction.map_gradedCohomologyClass (ContinuousMonoidHom.id G)
     (smoothTensorInducedGradedResolutionContraction V hV (Subgroup.compositeLeftTransversal hVU s t)
       A hA)

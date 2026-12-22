@@ -290,7 +290,7 @@ theorem lie_eq_zero_of_hasPrimitiveVectorWith_zero (htop : t.toLieSubalgebra K =
       IsSl2Triple.mem_toLieSubalgebra_iff.1 (htop ▸ LieSubalgebra.mem_top y)
     rw [t.lie_e_f]
     simp [P.lie_e, hfm, P.lie_h]
-  exact (isTrivial_of_forall_lie_eq_zero_of_lieSpan_eq_top hgen
+  exact (isTrivial_of_forall_lie_eq_zero_of_lieSpan_eq_top (by rintro _ rfl; exact hgen)
     (lieSpan_singleton_eq_top_of_ne_zero (R := K) (L := L) (M := M) P.ne_zero)).trivial x v
 
 /-- **The Casimir operator of a nontrivial irreducible module is injective.** An irreducible module

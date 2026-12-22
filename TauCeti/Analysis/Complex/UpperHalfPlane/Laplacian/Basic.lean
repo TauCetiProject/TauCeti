@@ -8,11 +8,13 @@ module
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Manifold
 public import Mathlib.Analysis.InnerProductSpace.Laplacian
 public import Mathlib.NumberTheory.ModularForms.SlashActions
+public import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Calculus.FDeriv.OfReal
 import TauCeti.Analysis.Complex.Conformal.Laplacian
+import TauCeti.Analysis.Complex.UpperHalfPlane.Smoothness
 import TauCeti.Analysis.Complex.UpperHalfPlane.SmulDeriv
 import TauCeti.Analysis.Complex.Wirtinger.Laplacian
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
@@ -66,7 +68,11 @@ reflection `J • τ = -conj τ`, which commutes with `Δ`.
 * `TauCeti.UpperHalfPlane.hyperbolicLaplacian_comp_J_smul`: `Δ (f ∘ J) = (Δ f) ∘ J` for the
   reflection `J • τ = -conj τ`.
 * `TauCeti.UpperHalfPlane.hyperbolicLaplacian_comp_smul`: `Δ (f ∘ g) = (Δ f) ∘ g` for every
-  `g ∈ GL(2, ℝ)`.
+  `g ∈ GL(2, ℝ)`, and `TauCeti.UpperHalfPlane.hyperbolicLaplacian_comp_psl_smul` for every
+  `g ∈ PSL(2, ℝ)`.
+* `TauCeti.UpperHalfPlane.hyperbolicLaplacian_fun_sum`: `Δ` of a finite sum of `C²` functions.
+* `TauCeti.UpperHalfPlane.continuous_hyperbolicLaplacian`: `Δ f` is continuous for `f` of class
+  `C²` on `ℍ`.
 * `TauCeti.UpperHalfPlane.weightLaplacian_slash`: `Δ_k (f ∣[k] g) = (Δ_k f) ∣[k] g` for
   `det g > 0`.
 
@@ -153,10 +159,8 @@ theorem hyperbolicLaplacian_congr_nhds (h : f ∘ ofComplex =ᶠ[𝓝 (z : ℂ)]
 /-- The hyperbolic Laplacian of `f` vanishes off the topological support of `f`. -/
 theorem hyperbolicLaplacian_eq_zero_of_notMem_tsupport (hz : z ∉ tsupport f) :
     hyperbolicLaplacian f z = 0 := by
-  have h : f ∘ ofComplex =ᶠ[𝓝 (z : ℂ)] (fun _ : ℍ ↦ (0 : ℂ)) ∘ ofComplex := by
-    rw [← isOpenEmbedding_coe.map_nhds_eq, eventuallyEq_map]
-    simpa [Function.comp_def, ofComplex_apply, Pi.zero_def] using
-      notMem_tsupport_iff_eventuallyEq.1 hz
+  have h : f ∘ ofComplex =ᶠ[𝓝 (z : ℂ)] (fun _ : ℍ ↦ (0 : ℂ)) ∘ ofComplex :=
+    (notMem_tsupport_iff_eventuallyEq.1 hz).comp_ofComplex
   rw [hyperbolicLaplacian_congr_nhds h, hyperbolicLaplacian_const, Pi.zero_apply]
 
 /-- The hyperbolic Laplacian does not enlarge topological supports. -/
@@ -164,6 +168,17 @@ theorem tsupport_hyperbolicLaplacian_subset (f : ℍ → ℂ) :
     tsupport (hyperbolicLaplacian f) ⊆ tsupport f :=
   closure_minimal (Function.support_subset_iff'.2 fun _ ↦
     hyperbolicLaplacian_eq_zero_of_notMem_tsupport) (isClosed_tsupport f)
+
+/-- The hyperbolic Laplacian of a function that is `C²` on `ℍ`, read through `ofComplex`, is
+continuous. -/
+theorem continuous_hyperbolicLaplacian
+    (hf : ContDiffOn ℝ 2 (f ∘ ofComplex) upperHalfPlaneSet) :
+    Continuous (hyperbolicLaplacian f) := by
+  have hΔ : Continuous fun z : ℍ ↦ Δ (f ∘ ofComplex) (z : ℂ) :=
+    (hf.continuousOn_laplacian isOpen_upperHalfPlaneSet).comp_continuous continuous_coe
+      fun z ↦ z.im_pos
+  rw [show hyperbolicLaplacian f = _ from funext (hyperbolicLaplacian_apply f)]
+  exact ((continuous_ofReal.comp UpperHalfPlane.continuous_im).pow 2).neg.mul hΔ
 
 end Local
 
@@ -185,6 +200,15 @@ theorem hyperbolicLaplacian_const_smul (c : ℂ) (hf : ContDiffAt ℝ 2 (f ∘ o
   rw [hyperbolicLaplacian_apply, hyperbolicLaplacian_apply, Pi.smul_comp, laplacian_smul c hf,
     smul_eq_mul]
   ring
+
+/-- The hyperbolic Laplacian of a finite sum of functions that are `C²` at the point is the sum
+of their Laplacians. -/
+theorem hyperbolicLaplacian_fun_sum {ι : Type*} {s : Finset ι} {f : ι → ℍ → ℂ}
+    (hf : ∀ i ∈ s, ContDiffAt ℝ 2 (f i ∘ ofComplex) z) :
+    hyperbolicLaplacian (fun τ ↦ ∑ i ∈ s, f i τ) z = ∑ i ∈ s, hyperbolicLaplacian (f i) z := by
+  simp only [hyperbolicLaplacian_apply, ← Finset.mul_sum]
+  congr 1
+  exact laplacian_fun_sum hf
 
 /-- The weight-`k` Laplacian is additive on functions that are `C²` at the point. -/
 theorem weightLaplacian_add {k : ℝ} (hf : ContDiffAt ℝ 2 (f ∘ ofComplex) z)
@@ -422,6 +446,21 @@ theorem weightLaplacian_slash (hg : 0 < (g : Matrix (Fin 2) (Fin 2) ℝ).det) (k
       slash_firstOrder_coeff (g := g) k z
 
 end Slash
+
+section PSL
+
+open scoped MatrixGroups
+
+/-- **Möbius invariance of the hyperbolic Laplacian for `PSL(2, ℝ)`**: `Δ (f ∘ g) = (Δ f) ∘ g`
+at every point where `f` is `C²`. -/
+theorem hyperbolicLaplacian_comp_psl_smul (g : PSL(2, ℝ)) {f : ℍ → ℂ} {z : ℍ}
+    (hf : ContDiffAt ℝ 2 (f ∘ ofComplex) (g • z : ℍ)) :
+    hyperbolicLaplacian (fun τ ↦ f (g • τ)) z = hyperbolicLaplacian f (g • z) := by
+  induction g using QuotientGroup.induction_on with | _ a =>
+  simp only [pslMk_smul, ← Matrix.SpecialLinearGroup.mapGL_smul] at hf ⊢
+  exact hyperbolicLaplacian_comp_smul hf
+
+end PSL
 
 end TauCeti.UpperHalfPlane
 

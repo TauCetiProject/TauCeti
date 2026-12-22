@@ -41,9 +41,19 @@ image of a point of the universal cover of `C` it is the index on the universal 
 (`IsSmoothReferenceCylinder.universalCoverConleyZehnderIndex`) plus twice the same difference for
 the deck transformation involved (`IsSmoothReferenceCylinder.recappedConleyZehnderIndex_fiberMk`).
 So the recapped index is the Conley–Zehnder index, and does not depend on `u`, exactly when `Ic`
-reads the Chern transgression on the swept tori. A homomorphism `Ic` on `H₂(Y_φ; ℤ)` with this
-property is the pairing with the first Chern class of the vertical tangent bundle of `Y_φ`, which is
-not constructed here.
+reads the Chern transgression on the swept tori. The vertical Chern number
+`ψ_c = TauCeti.SmoothMappingTorus.verticalChernNumberHom`, the clutching class of the vertical
+tangent bundle of `Y_φ` on `H₂`, is such a homomorphism
+(`TauCeti.Floer.seamedChernTransgression_eq_verticalChernNumberHom`). With `Ic = ψ_c` the index
+recapped from `u` at the point of `u'` is the index through `u'`
+(`IsSmoothReferenceCylinder.`
+`recappedConleyZehnderIndex_toReferenceCylinderCover_verticalChernNumberHom`),
+at the image of a point of the universal cover it is the index there
+(`IsSmoothReferenceCylinder.recappedConleyZehnderIndex_fiberMk_verticalChernNumberHom`), and the
+recapped index and the grading do not depend on the reference cylinder
+(`IsSmoothReferenceCylinder.`
+`recappedConleyZehnderIndex_verticalChernNumberHom_eq_recappedConleyZehnderIndex`,
+`IsSmoothReferenceCylinder.recappedGrading_verticalChernNumberHom_eq_recappedGrading`).
 
 Two points of a fibre differ by a class `g ∈ Γ`; their actions differ by the area `g.1`
 (`IsSmoothReferenceCylinder.referenceCylinderCoverAction_vadd`) and their recapped indices by
@@ -79,6 +89,11 @@ a fixed `u` the grading is the same at every point of a fibre
   discrepancy between `Ic` and the Chern transgression.
 * `IsSmoothReferenceCylinder.recappedConleyZehnderIndex_fiberMk`: at the image of a point of the
   universal cover it is the index on the universal cover, up to the same discrepancy.
+* `IsSmoothReferenceCylinder.`
+  `recappedConleyZehnderIndex_verticalChernNumberHom_eq_recappedConleyZehnderIndex`,
+  `IsSmoothReferenceCylinder.recappedGrading_verticalChernNumberHom_eq_recappedGrading`: with the
+  vertical Chern number as `Ic`, the recapped index and the grading do not depend on the reference
+  cylinder.
 * `eq_iff_referenceCylinderCoverAction_eq_and_recappedConleyZehnderIndex_eq`:
   a point of a fibre is determined by its action and its recapped index.
 * `IsSmoothReferenceCylinder.exists_int_recappedConleyZehnderIndex_eq`,
@@ -427,6 +442,109 @@ theorem recappedConleyZehnderIndex_fiberMk
   ring
 
 end Chern
+
+/-! ### The vertical Chern number as the second transgression -/
+
+section VerticalChern
+
+variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M]
+  [SigmaCompactSpace M] {φ : M ≃ₘ⟮I, I⟯ M} {σ : SmoothTwoForm I M}
+  (hσ : SmoothForm.mpullback φ φ.contMDiff σ = σ) (h : σ.IsNondegenerate) (G : Type*)
+  [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
+  [Fact (finrank ℝ (Fin (finrank ℝ E) → ℝ) = 2 * finrank ℂ G)]
+  {W : Type} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
+  {ω₀ : SymplecticForm W} {γ γ₀ : SeamedPath φ.toHomeomorph.symm} {u u' : ℝ × ℝ → M}
+  {D : ∀ x : M, TangentSpace I x ≃L[ℝ] TangentSpace I (φ.symm x)}
+  (hD : Continuous fun v : TangentBundle I M ↦
+    (⟨φ.symm v.proj, D v.proj v.snd⟩ : TangentBundle I M))
+  (hDσ : ∀ x v w, σ.eval₂ (φ.symm x) (D x v) (D x w) = σ.eval₂ x v w)
+  {φ₀ : ∀ t : unitInterval, W ≃L[ℝ] TangentSpace I (γ₀.val t)}
+  (hφ₀ : IsSymplecticFrame σ ω₀ (fun t : unitInterval ↦ γ₀.val t) φ₀)
+  (hφ₀₁ : ∀ v, φ₀ 1 v = D (γ₀.val 0) (φ₀ 0 v))
+  {Φ : ∀ t : unitInterval, TangentSpace I (γ.val 0) ≃L[ℝ] TangentSpace I (γ.val t)}
+  (hΦ : Continuous fun q : unitInterval × TangentSpace I (γ.val 0) ↦
+    (⟨γ.val q.1, Φ q.1 q.2⟩ : TangentBundle I M))
+  (hΦσ : ∀ (t : unitInterval) a b, σ.eval₂ (γ.val t) (Φ t a) (Φ t b) = σ.eval₂ (γ.val 0) a b)
+  {Iω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
+    (TopCat.of (MappingTorus φ.toHomeomorph.symm)) →+ ℝ}
+  [LocallyPathConnectedSpace (pathComponent γ₀)]
+  [SemilocallySimplyConnectedSpace (pathComponent γ₀)]
+
+include hσ G in
+/-- **With the vertical Chern number, the index recapped from `u` at the point of `u'` is the
+index through `u'`.** Let `D = dφ⁻¹`, and take for the second transgression `Ic` of the
+reference-cylinder cover the vertical Chern number `ψ_c`. For two reference cylinders `u`, `u'`
+from `γ` to `γ₀`, the index recapped from `u` at the point of `u'` is the Conley–Zehnder index of
+`Φ` through `u'`. -/
+theorem recappedConleyZehnderIndex_toReferenceCylinderCover_verticalChernNumberHom
+    (hDφ : ∀ x v, D x v = mfderiv I I φ.symm x v)
+    (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u)
+    (hu' : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u') :
+    hu.recappedConleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ Iω
+        (SmoothMappingTorus.verticalChernNumberHom hσ h G)
+        (hu'.toReferenceCylinderCover Iω (SmoothMappingTorus.verticalChernNumberHom hσ h G)) =
+      hu'.conleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ := by
+  rw [recappedConleyZehnderIndex_toReferenceCylinderCover hσ h G hD hDσ hφ₀ hφ₀₁ hΦ hΦσ hDφ hu
+      hu', seamedChernTransgression_eq_verticalChernNumberHom, sub_self, mul_zero, add_zero]
+
+/-- **With the vertical Chern number, the recapped index is the index on the universal cover.**
+Taking for `Ic` the vertical Chern number `ψ_c`, the index recapped from `u` at the image of a point
+`e` of the universal cover is the Conley–Zehnder index on the universal cover at `e`. -/
+theorem recappedConleyZehnderIndex_fiberMk_verticalChernNumberHom
+    (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u)
+    (g : FundamentalGroup (pathComponent γ₀) (pathComponentSelf γ₀))
+    (e : (UniversalCover.proj : UniversalCover (pathComponentSelf γ₀) → pathComponent γ₀) ⁻¹'
+      {⟨γ, hu.mem_pathComponent⟩})
+    (hg : g • hu.toUniversalCover = e) :
+    hu.recappedConleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ Iω
+        (SmoothMappingTorus.verticalChernNumberHom hσ h G)
+        (ReferenceCylinderCover.fiberMk γ₀ Iω
+          (SmoothMappingTorus.verticalChernNumberHom hσ h G) e) =
+      hu.universalCoverConleyZehnderIndex hσ h G hD hDσ hφ₀ hφ₀₁ hΦ hΦσ e := by
+  rw [recappedConleyZehnderIndex_fiberMk hσ h G hD hDσ hφ₀ hφ₀₁ hΦ hΦσ hu g e hg,
+    seamedChernTransgression_eq_verticalChernNumberHom, sub_self, mul_zero, add_zero]
+
+include hσ G in
+/-- **With the vertical Chern number, the recapped index does not depend on the reference
+cylinder.** Let `D = dφ⁻¹` and take for `Ic` the vertical Chern number `ψ_c`. For two reference
+cylinders `u`, `u'` from `γ` to `γ₀`, the indices recapped from `u` and from `u'` agree at every
+point of the fibre over `γ` of the reference-cylinder cover. -/
+theorem recappedConleyZehnderIndex_verticalChernNumberHom_eq_recappedConleyZehnderIndex
+    (hDφ : ∀ x v, D x v = mfderiv I I φ.symm x v)
+    (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u)
+    (hu' : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u') :
+    hu.recappedConleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ Iω
+        (SmoothMappingTorus.verticalChernNumberHom hσ h G) =
+      hu'.recappedConleyZehnderIndex h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ Iω
+        (SmoothMappingTorus.verticalChernNumberHom hσ h G) := by
+  funext e
+  -- Recap both from the point of `u'`, where the index recapped from `u` is the index through `u'`.
+  rw [← vsub_vadd e
+      (hu'.toReferenceCylinderCover Iω (SmoothMappingTorus.verticalChernNumberHom hσ h G)),
+    recappedConleyZehnderIndex_vadd, recappedConleyZehnderIndex_vadd,
+    recappedConleyZehnderIndex_toReferenceCylinderCover_verticalChernNumberHom hσ h G hD hDσ hφ₀
+      hφ₀₁ hΦ hΦσ hDφ hu hu',
+    recappedConleyZehnderIndex_toReferenceCylinderCover_self]
+
+include hσ G in
+/-- **With the vertical Chern number, the grading does not depend on the reference cylinder.** Let
+`D = dφ⁻¹` and take for `Ic` the vertical Chern number `ψ_c`. For two reference cylinders `u`, `u'`
+from `γ` to `γ₀`, the gradings through `u` and through `u'` agree at every point of the fibre over
+`γ` of the reference-cylinder cover. -/
+theorem recappedGrading_verticalChernNumberHom_eq_recappedGrading
+    (hDφ : ∀ x v, D x v = mfderiv I I φ.symm x v)
+    (hu : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u)
+    (hu' : IsSmoothReferenceCylinder I φ.toHomeomorph.symm γ γ₀ u') :
+    hu.recappedGrading h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ Iω
+        (SmoothMappingTorus.verticalChernNumberHom hσ h G) =
+      hu'.recappedGrading h hD hDσ hφ₀ hφ₀₁ hΦ hΦσ Iω
+        (SmoothMappingTorus.verticalChernNumberHom hσ h G) := by
+  funext e
+  rw [recappedGrading_def, recappedGrading_def,
+    recappedConleyZehnderIndex_verticalChernNumberHom_eq_recappedConleyZehnderIndex hσ h G hD hDσ
+      hφ₀ hφ₀₁ hΦ hΦσ hDφ hu hu']
+
+end VerticalChern
 
 /-! ### Separation of the points of a fibre by the action and the index -/
 

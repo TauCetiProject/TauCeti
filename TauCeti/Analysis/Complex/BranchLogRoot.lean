@@ -16,6 +16,8 @@ import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.Topology.Algebra.Module.LocallyConvex
+import TauCeti.Analysis.Convex.SimplyConnected
 
 /-!
 # Holomorphic branches of `log` and of `n`-th roots on a simply connected domain
@@ -24,7 +26,9 @@ Mathlib's `Complex.exists_continuousOn_eqOn_exp_comp` produces a **continuous** 
 on a simply connected open set. The Riemann-mapping argument needs a **holomorphic** one. This file
 supplies that upgrade for the logarithm, consuming Mathlib's branch rather than rebuilding it, and
 then obtains the `n`-th root from it directly as `exp (L / n)`. The same local argument shows that
-the branch is real `Cⁿ` wherever `g` is, which gives smooth phases of nonvanishing smooth maps.
+the branch is real `Cⁿ` wherever `g` is, which gives smooth phases of nonvanishing smooth maps;
+near a point, a real `Cⁿ` map from any real normed space with nonzero value there has a `Cⁿ`
+local phase (`TauCeti.exists_eventually_contDiffAt_eq_norm_mul_exp_ofReal_mul_I`).
 
 Note that the root branch is *not* an upgrade of Mathlib's `Complex.exists_continuousOn_pow_eq`,
 which this file does not use: once the logarithm branch is holomorphic, `exp (L / n)` is holomorphic
@@ -78,6 +82,10 @@ vanishes identically near `z₀`, of order `⊤`, is its own `n`-th root.
 ## Main statements
 
 * `TauCeti.exists_differentiableOn_eqOn_exp_comp` — a holomorphic branch of `log ∘ g`.
+* `IsSimplyConnected.exists_continuousOn_differentiableOn_eqOn_exp_comp` — on a simply connected,
+  locally path connected set that need not be open, a branch of `log ∘ g` continuous on the set
+  and holomorphic in its interior; `Convex.exists_continuousOn_differentiableOn_eqOn_exp_comp` is
+  its convex case.
 * `TauCeti.exists_contDiffOn_eqOn_exp_comp` — a real `Cⁿ` branch of `log ∘ g` for real `Cⁿ` `g`.
 * `TauCeti.exists_contDiff_eq_exp_ofReal_mul_I` — a real `Cⁿ` phase of a unimodular real `Cⁿ` map
   on the plane.
@@ -185,6 +193,49 @@ theorem exists_differentiableOn_eqOn_exp_comp {U : Set ℂ} (hUc : IsSimplyConne
   refine ⟨L, fun z hz => ?_, hLeq⟩
   exact ((differentiableAt_of_continuousOn_exp_comp hUo hLc hLeq hg hz).differentiableWithinAt)
 
+/-- **A branch of `log ∘ g` on a simply connected set, holomorphic in its interior.** If `S ⊆ ℂ`
+is simply connected and locally path connected in the subspace topology, and `g` is continuous and
+nowhere zero on `S` and holomorphic in its interior, there is `f`, continuous on `S` and holomorphic
+in its interior, with `exp ∘ f = g` on `S`. The set need not be open: closed annular sectors and
+closed vertical strips are examples. -/
+theorem _root_.IsSimplyConnected.exists_continuousOn_differentiableOn_eqOn_exp_comp {S : Set ℂ}
+    (hSc : IsSimplyConnected S) [LocallyPathConnectedSpace S] {g : ℂ → ℂ}
+    (hgc : ContinuousOn g S) (hgd : DifferentiableOn ℂ g (interior S)) (hS₀ : 0 ∉ g '' S) :
+    ∃ f : ℂ → ℂ, ContinuousOn f S ∧ DifferentiableOn ℂ f (interior S) ∧
+      EqOn (Complex.exp ∘ f) g S := by
+  -- The continuous branch comes from Mathlib's lifting theorem on the space `S` itself.
+  have hsc : IsSimplyConnected (univ : Set S) := by
+    rwa [← Topology.IsEmbedding.subtypeVal.isSimplyConnected_image, image_univ,
+      Subtype.range_coe]
+  obtain ⟨L, hLc, hLeq⟩ := Complex.exists_continuousOn_eqOn_exp_comp hsc isOpen_univ
+    (g := g ∘ Subtype.val) (hgc.comp_continuous continuous_subtypeVal Subtype.prop).continuousOn
+    (by rintro ⟨x, -, hx⟩; exact hS₀ ⟨x, x.property, hx⟩)
+  -- Extend the branch on `S` by `0` outside it.
+  set f : ℂ → ℂ := Function.extend Subtype.val L fun _ ↦ 0
+  have hfc : ContinuousOn f S := by
+    rw [continuousOn_iff_continuous_domRestrict, domRestrict_eq,
+      Function.extend_comp Subtype.val_injective]
+    exact continuousOn_univ.1 hLc
+  have hfeq : EqOn (Complex.exp ∘ f) g S := fun z hz ↦ by
+    simpa [f, Function.extend_val_apply hz] using hLeq (mem_univ ⟨z, hz⟩)
+  exact ⟨f, hfc, fun z hz ↦ (differentiableAt_of_continuousOn_exp_comp isOpen_interior
+    (hfc.mono interior_subset) (hfeq.mono interior_subset) hgd hz).differentiableWithinAt, hfeq⟩
+
+/-- **A branch of `log ∘ g` on a convex set, holomorphic in its interior.** If `g` is continuous
+and nowhere zero on a convex set `S ⊆ ℂ` and holomorphic in its interior, there is `f`, continuous
+on `S` and holomorphic in its interior, with `exp ∘ f = g` on `S`. This is the case of
+`IsSimplyConnected.exists_continuousOn_differentiableOn_eqOn_exp_comp` in which convexity supplies
+both simple connectivity and local path connectivity. -/
+theorem _root_.Convex.exists_continuousOn_differentiableOn_eqOn_exp_comp {S : Set ℂ}
+    (hS : Convex ℝ S) {g : ℂ → ℂ} (hgc : ContinuousOn g S)
+    (hgd : DifferentiableOn ℂ g (interior S)) (hS₀ : 0 ∉ g '' S) :
+    ∃ f : ℂ → ℂ, ContinuousOn f S ∧ DifferentiableOn ℂ f (interior S) ∧
+      EqOn (Complex.exp ∘ f) g S := by
+  rcases S.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨0, continuousOn_empty _, by simp, by simp⟩
+  have := hS.locallyPathConnectedSpace
+  exact (hS.isSimplyConnected hne).exists_continuousOn_differentiableOn_eqOn_exp_comp hgc hgd hS₀
+
 /-- **A real-smooth branch of `log ∘ g` on a simply connected domain.** If `g` is real `Cⁿ` and
 nowhere zero on a simply connected open `U ⊆ ℂ`, there is a real `Cⁿ` function `f` on `U` with
 `exp ∘ f = g`. Mathlib's `Complex.exists_continuousOn_eqOn_exp_comp` supplies the branch; only its
@@ -219,6 +270,34 @@ theorem exists_contDiff_eq_exp_ofReal_mul_I {n : WithTop ℕ∞} {h : ℂ → �
   rw [← hLz]
   congr 1
   apply Complex.ext <;> simp [hre]
+
+open Filter Topology in
+/-- **A smooth local phase of a nonvanishing smooth map.** Let `H : E → ℂ` be real `Cⁿ` near `c₀`
+with `H c₀ ≠ 0`. Then near `c₀`, `H c = ‖H c‖ * exp (t c * I)` for a real function `t` which is
+`Cⁿ` near `c₀`. -/
+theorem exists_eventually_contDiffAt_eq_norm_mul_exp_ofReal_mul_I {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] {n : WithTop ℕ∞} {H : E → ℂ} {c₀ : E}
+    (hH : ∀ᶠ c in 𝓝 c₀, ContDiffAt ℝ n H c) (h0 : H c₀ ≠ 0) :
+    ∃ t : E → ℝ, (∀ᶠ c in 𝓝 c₀, ContDiffAt ℝ n t c) ∧
+      ∀ᶠ c in 𝓝 c₀, H c = ‖H c‖ * Complex.exp (t c * Complex.I) := by
+  -- Near `c₀` the quotient `H c / H c₀` lies in the slit plane, where the logarithm is smooth.
+  have hslit : ∀ᶠ c in 𝓝 c₀, H c / H c₀ ∈ slitPlane :=
+    ((hH.self_of_nhds.continuousAt.div_const (H c₀)).eventually
+      (isOpen_slitPlane.mem_nhds (by simp [div_self h0, one_mem_slitPlane])))
+  refine ⟨fun c ↦ arg (H c₀) + (log (H c / H c₀)).im, ?_, ?_⟩
+  · filter_upwards [hH, hslit] with c hc hcs
+    have h := imCLM.contDiff.contDiffAt.comp c
+      (((contDiffAt_log hcs).restrict_scalars ℝ).comp c (hc.div_const (H c₀)))
+    exact contDiffAt_const.add h
+  · filter_upwards [hslit] with c hcs
+    set w := H c / H c₀
+    have hHc : H c = H c₀ * w := by rw [mul_div_cancel₀ _ h0]
+    calc H c = (‖H c₀‖ * exp (arg (H c₀) * I)) * (‖w‖ * exp (arg w * I)) := by
+          rw [norm_mul_exp_arg_mul_I, norm_mul_exp_arg_mul_I, ← hHc]
+      _ = ‖H c₀ * w‖ * exp ((arg (H c₀) + arg w : ℝ) * I) := by
+          rw [norm_mul, ofReal_add, add_mul, Complex.exp_add, ofReal_mul]
+          ring
+      _ = ‖H c‖ * exp ((arg (H c₀) + (log w).im : ℝ) * I) := by rw [← hHc, log_im]
 
 /-- **A holomorphic `n`-th root on a simply connected domain.** The Koebe square-root step of the
 Riemann mapping theorem is the case `n = 2`. -/

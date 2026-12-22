@@ -261,7 +261,7 @@ theorem coeff_mul_prod_add_eq_ite {R : Type*} [CommRing R] [Fintype σ] [Decidab
     (m := fun t ↦ ∏ j with ty j = t, (X j : MvPolynomial σ R)) (ζ := ζ) Finset.univ
     fun t _ ↦ by rw [hfib t]; exact mem_restrictSupportIdeal_compl_Iic_iff.2 (hζ t)
   have hcoeff := mem_restrictSupportIdeal_compl_Iic_iff.1 (Ideal.mul_mem_left _ F hmem) e he
-  rw [mul_sub, AddMonoidAlgebra.coeff_sub, Finsupp.sub_apply, sub_eq_zero] at hcoeff
+  rw [mul_sub, AddMonoidAlgebra.coeff_sub, sub_apply, sub_eq_zero] at hcoeff
   -- The product of all the variables is the monomial `X^d`.
   have hmon : ∏ t, ∏ j with ty j = t, (X j : MvPolynomial σ R) = monomial d 1 := by
     rw [Finset.prod_fiberwise]

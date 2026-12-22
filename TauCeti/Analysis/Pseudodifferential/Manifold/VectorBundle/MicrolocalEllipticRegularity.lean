@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CharacteristicSet
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microlocality
 import TauCeti.Analysis.InnerProductSpace.Dual
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Analysis.Pseudodifferential.ProperSupport.Adjoint
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -742,18 +742,18 @@ private theorem quantizeTestFunctionCLM_map_eq_smulLeftCLM {W' : Type*} [NormedA
     (hΦ : ∀ A, Φ A = (eW : W →L[ℂ] W') ∘L A ∘L (eW.symm : W' →L[ℂ] W)) {R r : ℝ}
     (ha' : (a.map Φ).toSymbol.HasNearDiagonalKernel R)
     (hcW : cW.toSymbol.HasNearDiagonalKernel r) (g : 𝓓((⊤ : Opens (CoordinateSpace n)), W')) :
-    Symbol.quantizeTestFunctionCLM ha' g = TestFunction.smulLeftCLM φ₁.contDiff
-      (Symbol.quantizeTestFunctionCLM hcW (TestFunction.smulLeftCLM ψ₁.contDiff g)) := by
+    Symbol.quantizeTestFunctionCLM ha' g = TestFunction.smulLeftCLM _ _ _ ⇑φ₁
+      (Symbol.quantizeTestFunctionCLM hcW (TestFunction.smulLeftCLM _ _ _ ⇑ψ₁ g)) := by
   refine TestFunction.ext fun y ↦ ?_
-  set g₁ := TestFunction.smulLeftCLM ψ₁.contDiff g
+  set g₁ := TestFunction.smulLeftCLM _ _ _ ⇑ψ₁ g
   -- Conjugating back and forth by `eW` reduces this to the chart symbol computation, with input
   -- `ψ₁ g` read in `W`.
-  rw [Symbol.quantizeTestFunctionCLM_apply, TestFunction.smulLeftCLM_apply,
+  rw [Symbol.quantizeTestFunctionCLM_apply, TestFunction.smulLeftCLM_apply_apply φ₁.contDiff,
     Symbol.quantizeTestFunctionCLM_apply, ClassicalSymbol.toSymbol_map,
     Symbol.coefficient_map_eq_comp_comp _ _ hΦ, Symbol.quantizeSchwartzValue_comp_comp,
     quantizeSchwartzValue_eq_smul_of_sectionChartQuantization hc hcF hφ₁ hψ₁ ha hΘ hχ _
       ((g₁.hasCompactSupport.toSchwartzMap g₁.contDiff).postcompCLM (eW.symm : _ →L[ℂ] W))
-      fun z ↦ by simp [g₁, TestFunction.smulLeftCLM_apply],
+      fun z ↦ by simp [g₁, ψ₁.contDiff],
     ContinuousLinearMap.map_smul_of_tower, ClassicalSymbol.toSymbol_map,
     Symbol.coefficient_map_eq_comp_comp _ _ hΨ, Symbol.quantizeSchwartzValue_comp_comp]
   simp only [ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.apply_symm_apply]
@@ -1033,19 +1033,19 @@ private theorem exists_testOperator [SigmaCompactSpace M]
     (ClassicalSymbol.toSymbol_properAdjoint _ hcE).symm ▸ hcE.properAdjoint (half_lt_self hr)
   have ha₀ : a₀.toSymbol.HasNearDiagonalKernel r :=
     (ClassicalSymbol.toSymbol_map Ψ _).symm ▸ hcE'.map _ _ hΨ
-  -- Step 4. Cutoffs `φ₁ = 1` near the closed ball of radius `r` about `c x` and `ψ₁ = 1` near that
-  -- of radius `2 r`, both supported in the ball of radius `δ`, `χ = 1` on an open set `B`
-  -- containing the support of `ψ₁`, the test operator `Q`, the chart quantization of `a₀`
-  -- localized by `φ₁` and `ψ₁`, and its chart symbol `a` for the output cutoff `Θ` and the input
-  -- cutoff `χ`.
+  -- Step 4. A cutoff `φ₁` supported in the ball of radius `δ` about `c x` and equal to `1` near
+  -- the closed ball of radius `r`, a cutoff `ψ₁ = 1` near the closed ball of radius `2 r`,
+  -- and `χ = 1` on an open set `B` containing the support of `ψ₁`. The test operator `Q` is the
+  -- chart quantization of `a₀` localized by `φ₁` and `ψ₁`. Its chart symbol `a` uses output
+  -- cutoff `Θ` and input cutoff `χ`.
   obtain ⟨φ₁, -, hφ₁1, hφ₁δ⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨c.target, c.open_target⟩) (isCompact_closedBall (c x) r) Metric.isOpen_ball
-    (Metric.closedBall_subset_ball (by linarith)) fun y hy ↦ (hδO hy).1
-  obtain ⟨ψ₁, -, hψ₁1, -⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (Ω := ⟨c.target, c.open_target⟩) (isCompact_closedBall (c x) (2 * r)) Metric.isOpen_ball
-    (Metric.closedBall_subset_ball (by linarith)) fun y hy ↦ (hδO hy).1
-  obtain ⟨χ, hχ1, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
-    (Ω := ⟨c.target, c.open_target⟩) ψ₁.hasCompactSupport.isCompact ψ₁.tsupport_subset
+    (Ω := ⟨c.target, c.open_target⟩) (isCompact_closedBall (c x) r)
+    (Metric.isOpen_ball.mem_nhdsSet.2 (Metric.closedBall_subset_ball (by linarith : r < δ)))
+    fun y hy ↦ (hδO (Metric.closedBall_subset_ball (by linarith) hy)).1
+  obtain ⟨ψ₁, hψ₁1, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    (Ω := ⟨c.target, c.open_target⟩) (isCompact_closedBall (c x) (2 * r))
+    fun y hy ↦ (hδO (Metric.closedBall_subset_ball (by linarith) hy)).1
+  obtain ⟨χ, -, hχ1, -⟩ := ψ₁.exists_cutoff_of_mem_nhdsSet_tsupport (n := ⊤) Filter.univ_mem
   obtain ⟨B₀, hB₀, hψB₀, hB₀1⟩ := mem_nhdsSet_iff_exists.1 hχ1
   set B : Opens (CoordinateSpace n) := ⟨B₀ ∩ c.target, hB₀.inter c.open_target⟩
   have hBt : B ≤ ⟨c.target, c.open_target⟩ := fun _ hy ↦ hy.2
@@ -1100,21 +1100,21 @@ private theorem exists_testOperator [SigmaCompactSpace M]
     (ClassicalSymbol.toSymbol_properAdjoint _ ha').symm ▸ ha'.properAdjoint (lt_add_one R)
   have htest := quantizeTestFunctionCLM_map_eq_smulLeftCLM eW hc hcF hφ₁F hψ₁F hΨ ha hΘφ₁ hχψ₁
     hΦ ha' hcE'
-  have hS : Symbol.quantizeDistribution hb U = Distribution.smulLeftCLM ψ₁.contDiff
-      (Symbol.quantizeDistribution hcE (Distribution.smulLeftCLM φ₁.contDiff U)) := by
+  have hS : Symbol.quantizeDistribution hb U = Distribution.smulLeftCLM _ _ _ ⇑ψ₁
+      (Symbol.quantizeDistribution hcE (Distribution.smulLeftCLM _ _ _ ⇑φ₁ U)) := by
     simp only [ClassicalSymbol.toSymbol_properAdjoint] at htest ⊢
     exact Symbol.quantizeDistribution_properAdjoint_eq_smulLeftCLM ha' (lt_add_one R) hcE
       (half_lt_self hr) φ₁.contDiff ψ₁.contDiff htest U
   refine ⟨Q, hQ, hξη ▸ hQη η₀ (Submodule.mem_span_singleton_self η₀), hQξ',
     Symbol.quantizeDistribution hb U, fun p hp ↦ ?_, fun s p hp ↦ ?_, fun P hP hSP y ζ hζ ↦ ?_⟩
   · rw [hS] at hp
-    have hp' := (Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ _ hp).1
-    exact ⟨hcET _ hp', (Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ _
+    have hp' := (Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ ψ₁.contDiff hp).1
+    exact ⟨hcET _ hp', (Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ φ₁.contDiff
       (Symbol.vectorWaveFrontSet_quantizeDistribution_subset hcE _ hp')).1⟩
   · rw [hS] at hp
-    have hp' := (Distribution.vectorSobolevWaveFrontSet_smulLeftCLM_subset s _ _ hp).1
+    have hp' := (Distribution.vectorSobolevWaveFrontSet_smulLeftCLM_subset s _ ψ₁.contDiff hp).1
     rw [← sub_zero s] at hp'
-    exact (Distribution.vectorSobolevWaveFrontSet_smulLeftCLM_subset s _ _
+    exact (Distribution.vectorSobolevWaveFrontSet_smulLeftCLM_subset s _ φ₁.contDiff
       (Symbol.vectorSobolevWaveFrontSet_quantizeDistribution_subset hcE s _ hp')).1
   -- Step 8. `T ∘ Q = (ρ T) ∘ Q` lives over `c⁻¹(supp ψ₁)`, where it is read through `S`.
   by_cases hy : y ∈ dsupport (sectionPseudodifferentialDualCLM Q hQ T)

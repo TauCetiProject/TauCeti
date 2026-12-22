@@ -37,7 +37,9 @@ of it are smooth (`Puncture.contMDiffAt_comp_im_endCoord`). The angular one-form
 is `v ↦ Im (v / (-2π (w - c_q)))` (`Puncture.endAngularForm`), and it pulls back to `dt`
 along the end lift (`Puncture.endAngularForm_cylindricalEndLift`).
 The circle `s = x` of the end `q` has radius `‖b_q‖ exp (-2πx)` about `c_q`
-(`Puncture.endRadius`), decreasing in `x` (`Puncture.strictAnti_endRadius`).
+(`Puncture.endRadius`), decreasing in `x` (`Puncture.strictAnti_endRadius`), and the points of
+the end at one angle lie on one ray from `c_q`
+(`Puncture.cylindricalEndLift_sub_endCenter_eq_exp_mul`).
 The closed annulus `2 exp (2πr) ≤ ‖w‖ ≤ 2 exp (2πR)` is the image of the part `-R ≤ s ≤ -r`,
 `t ∈ [-1/2, 1/2)` of the end at `∞` (`Puncture.exists_cylindricalEndLift_inf_eq`).
 
@@ -304,8 +306,28 @@ theorem norm_cylindricalEndLift_sub_endCenter (q : Puncture) (z : ℂ) :
   rw [cylindricalEndLift_eq, add_sub_cancel_left, norm_mul, Complex.norm_exp, endRadius_def]
   simp
 
+/-- **The points of an end at one angle lie on one ray from its center.** About the center of the
+end, the end lift at height `y` is `exp (2π (x - y))` times the end lift at height `x`, at the same
+angle `t`. -/
+theorem cylindricalEndLift_sub_endCenter_eq_exp_mul (q : Puncture) (x y t : ℝ) :
+    q.cylindricalEndLift (y + t * Complex.I) - q.endCenter =
+      (Real.exp (2 * π * (x - y)) : ℂ) *
+        (q.cylindricalEndLift (x + t * Complex.I) - q.endCenter) := by
+  simp only [cylindricalEndLift_eq, add_sub_cancel_left, Complex.ofReal_exp]
+  rw [mul_left_comm, ← Complex.exp_add]
+  congr 2
+  push_cast
+  ring
+
 theorem endRadius_pos (q : Puncture) (x : ℝ) : 0 < q.endRadius x :=
   mul_pos (norm_pos_iff.2 q.endScale_ne_zero) (Real.exp_pos _)
+
+/-- Every positive radius is the radius of the circle of the end at some height. -/
+theorem endRadius_neg_log_div (q : Puncture) {r : ℝ} (hr : 0 < r) :
+    q.endRadius (-Real.log (r / ‖q.endScale‖) / (2 * π)) = r := by
+  have hb := norm_pos_iff.2 q.endScale_ne_zero
+  rw [endRadius_def, mul_div_cancel₀ _ Real.two_pi_pos.ne', neg_neg,
+    Real.exp_log (div_pos hr hb), mul_div_cancel₀ _ hb.ne']
 
 /-- The circles of an end shrink towards its center as the height grows. -/
 theorem strictAnti_endRadius (q : Puncture) : StrictAnti q.endRadius := fun _ _ h ↦
@@ -335,6 +357,24 @@ theorem endRadius_le_half {q : Puncture} (hq : q ≠ inf) {x : ℝ} (hx : 0 ≤ 
 theorem endRadius_lt_half {q : Puncture} (hq : q ≠ inf) {x : ℝ} (hx : 0 < x) :
     q.endRadius x < 1 / 2 :=
   ((q.endRadius_lt_endRadius_iff).2 hx).trans_eq (by simp [endRadius_of_ne_inf hq])
+
+/-- On the part `s ≥ 1` of a finite end, the end lift stays within distance
+`exp (-2π) / 2 ≤ 1 / 4` of the center of the end. -/
+theorem norm_cylindricalEndLift_sub_endCenter_le_quarter {q : Puncture} (hq : q ≠ inf) {z : ℂ}
+    (hz : 1 ≤ z.re) : ‖q.cylindricalEndLift z - q.endCenter‖ ≤ 1 / 4 := by
+  have hexp : 2 ≤ Real.exp (2 * π) := by
+    linarith [Real.add_one_le_exp (2 * π), Real.two_le_pi]
+  have hinv := inv_anti₀ (by norm_num) hexp
+  calc ‖q.cylindricalEndLift z - q.endCenter‖ = q.endRadius z.re :=
+        q.norm_cylindricalEndLift_sub_endCenter z
+    _ ≤ q.endRadius 1 := (q.endRadius_le_endRadius_iff).2 hz
+    _ ≤ 1 / 4 := by
+        rw [endRadius_of_ne_inf hq, mul_one, Real.exp_neg]
+        linarith
+
+/-- On the part `s ≤ 0` of the output end, the circles have radius at least `2`. -/
+theorem two_le_endRadius_inf {x : ℝ} (hx : x ≤ 0) : 2 ≤ inf.endRadius x :=
+  (by simp : (2 : ℝ) = inf.endRadius 0).trans_le ((inf.endRadius_le_endRadius_iff).2 hx)
 
 /-- The real part of the exponent of the end lifts. -/
 private theorem re_neg_two_pi_mul (z : ℂ) : (-(2 * (π : ℂ)) * z).re = -(2 * π) * z.re := by
@@ -914,6 +954,11 @@ theorem cylindricalEndLift_mem_truncation (r : Puncture) {R : ℝ} (hR : 0 < R) 
 /-- The truncation lies in the thrice-punctured sphere `ℂ ∖ {0, 1}`. -/
 theorem truncation_subset (R : ℝ) : truncation R ⊆ {w | w ≠ 0 ∧ w ≠ 1} :=
   fun _ hw => ⟨hw.1, hw.2.1⟩
+
+/-- A point of norm greater than `1` lies in the thrice-punctured sphere: it is neither `0` nor
+`1`. -/
+theorem ne_zero_and_ne_one_of_one_lt_norm {w : ℂ} (h : 1 < ‖w‖) : w ≠ 0 ∧ w ≠ 1 :=
+  ⟨by rintro rfl; norm_num at h, by rintro rfl; norm_num at h⟩
 
 /-- The truncation of the thrice-punctured sphere `S = ℂ ∖ {0, 1}` at the heights `R q`: the points
 of `S` at which the signed longitudinal coordinate `±s` of each end `q` is at most `R q`. For

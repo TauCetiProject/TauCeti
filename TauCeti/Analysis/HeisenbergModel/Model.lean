@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Basic
+public import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
@@ -19,7 +20,6 @@ import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
 import Mathlib.Analysis.InnerProductSpace.Basic
 import Mathlib.Analysis.Normed.Ring.Lemmas
 import Mathlib.Analysis.Normed.Group.Completeness
-import TauCeti.MeasureTheory.Integral.Bochner.PointwiseOperator
 
 /-!
 # The reproducing model of a vacuum
@@ -51,13 +51,17 @@ sesquilinear form invariant under every `ϱ y` is a multiple of `⟨·, ·⟩`.
 
 * `TauCeti.ReproducingModel.norm_apply_le`, `TauCeti.ReproducingModel.continuous`: elements of
   the model are continuous and bounded by their norm.
+* `TauCeti.ReproducingModel.eq_zero_of_innerSL_self`, `TauCeti.ReproducingModel.innerSL_self_pos`:
+  the form `⟨·, ·⟩` is positive definite.
+* `TauCeti.ReproducingModel.eq_apply_zero_smul_vacuum`: on a trivial group, `v = v 0 • e`.
 * The `ContinuousEval` instance: `v x` is jointly continuous in `v` and `x`.
 * `TauCeti.ReproducingModel.innerSL_heisenbergRep_vacuum`,
   `TauCeti.ReproducingModel.innerSL_heisenbergRep_vacuum_right`: `⟨ϱ x e, v⟩ = v x` and
   `⟨v, ϱ x e⟩ = conj (v x)`.
 * `TauCeti.ReproducingModel.map_eq_integral`, `TauCeti.ReproducingModel.hom_ext`,
-  `TauCeti.ReproducingModel.integrated_eq_smul`, `TauCeti.ReproducingModel.exists_lift`:
-  superposition.
+  `TauCeti.ReproducingModel.integrated_eq_smul`,
+  `TauCeti.ReproducingModel.map_pointwiseIntegral_evalCLM_smulRight`,
+  `TauCeti.ReproducingModel.exists_lift`: superposition.
 * `TauCeti.ReproducingModel.eq_smul_one_of_commute`,
   `TauCeti.ReproducingModel.integral_form_eq_mul_innerSL`,
   `TauCeti.ReproducingModel.form_eq_mul_innerSL`: Schur's lemma.
@@ -456,6 +460,21 @@ theorem eq_zero_of_innerSL_self {v : ReproducingModel β μ e} (h : innerSL v v 
   rw [← v.integral_mul_kernel, zero_apply]
   exact (integral_congr_ae (h_ae.mono fun y hy ↦ by simp [hy])).trans (integral_zero W ℂ)
 
+/-- Two vectors of the model with `⟨u, u⟩ = ⟨v, v⟩ = ⟨u, v⟩ = 1` are equal. -/
+theorem eq_of_innerSL_eq_one {u v : ReproducingModel β μ e} (hu : innerSL u u = 1)
+    (hv : innerSL v v = 1) (huv : innerSL u v = 1) : u = v := by
+  -- `⟨u - v, u - v⟩ = ⟨u, u⟩ - ⟨u, v⟩ - ⟨v, u⟩ + ⟨v, v⟩ = 0`.
+  have hvu : innerSL v u = 1 := by rw [← conj_innerSL, huv, map_one]
+  refine sub_eq_zero.1 (eq_zero_of_innerSL_self ?_)
+  simp only [map_sub, _root_.sub_apply, hu, hv, huv, hvu, sub_self]
+
+open scoped ComplexOrder in
+/-- The form `⟨·, ·⟩` is positive definite: `⟨v, v⟩` is a positive real number for `v ≠ 0`. -/
+theorem innerSL_self_pos {v : ReproducingModel β μ e} (hv : v ≠ 0) : 0 < innerSL v v := by
+  rw [innerSL_self]
+  refine Complex.zero_lt_real.2 ((integral_nonneg fun _ ↦ by positivity).lt_of_ne fun h ↦ hv ?_)
+  exact eq_zero_of_innerSL_self (by rw [innerSL_self, ← h, Complex.ofReal_zero])
+
 section Inner
 
 variable [μ.IsAddLeftInvariant]
@@ -464,8 +483,8 @@ variable [μ.IsAddLeftInvariant]
 theorem innerSL_heisenbergRep :
     innerSL (heisenbergRep x v) (heisenbergRep x w) = innerSL v w := by
   have h_point (y : W) : conj (β x y * v (y - x)) * (β x y * w (y - x)) =
-      conj (v (y - x)) * w (y - x) := by
-    rw [map_mul, β.conj_apply, mul_mul_mul_comm, β.apply_mul_apply_swap, one_mul]
+      conj (v (y - x)) * w (y - x) :=
+    β.conj_mul_mul_mul x y _ _
   simp only [innerSL_apply, heisenbergRep_apply, h_point]
   exact integral_sub_right_eq_self (fun y ↦ conj (v y) * w y) x
 
@@ -495,6 +514,22 @@ omit [SecondCountableTopology W] [μ.IsAddLeftInvariant] in
 theorem vacuum_apply_zero : (vacuum : ReproducingModel β μ e) 0 = 1 := by
   rw [vacuum_apply]
   exact he.apply_zero
+
+omit [SecondCountableTopology W] [μ.IsAddLeftInvariant] in
+/-- The vacuum vector is nonzero: it takes the value `1` at `0`. -/
+theorem vacuum_ne_zero : (vacuum : ReproducingModel β μ e) ≠ 0 := by
+  intro h
+  have h0 := vacuum_apply_zero (β := β) (μ := μ) (e := e)
+  rw [h, zero_apply] at h0
+  exact zero_ne_one h0
+
+omit [SecondCountableTopology W] [μ.IsAddLeftInvariant] in
+/-- On a trivial group, every vector `v` of the model is the multiple `v 0` of the vacuum
+vector. -/
+theorem eq_apply_zero_smul_vacuum [Subsingleton W] (v : ReproducingModel β μ e) :
+    v = v 0 • vacuum := by
+  ext x
+  rw [Subsingleton.elim x 0, smul_apply, vacuum_apply_zero, mul_one]
 
 /-- The reproducing property in the second argument: `⟨v, ϱ x e⟩ = conj (v x)`. -/
 theorem innerSL_heisenbergRep_vacuum_right : innerSL v (heisenbergRep x vacuum) = conj (v x) := by
@@ -641,24 +676,38 @@ theorem eq_smul_one_of_commute (T : ReproducingModel β μ e →L[ℂ] Reproduci
         map_integrated_of_intertwines _ T v vacuum fun y f ↦ DFunLike.congr_fun (hT y).eq f
     _ = T vacuum 0 • v := integrated_eq_smul v (T vacuum)
 
+omit [μ.IsAddLeftInvariant] [CompleteSpace X] in
+/-- For a bounded continuous map `K : W → X` and a model vector `v`, the vectors `v y • K y` are
+integrable. They are the values at `v` of the rank-one maps `v ↦ v y • K y`. -/
+theorem integrable_evalCLM_smulRight {K : W → X} (hK : Continuous K) {C : ℝ}
+    (hC : ∀ y, ‖K y‖ ≤ C) (v : ReproducingModel β μ e) :
+    Integrable (fun y ↦ (evalCLM y).smulRight (K y) v) μ := by
+  simp only [ContinuousLinearMap.smulRight_apply, evalCLM_apply]
+  exact v.integrable.smul_bdd C hK.aestronglyMeasurable (.of_forall hC)
+
+/-- *Superposition*: a bounded continuous map `K : W → X` defines the bounded linear map
+`L v = ∫ v y • K y dμ(y)` out of the model. It behaves as if it sent `ϱ y e` to `K y`: if bounded
+maps `A` on `X` and `B` on the model satisfy `A (K y) = B (ϱ y e)` for every `y`, then
+`A ∘ L = B`. -/
+theorem map_pointwiseIntegral_evalCLM_smulRight {Y : Type*} [NormedAddCommGroup Y]
+    [NormedSpace ℂ Y] [CompleteSpace Y] {K : W → X} (hK : Continuous K) {C : ℝ}
+    (hC : ∀ y, ‖K y‖ ≤ C) {A : X →L[ℂ] Y} {B : ReproducingModel β μ e →L[ℂ] Y}
+    (hAB : ∀ y, A (K y) = B (heisenbergRep y vacuum)) (v : ReproducingModel β μ e) :
+    A (ContinuousLinearMap.pointwiseIntegral μ (fun y ↦ (evalCLM y).smulRight (K y)) v) = B v := by
+  rw [ContinuousLinearMap.map_pointwiseIntegral (integrable_evalCLM_smulRight hK hC),
+    map_eq_integral v B]
+  refine integral_congr_ae (.of_forall fun y ↦ ?_)
+  simp [hAB]
+
 /-- *Superposition*: a bounded continuous map `K : W → X` defines a bounded linear map `L` out of
 the model that behaves as if it sent `ϱ y e` to `K y`: if bounded maps `A` on `X` and `B` on the
-model satisfy `A (K y) = B (ϱ y e)` for every `y`, then `A ∘ L = B`. (In the proof,
-`L v = ∫ v y • K y dμ(y)`.) -/
+model satisfy `A (K y) = B (ϱ y e)` for every `y`, then `A ∘ L = B`. The map is the one of
+`TauCeti.ReproducingModel.map_pointwiseIntegral_evalCLM_smulRight`. -/
 theorem exists_lift {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
     {K : W → X} (hK : Continuous K) {C : ℝ} (hC : ∀ y, ‖K y‖ ≤ C) :
     ∃ L : ReproducingModel β μ e →L[ℂ] X, ∀ (A : X →L[ℂ] Y) (B : ReproducingModel β μ e →L[ℂ] Y),
-      (∀ y, A (K y) = B (heisenbergRep y vacuum)) → ∀ v, A (L v) = B v := by
-  have h_int (v : ReproducingModel β μ e) :
-      Integrable (fun y ↦ (evalCLM y).smulRight (K y) v) μ := by
-    refine (v.integrable.smul_bdd C hK.aestronglyMeasurable (.of_forall hC)).congr
-      (.of_forall fun y ↦ ?_)
-    simp
-  obtain ⟨L, hL⟩ := ContinuousLinearMap.exists_apply_eq_integral h_int
-  refine ⟨L, fun A B hAB v ↦ ?_⟩
-  rw [hL, ← A.integral_comp_comm (h_int v), map_eq_integral v B]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  simp [hAB]
+      (∀ y, A (K y) = B (heisenbergRep y vacuum)) → ∀ v, A (L v) = B v :=
+  ⟨_, fun _ _ ↦ map_pointwiseIntegral_evalCLM_smulRight hK hC⟩
 
 /-- Moving a Heisenberg operator from the second argument of an invariant integral of forms to
 the first. -/

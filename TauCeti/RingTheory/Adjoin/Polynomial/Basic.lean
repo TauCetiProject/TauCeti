@@ -23,7 +23,9 @@ family is a sum of polynomials in `F` applied to its members.
 
 If `B` is free of finite rank `n` over a commutative ring `R`, then `F` is a root of the
 characteristic polynomial of multiplication by `F`, a monic polynomial of degree `n`
-(Cayley–Hamilton), so `R[F]` is spanned over `R` by `1, F, …, F ^ (n - 1)`.
+(Cayley–Hamilton), so `R[F]` is spanned over `R` by `1, F, …, F ^ (n - 1)`. More generally, a
+root `x` of any monic polynomial `p` has all its powers in the span of
+`1, x, …, x ^ (p.natDegree - 1)` (`Polynomial.Monic.aeval_mem_span_pow`).
 
 Over a field `k`, an integral element `x` has `1, x, …, x ^ (n - 1)` as a basis of `k[x]`, with
 `n` the degree of its minimal polynomial. So `x` generates a finite-dimensional `k`-algebra exactly
@@ -37,11 +39,16 @@ finitely generated over `R`.
 
 * `TauCeti.Algebra.mem_span_range_iff_exists_aeval`: `x` lies in the `R[F]`-span of a finite
   family `v` if and only if `x = ∑ i, u i (F) • v i` for some polynomials `u i`.
+* `Polynomial.Monic.aeval_mem_span_pow`: if `x` is a root of a monic polynomial `p`, every
+  polynomial expression in `x` is a combination of the powers `x ^ i` with `i < p.natDegree`.
 * `TauCeti.Algebra.toSubmodule_adjoin_singleton_eq_span_range_pow`: in an algebra free of finite
   rank `n`, the subalgebra `R[F]` is spanned over `R` by the powers `F ^ i` with `i < n`.
 * `TauCeti.Algebra.finrank_adjoin_singleton_eq_natDegree_minpoly`: over a field, `k[x]` has
-  dimension the degree of the minimal polynomial of an integral element `x`.
-* `TauCeti.Algebra.adjoin_singleton_eq_top_iff_minpoly_natDegree_eq`: an element of a
+  dimension the degree of the minimal polynomial of an integral element `x`, and
+  `TauCeti.Algebra.finrank_adjoin_singleton_le_natDegree` bounds it by the degree of any nonzero
+  polynomial killing `x`.
+* `TauCeti.Algebra.adjoin_singleton_eq_top_iff_minpoly_natDegree_eq` and
+  `TauCeti.Algebra.aeval_surjective_iff_minpoly_natDegree_eq`: an element of a
   finite-dimensional algebra generates it exactly when the degree of its minimal polynomial is
   the dimension.
 * `TauCeti.Algebra.fg_restrictScalars_of_forall_pow_smul_eq_zero`: over `A = R[c]`, a finitely
@@ -50,6 +57,19 @@ finitely generated over `R`.
 -/
 
 public section
+
+open Polynomial in
+/-- If `x` is a root of a monic polynomial `p`, every polynomial expression in `x` is a combination
+of the powers `x ^ i` with `i < p.natDegree`. This is the membership form of Mathlib's
+`Submodule.span_range_natDegree_eq_adjoin`, indexed by `Fin p.natDegree`. -/
+theorem Polynomial.Monic.aeval_mem_span_pow {R S : Type*} [CommRing R] [Semiring S] [Algebra R S]
+    {p : R[X]} (hp : p.Monic) {x : S} (hx : aeval x p = 0) (f : R[X]) :
+    aeval x f ∈ Submodule.span R (Set.range fun i : Fin p.natDegree ↦ x ^ (i : ℕ)) := by
+  classical
+  have h : aeval x f ∈ Subalgebra.toSubmodule (Algebra.adjoin R {x}) :=
+    aeval_mem_adjoin_singleton R x
+  rwa [← Submodule.span_range_natDegree_eq_adjoin hp hx, Finset.coe_image, Finset.coe_range,
+    ← Fin.range_val, ← Set.range_comp] at h
 
 namespace TauCeti.Algebra
 
@@ -112,6 +132,14 @@ theorem finrank_adjoin_singleton_eq_natDegree_minpoly {x : A} (hx : IsIntegral k
     ← Submodule.span_range_natDegree_eq_adjoin (minpoly.monic hx) (minpoly.aeval k x), hpow,
     finrank_span_eq_card (linearIndependent_pow x), Fintype.card_fin]
 
+/-- Over a field `k`, an element `x` killed by a nonzero polynomial `p` generates a subalgebra
+`k[x]` of dimension at most the degree of `p`. For field extensions this is
+`TauCeti.IntermediateField.finrank_adjoin_simple_le_natDegree`. -/
+theorem finrank_adjoin_singleton_le_natDegree {x : A} {p : k[X]} (hp : p ≠ 0)
+    (hx : aeval x p = 0) : Module.finrank k (Algebra.adjoin k {x}) ≤ p.natDegree := by
+  rw [finrank_adjoin_singleton_eq_natDegree_minpoly (IsAlgebraic.isIntegral ⟨p, hp, hx⟩)]
+  exact natDegree_le_natDegree (minpoly.degree_le_of_ne_zero k x hp hx)
+
 /-- Over a field `k`, an element `x` of a finite-dimensional `k`-algebra `A` generates `A` as a
 `k`-algebra exactly when the degree of its minimal polynomial over `k` is the dimension of `A`.
 For field extensions this is `Field.primitive_element_iff_minpoly_natDegree_eq`. -/
@@ -120,6 +148,14 @@ theorem adjoin_singleton_eq_top_iff_minpoly_natDegree_eq [Module.Finite k A] (x 
   rw [← finrank_adjoin_singleton_eq_natDegree_minpoly (Algebra.IsIntegral.isIntegral x),
     ← Algebra.toSubmodule_eq_top, Submodule.eq_top_iff_finrank_eq,
     Subalgebra.finrank_toSubmodule]
+
+/-- Over a field `k`, evaluation of polynomials at an element `x` of a finite-dimensional
+`k`-algebra `A` is surjective exactly when the degree of the minimal polynomial of `x` over `k` is
+the dimension of `A`. -/
+theorem aeval_surjective_iff_minpoly_natDegree_eq [Module.Finite k A] (x : A) :
+    Function.Surjective (aeval (R := k) x) ↔ (minpoly k x).natDegree = Module.finrank k A := by
+  rw [← AlgHom.range_eq_top, ← Algebra.adjoin_singleton_eq_range_aeval,
+    adjoin_singleton_eq_top_iff_minpoly_natDegree_eq]
 
 end Field
 

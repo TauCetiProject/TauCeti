@@ -12,6 +12,7 @@ public import Mathlib.Data.Fin.VecNotation
 
 import Mathlib.Algebra.Ring.MinimalAxioms
 import TauCeti.Data.Fin.VecNotation
+import TauCeti.RingTheory.MvPolynomial.RegularSequence
 
 /-!
 # Ramified Witt vectors
@@ -28,6 +29,12 @@ Fargues and Fontaine, *Courbes et fibrés vectoriels en théorie de Hodge p-adiq
 The evaluation construction, local operation instances, ghost compatibility, and coordinatewise
 maps follow the formal precedent of `TauCeti.RingTheory.WittVector.Big.Basic`. Here the ring
 laws follow directly from substitution of the ramified structure polynomials.
+
+Universal polynomials `s` over `O` whose `π'`-ghost components are the `π`-ghost components of
+the variables, reindexed along some `m : ℕ → ℕ`, give an `O`-algebra map `W_π(A) → W_π'(A)` with
+`w_n^π' (f x) = w_{m n}^π (x)`, natural in `A` (`TauCeti.RamifiedWittVector.algHomOfGhost`). The
+ring laws are checked by ghost components on a universal `π'`-torsion-free algebra and then
+specialized. The change of uniformizer and the Frobenius are of this form.
 -/
 
 public section
@@ -287,6 +294,12 @@ theorem ghostComponent_apply (n : ℕ) (x : W A) :
 theorem ghostComponent_zero (x : W A) : ghostComponent 0 x = x.coeff 0 := by
   rw [ghostComponent_apply, ramifiedGhost_zero]
 
+/-- The ghost components of the universal vector are the ramified Witt polynomials. -/
+@[simp]
+theorem ghostComponent_mk_X (n : ℕ) :
+    ghostComponent n (mk X : W (MvPolynomial ℕ O)) = ramifiedWittPolynomial π q n :=
+  ramifiedGhost_X π q n
+
 /-- The zeroth coordinate of a sum is the sum of the zeroth coordinates. -/
 @[simp]
 theorem add_coeff_zero (x y : W A) : (x + y).coeff 0 = x.coeff 0 + y.coeff 0 := by
@@ -329,6 +342,15 @@ theorem ghostMap_injective (h : algebraMap O A π ∈ nonZeroDivisors A) :
     simpa only [ghostMap_apply, ghostComponent_apply] using congrFun hxy n
   exact RamifiedWittVector.ext (ramifiedGhost_injective h (funext heq))
 
+/-- If `π` is a nonzerodivisor of `A`, then it is a nonzerodivisor of `W_π(A)`. -/
+theorem algebraMap_mem_nonZeroDivisors (h : algebraMap O A π ∈ nonZeroDivisors A) :
+    algebraMap O (W A) π ∈ nonZeroDivisors (W A) := by
+  -- The ghost map is injective, and each ghost component of `x * π` is `π` times that of `x`.
+  refine mem_nonZeroDivisors_iff_right.2 fun x hx ↦ ghostMap_injective h (funext fun n ↦ ?_)
+  have hn := congrArg (ghostComponent n) hx
+  rw [map_mul, AlgHom.commutes, map_zero] at hn
+  simpa using (mul_right_mem_nonZeroDivisors_eq_zero_iff h).1 hn
+
 section Map
 
 variable {B D : Type*} [CommRing B] [Algebra O B] [CommRing D] [Algebra O D]
@@ -364,6 +386,13 @@ theorem map_comp (f : A →ₐ[O] B) (g : B →ₐ[O] D) :
   ext x n
   simp
 
+/-- A commuting square of coefficient maps induces a commuting square of ramified Witt vectors. -/
+theorem map_comm {B' : Type*} [CommRing B'] [Algebra O B'] {f : B →ₐ[O] D} {g : A →ₐ[O] B}
+    {f' : B' →ₐ[O] D} {g' : A →ₐ[O] B'} (h : ∀ a, f (g a) = f' (g' a)) (x : W A) :
+    map f (map g x) = map f' (map g' x) := by
+  ext n
+  simp [h]
+
 /-- Taking a ghost component commutes with an algebra map on coefficients. -/
 @[simp]
 theorem ghostComponent_map (f : A →ₐ[O] B) (x : W A) (n : ℕ) :
@@ -371,7 +400,93 @@ theorem ghostComponent_map (f : A →ₐ[O] B) (x : W A) (n : ℕ) :
   rw [ghostComponent_apply, ghostComponent_apply, map_ramifiedGhost]
   exact ramifiedGhost_congr (fun i _ ↦ coeff_map f x i)
 
+/-- Every vector is the image of the universal vector over `O[X_0, X_1, …]` under the coefficient
+map sending `X_n` to its `n`-th coordinate. -/
+@[simp]
+theorem map_aeval_coeff_mk_X (x : W A) :
+    map (aeval x.coeff) (mk X : W (MvPolynomial ℕ O)) = x := by
+  ext n
+  simp
+
 end Map
+
+section OfGhost
+
+variable {π' : O} [Fact (maximalIdeal O = Ideal.span {π'})] [Fact (π' ∈ nonZeroDivisors O)]
+  {B : Type*} [CommRing B] [Algebra O B] {s : ℕ → MvPolynomial ℕ O} {m : ℕ → ℕ}
+
+/-- Evaluate universal polynomials on the coordinates of a vector. -/
+private noncomputable def ofGhostFun (s : ℕ → MvPolynomial ℕ O) (x : W A) :
+    RamifiedWittVector π' A :=
+  ⟨fun n ↦ aeval x.coeff (s n)⟩
+
+private theorem ghostComponent_ofGhostFun
+    (hs : ∀ n, ramifiedGhost π' q n s = ramifiedWittPolynomial π q (m n)) (n : ℕ) (x : W A) :
+    ghostComponent n (ofGhostFun (π' := π') s x) = ghostComponent (m n) x := by
+  have hc : (ofGhostFun (π' := π') s x).coeff = fun k ↦ aeval x.coeff (s k) := rfl
+  rw [ghostComponent_apply, ghostComponent_apply, hc, ← map_ramifiedGhost, hs,
+    aeval_ramifiedWittPolynomial]
+
+private theorem ofGhostFun_map (f : A →ₐ[O] B) (x : W A) :
+    ofGhostFun (π' := π') s (map f x) = map f (ofGhostFun s x) := by
+  ext n
+  have hc : (map f x).coeff = fun i ↦ f (x.coeff i) := funext (coeff_map f x)
+  simp only [ofGhostFun, coeff_map, coeff_mk, comp_aeval_apply, hc]
+
+/-- Evaluation of ghost-compatible polynomials commutes with polynomial operations. The identity
+is checked by ghost components on the universal `π'`-torsion-free algebra and then specialized. -/
+private theorem ofGhostFun_aeval
+    (hs : ∀ n, ramifiedGhost π' q n s = ramifiedWittPolynomial π q (m n)) {ι : Type*}
+    (Φ : MvPolynomial ι O) (x : ι → W A) :
+    ofGhostFun (π' := π') s (aeval x Φ) = aeval (fun i ↦ ofGhostFun s (x i)) Φ := by
+  let u : ι → W (MvPolynomial (ι × ℕ) O) := fun i ↦ mk fun k ↦ X (i, k)
+  let ev : MvPolynomial (ι × ℕ) O →ₐ[O] A := aeval fun ik ↦ (x ik.1).coeff ik.2
+  have hx : (fun i ↦ map ev (u i)) = x := funext fun i ↦ by ext k; simp [u, ev]
+  have hu : ofGhostFun (π' := π') s (aeval u Φ) = aeval (fun i ↦ ofGhostFun s (u i)) Φ := by
+    refine ghostMap_injective (π := π')
+      (by simpa using C_mem_nonZeroDivisors (Fact.out : π' ∈ nonZeroDivisors O)) (funext fun n ↦ ?_)
+    simp only [ghostMap_apply, ghostComponent_ofGhostFun hs, comp_aeval_apply]
+  rw [← hx, ← comp_aeval_apply, ofGhostFun_map, hu, comp_aeval_apply]
+  simp only [ofGhostFun_map]
+
+variable (s m) in
+/-- The `O`-algebra map `W_π(A) → W_π'(A)` whose coordinates are the universal polynomials `s`
+evaluated at the coordinates of the input, when the `π'`-ghost components of `s` are the
+`π`-ghost components of the variables reindexed along `m`. It sends the ghost components
+`w_n^π'` to `w_{m n}^π` (`ghostComponent_algHomOfGhost`) and is natural in the coefficient algebra
+(`map_algHomOfGhost`). -/
+noncomputable def algHomOfGhost
+    (hs : ∀ n, ramifiedGhost π' q n s = ramifiedWittPolynomial π q (m n)) :
+    W A →ₐ[O] RamifiedWittVector π' A :=
+  algHomOfAeval (ofGhostFun s) (ofGhostFun_aeval hs)
+
+private theorem algHomOfGhost_apply
+    (hs : ∀ n, ramifiedGhost π' q n s = ramifiedWittPolynomial π q (m n)) (x : W A) :
+    algHomOfGhost s m hs x = ofGhostFun s x :=
+  algHomOfAeval_apply _ _ x
+
+/-- The coordinates of `algHomOfGhost s m hs x` are the polynomials `s` evaluated at the
+coordinates of `x`. -/
+theorem coeff_algHomOfGhost
+    (hs : ∀ n, ramifiedGhost π' q n s = ramifiedWittPolynomial π q (m n)) (x : W A) (n : ℕ) :
+    (algHomOfGhost s m hs x).coeff n = aeval x.coeff (s n) := by
+  rw [algHomOfGhost_apply, ofGhostFun, coeff_mk]
+
+/-- The map `algHomOfGhost s m hs` sends the ghost component `w_n^π'` to `w_{m n}^π`. -/
+@[simp]
+theorem ghostComponent_algHomOfGhost
+    (hs : ∀ n, ramifiedGhost π' q n s = ramifiedWittPolynomial π q (m n)) (n : ℕ) (x : W A) :
+    ghostComponent n (algHomOfGhost s m hs x) = ghostComponent (m n) x := by
+  rw [algHomOfGhost_apply, ghostComponent_ofGhostFun hs]
+
+/-- The map `algHomOfGhost s m hs` is natural in the coefficient algebra. -/
+theorem map_algHomOfGhost
+    (hs : ∀ n, ramifiedGhost π' q n s = ramifiedWittPolynomial π q (m n)) (f : A →ₐ[O] B)
+    (x : W A) :
+    map f (algHomOfGhost s m hs x) = algHomOfGhost s m hs (map f x) := by
+  rw [algHomOfGhost_apply, algHomOfGhost_apply, ofGhostFun_map]
+
+end OfGhost
 
 @[simp]
 theorem zero_coeff (n : ℕ) : (0 : W A).coeff n = 0 := by

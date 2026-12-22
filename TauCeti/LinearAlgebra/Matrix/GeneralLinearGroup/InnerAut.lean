@@ -8,9 +8,11 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Matrix
 public import Mathlib.Algebra.Ring.Action.ConjAct
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
+public import Mathlib.LinearAlgebra.Matrix.Trace
 -- Non-public: `forall_conj_eq_iff_exists_scalar_mul_eq` is used only in a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
+import Mathlib.RingTheory.LocalProperties.Submodule
 
 /-!
 # Inner automorphisms of a matrix algebra
@@ -39,12 +41,16 @@ fppf quotient of `GLₙ` by its center.
 * `Matrix.GeneralLinearGroup.ker_innerAut`: its kernel is the center.
 * `Matrix.GeneralLinearGroup.innerAut_eq_innerAut_iff`: the conjugating matrix is unique up to an
   invertible scalar.
-* `Matrix.GeneralLinearGroup.mem_map_innerAut_matrix_iff`: `x ∈ g M_n(S) g⁻¹` iff
-  `g⁻¹ x g ∈ M_n(S)`.
+* `Matrix.GeneralLinearGroup.trace_innerAut`, `Matrix.GeneralLinearGroup.map_innerAut_apply`:
+  conjugation preserves the trace and commutes with entrywise ring homomorphisms.
+* `Matrix.GeneralLinearGroup.mem_map_innerAut_iff`: `x ∈ g Λ g⁻¹` iff `g⁻¹ x g ∈ Λ`, for instance
+  for `Λ = M_n(S)`.
 * `AlgHom.exists_span_eq_top_forall_map_eq_innerAut`: endomorphisms are Zariski-locally inner.
 * `AlgHom.exists_innerAut_eq_of_isLocalRing`: every algebra endomorphism of a matrix algebra over
   a local semiring is inner, and in particular bijective
   (`AlgHom.bijective_of_isLocalRing_of_matrix`).
+* `AlgHom.trace_apply_matrix`: over a commutative semiring, algebra endomorphisms of a matrix
+  algebra preserve the trace.
 * `Matrix.GeneralLinearGroup.innerAut_surjective`: surjectivity over a local ring.
 * `Matrix.ProjGenLinGroup.innerAut`: the induced homomorphism on `PGL(n, R)`, with
   `Matrix.ProjGenLinGroup.innerAut_injective` and `Matrix.ProjGenLinGroup.innerAut_bijective`.
@@ -92,12 +98,29 @@ theorem innerAut_scalar [CommSemiring R] (a : Rˣ) : innerAut (scalar n a) = 1 :
   simp only [scalar_apply, mul_diagonal, diagonal_mul, AlgEquiv.one_apply]
   rw [mul_right_comm, Units.mul_inv, one_mul]
 
-/-- An element lies in the conjugate `g M_n(S) g⁻¹` of the matrices over a subalgebra `S` exactly
-when its conjugate `g⁻¹ x g` has entries in `S`. -/
-theorem mem_map_innerAut_matrix_iff {K : Type*} [CommSemiring R] [CommSemiring K] [Algebra R K]
-    (S : Subalgebra R K) (g : GL n K) {x : Matrix n n K} :
-    x ∈ S.matrix.map ((innerAut g).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K) ↔
-      (↑g⁻¹ : Matrix n n K) * x * g ∈ S.matrix := by
+/-- Conjugating by `g` and then by `g⁻¹` is the identity. This is not a simp lemma: simp
+rewrites both inner automorphisms with `innerAut_apply` first. -/
+theorem innerAut_inv_apply_innerAut [CommSemiring R] (g : GL n R) (x : Matrix n n R) :
+    innerAut g⁻¹ (innerAut g x) = x := by
+  rw [map_inv, AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply]
+
+/-- Conjugating by `g⁻¹` and then by `g` is the identity. This is not a simp lemma: simp
+rewrites both inner automorphisms with `innerAut_apply` first. -/
+theorem innerAut_apply_innerAut_inv [CommSemiring R] (g : GL n R) (x : Matrix n n R) :
+    innerAut g (innerAut g⁻¹ x) = x := by
+  rw [map_inv, AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply]
+
+/-- Conjugation by an invertible matrix preserves the trace. -/
+theorem trace_innerAut [CommSemiring R] (g : GL n R) (x : Matrix n n R) :
+    (innerAut g x).trace = x.trace := by
+  rw [innerAut_apply, trace_units_conj]
+
+/-- An element lies in the conjugate `g Λ g⁻¹` of a subalgebra `Λ` of the matrix algebra exactly
+when its conjugate `g⁻¹ x g` lies in `Λ`. -/
+theorem mem_map_innerAut_iff {K : Type*} [CommSemiring R] [CommSemiring K] [Algebra R K]
+    (Λ : Subalgebra R (Matrix n n K)) (g : GL n K) {x : Matrix n n K} :
+    x ∈ Λ.map ((innerAut g).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K) ↔
+      (↑g⁻¹ : Matrix n n K) * x * g ∈ Λ := by
   refine ⟨?_, fun hx => Subalgebra.mem_map.2 ⟨_, hx, ?_⟩⟩
   · intro hx
     obtain ⟨y, hy, rfl⟩ := Subalgebra.mem_map.1 hx
@@ -107,7 +130,24 @@ theorem mem_map_innerAut_matrix_iff {K : Type*} [CommSemiring R] [CommSemiring K
     rwa [this]
   · simp [← mul_assoc]
 
+/-- Conjugating a subalgebra of the matrix algebra by `a` and then by `b` is conjugating it by
+`b a`. -/
+theorem map_map_innerAut {K : Type*} [CommSemiring R] [CommSemiring K] [Algebra R K]
+    (Λ : Subalgebra R (Matrix n n K)) (a b : GL n K) :
+    (Λ.map ((innerAut a).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K)).map
+        ((innerAut b).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K) =
+      Λ.map ((innerAut (b * a)).restrictScalars R : Matrix n n K →ₐ[R] Matrix n n K) := by
+  ext x
+  simp only [mem_map_innerAut_iff, _root_.mul_inv_rev, Units.val_mul, Matrix.mul_assoc]
+
 variable [CommRing R]
+
+/-- Applying a ring homomorphism entrywise commutes with conjugation:
+`f(g x g⁻¹) = f(g) f(x) f(g)⁻¹`. -/
+theorem map_innerAut_apply {S : Type*} [CommRing S] (f : R →+* S) (g : GL n R)
+    (x : Matrix n n R) : (innerAut g x).map f = innerAut (map f g) (x.map f) := by
+  rw [innerAut_apply, innerAut_apply, Matrix.map_mul, Matrix.map_mul, ← map_inv, val_map_apply,
+    val_map_apply]
 
 /-- **An inner automorphism of a matrix algebra is trivial exactly when the conjugating matrix is
 central**, that is, an invertible scalar matrix. -/
@@ -249,6 +289,20 @@ theorem bijective_of_isLocalRing_of_matrix {K : Type*} [CommSemiring K] [IsLocal
   obtain ⟨g, hg⟩ := σ.exists_innerAut_eq_of_isLocalRing
   rw [← hg]
   exact (Matrix.GeneralLinearGroup.innerAut g).bijective
+
+open Matrix.GeneralLinearGroup in
+/-- **The trace is invariant under algebra endomorphisms of a matrix algebra** over a commutative
+semiring: `tr (σ x) = tr x`. Zariski-locally `σ` is conjugation by an invertible matrix
+(`AlgHom.exists_span_eq_top_forall_map_eq_innerAut`), which preserves the trace. -/
+theorem trace_apply_matrix (σ : Matrix n n A →ₐ[A] Matrix n n A) (x : Matrix n n A) :
+    (σ x).trace = x.trace := by
+  obtain ⟨s, hs, h⟩ := σ.exists_span_eq_top_forall_map_eq_innerAut
+  refine Module.eq_of_isLocalized_span (s : Set A) hs (fun c ↦ Localization.Away (c : A))
+    (fun c ↦ Algebra.linearMap A _) _ _ fun c ↦ ?_
+  obtain ⟨g, hg⟩ := h c c.property (algebraMap A (Localization.Away (c : A)))
+    (IsLocalization.Away.algebraMap_isUnit (c : A))
+  rw [Algebra.linearMap_apply, Algebra.linearMap_apply, AddMonoidHom.map_trace,
+    AddMonoidHom.map_trace, hg, trace_innerAut]
 
 end AlgHom
 

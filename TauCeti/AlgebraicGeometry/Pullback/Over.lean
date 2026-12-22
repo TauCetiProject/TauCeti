@@ -5,8 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Geometrically.Connected
+public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
+public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
+public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
+public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 import TauCeti.AlgebraicGeometry.Morphisms.OpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Restrict
@@ -23,24 +29,56 @@ structure morphism automatically. This file registers the corresponding instance
 `((Over.pullback f).obj Y).hom` and `((Over.pullback f).obj Y).left` for arbitrary base-change
 morphisms of schemes.
 
+The left-ordered presentation `Over.mk (pullback.fst g f)` inherits properness,
+relative smooth dimension, and geometric connectedness from `f`.
+
 ## Main declarations
 
 * `TauCeti.AlgebraicGeometry.locallyOfFiniteType_over_pullback_obj_hom`: base change along any
   morphism of schemes preserves `LocallyOfFiniteType` on structure morphisms in `Over`.
 * `TauCeti.AlgebraicGeometry.compactSpace_over_pullback_obj_left`: base change along a
   quasi-compact morphism of schemes preserves `CompactSpace` on underlying schemes in `Over`.
+* The scoped diagram-object instances transfer compactness and quasi-separatedness to the
+  underlying diagrams of slice schemes, including after base change.
 * `Over.Hom.pullbackMapLeftIsoMorphismRestrict` compares base change along an open immersion
   with restriction via `Scheme.Hom.morphismRestrictArrowIso`.
 * `Over.Hom.isIso_pullback_map_iff_of_isOpenImmersion` applies this comparison to isomorphisms.
 * `Over.pullback_map_injective_of_isSchemeTheoreticallyDominant` uses schematic density and
   separatedness to prove injectivity on morphisms.
+* `Over.universallyClosed_whiskerLeft_left`: left whiskering preserves universal closedness
+  on the underlying morphisms.
 -/
 
 public section
 
-open CategoryTheory Limits AlgebraicGeometry
+open CategoryTheory Limits AlgebraicGeometry MonoidalCategory
 
 universe u
+
+/-- The underlying morphism of left whiskering in the slice is universally closed whenever the
+underlying morphism being whiskered is universally closed. -/
+instance CategoryTheory.Over.universallyClosed_whiskerLeft_left {S : Scheme.{u}}
+    (G : Over S) {C T : Over S} (p : C ⟶ T) [UniversallyClosed p.left] :
+    UniversallyClosed (G ◁ p).left :=
+  MorphismProperty.of_isPullback (P := @UniversallyClosed) (Over.isPullback_whiskerLeft G p)
+    inferInstance
+
+/-- Left whiskering in the slice preserves finiteness on underlying morphisms. -/
+instance CategoryTheory.Over.isFinite_whiskerLeft_left {S : Scheme.{u}}
+    (G : Over S) {C T : Over S} (p : C ⟶ T) [IsFinite p.left] : IsFinite (G ◁ p).left :=
+  MorphismProperty.of_isPullback (P := @IsFinite) (Over.isPullback_whiskerLeft G p) inferInstance
+
+/-- Left whiskering in the slice preserves flatness on underlying morphisms. -/
+instance CategoryTheory.Over.flat_whiskerLeft_left {S : Scheme.{u}}
+    (G : Over S) {C T : Over S} (p : C ⟶ T) [Flat p.left] : Flat (G ◁ p).left :=
+  MorphismProperty.of_isPullback (P := @Flat) (Over.isPullback_whiskerLeft G p) inferInstance
+
+/-- Left whiskering in the slice preserves local finite presentation on underlying morphisms. -/
+instance CategoryTheory.Over.locallyOfFinitePresentation_whiskerLeft_left {S : Scheme.{u}}
+    (G : Over S) {C T : Over S} (p : C ⟶ T) [LocallyOfFinitePresentation p.left] :
+    LocallyOfFinitePresentation (G ◁ p).left :=
+  MorphismProperty.of_isPullback (P := @LocallyOfFinitePresentation)
+    (Over.isPullback_whiskerLeft G p) inferInstance
 
 namespace CategoryTheory.Over.Hom
 
@@ -111,6 +149,24 @@ namespace TauCeti
 
 namespace AlgebraicGeometry
 
+/-- The structure morphism of a left-ordered base change of a proper map is proper. -/
+instance isProper_over_mk_pullback_fst_hom {S T X : Scheme.{u}} (g : T ⟶ S) (f : X ⟶ S)
+    [IsProper f] : IsProper (Over.mk (pullback.fst g f)).hom :=
+  inferInstanceAs (IsProper (pullback.fst g f))
+
+/-- The structure morphism of a left-ordered base change retains its smooth relative dimension. -/
+instance smoothOfRelativeDimension_over_mk_pullback_fst_hom {S T X : Scheme.{u}}
+    {n : ℕ} (g : T ⟶ S) (f : X ⟶ S) [SmoothOfRelativeDimension n f] :
+    SmoothOfRelativeDimension n (Over.mk (pullback.fst g f)).hom :=
+  inferInstanceAs (SmoothOfRelativeDimension n (pullback.fst g f))
+
+/-- A left-ordered base change of a geometrically connected map has geometrically connected
+structure morphism. -/
+instance geometricallyConnected_over_mk_pullback_fst_hom {S T X : Scheme.{u}}
+    (g : T ⟶ S) (f : X ⟶ S) [GeometricallyConnected f] :
+    GeometricallyConnected (Over.mk (pullback.fst g f)).hom :=
+  inferInstanceAs (GeometricallyConnected (pullback.fst g f))
+
 /-- Base change along any morphism of schemes preserves `LocallyOfFiniteType` of the structure
 morphism of an object in `Over S`. -/
 instance locallyOfFiniteType_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
@@ -119,6 +175,49 @@ instance locallyOfFiniteType_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' �
   dsimp only [Over.pullback, Over.mk_hom]
   infer_instance
 
+/-- The base change of a proper structure morphism in `Over` is proper. -/
+instance isProper_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
+    (Y : Over S) [IsProper Y.hom] :
+    IsProper ((Over.pullback f).obj Y).hom := by
+  dsimp only [Over.pullback, Over.mk_hom]
+  infer_instance
+
+/-- The base change of a locally finitely presented structure morphism in `Over` is
+locally finitely presented. -/
+instance locallyOfFinitePresentation_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
+    (Y : Over S) [LocallyOfFinitePresentation Y.hom] :
+    LocallyOfFinitePresentation ((Over.pullback f).obj Y).hom := by
+  dsimp only [Over.pullback, Over.mk_hom]
+  infer_instance
+
+/-- The base change of a quasi-compact structure morphism in `Over` is quasi-compact. -/
+instance quasiCompact_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
+    (Y : Over S) [QuasiCompact Y.hom] :
+    QuasiCompact ((Over.pullback f).obj Y).hom := by
+  dsimp only [Over.pullback, Over.mk_hom]
+  infer_instance
+
+/-- The base change of a quasi-separated structure morphism in `Over` is quasi-separated. -/
+instance quasiSeparated_over_pullback_obj_hom {S S' : Scheme.{u}} (f : S' ⟶ S)
+    (Y : Over S) [QuasiSeparated Y.hom] :
+    QuasiSeparated ((Over.pullback f).obj Y).hom := by
+  dsimp only [Over.pullback, Over.mk_hom]
+  infer_instance
+
+/-- A base change of a quasi-compact object in `Over` to a quasi-compact scheme has
+quasi-compact underlying space. -/
+instance compactSpace_over_pullback_obj_left_of_quasiCompact {S S' : Scheme.{u}}
+    (f : S' ⟶ S) (Y : Over S) [QuasiCompact Y.hom] [CompactSpace S'] :
+    CompactSpace ((Over.pullback f).obj Y).left :=
+  QuasiCompact.compactSpace_of_compactSpace ((Over.pullback f).obj Y).hom
+
+/-- A base change of a quasi-separated object in `Over` to a quasi-separated scheme has
+quasi-separated underlying space. -/
+instance quasiSeparatedSpace_over_pullback_obj_left_of_quasiSeparated {S S' : Scheme.{u}}
+    (f : S' ⟶ S) (Y : Over S) [QuasiSeparated Y.hom] [QuasiSeparatedSpace S'] :
+    QuasiSeparatedSpace ((Over.pullback f).obj Y).left :=
+  quasiSeparatedSpace_of_quasiSeparated ((Over.pullback f).obj Y).hom
+
 /-- Base change along a quasi-compact morphism of schemes preserves quasi-compactness of the
 underlying topological space of an object in `Over S`. -/
 instance compactSpace_over_pullback_obj_left {S S' : Scheme.{u}} (f : S' ⟶ S) [QuasiCompact f]
@@ -126,6 +225,39 @@ instance compactSpace_over_pullback_obj_left {S S' : Scheme.{u}} (f : S' ⟶ S) 
     CompactSpace ((Over.pullback f).obj Y).left := by
   dsimp only [Over.pullback, Over.mk_left]
   exact QuasiCompact.compactSpace_of_compactSpace (pullback.fst Y.hom f)
+
+/-- Base change along a quasi-separated morphism preserves quasi-separatedness of the
+underlying scheme of an object of the slice. -/
+instance quasiSeparatedSpace_over_pullback_obj_left {S S' : Scheme.{u}}
+    (f : S' ⟶ S) [QuasiSeparated f] (Y : Over S) [QuasiSeparatedSpace Y.left] :
+    QuasiSeparatedSpace ((Over.pullback f).obj Y).left := by
+  dsimp only [Over.pullback, Over.mk_left]
+  exact quasiSeparatedSpace_of_quasiSeparated (pullback.fst Y.hom f)
+
+/-- Forgetting the structure morphisms preserves compactness at a stage of a slice diagram. -/
+scoped instance compactSpace_comp_over_forget_obj {I : Type*} [Category I] {S : Scheme.{u}}
+    (D : I ⥤ Over S) (i : I) [CompactSpace (D.obj i).left] :
+    CompactSpace ((D ⋙ Over.forget S).obj i) :=
+  inferInstanceAs (CompactSpace (D.obj i).left)
+
+/-- Forgetting the structure morphisms preserves quasi-separatedness at a stage. -/
+scoped instance quasiSeparatedSpace_comp_over_forget_obj {I : Type*} [Category I] {S : Scheme.{u}}
+    (D : I ⥤ Over S) (i : I) [QuasiSeparatedSpace (D.obj i).left] :
+    QuasiSeparatedSpace ((D ⋙ Over.forget S).obj i) :=
+  inferInstanceAs (QuasiSeparatedSpace (D.obj i).left)
+
+/-- Base change by a quasi-compact morphism preserves compactness at a stage. -/
+scoped instance compactSpace_comp_over_pullback_forget_obj {I : Type*} [Category I]
+    {S X : Scheme.{u}} (f : X ⟶ S) [QuasiCompact f] (D : I ⥤ Over S) (i : I)
+    [CompactSpace (D.obj i).left] : CompactSpace ((D ⋙ Over.pullback f ⋙ Over.forget X).obj i) :=
+  compactSpace_over_pullback_obj_left f (D.obj i)
+
+/-- Base change by a quasi-separated morphism preserves quasi-separatedness at a stage. -/
+scoped instance quasiSeparatedSpace_comp_over_pullback_forget_obj {I : Type*} [Category I]
+    {S X : Scheme.{u}} (f : X ⟶ S) [QuasiSeparated f] (D : I ⥤ Over S) (i : I)
+    [QuasiSeparatedSpace (D.obj i).left] :
+    QuasiSeparatedSpace ((D ⋙ Over.pullback f ⋙ Over.forget X).obj i) :=
+  quasiSeparatedSpace_over_pullback_obj_left f (D.obj i)
 
 end AlgebraicGeometry
 

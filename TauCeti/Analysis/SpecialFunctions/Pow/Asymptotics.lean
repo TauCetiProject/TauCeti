@@ -37,7 +37,9 @@ On a seminormed group, as `‖s‖ → ∞`:
   `√x / (x ^ a) ^ k → 0` for real `x → ∞` whenever `1 / 2 < a k`;
 * if `‖s‖ = O(‖ψ s‖)`, then `ψ s` tends to infinity (`TauCeti.tendsto_cobounded_of_isBigO_id`),
   and `‖ψ s‖ ^ a` is `O(‖s‖ ^ a)` whenever `a ≤ 0`
-  (`TauCeti.isBigO_norm_comp_rpow_norm_rpow_cobounded`).
+  (`TauCeti.isBigO_norm_comp_rpow_norm_rpow_cobounded`); on `ℝ`, an affine change of variable
+  `x ↦ a + x c` with `c ≠ 0` preserves growth or decay of order `|x| ^ s` at infinity for every
+  real `s` (`Asymptotics.IsBigO.comp_add_mul_rpow_cocompact`).
 
 The first three are the comparisons behind the order of growth of an entire function; the last
 controls the decay of a weight under a change of coordinates near infinity.
@@ -72,7 +74,9 @@ every `c ≤ a`.
 
 Along any filter eventually in `(0, ∞)`, the complex power `t ^ w` of the real variable `t` is
 `O(t ^ Re w)`, so a bound by `t ^ w` is a bound by the real power `t ^ Re w`
-(`Asymptotics.IsBigO.trans_ofReal_cpow_rpow`). For natural `n ≠ 0`,
+(`Asymptotics.IsBigO.trans_ofReal_cpow_rpow`). Likewise, along any filter on `ℂ`, a bound by
+`z ^ w` is a bound by `‖z‖ ^ (Re w)` (`Asymptotics.IsBigO.trans_cpow_rpow`).
+For natural `n ≠ 0`,
 `‖ρ ^ n * n ^ α‖ = ‖ρ‖ ^ n * n ^ Re α` and
 `‖ρ ^ n * n ^ α * n⁻ᴹ‖ = ‖ρ‖ ^ n * n ^ (Re α - M)`. As `n → ∞`, `ρ ^ n * n ^ α = o(r ^ n)` whenever
 `‖ρ‖ < r`, `r ^ n = o(ρ ^ n * n ^ α)` whenever `‖r‖ < ‖ρ‖`, `ρ ^ n * n ^ α` is eventually nonzero
@@ -143,7 +147,9 @@ proof of the Gelfond–Schneider theorem.
 ## Exponential limits of rescaled powers
 
 For all reals `a` and `b`, `(1 + a / x) ^ (b * x)` converges to `Real.exp (a * b)` as the real
-number `x` tends to infinity (`Real.tendsto_one_add_div_rpow_mul_exp`).
+number `x` tends to infinity (`Real.tendsto_one_add_div_rpow_mul_exp`). If `N * t ^ 2 → 0` for
+natural numbers `N`, then `((1 - t) * exp t) ^ N → 1` (`Filter.Tendsto.one_sub_mul_exp_pow`):
+the powers `(1 - t) ^ N` and `exp (-(N * t))` have ratio tending to one.
 
 ## A power saving against two logarithms
 
@@ -154,6 +160,16 @@ For `δ > 0` and every real `c`, `L ^ (1 - δ) * log (1 + L / c) = o(L / log L)`
 (`Real.isLittleO_rpow_one_sub_mul_log_one_add_div_div_log_atTop`): the saving `L ^ (-δ)` beats
 the two logarithms, each of which is `O(log L)`. This makes the contribution of the small primes
 negligible in the maximal order of the divisor function.
+
+## Limits of a power law in the ratio of two radii
+
+A decay estimate `E(r) ≤ C (r / b)^α`, with `0 < α`, for a quantity on a ball of radius `r`
+compared with a ball of radius `b ≥ r`, is used in two limits. Letting the outer radius `b` tend
+to infinity: if `x ≤ C (r / b)^α` for every `b ≥ r`, then `x ≤ 0`
+(`Real.nonpos_of_forall_le_mul_div_rpow`); this is how a Liouville theorem shows that a
+finite-energy solution has no energy on a ball. Letting the inner radius `r` tend to zero: for
+every `δ > 0` some `r ∈ (0, b]` has `C (r / b)^α < δ` (`Real.exists_mem_Ioc_mul_div_rpow_lt`);
+this is how energy is shown not to concentrate at a point.
 -/
 
 public section
@@ -227,12 +243,18 @@ theorem tendsto_rpow_div_const_nhds_zero {θ : ℝ} (hθ : 0 < θ) (a : ℝ) :
     Tendsto (fun x : ℝ ↦ x ^ θ / a) (𝓝 0) (𝓝 0) := by
   simpa using (tendsto_id.rpow_const_nhds_zero hθ).div_const a
 
-/-- Along a filter eventually in `(0, ∞)`, the complex power `t ^ w` is `O(t ^ Re w)`. -/
-theorem isBigO_ofReal_cpow_rpow {l : Filter ℝ} (hl : ∀ᶠ t in l, 0 < t) (w : ℂ) :
-    (fun t : ℝ ↦ (t : ℂ) ^ w) =O[l] fun t ↦ t ^ w.re :=
-  IsBigO.of_bound 1 <| hl.mono fun t ht ↦ by
-    rw [Complex.norm_cpow_eq_rpow_re_of_pos ht, Real.norm_of_nonneg (Real.rpow_nonneg ht.le _),
-      one_mul]
+/-- Along a filter eventually in `(0, ∞)`, the complex power `t ^ w` and the real power
+`t ^ Re w` have the same norm, so each is `O` of the other. -/
+theorem isTheta_ofReal_cpow_rpow {l : Filter ℝ} (hl : ∀ᶠ t in l, 0 < t) (w : ℂ) :
+    (fun t : ℝ ↦ (t : ℂ) ^ w) =Θ[l] fun t ↦ t ^ w.re :=
+  IsTheta.of_norm_eventuallyEq <| hl.mono fun _ ht ↦ Complex.norm_cpow_eq_rpow_re_of_pos ht _
+
+/-- For `ν ≠ -1` the real power `x ^ (Re ν + 1)` is `O(x ^ (ν + 1) / (ν + 1))` at `+∞`. -/
+theorem isBigO_rpow_ofReal_cpow_div {ν : ℂ} (hn : ν + 1 ≠ 0) :
+    (fun x : ℝ ↦ x ^ (ν.re + 1)) =O[atTop] fun x : ℝ ↦ (x : ℂ) ^ (ν + 1) / (ν + 1) := by
+  have h := (isTheta_ofReal_cpow_rpow (eventually_gt_atTop 0) (ν + 1)).symm.isBigO
+  replace h := h.const_mul_right (inv_ne_zero hn)
+  simpa only [Complex.add_re, Complex.one_re, div_eq_inv_mul] using h
 
 /-- The norm of `ρ ^ n * n ^ α` is `‖ρ‖ ^ n * n ^ Re α` for `n ≠ 0`. -/
 theorem norm_pow_mul_cpow (ρ α : ℂ) {n : ℕ} (hn : n ≠ 0) :
@@ -705,7 +727,12 @@ variable is a bound `f = O(t ^ a)` by the real power with exponent `a = Re w`. -
 theorem IsBigO.trans_ofReal_cpow_rpow {R : Type*} [Norm R] {f : ℝ → R} {l : Filter ℝ} {w : ℂ}
     {a : ℝ} (hf : f =O[l] fun t ↦ (t : ℂ) ^ w) (hl : ∀ᶠ t in l, 0 < t) (ha : w.re = a) :
     f =O[l] fun t ↦ t ^ a :=
-  ha ▸ hf.trans (TauCeti.isBigO_ofReal_cpow_rpow hl w)
+  ha ▸ hf.trans (TauCeti.isTheta_ofReal_cpow_rpow hl w).isBigO
+
+/-- A bound by the complex power `z ^ w` gives a bound by `‖z‖ ^ a` for `a = Re w`. -/
+theorem IsBigO.trans_cpow_rpow {F : Type*} [Norm F] {f : ℂ → F} {l : Filter ℂ} {w : ℂ}
+    {a : ℝ} (hf : f =O[l] fun z ↦ z ^ w) (ha : w.re = a) : f =O[l] fun z ↦ ‖z‖ ^ a :=
+  ha ▸ hf.trans (Complex.isBigO_cpow_rpow isBoundedUnder_const)
 
 /-- Power laws in the distance weaken near a point: if `f = O(‖x - w‖ ^ a)` as `x → w` within a
 set `s` that does not contain `w`, then `f = O(‖x - w‖ ^ c)` there for every `c ≤ a`. -/
@@ -718,6 +745,31 @@ theorem IsBigO.nhdsWithin_norm_sub_rpow_of_le {E R : Type*} [NormedAddCommGroup 
   rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg _) a)]
   exact Real.rpow_le_rpow_of_exponent_ge (norm_pos_iff.2 (sub_ne_zero.2 fun hxw ↦ hw (hxw ▸ hxs)))
     (mem_ball_iff_norm.1 hx).le h
+
+/-- An affine change of variable `x ↦ a + x c` with `c ≠ 0` preserves growth or decay of order
+`|x| ^ s` at infinity, for every real exponent `s`. -/
+theorem IsBigO.comp_add_mul_rpow_cocompact {E : Type*} [Norm E] {g : ℝ → E} {s : ℝ}
+    (hg : g =O[cocompact ℝ] (|·| ^ s)) (a : ℝ) {c : ℝ} (hc : c ≠ 0) :
+    (fun x ↦ g (a + x * c)) =O[cocompact ℝ] (|·| ^ s) := by
+  -- The affine map `x ↦ a + x c` goes off to infinity linearly: `x = O(a + x c)` and
+  -- `a + x c = O(x)`.
+  have hmul : (fun x : ℝ ↦ x) =O[cobounded ℝ] fun x ↦ x * c :=
+    (isBigO_refl (fun x : ℝ ↦ x * c) _).const_mul_left c⁻¹ |>.congr_left
+      fun x ↦ by rw [mul_comm x, inv_mul_cancel_left₀ hc]
+  have hψ : (fun x : ℝ ↦ x) =O[cobounded ℝ] fun x ↦ a + x * c :=
+    hmul.trans ((isLittleO_const_id_cobounded a).trans_isBigO hmul).right_isBigO_add
+  have hψ' : (fun x : ℝ ↦ a + x * c) =O[cobounded ℝ] fun x ↦ x :=
+    (isLittleO_const_id_cobounded a).isBigO.add
+      ((isBigO_const_mul_self c _ _).congr_left fun x ↦ mul_comm c x)
+  -- Hence `|a + x c| ^ s = O(|x| ^ s)`, whatever the sign of `s`.
+  have hcomp : (fun x ↦ |a + x * c| ^ s) =O[cocompact ℝ] (|·| ^ s) := by
+    rw [← Metric.cobounded_eq_cocompact]
+    rcases le_total s 0 with hs | hs
+    · simpa only [Real.norm_eq_abs] using
+        TauCeti.isBigO_norm_comp_rpow_norm_rpow_cobounded hψ hs
+    · exact hψ'.abs_abs.rpow hs (.of_forall fun x ↦ abs_nonneg x)
+  exact (hg.comp_tendsto (Metric.cobounded_eq_cocompact (α := ℝ) ▸
+    TauCeti.tendsto_cobounded_of_isBigO_id hψ)).trans hcomp
 
 end Asymptotics
 
@@ -944,6 +996,26 @@ theorem tendsto_one_add_div_rpow_mul_exp (a b : ℝ) :
   filter_upwards [hpos] with x hbase
   rw [← rpow_mul hbase, mul_comm x b]
 
+/-- If `N * t ^ 2 → 0` for natural numbers `N`, then `((1 - t) * exp t) ^ N → 1`: the power lies
+between `1 - N * t ^ 2` and `1` as soon as `N * t ^ 2 < 1`. -/
+theorem _root_.Filter.Tendsto.one_sub_mul_exp_pow {ι : Type*} {l : Filter ι} {t : ι → ℝ}
+    {N : ι → ℕ} (h : Tendsto (fun i ↦ N i * t i ^ 2) l (𝓝 0)) :
+    Tendsto (fun i ↦ ((1 - t i) * exp (t i)) ^ N i) l (𝓝 1) := by
+  have hbd : ∀ᶠ i in l, 1 - N i * t i ^ 2 ≤ ((1 - t i) * exp (t i)) ^ N i ∧
+      ((1 - t i) * exp (t i)) ^ N i ≤ 1 := by
+    filter_upwards [h.eventually (gt_mem_nhds one_pos)] with i hi
+    obtain h0 | h0 := Nat.eq_zero_or_pos (N i)
+    · simp [h0]
+    have hsq : t i ^ 2 < 1 := (le_mul_of_one_le_left (sq_nonneg _) (mod_cast h0)).trans_lt hi
+    have ht := (abs_lt.1 ((sq_lt_one_iff_abs_lt_one _).1 hsq)).2
+    have hbase : 1 + -t i ^ 2 ≤ (1 - t i) * exp (t i) := by nlinarith [add_one_le_exp (t i)]
+    have hlow := (one_add_mul_le_pow (a := -t i ^ 2) (by linarith) (N i)).trans
+      (pow_le_pow_left₀ (by linarith) hbase (N i))
+    refine ⟨by linarith, pow_le_one₀ (mul_nonneg (by linarith) (exp_pos _).le) ?_⟩
+    simpa [← exp_add] using mul_le_mul_of_nonneg_right (one_sub_le_exp_neg (t i)) (exp_pos (t i)).le
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' (by simpa using h.const_sub 1)
+    tendsto_const_nhds (hbd.mono fun _ h ↦ h.1) (hbd.mono fun _ h ↦ h.2)
+
 /-- For `δ > 0` and every real `c`, the power saving `L ^ (-δ)` beats two logarithms:
 `L ^ (1 - δ) * log (1 + L / c) = o(L / log L)` as `L → ∞`. -/
 theorem isLittleO_rpow_one_sub_mul_log_one_add_div_div_log_atTop {δ : ℝ} (hδ : 0 < δ) (c : ℝ) :
@@ -962,5 +1034,27 @@ theorem isLittleO_rpow_one_sub_mul_log_one_add_div_div_log_atTop {δ : ℝ} (hδ
     rw [← rpow_add hL, sub_add_cancel, rpow_one]
   exact (isLittleO_mul_iff_isLittleO_div
     ((tendsto_log_atTop.eventually_gt_atTop 0).mono fun _ h ↦ h.ne')).1 h2
+
+/-- If `x ≤ C (r / b)^α` for every outer radius `b ≥ r`, where `0 ≤ r` and `0 < α`, then
+`x ≤ 0`: the right-hand side `C r^α b^(-α)` tends to zero as `b → ∞`. -/
+theorem nonpos_of_forall_le_mul_div_rpow {x C r α : ℝ} (hr : 0 ≤ r) (hα : 0 < α)
+    (h : ∀ b, r ≤ b → x ≤ C * (r / b) ^ α) : x ≤ 0 := by
+  have hlim : Tendsto (fun b : ℝ ↦ C * (r / b) ^ α) atTop (𝓝 0) := by
+    have h := ((tendsto_rpow_neg_atTop hα).const_mul (r ^ α)).const_mul C
+    rw [mul_zero, mul_zero] at h
+    refine h.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with b hb
+    rw [Real.div_rpow hr hb.le, Real.rpow_neg hb.le, div_eq_mul_inv]
+  exact ge_of_tendsto hlim (by filter_upwards [eventually_ge_atTop r] with b hb using h b hb)
+
+/-- For an outer radius `b > 0`, an exponent `α > 0` and a threshold `δ > 0`, some inner radius
+`r ∈ (0, b]` has `C (r / b)^α < δ`: the left-hand side tends to zero as `r → 0⁺`. -/
+theorem exists_mem_Ioc_mul_div_rpow_lt (C : ℝ) {b α δ : ℝ} (hb : 0 < b) (hα : 0 < α)
+    (hδ : 0 < δ) : ∃ r ∈ Set.Ioc 0 b, C * (r / b) ^ α < δ := by
+  -- Choose the ratio `s = r / b ∈ (0, 1]` near `0⁺`, then take `r = s * b`.
+  obtain ⟨s, hsδ, hs0, hs1⟩ :=
+    ((TauCeti.eventually_mul_rpow_lt_nhdsGT_zero hα C hδ).and (Ioc_mem_nhdsGT one_pos)).exists
+  exact ⟨s * b, ⟨mul_pos hs0 hb, mul_le_of_le_one_left hb.le hs1⟩,
+    by rwa [mul_div_cancel_right₀ _ hb.ne']⟩
 
 end Real

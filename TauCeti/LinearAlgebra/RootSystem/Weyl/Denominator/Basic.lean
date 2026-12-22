@@ -118,7 +118,7 @@ that is not minus the sum of a set of positive roots vanishes. -/
 theorem coeff_weylDenominator_eq_zero {x : M}
     (hx : ∀ T ⊆ posRootsFinset P b, x ≠ -∑ i ∈ T, P.root i) :
     (weylDenominator P b).coeff x = 0 := by
-  simp only [weylDenominator_eq_sum_powerset, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  simp only [weylDenominator_eq_sum_powerset, AddMonoidAlgebra.coeff_sum, sum_apply,
     AddMonoidAlgebra.coeff_single]
   exact Finset.sum_eq_zero fun T hT ↦ Finsupp.single_apply_eq_zero.mpr fun h ↦
     absurd h (hx T (Finset.mem_powerset.mp hT))
@@ -128,13 +128,12 @@ the terms by the sets of positive roots, and the empty set is the only one whose
 @[simp]
 theorem coeff_weylDenominator_zero : (weylDenominator P b).coeff 0 = 1 := by
   classical
-  simp only [weylDenominator_eq_sum_powerset, AddMonoidAlgebra.coeff_sum, Finsupp.finsetSum_apply,
+  simp only [weylDenominator_eq_sum_powerset, AddMonoidAlgebra.coeff_sum, sum_apply,
     AddMonoidAlgebra.coeff_single]
   refine (Finset.sum_eq_single_of_mem (∅ : Finset ι) (Finset.empty_mem_powerset _) ?_).trans ?_
   · intro T hT hTne
     have hsum : ∑ i ∈ T, P.root i ≠ 0 :=
-      sum_root_ne_zero_of_mem_posRoots P b (Finset.ne_empty_iff_nonempty.mp hTne)
-        fun i hi => (mem_posRootsFinset P b i).mp (Finset.mem_powerset.mp hT hi)
+      (sum_root_eq_zero_iff_of_subset P b (Finset.mem_powerset.mp hT)).not.mpr hTne
     exact Finsupp.single_eq_of_ne (Ne.symm (neg_ne_zero.mpr hsum))
   · simp
 
@@ -147,8 +146,7 @@ theorem neg_mem_posRootCone_of_coeff_weylDenominator_ne_zero {x : M}
   by_contra hcone
   refine hx (coeff_weylDenominator_eq_zero P b fun T hT hxT ↦ hcone ?_)
   rw [hxT, neg_neg]
-  exact sum_mem fun i hi ↦
-    root_mem_posRootCone_of_mem_posRoots P b ((mem_posRootsFinset P b i).mp (hT hi))
+  exact sum_root_mem_posRootCone_of_subset P b hT
 
 /-- **The Weyl denominator is regular**: multiplication by `Δ = ∏_{α>0} (1 - e^{-α})` is
 injective on `ℤ[M]`, each factor being regular because a root has infinite additive order. -/

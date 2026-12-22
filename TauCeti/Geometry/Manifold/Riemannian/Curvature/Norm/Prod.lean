@@ -6,15 +6,17 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Norm.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction
+public import TauCeti.Geometry.Manifold.Riemannian.Prod.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Prod
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Norm.VectorSpace
 
 /-!
 # Full curvature norm of a Riemannian product
 
-The two curvature tensors contribute orthogonally to the Hilbert–Schmidt norm of
-the product curvature tensor. Where the left factor has zero curvature, the product has
-the same curvature norm as the right factor. The standard real line is a flat left factor.
+The product curvature norm is the square root of the sum of the squared factor norms.
+A flat factor on either side leaves the other factor's curvature norm unchanged. The
+standard real line is a flat factor, in particular on the right in the cylinder metric.
 
 ## References
 
@@ -84,19 +86,60 @@ theorem riemannCurvatureNorm_sq_prodTangentSpace
     TauCeti.Manifold.riemannCurvatureNorm_sq_leviCivitaConnection_prod, riemannCurvatureNorm_def,
     riemannCurvatureNorm_def]
 
-/-- A factor with zero full curvature leaves the curvature norm of the other factor unchanged
-in the product. -/
+/-- The full curvature norm of a product is the square root of the sum of the squares of
+the full curvature norms of its factors. -/
+theorem riemannCurvatureNorm_prodTangentSpace
+    (g₁ : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+    (g₂ : ContMDiffRiemannianMetric J ∞ F (TangentSpace J : N → Type _)) (p : M × N) :
+    (g₁.prodTangentSpace g₂).riemannCurvatureNorm p =
+      Real.sqrt (g₁.riemannCurvatureNorm p.1 ^ 2 + g₂.riemannCurvatureNorm p.2 ^ 2) := by
+  rw [← riemannCurvatureNorm_sq_prodTangentSpace, Real.sqrt_sq
+    ((g₁.prodTangentSpace g₂).riemannCurvatureNorm_nonneg p)]
+
+/-- A left factor with zero full curvature leaves the curvature norm of the right factor
+unchanged in the product. -/
 theorem riemannCurvatureNorm_prodTangentSpace_of_left_eq_zero
     (g₁ : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
     (g₂ : ContMDiffRiemannianMetric J ∞ F (TangentSpace J : N → Type _)) (p : M × N)
     (h : g₁.riemannCurvatureNorm p.1 = 0) :
     (g₁.prodTangentSpace g₂).riemannCurvatureNorm p = g₂.riemannCurvatureNorm p.2 := by
-  apply (sq_eq_sq₀ ((g₁.prodTangentSpace g₂).riemannCurvatureNorm_nonneg p)
-    (g₂.riemannCurvatureNorm_nonneg p.2)).mp
-  simp [riemannCurvatureNorm_sq_prodTangentSpace, h]
+  rw [riemannCurvatureNorm_prodTangentSpace, h, zero_pow two_ne_zero, zero_add,
+    Real.sqrt_sq (g₂.riemannCurvatureNorm_nonneg p.2)]
+
+/-- A right factor with zero full curvature leaves the curvature norm of the left factor
+unchanged in the product. -/
+theorem riemannCurvatureNorm_prodTangentSpace_of_right_eq_zero
+    (g₁ : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _))
+    (g₂ : ContMDiffRiemannianMetric J ∞ F (TangentSpace J : N → Type _)) (p : M × N)
+    (h : g₂.riemannCurvatureNorm p.2 = 0) :
+    (g₁.prodTangentSpace g₂).riemannCurvatureNorm p = g₁.riemannCurvatureNorm p.1 := by
+  rw [riemannCurvatureNorm_prodTangentSpace, h, zero_pow two_ne_zero, add_zero,
+    Real.sqrt_sq (g₁.riemannCurvatureNorm_nonneg p.1)]
 
 local notation "gℝ" => ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle
   (IB := 𝓘(ℝ)) (n := ∞) (F := ℝ) (V := (TangentSpace 𝓘(ℝ) : ℝ → Type _))
+
+/-- Adding the standard real line in a cylinder preserves the full curvature norm. -/
+@[simp]
+theorem riemannCurvatureNorm_cylinder
+    (g : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)) (p : M × ℝ) :
+    g.cylinder.riemannCurvatureNorm p = g.riemannCurvatureNorm p.1 := by
+  rw [cylinder_eq_prodTangentSpace]
+  exact riemannCurvatureNorm_prodTangentSpace_of_right_eq_zero _ _ _
+    (riemannCurvatureNorm_riemannianMetricVectorSpace p.2)
+
+/-- The product with an open subset of the standard real line has the curvature norm of
+the other factor. -/
+@[simp]
+theorem riemannCurvatureNorm_real_restrictOpenTangentSpace_prodTangentSpace
+    (U : TopologicalSpace.Opens ℝ)
+    (g : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)) (p : U × M) :
+    ((((riemannianMetricVectorSpace ℝ).ofLE (m := ∞) le_top).restrictOpenTangentSpace
+        U).prodTangentSpace g).riemannCurvatureNorm p =
+      g.riemannCurvatureNorm p.2 := by
+  apply riemannCurvatureNorm_prodTangentSpace_of_left_eq_zero
+  rw [riemannCurvatureNorm_restrictOpenTangentSpace]
+  exact riemannCurvatureNorm_riemannianMetricVectorSpace (p.1 : ℝ)
 
 /-- Taking the product with the standard real line preserves the full curvature norm. -/
 @[simp]
@@ -104,8 +147,7 @@ theorem riemannCurvatureNorm_real_prodTangentSpace
     (g : ContMDiffRiemannianMetric I ∞ E (TangentSpace I : M → Type _)) (p : ℝ × M) :
     ((gℝ).prodTangentSpace g).riemannCurvatureNorm p = g.riemannCurvatureNorm p.2 := by
   apply riemannCurvatureNorm_prodTangentSpace_of_left_eq_zero
-  rw [(gℝ).riemannCurvatureNorm_eq_of_toRiemannianMetric_eq
-    toRiemannianMetric_ofIsContMDiffRiemannianBundle]
-  exact TauCeti.Manifold.riemannCurvatureNorm_leviCivitaConnection_model_space p.1
+  exact (gℝ).riemannCurvatureNorm_eq_zero_of_toRiemannianMetric_eq
+    toRiemannianMetric_ofIsContMDiffRiemannianBundle p.1
 
 end Bundle.ContMDiffRiemannianMetric

@@ -86,13 +86,7 @@ theorem indexForm_self_smul_le_integral_of_parallel {f f' : ℝ → ℝ} (hab : 
   rw [indexForm_def]
   apply intervalIntegral.integral_mono_on_of_le_Ioo hab hindex hmodel
   intro t ht
-  rw [indexFormIntegrand_def, alongCurve_smul _ γ P f (hf t ht).differentiableAt
-    (differentiableAt_sectionCoord γ P (hP t ht)
-      (FiberBundle.mem_baseSet_trivializationAt E (TangentSpace I) (γ t))),
-    (hf t ht).deriv, hparallel t ht, smul_zero, add_zero]
-  simp only [map_smul, LinearMap.smul_apply, real_inner_smul_left,
-    real_inner_smul_right, real_inner_self_eq_norm_sq, norm_smul, Real.norm_eq_abs,
-    mul_pow, sq_abs]
+  rw [indexFormIntegrand_smul_of_parallel (hf t ht) (hP t ht) (hparallel t ht)]
   have hbound := mul_le_mul_of_nonneg_left (hR t ht) (sq_nonneg (f t))
   nlinarith
 

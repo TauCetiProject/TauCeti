@@ -224,9 +224,13 @@ theorem poissonBracket_comp_symm (hσ : σ.IsNondegenerate) (hn : n ≠ 0)
       (LinearMap.mem_range.2 ((κ.symm.isInvertible_mfderiv hn hz).surjective _))
       (fun u v ↦ ?_) fun u ↦ (mvfderiv_comp_apply z hg hφ u).symm
     rw [hκσ _ hy, SymplecticForm.fromTangentSpace_constSmooth_apply,
-      mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
       κ.mfderiv_apply_mfderiv_symm_apply hn hz, κ.mfderiv_apply_mfderiv_symm_apply hn hz]
     simp only [NormedSpace.fromTangentSpace_apply]
+    -- The tangent spaces at `κ (κ.symm z)` and at `z` are both `E`; the sides differ only by that
+    -- identification.
+    rfl
   rw [← SymplecticForm.poissonBracket_constSmooth, poissonBracket_eq_mvfderiv,
     mvfderiv_comp_apply z hf hφ, hX, poissonBracket_eq_mvfderiv]
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
+import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Block
 
 /-!
 # Orthogonal sums and reindexing of hermitian spaces with an adelic frame
@@ -31,6 +32,9 @@ with the moved spaces, the lattices and the rational points:
 `V · g ⊕ V′ · g′ = (V ⊕ V′) · diag(g, g′)`, the lattice of `V ⊕ V′` is the product of the lattices,
 and `diag(γ, γ′)` is a rational point of `V ⊕ V′` for rational points `γ` of `V` and `γ′` of `V′`;
 reindexing carries the lattice and the rational points of `V` onto those of the reindexed space.
+Two elements of `U(V ⊕ V′)` have the same right block of columns exactly when their rational
+embeddings differ by `diag(x⁻¹ u x, 1)` with `u ∈ U(V)`; for `V′` a line, this identifies the
+coset relation modulo `U(V)` with equality of last columns.
 
 Orthogonal sums are how split spaces are assembled from hyperbolic planes and a core, and how the
 doubled space `V ⊕ V⁻` of the doubling method is formed; reindexing reorders the coordinates of
@@ -50,7 +54,8 @@ such sums.
   `G(Sum.elim s s′)` exactly when `g ∈ G(s)` and `g′ ∈ G(s′)`, and
   `TauCeti.adelicUnitaryGroup.reindexGL_mem_iff`: the reindexing of `g` lies in `G(s ∘ e.symm)`
   exactly when `g ∈ G(s)`.
-* `TauCeti.adelicUnitaryGroup.sumHom_injective`: the block-diagonal embedding is injective.
+* `TauCeti.adelicUnitaryGroup.sumHom_injective`, `TauCeti.adelicUnitaryGroup.continuous_sumHom`:
+  the block-diagonal embedding is injective and continuous.
 * `TauCeti.FramedHermitianSpace.sum_smul`, `TauCeti.FramedHermitianSpace.reindex_smul`: sums and
   reindexing commute with moving spaces.
 * `TauCeti.FramedHermitianSpace.mem_lattice_sum_iff`: `Λ_{V ⊕ V′} = Λ_V × Λ_{V′}`, and
@@ -58,6 +63,12 @@ such sums.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_sum`,
   `TauCeti.FramedHermitianSpace.map_sumHom_prod_rationalPoints_le`: the block-diagonal rational
   points of `V ⊕ V′`.
+* `TauCeti.FramedHermitianSpace.rationalEmbedding_eq_sumHom_iff`: the converse of
+  `rationalEmbedding_sum`, and
+  `TauCeti.FramedHermitianSpace.toCols₂_eq_iff_exists_rationalEmbedding_inv_mul_eq_sumHom`: two
+  elements of `U(V ⊕ V′)` have the same right block of columns exactly when the quotient of their
+  rational embeddings is `diag(x⁻¹ u x, 1)` for some `u ∈ U(V)`. For `V′` a line, this identifies
+  the coset relation modulo `U(V)` with equality of last columns.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_reindex`,
   `TauCeti.FramedHermitianSpace.rationalPoints_reindex`: the rational points of the reindexed space.
 
@@ -66,7 +77,11 @@ such sums.
 The sum and the reindexing of spaces with an adelic frame are those of `New.Space.sum` and
 `New.Space.reindex` in the file `src/Lib/Adelic/Unitary/ComponentsAndBlockSums.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); the
-formalization here is independent of that code.
+formalization here is independent of that code. The right-column criterion generalizes
+`New.Space.IsLastColumn.inv_mul_mem_range` in
+`grh/src/New/Determinant/AuxiliaryForms/DeepLevelPoincarePeriod.lean` of grh-lean (revision
+`72fead1`) to an iff and an arbitrary second summand; its code is adapted from
+TauCetiProject/TauCeti#50256 by sqrt-of-2.
 -/
 
 public section
@@ -129,6 +144,16 @@ theorem sumHom_injective : Function.Injective (sumHom E s s') := by
   obtain ⟨h₁₁, h₂₁⟩ := Prod.mk.inj (fromBlocksGL_injective hgh.1)
   obtain ⟨h₁₂, h₂₂⟩ := Prod.mk.inj (fromBlocksGL_injective hgh.2)
   exact Prod.ext (Subtype.ext (Prod.ext h₁₁ h₁₂)) (Subtype.ext (Prod.ext h₂₁ h₂₂))
+
+/-- The block-diagonal embedding `G(s) × G(s′) →* G(Sum.elim s s′)` is continuous. -/
+@[fun_prop]
+theorem continuous_sumHom : Continuous (sumHom E s s') := by
+  have h₁ : Continuous fun p : adelicUnitaryGroup E s × adelicUnitaryGroup E s' ↦
+      (p.1 : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) := continuous_subtypeVal.comp continuous_fst
+  have h₂ : Continuous fun p : adelicUnitaryGroup E s × adelicUnitaryGroup E s' ↦
+      (p.2 : GL κ (InfiniteAdeleRing E) × GL κ 𝔸ᶠ[E]) := continuous_subtypeVal.comp continuous_snd
+  exact continuous_induced_rng.2 (((continuous_fromBlocksGL.comp (h₁.fst.prodMk h₂.fst)).prodMk
+    (continuous_fromBlocksGL.comp (h₁.snd.prodMk h₂.snd))).congr fun p ↦ (coe_sumHom p).symm)
 
 /-- **Reindexed elements of `G(s ∘ e.symm)`.** Reindexing a pair of invertible matrices along
 `e : ι ≃ κ` gives an element of `G(s ∘ e.symm)` exactly when the pair lies in `G(s)`. -/
@@ -256,6 +281,45 @@ theorem map_sumHom_prod_rationalPoints_le :
     rw [gram_sum]
     exact fromBlocksGL_mem_unitaryGroupOf_iff.2 ⟨γ.property, γ'.property⟩
   exact ⟨⟨_, hδ⟩, rationalEmbedding_sum V V' rfl⟩
+
+/-- An element `k ∈ U(V ⊕ V′)` has rational embedding `diag(x⁻¹ u x, x′⁻¹ u′ x′)` exactly when it
+is the block-diagonal matrix `diag(u, u′)` of `u ∈ U(V)` and `u′ ∈ U(V′)`: the converse of
+`rationalEmbedding_sum`. -/
+theorem rationalEmbedding_eq_sumHom_iff (k : unitaryGroupOf (V.sum V').gram)
+    (u : unitaryGroupOf V.gram) (u' : unitaryGroupOf V'.gram) :
+    (V.sum V').rationalEmbedding k =
+        adelicUnitaryGroup.sumHom E s s' (V.rationalEmbedding u, V'.rationalEmbedding u') ↔
+      (k : GL (ι ⊕ κ) E) = fromBlocksGL ((u : GL ι E), u') := by
+  refine ⟨fun h ↦ ?_, rationalEmbedding_sum V V'⟩
+  let k' : unitaryGroupOf (V.sum V').gram := ⟨fromBlocksGL ((u : GL ι E), u'), by
+    rw [gram_sum]
+    exact fromBlocksGL_mem_unitaryGroupOf_iff.mpr ⟨u.property, u'.property⟩⟩
+  -- The underlying matrix of `k'` is `diag(u, u′)` by its definition.
+  have hk' : (k' : GL (ι ⊕ κ) E) = fromBlocksGL ((u : GL ι E), u') := rfl
+  rw [← hk', (V.sum V').rationalEmbedding_injective (h.trans (rationalEmbedding_sum V V' hk').symm)]
+
+/-- **Right columns index the cosets of `U(V)`**: elements `γ, δ ∈ U(V ⊕ V′)` have the same right
+block of columns exactly when `diag(x, x′)⁻¹ γ⁻¹ δ diag(x, x′) = diag(x⁻¹ u x, 1)` for some
+`u ∈ U(V)`. -/
+theorem toCols₂_eq_iff_exists_rationalEmbedding_inv_mul_eq_sumHom
+    (γ δ : unitaryGroupOf (V.sum V').gram) :
+    ((γ : GL (ι ⊕ κ) E) : Matrix (ι ⊕ κ) (ι ⊕ κ) E).toCols₂ =
+        ((δ : GL (ι ⊕ κ) E) : Matrix (ι ⊕ κ) (ι ⊕ κ) E).toCols₂ ↔
+      ∃ u : unitaryGroupOf V.gram,
+        ((V.sum V').rationalEmbedding γ)⁻¹ * (V.sum V').rationalEmbedding δ =
+          adelicUnitaryGroup.sumHom E s s' (V.rationalEmbedding u, 1) := by
+  -- View elements of `U(V ⊕ V′)` in `U(diag(J_V, J_{V′}))`; only the membership proof changes.
+  let j (k : unitaryGroupOf (V.sum V').gram) :
+      unitaryGroupOf (fromBlocks V.gram 0 0 V'.gram) :=
+    ⟨k, by simpa only [gram_sum] using k.property⟩
+  rw [unitaryGroupOf.toCols₂_eq_iff_inv_mul_mem_range_fromBlocksInl
+      V'.isUnit_gram.isRegular.left (j γ) (j δ), MonoidHom.mem_range]
+  refine exists_congr fun u ↦ ?_
+  rw [← map_inv, ← map_mul, ← map_one V'.rationalEmbedding, rationalEmbedding_eq_sumHom_iff,
+    Subtype.ext_iff,
+    unitaryGroupOf.coe_fromBlocksInl, eq_comm]
+  -- The underlying matrices of `j γ` and `j δ` are those of `γ` and `δ` by definition of `j`.
+  rfl
 
 /-! ### Reindexing spaces -/
 

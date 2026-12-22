@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Polynomial.Laurent.Basic
 public import TauCeti.Algebra.Polynomial.Laurent.Coeff
 public import Mathlib.Algebra.Polynomial.Monic
 import TauCeti.Algebra.MonoidAlgebra.Degree
@@ -19,7 +20,8 @@ Mathlib's polynomial theorem for a unit leading coefficient gives a non-zero-div
 regularity extends to Laurent polynomials by clearing denominator monomials. The coefficient
 ring need not be commutative and can have zero divisors. The result survives any coefficient
 homomorphism, including a quotient map; in particular, the difference of any two distinct Laurent
-monomials is regular (`LaurentPolynomial.isRegular_T_sub_T`).
+monomials is regular (`LaurentPolynomial.isRegular_T_sub_T`), and so is `u ^ n - 1` for the generic
+unit `u` and `n ≠ 0` (`LaurentPolynomial.isRegular_genericUnit_pow_sub_one`).
 -/
 
 public section
@@ -82,5 +84,11 @@ theorem isRegular_T_sub_T [Ring R] {m n : ℤ} (h : m ≠ n) :
   exact (isUnit_T n).isRegular.mul
     (TauCeti.isRegular_single_sub_one_of_not_isOfFinAddOrder
       (not_isOfFinAddOrder_of_isAddTorsionFree (sub_ne_zero.mpr h)))
+
+/-- A positive power of the generic unit minus one is regular over any ring. -/
+theorem isRegular_genericUnit_pow_sub_one [Ring R] {n : ℕ} (hn : n ≠ 0) :
+    IsRegular ((genericUnit R : LaurentPolynomial R) ^ n - 1) := by
+  rw [genericUnit_val, T_pow, mul_one, ← T_zero]
+  exact isRegular_T_sub_T (Int.natCast_ne_zero.mpr hn)
 
 end LaurentPolynomial

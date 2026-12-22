@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Topology.ContinuousMap.Basic
 public import Mathlib.Topology.UnitInterval
-public import TauCeti.Data.Fin.Basic
+public import TauCeti.Data.Fin.SuccAbove
+public import TauCeti.Topology.UnitInterval.PathConnected
 
 /-!
 # Singular cubes, their faces and degeneracies
@@ -29,7 +30,7 @@ every other coordinate are degenerate (`isDegenerate_face_of_ne`).  Together the
 exactly what makes the degenerate chains a subcomplex of the cubical chains, which is where this
 file is used.
 
-The cubical identity rests on `Fin.insertNth_insertNth` (`TauCeti.Data.Fin.Basic`), the
+The cubical identity rests on `Fin.insertNth_insertNth` (`TauCeti.Data.Fin.SuccAbove`), the
 commutation of two insertions, dual to Mathlib's `Fin.removeNth_removeNth_eq_swap`.
 
 ## Main definitions
@@ -57,6 +58,8 @@ commutation of two insertions, dual to Mathlib's `Fin.removeNth_removeNth_eq_swa
   `TauCeti.SingularCube.IsDegenerateAt.apply_update`: the characterizations of degeneracy.
 * `TauCeti.SingularCube.face_eq_of_isDegenerateAt`, `TauCeti.SingularCube.isDegenerate_face_of_ne`:
   the behaviour of faces on a degenerate cube.
+* `TauCeti.SingularCube.apply_eq_apply_zero_of_joined`: a function constant along paths is
+  constant on a singular cube.
 
 ## References
 
@@ -395,6 +398,13 @@ theorem isDegenerate_face_of_ne {n : ℕ} {c : SingularCube X (n + 1)} {i j : Fi
     (h : IsDegenerateAt c i) (hij : i ≠ j) (t : I) : IsDegenerate (face j t c) := by
   obtain ⟨k, rfl⟩ := Fin.exists_succAbove_eq hij
   exact (h.face_succAbove t).isDegenerate
+
+/-- A function constant along paths takes the same value at every point of a singular cube: every
+value of the cube is joined to its value at the corner `0`. -/
+theorem apply_eq_apply_zero_of_joined {ι : Type*} (w : X → ι)
+    (hw : ∀ ⦃x y : X⦄, Joined x y → w x = w y) {n : ℕ} (c : SingularCube X n)
+    (t : Fin n → I) : w (c t) = w (c 0) :=
+  hw ((PathConnectedSpace.joined t 0).map c.continuous)
 
 end SingularCube
 

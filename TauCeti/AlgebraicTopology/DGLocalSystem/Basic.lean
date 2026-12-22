@@ -44,6 +44,8 @@ space do not depend on the chosen basepoints
 * `TauCeti.DGLocalSystem B b R`: DG local systems on `(B, b)`.
 * `TauCeti.DGLocalSystem.pullback R f hf`: the pullback along a based map.
 * `TauCeti.DGLocalSystem.pullbackId`, `TauCeti.DGLocalSystem.pullbackComp`: its functoriality.
+* `TauCeti.DGLocalSystem.pullbackCompOfEq`: the pullback along a map equal to a composite is the
+  composite of the pullbacks.
 * `TauCeti.DGLocalSystemFamily β R`: DG local systems on a space with chosen basepoints.
 * `TauCeti.DGLocalSystemFamily.pullback R f hf`: their pullback along a map preserving the chosen
   basepoints, with `pullbackId` and `pullbackComp`.
@@ -147,6 +149,14 @@ theorem pullbackId_inv_app (M : DGLocalSystem.{uM} B b R) :
   rw [pullbackId, Iso.trans_inv, NatTrans.comp_app, eqToIso.inv, eqToHom_app, ← Iso.app_inv,
     DGRightModuleCat.restrictScalarsId_app]
 
+/-- The inverse of `pullbackId` is the identity of the underlying elements. -/
+theorem restrictScalarsEquiv_pullbackId_inv_app_apply (M : DGLocalSystem.{uM} B b R) (x : M) :
+    DGRightModuleCat.restrictScalarsEquiv (loopChainMap R (.id B) (ContinuousMap.id_apply b)) M
+      ((pullbackId R).inv.app M x) = x := by
+  rw [pullbackId_inv_app, DGRightModuleCat.comp_apply,
+    DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply (loopChainMap_id R).symm,
+    DGRightModuleCat.restrictScalarsIdApp_inv_apply]
+
 /-- The pullback along a composite is isomorphic to the composite of the pullbacks. -/
 def pullbackComp (g : C(B', B'')) (f : C(B, B')) (hg : g b' = b'') (hf : f b = b') :
     pullback.{uM} R (g.comp f) (by rw [ContinuousMap.comp_apply, hf, hg]) ≅
@@ -176,6 +186,21 @@ theorem pullbackComp_inv_app (g : C(B', B'')) (f : C(B, B')) (hg : g b' = b'') (
   rw [pullbackComp, Iso.trans_inv, NatTrans.comp_app, eqToIso.inv, eqToHom_app, ← Iso.app_inv,
     DGRightModuleCat.restrictScalarsComp_app]
 
+/-- The pullback along a map `χ` equal to a composite `g ∘ f` is isomorphic to the composite of
+the pullbacks along `g` and `f`: `TauCeti.DGLocalSystem.pullbackComp` read along `g ∘ f = χ`. -/
+def pullbackCompOfEq (g : C(B', B'')) (f : C(B, B')) (χ : C(B, B'')) (hg : g b' = b'')
+    (hf : f b = b') (hχ : χ b = b'') (h : g.comp f = χ) :
+    pullback.{uM} R χ hχ ≅ pullback R g hg ⋙ pullback R f hf :=
+  eqToIso (by subst h; rfl) ≪≫ pullbackComp R g f hg hf
+
+/-- Along the composite itself, `TauCeti.DGLocalSystem.pullbackCompOfEq` is
+`TauCeti.DGLocalSystem.pullbackComp`. -/
+@[simp]
+theorem pullbackCompOfEq_rfl (g : C(B', B'')) (f : C(B, B')) (hg : g b' = b'') (hf : f b = b')
+    (hχ : (g.comp f) b = b'') :
+    pullbackCompOfEq.{uM} R g f (g.comp f) hg hf hχ rfl = pullbackComp R g f hg hf := by
+  rw [pullbackCompOfEq, eqToIso_refl, Iso.refl_trans]
+
 /-- The inverse of `pullbackComp` is the identity of the underlying elements. -/
 theorem restrictScalarsEquiv_pullbackComp_inv_app_apply (g : C(B', B'')) (f : C(B, B'))
     (hg : g b' = b'') (hf : f b = b') (M : DGLocalSystem.{uM} B'' b'' R)
@@ -187,6 +212,40 @@ theorem restrictScalarsEquiv_pullbackComp_inv_app_apply (g : C(B', B'')) (f : C(
   rw [pullbackComp_inv_app, DGRightModuleCat.comp_apply,
     DGRightModuleCat.restrictScalarsEquiv_eqToHom_apply (loopChainMap_comp R g f hg hf).symm,
     DGRightModuleCat.restrictScalarsCompApp_inv_apply]
+
+/-- `TauCeti.DGLocalSystem.pullbackComp` with the identity as the outer map: the identification
+`(id ∘ f)^* M ≅ f^* id^* M` is the pullback along `f` of `M ≅ id^* M`. -/
+theorem pullbackComp_id_left_hom_app (f : C(B, B')) (hf : f b = b')
+    (M : DGLocalSystem.{uM} B' b' R) :
+    (pullbackComp R (.id B') f (ContinuousMap.id_apply b') hf).hom.app M =
+      (pullback R f hf).map ((pullbackId R).inv.app M) := by
+  -- `erw`: `(id ∘ f)^* M` is `f^* M` only up to unfolding `ContinuousMap.comp`.
+  erw [← cancel_epi ((pullbackComp R (.id B') f (ContinuousMap.id_apply b') hf).inv.app M),
+    Iso.inv_hom_id_app]
+  ext x
+  apply (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R f hf) _).injective
+  apply (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R (.id B') (ContinuousMap.id_apply b'))
+    M).injective
+  erw [DGRightModuleCat.comp_apply, DGRightModuleCat.restrictScalars_map_apply,
+    restrictScalarsEquiv_pullbackId_inv_app_apply, DGRightModuleCat.id_apply]
+  exact (restrictScalarsEquiv_pullbackComp_inv_app_apply R (.id B') f _ hf M x).symm
+
+/-- `TauCeti.DGLocalSystem.pullbackComp` with the identity as the inner map: the identification
+`(g ∘ id)^* M ≅ id^* g^* M` is the identification `g^* M ≅ id^* g^* M`. -/
+theorem pullbackComp_id_right_hom_app (g : C(B, B')) (hg : g b = b')
+    (M : DGLocalSystem.{uM} B' b' R) :
+    (pullbackComp R g (.id B) hg (ContinuousMap.id_apply b)).hom.app M =
+      (pullbackId R).inv.app ((pullback R g hg).obj M) := by
+  -- `erw`: `(g ∘ id)^* M` is `g^* M` only up to unfolding `ContinuousMap.comp`.
+  erw [← cancel_epi ((pullbackComp R g (.id B) hg (ContinuousMap.id_apply b)).inv.app M),
+    Iso.inv_hom_id_app]
+  ext x
+  apply (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R (.id B)
+    (ContinuousMap.id_apply b)) _).injective
+  apply (DGRightModuleCat.restrictScalarsEquiv (loopChainMap R g hg) M).injective
+  erw [DGRightModuleCat.comp_apply, restrictScalarsEquiv_pullbackId_inv_app_apply,
+    DGRightModuleCat.id_apply]
+  exact (restrictScalarsEquiv_pullbackComp_inv_app_apply R g (.id B) hg _ M x).symm
 
 end DGLocalSystem
 

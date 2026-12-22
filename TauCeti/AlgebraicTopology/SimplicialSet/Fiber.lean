@@ -33,6 +33,8 @@ base, such as the sections of an inner fibration, are fibers of this kind.
 * `SSet.fiber.basePoint`: a vertex of `X` over `y`, as a vertex of the fiber.
 * `SSet.fiber.isoOfIsPullback`: the canonical fibre isomorphism for a pullback square,
   compatible with identity squares and horizontal pasting.
+* `SSet.fiber.isoOfIsPullbackOfEq`: the same isomorphism, with the vertex of the original base
+  rewritten along an equality.
 
 ## Main results
 
@@ -73,12 +75,6 @@ open modelCategoryQuillen
 variable {X Y : SSet.{u}}
 
 namespace Subcomplex
-
-/-- Restricting a map to the preimage of a subcomplex gives a pullback square. -/
-lemma isPullback_fromPreimage (q : X ⟶ Y) (A : Y.Subcomplex) :
-    IsPullback (A.preimage q).ι (A.fromPreimage q) q A.ι :=
-  (NatTrans.isPullback_of_preimage_range _ _ _ _ (fromPreimage_ι A q)
-    (by ext; simp)).flip
 
 /-- The restriction `A.fromPreimage q` of `q` over a subcomplex `A` has the right lifting property
 with respect to every map against which `q` has it: a lift for `q` of a square over `A` lands in
@@ -208,6 +204,13 @@ lemma fiber.map_ι {X' : SSet.{u}} {q : X ⟶ Y} {q' : X' ⟶ Y} (g : X ⟶ X') 
     (y : Y _⦋0⦌) : fiber.map g hg y ≫ (fiber q' y).ι = (fiber q y).ι ≫ g :=
   (rfl)
 
+/-- The induced map of fibers acts on a simplex of the fiber by the map of total spaces. -/
+@[simp]
+lemma fiber.coe_map_app {X' : SSet.{u}} {q : X ⟶ Y} {q' : X' ⟶ Y} (g : X ⟶ X')
+    (hg : g ≫ q' = q) (y : Y _⦋0⦌) {n : SimplexCategoryᵒᵖ} (x : (fiber q y : SSet).obj n) :
+    dsimp% ((fiber.map g hg y).app n x).val = g.app n x.val :=
+  (rfl)
+
 /-- The map of fibers induced by the identity is the identity. -/
 @[simp]
 lemma fiber.map_id (q : X ⟶ Y) (y : Y _⦋0⦌) : fiber.map (𝟙 X) (Category.id_comp q) y = 𝟙 _ := by
@@ -280,6 +283,51 @@ lemma fiber.isPullback (q : X ⟶ Y) (y : Y _⦋0⦌) :
     (fun s m hm _ ↦ (cancel_mono (fiber q y).ι).1 (by
       simpa only [fiber.lift_ι] using hm)))
 
+/-- The fibre is the underlying simplicial set of base change along its vertex. -/
+noncomputable def fiber.isoOverPullback (p : X ⟶ Y) (y : Y _⦋0⦌) :
+    (fiber p y : SSet) ≅ ((Over.pullback (const y : Δ[0] ⟶ Y)).obj (Over.mk p)).left :=
+  (fiber.isPullback p y).isoPullback ≪≫
+    eqToIso (Over.pullback_obj_left (const y : Δ[0] ⟶ Y) (Over.mk p)).symm
+
+/-- The pullback comparison projects to the fibre inclusion. -/
+@[reassoc (attr := simp)]
+lemma fiber.isoOverPullback_hom_fst (p : X ⟶ Y) (y : Y _⦋0⦌) :
+    (fiber.isoOverPullback p y).hom ≫ pullback.fst p (const y : Δ[0] ⟶ Y) =
+      (fiber p y).ι := by
+  simp [fiber.isoOverPullback]
+
+/-- The inverse comparison recovers the first projection. -/
+@[reassoc (attr := simp)]
+lemma fiber.isoOverPullback_inv_ι (p : X ⟶ Y) (y : Y _⦋0⦌) :
+    (fiber.isoOverPullback p y).inv ≫ (fiber p y).ι =
+      pullback.fst p (const y : Δ[0] ⟶ Y) := by
+  rw [← fiber.isoOverPullback_hom_fst, Iso.inv_hom_id_assoc]
+
+/-- The pullback description of fibres is natural in maps over the base. -/
+@[reassoc]
+lemma fiber.map_isoOverPullback_hom {S : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y}
+    (hf : f ≫ q = p) (s : S _⦋0⦌) :
+    fiber.map f hf s ≫ (fiber.isoOverPullback q s).hom =
+      (fiber.isoOverPullback p s).hom ≫ ((Over.pullback (const s : Δ[0] ⟶ S)).map
+        (Over.homMk f hf : Over.mk p ⟶ Over.mk q)).left := by
+  -- Over.pullback_obj_hom identifies the structure map with the second projection.
+  have sq : IsPullback (pullback.fst q (const s : Δ[0] ⟶ S))
+      ((Over.pullback (const s : Δ[0] ⟶ S)).obj (Over.mk q)).hom q (const s) := by
+    simpa only [Over.pullback_obj_hom, Over.mk_hom] using
+      IsPullback.of_hasPullback q (const s : Δ[0] ⟶ S)
+  apply sq.hom_ext
+  · simp
+  · exact stdSimplex.isTerminalObj₀.hom_ext _ _
+
+/-- Iso-invariant properties of the map on fibres can be checked by base change. -/
+theorem fiber.map_iff_overPullbackMap (P : MorphismProperty SSet.{u}) [P.RespectsIso]
+    {S : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y} (hf : f ≫ q = p) (s : S _⦋0⦌) :
+    P (fiber.map f hf s) ↔
+      P ((Over.pullback (const s : Δ[0] ⟶ S)).map
+        (Over.homMk f hf : Over.mk p ⟶ Over.mk q)).left := by
+  rw [← P.cancel_right_of_respectsIso (fiber.map f hf s) (fiber.isoOverPullback q s).hom,
+    fiber.map_isoOverPullback_hom, P.cancel_left_of_respectsIso]
+
 /-- Restricting a map over `Y` to the fibres over a vertex is a base change. -/
 lemma fiber.isPullback_map {X' : SSet.{u}} {q : X ⟶ Y} {q' : X' ⟶ Y}
     (g : X ⟶ X') (hg : g ≫ q' = q) (y : Y _⦋0⦌) :
@@ -317,6 +365,29 @@ lemma fiber.isoOfIsPullback_inv_ι {X' Y' : SSet.{u}} {t : X' ⟶ X} {q' : X' �
     (fiber.isoOfIsPullback sq y).inv ≫ (fiber q' y).ι =
       sq.lift (fiber q (b.app _ y)).ι (const y) (by simp) := by
   simp only [fiber.isoOfIsPullback, fiber.lift_ι]
+
+/-- The fibre isomorphism `SSet.fiber.isoOfIsPullback` of a pullback square, with the vertex of
+the original base rewritten along an equality `b.app _ y = z`. -/
+noncomputable def fiber.isoOfIsPullbackOfEq {X' Y' : SSet.{u}} {t : X' ⟶ X} {q' : X' ⟶ Y'}
+    {q : X ⟶ Y} {b : Y' ⟶ Y} (sq : IsPullback t q' q b) {y : Y' _⦋0⦌} {z : Y _⦋0⦌}
+    (h : b.app _ y = z) : (fiber q' y : SSet) ≅ (fiber q z : SSet) :=
+  fiber.isoOfIsPullback sq y ≪≫ Subcomplex.eqToIso (congrArg (fiber q) h)
+
+@[reassoc (attr := simp)]
+lemma fiber.isoOfIsPullbackOfEq_hom_ι {X' Y' : SSet.{u}} {t : X' ⟶ X} {q' : X' ⟶ Y'}
+    {q : X ⟶ Y} {b : Y' ⟶ Y} (sq : IsPullback t q' q b) {y : Y' _⦋0⦌} {z : Y _⦋0⦌}
+    (h : b.app _ y = z) :
+    (fiber.isoOfIsPullbackOfEq sq h).hom ≫ (fiber q z).ι = (fiber q' y).ι ≫ t := by
+  simp [fiber.isoOfIsPullbackOfEq]
+
+@[reassoc (attr := simp)]
+lemma fiber.isoOfIsPullbackOfEq_inv_ι {X' Y' : SSet.{u}} {t : X' ⟶ X} {q' : X' ⟶ Y'}
+    {q : X ⟶ Y} {b : Y' ⟶ Y} (sq : IsPullback t q' q b) {y : Y' _⦋0⦌} {z : Y _⦋0⦌}
+    (h : b.app _ y = z) :
+    (fiber.isoOfIsPullbackOfEq sq h).inv ≫ (fiber q' y).ι =
+      sq.lift (fiber q z).ι (const y) (by simp [h]) := by
+  subst h
+  simp [fiber.isoOfIsPullbackOfEq]
 
 /-- The fibre comparison for an identity square is the identity isomorphism. -/
 @[simp]

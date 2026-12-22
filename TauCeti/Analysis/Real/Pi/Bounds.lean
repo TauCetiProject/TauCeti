@@ -9,10 +9,11 @@ public import Mathlib.Analysis.Real.Pi.Bounds
 import Mathlib.Tactic.IntervalCases
 
 /-!
-# Comparison of powers of `π` with factorials
+# Inequalities involving `π`
 
 `Real.pi_pow_le_factorial_iff` characterizes `π ^ n ≤ n!`: it holds exactly at `n = 0`
-and for `n ≥ 7`. This module extends `Mathlib.Analysis.Real.Pi.Bounds`.
+and for `n ≥ 7`. `Real.abs_mul_two_pi_le_mul_pi_iff` compares `|t * (2 * π)|` with a multiple of
+`π`. This module extends `Mathlib.Analysis.Real.Pi.Bounds`.
 -/
 
 public section
@@ -36,6 +37,13 @@ theorem pi_pow_le_factorial_of_eq_zero_or_seven_le {n : ℕ} (hn : n = 0 ∨ 7 �
       _ = ((n + 1).factorial : ℝ) := by
         rw [Nat.factorial_succ, Nat.cast_mul, Nat.cast_succ, mul_comm]
 
+/-- When `n` is zero or at least seven, every natural power of `π ^ n / n!` is at most one. -/
+theorem pi_pow_div_factorial_pow_le_one_of_eq_zero_or_seven_le {n : ℕ}
+    (hn : n = 0 ∨ 7 ≤ n) (m : ℕ) : (π ^ n / (n.factorial : ℝ)) ^ m ≤ 1 := by
+  have h := (div_le_one (by positivity : 0 < (n.factorial : ℝ))).2
+    (pi_pow_le_factorial_of_eq_zero_or_seven_le hn)
+  exact pow_le_one₀ (by positivity) h
+
 /-- The factorial dominates the corresponding power of `π` exactly at zero and from seven on. -/
 theorem pi_pow_le_factorial_iff {n : ℕ} : π ^ n ≤ (n.factorial : ℝ) ↔ n = 0 ∨ 7 ≤ n := by
   refine ⟨fun h ↦ ?_, pi_pow_le_factorial_of_eq_zero_or_seven_le⟩
@@ -44,5 +52,9 @@ theorem pi_pow_le_factorial_iff {n : ℕ} : π ^ n ≤ (n.factorial : ℝ) ↔ n
   have hhi : n ≤ 6 := by omega
   have h₃ := (pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 3) pi_gt_three.le n).trans h
   interval_cases n <;> norm_num [Nat.factorial] at h₃
+
+/-- The multiple `t * (2 * π)` is at most `r * π` in absolute value exactly when `2 * |t| ≤ r`. -/
+theorem abs_mul_two_pi_le_mul_pi_iff {t r : ℝ} : |t * (2 * π)| ≤ r * π ↔ 2 * |t| ≤ r := by
+  rw [abs_mul, abs_of_pos two_pi_pos, ← mul_assoc, mul_le_mul_iff_left₀ pi_pos, mul_comm]
 
 end Real

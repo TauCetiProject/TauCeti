@@ -15,9 +15,15 @@ import Mathlib.FieldTheory.Minpoly.IsConjRoot
 import Mathlib.Algebra.Module.Torsion.Free
 import TauCeti.Algebra.Group.Action.Pow
 import Mathlib.NumberTheory.Cyclotomic.PrimitiveRoots
+import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+import TauCeti.RingTheory.Polynomial.Cyclotomic.RootEvaluation
 
 /-!
 # Maps determined by their value on a primitive root
+
+A power `ζ ^ i` of a primitive `k`-th root of unity, with `i ∈ ℤ` and `0 < k`, is again primitive
+exactly when `i` is prime to `k`. Hence an injective homomorphism sending `ζ` to `ζ ^ d` has `d`
+prime to `k`.
 
 The cyclotomic character `IsPrimitiveRoot.autToPow` records nothing but the power to which an
 automorphism raises the chosen primitive root, so it kills an automorphism exactly when that
@@ -64,6 +70,9 @@ A product over the `n`-th roots of unity is a product over the powers of a primi
 the factorization of `X ^ n - a ^ n`. Applied once per root, it turns the product over the
 `n`-th roots of unity of `∏_{α ∈ s} (X - α)` evaluated at `μ X` into
 `∏_{α ∈ s} (X ^ n - α ^ n)`, up to sign.
+
+Over a field `K` in which `(n : K) ≠ 0`, `K` contains a primitive `n`-th root of unity if and only
+if `X ^ n - 1` splits over `K`.
 
 ## Main results
 
@@ -123,6 +132,8 @@ the factorization of `X ^ n - a ^ n`. Applied once per root, it turns the produc
   `∏_{μ ^ n = 1} (C μ * X - C a) = (-1) ^ (n - 1) * (X ^ n - C (a ^ n))` in `R[X]`.
 * `IsPrimitiveRoot.prod_nthRootsFinset_multiset_prod_comp`: for `0 < n` and a multiset `s`,
   `∏_{μ ^ n = 1} (∏_{α ∈ s} (X - α))(μ X) = (-1) ^ ((n - 1) |s|) ∏_{α ∈ s} (X ^ n - α ^ n)`.
+* `IsPrimitiveRoot.exists_iff_splits_X_pow_sub_one`: over a field `K` with `(n : K) ≠ 0`, `K`
+  contains a primitive `n`-th root of unity iff `X ^ n - 1` splits over `K`.
 
 ## References
 
@@ -155,6 +166,29 @@ theorem _root_.IsPrimitiveRoot.zpow_intUnits_injective {R : Type*} [DivisionComm
   intro u v huv
   rcases Int.units_eq_one_or u with rfl | rfl <;>
     rcases Int.units_eq_one_or v with rfl | rfl <;> simp_all [hne.symm]
+
+/-- **The primitive integral powers of a primitive root.** For a primitive `k`-th root of unity `ζ`
+with `0 < k`, the power `ζ ^ i` is again a primitive `k`-th root of unity exactly when `i` is prime
+to `k`. This is the integral-exponent form of `IsPrimitiveRoot.pow_iff_coprime`; the reverse
+implication is `IsPrimitiveRoot.zpow_of_gcd_eq_one`. -/
+theorem _root_.IsPrimitiveRoot.zpow_iff_gcd_eq_one {G : Type*} [DivisionCommMonoid G] {ζ : G}
+    {k : ℕ} (h : IsPrimitiveRoot ζ k) (h0 : 0 < k) (i : ℤ) :
+    IsPrimitiveRoot (ζ ^ i) k ↔ i.gcd k = 1 := by
+  -- Reduce to the natural exponent `i.natAbs`, dropping the inverse when `i` is negative.
+  rw [Int.gcd, Int.natAbs_natCast, ← Nat.Coprime, ← h.pow_iff_coprime h0]
+  obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg i
+  · rw [zpow_natCast, Int.natAbs_natCast]
+  · rw [zpow_neg, zpow_natCast, IsPrimitiveRoot.inv_iff, Int.natAbs_neg, Int.natAbs_natCast]
+
+/-- **An injective map raising a primitive root to a power has a coprime exponent.** If an
+injective monoid homomorphism `f` sends a primitive `k`-th root of unity `ζ`, `0 < k`, to `ζ ^ d`,
+then `d` is prime to `k`: the image `f ζ = ζ ^ d` is again a primitive `k`-th root of unity, so
+`IsPrimitiveRoot.zpow_iff_gcd_eq_one` applies. -/
+theorem _root_.IsPrimitiveRoot.isCoprime_of_map_eq_zpow {G F : Type*} [DivisionCommMonoid G]
+    [FunLike F G G] [MonoidHomClass F G G] {f : F} (hf : Function.Injective f) {ζ : G} {k : ℕ}
+    (h : IsPrimitiveRoot ζ k) (h0 : 0 < k) {d : ℤ} (hd : f ζ = ζ ^ d) : IsCoprime d k :=
+  Int.isCoprime_iff_gcd_eq_one.mpr <|
+    (h.zpow_iff_gcd_eq_one h0 d).mp (hd ▸ h.map_of_injective hf)
 
 /-- A primitive root of unity of order greater than two in a field of characteristic zero is not
 rational: a rational root of unity has order at most two. -/
@@ -412,27 +446,26 @@ theorem _root_.IsPrimitiveRoot.prod_one_sub_pow_add_mul {m n : ℕ} {ζ : R}
 
 open Polynomial in
 /-- **Divisibility by `X ^ n - 1` from the roots of unity.** If `ζ` is a primitive `n`-th root of
-unity in an extension field `L` of `K` and a polynomial `p` over `K` vanishes at every power
-`ζ ^ r`, `r < n`, then `X ^ n - 1` divides `p`. -/
+unity in a domain `L` into which `K` embeds (a faithful `K`-algebra) and a polynomial `p` over `K`
+vanishes at every power `ζ ^ r`, `r < n`, then `X ^ n - 1` divides `p`. -/
 theorem _root_.IsPrimitiveRoot.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero {K L : Type*}
-    [Field K] [Field L] [Algebra K L] {ζ : L} {n : ℕ} (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n)
-    {p : K[X]} (hp : ∀ r < n, aeval (ζ ^ r) p = 0) : X ^ n - 1 ∣ p := by
+    [CommRing K] [CommRing L] [IsDomain L] [Algebra K L] [FaithfulSMul K L] {ζ : L} {n : ℕ}
+    (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) {p : K[X]} (hp : ∀ r < n, aeval (ζ ^ r) p = 0) :
+    X ^ n - 1 ∣ p := by
   have : NeZero n := ⟨hn.ne'⟩
-  have hmon : (X ^ n - 1 : K[X]).Monic := by simpa using monic_X_pow_sub_C (1 : K) hn.ne'
-  rw [← map_dvd_map (algebraMap K L) (algebraMap K L).injective hmon, Polynomial.map_sub,
-    Polynomial.map_pow, map_X, Polynomial.map_one, X_pow_sub_one_eq_prod hn hζ]
-  refine Finset.prod_dvd_of_coprime
-    (fun a _ b _ h ↦ pairwise_coprime_X_sub_C (s := id) Function.injective_id h) fun μ hμ ↦ ?_
-  obtain ⟨r, hr, rfl⟩ := hζ.eq_pow_of_pow_eq_one ((mem_nthRootsFinset hn 1).1 hμ)
-  rw [dvd_iff_isRoot, IsRoot.def, eval_map, ← aeval_def]
-  exact hp r hr
+  exact (X_pow_sub_one_dvd_iff_forall_eval₂_eq_zero _ _
+    (FaithfulSMul.algebraMap_injective K L) hn hζ).mpr
+    fun z hz ↦ by
+      obtain ⟨r, hr, rfl⟩ := hζ.eq_pow_of_pow_eq_one hz; simpa only [aeval_def] using hp r hr
 
 open Polynomial in
 /-- **Vanishing at an element of finite order from the roots of unity.** If `ζ` is a primitive
-`n`-th root of unity in an extension field `L` of `K` and a polynomial `p` over `K` vanishes at
-every power `ζ ^ r`, `r < n`, then `p` vanishes at every `σ` with `σ ^ n = 1` in a `K`-algebra. -/
+`n`-th root of unity in a domain `L` into which `K` embeds (a faithful `K`-algebra) and a
+polynomial `p` over `K` vanishes at every power `ζ ^ r`, `r < n`, then `p` vanishes at every `σ`
+with `σ ^ n = 1` in a `K`-algebra. -/
 theorem _root_.IsPrimitiveRoot.aeval_eq_zero_of_forall_aeval_pow_eq_zero {K L A : Type*}
-    [Field K] [Field L] [Algebra K L] [Ring A] [Algebra K A] {ζ : L} {n : ℕ}
+    [CommRing K] [CommRing L] [IsDomain L] [Algebra K L] [FaithfulSMul K L] [Ring A]
+    [Algebra K A] {ζ : L} {n : ℕ}
     (hζ : IsPrimitiveRoot ζ n) (hn : 0 < n) {σ : A} (hσ : σ ^ n = 1) {p : K[X]}
     (hp : ∀ r < n, aeval (ζ ^ r) p = 0) : aeval σ p = 0 := by
   obtain ⟨q, rfl⟩ := hζ.X_pow_sub_one_dvd_of_forall_aeval_pow_eq_zero hn hp
@@ -486,5 +519,17 @@ theorem _root_.IsPrimitiveRoot.prod_nthRootsFinset_multiset_prod_comp {n : ℕ} 
     simp only [Multiset.map_cons, Multiset.prod_cons, mul_comp, sub_comp, X_comp, C_comp,
       Finset.prod_mul_distrib, hζ.prod_nthRootsFinset_C_mul_X_sub_C hn, ih, Multiset.card_cons]
     ring
+
+open Polynomial in
+/-- Over a field `K` in which `(n : K) ≠ 0`, `K` contains a primitive `n`-th root of unity if and
+only if `X ^ n - 1` splits over `K`. -/
+theorem _root_.IsPrimitiveRoot.exists_iff_splits_X_pow_sub_one {K : Type*} [Field K] {n : ℕ}
+    [NeZero (n : K)] : (∃ ζ : K, IsPrimitiveRoot ζ n) ↔ (X ^ n - 1 : K[X]).Splits := by
+  refine ⟨fun ⟨ζ, hζ⟩ ↦ by simpa only [map_one] using X_pow_sub_one_splits hζ, fun hsplits ↦ ?_⟩
+  have hn : 0 < n := Nat.pos_of_ne_zero (NeZero.of_neZero_natCast K).out
+  have hcyc_deg : (cyclotomic n K).degree ≠ 0 := (degree_cyclotomic_pos n K hn).ne'
+  obtain ⟨ζ, hζ⟩ := (hsplits.of_dvd (by simpa only [map_one] using X_pow_sub_C_ne_zero hn (1 : K))
+    (cyclotomic.dvd_X_pow_sub_one n K)).exists_eval_eq_zero hcyc_deg
+  exact ⟨ζ, (isRoot_cyclotomic_iff (n := n)).mp hζ⟩
 
 end TauCeti

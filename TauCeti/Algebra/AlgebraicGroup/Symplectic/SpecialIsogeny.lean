@@ -83,18 +83,12 @@ private def specialIsogenyPointsMap :
   app A := GrpCat.ofHom (specialIsogenyPoints A)
   naturality {A B} f := by
     ext q
-    have hmap (p : HopfAlgebra.points (H := S) A) :
-        (HopfAlgebra.pointsFunctor.map f) p = AlgHom.mapValue f.hom p := by
-      apply WithConv.ofConv_injective
-      ext x
-      rw [HopfAlgebra.pointsFunctor_map_apply_apply, AlgHom.mapValue_apply,
-        ofConv_toConv, AlgHom.comp_apply]
     -- Evaluate categorical composition before rewriting the functor's action on points.
     change specialIsogenyPoints B ((HopfAlgebra.pointsFunctor.map f) q) =
       (HopfAlgebra.pointsFunctor.map f) (specialIsogenyPoints A q)
-    exact (congrArg (specialIsogenyPoints B) (hmap q)).trans
+    exact (congrArg (specialIsogenyPoints B) (HopfAlgebra.pointsFunctor_map_eq_mapValue f q)).trans
       ((mapValue_specialIsogenyPoints f q).symm.trans
-        (hmap (specialIsogenyPoints A q)).symm)
+        (HopfAlgebra.pointsFunctor_map_eq_mapValue f (specialIsogenyPoints A q)).symm)
 
 /-- The coordinate Hopf-algebra endomorphism of the exceptional `Sp₄` isogeny over `𝔽₂`. -/
 def specialIsogenyCoordinateMap : S ⟶ S :=

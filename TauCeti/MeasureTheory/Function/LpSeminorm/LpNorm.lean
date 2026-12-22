@@ -9,7 +9,9 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Inner
+import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
@@ -46,17 +48,32 @@ norm as the integral of the squared pointwise norm, the analogue of Mathlib's
 For a right-invariant measure on an additive group, translation does not change the `Lᵖ` norm
 (`MeasureTheory.lpNorm_comp_sub_right`).
 
+On a finite type with measurable singletons and a finite measure, the `Lᵖ` norm for `0 < p < ∞`
+is the finite sum `(∑ x, μ {x} ‖f x‖ ^ p) ^ (1 / p)`
+(`MeasureTheory.lpNorm_eq_sum_norm_rpow_toReal`).
+For a probability measure, `lpNorm f p μ` is monotone in `p` up to any exponent at which `f` is
+in `Lᵖ` (`MeasureTheory.lpNorm_le_lpNorm_of_exponent_le`).
+
 Additional helpers convert `eLpNorm` estimates into bounds for the Bochner `L¹` integral
 `∫ x, ‖f x‖ ∂μ`:
 * `MeasureTheory.Integrable.integral_norm_le_integral_norm_of_eLpNorm_one_le` — transfers
   `eLpNorm f 1 μ ≤ eLpNorm g 1 μ` to `∫ x, ‖f x‖ ∂μ ≤ ∫ x, ‖g x‖ ∂μ` when `g` is integrable.
 * `MeasureTheory.integral_norm_lt_of_eLpNorm_one_lt_ofReal` — transfers
   `eLpNorm f 1 μ < ENNReal.ofReal η` to `∫ x, ‖f x‖ ∂μ < η` with no extra hypotheses.
+
+Convergence of scalar integrals of powers of pointwise norms gives convergence of the `Lᵖ`
+norm of scalar multiples of composed functions
+(`MeasureTheory.tendsto_lpNorm_smul_comp_of_tendsto_integral`). This applies to arbitrary
+measures and index filters and requires only eventual strong measurability of the products.
+
+An almost everywhere bound `‖g x‖ ≤ β` bounds the real `L^∞` norm,
+`(eLpNorm g ⊤ μ).toReal ≤ max β 0` (`MeasureTheory.toReal_eLpNorm_top_le_max_of_ae_bound`).
 -/
 
 public section
 
-open scoped ENNReal InnerProductSpace
+open Filter
+open scoped ENNReal InnerProductSpace Topology
 
 namespace MeasureTheory
 
@@ -122,6 +139,14 @@ theorem integral_norm_lt_of_eLpNorm_one_lt_ofReal {f : α → F} {η : ℝ}
     aestronglyMeasurable_of_eLpNorm_ne_top (ne_top_of_lt h)
   rw [← lpNorm_one_eq_integral_norm hf, ← toReal_eLpNorm]
   exact ENNReal.toReal_lt_of_lt_ofReal h
+
+/-- An almost everywhere bound `‖g x‖ ≤ β` bounds the real `L^∞` norm of `g` by `max β 0`. The
+`max` is needed because `β` may be negative, which forces `μ = 0`. -/
+theorem toReal_eLpNorm_top_le_max_of_ae_bound {g : α → F} (hg : AEStronglyMeasurable g μ)
+    {β : ℝ} (hgβ : ∀ᵐ x ∂μ, ‖g x‖ ≤ β) : (eLpNorm g ⊤ μ).toReal ≤ max β 0 := by
+  rw [eLpNorm_exponent_top hg]
+  exact ENNReal.toReal_le_of_le_ofReal (le_max_right _ _)
+    ((eLpNormEssSup_le_of_ae_bound hgβ).trans (ENNReal.ofReal_le_ofReal (le_max_left _ _)))
 
 /-- Scaling by a nonnegative real `c` multiplies `lpNorm` by `c`: the form of Mathlib's
 `MeasureTheory.lpNorm_const_smul` without the norm of the scalar. -/
@@ -241,5 +266,52 @@ theorem lpNorm_comp_sub_right [AddGroup α] [MeasurableAdd α] [μ.IsAddRightInv
   rw [← toReal_eLpNorm, ← toReal_eLpNorm]
   conv_rhs => rw [← (measurePreserving_sub_right μ c).map_eq]
   rw [(measurableEmbedding_subRight c).eLpNorm_map_measure, Function.comp_def]
+
+/-- **`lpNorm` on a finite space.** On a finite type with measurable singletons and a finite
+measure, the `Lᵖ` norm for `0 < p < ∞` is the finite sum
+`(∑ x, μ {x} ‖f x‖ ^ p) ^ (1 / p)`. -/
+theorem lpNorm_eq_sum_norm_rpow_toReal [Fintype α] [MeasurableSingletonClass α]
+    [IsFiniteMeasure μ] (hp₀ : p ≠ 0) (hp : p ≠ ∞) (f : α → F) :
+    lpNorm f p μ = (∑ x, μ.real {x} * ‖f x‖ ^ p.toReal) ^ p.toReal⁻¹ := by
+  rw [lpNorm_eq_integral_norm_rpow_toReal hp₀ hp .of_discrete, integral_fintype .of_finite]
+  simp only [smul_eq_mul]
+
+/-- For a probability measure, `lpNorm f p μ` is monotone in the exponent `p` up to an exponent
+`q` with `f ∈ L^q(μ)`: the real-valued form of `MeasureTheory.eLpNorm_le_eLpNorm_of_exponent_le`.
+The hypothesis `f ∈ L^q(μ)` is needed because `lpNorm f q μ` is `0` off `L^q`. -/
+theorem lpNorm_le_lpNorm_of_exponent_le [IsProbabilityMeasure μ] {f : α → F} {q : ℝ≥0∞}
+    (hpq : p ≤ q) (hf : MemLp f q μ) : lpNorm f p μ ≤ lpNorm f q μ :=
+  ENNReal.toReal_mono hf.eLpNorm_ne_top (eLpNorm_le_eLpNorm_of_exponent_le hpq)
+
+/-- Convergence of scalar norm-power integrals to the product of the factor integrals gives
+convergence of the `Lᵖ` norm of a scalar multiple of a composed function to the product of the
+factor norms. Only eventual strong measurability of the products is required. -/
+theorem tendsto_lpNorm_smul_comp_of_tendsto_integral {α β ι 𝕜 X : Type*}
+    [MeasurableSpace α] [MeasurableSpace β] [NormedField 𝕜] [NormedAddCommGroup X]
+    [NormedSpace 𝕜 X] {μ : Measure α} {ν : Measure β} {l : Filter ι}
+    {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) {w : α → 𝕜} {f : β → X} {φ : ι → α → β}
+    (hw : AEStronglyMeasurable w μ) (hf : AEStronglyMeasurable f ν)
+    (hm : ∀ᶠ i in l, AEStronglyMeasurable (fun x ↦ w x • f (φ i x)) μ)
+    (hlim : Tendsto (fun i ↦ ∫ x, ‖w x‖ ^ p.toReal * ‖f (φ i x)‖ ^ p.toReal ∂μ) l
+      (𝓝 ((∫ z, ‖f z‖ ^ p.toReal ∂ν) * ∫ x, ‖w x‖ ^ p.toReal ∂μ))) :
+    Tendsto (fun i ↦ lpNorm (fun x ↦ w x • f (φ i x)) p μ) l
+      (𝓝 (lpNorm w p μ * lpNorm f p ν)) := by
+  have hroot := (Real.continuous_rpow_const (q := p.toReal⁻¹) (by positivity)).tendsto
+    ((∫ z, ‖f z‖ ^ p.toReal ∂ν) * ∫ x, ‖w x‖ ^ p.toReal ∂μ) |>.comp hlim
+  have hvalue : ((∫ z, ‖f z‖ ^ p.toReal ∂ν) * ∫ x, ‖w x‖ ^ p.toReal ∂μ) ^ p.toReal⁻¹ =
+      lpNorm w p μ * lpNorm f p ν := by
+    rw [lpNorm_eq_integral_norm_rpow_toReal hp0 hp hw,
+      lpNorm_eq_integral_norm_rpow_toReal hp0 hp hf,
+      Real.mul_rpow (integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _)
+        (integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _)]
+    exact mul_comm _ _
+  rw [hvalue] at hroot
+  apply hroot.congr'
+  filter_upwards [hm] with i hi
+  simp only [Function.comp_apply]
+  rw [lpNorm_eq_integral_norm_rpow_toReal hp0 hp hi]
+  congr 1
+  exact integral_congr_ae (.of_forall fun x ↦ by
+    simp only [norm_smul, Real.mul_rpow (norm_nonneg _) (norm_nonneg _)])
 
 end MeasureTheory

@@ -30,12 +30,14 @@ action is such a group. It is `ι z = e⁻¹ (χ z • L z)`, where
 (`TauCeti.exists_equivariant_contMDiff_chart_of_compactSpace`), and `χ` is a smooth
 `K`-invariant cutoff equal to `1` near `0` that keeps `χ z • L z` inside a ball in the target of
 `e` (`TauCeti.exists_invariant_cutoff_smul_mem_ball`). Unlike `e⁻¹ ∘ L`, this
-map is defined on the whole of `Z`, as the slice theorem requires.
+map is defined and `K`-equivariant on the whole of `Z`, so the action map `[g, z] ↦ g • ι z` is
+defined on all of `G ×_K Z`.
 
-**The tube.** The slice theorem
-(`TauCeti.BalancedProduct.exists_partialDiffeomorph_liftRightTranslation`) applied to `ι` gives a
-`G`-equivariant diffeomorphism `Φ : G ×_K V ≅ G • ι(V)`, `Φ [g, z] = g • ι z`, from a
-`K`-invariant open neighbourhood `V` of `0`, with `Φ [1, 0] = p`. Its differential at `[1, 0]`
+**The tube.** By the slice theorem (`TauCeti.exists_isLinearSlice_of_finiteDimensional`), `ι`
+restricts to a linear slice on a `K`-invariant open neighbourhood `V` of `0`, which is the fibre of
+a tube (`TauCeti.IsLinearSlice.exists_partialDiffeomorph_liftRightTranslation`): a `G`-equivariant
+diffeomorphism `Φ : G ×_K V ≅ G • ι(V)`, `Φ [g, z] = g • ι z`, with `Φ [1, 0] = p`. Its
+differential at `[1, 0]`
 is prescribed by `L`: for the projection `q : G × Z → G ×_K Z`,
 
 `dΦ_{[1, 0]} (dq_{(1, 0)} (ξ, z)) = ξ_M(p) + L z`
@@ -67,6 +69,9 @@ tubes can be compared on the common model `G ×_K Z`.
 
 * `TauCeti.BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq`: the tube
   `G ×_K V ≅ G • ι(V)` of a proper action with prescribed differential at `[1, 0]`.
+* `ProperSMul.exists_partialDiffeomorph_liftRightTranslation`: the slice theorem at a point `x`
+  of a proper action, with `K = G_x` and a linear slice `V` complementary to the orbit tangent
+  space, on which `G_x` acts linearly.
 * `TauCeti.isCompl_orbitTangent_range_comp`, `TauCeti.comp_smul_eq_mfderiv_smul_comp`: a linear
   slice composed with an isomorphism matching the orbit directions and the action of `K` is a
   linear slice.
@@ -105,11 +110,10 @@ variable [I.Boundaryless] [IsClosed (K : Set G)] [ContMDiffSMul 𝓘(ℝ, F) I �
   [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
 
 /-- **The tube of a proper action with a prescribed linear slice.** Let `G` act properly on `M`,
-let `K` be the stabilizer of `p` with a Lie group structure of dimension `dim 𝔤_p`, as the
-closed-subgroup structure has, and let `L : Z → T_p M` be an injective linear map from a
-finite-dimensional representation `Z` of `K`, with range a complement of the orbit tangent space
-`𝔤 · p`, intertwining the action of `K` on `Z` with its tangent representation at `p`:
-`L (k • z) = dk_p (L z)`. Then there are
+let `K` be the stabilizer of `p`, with a Lie group structure, and let `L : Z → T_p M` be an
+injective linear map from a finite-dimensional representation `Z` of `K`, with range a complement
+of the orbit tangent space `𝔤 · p`, intertwining the action of `K` on `Z` with its tangent
+representation at `p`: `L (k • z) = dk_p (L z)`. Then there are
 
 * a smooth `K`-equivariant slice `ι : Z → M` with `ι 0 = p` and differential `L` at `0`;
 * a `K`-invariant open neighbourhood `V` of `0`;
@@ -121,7 +125,6 @@ such that the differential of `Φ` at `[1, 0]` is prescribed by `L`: for the pro
 `q : G × Z → G ×_K Z`, `dΦ_{[1, 0]} (dq_{(1, 0)} (ξ, z)) = ξ_M(p) + L z`. -/
 theorem exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq [CompleteSpace EM]
     [IM.Boundaryless] [ProperSMul G M] {p : M} (hK : (K : Set G) = stabilizer G p)
-    (hF : finrank ℝ F = finrank ℝ ((InfinitesimalAction.fundamental I G IM M).isotropy p))
     (L : EZ →L[ℝ] TangentSpace IM p) (hLinj : Injective L)
     (hLc : IsCompl ((InfinitesimalAction.fundamental I G IM M).orbitTangent p)
       (LinearMap.range L.toLinearMap))
@@ -158,15 +161,77 @@ theorem exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq [CompleteSpace
   let ι' : EZ →ₑ[((↑) : K → G)] M := ⟨ι, hιK⟩
   -- `⇑ι'` is `ι` by definition, so the slice data transfer to `ι'` unchanged.
   have hι'L : mfderiv 𝓘(ℝ, EZ) IM ι' 0 = L := hιL
-  obtain ⟨V, Φ, hV, h0V, hVK, hΦ, hsource, htarget, hsymm⟩ :=
-    exists_partialDiffeomorph_liftRightTranslation (ι := ι') hι (z₀ := 0) (fun k ↦ smul_zero k)
-      hK (by rw [hι'L]; exact hLinj) (by rw [hι'L]; exact hLc) hF
-  refine ⟨ι', V, Φ, hι, rfl, hιL, hV, h0V, hVK, hΦ, hsource, htarget, hsymm, fun ξ z ↦ ?_⟩
+  have := ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, EZ)) (G := K) (M := EZ) ∞
+  -- `ι` restricts to a linear slice on `V`, which is the fibre of the tube `Φ`.
+  obtain ⟨V, hV⟩ := exists_isLinearSlice_of_finiteDimensional (I := I) (σ := ι')
+    (.of_forall fun z ↦ hι.contMDiffAt) (.of_forall fun z k ↦ hιK k z) hK
+    (by rw [hι'L]; exact hLinj) (by rw [hι'L]; exact hLc)
+  obtain ⟨Φ, hΦ, hsource, htarget, hsymm⟩ :=
+    hV.exists_partialDiffeomorph_liftRightTranslation (F := F)
+  refine ⟨ι', V, Φ, hι, rfl, hιL, hV.isOpen, hV.zero_mem, hV.smul_mem, hΦ, hsource, htarget,
+    hsymm, fun ξ z ↦ ?_⟩
   rw [hΦ, mfderiv_liftRightTranslation_mfderiv_quotientMk_one (ι := ι') hι 0 ξ z, hι'L]
   -- `ι' 0` is `ι 0` by definition.
   rfl
 
 end BalancedProduct
+
+/-! ### The slice theorem at a point of a proper action -/
+
+section Proper
+
+variable [I.Boundaryless] [FiniteDimensional ℝ E] [IM.Boundaryless] [FiniteDimensional ℝ EM]
+  [ProperSMul G M]
+
+variable (I IM)
+
+include I IM in
+/-- **The tube around an orbit, with a linear slice.** Let `x` be a point of a proper smooth action
+of a finite-dimensional real Lie group, whose stabilizer `K = G_x` is a Lie group modelled on a
+finite-dimensional space `F` and acting smoothly on `G`, for instance with the structure of the
+closed-subgroup theorem `TauCeti.Lie.EmbeddedLieSubgroupData.ofIsClosed`. Then `K` acts smoothly
+and linearly on a subspace `V` of the model space of `M` that is complementary to the orbit tangent
+space at `x` and on which `K` acts by the restriction of its tangent representation at `x`. There
+are a smooth `K`-equivariant map `ι : V → M` with `ι 0 = x` and differential at `0` the inclusion
+of `V`, an open `K`-invariant neighbourhood `W` of `0` in `V`, and a `G`-equivariant partial
+diffeomorphism from the manifold `G ×_K V` to `M` acting as `[g, v] ↦ g • ι v`, with source
+`G ×_K W` and target `G • ι(W)`. This is the slice theorem with the linear slice `V`. -/
+theorem _root_.ProperSMul.exists_partialDiffeomorph_liftRightTranslation (x : M)
+    [FiniteDimensional ℝ F] [ChartedSpace F (stabilizer G x)]
+    [LieGroup 𝓘(ℝ, F) ∞ (stabilizer G x)] [ContMDiffSMul 𝓘(ℝ, F) I ∞ (stabilizer G x) G] :
+    haveI : T2Space G := I.t2Space_of_lieGroup ∞
+    haveI : IsClosed (stabilizer G x : Set G) := (ProperSMul.isCompact_stabilizer x).isClosed
+    ∃ (V : Submodule ℝ EM) (_ : DistribMulAction (stabilizer G x) V)
+      (_ : ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ (stabilizer G x) V),
+      IsCompl ((InfinitesimalAction.fundamental I G IM M).orbitTangent x)
+        (LinearMap.range (V.subtypeL : V →L[ℝ] TangentSpace IM x).toLinearMap) ∧
+      (∀ (k : stabilizer G x) (v : V),
+        V.subtypeL (k • v) = mfderiv IM IM (fun y : M ↦ (k : G) • y) x (V.subtypeL v)) ∧
+      letI := BalancedProduct.rightTranslationChartedSpace (stabilizer G x) V I 𝓘(ℝ, V) F
+      ∃ (ι : V →ₑ[((↑) : stabilizer G x → G)] M) (W : Set V)
+        (Φ : PartialDiffeomorph 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × V)) IM
+          (BalancedProduct (stabilizer G x) (stabilizer G x).RightTranslation V) M ∞),
+        ContMDiff 𝓘(ℝ, V) IM ∞ ι ∧ ι 0 = x ∧ mfderiv 𝓘(ℝ, V) IM ι 0 = V.subtypeL ∧
+        IsOpen W ∧ (0 : V) ∈ W ∧ (∀ k : stabilizer G x, ∀ v ∈ W, k • v ∈ W) ∧
+        ⇑Φ = BalancedProduct.liftRightTranslation ι ∧
+        Φ.source = {y | ∃ g, ∃ v ∈ W,
+          y = BalancedProduct.mk (stabilizer G x) ((stabilizer G x).toRightTranslation g) v} ∧
+        Φ.target = {y | ∃ g : G, ∃ v ∈ W, y = g • ι v} ∧
+        ∀ g : G, ∀ y ∈ Φ.target, Φ.symm (g • y) = g • Φ.symm y := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have hKc : IsCompact (stabilizer G x : Set G) := ProperSMul.isCompact_stabilizer x
+  have : IsClosed (stabilizer G x : Set G) := hKc.isClosed
+  -- A complement `V` of the orbit tangent space, on which `K` acts smoothly and linearly by the
+  -- restricted tangent representation.
+  obtain ⟨V, _, hVs, hVc, hVK⟩ :=
+    exists_contMDiffSMul_isCompl_orbitTangent_of_isCompact_stabilizer (I' := IM) I hKc (F := F)
+  -- The slice theorem for the linear slice `V ⊆ T_x M`.
+  obtain ⟨ι, W, Φ, hι, hι0, hιL, hW, h0W, hWK, hΦ, hsource, htarget, hΦsymm, -⟩ :=
+    BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq (I := I)
+      (K := stabilizer G x) (F := F) (p := x) rfl V.subtypeL Subtype.val_injective hVc hVK
+  exact ⟨V, _, hVs, hVc, hVK, ι, W, Φ, hι, hι0, hιL, hW, h0W, hWK, hΦ, hsource, htarget, hΦsymm⟩
+
+end Proper
 
 /-! ### Transporting a linear slice along an isomorphism -/
 

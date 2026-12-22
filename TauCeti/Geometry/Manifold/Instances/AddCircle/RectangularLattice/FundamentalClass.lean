@@ -50,6 +50,10 @@ them: the first is minus the second
   orientations of the circles.
 * `TauCeti.singularHomologyMap_rectangularLatticeQuotientDiffeomorph_intFundamentalClass`: it
   sends the fundamental class `[ℂ ⧸ Λ]` to `-([ℝ / pℤ] × [ℝ / qℤ])`.
+* `TauCeti.`
+  `singularHomologyMap_prodMap_comp_rectangularLatticeQuotientDiffeomorph_neg_intFundamentalClass`:
+  so the torus `(s, t) ↦ (s, γ t)` over a loop `γ`, parametrized by `ℂ ⧸ Λ` with the reversed
+  complex orientation, has class `[ℝ / pℤ] × γ_*[ℝ / qℤ]`.
 
 ## References
 
@@ -117,19 +121,42 @@ theorem singularHomologyMap_rectangularLatticeQuotientDiffeomorph_intFundamental
       rw [coe_rectangularLatticeQuotientDiffeomorph]
       exact isOrientationPreservingAt_rectangularLatticeQuotientAddEquiv p q x
   rw [← complexHomologicalOrientation_def] at key
-  -- That class is `[ℝ / pℤ] × (-[ℝ / qℤ])`.
-  have h := AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod p
-    (n := 0) (by simp) (AddCircle.orientation q) (by simp)
-  rw [AddCircle.intFundamentalClass_toHomologicalOrientation_orientation, pow_zero, one_smul,
-    map_neg, HomologicalOrientation.intFundamentalClass_def, ← key,
+  -- That class is `-([ℝ / pℤ] × [ℝ / qℤ])`.
+  have h :=
+    AddCircle.intFundamentalClass_toHomologicalOrientation_orientation_prod_orientation p q
+      (by simp)
+  rw [HomologicalOrientation.intFundamentalClass_def, ← key,
     HomologicalOrientation.map_uliftIntIso_mapFundamentalClass] at h
   have hΦ : (rectangularLatticeQuotientDiffeomorph p q n).toHomeomorph.toContinuousMap =
       (rectangularLatticeQuotientDiffeomorph p q 1).toHomeomorph.toContinuousMap :=
     ContinuousMap.ext fun _ ↦ by simp
-  rw [hΦ, ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
-    addCircleProdFundamentalClass_def]
-  -- `h` is stated in the degrees `0 + 1` and `0 + 1 + (0 + 1)` of the product lemma, which are `1`
-  -- and `2` by evaluation.
+  rw [hΦ, ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map]
   exact h
+
+/-- **The class of a torus over a loop.** For a continuous loop `γ : ℝ / qℤ → Y`, the torus
+`(s, t) ↦ (s, γ t)` in `(ℝ / pℤ) × Y`, parametrized by `ℂ ⧸ (pℤ + qiℤ)` through
+`[z] ↦ ([Re z], [Im z])` and oriented opposite to the complex orientation, has class
+`[ℝ / pℤ] × γ_*[ℝ / qℤ]`, the cross product of the circuit class of the first circle with the image
+of the circuit class of the second. -/
+theorem
+    singularHomologyMap_prodMap_comp_rectangularLatticeQuotientDiffeomorph_neg_intFundamentalClass
+    {Y : Type} [TopologicalSpace Y] (γ : C(AddCircle q, Y)) (n : ℕ∞ω) :
+    ContinuousMap.singularHomologyMap ℤ 2 (((ContinuousMap.id (AddCircle p)).prodMap γ).comp
+        (rectangularLatticeQuotientDiffeomorph p q n).toHomeomorph.toContinuousMap)
+        ((-complexHomologicalOrientation (ℂ ⧸ rectangularLattice p q)).intFundamentalClass
+          Complex.finrank_real_complex) =
+      TopCat.singularHomologyCrossBilinear ℤ (TopCat.of (AddCircle p)) (TopCat.of Y) 1 1 2 rfl
+        (AddCircle.fundamentalClass p)
+        (ContinuousMap.singularHomologyMap ℤ 1 γ (AddCircle.fundamentalClass q)) := by
+  have h := congrArg
+    (ContinuousMap.singularHomologyMap ℤ 2 ((ContinuousMap.id (AddCircle p)).prodMap γ))
+    (singularHomologyMap_rectangularLatticeQuotientDiffeomorph_intFundamentalClass p q n)
+  rw [map_neg, addCircleProdFundamentalClass_def,
+    TopCat.singularHomologyCrossBilinear_naturality_right] at h
+  rw [HomologicalOrientation.intFundamentalClass_neg]
+  -- Term mode: the class `[ℂ ⧸ Λ]` is read in `H₂` through `singularHomologyFunctor`, the map
+  -- `singularHomologyMap` through `singularChains`, and the two agree only after unfolding.
+  exact (map_neg _ _).trans
+    (neg_eq_iff_eq_neg.2 ((ContinuousMap.singularHomologyMap_comp _ _ _).trans h))
 
 end TauCeti

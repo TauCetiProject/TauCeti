@@ -17,7 +17,9 @@ principal block `Q_{AA}` is invertible. Splitting the rows `Q_{A,·}` of `Q` int
 `Q_{AA}⁻¹ Q_{A,-A} v_{-A}`. This is the block-inverse identity behind conditioning a Gaussian
 vector through its precision matrix.
 
-It also records the covariance and cross-product identities for these normalized rows.
+It also records the covariance and cross-product identities for these normalized rows, and, for
+a selection `e : r → n` of rows of an `n × r` matrix `x` whose square block
+`x' = x.submatrix e id` is invertible, that the rows `e` of `x * x'⁻¹` form the identity matrix.
 
 ## Main results
 
@@ -25,6 +27,8 @@ It also records the covariance and cross-product identities for these normalized
 * `Matrix.inv_submatrix_mul_mul_inv_mul_transpose`: normalized rows transport `Q⁻¹` to `Q_{AA}⁻¹`.
 * `Matrix.inv_submatrix_mul_mul_inv_mul_transpose_submatrix_eq_zero`: the cross product with
   coordinate selectors outside the block vanishes.
+* `Matrix.submatrix_mul_nonsing_inv_submatrix`: the rows `e` of `x * x'⁻¹` form the identity
+  matrix, entrywise `Matrix.mul_nonsing_inv_submatrix_apply`.
 
 The statement is adapted from `MSSS/Lattice/GaussianMarkov.lean` of
 <https://github.com/bjbraams/lean-MSSS>, with blocks indexed by finite sets.
@@ -104,5 +108,23 @@ theorem inv_submatrix_mul_mul_inv_mul_transpose_submatrix_eq_zero {m n : Type*}
     simp [Matrix.mul_apply, Matrix.one_apply, hef a b]
   rw [Matrix.mul_assoc (Q.submatrix e e)⁻¹, submatrix_id_mul_nonsing_inv hdet, Matrix.mul_assoc,
     hselect, Matrix.mul_zero]
+
+section RowSelection
+
+variable {r n : Type*} [Fintype r] [DecidableEq r] {e : r → n} {x : Matrix n r α}
+
+/-- If the block `x' = x.submatrix e id` of the rows `e` of `x` is invertible, the rows `e` of
+`x * x'⁻¹` form the identity matrix. -/
+theorem submatrix_mul_nonsing_inv_submatrix (h : IsUnit (x.submatrix e id).det) :
+    (x * (x.submatrix e id)⁻¹).submatrix e id = 1 := by
+  rw [submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_id_id, mul_nonsing_inv _ h]
+
+/-- If the block `x' = x.submatrix e id` of the rows `e` of `x` is invertible, the entry of
+`x * x'⁻¹` at the row `e c` and the column `b` is the entry `(c, b)` of the identity matrix. -/
+theorem mul_nonsing_inv_submatrix_apply (h : IsUnit (x.submatrix e id).det) (c b : r) :
+    (x * (x.submatrix e id)⁻¹) (e c) b = (1 : Matrix r r α) c b :=
+  congrFun₂ (submatrix_mul_nonsing_inv_submatrix h) c b
+
+end RowSelection
 
 end Matrix

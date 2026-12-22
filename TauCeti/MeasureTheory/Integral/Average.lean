@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.Holder
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Norms and basic inequalities for averages
@@ -58,14 +59,25 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   `g`, `Φ ∘ g` are integrable; it rests on `ConvexOn.continuousOn_Ici_of_monotoneOn`.
 * `TauCeti.enorm_setAverage_rpow_le`, `TauCeti.enorm_setAverage_le`: Hölder's bounds on an
   average over an arbitrary set, in `∫⁻` and `Lᵖ` form.
+* `TauCeti.measure_mul_enorm_setAverage_rpow_le`: the measure form of Hölder's bound,
+  `μ s * ‖⨍_s f‖ₑ ^ q ≤ ∫⁻_s ‖f‖ₑ ^ q` for `q ≥ 1`.
+* `TauCeti.enorm_setAverage_le_eLpNorm_top`: the extended norm of the average over a set is at
+  most the `L^∞` seminorm of `f` on the set, `‖⨍_s f‖ₑ ≤ eLpNorm f ∞ (μ.restrict s)`.
 * `TauCeti.enorm_setAverage_le_setLAverage`: the extended norm of an average over a set is at most
   the average of the extended norm over the set.
 * `TauCeti.measure_mul_enorm_setAverage_le`: the measure of a set times the extended norm of the
   average over it is at most the integral of the extended norm over it.
 * `TauCeti.average_mono_ae`: the average of integrable real functions is monotone under an almost
   everywhere inequality.
+* `TauCeti.setAverage_const_add`: on a set of positive finite measure, adding a constant `c` to an
+  integrable function adds `c` to its average.
+* `ContinuousOn.setAverage_pos_of_mem_closure_interior`: a real function continuous, almost
+  everywhere nonnegative and integrable on a set of finite measure, and positive at one of its
+  points adherent to the interior of the set, has positive average over it.
 * `TauCeti.setLAverage_enorm_eq_ofReal_setAverage_norm`: the mean of the extended norm of an
   integrable function over a set is the `ENNReal.ofReal` of the mean of its norm.
+* `TauCeti.ofReal_setAverage_norm_le_setLAverage_enorm`: without integrability, the
+  `ENNReal.ofReal` of the mean of the norm is still at most the mean of the extended norm.
 * `TauCeti.ofReal_setAverage_norm_rpow`: the same for the power `‖h‖ ^ k`, `k ≥ 0`.
 * `ContinuousLinearMap.average_apply`: an average of continuous linear maps, applied to a vector,
   is the average of the applications.
@@ -76,6 +88,9 @@ inner product spaces (`InnerProduct`), change of variables and scalar multiples 
   `‖c - d‖ ≤ ⨍_s ‖g - c‖ + (μ t / μ s) ⨍_t ‖g - d‖`.
 * `TauCeti.setLAverage_le_div_mul_setLAverage_of_subset`: the average of a nonnegative function
   over a subset `s ⊆ t` is at most `μ t / μ s` times its average over `t`.
+* `TauCeti.rpow_setLAverage_le_mul_rpow_setLAverage_of_subset`: if moreover `t` has finite
+  measure and `μ t ≤ K μ s`, the `r`-th power of the average over `s` is at most `K ^ r` times that
+  over `t`, for `r ≥ 0`.
 * `TauCeti.enorm_setAverage_sub_le_of_subset`: the extended-norm form of
   `TauCeti.norm_setAverage_sub_le_of_subset`.
 * `TauCeti.norm_setAverage_le_of_norm_le_const_ae'` and
@@ -181,6 +196,15 @@ theorem setLAverage_enorm_eq_ofReal_setAverage_norm {μ : Measure α} {s : Set �
   simp only [ofReal_norm]
 
 omit [NormedSpace ℝ E] in
+/-- The `ENNReal.ofReal` of the mean of the norm of a function over a set is at most the mean of
+its extended norm. Unlike `TauCeti.setLAverage_enorm_eq_ofReal_setAverage_norm`, this needs no
+integrability. -/
+theorem ofReal_setAverage_norm_le_setLAverage_enorm (μ : Measure α) (g : α → E) (s : Set α) :
+    ENNReal.ofReal (⨍ x in s, ‖g x‖ ∂μ) ≤ ⨍⁻ x in s, ‖g x‖ₑ ∂μ := by
+  simpa only [Real.eNorm_of_nonneg (average_nonneg fun _ ↦ norm_nonneg _), eNorm_norm] using
+    enorm_setAverage_le_setLAverage μ (fun x ↦ ‖g x‖) s
+
+omit [NormedSpace ℝ E] in
 /-- The `ENNReal.ofReal` of the mean of `‖h‖ ^ k` over a set, for `k ≥ 0` and `‖h‖ ^ k`
 integrable there, is the mean of `‖h‖ₑ ^ k`. -/
 theorem ofReal_setAverage_norm_rpow {μ : Measure α} {s : Set α} {h : α → E} {k : ℝ} (hk : 0 ≤ k)
@@ -205,7 +229,32 @@ theorem average_mono_ae {f g : X → ℝ} (hf : Integrable f μ) (hg : Integrabl
   rw [average_eq, average_eq, smul_eq_mul, smul_eq_mul]
   exact mul_le_mul_of_nonneg_left (integral_mono_ae hf hg h) (inv_nonneg.2 measureReal_nonneg)
 
+/-- A real function continuous, almost everywhere nonnegative and integrable on a set `s` of
+finite measure has positive average over `s` once it is positive at a point of `s` adherent to
+the interior of `s`, as is every point of an open set. -/
+theorem _root_.ContinuousOn.setAverage_pos_of_mem_closure_interior [TopologicalSpace X]
+    [μ.IsOpenPosMeasure] {s : Set X} {g : X → ℝ} {y : X} (hg : ContinuousOn g s)
+    (hfin : μ s ≠ ⊤) (hi : IntegrableOn g s μ) (hnn : 0 ≤ᵐ[μ.restrict s] g) (hy : y ∈ s)
+    (hy' : y ∈ closure (interior s)) (hpos : 0 < g y) : 0 < ⨍ z in s, g z ∂μ := by
+  have hint : 0 < ∫ z in s, g z ∂μ := hg.setIntegral_pos_of_mem_closure_interior hi hnn hy hy' hpos
+  have hμ : 0 < μ s := (isOpen_interior.measure_pos μ (closure_nonempty_iff.1 ⟨y, hy'⟩)).trans_le
+    (measure_mono interior_subset)
+  rw [setAverage_eq, smul_eq_mul]
+  exact mul_pos (inv_pos.2 (ENNReal.toReal_pos hμ.ne' hfin)) hint
+
 end Mono
+
+section ConstAdd
+
+/-- On a set of positive finite measure, adding a constant to an integrable function adds it to
+the average. -/
+theorem setAverage_const_add {X E : Type*} [MeasurableSpace X] [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {μ : Measure X} {s : Set X} {g : X → E} (c : E)
+    (hg : IntegrableOn g s μ) (h₀ : μ s ≠ 0) (hfin : μ s ≠ ∞) :
+    ⨍ x in s, (c + g x) ∂μ = c + ⨍ x in s, g x ∂μ := by
+  rw [setAverage_fun_add (integrableOn_const hfin) hg, setAverage_const h₀ hfin]
+
+end ConstAdd
 
 section Holder
 
@@ -240,6 +289,33 @@ theorem enorm_setAverage_rpow_le {q : ℝ} (hq : 1 ≤ q) :
         rw [← mul_assoc, ENNReal.inv_rpow, ← ENNReal.rpow_neg, ← ENNReal.rpow_add _ _ hs0 hs,
           hexp, ENNReal.rpow_neg_one]
 
+/-- **Hölder's bound on an average**, in measure form: for `q ≥ 1`,
+`μ s * ‖⨍_s f‖ₑ ^ q ≤ ∫⁻_s ‖f‖ₑ ^ q`, that is, the measure of a set `s` times the `q`-th power of
+the extended norm of the average of `f` over `s` is at most the lower integral of `‖f‖ₑ ^ q` over
+`s`. This is the `q`-th power version of `measure_mul_enorm_setAverage_le`. No finiteness,
+measurability or integrability hypothesis is needed, since the average is zero on a set of infinite
+measure and for a function not integrable on `s`. -/
+theorem measure_mul_enorm_setAverage_rpow_le {q : ℝ} (hq : 1 ≤ q) :
+    mu s * ‖⨍ y in s, f y ∂mu‖ₑ ^ q ≤ ∫⁻ y in s, ‖f y‖ₑ ^ q ∂mu := by
+  by_cases hs : mu s = ∞
+  · simp [setAverage_eq, measureReal_def, hs, ENNReal.zero_rpow_of_pos (one_pos.trans_le hq)]
+  rcases eq_or_ne (mu s) 0 with hs0 | hs0
+  · simp [hs0]
+  calc mu s * ‖⨍ y in s, f y ∂mu‖ₑ ^ q
+      ≤ mu s * ((mu s)⁻¹ * ∫⁻ y in s, ‖f y‖ₑ ^ q ∂mu) := by
+        gcongr
+        exact enorm_setAverage_rpow_le hq
+    _ = ∫⁻ y in s, ‖f y‖ₑ ^ q ∂mu := by
+        rw [← mul_assoc, ENNReal.mul_inv_cancel hs0 hs, one_mul]
+
+/-- The extended norm of the average of `f` over a set `s` is at most the essential supremum of
+`‖f‖ₑ` on `s`, that is, the `L^∞` seminorm of `f` on `s`:
+`‖⨍_s f‖ₑ ≤ eLpNorm f ∞ (μ.restrict s)`. This is the `p = ∞` case of `enorm_setAverage_le`. -/
+theorem enorm_setAverage_le_eLpNorm_top :
+    ‖⨍ y in s, f y ∂mu‖ₑ ≤ eLpNorm f ∞ (mu.restrict s) :=
+  ((enorm_setAverage_le_setLAverage mu f s).trans
+    (laverage_le_essSup (μ := mu.restrict s) fun x ↦ ‖f x‖ₑ)).trans eLpNormEssSup_le_eLpNorm_top
+
 /-- **Hölder's bound on an average**: the average of `f` over a set `s` is at most
 `μ s ^ (-1/p)` times the `Lᵖ` seminorm of `f` on `s`, for `1 ≤ p ≤ ∞`. At `p = 1` this is the
 bound by the average of `‖f‖`, and the volume factor sharpens as `p` grows because a larger
@@ -249,10 +325,7 @@ is needed, since a function not integrable on `s` has average zero. -/
 theorem enorm_setAverage_le (hp : 1 ≤ p) :
     ‖⨍ y in s, f y ∂mu‖ₑ ≤ mu s ^ (-(p.toReal)⁻¹) * eLpNorm f p (mu.restrict s) := by
   rcases eq_or_ne p ∞ with rfl | hp'
-  · rw [ENNReal.toReal_top, inv_zero, neg_zero, ENNReal.rpow_zero, one_mul]
-    exact ((enorm_setAverage_le_setLAverage mu f s).trans
-      (laverage_le_essSup (μ := mu.restrict s) fun x ↦ ‖f x‖ₑ)).trans
-        eLpNormEssSup_le_eLpNorm_top
+  · simpa using enorm_setAverage_le_eLpNorm_top
   by_cases hf : IntegrableOn f s mu
   swap
   · simp [setAverage_eq, integral_undef hf]
@@ -272,11 +345,33 @@ section LAverage
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
+/-- If a function takes values in a closed interval almost everywhere for a finite
+nonzero measure, its average belongs to that interval. -/
+theorem laverage_mem_Icc
+    [IsFiniteMeasure μ] [NeZero μ] {g : X → ℝ≥0∞} {a b : ℝ≥0∞}
+    (h : ∀ᵐ x ∂μ, g x ∈ Set.Icc a b) : (⨍⁻ x, g x ∂μ) ∈ Set.Icc a b := by
+  constructor
+  · exact (laverage_const (μ := μ) a).symm.trans_le
+      (laverage_mono_ae (h.mono fun _ hx ↦ hx.1))
+  · exact (laverage_mono_ae (h.mono fun _ hx ↦ hx.2)).trans_eq (laverage_const (μ := μ) b)
+
 /-- A finite constant factor comes out of the lower average, as it does out of the average
 (`MeasureTheory.average_const_mul`). -/
 theorem laverage_const_mul {c : ℝ≥0∞} (hc : c ≠ ∞) (f : X → ℝ≥0∞) :
     ⨍⁻ x, c * f x ∂μ = c * ⨍⁻ x, f x ∂μ := by
   rw [laverage_eq, laverage_eq, lintegral_const_mul' _ _ hc, mul_div_assoc]
+
+/-- A set over which the lower average of `f` exceeds some `t` has positive measure. -/
+theorem measure_pos_of_lt_setLAverage {s : Set X} {f : X → ℝ≥0∞} {t : ℝ≥0∞}
+    (h : t < ⨍⁻ x in s, f x ∂μ) : 0 < μ s := by
+  refine pos_iff_ne_zero.2 fun h0 ↦ ?_
+  rw [setLAverage_eq, setLIntegral_measure_zero _ _ h0, ENNReal.zero_div] at h
+  exact ENNReal.not_lt_zero h
+
+/-- A lower bound `t` on the lower average of `f` over `s` gives `t μ(s) ≤ ∫⁻_s f`. -/
+theorem mul_measure_le_setLIntegral_of_le_setLAverage {s : Set X} {f : X → ℝ≥0∞} {t : ℝ≥0∞}
+    (h : t ≤ ⨍⁻ x in s, f x ∂μ) : t * μ s ≤ ∫⁻ x in s, f x ∂μ :=
+  ENNReal.mul_le_of_le_div (by rwa [setLAverage_eq] at h)
 
 /-- A constant term comes out of the lower average over a set of finite nonzero measure. -/
 theorem setLAverage_add_const {s : Set X} (hs0 : μ s ≠ 0) (hs : μ s ≠ ∞) (f : X → ℝ≥0∞)
@@ -399,7 +494,7 @@ at most the mean of `‖g‖²`. If `μ s` is `0` or `∞`, both averages are `0
 theorem sq_setAverage_norm_le_setAverage_norm_sq {E : Type*} [NormedAddCommGroup E]
     {s : Set X} {g : X → E} (hg2 : IntegrableOn (fun x ↦ ‖g x‖ ^ 2) s μ) :
     (⨍ x in s, ‖g x‖ ∂μ) ^ 2 ≤ ⨍ x in s, ‖g x‖ ^ 2 ∂μ := by
-  have h1 := pow_le_pow_left' (enorm_setAverage_le_setLAverage μ (fun x ↦ ‖g x‖) s) 2
+  have h1 := pow_le_pow_left (enorm_setAverage_le_setLAverage μ (fun x ↦ ‖g x‖) s) 2
   simp only [eNorm_norm] at h1
   have h := h1.trans (sq_setLAverage_enorm_le_ofReal_setAverage_norm_sq hg2)
   have ha : 0 ≤ ⨍ x in s, ‖g x‖ ∂μ := average_nonneg fun _ ↦ norm_nonneg _
@@ -510,6 +605,20 @@ theorem setLAverage_le_div_mul_setLAverage_of_subset {g : X → ℝ≥0∞} (hst
       ← ENNReal.div_eq_inv_mul]
   rw [setLAverage_eq, setLAverage_eq, h]
   exact ENNReal.div_le_div_right (lintegral_mono_set hst) _
+
+/-- If `s ⊆ t`, `t` has finite measure and `μ t ≤ K μ s`, then for `r ≥ 0` the `r`-th power of
+the average of a nonnegative function over `s` is at most `K ^ r` times the `r`-th power of its
+average over `t`.
+Taking `r = 1 / q` and the integrand `g ^ q`, passing from `s` to `t` costs at most the factor
+`K ^ (1 / q)` in a `q`-th power mean. -/
+theorem rpow_setLAverage_le_mul_rpow_setLAverage_of_subset {g : X → ℝ≥0∞} {r : ℝ} {K : ℝ≥0∞}
+    (hr : 0 ≤ r) (hst : s ⊆ t) (ht : μ t ≠ ⊤) (hK : μ t ≤ K * μ s) :
+    (⨍⁻ x in s, g x ∂μ) ^ r ≤ K ^ r * (⨍⁻ x in t, g x ∂μ) ^ r := by
+  have havg : ⨍⁻ x in s, g x ∂μ ≤ K * ⨍⁻ x in t, g x ∂μ :=
+    (setLAverage_le_div_mul_setLAverage_of_subset hst ht).trans
+      (mul_le_mul_left (ENNReal.div_le_of_le_mul hK) _)
+  rw [← ENNReal.mul_rpow_of_nonneg _ _ hr]
+  exact ENNReal.rpow_le_rpow havg hr
 
 /-- The average of `f` over a subset `s` of `t` differs from a constant `c` by at most `μ t / μ s`
 times the average of `‖f - c‖ₑ` over `t`. This is the extended-norm form of

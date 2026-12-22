@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Topology
+import Mathlib.RingTheory.Spectrum.Prime.Noetherian
 
 /-!
 # Rings with finitely many prime ideals
@@ -29,6 +31,8 @@ the base, a discrete valuation ring étale over the base.
   finitely many prime ideals.
 * `PrimeSpectrum.natCard_of_krullDimLE_one`: a local domain of Krull dimension at most one that is
   not a field has exactly two prime ideals.
+* `PrimeSpectrum.natCard_le_finrank`: a finite algebra over a field has at most its dimension
+  many prime ideals.
 * `PrimeSpectrum.exists_notMem_isLocalization_atPrime_away`: in a ring with finitely many prime
   ideals, the localization at a prime `p` is the localization away from some `f ∉ p`.
 -/
@@ -67,6 +71,19 @@ theorem natCard_of_krullDimLE_one [IsDomain R] [IsLocalRing R] [Ring.KrullDimLE 
     · exact ⟨true, rfl⟩
   rw [Nat.card_congr (Equiv.ofBijective pts ⟨hinj, hsurj⟩).symm]
   simp
+
+/-- The number of prime ideals in a finite algebra over a field is bounded by its dimension. -/
+theorem natCard_le_finrank (K A : Type*) [Field K] [CommRing A]
+    [Algebra K A] [Module.Finite K A] : Nat.card (PrimeSpectrum A) ≤ Module.finrank K A := by
+  have : IsArtinianRing A := .of_finite K A
+  have := Fintype.ofFinite (PrimeSpectrum A)
+  rw [Nat.card_eq_fintype_card, IsArtinianRing.finrank_eq_sum_primeSpectrum (R := A) K,
+    Fintype.card_eq_sum_ones]
+  refine Finset.sum_le_sum fun p _ ↦ ?_
+  have : Module.Finite K (Localization.AtPrime p.asIdeal) :=
+    .of_surjective (Algebra.algHom K A (Localization.AtPrime p.asIdeal)).toLinearMap
+      (IsArtinianRing.localization_surjective p.asIdeal.primeCompl (Localization.AtPrime p.asIdeal))
+  exact Module.finrank_pos
 
 /-- **Localizing at a prime of a ring with finitely many primes inverts a single element.** If
 `R` has finitely many prime ideals, then for every prime `p` there is some `f ∉ p` such that

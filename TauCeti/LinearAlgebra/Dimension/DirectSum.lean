@@ -9,6 +9,9 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import Mathlib.LinearAlgebra.DirectSum.Finite
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # Ranks and direct sums
@@ -23,6 +26,10 @@ dimension count for vector spaces.
 whose supremum need not be the whole module, and
 `TauCeti.finrank_biSup_eq_sum_finrank_of_iSupIndep` for the members of such a family indexed by a
 finite set.
+
+Conversely, over a division ring, subspaces that span a finite-dimensional space and whose
+dimensions add up to at most its dimension form an internal direct sum,
+`TauCeti.isInternal_of_iSup_eq_top_of_sum_finrank_le`.
 
 `TauCeti.finsum_finrank_eq_finrank_of_isInternal` is the same count for a decomposition indexed by
 an arbitrary type in which all but finitely many summands vanish, written with `finsum`. A graded
@@ -101,6 +108,29 @@ theorem finsum_finrank_eq_finrank_of_isInternal [DecidableEq ι] (h : DirectSum.
   exact Fintype.sum_equiv hV.subtypeEquivToFinset.symm _ _ fun _ ↦ rfl
 
 end Ring
+
+section DivisionRing
+
+variable {K : Type*} [DivisionRing K] [AddCommGroup M] [Module K M] [FiniteDimensional K M]
+  {V : ι → Submodule K M}
+
+/-- **Subspaces that span a finite-dimensional vector space and whose dimensions add up to at
+most its dimension form an internal direct sum.** This is the converse of
+`TauCeti.finrank_eq_sum_finrank_of_isInternal`. -/
+theorem isInternal_of_iSup_eq_top_of_sum_finrank_le [Fintype ι] [DecidableEq ι]
+    (htop : ⨆ i, V i = ⊤) (hrank : ∑ i, finrank K (V i) ≤ finrank K M) :
+    DirectSum.IsInternal V := by
+  -- The canonical map `⨁ i, V i → M` is surjective because the `V i` span, and a surjection
+  -- from a space of at most the dimension of its target is a bijection.
+  have hsurj : Function.Surjective (DirectSum.coeLinearMap V) := by
+    rw [← LinearMap.range_eq_top, DirectSum.range_coeLinearMap, htop]
+  have hdim : finrank K (DirectSum ι fun i ↦ V i) = finrank K M := by
+    have h := LinearMap.finrank_le_finrank_of_surjective hsurj
+    rw [Module.finrank_directSum] at h ⊢
+    exact le_antisymm hrank h
+  exact ⟨(LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mpr hsurj, hsurj⟩
+
+end DivisionRing
 
 end TauCeti
 

@@ -8,9 +8,11 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.ScalarTests
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
+import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.Analysis.Normed.Module.RCLike.Extend
 import Mathlib.Analysis.Normed.Module.Span
+import Mathlib.MeasureTheory.Constructions.Polish.Basic
 import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.Analysis.Normed.Operator.Norming
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Completion
@@ -29,13 +31,26 @@ set. The full-dual criterion requires no completeness of the target or supportin
 Scalar tests also detect a.e. equality: two functions agree a.e. if a separating family of
 functionals does not distinguish them a.e. (`TauCeti.ae_eq_of_separating_tests`). In a separable
 inner product space, the inner products with constant vectors are such a family
-(`TauCeti.ae_eq_of_forall_inner`). They also detect a.e. norm bounds: over `ℝ` or `ℂ`, an a.e.
-strongly measurable function is bounded a.e. by `b` once the real parts of all its scalar tests
-of norm at most one are (`MeasureTheory.AEStronglyMeasurable.ae_norm_le_of_forall_ae_abs_re_le`).
+(`TauCeti.ae_eq_of_forall_inner`). Two fields of continuous linear maps into an inner product
+space agree a.e. if their entries in countable bases do
+(`TauCeti.ae_eq_of_forall_inner_apply_ae_eq`). They also detect a.e. norm bounds: over `ℝ` or
+`ℂ`, an a.e. strongly measurable function is bounded a.e. by `b` once the real parts of all its
+scalar tests of norm at most one are
+(`MeasureTheory.AEStronglyMeasurable.ae_norm_le_of_forall_ae_abs_re_le`).
 
 The proofs apply the pointwise Pettis criteria to the null-measurable σ-algebra and then
 use Mathlib's `aestronglyMeasurable_iff_nullMeasurable_separable` to return to the original
 measure space.
+
+The criteria persist for a σ-algebra `m` other than the ambient σ-algebra of the measure, for
+instance a sub-σ-algebra: `AEStronglyMeasurable[m]` asks for an `m`-strongly measurable version,
+while the exceptional null sets are ambient null sets
+(`TauCeti.aestronglyMeasurable_iff_aestronglyMeasurable_separating_tests` and
+`TauCeti.aestronglyMeasurable_iff_aestronglyMeasurable_scalar_tests`). The null-measurable route
+is unavailable there, since ambient null sets need not belong to `m`. Instead, countably many
+tests embed the complete separable supporting subspace into a countable power of the scalar
+field, and Mathlib's Lusin–Souslin theorem `Continuous.measurableEmbedding` inverts this embedding
+measurably. Completeness of the supporting subspace is used here, also in the full-dual form.
 
 The same tests characterize a.e. finite strong measurability, which asks for approximation by
 simple functions supported on sets of finite measure, for arbitrary measures: essential
@@ -110,6 +125,19 @@ theorem ae_eq_of_forall_inner {𝕜 H S : Type*} [RCLike 𝕜] [NormedAddCommGro
   refine (sub_ae_eq_zero _ _).1 (ae_eq_zero_of_forall_inner (𝕜 := 𝕜) fun v ↦ ?_)
   filter_upwards [h v] with x hx
   simp [inner_sub_right, hx]
+
+/-- Two fields of continuous linear maps `E →L[𝕜] F` agree a.e. if all their entries
+`⟪A s (b i), b' j⟫` in bases `b` of `E` and `b'` of `F`, indexed by countable types, agree a.e.:
+the entries determine an operator, and countably many null sets have a null union. -/
+theorem ae_eq_of_forall_inner_apply_ae_eq {𝕜 E F S ι κ : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
+    [Countable ι] [Countable κ] [MeasurableSpace S] {μ : Measure S} {A B : S → E →L[𝕜] F}
+    (b : Module.Basis ι 𝕜 E) (b' : Module.Basis κ 𝕜 F)
+    (h : ∀ i j, (fun s ↦ inner 𝕜 (A s (b i)) (b' j)) =ᵐ[μ] fun s ↦ inner 𝕜 (B s (b i)) (b' j)) :
+    A =ᵐ[μ] B := by
+  filter_upwards [ae_all_iff.2 fun i ↦ ae_all_iff.2 fun j ↦ h i j] with s hs
+  exact ContinuousLinearMap.coe_injective
+    (b.ext fun i ↦ InnerProductSpace.ext_inner_right_basis b' fun j ↦ hs i j)
 
 section Separating
 
@@ -241,6 +269,98 @@ theorem aefinStronglyMeasurable_iff_scalar_tests {f : S → X} :
       fun x' _ ↦ (htest x').exists_set_sigmaFinite⟩
 
 end RCLike
+
+section SubSigmaAlgebra
+
+/-! ### Strong measurability for a σ-algebra other than the ambient one -/
+
+section Separating
+
+variable {𝕜 X S : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  {m m₀ : MeasurableSpace S} {μ : Measure[m₀] S}
+
+/-- **A.e. Pettis measurability for an arbitrary σ-algebra, with separating tests.** Let `f` be
+essentially valued in a complete separable subspace `E`, and let `Y` separate the points of `E`.
+Then `f` agrees a.e. with an `m`-strongly measurable function exactly when each scalar evaluation
+from `Y` does. The σ-algebra `m` need not be related to the ambient σ-algebra of `μ`, and the
+exceptional null set may depend on the test. -/
+theorem aestronglyMeasurable_iff_aestronglyMeasurable_separating_tests
+    {E : Submodule 𝕜 X} [CompleteSpace E] [SeparableSpace E]
+    {Y : Set (StrongDual 𝕜 X)} (hsep : ∀ x ∈ E, (∀ x' ∈ Y, x' x = 0) → x = 0)
+    {f : S → X} (hf : ∀ᵐ s ∂μ, f s ∈ E) :
+    AEStronglyMeasurable[m] f μ ↔ ∀ x' ∈ Y, AEStronglyMeasurable[m] (fun s ↦ x' (f s)) μ := by
+  classical
+  refine ⟨fun h x' _ ↦ x'.continuous.comp_aestronglyMeasurable h, fun htest ↦ ?_⟩
+  rcases subsingleton_or_nontrivial E with hE | hE
+  · refine (aestronglyMeasurable_const (b := (0 : X))).congr ?_
+    filter_upwards [hf] with s hs
+    exact congrArg Subtype.val (Subsingleton.elim (0 : E) ⟨f s, hs⟩)
+  -- A nonzero vector of the separable space `E` spans a copy of `𝕜`, so `𝕜` is second countable.
+  obtain ⟨e, he⟩ := exists_ne (0 : E)
+  have : SecondCountableTopology 𝕜 :=
+    (ContinuousLinearEquiv.toSpanNonzeroSingleton 𝕜 e he).toHomeomorph.isEmbedding
+      |>.secondCountableTopology
+  obtain ⟨Y₀, hY₀, hY₀c, hsep₀⟩ := E.exists_countable_separating_subset hsep
+  have : Countable Y₀ := hY₀c.to_subtype
+  choose φ hφ hfφ using fun y : Y₀ ↦ htest y (hY₀ y.property)
+  borelize 𝕜
+  borelize (↥E)
+  -- The countably many tests in `Y₀` embed the Polish space `E` into `Y₀ → 𝕜`.
+  let T : E → Y₀ → 𝕜 := fun x y ↦ (y : StrongDual 𝕜 X) x
+  have hT : Continuous T :=
+    continuous_pi fun y ↦ (y : StrongDual 𝕜 X).continuous.comp continuous_subtypeVal
+  have hTinj : Function.Injective T := by
+    intro x z hxz
+    refine Subtype.ext (sub_eq_zero.1 (hsep₀ _ (E.sub_mem x.property z.property)
+      fun x' hx' ↦ ?_))
+    rw [map_sub, sub_eq_zero]
+    exact congrFun hxz ⟨x', hx'⟩
+  -- A measurable left inverse of `T`, applied to the vector of test versions, is the version.
+  let ψ : (Y₀ → 𝕜) → E := Function.extend T id fun _ ↦ 0
+  have hψ : Measurable ψ :=
+    (hT.measurableEmbedding hTinj).measurable_extend measurable_id measurable_const
+  have hΦ : Measurable[m] fun s (y : Y₀) ↦ φ y s :=
+    @Measurable.of_eval _ _ _ m _ _ fun y ↦ (hφ y).measurable
+  refine ⟨_, continuous_subtypeVal.comp_stronglyMeasurable (hψ.comp hΦ).stronglyMeasurable, ?_⟩
+  filter_upwards [hf, ae_all_iff.2 hfφ] with s hs hφs
+  have : (fun y : Y₀ ↦ φ y s) = T ⟨f s, hs⟩ := funext fun y ↦ (hφs y).symm
+  rw [Function.comp_apply, this]
+  exact (congrArg Subtype.val (hTinj.extend_apply id _ ⟨f s, hs⟩)).symm
+
+end Separating
+
+section RCLike
+
+variable {𝕜 X S : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X] [CompleteSpace X]
+  {m m₀ : MeasurableSpace S} {μ : Measure[m₀] S}
+
+/-- **A.e. Pettis measurability for an arbitrary σ-algebra.** A function into a Banach space
+agrees a.e. with an `m`-strongly measurable function exactly when it is essentially valued in a
+closed separable linear subspace and every continuous linear scalar evaluation agrees a.e. with
+an `m`-strongly measurable function. The σ-algebra `m` need not be related to the ambient
+σ-algebra of `μ`, and the exceptional null set may depend on the test. -/
+theorem aestronglyMeasurable_iff_aestronglyMeasurable_scalar_tests {f : S → X} :
+    AEStronglyMeasurable[m] f μ ↔
+      (∃ E : Submodule 𝕜 X, IsClosed (E : Set X) ∧ IsSeparable (E : Set X) ∧
+        ∀ᵐ s ∂μ, f s ∈ E) ∧
+      ∀ x' : StrongDual 𝕜 X, AEStronglyMeasurable[m] (fun s ↦ x' (f s)) μ := by
+  refine ⟨fun hf ↦ ⟨?_, fun x' ↦ x'.continuous.comp_aestronglyMeasurable hf⟩, ?_⟩
+  · obtain ⟨⟨E, hEc, hEs, hE⟩, -⟩ :=
+      (@stronglyMeasurable_iff_scalar_tests _ 𝕜 _ m _ _ _ _).1 hf.stronglyMeasurable_mk
+    refine ⟨E, hEc, hEs, ?_⟩
+    filter_upwards [hf.ae_eq_mk] with s hs
+    rw [hs]
+    exact hE s
+  rintro ⟨⟨E, hEc, hEs, hfE⟩, htest⟩
+  have : SeparableSpace E := hEs.separableSpace
+  have : CompleteSpace E := hEc.completeSpace_coe
+  exact (aestronglyMeasurable_iff_aestronglyMeasurable_separating_tests (Y := univ)
+    (fun x _ hx ↦ SeparatingDual.eq_zero_of_forall_dual_eq_zero fun x' ↦ hx x' trivial) hfE).2
+    fun x' _ ↦ htest x'
+
+end RCLike
+
+end SubSigmaAlgebra
 
 end TauCeti
 

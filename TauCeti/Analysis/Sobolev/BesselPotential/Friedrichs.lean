@@ -57,7 +57,9 @@ of elliptic equations: for an operator `P = ∑ φ_m ∂^m` of order two with Sc
 On the Fourier side `J_ε` multiplies by `θ(ε ξ)` and multiplication by `φ` is convolution with
 `𝓕 φ`, so for a Schwartz function `u`
 
-`𝓕 (φ J_ε u - J_ε (φ u)) ξ = ∫ 𝓕 φ (ξ - η) (θ(ε η) - θ(ε ξ)) 𝓕 u η dη`.
+`𝓕 (φ J_ε u - J_ε (φ u)) ξ = ∫ 𝓕 φ (ξ - η) (θ(ε η) - θ(ε ξ)) 𝓕 u η dη`
+
+(`SchwartzMap.fourier_smulLeftCLM_fourierMultiplierCLM_sub_apply`).
 
 The difference of the symbols is small exactly where the convolution kernel is large:
 
@@ -185,37 +187,6 @@ section NormedSpace
 
 variable [NormedSpace ℂ F]
 
-private theorem integrable_fourier_sub_smul_fourier (φ : 𝓢(E, ℂ)) (f : 𝓢(E, F)) (ξ : E) :
-    Integrable (fun y ↦ 𝓕 φ (ξ - y) • 𝓕 f y) :=
-  ((𝓕 φ).integrable.comp_sub_left ξ).smul_of_top_left ((𝓕 f).memLp ⊤)
-
-section CompleteSpace
-
-variable [CompleteSpace F]
-
-/-- The Fourier transform of the commutator `φ J_ε f - J_ε (φ f)` of the Friedrichs mollifier
-`J_ε` with symbol `θ(ε ·)` and multiplication by `φ`. -/
-private theorem fourier_smulLeftCLM_fourierMultiplierCLM_sub_apply (φ θ : 𝓢(E, ℂ)) (ε : ℝ)
-    (f : 𝓢(E, F)) (ξ : E) :
-    𝓕 (smulLeftCLM F (φ : E → ℂ) (fourierMultiplierCLM F (fun ζ ↦ θ (ε • ζ)) f) -
-        fourierMultiplierCLM F (fun ζ ↦ θ (ε • ζ)) (smulLeftCLM F (φ : E → ℂ) f)) ξ =
-      ∫ y, 𝓕 φ (ξ - y) • ((θ (ε • y) - θ (ε • ξ)) • 𝓕 f y) := by
-  have hg : (fun ζ : E ↦ θ (ε • ζ)).HasTemperateGrowth := by fun_prop
-  have hJ (v : 𝓢(E, F)) (x : E) :
-      𝓕 (fourierMultiplierCLM F (fun ζ ↦ θ (ε • ζ)) v) x = θ (ε • x) • 𝓕 v x := by
-    rw [fourierMultiplierCLM_apply, fourier_fourierInv_eq, smulLeftCLM_apply_apply hg]
-  have h := integral_sub (integrable_fourier_sub_smul_fourier φ
-    (fourierMultiplierCLM F (fun ζ ↦ θ (ε • ζ)) f) ξ)
-    ((integrable_fourier_sub_smul_fourier φ f ξ).smul (θ (ε • ξ)))
-  simp only [Pi.smul_apply, integral_smul] at h
-  rw [fourier_sub, sub_apply, fourier_smulLeftCLM_apply_eq_integral_sub, hJ,
-    fourier_smulLeftCLM_apply_eq_integral_sub, ← h]
-  refine integral_congr_ae (.of_forall fun y ↦ ?_)
-  simp only [hJ]
-  module
-
-end CompleteSpace
-
 /-- **Friedrichs' estimate on the Fourier side**, for Schwartz functions. For `|ε| ≤ 1`,
 
 `‖⟨ξ⟩ ^ (s + 1) 𝓕 (φ J_ε f - J_ε (φ f))‖_{L²} ≤ C ‖⟨ξ⟩ ^ s 𝓕 f‖_{L²}`
@@ -239,7 +210,8 @@ theorem eLpNorm_rpow_smul_fourier_smulLeftCLM_fourierMultiplierCLM_sub_le (s : �
   rw [← integral_const_mul]
   refine eLpNorm_rpow_smul_fourier_le_of_eq_integral
     (((𝓕 φ).integrable_one_add_norm_sq_rpow_mul_norm ((|s| + 2) / 2)).const_mul _) (by fun_prop)
-    (fun ζ ↦ by positivity) (fourier_smulLeftCLM_fourierMultiplierCLM_sub_apply φ θ ε f)
+    (fun ζ ↦ by positivity)
+    (fourier_smulLeftCLM_fourierMultiplierCLM_sub_apply φ (g := fun ζ ↦ θ (ε • ζ)) (by fun_prop) f)
     fun ξ y ↦ ?_
   -- Peetre's inequality for `⟨ξ⟩ ^ s` and the symbol difference estimate for `⟨ξ⟩`.
   have hP := TauCeti.one_add_norm_add_sq_rpow_le_mul s y (ξ - y)

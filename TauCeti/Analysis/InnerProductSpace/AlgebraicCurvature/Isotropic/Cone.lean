@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Cone
 public import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Isotropic.Basic
+import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.Isotropic.ComplexSectional
 import TauCeti.Analysis.InnerProductSpace.AlgebraicCurvature.QuarterPinching
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Compact
 import TauCeti.Analysis.InnerProductSpace.Trace.Basic
@@ -31,6 +32,14 @@ tensor `h ⊙ g` on an orthonormal four-frame `f` is `2 ∑ᵢ h(fᵢ, fᵢ)`, w
 traceless. The positive multiples of the round tensor lie in the interior of the PIC2 cone, hence
 of both cones.
 
+The PIC2 cone sits between the cone of nonnegative curvature operators and the cone of
+nonnegative sectional curvature (Brendle–Schoen, Proposition 12). For the first inclusion, the
+isotropic expression of `r` on vectors `f₀, f₁, f₂, f₃` is `⟪R α, α⟫ + ⟪R β, β⟫`, where
+`R = curvatureEndomorphism r` and `α = f₀ ∧ f₂ - f₁ ∧ f₃`, `β = f₀ ∧ f₃ + f₁ ∧ f₂` are the real
+and imaginary parts of the complex bivector `(f₀ + i f₁) ∧ (f₂ + i f₃)`. In particular the PIC2
+cone contains every plane curvature tensor, and in dimension at least four its nonzero elements
+have positive scalar curvature.
+
 ## Main definitions
 
 * `TauCeti.FourTensor.picCone`: the cone of algebraic curvature tensors with nonnegative isotropic
@@ -45,6 +54,12 @@ of both cones.
 * `TauCeti.FourTensor.comap_algebraicCurvaturePullback_picCone` and
   `TauCeti.FourTensor.comap_algebraicCurvaturePullback_pic2Cone`: orthogonal invariance.
 * `TauCeti.FourTensor.salient_pic2Cone`: the PIC2 cone is salient in dimension at least four.
+* `IsAlgebraicCurvature.isotropicExpression_eq_inner_curvatureEndomorphism_add_inner`:
+  the isotropic expression as a sum of two values of the curvature operator.
+* `TauCeti.FourTensor.nonnegCurvatureOperatorCone_le_pic2Cone`: a nonnegative curvature operator
+  satisfies PIC2.
+* `TauCeti.FourTensor.scalar_pos_of_mem_pic2Cone`: in dimension at least four, nonzero elements of
+  the PIC2 cone have positive scalar curvature.
 * `TauCeti.FourTensor.mem_interior_picCone` and `TauCeti.FourTensor.mem_interior_pic2Cone`: the
   interiors are the strict conditions.
 * `TauCeti.FourTensor.nonempty_interior_pic2Cone` and
@@ -59,7 +74,7 @@ of both cones.
 * M. Micallef and J. D. Moore, *Minimal two-spheres and the topology of manifolds with positive
   curvature on totally isotropic two-planes*, Ann. of Math. (2) 127 (1988), 199–227.
 * S. Brendle and R. Schoen, *Manifolds with 1/4-pinched curvature are space forms*,
-  J. Amer. Math. Soc. 22 (2009), 287–307, Section 2.
+  J. Amer. Math. Soc. 22 (2009), 287–307, Section 2 and Proposition 12.
 -/
 
 public section
@@ -102,7 +117,7 @@ variable (V) in
 `isotropicExpression r f ≥ 0` on every orthonormal four-frame `f`. When `V` has no orthonormal
 four-frame the condition is vacuous. -/
 def picCone : ProperCone ℝ (algebraicCurvatureSubmodule V) :=
-  ⨅ (f : Fin 4 → V) (_ : Orthonormal ℝ f), (ProperCone.positive ℝ ℝ).comap (pic2ExpressionL f 1 1)
+  ⨅ (f : Fin 4 → V) (_ : Orthonormal ℝ f), (ProperCone.nonneg ℝ ℝ).comap (pic2ExpressionL f 1 1)
 
 variable (V) in
 /-- The PIC2 cone of algebraic curvature tensors: `pic2Expression r f l m ≥ 0` on every
@@ -110,7 +125,7 @@ orthonormal four-frame `f` and all `l, m ∈ [-1, 1]`. When `V` has no orthonorm
 condition is vacuous. -/
 def pic2Cone : ProperCone ℝ (algebraicCurvatureSubmodule V) :=
   ⨅ (f : Fin 4 → V) (_ : Orthonormal ℝ f) (l : Icc (-1 : ℝ) 1) (m : Icc (-1 : ℝ) 1),
-    (ProperCone.positive ℝ ℝ).comap (pic2ExpressionL f l m)
+    (ProperCone.nonneg ℝ ℝ).comap (pic2ExpressionL f l m)
 
 @[simp]
 theorem mem_picCone {r : algebraicCurvatureSubmodule V} :
@@ -221,9 +236,9 @@ theorem mem_interior_picCone {r : algebraicCurvatureSubmodule V} :
       exact (continuous_pic2Expression.comp ((Continuous.prodMk_right q.val).comp
         (Continuous.prodMk_left ((1 : ℝ), (1 : ℝ))))).continuousOn)
     fun f hf h ↦ by
-      have := congr($h ⟨constantCurvature V,
-        mem_algebraicCurvatureSubmodule.mpr isAlgebraicCurvature_constantCurvature⟩)
-      simp only [pic2ExpressionL_apply, pic2Expression_constantCurvature hf, zero_apply] at this
+      have := congr($h (roundTensor V))
+      simp only [pic2ExpressionL_apply, coe_roundTensor, pic2Expression_constantCurvature hf,
+        zero_apply] at this
       norm_num at this]
   simp [pic2ExpressionL_apply, isotropicExpression_def]
 
@@ -238,29 +253,68 @@ theorem mem_interior_pic2Cone {r : algebraicCurvatureSubmodule V} :
 
 /-- Every positive multiple of the constant-curvature tensor of the unit sphere lies in the
 interior of the PIC2 cone. -/
-theorem smul_constantCurvature_mem_interior_pic2Cone {κ : ℝ} (hκ : 0 < κ) :
-    (⟨κ • constantCurvature V, Submodule.smul_mem _ κ (mem_algebraicCurvatureSubmodule.mpr
-      isAlgebraicCurvature_constantCurvature)⟩ : algebraicCurvatureSubmodule V) ∈
+theorem smul_roundTensor_mem_interior_pic2Cone {κ : ℝ} (hκ : 0 < κ) :
+    κ • roundTensor V ∈
       interior (pic2Cone V : Set (algebraicCurvatureSubmodule V)) :=
-  coe_pic2Cone (V := V) ▸ smul_constantCurvature_mem_interior_isPIC2FourFrame hκ
+  coe_pic2Cone (V := V) ▸ smul_roundTensor_mem_interior_isPIC2FourFrame hκ
 
 /-- Every positive multiple of the constant-curvature tensor of the unit sphere lies in the
 interior of the cone of nonnegative isotropic curvature. -/
-theorem smul_constantCurvature_mem_interior_picCone {κ : ℝ} (hκ : 0 < κ) :
-    (⟨κ • constantCurvature V, Submodule.smul_mem _ κ (mem_algebraicCurvatureSubmodule.mpr
-      isAlgebraicCurvature_constantCurvature)⟩ : algebraicCurvatureSubmodule V) ∈
+theorem smul_roundTensor_mem_interior_picCone {κ : ℝ} (hκ : 0 < κ) :
+    κ • roundTensor V ∈
       interior (picCone V : Set (algebraicCurvatureSubmodule V)) :=
-  interior_mono pic2Cone_le_picCone (smul_constantCurvature_mem_interior_pic2Cone hκ)
+  interior_mono pic2Cone_le_picCone (smul_roundTensor_mem_interior_pic2Cone hκ)
 
 /-- The PIC2 cone has nonempty interior. -/
 theorem nonempty_interior_pic2Cone :
     (interior (pic2Cone V : Set (algebraicCurvatureSubmodule V))).Nonempty :=
-  ⟨_, smul_constantCurvature_mem_interior_pic2Cone one_pos⟩
+  ⟨_, smul_roundTensor_mem_interior_pic2Cone one_pos⟩
 
 /-- The cone of nonnegative isotropic curvature has nonempty interior. -/
 theorem nonempty_interior_picCone :
     (interior (picCone V : Set (algebraicCurvatureSubmodule V))).Nonempty :=
-  ⟨_, smul_constantCurvature_mem_interior_picCone one_pos⟩
+  ⟨_, smul_roundTensor_mem_interior_picCone one_pos⟩
+
+/-! ### Nonnegative curvature operators and positive scalar curvature -/
+
+/-- **Isotropic curvature as a sum of two curvature-operator values.** For an algebraic curvature
+tensor `r` with curvature operator `R = curvatureEndomorphism r` and vectors `f₀, f₁, f₂, f₃`,
+the isotropic expression is `⟪R α, α⟫ + ⟪R β, β⟫` for the bivectors `α = f₀ ∧ f₂ - f₁ ∧ f₃` and
+`β = f₀ ∧ f₃ + f₁ ∧ f₂`, the real and imaginary parts of `(f₀ + i f₁) ∧ (f₂ + i f₃)`. -/
+theorem IsAlgebraicCurvature.isotropicExpression_eq_inner_curvatureEndomorphism_add_inner
+    {r : FourTensor V} (hr : IsAlgebraicCurvature r) (f : Fin 4 → V) :
+    isotropicExpression r f =
+      ⟪curvatureEndomorphism r
+          (exteriorPower.ιMulti ℝ 2 ![f 0, f 2] - exteriorPower.ιMulti ℝ 2 ![f 1, f 3]),
+        exteriorPower.ιMulti ℝ 2 ![f 0, f 2] - exteriorPower.ιMulti ℝ 2 ![f 1, f 3]⟫ +
+      ⟪curvatureEndomorphism r
+          (exteriorPower.ιMulti ℝ 2 ![f 0, f 3] + exteriorPower.ιMulti ℝ 2 ![f 1, f 2]),
+        exteriorPower.ιMulti ℝ 2 ![f 0, f 3] + exteriorPower.ιMulti ℝ 2 ![f 1, f 2]⟫ := by
+  simp only [map_sub, map_add, inner_sub_left, inner_sub_right, inner_add_left, inner_add_right,
+    hr.inner_curvatureEndomorphism_ιMulti, isotropicExpression_apply]
+  -- The mixed terms combine to `-2 r(f₀, f₁, f₂, f₃)` by pair interchange and first Bianchi.
+  linarith [hr.cyclic_eq_zero (f 0) (f 1) (f 2) (f 3), hr.antisymm_first (f 2) (f 0) (f 1) (f 3),
+    hr.swap_pairs (f 1) (f 2) (f 0) (f 3), hr.swap_pairs (f 1) (f 3) (f 0) (f 2),
+    hr.antisymm_last (f 0) (f 3) (f 2) (f 1), hr.antisymm_first (f 3) (f 0) (f 1) (f 2),
+    hr.swap_pairs (f 1) (f 2) (f 3) (f 0)]
+
+/-- A nonnegative curvature operator satisfies PIC2: its isotropic expression on any four vectors
+is a sum of two values of the curvature operator. -/
+theorem nonnegCurvatureOperatorCone_le_pic2Cone : nonnegCurvatureOperatorCone V ≤ pic2Cone V :=
+  fun r hr ↦ mem_pic2Cone.mpr <| isPIC2FourFrame_of_forall_isotropicExpression_nonneg fun f ↦ by
+    have hR := mem_algebraicCurvatureSubmodule.mp r.property
+    rw [hR.isotropicExpression_eq_inner_curvatureEndomorphism_add_inner]
+    exact add_nonneg (mem_nonnegCurvatureOperatorCone.mp hr _)
+      (mem_nonnegCurvatureOperatorCone.mp hr _)
+
+/-- In dimension at least four, a nonzero algebraic curvature tensor satisfying PIC2 has positive
+scalar curvature. The dimension hypothesis is needed: below dimension four every algebraic
+curvature tensor satisfies PIC2 (`TauCeti.FourTensor.pic2Cone_eq_top`). -/
+theorem scalar_pos_of_mem_pic2Cone (hn : 4 ≤ Module.finrank ℝ V)
+    {r : algebraicCurvatureSubmodule V} (hr : r ∈ pic2Cone V) (hr₀ : r ≠ 0) :
+    0 < scalar r.val :=
+  scalar_pos_of_mem_nonnegSectionalCurvatureCone (pic2Cone_le_nonnegSectionalCurvatureCone hn hr)
+    hr₀
 
 /-! ### Ricci-type tensors and the failure of salience in dimension four -/
 

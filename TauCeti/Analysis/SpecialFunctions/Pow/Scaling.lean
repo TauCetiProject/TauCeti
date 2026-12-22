@@ -22,7 +22,12 @@ comparisons of powers of two comparable quantities, such as a time and a time st
   `(R^{a-b} c)² R^{d+2b}`.
 * A power `(r / R)^γ` of the ratio splits as `R^{-γ} r^γ`, and shrinking the outer radius by a
   factor `θ` multiplies it by `θ^{-γ}`.
+* The dilation `t ↦ (B / A) t` rescales the weighted truncation `t ^ (-θ) min A (t B)` to
+  `A ^ (1 - θ) B ^ θ` times `s ^ (-θ) min 1 s` at `s = t (B / A)`
+  (`Real.rpow_neg_mul_min_eq`).
 * Shrinking a radius `R` to `R / N`, `N ≥ 1`, costs at most a factor `N` in `R^{-α}` for `α ≤ 1`.
+* A distance `0 ≤ ρ ≤ R` is at most `R R^{-α} ρ^α` for `α ≤ 1`
+  (`Real.le_mul_rpow_neg_mul_rpow`).
 * A bound `βR ≤ σλ` on a dimensionless ratio gives `(1 + (βR/λ)²)ⁿ ≤ (1 + σ²)ⁿ`.
 * A constant of the form `(R^{d/2+a} Q)²`, which is the natural scale of an `L²` quantity on a
   ball of radius `R` in dimension `d`, equals `R^d (R^a Q)²` and bounds `c² R^{d+2a}` for
@@ -98,6 +103,21 @@ theorem div_mul_rpow_eq {r θ R γ : ℝ} (hr : 0 ≤ r) (hθ : 0 < θ) (hR : 0 
   rw [div_mul_eq_div_div_swap, div_eq_inv_mul (r / R), mul_rpow (inv_nonneg.2 hθ.le)
     (div_nonneg hr hR.le), inv_rpow hθ.le, rpow_neg hθ.le]
 
+/-- The dilation identity `t ^ (-θ) min A (t B) = A ^ (1 - θ) B ^ θ (t ρ) ^ (-θ) min 1 (t ρ)`,
+`ρ = B / A`, for `A, B, t > 0`. -/
+theorem rpow_neg_mul_min_eq (θ : ℝ) {A B t : ℝ} (hA : 0 < A) (hB : 0 < B) (ht : 0 < t) :
+    t ^ (-θ) * min A (t * B) =
+      A ^ (1 - θ) * B ^ θ * ((t * (B / A)) ^ (-θ) * min 1 (t * (B / A))) := by
+  have hmin : min A (t * B) = A * min 1 (t * (B / A)) := by
+    rw [mul_min_of_nonneg _ _ hA.le, mul_one]
+    field_simp
+  have := (rpow_pos_of_pos hA θ).ne'
+  have := (rpow_pos_of_pos hB θ).ne'
+  have := (rpow_pos_of_pos ht θ).ne'
+  rw [hmin, mul_rpow ht.le (by positivity), div_rpow hB.le hA.le, rpow_sub hA, rpow_one]
+  simp only [rpow_neg hA.le, rpow_neg hB.le, rpow_neg ht.le]
+  field_simp
+
 /-- Shrinking the radius from `R` to `R / N`, `N ≥ 1`, costs at most a factor `N` in `R^{-α}` for
 `α ≤ 1`: `(R / N)^{-α} ≤ N R^{-α}`. -/
 theorem div_rpow_neg_le_mul_rpow_neg {N R α : ℝ} (hα1 : α ≤ 1) (hN : 1 ≤ N) (hR : 0 ≤ R) :
@@ -106,6 +126,15 @@ theorem div_rpow_neg_le_mul_rpow_neg {N R α : ℝ} (hα1 : α ≤ 1) (hN : 1 �
   rw [div_rpow hR hN0, rpow_neg hN0, div_inv_eq_mul, mul_comm]
   gcongr
   exact rpow_le_self_of_one_le hN hα1
+
+/-- A distance `ρ` at most the radius `R` is bounded by its `α`-th power for `α ≤ 1`:
+`ρ = ρ^{1-α} ρ^α ≤ R R^{-α} ρ^α` for `0 ≤ ρ ≤ R`. -/
+theorem le_mul_rpow_neg_mul_rpow {R α ρ : ℝ} (hR : 0 < R) (hα1 : α ≤ 1) (hρ0 : 0 ≤ ρ)
+    (hρ : ρ ≤ R) : ρ ≤ R * R ^ (-α) * ρ ^ α :=
+  calc ρ = ρ ^ (1 - α) * ρ ^ α := by
+        rw [← rpow_add' hρ0 (by norm_num), sub_add_cancel, rpow_one]
+    _ ≤ R ^ (1 - α) * ρ ^ α := by gcongr
+    _ = _ := by rw [sub_eq_add_neg, rpow_add hR, rpow_one]
 
 /-- `(1 + (x/λ)²)ⁿ ≤ (1 + σ²)ⁿ` for `0 ≤ x`, `0 < λ` and `x ≤ σλ`. -/
 theorem one_add_div_sq_pow_le {x lam σ : ℝ} (n : ℕ) (hx : 0 ≤ x) (hlam : 0 < lam)

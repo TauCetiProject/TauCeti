@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Parabolic.Holder.Iterated.UniformlyContinuousData
-public import TauCeti.Analysis.PDE.Parabolic.Holder.UniformlyContinuousData.TerminalRegularity
+public import TauCeti.Analysis.PDE.Parabolic.Holder.UniformlyContinuousData.Terminal.Regularity
 
 /-!
 # The solution with uniformly continuous data at a fixed time

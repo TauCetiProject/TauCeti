@@ -21,7 +21,12 @@ Mathlib's `meromorphicTrailingCoeffAt_comp_add_const_eq_meromorphicTrailingCoeff
 trailing coefficient is invariant under translation of the variable. Scaling the variable by a
 nonzero constant `c` instead multiplies it by `c ^ n`, where `n` is the meromorphic order:
 `TauCeti.meromorphicTrailingCoeffAt_comp_mul_const`. Both are special cases of Mathlib's
-`MeromorphicAt.meromorphicTrailingCoeffAt_comp`.
+`MeromorphicAt.meromorphicTrailingCoeffAt_comp`. Taking `c = -1` shows that, when `2 ≠ 0` in
+`𝕜`, a meromorphic germ at zero invariant under negation has even finite order
+(`TauCeti.even_of_meromorphicOrderAt_eq_of_even`).
+
+Subtracting a nonzero constant `c` from a function vanishing at `x` gives trailing coefficient
+`-c` there: `TauCeti.meromorphicTrailingCoeffAt_fun_sub_const_of_meromorphicOrderAt_pos`.
 
 At a real pole, real values bounded below to its right imply a positive real trailing
 coefficient: multiplication by the positive power cancelling the pole sends the lower bound to
@@ -106,6 +111,19 @@ theorem _root_.AnalyticAt.meromorphicTrailingCoeffAt_fun_sub_of_neg {P F : 𝕜 
   simpa only [meromorphicTrailingCoeffAt_fun_neg, sub_eq_add_neg, add_comm (P _)] using
     hP.meromorphicAt.meromorphicTrailingCoeffAt_fun_add_eq_left_of_lt hlt
 
+/-- Subtracting a nonzero constant `c` from a function with a zero (of positive meromorphic order)
+at `x` gives trailing coefficient `-c` at `x`. -/
+theorem meromorphicTrailingCoeffAt_fun_sub_const_of_meromorphicOrderAt_pos {f : 𝕜 → E} {x : 𝕜}
+    {c : E} (hf : 0 < meromorphicOrderAt f x) (hc : c ≠ 0) :
+    meromorphicTrailingCoeffAt (fun z ↦ f z - c) x = -c := by
+  have hlt : meromorphicOrderAt (fun _ ↦ -c) x < meromorphicOrderAt f x := by
+    classical
+    simpa [meromorphicOrderAt_const, hc] using hf
+  have hf' : MeromorphicAt f x := meromorphicAt_of_meromorphicOrderAt_ne_zero hf.ne'
+  have hconst : meromorphicTrailingCoeffAt (fun _ ↦ -c) x = -c :=
+    analyticAt_const.meromorphicTrailingCoeffAt_of_ne_zero (neg_ne_zero.2 hc)
+  simpa [neg_add_eq_sub, hconst] using hf'.meromorphicTrailingCoeffAt_fun_add_eq_left_of_lt hlt
+
 /-- At a real pole of `F`, the trailing coefficient is positive real if the values just to its
 right on the real axis are real and bounded below. -/
 theorem meromorphicTrailingCoeffAt_pos_of_eventually_real_bddBelow
@@ -149,5 +167,27 @@ theorem meromorphicTrailingCoeffAt_pos_of_eventually_real_bddBelow
   refine ⟨hRe.lt_of_ne ?_, hIm⟩
   intro he
   exact hF.meromorphicTrailingCoeffAt_ne_zero hfin (Complex.ext he.symm hIm)
+
+/-- Over a field of characteristic different from two, the finite order at zero of a germ
+invariant under negation is even. For a nonmeromorphic function the order is defined to be zero.
+Adapted from Tau Ceti PR #50388 by sqrt-of-2. -/
+theorem even_of_meromorphicOrderAt_eq_of_even [NeZero (2 : 𝕜)] {f : 𝕜 → E}
+    (he : ∀ᶠ z in 𝓝[≠] 0, f (-z) = f z) {k : ℤ} (hk : meromorphicOrderAt f 0 = k) : Even k := by
+  by_cases hf : MeromorphicAt f 0
+  case neg =>
+    rw [meromorphicOrderAt_of_not_meromorphicAt hf, ← WithTop.coe_zero, WithTop.coe_inj] at hk
+    simp [← hk]
+  have h := meromorphicTrailingCoeffAt_comp_mul_const (f := f) (x := 0) (c := -1)
+    (neg_ne_zero.mpr one_ne_zero)
+  have he' : f ∘ (· * (-1 : 𝕜)) =ᶠ[𝓝[≠] 0] f :=
+    he.mono fun z hz ↦ by simpa only [Function.comp_apply, mul_neg_one] using hz
+  rw [meromorphicTrailingCoeffAt_congr_nhdsNE he', zero_mul, hk, WithTop.untop₀_coe] at h
+  by_contra hn
+  rw [(Int.not_even_iff_odd.mp hn).neg_one_zpow, neg_smul, one_smul] at h
+  have hzero : (2 : 𝕜) • meromorphicTrailingCoeffAt f 0 = 0 := by
+    rw [two_smul]
+    exact eq_neg_iff_add_eq_zero.mp h
+  exact hf.meromorphicTrailingCoeffAt_ne_zero (hk.trans_ne WithTop.coe_ne_top)
+    ((smul_eq_zero.mp hzero).resolve_left (NeZero.ne _))
 
 end TauCeti

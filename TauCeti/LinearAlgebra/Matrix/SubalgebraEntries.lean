@@ -17,9 +17,12 @@ entry of a product `M * N` or `M *ᵥ v` of matrices and vectors with entries in
 being rectangular: each entry is a dot product (`TauCeti.dotProduct_mem`). For a subalgebra `S`
 of a commutative `R`-algebra `A`, a matrix with entries in `S` is the image of a matrix over `S`;
 the vector form is `Subalgebra.mem_range_compLeft_algebraLinearMap_iff` in
-`TauCeti.LinearAlgebra.Pi.Map`. These are the integrality computations for matrices over a ring of
-integral elements, such as the integral finite adeles inside the finite adeles. For entries in an
-ideal see `TauCeti.LinearAlgebra.Matrix.IdealEntries`.
+`TauCeti.LinearAlgebra.Pi.Map`. For a subsemiring `O`, such as a subring, mapping matrices over
+`O` to the ambient semiring by `Subtype.val` is multiplicative, so a matrix `x` comes from a
+matrix over `O` exactly when `G x P` does, for `G` and `P` over `O` with a left and a right
+inverse over `O`. These are the integrality computations for matrices over a ring of integral
+elements, such as the integral finite adeles inside the finite adeles. For entries in an ideal
+see `TauCeti.LinearAlgebra.Matrix.IdealEntries`.
 
 ## Main results
 
@@ -27,6 +30,8 @@ ideal see `TauCeti.LinearAlgebra.Matrix.IdealEntries`.
   entries in a subsemiring have entries in it.
 * `Matrix.exists_map_subtype_val_eq`, `Subalgebra.exists_map_algebraMap_eq`: a matrix with entries
   in a set or a subalgebra `S` comes from a matrix over `S`.
+* `Matrix.exists_map_eq_iff_exists_map_eq_mul_mul`: a matrix comes from a matrix over a
+  subsemiring `O` exactly when its product with invertible matrices over `O` on both sides does.
 -/
 
 public section
@@ -75,3 +80,42 @@ theorem exists_map_algebraMap_eq {p q : Type*} {M : Matrix p q A} (hM : ∀ i j,
   simp [Subalgebra.algebraMap_apply]
 
 end Subalgebra
+
+namespace Matrix
+
+variable {A S : Type*} [SetLike S A] {O : S}
+
+/-- Mapping matrices over a subsemiring `O` of `A`, or any `SubsemiringClass` member such as a
+subring, to `A` entrywise is multiplicative. This is `Matrix.map_mul` for the ring hom
+`SubsemiringClass.subtype O`, stated with `Subtype.val`, which is how matrices over `O` are mapped
+to `A`, so that `rw` and `simp` can use it. -/
+@[simp]
+theorem map_val_mul [NonAssocSemiring A] [SubsemiringClass S A] {m n p : Type*} [Fintype n]
+    (M : Matrix m n O) (N : Matrix n p O) :
+    (M * N).map Subtype.val = M.map Subtype.val * N.map Subtype.val :=
+  -- `Subtype.val` is the coercion of the ring hom `SubsemiringClass.subtype O`.
+  Matrix.map_mul (f := SubsemiringClass.subtype O)
+
+/-- A matrix `x` over `A` comes from a matrix over a subsemiring `O`, or any `SubsemiringClass`
+member such as a subring, exactly when `G x P` does, for `G` over `O` with a left inverse `G'` over
+`O` and `P` over `O` with a right inverse `P'` over `O`. -/
+theorem exists_map_eq_iff_exists_map_eq_mul_mul [Semiring A] [SubsemiringClass S A]
+    {m n m' n' : Type*} [Fintype m] [Fintype n] [Fintype m'] [Fintype n'] [DecidableEq m]
+    [DecidableEq n] {G : Matrix m' m O} {G' : Matrix m m' O} (hG'G : G' * G = 1)
+    {P : Matrix n n' O} {P' : Matrix n' n O} (hPP' : P * P' = 1) (x : Matrix m n A) :
+    (∃ x₀ : Matrix m n O, x₀.map Subtype.val = x) ↔
+      ∃ z₀ : Matrix m' n' O, z₀.map Subtype.val = G.map Subtype.val * x * P.map Subtype.val := by
+  refine ⟨fun ⟨x₀, hx₀⟩ ↦ ⟨G * x₀ * P, ?_⟩, fun ⟨z₀, hz₀⟩ ↦ ⟨G' * z₀ * P', ?_⟩⟩
+  · rw [← hx₀, map_val_mul, map_val_mul]
+  · have h₁ : G'.map Subtype.val * G.map Subtype.val = 1 := by
+      rw [← map_val_mul, hG'G, Matrix.map_one _ rfl rfl]
+    have h₂ : P.map Subtype.val * P'.map Subtype.val = 1 := by
+      rw [← map_val_mul, hPP', Matrix.map_one _ rfl rfl]
+    calc (G' * z₀ * P').map Subtype.val
+        = G'.map Subtype.val * (G.map Subtype.val * x * P.map Subtype.val) *
+            P'.map Subtype.val := by rw [map_val_mul, map_val_mul, hz₀]
+      _ = (G'.map Subtype.val * G.map Subtype.val) * x *
+            (P.map Subtype.val * P'.map Subtype.val) := by simp only [Matrix.mul_assoc]
+      _ = x := by rw [h₁, h₂, Matrix.one_mul, Matrix.mul_one]
+
+end Matrix
