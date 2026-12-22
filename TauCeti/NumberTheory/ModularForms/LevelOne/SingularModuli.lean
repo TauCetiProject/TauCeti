@@ -42,7 +42,9 @@ representatives `A = (a b; 0 d)` of determinant `n`.
 2. If `n` is not a square, no factor `j(τ) - j(A τ)` has cancelling leading terms at `i∞`: the
    pole of `j(τ)` has order `n` and that of `j(A τ)` has order `a²` in `q^{1/n}`. The leading
    coefficient of `P` is therefore a product of roots of unity and signs, a unit of the algebraic
-   integers (`TauCeti.ModularForm.isUnit_leadingCoeff_of_aeval_j_eq_eval_cyclicIsogenyPolynomial`).
+   integers (`TauCeti.ModularForm.isUnit_leadingCoeff_of_aeval_j_eq_eval_cyclicIsogenyPolynomial`),
+   and comparing pole orders gives `deg P · n = ∑_A max(n, a²)`
+   (`TauCeti.ModularForm.natDegree_mul_eq_sum_of_aeval_j_eq_eval_cyclicIsogenyPolynomial`).
 3. If `a τ² + b τ + c = 0` with `a > 0`, then for `x = 1 + a (|b| + 4ac - b²)` the primitive
    matrix `(x - b, -c; a, x)` fixes `τ` and has a nonsquare determinant `n = x² - b x + a c`. So
    `j(τ)` is a root of `Φ_n(j(τ), X)`, hence of `P`, and it is integral over the algebraic integers
@@ -270,6 +272,32 @@ theorem exists_aeval_j_eq_eval_cyclicIsogenyPolynomial :
 
 /-! ### The leading coefficient for a nonsquare `n` -/
 
+/-- Expanding a Laurent series of order `-1` by `X ↦ X ^ d` gives order `-d`. -/
+private theorem orderTop_expand_of_orderTop_eq_neg_one {f : ℂ⸨X⸩}
+    (hf : f.orderTop = ((-1 : ℤ) : WithTop ℤ)) (d : ℕ+) :
+    (LaurentSeries.expand ℂ d f).orderTop = ((-((d : ℕ) : ℤ) : ℤ) : WithTop ℤ) := by
+  rw [LaurentSeries.orderTop_expand, hf, ← WithTop.coe_nsmul]
+  simp
+
+/-- For `n` not a square, the expansions of `j(τ)` and of `j(A τ)` at period `n` have the
+distinct orders `-n` and `-a ^ 2`. -/
+private theorem orderTop_expand_laurentQExpansion_j_ne (hn : ¬ IsSquare n)
+    {A : FixedDetMatrix (Fin 2) ℤ n} (hA : A ∈ reps (n : ℤ)) :
+    (LaurentSeries.expand ℂ (nPNat n) (laurentQExpansion 1 j)).orderTop =
+        ((-(n : ℤ) : ℤ) : WithTop ℤ) ∧
+      (LaurentSeries.expand ℂ (repsExponent A)
+          (LaurentSeries.rescale (repsTwist A) (laurentQExpansion 1 j))).orderTop =
+        ((-((A.val 0 0).natAbs ^ 2 : ℕ) : ℤ) : WithTop ℤ) ∧
+      (A.val 0 0).natAbs ^ 2 ≠ n := by
+  have hLo : (laurentQExpansion 1 j).orderTop = ((-1 : ℤ) : WithTop ℤ) :=
+    orderTop_laurentQExpansion_j
+  have hexp : (repsExponent A : ℕ) = (A.val 0 0).natAbs ^ 2 :=
+    PNat.toPNat'_coe (pow_pos (Int.natAbs_pos.mpr hA.2.1.ne') 2)
+  refine ⟨orderTop_expand_of_orderTop_eq_neg_one hLo (nPNat n), ?_, fun h ↦
+    hn ⟨(A.val 0 0).natAbs, h.symm.trans (sq _)⟩⟩
+  rw [orderTop_expand_of_orderTop_eq_neg_one ((LaurentSeries.orderTop_rescale _ _).trans hLo),
+    hexp]
+
 /-- For `n` not a square, the leading coefficient of the Laurent expansion of `j(τ) - j(A τ)` at
 period `n` is a unit of the algebraic integers: it is `1` if `a ^ 2 < n` and `-e^{-2πib/d}` if
 `a ^ 2 > n`. -/
@@ -279,19 +307,10 @@ private theorem exists_units_eq_leadingCoeff (hn : ¬ IsSquare n)
       (LaurentSeries.expand ℂ (nPNat n) (laurentQExpansion 1 j) -
         LaurentSeries.expand ℂ (repsExponent A)
           (LaurentSeries.rescale (repsTwist A) (laurentQExpansion 1 j))).leadingCoeff := by
+  obtain ⟨hxo, hyo, hne⟩ := orderTop_expand_laurentQExpansion_j_ne hn hA
   set L := laurentQExpansion 1 j
   set x := LaurentSeries.expand ℂ (nPNat n) L
   set y := LaurentSeries.expand ℂ (repsExponent A) (LaurentSeries.rescale (repsTwist A) L)
-  have hLo : L.orderTop = ((-1 : ℤ) : WithTop ℤ) := orderTop_laurentQExpansion_j
-  have hxo : x.orderTop = ((-(n : ℤ) : ℤ) : WithTop ℤ) := by
-    rw [LaurentSeries.orderTop_expand, hLo, ← WithTop.coe_nsmul]
-    simp [nPNat]
-  have hyo : y.orderTop = ((-((repsExponent A : ℕ) : ℤ) : ℤ) : WithTop ℤ) := by
-    rw [LaurentSeries.orderTop_expand, LaurentSeries.orderTop_rescale, hLo, ← WithTop.coe_nsmul]
-    simp
-  have hne : (repsExponent A : ℕ) ≠ n := fun h ↦
-    hn ⟨(A.val 0 0).natAbs, h.symm.trans (by
-      rw [PNat.toPNat'_coe (pow_pos (Int.natAbs_pos.mpr hA.2.1.ne') 2), sq])⟩
   rcases lt_or_gt_of_ne hne with hlt | hgt
   · -- the pole of `j(τ)` dominates
     refine ⟨1, ?_⟩
@@ -309,6 +328,22 @@ private theorem exists_units_eq_leadingCoeff (hn : ¬ IsSquare n)
     have hinv := map_units_inv (integralClosure ℤ ℂ).val (repsTwistUnit hA)
     simp only [Subalgebra.coe_val] at hinv
     simp [L, hinv]
+
+/-- For `n` not a square, the Laurent expansion of `j(τ) - j(A τ)` at period `n` has order
+`-max n (a ^ 2)`: the poles of `j(τ)` and of `j(A τ)` have the distinct orders `n` and `a ^ 2`. -/
+private theorem orderTop_laurentQExpansion_sub_j_toGLReal_smul (hn : ¬ IsSquare n)
+    {A : FixedDetMatrix (Fin 2) ℤ n} (hA : A ∈ reps (n : ℤ)) :
+    (laurentQExpansion n fun τ ↦ j τ - j (toGLReal (NeZero.ne (n : ℤ)) A • τ)).orderTop =
+      ((-((max n ((A.val 0 0).natAbs ^ 2) : ℕ) : ℤ) : ℤ) : WithTop ℤ) := by
+  obtain ⟨hxo, hyo, hne⟩ := orderTop_expand_laurentQExpansion_j_ne hn hA
+  rw [laurentQExpansion_sub_j_toGLReal_smul hA]
+  rcases lt_or_gt_of_ne hne with hlt | hgt
+  · rw [HahnSeries.orderTop_sub ?_, hxo, max_eq_left hlt.le]
+    rw [hxo, hyo, WithTop.coe_lt_coe, neg_lt_neg_iff]
+    exact_mod_cast hlt
+  · rw [← neg_sub, HahnSeries.orderTop_neg, HahnSeries.orderTop_sub ?_, hyo, max_eq_right hgt.le]
+    rw [hxo, hyo, WithTop.coe_lt_coe, neg_lt_neg_iff]
+    exact_mod_cast hgt
 
 /-- **For `n` not a square, `Φ_n(j(τ), j(τ))` is a polynomial in `j(τ)` with unit leading
 coefficient.** Any polynomial `P` over the algebraic integers with `P(j(τ)) = Φ_n(j(τ), j(τ))`
@@ -346,6 +381,47 @@ theorem isUnit_leadingCoeff_of_aeval_j_eq_eval_cyclicIsogenyPolynomial (hn : ¬ 
       Subalgebra.algebraMap_apply]
   rw [hinj (h1.symm.trans h2)]
   exact Units.isUnit _
+
+/-- **The degree of `Φ_n(X, X)` for `n` not a square.** Any polynomial `P` over the algebraic
+integers with `P(j(τ)) = Φ_n(j(τ), j(τ))` satisfies `deg P · n = ∑_A max(n, a ^ 2)`, the sum over
+the cyclic `n`-isogenies `A = (a b; 0 d)`: at period `n`, the pole of `P(j(τ))` has order
+`deg P · n`, and that of `j(τ) - j(A τ)` has order `max(n, a ^ 2)`. -/
+theorem natDegree_mul_eq_sum_of_aeval_j_eq_eval_cyclicIsogenyPolynomial (hn : ¬ IsSquare n)
+    {P : (integralClosure ℤ ℂ)[X]}
+    (hP : ∀ τ, aeval (j τ) P = (cyclicIsogenyPolynomial n j τ).eval (j τ)) :
+    P.natDegree * n = ∑ A ∈ primitiveReps (n : ℤ), max n ((A.val 0 0).natAbs ^ 2) := by
+  have hreps {A} (hA : A ∈ primitiveReps (n : ℤ)) : A ∈ reps (n : ℤ) :=
+    (mem_primitiveReps.1 hA).1
+  have hLo : (laurentQExpansion 1 j).orderTop < 0 := by
+    rw [orderTop_laurentQExpansion_j]
+    exact WithTop.coe_lt_coe.mpr (by norm_num)
+  have hinj : Function.Injective (algebraMap (integralClosure ℤ ℂ) ℂ) :=
+    FaithfulSMul.algebraMap_injective _ _
+  have hP0 : P.map (algebraMap (integralClosure ℤ ℂ) ℂ) ≠ 0 :=
+    (Polynomial.map_ne_zero_iff hinj).2 (leadingCoeff_ne_zero.1
+      (isUnit_leadingCoeff_of_aeval_j_eq_eval_cyclicIsogenyPolynomial hn hP).ne_zero)
+  -- the order at `i∞`, read from `P(j)`
+  have h1 : (laurentQExpansion n fun τ ↦ (cyclicIsogenyPolynomial n j τ).eval (j τ)).orderTop =
+      ((-(P.natDegree * n : ℕ) : ℤ) : WithTop ℤ) := by
+    have hL : (laurentQExpansion 1 j).orderTop = ((-1 : ℤ) : WithTop ℤ) :=
+      orderTop_laurentQExpansion_j
+    rw [laurentQExpansion_nat_eval_cyclicIsogenyPolynomial_j, LaurentSeries.orderTop_expand,
+      ← funext hP, laurentQExpansion_aeval_j, ← eval₂_map, LaurentSeries.orderTop_eval₂_C hLo hP0,
+      natDegree_map_eq_of_injective hinj, hL, ← WithTop.coe_nsmul, ← WithTop.coe_nsmul,
+      WithTop.coe_eq_coe, nsmul_eq_mul, nsmul_eq_mul]
+    push_cast [nPNat, PNat.mk_coe]
+    ring
+  -- the order at `i∞`, read from the product over the cyclic `n`-isogenies
+  have h2 : (laurentQExpansion n fun τ ↦ (cyclicIsogenyPolynomial n j τ).eval (j τ)).orderTop =
+      ((-(∑ A ∈ primitiveReps (n : ℤ), max n ((A.val 0 0).natAbs ^ 2) : ℕ) : ℤ) :
+        WithTop ℤ) := by
+    rw [eval_cyclicIsogenyPolynomial_j_eq_prod, laurentQExpansion_prod fun A hA ↦
+      meromorphicAt_cuspFunction_sub_j_toGLReal_smul (hreps hA), HahnSeries.orderTop_prod,
+      Finset.sum_congr rfl fun A hA ↦ orderTop_laurentQExpansion_sub_j_toGLReal_smul hn (hreps hA),
+      ← WithTop.coe_sum, WithTop.coe_eq_coe, Finset.sum_neg_distrib, Nat.cast_sum]
+  have h := h1.symm.trans h2
+  rw [WithTop.coe_eq_coe, neg_inj] at h
+  exact_mod_cast h
 
 /-! ### Singular moduli -/
 
