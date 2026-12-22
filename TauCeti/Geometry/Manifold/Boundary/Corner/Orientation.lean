@@ -37,6 +37,8 @@ The orientation is glued (`TauCeti.Manifold.Orientation.glue`) from two pieces:
 
 ## Main results
 
+* `TauCeti.roundedProdOrientation_def`, `TauCeti.orientationAt_roundedProdOrientation`: the
+  reindexed product orientation and its tangent orientations.
 * `TauCeti.isOrientationPreservingAt_id_roundedOrientation`: off the corner, the identity
   preserves orientations from the rounded orientation to the product orientation.
 * `TauCeti.eq_roundedOrientation_iff`: this property at the interior points characterizes the
@@ -58,26 +60,6 @@ attribute [local instance] isManifold_boundary
 
 /-! ### The rounded square -/
 
-/-- The nonzero collar depths form a preconnected set. -/
-private theorem isPreconnected_setOf_ne_zero :
-    IsPreconnected {s : normalIioOpens 1 | (s : EuclideanHalfSpace 1).val 0 ≠ 0} := by
-  have hB : IsPreconnected {r : Ico (0 : ℝ) 1 | (r : ℝ) ≠ 0} := by
-    rw [← Topology.IsInducing.subtypeVal.isPreconnected_image]
-    convert isPreconnected_Ioo (a := (0 : ℝ)) (b := 1) using 1
-    ext r
-    constructor
-    · rintro ⟨r, hr, rfl⟩
-      exact ⟨lt_of_le_of_ne r.property.1 (Ne.symm hr), r.property.2⟩
-    · intro hr
-      exact ⟨⟨r, hr.1.le, hr.2⟩, hr.1.ne', rfl⟩
-  convert (homeomorphNormalIioOpens 1).isPreconnected_preimage.2 hB using 1
-  ext s
-  -- The membership is in a preimage under `homeomorphNormalIioOpens 1`, an equation `rw` cannot
-  -- see through; `change` exposes the coordinate of `s`.
-  change _ ↔ ((homeomorphNormalIioOpens 1 s : ℝ) ≠ 0)
-  rw [coe_homeomorphNormalIioOpens]
-  exact Iff.rfl
-
 /-- The collar depth `1 / 2`. -/
 private def halfDepth : normalIioOpens 1 :=
   (homeomorphNormalIioOpens 1).symm ⟨1 / 2, by norm_num, by norm_num⟩
@@ -86,21 +68,28 @@ private theorem halfDepth_ne_zero : (halfDepth : EuclideanHalfSpace 1).val 0 ≠
   rw [← coe_homeomorphNormalIioOpens, halfDepth, Homeomorph.apply_symm_apply]
   norm_num
 
-/-- The pairs of collar depths off the corner form a preconnected set. -/
+/-- The pairs of collar depths off the corner form a preconnected set: it contains the interior of
+`[0, 1) × [0, 1)`, which is preconnected and dense. -/
 private theorem isPreconnected_offCorner :
     IsPreconnected {z : normalIioOpens 1 × normalIioOpens 1 |
       (z.1 : EuclideanHalfSpace 1).val 0 ≠ 0 ∨ (z.2 : EuclideanHalfSpace 1).val 0 ≠ 0} := by
-  have h₁ := isPreconnected_setOf_ne_zero.prod (isPreconnected_univ (X := normalIioOpens 1))
-  have h₂ := (isPreconnected_univ (X := normalIioOpens 1)).prod isPreconnected_setOf_ne_zero
-  convert IsPreconnected.union (halfDepth, halfDepth)
-    (show (halfDepth, halfDepth) ∈
-        {s : normalIioOpens 1 | (s : EuclideanHalfSpace 1).val 0 ≠ 0} ×ˢ univ from
-      ⟨halfDepth_ne_zero, trivial⟩)
-    (show (halfDepth, halfDepth) ∈
-        univ ×ˢ {s : normalIioOpens 1 | (s : EuclideanHalfSpace 1).val 0 ≠ 0} from
-      ⟨trivial, halfDepth_ne_zero⟩) h₁ h₂ using 1
-  ext z
-  simp [mem_prod]
+  have : PreconnectedSpace (Ico (0 : ℝ) 1) :=
+    Subtype.preconnectedSpace isPreconnected_Ico
+  have : PreconnectedSpace (normalIioOpens 1) :=
+    (homeomorphNormalIioOpens 1).symm.surjective.denseRange.preconnectedSpace
+      (homeomorphNormalIioOpens 1).symm.continuous
+  have hint : ∀ s : normalIioOpens 1, s ∈ (𝓡∂ 1).interior (normalIioOpens 1) →
+      (s : EuclideanHalfSpace 1).val 0 ≠ 0 := fun s hs h ↦ by
+    rw [ModelWithCorners.interior_open, mem_preimage, ← ModelWithCorners.compl_boundary,
+      mem_compl_iff, ModelWithCorners.mem_boundary_euclideanHalfSpace_iff
+        (e := OpenPartialHomeomorph.refl _) (mem_univ _)] at hs
+    exact hs h
+  refine ((𝓡∂ 1).prod (𝓡∂ 1)).isPreconnected_interior_of_finiteDimensional.subset_closure
+    (fun z hz ↦ ?_) ?_
+  · rw [ModelWithCorners.interior_prod] at hz
+    exact .inl (hint _ hz.1)
+  · rw [ModelWithCorners.dense_interior_of_finiteDimensional.closure_eq]
+    exact subset_univ _
 
 /-- The standard orientation of the half-plane, restricted to the rounded square. -/
 private def roundedSquareModelOrientation :
@@ -109,8 +98,8 @@ private def roundedSquareModelOrientation :
     (EuclideanSpace.basisFun (Fin (1 + 1)) ℝ).toBasis.orientation (by simp)).restrict roundedSquare
 
 open Classical in
-/-- The orientation of the rounded square in which unrounding preserves orientations to the
-product of the standard orientations of the collar depths. -/
+/-- The orientation of the rounded square in which unrounding preserves orientations off the
+corner, to the product of the standard orientations of the collar depths. -/
 private def roundedSquareOrientation :
     Manifold.Orientation (𝓡∂ (1 + 1)) roundedSquare (Fin (1 + 1)) :=
   if IsOrientationPreservingAt roundedSquareModelOrientation
@@ -170,14 +159,36 @@ def roundedProdOrientation :
   ((o₁.prod o₂).reindex (finCongr (by omega : p + 1 + (q + 1) = p + q + (1 + 1)))).reindex
     (finCongr (by omega))
 
-/-- Reversing the first factor reverses the product orientation of the rounded product. -/
+/-- The product orientation indexed like the rounded product is the product orientation `o₁ × o₂`
+of `M × N`, reindexed. -/
+theorem roundedProdOrientation_def :
+    roundedProdOrientation o₁ o₂ =
+      (o₁.prod o₂).reindex (finCongr (by omega : p + 1 + (q + 1) = p + q + 1 + 1)) := by
+  rw [roundedProdOrientation, reindex_reindex]
+  rfl
+
+/-- The tangent orientation of the product orientation indexed like the rounded product. -/
+@[simp]
+theorem orientationAt_roundedProdOrientation (x : M × N) :
+    (roundedProdOrientation o₁ o₂).orientationAt x =
+      _root_.Orientation.reindex ℝ (TangentSpace ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) x)
+        (finCongr (by omega : p + 1 + (q + 1) = p + q + 1 + 1))
+        (_root_.Orientation.prod (o₁.orientationAt x.1) (o₂.orientationAt x.2)
+          (by simp)
+          (by simp)) := by
+  rw [roundedProdOrientation_def, orientationAt_reindex, orientationAt_prod]
+  rfl
+
+/-- Reversing the first factor reverses the reindexed product orientation of `M × N` in the
+product atlas. -/
 @[simp]
 theorem roundedProdOrientation_neg_left :
     roundedProdOrientation (-o₁) o₂ = -roundedProdOrientation o₁ o₂ := by
   simp only [roundedProdOrientation, Manifold.Orientation.prod_neg_left,
     Manifold.Orientation.reindex_neg]
 
-/-- Reversing the second factor reverses the product orientation of the rounded product. -/
+/-- Reversing the second factor reverses the reindexed product orientation of `M × N` in the
+product atlas. -/
 @[simp]
 theorem roundedProdOrientation_neg_right :
     roundedProdOrientation o₁ (-o₂) = -roundedProdOrientation o₁ o₂ := by
@@ -186,7 +197,7 @@ theorem roundedProdOrientation_neg_right :
 
 /-- The orientation of the domain of the corner chart: the product of the boundary orientations
 and of an orientation of the rounded square, with the signs that make the corner chart preserve
-orientations to the product orientation. -/
+orientations off the corner, to the product orientation. -/
 private def cornerOrientation :
     Manifold.Orientation (((𝓡 p).prod (𝓡 q)).prod (𝓡∂ (1 + 1)))
       ((↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡∂ (q + 1)).boundary N)) × roundedSquare)
@@ -265,75 +276,13 @@ variable (p q M N) in
 /-- The complement of the corner `∂M × ∂N`. -/
 private def offCornerOpens : Opens (M × N) where
   carrier := (((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N))ᶜ
-  is_open' := by
-    refine (IsClosed.prod ?_ ?_).isOpen_compl <;> rw [← ModelWithCorners.compl_interior] <;>
-      exact (ModelWithCorners.isOpen_interior_of_finiteDimensional _ _).isClosed_compl
-
-/-- The charts of the domain of the corner chart, with the factors grouped as `∂M × (∂N × R)`. -/
-@[instance_reducible]
-private def cornerChartedSpace :
-    ChartedSpace (EuclideanHalfSpace (p + q + 1 + 1))
-      (↥((𝓡∂ (p + 1)).boundary M) × (↥((𝓡∂ (q + 1)).boundary N) × roundedSquare)) :=
-  letI := prodHalfSpaceChartedSpace (p := q) (q := 1) (M := ↥((𝓡∂ (q + 1)).boundary N))
-    (N := roundedSquare)
-  prodHalfSpaceChartedSpace (p := p) (q := q + 1)
-
-attribute [local instance] cornerChartedSpace
-
-private theorem isManifold_cornerChartedSpace :
-    IsManifold (𝓡∂ (p + q + 1 + 1)) 1
-      (↥((𝓡∂ (p + 1)).boundary M) × (↥((𝓡∂ (q + 1)).boundary N) × roundedSquare)) :=
-  letI := prodHalfSpaceChartedSpace (p := q) (q := 1) (M := ↥((𝓡∂ (q + 1)).boundary N))
-    (N := roundedSquare)
-  haveI := isManifold_prodHalfSpaceChartedSpace (p := q) (q := 1) (M := ↥((𝓡∂ (q + 1)).boundary N))
-    (N := roundedSquare) 1
-  isManifold_prodHalfSpaceChartedSpace (p := p) (q := q + 1) 1
-
-attribute [local instance] isManifold_cornerChartedSpace
-
-variable (M N) in
-/-- From the charts of the corner domain to the product charts of its three factors. -/
-private def cornerDiffeo :
-    (↥((𝓡∂ (p + 1)).boundary M) × (↥((𝓡∂ (q + 1)).boundary N) × roundedSquare))
-      ≃ₘ^1⟮𝓡∂ (p + q + 1 + 1), ((𝓡 p).prod (𝓡 q)).prod (𝓡∂ (1 + 1))⟯
-      ((↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡∂ (q + 1)).boundary N)) × roundedSquare) :=
-  letI := prodHalfSpaceChartedSpace (p := q) (q := 1) (M := ↥((𝓡∂ (q + 1)).boundary N))
-    (N := roundedSquare)
-  (prodHalfSpaceDiffeomorph (p := p) (q := q + 1) (M := ↥((𝓡∂ (p + 1)).boundary M))
-      (N := ↥((𝓡∂ (q + 1)).boundary N) × roundedSquare) 1).trans
-    ((Diffeomorph.prodCongrOfModels (Diffeomorph.refl (𝓡 p) ↥((𝓡∂ (p + 1)).boundary M) 1)
-      (prodHalfSpaceDiffeomorph (p := q) (q := 1) (M := ↥((𝓡∂ (q + 1)).boundary N))
-        (N := roundedSquare) 1)).trans
-      (Diffeomorph.prodAssocOfModels (𝓡 p) (𝓡 q) (𝓡∂ (1 + 1)) ↥((𝓡∂ (p + 1)).boundary M)
-        ↥((𝓡∂ (q + 1)).boundary N) roundedSquare 1).symm)
-
-omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N] in
-private theorem cornerDiffeo_apply
-    (x : ↥((𝓡∂ (p + 1)).boundary M) × (↥((𝓡∂ (q + 1)).boundary N) × roundedSquare)) :
-    cornerDiffeo M N x = ((x.1, x.2.1), x.2.2) := by
-  simp only [cornerDiffeo, Diffeomorph.coe_trans, comp_apply, coe_prodHalfSpaceDiffeomorph,
-    Diffeomorph.coe_prodCongrOfModels, Diffeomorph.coe_refl,
-    Diffeomorph.prodAssocOfModels_symm_apply, Prod.map_id, id_eq]
+  is_open' := ((ModelWithCorners.isClosed_boundary_of_finiteDimensional _ _).prod
+    (ModelWithCorners.isClosed_boundary_of_finiteDimensional _ _)).isOpen_compl
 
 variable [IsManifold (𝓡∂ (p + 1)) k M] [IsManifold (𝓡∂ (q + 1)) k N]
   (c : SmoothCollar p k M) (d : SmoothCollar q k N) (hk : 1 ≤ k)
   (o₁ : Manifold.Orientation (𝓡∂ (p + 1)) M (Fin (p + 1)))
   (o₂ : Manifold.Orientation (𝓡∂ (q + 1)) N (Fin (q + 1)))
-
-/-- The corner chart, read on the corner domain `∂M × (∂N × R)`. -/
-private def cornerMap :
-    ↥((𝓡∂ (p + 1)).boundary M) × (↥((𝓡∂ (q + 1)).boundary N) × roundedSquare) → M × N :=
-  roundedCorner c d ∘ cornerDiffeo M N
-
-omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N] in
-include hk in
-private theorem isLocalDiffeomorph_cornerMap :
-    letI := roundedChartedSpace c d
-    IsLocalDiffeomorph (𝓡∂ (p + q + 1 + 1)) (𝓡∂ (p + q + 1 + 1)) 1 (cornerMap c d) := by
-  let _ := roundedChartedSpace c d
-  intro y
-  exact ((cornerDiffeo M N).isLocalDiffeomorph y).comp _ _
-    (IsLocalDiffeomorph.of_le (isLocalDiffeomorph_roundedCorner c d) hk _)
 
 omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N] in
 include hk in
@@ -358,41 +307,12 @@ private def offCornerOrientation :
     (fun z ↦ (isLocalDiffeomorphAt_val_offCornerOpens c d hk z).isInvertible_mfderiv one_ne_zero)
     (by simp)
 
-/-- The orientation of the corner domain, pulled back from the orientation of the corner chart's
-domain with product charts. -/
-private def cornerDomainOrientation :
-    Manifold.Orientation (𝓡∂ (p + q + 1 + 1))
-      (↥((𝓡∂ (p + 1)).boundary M) × (↥((𝓡∂ (q + 1)).boundary N) × roundedSquare))
-      (Fin (p + q + 1 + 1)) :=
-  (cornerOrientation o₁ o₂).pullback (cornerDiffeo M N).contMDiff
-    (fun y ↦ ((cornerDiffeo M N).isLocalDiffeomorph y).isInvertible_mfderiv one_ne_zero) (by simp)
-
-omit [IsManifold (𝓡∂ (p + 1)) k M] [IsManifold (𝓡∂ (q + 1)) k N] in
-include hk in
-/-- Off the corner, the corner chart preserves orientations from the orientation of the corner
-domain to the product orientation. -/
-private theorem isOrientationPreservingAt_cornerMap
-    {y : ↥((𝓡∂ (p + 1)).boundary M) × (↥((𝓡∂ (q + 1)).boundary N) × roundedSquare)}
-    (hy : cornerMap c d y ∈ offCornerOpens p q M N) :
-    IsOrientationPreservingAt (cornerDomainOrientation o₁ o₂) (roundedProdOrientation o₁ o₂)
-      (cornerMap c d) y := by
-  have hy' : ((roundedSquareHomeomorph.symm y.2.2).1 : EuclideanHalfSpace 1).val 0 ≠ 0 ∨
-      ((roundedSquareHomeomorph.symm y.2.2).2 : EuclideanHalfSpace 1).val 0 ≠ 0 := by
-    have h : cornerMap c d y ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N) := hy
-    rw [cornerMap, comp_apply, cornerDiffeo_apply, roundedCorner_apply, mem_prod, not_and_or,
-      ← mem_compl_iff, ← mem_compl_iff, ModelWithCorners.compl_boundary,
-      ModelWithCorners.compl_boundary] at h
-    exact h.imp (c.apply_mem_interior_iff _).1 (d.apply_mem_interior_iff _).1
-  have h := isOrientationPreservingAt_roundedCorner c d hk o₁ o₂ (y := cornerDiffeo M N y)
-    (by rwa [cornerDiffeo_apply])
-  exact h.comp (isOrientationPreservingAt_pullback _ _ _ _ y)
-
 include hk in
 /-- On the overlap of the two pieces, their inclusions carry their orientations to the same
 tangent orientation. -/
 private theorem map_orientationAt_offCornerOpens_eq (x : offCornerOpens p q M N)
-    (y : ↥((𝓡∂ (p + 1)).boundary M) × (↥((𝓡∂ (q + 1)).boundary N) × roundedSquare))
-    (hxy : (x : M × N) = cornerMap c d y) :
+    (y : (↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡∂ (q + 1)).boundary N)) × roundedSquare)
+    (hxy : (x : M × N) = roundedCorner c d y) :
     letI := roundedChartedSpace c d
     haveI := (isManifold_roundedChartedSpace c d).of_le hk
     _root_.Orientation.map (Fin (p + q + 1 + 1))
@@ -400,31 +320,32 @@ private theorem map_orientationAt_offCornerOpens_eq (x : offCornerOpens p q M N)
           ).mfderivToContinuousLinearEquiv one_ne_zero).toLinearEquiv
         ((offCornerOrientation c d hk o₁ o₂).orientationAt x) =
       _root_.Orientation.map (Fin (p + q + 1 + 1))
-        ((isLocalDiffeomorph_cornerMap c d hk y).mfderivToContinuousLinearEquiv
-          one_ne_zero).toLinearEquiv
-        ((cornerDomainOrientation o₁ o₂).orientationAt y) := by
+        ((IsLocalDiffeomorph.of_le (isLocalDiffeomorph_roundedCorner c d) hk y
+          ).mfderivToContinuousLinearEquiv one_ne_zero).toLinearEquiv
+        ((cornerOrientation o₁ o₂).orientationAt y) := by
   let _ := roundedChartedSpace c d
   have := (isManifold_roundedChartedSpace c d).of_le hk
-  let P : Opens (↥((𝓡∂ (p + 1)).boundary M) × (↥((𝓡∂ (q + 1)).boundary N) × roundedSquare)) :=
-    ⟨cornerMap c d ⁻¹' offCornerOpens p q M N,
-      (offCornerOpens p q M N).isOpen.preimage
-        ((isOpenEmbedding_roundedCorner c d).continuous.comp (cornerDiffeo M N).continuous)⟩
+  have hg := IsLocalDiffeomorph.of_le (isLocalDiffeomorph_roundedCorner c d) hk
+  let P : Opens ((↥((𝓡∂ (p + 1)).boundary M) × ↥((𝓡∂ (q + 1)).boundary N)) × roundedSquare) :=
+    ⟨roundedCorner c d ⁻¹' offCornerOpens p q M N,
+      (offCornerOpens p q M N).isOpen.preimage (isOpenEmbedding_roundedCorner c d).continuous⟩
   have hyP : y ∈ P := by
     -- Membership in the `Opens` structure `P` is not an equation that `rw` can use; `change` reads
     -- it as membership in the preimage that defines `P`.
-    change cornerMap c d y ∈ offCornerOpens p q M N
+    change roundedCorner c d y ∈ offCornerOpens p q M N
     rw [← hxy]
     exact x.property
-  obtain rfl : x = ⟨cornerMap c d y, hyP⟩ := Subtype.ext hxy
-  let ρ : P → offCornerOpens p q M N := fun w ↦ ⟨cornerMap c d w, w.property⟩
-  have hρ : Subtype.val ∘ ρ = cornerMap c d ∘ Subtype.val := rfl
-  have hρ' : MDifferentiableAt (𝓡∂ (p + q + 1 + 1)) (𝓡∂ (p + q + 1 + 1)) ρ ⟨y, hyP⟩ := by
+  obtain rfl : x = ⟨roundedCorner c d y, hyP⟩ := Subtype.ext hxy
+  let ρ : P → offCornerOpens p q M N := fun w ↦ ⟨roundedCorner c d w, w.property⟩
+  have hρ : Subtype.val ∘ ρ = roundedCorner c d ∘ Subtype.val := rfl
+  have hρ' : MDifferentiableAt (((𝓡 p).prod (𝓡 q)).prod (𝓡∂ (1 + 1))) (𝓡∂ (p + q + 1 + 1)) ρ
+      ⟨y, hyP⟩ := by
     refine Manifold.mdifferentiableAt_subtype_val_comp_iff.mp ?_
     rw [hρ]
-    exact ((isLocalDiffeomorph_cornerMap c d hk y).mdifferentiableAt one_ne_zero).comp _
+    exact ((hg y).mdifferentiableAt one_ne_zero).comp _
       (contMDiff_subtypeVal.mdifferentiableAt one_ne_zero)
   refine map_orientationAt_eq_of_comp_eventuallyEq (hf := isLocalDiffeomorph_subtype_val)
-    (hg := isLocalDiffeomorph_cornerMap c d hk) (oP := (cornerDomainOrientation o₁ o₂).restrict P)
+    (hg := hg) (oP := (cornerOrientation o₁ o₂).restrict P)
     (ρ₁ := ρ) (ρ₂ := Subtype.val) (w := ⟨y, hyP⟩) (hρ₁ := ?_)
     (hρ₂ := isOrientationPreservingAt_restrict _ _ _) (hρ := Eventually.of_forall fun _ ↦ rfl)
   refine IsOrientationPreservingAt.of_comp (isOrientationPreservingAt_pullback _ _ _ _ _) ?_ hρ'
@@ -432,26 +353,23 @@ private theorem map_orientationAt_offCornerOpens_eq (x : offCornerOpens p q M N)
   -- `Function.comp`, so it is not a rewrite target.
   change IsOrientationPreservingAt _ _ (Subtype.val ∘ ρ) _
   rw [hρ, isOrientationPreservingAt_restrict_comp_subtype_val_iff]
-  exact isOrientationPreservingAt_cornerMap c d hk o₁ o₂ hyP
-
-omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N]
-  [IsManifold (𝓡∂ (p + 1)) k M] [IsManifold (𝓡∂ (q + 1)) k N] in
-private theorem injective_cornerMap : Injective (cornerMap c d) :=
-  (isOpenEmbedding_roundedCorner c d).injective.comp (cornerDiffeo M N).injective
+  have h : roundedCorner c d y ∉ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N) := hyP
+  rw [roundedCorner_apply] at h
+  exact isOrientationPreservingAt_roundedCorner c d hk o₁ o₂
+    ((c.prod_notMem_boundary_prod_iff d (y.1.1, _) (y.1.2, _)).1 h)
 
 omit [IsManifold (𝓡∂ (p + 1)) 1 M] [IsManifold (𝓡∂ (q + 1)) 1 N]
   [IsManifold (𝓡∂ (p + 1)) k M] [IsManifold (𝓡∂ (q + 1)) k N] in
 /-- The complement of the corner and the range of the corner chart cover `M × N`. -/
-private theorem range_val_union_range_cornerMap :
-    range (Subtype.val : offCornerOpens p q M N → M × N) ∪ range (cornerMap c d) = univ := by
+private theorem range_val_union_range_roundedCorner :
+    range (Subtype.val : offCornerOpens p q M N → M × N) ∪ range (roundedCorner c d) = univ := by
   refine eq_univ_of_forall fun z ↦ ?_
   by_cases hz : z ∈ offCornerOpens p q M N
   · exact Or.inl ⟨⟨z, hz⟩, rfl⟩
   have hz' : z ∈ ((𝓡∂ (p + 1)).boundary M) ×ˢ ((𝓡∂ (q + 1)).boundary N) := not_not.1 hz
-  refine Or.inr ⟨(⟨z.1, hz'.1⟩, (⟨z.2, hz'.2⟩,
-    roundedSquareHomeomorph (normalIioOpensZero one_pos, normalIioOpensZero one_pos))), ?_⟩
-  rw [cornerMap, comp_apply, cornerDiffeo_apply]
-  exact roundedCorner_zero c d (⟨z.1, hz'.1⟩, ⟨z.2, hz'.2⟩)
+  exact Or.inr ⟨((⟨z.1, hz'.1⟩, ⟨z.2, hz'.2⟩),
+    roundedSquareHomeomorph (normalIioOpensZero one_pos, normalIioOpensZero one_pos)),
+    roundedCorner_zero c d (⟨z.1, hz'.1⟩, ⟨z.2, hz'.2⟩)⟩
 
 /-- **The orientation of the rounded product** `M × N`: the orientation of the rounded charts that
 agrees with the product orientation of `o₁` and `o₂` off the corner
@@ -462,8 +380,8 @@ def roundedOrientation :
   letI := roundedChartedSpace c d
   haveI := (isManifold_roundedChartedSpace c d).of_le hk
   Manifold.Orientation.glue (n := 1) isLocalDiffeomorph_subtype_val
-    (isLocalDiffeomorph_cornerMap c d hk) Subtype.val_injective (injective_cornerMap c d)
-    (range_val_union_range_cornerMap c d)
+    (IsLocalDiffeomorph.of_le (isLocalDiffeomorph_roundedCorner c d) hk) Subtype.val_injective
+    (isOpenEmbedding_roundedCorner c d).injective (range_val_union_range_roundedCorner c d)
     (fun x y hxy ↦ map_orientationAt_offCornerOpens_eq c d hk o₁ o₂ x y hxy)
 
 include hk in
@@ -519,6 +437,7 @@ theorem eq_roundedOrientation_iff :
     (h w hw) mdifferentiableAt_id
 
 /-- Reversing the first factor reverses the orientation of the rounded product. -/
+@[simp]
 theorem roundedOrientation_neg_left :
     letI := roundedChartedSpace c d
     haveI := (isManifold_roundedChartedSpace c d).of_le hk
@@ -531,6 +450,7 @@ theorem roundedOrientation_neg_left :
   exact (eq_roundedOrientation_iff c d hk o₁ o₂ _).1 rfl z hz
 
 /-- Reversing the second factor reverses the orientation of the rounded product. -/
+@[simp]
 theorem roundedOrientation_neg_right :
     letI := roundedChartedSpace c d
     haveI := (isManifold_roundedChartedSpace c d).of_le hk

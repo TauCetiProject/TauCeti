@@ -448,18 +448,8 @@ private theorem coe_mfderivProdProdProdCommEquiv (x : (A × B) × (S × T)) :
         TangentSpace ((IA.prod IS).prod (IB.prod IT)) (Equiv.prodProdProdComm A B S T x)) =
       mfderiv ((IA.prod IB).prod (IS.prod IT)) ((IA.prod IS).prod (IB.prod IT))
         (Equiv.prodProdProdComm A B S T) x := by
-  have h₁ := hasMFDerivAt_fst (I := IA.prod IB) (I' := IS.prod IT) x
-  have h₂ := hasMFDerivAt_snd (I := IA.prod IB) (I' := IS.prod IT) x
-  have h := (((hasMFDerivAt_fst (I := IA) (I' := IB) x.1).comp x h₁).prodMk
-      ((hasMFDerivAt_fst (I := IS) (I' := IT) x.2).comp x h₂)).prodMk
-    (((hasMFDerivAt_snd (I := IA) (I' := IB) x.1).comp x h₁).prodMk
-      ((hasMFDerivAt_snd (I := IS) (I' := IT) x.2).comp x h₂))
-  -- `Equiv.prodProdProdComm` is the map `y ↦ ((y.1.1, y.2.1), (y.1.2, y.2.2))`.
-  have e : ⇑(Equiv.prodProdProdComm A B S T) = fun y ↦ (((Prod.fst ∘ Prod.fst) y,
-      (Prod.fst ∘ Prod.snd) y), (Prod.snd ∘ Prod.fst) y, (Prod.snd ∘ Prod.snd) y) := rfl
-  rw [e, h.mfderiv]
-  -- `ContinuousLinearEquiv.prodProdProdComm` is the same permutation of the components; the
-  -- tangent spaces of the products are the products of the tangent spaces.
+  rw [TauCeti.Manifold.mfderiv_prodProdProdComm]
+  -- The tangent spaces of the products are the products of the model spaces.
   rfl
 
 /-- Exchanging the middle factors carries the product of the tangent orientations at `x` to
