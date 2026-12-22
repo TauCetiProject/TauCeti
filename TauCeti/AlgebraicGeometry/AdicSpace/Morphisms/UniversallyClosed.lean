@@ -19,8 +19,9 @@ sheafy adic space `Y'` and every pullback square of `f` along `g` in `AdicSpace`
 product exists (`TauCeti.AdicSpace.hasPullback_of_locallyOfWeaklyFiniteType_left`); following
 Wedhorn (Definition 8.54), the test spaces are the locally stably sheafy ones, which Huber's
 standing hypothesis (1.1.1) makes automatic. This is
-`TauCeti.AdicSpace.universallyTopologically` for closed maps, and the results below are its
-general results specialised to closed maps.
+`TauCeti.AdicSpace.universallyTopologically` for closed maps, and the results below other than
+`TauCeti.AdicSpace.UniversallyClosed.of_isEmpty` are its general results specialised to closed
+maps.
 
 Quantifying over all pullback squares is the same as testing the chosen fibre product
 `pullback f g`, since pullbacks are unique up to unique isomorphism
@@ -130,7 +131,7 @@ the second projection of the chosen fibre product `pullback f g` is. -/
 theorem isClosedMap_iff_isClosedMap_pullback_snd {X' Y' : AdicSpace.{u}} {p : X' ⟶ X}
     {q : X' ⟶ Y'} {f : X ⟶ Y} {g : Y' ⟶ Y} [HasPullback f g] (hs : IsPullback p q f g) :
     IsClosedMap q.hom.base ↔ IsClosedMap (pullback.snd f g).hom.base :=
-  hom_base_snd_iff_of_isPullback (fun he h ↦ h.comp he.isClosedMap) hs
+  hom_base_iff_pullback_snd_hom_base_of_isPullback (fun he h ↦ h.comp he.isClosedMap) hs
 
 /-- **Universal closedness on the chosen fibre products**: `f` is universally closed exactly when
 it is locally of weakly finite type and, for every adic morphism `g : Y' ⟶ Y` from a locally stably

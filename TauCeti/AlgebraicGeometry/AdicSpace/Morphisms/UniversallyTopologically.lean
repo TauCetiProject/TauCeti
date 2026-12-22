@@ -126,7 +126,7 @@ theorem universallyTopologically.pullback_snd_hom_base {Y' : AdicSpace.{u}} {f :
 /-- If `P` is invariant under precomposition with homeomorphisms, then in a pullback square
 `IsPullback p q f g` the underlying map of the base change `q` satisfies `P` exactly when that of
 the second projection of the chosen fibre product `pullback f g` does. -/
-theorem hom_base_snd_iff_of_isPullback
+theorem hom_base_iff_pullback_snd_hom_base_of_isPullback
     (hP : ∀ {α β γ : Type u} [TopologicalSpace α] [TopologicalSpace β] [TopologicalSpace γ]
       {e : α → β} {h : β → γ}, IsHomeomorph e → P h → P (h ∘ e))
     {X' Y' : AdicSpace.{u}} {p : X' ⟶ X} {q : X' ⟶ Y'} {f : X ⟶ Y} {g : Y' ⟶ Y}
@@ -153,7 +153,7 @@ theorem universallyTopologically_iff
   refine ⟨fun hf ↦ ⟨hf.1, fun _ g _ hg hY' ↦ hf.pullback_snd_hom_base hg hY'⟩,
     fun ⟨hf, h⟩ ↦ ⟨hf, fun X' Y' p q g hs hg hY' ↦ ?_⟩⟩
   have := hs.hasPullback
-  exact (hom_base_snd_iff_of_isPullback hP hs).mpr (h g hg hY')
+  exact (hom_base_iff_pullback_snd_hom_base_of_isPullback hP hs).mpr (h g hg hY')
 
 /-- **The morphism itself satisfies `P`**: if `f : X ⟶ Y` satisfies `universallyTopologically P`
 and `Y` is locally stably sheafy, then the underlying map of `f` satisfies `P`. -/

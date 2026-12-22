@@ -34,8 +34,9 @@ homeomorphism without finiteness conditions, for instance between pre-adic space
 the statement that universal homeomorphisms of analytic adic spaces over `Spa(ℚ_p, ℤ_p)` induce
 isomorphisms of diamonds (Scholze–Weinstein, Berkeley lectures, §10.2). The cusp normalization
 `t ↦ (t², t³)` is the basic example of a finite universal homeomorphism, while
-`Spa(L, O_L) ⟶ Spa(K, O_K)` for a nontrivial finite extension `L/K` is a homeomorphism of
-one-point spaces that is not universal.
+`Spa(L, O_L) ⟶ Spa(K, O_K)` for a nontrivial finite separable extension `L/K` is a homeomorphism
+of one-point spaces that is not universal: its base change to a completed algebraic closure of `K`
+has `[L : K]` points over one.
 
 A map is a homeomorphism exactly when it is continuous, closed and bijective, and the underlying
 maps of morphisms of adic spaces are continuous. So a universal homeomorphism is the same as a
@@ -154,7 +155,7 @@ is. -/
 theorem isHomeomorph_iff_isHomeomorph_pullback_snd {X' Y' : AdicSpace.{u}} {p : X' ⟶ X}
     {q : X' ⟶ Y'} {f : X ⟶ Y} {g : Y' ⟶ Y} [HasPullback f g] (hs : IsPullback p q f g) :
     IsHomeomorph q.hom.base ↔ IsHomeomorph (pullback.snd f g).hom.base :=
-  hom_base_snd_iff_of_isPullback (fun he h ↦ h.comp he) hs
+  hom_base_iff_pullback_snd_hom_base_of_isPullback (fun he h ↦ h.comp he) hs
 
 /-- **Universal homeomorphisms on the chosen fibre products**: `f` is a universal homeomorphism
 exactly when it is locally of weakly finite type and, for every adic morphism `g : Y' ⟶ Y` from a
