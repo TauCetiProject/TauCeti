@@ -47,12 +47,19 @@ def adjointRootProfile (a : Fin t.rank → ℤ) : ℤ →₀ ℕ :=
   (t.simplyConnectedBase ht).adjointRootProfile
     (a ∘ (t.simpleSupportEquivSimplyConnectedBase ht).symm)
 
+/-- The Dynkin-type profile is the general profile of the pinned base, with labels transported
+from the Bourbaki numbering. -/
+theorem adjointRootProfile_eq (a : Fin t.rank → ℤ) :
+    t.adjointRootProfile ht a = (t.simplyConnectedBase ht).adjointRootProfile
+      (a ∘ (t.simpleSupportEquivSimplyConnectedBase ht).symm) :=
+  (rfl)
+
 /-- A profile coefficient is the Cartan contribution plus the number of roots taking that value. -/
 theorem adjointRootProfile_apply (a : Fin t.rank → ℤ) (m : ℤ) :
     t.adjointRootProfile ht a m = (if m = 0 then t.rank else 0) +
       (Finset.univ.filter fun k : Fin t.numRoots ↦
         ∑ i, t.simpleRootCoefficients ht k i * a i = m).card := by
-  rw [adjointRootProfile, RootPairing.Base.adjointRootProfile_apply,
+  rw [adjointRootProfile_eq, RootPairing.Base.adjointRootProfile_apply,
     card_support_simplyConnectedBase]
   simp only [simpleRootCoefficients_apply, Function.comp_apply,
     ← (t.simpleSupportEquivSimplyConnectedBase ht).sum_comp, Equiv.symm_apply_apply]
@@ -61,27 +68,28 @@ theorem adjointRootProfile_apply (a : Fin t.rank → ℤ) (m : ℤ) :
 @[simp]
 theorem degree_adjointRootProfile (a : Fin t.rank → ℤ) :
     (t.adjointRootProfile ht a).degree = t.rank + t.numRoots := by
-  rw [adjointRootProfile, RootPairing.Base.degree_adjointRootProfile,
+  rw [adjointRootProfile_eq, RootPairing.Base.degree_adjointRootProfile,
     card_support_simplyConnectedBase, Fintype.card_fin]
 
 /-- The zero diagram has the whole adjoint dimension in degree zero. -/
 @[simp]
 theorem adjointRootProfile_zero :
     t.adjointRootProfile ht 0 = Finsupp.single 0 (t.rank + t.numRoots) := by
-  rw [adjointRootProfile, Pi.zero_comp, RootPairing.Base.adjointRootProfile_zero,
+  rw [adjointRootProfile_eq, Pi.zero_comp, RootPairing.Base.adjointRootProfile_zero,
     card_support_simplyConnectedBase, Fintype.card_fin]
 
 /-- Negating the labels reverses the grading. -/
 @[simp]
 theorem adjointRootProfile_neg_apply (a : Fin t.rank → ℤ) (m : ℤ) :
     t.adjointRootProfile ht (-a) m = t.adjointRootProfile ht a (-m) := by
-  rw [adjointRootProfile, adjointRootProfile, Pi.neg_comp, RootPairing.Base.adjointRootProfile_neg,
+  rw [adjointRootProfile_eq, adjointRootProfile_eq, Pi.neg_comp,
+    RootPairing.Base.adjointRootProfile_neg,
     RootPairing.Base.adjointRootProfile_apply_neg]
 
 /-- Opposite degrees have equal graded adjoint root multiplicities. -/
 @[simp]
 theorem adjointRootProfile_apply_neg (a : Fin t.rank → ℤ) (m : ℤ) :
-    t.adjointRootProfile ht a (-m) = t.adjointRootProfile ht a m :=
-  RootPairing.Base.adjointRootProfile_apply_neg _ _ _
+    t.adjointRootProfile ht a (-m) = t.adjointRootProfile ht a m := by
+  rw [adjointRootProfile_eq, RootPairing.Base.adjointRootProfile_apply_neg]
 
 end TauCeti.DynkinType
