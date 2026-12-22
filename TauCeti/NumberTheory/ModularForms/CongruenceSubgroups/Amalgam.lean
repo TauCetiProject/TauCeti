@@ -288,7 +288,7 @@ private theorem toLin'_gammaAwayToPadic_smul_stdVertex_iff (hpN : p.Coprime N)
       refine IsLocalization.Away.exists_intCast_eq_of_norm_toPadic_le_one (p := p) ?_
       exact (congrArg norm hz).symm.trans_le z.norm_le_one
     have : CharZero R :=
-      IsLocalization.Away.charZero_of_ne_zero (Int.natCast_ne_zero.2 (NeZero.ne p)) R
+      charZero_localizationAway (Int.natCast_ne_zero.2 (NeZero.ne p)) R
     obtain ⟨γ, hγ⟩ := (SpecialLinearGroup.mem_range_map_iff
       (f := Int.castRingHom R) Int.cast_injective (g : SL(2, R))).2 hint
     refine ⟨⟨γ, ?_⟩, Subtype.ext ((GammaOver.coe_ofGamma _).trans hγ)⟩
@@ -350,7 +350,7 @@ theorem range_ofGamma_comp_inclusion_eq_stabilizer_gammaAwayEdge (hpN : p.Coprim
       ⟨_, DFunLike.congr_fun (gammaAwayVertexHom_comp_gammaAwayEdgeHom p hpN true) x⟩⟩
   · rintro ⟨⟨γ, rfl⟩, γ', h⟩
     have : CharZero R :=
-      IsLocalization.Away.charZero_of_ne_zero (Int.natCast_ne_zero.2 (NeZero.ne p)) R
+      charZero_localizationAway (Int.natCast_ne_zero.2 (NeZero.ne p)) R
     -- The lower left entry of `γ = A⁻¹ γ' A` is `p` times that of `γ'`.
     refine ⟨⟨γ, γ.property, mem_Gamma0_iff_dvd.2 ⟨(γ' : SL(2, ℤ)) 1 0, ?_⟩⟩, rfl⟩
     have h10 := congrArg (fun g : GammaOver N R => (g : SL(2, R)) 1 0) h
@@ -386,7 +386,7 @@ theorem lift_gammaAwayVertexHom_bijective (hpN : p.Coprime N) :
       ((GammaOver.ofGamma N R).comp (Subgroup.inclusion inf_le_left))
       (gammaAwayVertexHom_comp_gammaAwayEdgeHom p hpN)) := by
   have : CharZero R :=
-    IsLocalization.Away.charZero_of_ne_zero (Int.natCast_ne_zero.2 (NeZero.ne p)) R
+    charZero_localizationAway (Int.natCast_ne_zero.2 (NeZero.ne p)) R
   have hinj := GammaOver.ofGamma_injective (N := N) (R := R)
   have hconj : Function.Injective (GammaOver.conjDiagonal (N := N) (awayUnit p R)) :=
     Function.LeftInverse.injective (GammaOver.conjDiagonal_inv_conjDiagonal _)

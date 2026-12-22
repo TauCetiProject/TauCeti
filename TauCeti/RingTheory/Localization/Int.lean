@@ -54,7 +54,7 @@ the ring `ℤ[1/Δ]` has characteristic zero.
 * `TauCeti.isUnit_natCast_localizationAway_self`: `Δ` is a unit of `ℤ[1/Δ]`.
 * `TauCeti.isUnit_natCast_localizationAway_iff`: for `Δ ≠ 0`, the primes inverted in `ℤ[1/Δ]` are
   the prime factors of `Δ`.
-* `IsLocalization.Away.charZero_of_ne_zero`: for `Δ ≠ 0`, `ℤ[1/Δ]` has characteristic zero.
+* `TauCeti.charZero_localizationAway`: for `Δ ≠ 0`, `ℤ[1/Δ]` has characteristic zero.
 -/
 
 public section
@@ -166,14 +166,10 @@ theorem isUnit_natCast_localizationAway_iff {Δ p : ℕ} (hΔ : Δ ≠ 0) (hp : 
     Int.natCast_dvd_natCast, Nat.mem_primeFactors_of_ne_zero hΔ]
   exact (and_iff_right hp).symm
 
-end TauCeti
-
-namespace IsLocalization.Away
-
 /-- For `Δ ≠ 0`, the ring `ℤ[1/Δ]` has characteristic zero. -/
-theorem charZero_of_ne_zero {Δ : ℤ} (hΔ : Δ ≠ 0) (S : Type*) [CommRing S]
+theorem charZero_localizationAway {Δ : ℤ} (hΔ : Δ ≠ 0) (S : Type*) [CommRing S]
     [Algebra ℤ S] [IsLocalization.Away Δ S] : CharZero S :=
   charZero_of_injective_algebraMap
     (IsLocalization.injective S (powers_le_nonZeroDivisors_of_noZeroDivisors hΔ))
 
-end IsLocalization.Away
+end TauCeti
