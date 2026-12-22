@@ -10,6 +10,7 @@ public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import TauCeti.AlgebraicGeometry.Modules.GlobalSections
 public import TauCeti.AlgebraicGeometry.Scheme.Opens
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 import TauCeti.CategoryTheory.Thin
 import Mathlib.Topology.Sheaves.SheafCondition.UniqueGluing
 
@@ -703,6 +704,15 @@ lemma unitHomEquivTop_symm_val_app (t : Γ(M, ⊤)) (U : X.Opens) (r : Γ(X, U))
     dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
     ((M.unitHomEquivTop.symm t).val.app (op U) r = r • M.presheaf.map U.leTop.op t) :=
   (rfl)
+
+/-- The morphism from the structure sheaf defined by a global section is an isomorphism
+if scalar multiplication by its restriction is bijective on every open. -/
+theorem isIso_unitHomEquivTop_symm_of_bijective (s : Γ(M, ⊤))
+    (h : ∀ U : X.Opens, Function.Bijective fun r : Γ(X, U) ↦ r • M.presheaf.map U.leTop.op s) :
+    IsIso (M.unitHomEquivTop.symm s) := by
+  exact TauCeti.SheafOfModules.isIso_unitHomEquiv_symm (M.sectionsEquivTop.symm s) fun W ↦ by
+    rw [PresheafOfModules.sections.eval, sectionsEquivTop_symm_val]
+    exact h W.unop
 
 /-- Composing a morphism `𝒪_X ⟶ M` with `p : M ⟶ N` applies `p` to the corresponding global
 section. -/

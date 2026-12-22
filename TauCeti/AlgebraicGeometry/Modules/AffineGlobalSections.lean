@@ -28,7 +28,8 @@ import TauCeti.CategoryTheory.Thin
 Mathlib's `AlgebraicGeometry.tildeEquiv` identifies quasicoherent modules on `Spec R` with
 `R`-modules. On an affine scheme the global sections functor is bijective on morphisms from a
 quasicoherent module to any module
-(`AlgebraicGeometry.Scheme.Modules.sectionsFunctor_map_top_bijective`).
+(`AlgebraicGeometry.Scheme.Modules.sectionsFunctor_map_top_bijective`), giving the equivalence
+`AlgebraicGeometry.Scheme.Modules.affineSectionsHomEquiv` with linear maps on sections.
 Consequently an epimorphism between quasicoherent modules is surjective on global
 sections, even when the epimorphism is taken in the category of all sheaves of modules.
 The same surjectivity holds over every affine open of an arbitrary scheme
@@ -503,6 +504,20 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.sectionsFunctor_map_top_bijectiv
   exact (Iso.homCongr (e.app M) (e.app N)).bijective.comp
     ((Scheme.Modules.moduleSpecΓFunctor_map_bijective (F.obj M) (F.obj N)).comp
       ⟨F.map_injective, F.map_surjective⟩)
+
+/-- Morphisms from a quasi-coherent module on an affine scheme are linear maps on global
+sections. -/
+noncomputable def _root_.AlgebraicGeometry.Scheme.Modules.affineSectionsHomEquiv
+    {Y : Scheme.{u}} [IsAffine Y] (P Q : Y.Modules) [P.IsQuasicoherent] :
+    (P ⟶ Q) ≃ (Γ(P, ⊤) →ₗ[Γ(Y, ⊤)] Γ(Q, ⊤)) :=
+  (Equiv.ofBijective _ (Scheme.Modules.sectionsFunctor_map_top_bijective P Q)).trans
+    ModuleCat.homEquiv
+
+/-- The affine Hom equivalence sends a morphism to its map on global sections. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Modules.affineSectionsHomEquiv_apply
+    {Y : Scheme.{u}} [IsAffine Y] (P Q : Y.Modules) [P.IsQuasicoherent] (k : P ⟶ Q) :
+    P.affineSectionsHomEquiv Q k = ((Scheme.Modules.sectionsFunctor ⊤).map k).hom := (rfl)
 
 /-- On an affine scheme, a morphism of quasicoherent modules that is bijective on global
 sections is an isomorphism. -/
