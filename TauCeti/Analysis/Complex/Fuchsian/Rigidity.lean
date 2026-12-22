@@ -66,7 +66,8 @@ theorem IsometryEquiv.eq_refl_of_homotopic_id_of_hyperbolicQuotient
   let q := (e.symm.trans f).trans e
   let a := e.toHomeomorph
   have hq : (ContinuousMap.ofClass q).Homotopic (ContinuousMap.id _) := by
-    -- Express the continuous map of the conjugate as a composition of continuous maps.
+    -- Write `ContinuousMap.ofClass q` as the composition of the continuous maps of its factors
+    -- so that `ContinuousMap.Homotopic.comp` applies to `hf`.
     change (a.toContinuousMap.comp ((ContinuousMap.ofClass f).comp
       a.symm.toContinuousMap)).Homotopic (ContinuousMap.id _)
     simpa only [ContinuousMap.id_comp, Homeomorph.toContinuousMap_comp_symm] using

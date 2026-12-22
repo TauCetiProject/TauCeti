@@ -61,13 +61,7 @@ theorem limitSet_eq_univ_of_compactSpace_orbitRelQuotient
     [CompactSpace (MulAction.orbitRel.Quotient (Γ.map toPGL) ℍ)] :
     Γ.limitSet = Set.univ := by
   apply Γ.limitSet_eq_univ_of_isCocompactAction
-  obtain ⟨K, hK, hcover⟩ := (isCocompactAction_def (Γ.map toPGL) ℍ).mp
-    (isCocompactAction_iff_compactSpace_orbitRelQuotient.mpr inferInstance)
-  refine (isCocompactAction_def Γ ℍ).mpr ⟨K, hK, fun z ↦ ?_⟩
-  obtain ⟨g, b, hb, hgb⟩ := hcover z
-  obtain ⟨γ, rfl⟩ := toPGL.subgroupMap_surjective Γ g
-  exact ⟨γ, b, hb, by
-    simpa only [Subgroup.smul_def, MonoidHom.subgroupMap_apply_coe, UpperHalfPlane.toPGL_smul]
-      using hgb⟩
+  exact isCocompactAction_iff_compactSpace_orbitRelQuotient.mpr
+    (Γ.orbitRelQuotientHomeomorphMap (f := toPGL) UpperHalfPlane.toPGL_smul).symm.compactSpace
 
 end Subgroup
