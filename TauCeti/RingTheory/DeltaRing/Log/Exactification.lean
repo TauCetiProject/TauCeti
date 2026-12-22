@@ -9,7 +9,7 @@ public import TauCeti.GroupTheory.MonoidLocalization.Exactification
 public import TauCeti.RingTheory.DeltaRing.Log.Extension
 
 /-!
-# The exactification of a `δ_log`-ring over a surjection of prelog rings
+# The exactification of a `δ_log`-ring over a map of prelog rings
 
 Let `(A, α : M →* A, δ_log)` be a `δ_log`-ring with `p` in the Jacobson radical of `A`, and let
 `(π, h) : (A, M) → (R, N)` be a map of prelog rings to a prelog ring `β : N →* R` with `N`
@@ -25,7 +25,7 @@ cancellative: a ring homomorphism `π : A →+* R` and a monoid homomorphism `h 
 The prelog map `(A, M) → (R, N)` factors through the map
 `(A', M') → (R, N)` given by `π` and `β ∘ h'` (`TauCeti.PrelogPushout.exactificationMap`), whose
 monoid part `h'` is exact; it is surjective when `π` is, and then `h'` identifies `M'/M'^×` with
-`N/N^×` when `h` is surjective (`MonoidHom.bijective_associatesMap_exactificationHom`). The
+`N/N^×` when `h` is surjective (`MonoidHom.associatesMap_exactificationHom_bijective`). The
 exactified `δ_log`-triple is `(A', I', M')` with `I'` the kernel of `A' → R`, and
 `(A, ker π, M) → (A', I', M')` is a map of `δ_log`-triples.
 

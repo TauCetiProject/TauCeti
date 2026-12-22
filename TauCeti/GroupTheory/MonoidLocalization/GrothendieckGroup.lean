@@ -77,34 +77,30 @@ section Map
 variable {N P : Type*} [CommMonoid N] [CommMonoid P]
 
 /-- The group homomorphism `f^gp : M^gp →* N^gp` of Grothendieck groups induced by a monoid
-homomorphism `f : M →* N`: the lift of `of ∘ f`. -/
+homomorphism `f : M →* N`: the map of localizations at the top submonoids induced by `f`. -/
 @[to_additive
 /-- The group homomorphism of Grothendieck groups induced by an additive monoid homomorphism
-`f : M →+ N`: the lift of `of ∘ f`. -/]
+`f : M →+ N`: the map of localizations at the top additive submonoids induced by `f`. -/]
 noncomputable def map (f : M →* N) : GrothendieckGroup M →* GrothendieckGroup N :=
-  lift (of.comp f)
+  (Localization.monoidOf ⊤).map (g := f) (fun _ ↦ Submonoid.mem_top _) (Localization.monoidOf ⊤)
 
 /-- `f^gp` extends `f`. Not `@[simp]`, as for `lift_of`. -/
 @[to_additive /-- The induced map of Grothendieck groups extends `f`. -/]
 theorem map_of (f : M →* N) (m : M) : map f (of m) = of (f m) :=
-  lift_of _ m
+  (Localization.monoidOf ⊤).map_eq _ m
 
 @[to_additive (attr := simp)]
 theorem map_id : map (MonoidHom.id M) = MonoidHom.id (GrothendieckGroup M) :=
-  lift.symm.injective <| MonoidHom.ext fun m => by
-    rw [lift_symm_apply, lift_symm_apply, MonoidHom.comp_apply, MonoidHom.comp_apply, map_of,
-      MonoidHom.id_apply, MonoidHom.id_apply]
+  MonoidHom.ext (Localization.monoidOf ⊤).map_id
 
 @[to_additive]
 theorem map_comp (g : N →* P) (f : M →* N) : map (g.comp f) = (map g).comp (map f) :=
-  lift.symm.injective <| MonoidHom.ext fun m => by
-    rw [lift_symm_apply, lift_symm_apply, MonoidHom.comp_apply, MonoidHom.comp_apply,
-      MonoidHom.comp_apply, map_of, map_of, map_of, MonoidHom.comp_apply]
+  ((Localization.monoidOf ⊤).map_comp_map _ _ _).symm
 
 @[to_additive]
 theorem map_map (g : N →* P) (f : M →* N) (x : GrothendieckGroup M) :
-    map g (map f x) = map (g.comp f) x := by
-  rw [map_comp, MonoidHom.comp_apply]
+    map g (map f x) = map (g.comp f) x :=
+  (Localization.monoidOf ⊤).map_map _ _ _ x
 
 end Map
 

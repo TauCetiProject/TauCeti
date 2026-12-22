@@ -44,7 +44,7 @@ log immersions and of `δ_log`-triples (Kato, Proposition 4.10; Koshikawa, Const
 * `MonoidHom.exactification_eq_mrange_iff`: `h` is exact iff its exactification is `M`.
 * `MonoidHom.isExact_exactificationHom`: the exactification is exact.
 * `MonoidHom.associated_exactificationHom_iff`: `h'` reflects association.
-* `MonoidHom.bijective_associatesMap_exactificationHom`: for surjective `h`,
+* `MonoidHom.associatesMap_exactificationHom_bijective`: for surjective `h`,
   `M'/M'^× ≅ N/N^×`.
 * `MonoidHom.comp_exactificationLift` and `MonoidHom.eq_exactificationLift`: the universal
   property.
@@ -205,7 +205,7 @@ theorem exactificationHom_surjective {h : M →* N} (hh : Function.Surjective h)
 
 /-- The exactification `h' : M' →* N` induces an injection `M'/M'^× → N/N^×` of the quotients by
 the units. -/
-theorem injective_associatesMap_exactificationHom (h : M →* N) :
+theorem associatesMap_exactificationHom_injective (h : M →* N) :
     Function.Injective (Associates.map h.exactificationHom) := fun a b hab => by
   obtain ⟨x, rfl⟩ := Associates.mk_surjective a
   obtain ⟨y, rfl⟩ := Associates.mk_surjective b
@@ -214,9 +214,9 @@ theorem injective_associatesMap_exactificationHom (h : M →* N) :
 
 /-- For a surjective `h`, the exactification `h' : M' →* N` induces a bijection
 `M'/M'^× ≅ N/N^×` of the quotients by the units (Koshikawa, Construction 2.17). -/
-theorem bijective_associatesMap_exactificationHom {h : M →* N} (hh : Function.Surjective h) :
+theorem associatesMap_exactificationHom_bijective {h : M →* N} (hh : Function.Surjective h) :
     Function.Bijective (Associates.map h.exactificationHom) := by
-  refine ⟨h.injective_associatesMap_exactificationHom, fun a => ?_⟩
+  refine ⟨h.associatesMap_exactificationHom_injective, fun a => ?_⟩
   obtain ⟨n, rfl⟩ := Associates.mk_surjective a
   obtain ⟨x, rfl⟩ := exactificationHom_surjective hh n
   exact ⟨Associates.mk x, Associates.map_mk _ _⟩
