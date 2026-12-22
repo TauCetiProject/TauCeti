@@ -47,6 +47,8 @@ vanishing on the range is a dot product with such a `z`.
 
 ## Main definitions
 
+* `Matrix.GeneralLinearGroup.equivRangeMulVecLinEq`: for `y` with injective `mulVec`, the
+  bijection `a ↦ y * a` from `GL_n(K)` onto the matrices with the same column space as `y`.
 * `Matrix.rangeVecMulLinearMap`, `Matrix.rangeVecMulLinearEquiv`, and
   `Matrix.rangeMulVecBilinMap`: semilinear maps and equivalences on row and column ranges induced
   by applying a ring homomorphism or ring equivalence coordinatewise.
@@ -373,6 +375,28 @@ theorem exists_mul_GL_eq_of_range_le [DecidableEq n] {x y : Matrix m n K}
   rw [Matrix.coe_mulVecLin] at ht_inj
   obtain ⟨g, rfl⟩ := mulVec_injective_iff_isUnit.mp ht_inj
   exact ⟨g, ht⟩
+
+omit [Fintype m] in
+/-- If matrix-vector multiplication by `y` is injective, then `a ↦ y * a` is a bijection from
+`GL_n(K)` onto the matrices with the same column space as `y`. -/
+noncomputable def GeneralLinearGroup.equivRangeMulVecLinEq [DecidableEq n] {y : Matrix m n K}
+    (hy : Function.Injective y.mulVec) :
+    GL n K ≃ {x : Matrix m n K // LinearMap.range x.mulVecLin = LinearMap.range y.mulVecLin} :=
+  .ofBijective (fun a ↦ ⟨y * (a : Matrix n n K), by
+      rw [mulVecLin_mul, LinearMap.range_comp_of_range_eq_top]
+      exact LinearMap.range_eq_top.2 <| mulVec_surjective_iff_isUnit.2 a.isUnit⟩) <| by
+    refine ⟨fun a a' h ↦ Units.ext <| mul_left_cancel_of_mulVec_injective hy
+      (congrArg Subtype.val h), fun x ↦ ?_⟩
+    obtain ⟨a, ha⟩ := exists_mul_GL_eq_of_range_le hy x.property.ge
+    refine ⟨a⁻¹, Subtype.ext ?_⟩
+    simp only [← ha, Matrix.mul_assoc, Units.mul_inv, Matrix.mul_one]
+
+omit [Fintype m] in
+@[simp]
+theorem GeneralLinearGroup.coe_equivRangeMulVecLinEq_apply [DecidableEq n] {y : Matrix m n K}
+    (hy : Function.Injective y.mulVec) (a : GL n K) :
+    (equivRangeMulVecLinEq hy a : Matrix m n K) = y * (a : Matrix n n K) :=
+  (rfl)
 
 /-- **The Fredholm alternative for matrices.** Over a field, `v` lies in the column range of `A`
 if and only if it is orthogonal, for the dot product, to every `z` with `z ᵥ* A = 0`. -/
