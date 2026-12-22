@@ -49,12 +49,15 @@ theorem OrbitLift.isHaarMeasure [MeasurableSpace G] [BorelSpace G]
     ⟨fun g ↦ a.map_mul_left_eq_self (measurePreserving_smul g μ)⟩
   exact {}
 
-/-- Two nonzero invariant measures carried by an orbit with discrete stabilizer are
-proportional if both measures are finite on compact sets. -/
-theorem invariant_measure_eq_smul_of_orbit [IsFiniteMeasureOnCompacts μ] [NeZero μ]
+/-- On an orbit with discrete stabilizer, any invariant measure is a multiple of a nonzero
+invariant measure on that orbit if both measures are finite on compact sets. -/
+theorem invariant_measure_eq_smul_of_orbit [IsFiniteMeasureOnCompacts μ]
     [IsFiniteMeasureOnCompacts ν] [NeZero ν] [SMulInvariantMeasure G X ν]
     (hμ : μ (orbit G y)ᶜ = 0) (hν : ν (orbit G y)ᶜ = 0) :
     ∃ c : ℝ≥0, μ = c • ν := by
+  by_cases h : μ = 0
+  · exact ⟨0, by rw [h, zero_smul]⟩
+  have : NeZero μ := ⟨h⟩
   borelize G
   have : Countable (stabilizer G y) :=
     TopologicalSpace.separableSpace_iff_countable.mp inferInstance
