@@ -43,6 +43,8 @@ lattice, so they belong to the generic convex-cone API rather than to any consum
 * `PointedCone.finrank_span_coe_eq_zero_iff`: in a finite-dimensional space, a pointed cone
   spans a zero-dimensional subspace exactly when it is the zero cone.
 * `PointedCone.finrank_span_coe_hull_singleton`: the cone hull of a nonzero vector spans a line.
+* `PointedCone.ne_bot_of_finrank_span_coe_ne_zero`: a pointed cone whose span has nonzero
+  dimension is not the zero cone.
 * `PointedCone.finrank_span_coe_prod_bot` and `PointedCone.finrank_span_coe_bot_prod`:
   multiplying a pointed cone by the zero cone leaves the dimension of the span of the cone
   unchanged.
@@ -206,6 +208,20 @@ theorem finrank_span_coe_hull_singleton {x : V} (hx : x ≠ 0) :
   rw [Submodule.span_span_of_tower (Nonneg R) R, finrank_span_singleton hx]
 
 end HullSpan
+
+section NeBot
+
+variable {R V : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing R] [Nontrivial R]
+  [AddCommMonoid V] [Module R V]
+
+/-- A pointed cone whose linear span has nonzero dimension is not the zero cone. -/
+theorem ne_bot_of_finrank_span_coe_ne_zero {C : PointedCone R V}
+    (h : Module.finrank R (Submodule.span R (C : Set V)) ≠ 0) : C ≠ ⊥ := by
+  rintro rfl
+  rw [Submodule.bot_coe, Submodule.span_zero_singleton] at h
+  exact h Module.finrank_zero_of_subsingleton
+
+end NeBot
 
 section Prod
 
