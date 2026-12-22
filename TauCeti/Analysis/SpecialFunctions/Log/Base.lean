@@ -30,6 +30,7 @@ convergence estimates.
 * `Real.le_floor_logb_iff_zpow_le_of_base_lt_one`: `n ≤ ⌊logb b x⌋ ↔ x ≤ b ^ n` for `n : ℤ`.
 * `Real.logb_zpow_self`: `logb b (b ^ n) = n` for `n : ℤ` and a base `b > 0`, `b ≠ 1`.
 * `Real.rpow_sum_add_logb`: `b ^ (∑ t ∈ s, a t + logb b A) = A * ∏ t ∈ s, b ^ a t`.
+* `Real.rpow_logb_comm`: `a ^ logb b c = c ^ logb b a` for `0 < a` and `0 < c`.
 * `Real.pow_natFloor_logb_le_self`: `b ^ ⌊logb b x⌋₊ ≤ x` for `1 < b` and `1 ≤ x`.
 * `Real.lt_pow_natFloor_logb_add_one`: `x < b ^ (⌊logb b x⌋₊ + 1)` for `1 < b` and `0 < x`.
 * `Real.le_natFloor_logb_iff_pow_le`, `Real.natFloor_logb_lt_iff_lt_pow`: threshold comparisons
@@ -85,6 +86,14 @@ theorem rpow_sum_add_logb {α : Type*} {A : ℝ} (b_pos : 0 < b) (b_ne_one : b �
     (s : Finset α) (a : α → ℝ) :
     b ^ (∑ t ∈ s, a t + logb b A) = A * ∏ t ∈ s, b ^ a t := by
   rw [rpow_add b_pos, rpow_sum_of_pos b_pos, rpow_logb b_pos b_ne_one hA, mul_comm]
+
+/-- Swapping the base and argument of an `rpow` with a `logb` exponent:
+`a ^ logb b c = c ^ logb b a` for `0 < a` and `0 < c`. -/
+theorem rpow_logb_comm {a c : ℝ} (ha : 0 < a) (hc : 0 < c) :
+    a ^ logb b c = c ^ logb b a := by
+  rw [rpow_def_of_pos ha, rpow_def_of_pos hc, logb, logb]
+  congr 1
+  ring
 
 /-- For `b > 1` and `x ≥ 1`, the power of `b` at the natural floor of `logb b x` is at most
 `x`. -/
