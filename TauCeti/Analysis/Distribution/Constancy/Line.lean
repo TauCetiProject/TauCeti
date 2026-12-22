@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.Distribution.LocalConstancy
 public import TauCeti.Analysis.Distribution.TestFunction.DualEquiv
 import TauCeti.Analysis.Distribution.Constancy.Basic

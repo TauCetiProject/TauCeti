@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Analysis.Real.QuadraticLocalBound
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.MeasureTheory.Measure.OpenPos
@@ -46,6 +47,11 @@ The proof has two steps.
   `r² w x₀ ≤ 4 ε² c` is the claim; otherwise `δ² = 1 / (4 A c)` contradicts the smallness of
   `∫ w`.
 
+Applied to `-f`, the inequality for `Δ w ≥ -K` also gives a converse of the sub-mean-value
+inequality: a function `C²` near `x` with `f x` at most its averages over arbitrarily small balls
+about `x` has `Δ f x ≥ 0` (`TauCeti.laplacian_nonneg_of_frequently_le_setAverage`), since
+`Δ f < 0` near `x` would put `f x` strictly above these averages.
+
 For the linear inequality `Δ w ≥ -A w` with `w ≥ 0`, the function `w + κ` with `κ > 0`
 satisfies `Δ (w + κ) ≥ -(A / κ) (w + κ)²`. On a ball with `16 A μ (ball x₀ r) ≤ μ (ball 0 1)`,
 the quadratic inequality applies as soon as `κ > 16 A ∫ w / μ (ball 0 1)`, and letting `κ` decrease
@@ -55,6 +61,10 @@ to this value gives `μ (ball x₀ r) * w x₀ ≤ 15 ∫ w` without any smallne
 
 * `TauCeti.mul_le_setIntegral_ball_add_of_neg_le_laplacian`: the mean-value inequality for
   `Δ w ≥ -K`, in any dimension.
+* `TauCeti.laplacian_nonneg_of_frequently_le_setAverage`: a `C²` function with the
+  sub-mean-value inequality on arbitrarily small balls about `x` has nonnegative Laplacian at `x`.
+* `TauCeti.abs_setIntegral_ball_sub_mul_sub_mul_laplacian_le`: the second-order expansion of the
+  integral of a `C²` function over a ball, from the mean-value inequality for `f` and `-f`.
 * `TauCeti.mul_le_eight_mul_setIntegral_ball_of_neg_mul_sq_le_laplacian`: **the mean-value
   inequality** for `Δ w ≥ -A w²` in dimension two.
 * `TauCeti.mul_le_fifteen_mul_setIntegral_ball_of_neg_mul_le_laplacian`: the linear version for
@@ -71,7 +81,7 @@ public section
 
 namespace TauCeti
 
-open InnerProductSpace Laplacian MeasureTheory Metric Set
+open InnerProductSpace Laplacian MeasureTheory Metric Set Filter Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure]
@@ -129,6 +139,62 @@ theorem mul_le_setIntegral_ball_add_of_neg_le_laplacian {w : E → ℝ} {x₀ : 
     zero_pow two_ne_zero, mul_zero, add_zero] at hsub
   calc μ.real (ball x₀ R) * w x₀ ≤ _ := hsub
     _ = _ := by rw [hc_def]; field_simp
+
+/-- **The Laplacian of a function with the sub-mean-value property is nonnegative.** If `f` is
+`C²` near `x` and `f x` is at most the average of `f` over `ball x r` for arbitrarily small radii
+`r > 0`, then `Δ f x ≥ 0`. -/
+theorem laplacian_nonneg_of_frequently_le_setAverage {f : E → ℝ} {x : E}
+    (hf : ContDiffAt ℝ 2 f x) (h : ∃ᶠ r in 𝓝[>] 0, f x ≤ ⨍ y in ball x r, f y ∂μ) :
+    0 ≤ Δ f x := by
+  by_contra! hneg
+  obtain ⟨s, hs, hfs⟩ := hf.contDiffOn le_rfl (by simp)
+  -- Near `x`, `Δ f` stays below `Δ f x / 2 < 0`.
+  have hΔ : ∀ᶠ y in 𝓝 x, Δ f y < Δ f x / 2 :=
+    hf.continuousAt_laplacian.eventually (gt_mem_nhds (by linarith))
+  obtain ⟨δ, hδ, hδs⟩ := Metric.mem_nhds_iff.1 (inter_mem hs hΔ)
+  obtain ⟨r, hr, hrδ⟩ := (h.and_eventually (Ioo_mem_nhdsGT hδ)).exists
+  have hrs : closedBall x r ⊆ ball x δ := closedBall_subset_ball hrδ.2
+  -- The mean-value inequality for `-f`, whose Laplacian is at least `-Δ f x / 2 > 0`.
+  have hmv := mul_le_setIntegral_ball_add_of_neg_le_laplacian (μ := μ) (w := -f)
+    (K := Δ f x / 2) ((hfs.mono fun y hy ↦ (hδs (ball_subset_ball hrδ.2.le hy)).1).neg)
+    (hfs.continuousOn.neg.mono fun y hy ↦ (hδs (hrs hy)).1) fun y hy ↦ by
+      have hy' : Δ f y < Δ f x / 2 := (hδs (ball_subset_ball hrδ.2.le hy)).2
+      rw [laplacian_neg, Pi.neg_apply]
+      linarith
+  have hpos : 0 < μ.real (ball x r) := by
+    rw [measureReal_def]
+    exact ENNReal.toReal_pos (measure_ball_pos μ x hrδ.1).ne' measure_ball_lt_top.ne
+  rw [setAverage_eq, smul_eq_mul, le_inv_mul_iff₀ hpos] at hr
+  simp only [Pi.neg_apply, integral_neg] at hmv
+  have hn : 0 < 2 * ((Module.finrank ℝ E : ℝ) + 2) := by positivity
+  have hcorr : Δ f x / 2 * r ^ 2 / (2 * ((Module.finrank ℝ E : ℝ) + 2)) * μ.real (ball x r) < 0 :=
+    mul_neg_of_neg_of_pos (div_neg_of_neg_of_pos (mul_neg_of_neg_of_pos (by linarith)
+      (pow_pos hrδ.1 2)) hn) hpos
+  linarith
+
+/-- **The second-order expansion of ball integrals.** If `f` is `C²` on the ball `ball x₀ R`,
+continuous on its closure, and its Laplacian stays within `η` of `Δ f x₀` on the ball, then, in
+dimension `n`, the integral of `f` over the ball is
+`μ(ball x₀ R) f x₀ + R² / (2 (n + 2)) μ(ball x₀ R) Δ f x₀` up to an error of at most
+`R² / (2 (n + 2)) μ(ball x₀ R) η`. -/
+theorem abs_setIntegral_ball_sub_mul_sub_mul_laplacian_le {f : E → ℝ} {x₀ : E} {R η : ℝ}
+    (hf : ContDiffOn ℝ 2 f (ball x₀ R)) (hfc : ContinuousOn f (closedBall x₀ R))
+    (hΔ : ∀ x ∈ ball x₀ R, |Δ f x - Δ f x₀| ≤ η) :
+    |∫ x in ball x₀ R, f x ∂μ - μ.real (ball x₀ R) * f x₀ -
+        R ^ 2 / (2 * (Module.finrank ℝ E + 2)) * μ.real (ball x₀ R) * Δ f x₀| ≤
+      R ^ 2 / (2 * (Module.finrank ℝ E + 2)) * μ.real (ball x₀ R) * η := by
+  -- The lower bound is the mean-value inequality for `f`, the upper bound that for `-f`.
+  have h₁ := mul_le_setIntegral_ball_add_of_neg_le_laplacian (μ := μ) (K := η - Δ f x₀) hf hfc
+    fun x hx ↦ by linarith [(abs_le.1 (hΔ x hx)).1]
+  have h₂ := mul_le_setIntegral_ball_add_of_neg_le_laplacian (μ := μ) (w := -f)
+    (K := Δ f x₀ + η) hf.neg hfc.neg fun x hx ↦ by
+      rw [laplacian_neg, Pi.neg_apply]
+      linarith [(abs_le.1 (hΔ x hx)).2]
+  simp only [Pi.neg_apply, integral_neg] at h₂
+  rw [abs_le]
+  constructor
+  · linear_combination h₁
+  · linear_combination h₂
 
 omit [MeasurableSpace E] [BorelSpace E] in
 /-- **Choice of the centre.** For `w` continuous on `closedBall x₀ r`, a maximum `(ρ, z)` of

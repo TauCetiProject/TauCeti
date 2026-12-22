@@ -174,7 +174,7 @@ theorem conjTranspose_mul_splitGram_mul_submatrix_besselFrame {m : Type*} {y : G
     (ωᴴ * J * g).submatrix id besselFrame =
       -cᴴ * ((1 - J) * y⁻¹.val.val * g).submatrix besselFrame besselFrame := by
   have hJ : (splitGram r (middleGram (κ := κ) (1 : ℂ))).IsHermitian :=
-    isHermitian_splitGram (isHermitian_middleGram (star_one ℂ))
+    isHermitian_hyperbolicGram (isHermitian_middleGram (star_one ℂ))
   have hyJ : (y.val.val)ᴴ * J = J * y⁻¹.val.val := by
     rw [← star_eq_conjTranspose]
     exact (mul_val_inv_eq_star_mul_of_mem_unitaryGroupOf y.property).symm

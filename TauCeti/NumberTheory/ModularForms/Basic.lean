@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.Basic
 public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import Mathlib.Analysis.Calculus.FDeriv.Star
+import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -653,13 +654,8 @@ lemma SlashInvariantForm.restrict_trace (hΓ' : Γ' ≤ Γ)
   -- the two traces sum over `Γ' ⧸ (𝒢 ⊓ Γ')` and `Γ ⧸ (𝒢 ⊓ Γ)`; the coset map induced by the
   -- inclusion `Γ' → Γ` is injective, and the factorization hypothesis makes it surjective
   let e := Subgroup.quotientSubgroupOfEmbeddingOfLE 𝒢 hΓ'
-  have he : Function.Bijective e := by
-    refine ⟨e.injective, fun q ↦ ?_⟩
-    induction q using QuotientGroup.induction_on with | H h => ?_
-    obtain ⟨x, hx, g, hg, hxg⟩ := hmul h h.property
-    refine ⟨QuotientGroup.mk ⟨x, hx⟩, Quotient.sound' ?_⟩
-    rw [QuotientGroup.leftRel_apply, Subgroup.mem_subgroupOf]
-    simpa [← hxg] using hg
+  have he : Function.Bijective e :=
+    ⟨e.injective, Subgroup.quotientSubgroupOfEmbeddingOfLE_surjective_of_subset_mul 𝒢 hΓ' hmul⟩
   ext τ
   rw [coe_restrict, coe_trace, coe_trace, Finset.sum_apply, Finset.sum_apply]
   refine (Fintype.sum_bijective e he _ _ fun q ↦ ?_).symm

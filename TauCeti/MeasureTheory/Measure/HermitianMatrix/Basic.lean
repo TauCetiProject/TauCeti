@@ -25,7 +25,8 @@ coordinate map `TauCeti.hermitianCoordinates` (`(A i i).re` at `(i, i)`, `(A i j
   `selfAdjoint.norm_sq_eq_re_trace_sq`, `selfAdjoint.im_trace_mul`.
 * `TauCeti.hermitianCoordinates`, `TauCeti.hermitianCoordinatesMeasurableEquiv`,
   `TauCeti.finrank_hermitianMatrix`, `TauCeti.hermitianBasis`, `TauCeti.hermitianFinOneEquiv`.
-* `Matrix.UnitaryGroup.hermitianConj` — unitary conjugation `A ↦ U * A * Uᴴ`.
+* `Matrix.UnitaryGroup.hermitianConj` — unitary conjugation `A ↦ U * A * Uᴴ`, the abbreviation
+  `Matrix.UnitaryGroup.selfAdjointConj` at `ℂ` and `Fin p`, whose lemmas apply to it.
 -/
 
 public section
@@ -149,6 +150,22 @@ def hermitianCoordinates :
     hermitianCoordinates p A (i, j) = ((A : Matrix (Fin p) (Fin p) ℂ) j i).im :=
   ite_eq_right (not_le.2 h)
 
+variable {p} in
+/-- The coordinates of the diagonal block of a Hermitian matrix along a strictly monotone map of
+indices are coordinates of the matrix. -/
+theorem hermitianCoordinates_submatrix {q : ℕ} {f : Fin p → Fin q} (hf : StrictMono f)
+    (T : selfAdjoint.submodule ℝ (Matrix (Fin q) (Fin q) ℂ)) (ij : Fin p × Fin p) :
+    hermitianCoordinates p ⟨(T : Matrix (Fin q) (Fin q) ℂ).submatrix f f,
+      T.property.isHermitian.submatrix f⟩ ij =
+      hermitianCoordinates q T (f ij.1, f ij.2) := by
+  obtain ⟨i, j⟩ := ij
+  rcases le_or_gt i j with h | h
+  · rw [hermitianCoordinates_apply_of_le _ _ h,
+      hermitianCoordinates_apply_of_le _ _ (hf.monotone h)]
+    simp only [Matrix.submatrix_apply]
+  · rw [hermitianCoordinates_apply_of_gt _ _ h, hermitianCoordinates_apply_of_gt _ _ (hf h)]
+    simp only [Matrix.submatrix_apply]
+
 /-- Reconstructing a Hermitian matrix from real coordinates places `x (i, i)` on the diagonal. -/
 @[simp] theorem coe_hermitianCoordinates_symm_apply_self (x : Fin p × Fin p → ℝ) (i : Fin p) :
     ((hermitianCoordinates p).symm x : Matrix (Fin p) (Fin p) ℂ) i i = x (i, i) := by
@@ -266,23 +283,5 @@ namespace Matrix.UnitaryGroup
 abbrev hermitianConj {p : ℕ} (U : Matrix.unitaryGroup (Fin p) ℂ) :
     selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ) ≃ₗᵢ[ℝ]
       selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ) := selfAdjointConj U
-
-/-- Ambient matrix coercion of `Matrix.UnitaryGroup.hermitianConj`. -/
-theorem coe_hermitianConj_apply {p : ℕ} (U : Matrix.unitaryGroup (Fin p) ℂ)
-    (A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ)) :
-    (hermitianConj U A : Matrix (Fin p) (Fin p) ℂ) =
-      (U : Matrix (Fin p) (Fin p) ℂ) * A * (U : Matrix (Fin p) (Fin p) ℂ)ᴴ :=
-  coe_selfAdjointConj_apply U A
-
-/-- Ambient matrix coercion of the inverse of `Matrix.UnitaryGroup.hermitianConj`. -/
-theorem coe_hermitianConj_symm_apply {p : ℕ} (U : Matrix.unitaryGroup (Fin p) ℂ)
-    (A : selfAdjoint.submodule ℝ (Matrix (Fin p) (Fin p) ℂ)) :
-    ((hermitianConj U).symm A : Matrix (Fin p) (Fin p) ℂ) =
-      (U : Matrix (Fin p) (Fin p) ℂ)ᴴ * A * (U : Matrix (Fin p) (Fin p) ℂ) :=
-  coe_selfAdjointConj_symm_apply U A
-
-/-- Conjugating by `U⁻¹` is the inverse linear isometry equivalence. -/
-theorem hermitianConj_inv {p : ℕ} (U : Matrix.unitaryGroup (Fin p) ℂ) :
-    hermitianConj U⁻¹ = (hermitianConj U).symm := selfAdjointConj_inv U
 
 end Matrix.UnitaryGroup

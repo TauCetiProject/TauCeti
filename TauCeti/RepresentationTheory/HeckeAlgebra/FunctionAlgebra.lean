@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.HeckeAlgebra.GelfandTrick
 public import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
+import TauCeti.GroupTheory.Coset.Basic
 
 /-!
 # The algebra of Hecke functions
@@ -20,7 +21,9 @@ ring that is not the ring of integers of a local field, a double coset need not 
 of left cosets.
 
 * `Subgroup.IsHeckeFunction.heckeConv_assoc`: Hecke convolution is associative on Hecke functions.
-* `Subgroup.HeckeFunctionAlgebra`: the `A`-algebra of Hecke functions.
+* `Subgroup.HeckeFunctionAlgebra`: the `A`-algebra of Hecke functions, with support bounds
+  `Subgroup.HeckeFunctionAlgebra.support_mul_subset` and
+  `Subgroup.HeckeFunctionAlgebra.support_pow_subset`.
 * `Representation.heckeAction`: for a representation `π` of `G` on an `A`-module `W`, the
   `A`-algebra homomorphism from `Subgroup.HeckeFunctionAlgebra K A` to the endomorphisms of the
   `K`-fixed vectors `weightSpace (π.comp K.subtype) 1` of `π`, sending `f` to the Hecke operator
@@ -29,6 +32,11 @@ of left cosets.
 * `Representation.coeff_heckeOp_ofMulAction_single_mk_one`: on the representation of `G` by left
   translations on `A[G ⧸ K]`, the Hecke operator of `f` sends the basis vector of the coset `K` to
   the element with coefficients `q ↦ f q.out`; so a Hecke function is recovered from its operator.
+* `Representation.forall_heckeOperator_mapsTo_weightSpace_iff`: for `f` right `K`-invariant and
+  supported on finitely many left cosets, a subgroup `K'` and a character `χ' : K' →* A`, the Hecke
+  operator of `f` maps `K`-fixed vectors to vectors on which `K'` acts by `χ'`, in every
+  representation, if and only if `χ'(k) f(k g) = f(g)` for `k ∈ K'`; already in `A[G ⧸ K]` alone
+  (`Representation.heckeOperator_ofMulAction_mapsTo_weightSpace_iff`).
 * `Subgroup.HeckeFunctionAlgebra.commute_iff_heckeOp_ofMulAction_comm`,
   `Subgroup.HeckeFunctionAlgebra.commute_iff_forall_heckeOp_comm`: two Hecke functions commute if
   and only if their Hecke operators commute on the `K`-fixed vectors of every representation, and if
@@ -41,6 +49,11 @@ of left cosets.
 * J. Tits, *Reductive groups over local fields*, Automorphic Forms, Representations and
   L-Functions, Proc. Sympos. Pure Math. 33 (1979), §3.3.3.
 * G. Shimura, *Introduction to the Arithmetic Theory of Automorphic Functions*, Ch. 3, §3.1.
+* The "only if" direction of `Representation.heckeOperator_ofMulAction_mapsTo_weightSpace_iff` is
+  adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
+  72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `grh/src/Lib/Shimura/TraceFormula/MarkedDefiniteSums.lean`
+  (`New.Variety.heckeCosetFn_conjAtSplit_mul`).
 -/
 
 public section
@@ -73,10 +86,10 @@ theorem Representation.coeff_heckeOp_ofMulAction_single_mk_one {f : G → A}
   have hfin : (Function.support fun r : G ⧸ K ↦ single r (f r.out)).Finite :=
     hf.subset fun r hr h0 ↦ hr (by dsimp only; rw [h0, single_zero])
   -- `map_finsum` for the additive map `x ↦ x.coeff q`, which is the composite of
-  -- `coeffAddEquiv` and `Finsupp.applyAddHom q` by definition.
+  -- `coeffAddEquiv` and `FunLike.evalAddMonoidHom _ q` by definition.
   have hsum : (∑ᶠ r : G ⧸ K, single r (f r.out)).coeff q =
       ∑ᶠ r : G ⧸ K, (single r (f r.out)).coeff q :=
-    map_finsum ((Finsupp.applyAddHom q).comp
+    map_finsum ((FunLike.evalAddMonoidHom _ q).comp
       (coeffAddEquiv : A[G ⧸ K] ≃+ (G ⧸ K →₀ A)).toAddMonoidHom) hfin
   rw [heckeOp_def, finsum_congr hterm, hsum,
     finsum_eq_single (fun r ↦ (single r (f r.out)).coeff q) q fun r hr ↦ by
@@ -94,6 +107,49 @@ theorem Representation.eq_of_heckeOp_ofMulAction_single_mk_one_eq {f f' : G → 
   obtain ⟨⟨k, hk⟩, hx⟩ := QuotientGroup.mk_out_eq_mul K x
   rw [← hf_right x k hk, ← hf'_right x k hk, ← hx,
     ← coeff_heckeOp_ofMulAction_single_mk_one hf, ← coeff_heckeOp_ofMulAction_single_mk_one hf', h]
+
+/-- On the representation of `G` by left translations on `A[G ⧸ K]`, the Hecke operator of a right
+`K`-invariant `f`, nonzero at the representatives of only finitely many left cosets of `K`, maps
+`K`-fixed vectors to vectors on which a subgroup `K'` acts by a character `χ' : K' →* A` if and
+only if `χ'(k) f(k g) = f(g)` for all `k ∈ K'` and `g ∈ G`. -/
+theorem Representation.heckeOperator_ofMulAction_mapsTo_weightSpace_iff {f : G → A}
+    (hf : ∀ g : G, ∀ k ∈ K, f (g * k) = f g)
+    (hf_fin : (Function.support fun q : G ⧸ K ↦ f q.out).Finite) {K' : Subgroup G}
+    {χ' : K' →* A} :
+    Set.MapsTo ((Representation.ofMulAction A G (G ⧸ K)).heckeOperator K f)
+      (weightSpace ((Representation.ofMulAction A G (G ⧸ K)).comp K.subtype) 1)
+      (weightSpace ((Representation.ofMulAction A G (G ⧸ K)).comp K'.subtype) χ') ↔
+      ∀ (k : K') g, χ' k * f (k * g) = f g := by
+  refine ⟨fun h k g ↦ ?_, fun h _ hv ↦ heckeOperator_apply_mem_weightSpace hf h hv⟩
+  have he := single_one_mem_weightSpace_ofMulAction A K
+  have hfk := QuotientGroup.finite_support_comp_inv_mul hf hf_fin (k : G)
+  -- `π k` sends `π(f) e` both to `π(f (k⁻¹ ·)) e` and to `π(χ'(k) • f) e`
+  have h_eq := mem_weightSpace.mp (h he) k
+  rw [MonoidHom.comp_apply, Subgroup.coe_subtype, ← heckeOperator_apply_comp_inv_mul hf he,
+    heckeOperator_apply_eq_heckeOp _ hfk, heckeOperator_apply_eq_heckeOp _ hf_fin,
+    ← heckeOp_smul_left _ hf_fin] at h_eq
+  -- so `f (k⁻¹ ·) = χ'(k) • f`, since the image of `e` determines a right `K`-invariant function
+  have h_fun := eq_of_heckeOp_ofMulAction_single_mk_one_eq (f' := χ' k • f) hfk
+    (fun x l hl ↦ by rw [← mul_assoc, hf _ l hl])
+    (hf_fin.subset (Function.support_const_smul_subset (χ' k) fun q : G ⧸ K ↦ f q.out))
+    (fun x l hl ↦ by rw [Pi.smul_apply, Pi.smul_apply, hf x l hl]) h_eq
+  simpa using (congrFun h_fun (k * g)).symm
+
+/-- **Hecke operators with values in a level space.** The Hecke operator of a right `K`-invariant
+`f`, nonzero at the representatives of only finitely many left cosets of `K`, maps `K`-fixed
+vectors to vectors on which a subgroup `K'` acts by a character `χ' : K' →* A`, in every
+representation of `G` on an `A`-module in the universe of `A[G ⧸ K]`, if and only if
+`χ'(k) f(k g) = f(g)` for all `k ∈ K'` and `g ∈ G`. -/
+theorem Representation.forall_heckeOperator_mapsTo_weightSpace_iff {f : G → A}
+    (hf : ∀ g : G, ∀ k ∈ K, f (g * k) = f g)
+    (hf_fin : (Function.support fun q : G ⧸ K ↦ f q.out).Finite) {K' : Subgroup G}
+    {χ' : K' →* A} :
+    (∀ (W : Type (max u v)) [AddCommMonoid W] [Module A W] (ρ : Representation A G W),
+      Set.MapsTo (ρ.heckeOperator K f) (weightSpace (ρ.comp K.subtype) 1)
+        (weightSpace (ρ.comp K'.subtype) χ')) ↔
+      ∀ (k : K') g, χ' k * f (k * g) = f g :=
+  ⟨fun h ↦ (heckeOperator_ofMulAction_mapsTo_weightSpace_iff hf hf_fin).mp (h _ _),
+    fun h _ _ _ _ _ hv ↦ heckeOperator_apply_mem_weightSpace hf h hv⟩
 
 end Translation
 
@@ -211,6 +267,37 @@ instance : Semiring (K.HeckeFunctionAlgebra A) where
   right_distrib f₁ f₂ f := ext fun x ↦ by
     simp only [coe_mul, coe_add, heckeConv_add_left K f₁.isHeckeFunction.finite_support
       f₂.isHeckeFunction.finite_support]
+
+open scoped Pointwise in
+/-- The support of a Hecke product `f * f'` is contained in the pointwise product of the supports
+of `f` and `f'`. -/
+theorem support_mul_subset (f f' : K.HeckeFunctionAlgebra A) :
+    Function.support (⇑(f * f') : G → A) ⊆
+      Function.support (f : G → A) * Function.support (f' : G → A) := by
+  intro x hx
+  rw [Function.mem_support, mul_apply] at hx
+  by_contra hnot
+  refine hx ?_
+  have hzero : ∀ q : G ⧸ K, f q.out * f' (q.out⁻¹ * x) = 0 := fun q ↦ by
+    by_contra hq
+    exact hnot (Set.mem_mul.mpr ⟨q.out, left_ne_zero_of_mul hq, q.out⁻¹ * x,
+      right_ne_zero_of_mul hq, mul_inv_cancel_left _ _⟩)
+  simp [hzero]
+
+open scoped Pointwise in
+/-- For `m ≠ 0`, the support of `f ^ m` in `K.HeckeFunctionAlgebra A` is contained in the `m`-fold
+pointwise product of the support of `f`. -/
+theorem support_pow_subset (f : K.HeckeFunctionAlgebra A) {m : ℕ} (hm : m ≠ 0) :
+    Function.support (⇑(f ^ m) : G → A) ⊆ (Function.support (f : G → A)) ^ m := by
+  cases m with
+  | zero => exact (hm rfl).elim
+  | succ n =>
+    clear hm
+    induction n with
+    | zero => simp
+    | succ n ih =>
+      rw [pow_succ' f, pow_succ' (Function.support (f : G → A))]
+      exact (support_mul_subset f (f ^ (n + 1))).trans (Set.mul_subset_mul_left ih)
 
 instance : Algebra A (K.HeckeFunctionAlgebra A) :=
   Algebra.ofModule

@@ -818,11 +818,11 @@ For `Γ' = Γ` this is multiplication on `𝓓'_Γ(Ω)`; for a cutoff `g` it loc
 support of `g`. -/
 def smulLeftCLM (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ') :
     WaveFrontSpace Ω Γ →L[ℂ] WaveFrontSpace Ω Γ' :=
-  let A := mkLinearMap (Distribution.smulLeftCLM hg).toLinearMap (fun _ _ ↦ by ext; simp)
+  let A := mkLinearMap (Distribution.smulLeftCLM Ω ℂ ⊤ g).toLinearMap (fun _ _ ↦ by ext; simp)
     (fun T hT ↦ (waveFrontSet_smulLeftCLM_subset T hg).trans
       ((inter_subset_inter_left _ hT).trans hΓ))
   ⟨A, continuous_linearMap_of_le A
-    ((Distribution.smulLeftCLM hg).continuous.comp continuous_toDistribution) fun i ↦
+    ((Distribution.smulLeftCLM Ω ℂ ⊤ g).continuous.comp continuous_toDistribution) fun i ↦
       ⟨WaveFrontSpace.seminorm (i.smulLeft hΓ), continuous_seminorm _, fun u ↦
         (seminorm_eq_of_localFourier_eq (i := i) (j := i.smulLeft hΓ) (v := u) rfl rfl
           fun _ _ ↦ localFourier_smulLeftCLM _ hg _ _).le⟩⟩
@@ -830,7 +830,7 @@ def smulLeftCLM (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆
 @[simp]
 theorem toDistribution_smulLeftCLM (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g ×ˢ univ ⊆ Γ')
     (u : WaveFrontSpace Ω Γ) :
-    (smulLeftCLM hg hΓ u).toDistribution = Distribution.smulLeftCLM hg u.toDistribution :=
+    (smulLeftCLM hg hΓ u).toDistribution = Distribution.smulLeftCLM Ω ℂ ⊤ g u.toDistribution :=
   (rfl)
 
 /-- The seminorm `‖g T‖_{φ,V,N}` is the seminorm `‖T‖_{gφ,V,N}`. -/
@@ -840,7 +840,7 @@ theorem seminorm_smulLeftCLM (hg : ContDiff ℝ ∞ g) (hΓ : Γ ∩ tsupport g 
     WaveFrontSpace.seminorm i (smulLeftCLM hg hΓ u) =
       WaveFrontSpace.seminorm (i.smulLeft hΓ) u :=
   seminorm_eq_of_localFourier_eq rfl rfl fun η _ ↦ by
-    rw [toDistribution_smulLeftCLM, localFourier_smulLeftCLM,
+    rw [toDistribution_smulLeftCLM, localFourier_smulLeftCLM _ hg,
       WaveFrontSeminormIndex.smulLeft_cutoff]
 
 end SmulLeft

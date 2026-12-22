@@ -52,8 +52,11 @@ of `b` and of its trace dual are inverse to each other up to transposition.
 * `Algebra.linearIndependent_embeddingsMatrix_row_iff`: the converse also holds.
 * `Module.Basis.embeddingsMatrix_eq_transpose_mul`: the embeddings matrix of `y` is the transposed
   coordinate matrix of `y` in a basis `b` times the embeddings matrix of `b`.
-* `Algebra.embeddingsMatrix_add`, `Algebra.embeddingsMatrix_sumElim`: the embeddings matrix of a
-  sum of families, and of a family indexed by a sum.
+* `Algebra.embeddingsMatrix_add`, `Algebra.embeddingsMatrix_sumElim`,
+  `Algebra.embeddingsMatrix_comp`: the embeddings matrix of a sum of families, of a family indexed
+  by a sum, and of a reindexed family.
+* `Algebra.conjTranspose_mul_self_embeddingsMatrix_comp_equiv`: reindexing a family along an
+  equivalence keeps the Gram matrix of its embeddings matrix.
 * `Module.Basis.sum_apply_mul_apply_traceDual`: the duality of embeddings for a basis and its
   trace dual.
 
@@ -110,7 +113,7 @@ theorem linearIndependent_embeddingsMatrix_row [NoZeroDivisors Ω] [FiniteDimens
     simpa [Λ, Finset.sum_apply, Matrix.row] using congr_arg j (congr_fun hc σ)
   apply hj
   simpa [Λ, hψα, Finsupp.single_apply, hk] using
-    LinearMap.congr_fun hΛ ((Algebra.linearMap F L).comp ((Finsupp.lapply k).comp ψ))
+    LinearMap.congr_fun hΛ ((Algebra.linearMap F L).comp ((FunLike.evalLinearMap _ _ k).comp ψ))
 
 /-- If `Ω` is an integral domain and there are at least `[K : F]` algebra maps `K →ₐ[F] Ω`, the
 vectors `(σ (α i))_σ` are linearly independent over `Ω` exactly when `α` is linearly independent
@@ -139,6 +142,21 @@ theorem embeddingsMatrix_sumElim (u : ι → B) (v : κ → B) :
     embeddingsMatrix A C (Sum.elim u v) =
       Matrix.fromRows (embeddingsMatrix A C u) (embeddingsMatrix A C v) := by
   ext (i | i) σ <;> simp
+
+/-- The embeddings matrix of a reindexed family is the reindexed embeddings matrix. -/
+@[simp]
+theorem embeddingsMatrix_comp (u : κ → B) (e : ι → κ) :
+    embeddingsMatrix A C (u ∘ e) = (embeddingsMatrix A C u).submatrix e _root_.id :=
+  rfl
+
+open Matrix in
+/-- Reindexing a family along an equivalence does not change the Gram matrix `Aᴴ A` of its
+embeddings matrix `A`. -/
+theorem conjTranspose_mul_self_embeddingsMatrix_comp_equiv [StarRing C] [Fintype ι] [Fintype κ]
+    (u : κ → B) (e : ι ≃ κ) :
+    (embeddingsMatrix A C (u ∘ e))ᴴ * embeddingsMatrix A C (u ∘ e) =
+      (embeddingsMatrix A C u)ᴴ * embeddingsMatrix A C u := by
+  rw [embeddingsMatrix_comp, conjTranspose_submatrix, submatrix_mul_equiv, submatrix_id_id]
 
 end Families
 

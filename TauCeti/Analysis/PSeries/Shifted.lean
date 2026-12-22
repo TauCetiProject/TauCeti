@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 import Mathlib.Analysis.PSeries
 import TauCeti.Analysis.Complex.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.SpecialFunctions.Pow.Summable
 
 /-!
@@ -45,6 +47,8 @@ Its summands use Lean's convention `x / 0 = 0` at the poles `w = -k`.
 * `NNReal.summable_one_div_nat_add_one_rpow_iff` — `∑ n : ℕ, (1 / (n + 1)) ^ r` converges in `ℝ≥0`
   exactly when `1 < r`.
 * `TauCeti.summable_one_add_abs_int_rpow` — `∑ n : ℤ, (1 + |n|) ^ r` converges for `r < -1`.
+* `TauCeti.summable_norm_comp_add_int_mul` — a function that is `O(|x| ^ (-b))` at infinity,
+  `b > 1`, is absolutely summable along every arithmetic progression `a + n c` with `c ≠ 0`.
 * `TauCeti.tsum_nat_add_le_of_le_rpow` — a nonnegative sequence bounded by `E (m + n₀) ^ (e - s)`
   with `e ≤ 0` and `1 < s` has shifted tails `∑ᵢ b (i + t) ≤ E S (t + n₀) ^ e`.
 * `TauCeti.tsum_inv_natCast_add_pow_le` — the tails `∑ᵢ (i + k)^{-(N + 2)}` of the `p`-series with
@@ -222,5 +226,16 @@ theorem hasSumUniformlyOn_div_natCast_add_pow (c : ℂ) {p : ℕ} (hp : 2 ≤ p)
   rw [Nat.cofinite_eq_atTop]
   filter_upwards [eventually_ge_atTop ⌈2 * R⌉₊] with k hk w hw
   exact norm_div_natCast_add_pow_le c p (hK w hw) (Nat.ceil_le.1 hk)
+
+open Asymptotics in
+/-- A function on `ℝ` that is `O(|x| ^ (-b))` at infinity, with `1 < b`, is absolutely summable
+along every arithmetic progression `a + n c` with nonzero step `c`. -/
+theorem summable_norm_comp_add_int_mul {E : Type*} [SeminormedAddGroup E] {g : ℝ → E}
+    {b : ℝ} (hb : 1 < b) (hg : g =O[cocompact ℝ] (|·| ^ (-b))) (a : ℝ) {c : ℝ} (hc : c ≠ 0) :
+    Summable fun n : ℤ ↦ ‖g (a + n * c)‖ :=
+  -- Norms are nonnegative, so `‖‖y‖‖ = ‖y‖` and the norms inherit the decay of `g`.
+  summable_of_isBigO (Real.summable_abs_int_rpow hb) <| isBigO_iff.2 <| by
+    simpa only [Real.norm_of_nonneg (norm_nonneg _), Function.comp_apply] using
+      isBigO_iff.1 ((hg.comp_add_mul_rpow_cocompact a hc).comp_tendsto Int.tendsto_coe_cofinite)
 
 end TauCeti

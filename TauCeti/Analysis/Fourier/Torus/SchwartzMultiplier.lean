@@ -155,18 +155,11 @@ theorem mFourier_euclidean_apply (n : d → ℤ) (x : EuclideanSpace ℝ d) :
   ring
 
 -- Mathlib's Fourier basis `mFourierBasis` lives on `L²` for the product of the Haar probability
--- measures on the circle factors, given by this instance; use it here so that the multipliers act
--- on that same space.
-attribute [local instance 2000] instMeasureSpaceUnitAddCircle
-
--- The two facts about this measure that Mathlib records with file-local instances: it is a Haar
--- measure and a probability measure. They make the volume on the torus translation and negation
+-- measures on the circle factors, the volume this scope gives; use it here so that the
+-- multipliers act on that same space. The scope also records that this measure is a Haar measure
+-- and a probability measure, which makes the volume on the torus translation and negation
 -- invariant, as convolution on the torus needs.
-local instance : Measure.IsAddHaarMeasure (volume : Measure UnitAddCircle) :=
-  inferInstanceAs (Measure.IsAddHaarMeasure AddCircle.haarAddCircle)
-
-local instance : IsProbabilityMeasure (volume : Measure UnitAddCircle) :=
-  inferInstanceAs (IsProbabilityMeasure AddCircle.haarAddCircle)
+open scoped TauCeti.UnitAddTorus.Haar
 
 local notation "L²(" α ")" => Lp ℂ 2 (volume : Measure α)
 
@@ -245,7 +238,7 @@ theorem _root_.SchwartzMap.eLpNorm_periodicKernel_convolution_le {E : Type*}
         gcongr
         · exact ContinuousLinearMap.opENorm_lsmul_le
         -- The bound is stated for the global volume, the product of the Haar probability
-        -- measures, which is by definition the volume given by the local instance here.
+        -- measures, which is by definition the volume given by the open scope here.
         · have h := σ.eLpNorm_periodicKernel_le
           rwa [volume_eq_pi_haarAddCircle] at h
     _ = _ := by rw [one_mul]

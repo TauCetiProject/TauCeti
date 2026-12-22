@@ -60,8 +60,7 @@ theorem re_star_dotProduct_kroneckerPi_gramMatrix_mulVec_le {S : Type*} [Fintype
     congr 1
     simpa only [Matrix.map_map, ← RingHom.coe_comp, hcast, map_kroneckerPi, B, z] using hmap i
   have hH (s : S) : 0 ≤ gramMatrix ℂ (m s) (ν s) :=
-    (posDef_gramMatrix (N := m s) (μ := ν s)
-      (fun _ hx ↦ star_mul_self_pos_iff.mpr hx)).posSemidef.nonneg
+    (posSemidef_gramMatrix (R := ℂ) (N := m s) (μ := ν s)).nonneg
   have hbound : (star z ⬝ᵥ (H *ᵥ z)).re ≤ Real.exp (∑ s, e s) * (star (σ ∘ x) ⬝ᵥ
       (G *ᵥ (σ ∘ x))).re := by
     have hb := star_dotProduct_kroneckerPi_mulVec_le B _ hH (fun s ↦ Real.exp (e s)) h (σ ∘ x)
