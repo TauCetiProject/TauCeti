@@ -50,12 +50,10 @@ private def tracePullback (S : Simplex ℝ (EuclideanSpace ℝ ι) d) (k : ℕ) 
 
 private theorem facet_dimension_le (S : Simplex ℝ (EuclideanSpace ℝ ι) d) (k : ℕ) :
     finrank ℝ (LinearMap.ker (S.tracePullback k)).dualAnnihilator ≤ (k + d).choose d := by
-  let L := S.tracePullback k
-  have h := Subspace.finrank_add_finrank_dualAnnihilator_eq (LinearMap.ker L)
-  rw [← L.finrank_range_add_finrank_ker, add_comm] at h
-  have hr := (LinearMap.range L).finrank_le
-  rw [finrank_polynomialsDegLE, Fintype.card_fin] at hr
-  exact (Nat.add_right_cancel h).le.trans hr
+  rw [← LinearMap.range_dualMap_eq_dualAnnihilator_ker,
+    LinearMap.finrank_range_dualMap_eq_finrank_range]
+  have hr := (LinearMap.range (S.tracePullback k)).finrank_le
+  rwa [finrank_polynomialsDegLE, Fintype.card_fin] at hr
 
 -- The zero-degree element has no interior degrees of freedom.
 private def cellTests (ι : Type*) (k : ℕ) : Submodule ℝ (MvPolynomial ι ℝ) :=
@@ -183,10 +181,7 @@ variable [μ.IsOpenPosMeasure]
 
 private theorem momentMap_injective (hK : affineSpan ℝ (Set.range K.points) = ⊤) (k : ℕ) :
     Function.Injective (K.momentMap μ k) := by
-  refine (LinearMap.ker_eq_bot (M := raviartThomas ι ℝ k)
-    (M₂ := K.MomentData k) (f := K.momentMap μ k)).mp ?_
-  apply LinearMap.ker_eq_bot'.mpr
-  intro v hv
+  refine (injective_iff_map_eq_zero (K.momentMap μ k)).mpr fun v hv ↦ ?_
   apply Subtype.ext
   apply K.eq_zero_of_raviartThomas_moments hK (μ := μ) v.property
   · intro i q hq
