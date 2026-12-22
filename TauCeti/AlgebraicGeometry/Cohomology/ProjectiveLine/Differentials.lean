@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.ProjectiveLine
+public import TauCeti.AlgebraicGeometry.Modules.Differentials.Rational
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.NegativeTwist
 
 /-!
@@ -14,6 +15,8 @@ public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveLine.NegativeTwist
 For every commutative ring `R`, the standard coordinates identify `H¹(ℙ¹_R, Ω)` with `R`.
 The Mayer–Vietoris class of `dt/t` maps to `1`. This uses the signed comparison
 `Ω ≅ 𝒪(-2)` and the explicit cohomology computation for negative twists.
+Over a domain, the rational value of the logarithmic differential is `t⁻¹ • d t`
+(`TauCeti.AlgebraicGeometry.projectiveLine.rationalDifferential_logDifferential`).
 -/
 
 public section
@@ -64,6 +67,21 @@ lemma logDifferential_def :
           ((projectiveLine R).presheaf.map (homOfLE (show U₀ ⊓ U₁ ≤ U₀ from inf_le_left)).op
             (affineCoordinate R 0)) :=
   (rfl)
+
+/-- On the overlap of the standard charts, the rational value of `dt/t` is `t⁻¹ • d t`. -/
+@[simp]
+theorem rationalDifferential_logDifferential [IsDomain R] :
+    rationalDifferential R
+      (Proj.basicOpen (SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)) (coord R 0) ⊓
+        Proj.basicOpen (SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)) (coord R 1))
+      (logDifferential R) =
+      (coordinateFunction R)⁻¹ •
+        KaehlerDifferential.D R (projectiveLine R).functionField (coordinateFunction R) := by
+  -- Use the same overlap abbreviation as the definitions of the two restricted sections.
+  change rationalDifferential R (overlap R) (logDifferential R) = _
+  simp only [logDifferential_def, ↓rationalDifferential_smul, rationalDifferential_d,
+    TopCat.Presheaf.germ_res_apply,
+    germToFunctionField_affineCoordinate_zero, germToFunctionField_affineCoordinate_one]
 
 private def twistOverlapOne :
     Γ(Proj.twistingSheaf (SymmetricAlgebra.homogeneousSubmodule R (Fin 2 → R)) (-2), overlap R) :=

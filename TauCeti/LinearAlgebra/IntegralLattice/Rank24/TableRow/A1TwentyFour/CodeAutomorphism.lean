@@ -8,6 +8,8 @@ module
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.TableRow.A1TwentyFour.Basic
 public import TauCeti.LinearAlgebra.IntegralLattice.Rank24.CodeAutomorphism
 
+import TauCeti.LinearAlgebra.IntegralLattice.Rank24.TableRow.Symmetry.Basic
+
 /-!
 # Binary Golay permutations on the table lattice `A₁²⁴`
 
@@ -22,8 +24,12 @@ onto Golay Construction A cancels this coordinate change: in Construction-A coor
 induced lattice isometry is precisely the original permutation. Thus the code action and the
 table-lattice action are related by the specified coordinate map, not an abstract equivalence.
 
+`exists_a1TwentyFourthRootIsometry_golayAut` identifies the restriction to the root lattice
+and its action on every root discriminant class with the permutation in Golay coordinates.
+
 ## References
 
+* W. Ebeling, *Lattices and Codes*, Chapters 1 and 3.
 * J. H. Conway and N. J. A. Sloane, *Sphere Packings, Lattices and Groups*, 3rd ed.,
   Chapter 4 §3, Chapter 7 §6, and Chapter 16 §1, Table 16.1.
 -/
@@ -64,5 +70,38 @@ theorem a1TwentyFourthLatticeConstructionAIsometry_golayAut_apply
     a1TwentyFourthLatticeIsometry_golayAut_apply,
     a1TwentyFourthConstructionAIsometry_apply, a1TwentyFourthGolayAutIsometry_apply,
     Equiv.symm_apply_apply]
+
+open DynkinType
+
+/-- Every binary Golay permutation restricts from the table lattice to its root lattice.
+On the root discriminant group, in Golay coordinates, it moves position `i` to `e i`. -/
+theorem exists_a1TwentyFourthRootIsometry_golayAut (e : Equiv.Perm (Fin 24))
+    (he : LinearEquiv.funCongrLeft (ZMod 2) (ZMod 2) e.symm ∈ permutationAut BinaryGolay.code) :
+    ∃ f : Isometry a1TwentyFourth.rootLattice a1TwentyFourth.rootLattice,
+      (∀ x, f x = a1TwentyFourthLatticeGolayAutIsometry e he x) ∧
+      ∀ w : a1TwentyFourth.glueModule,
+        let d := glueWordIsometry a1TwentyFourth.componentType
+          a1TwentyFourth.isSimplyLaced_componentType a1TwentyFourth.valid_componentType
+        a1TableToGolayIsometry (a1TwentyFourthGlueIsometry
+          (d.symm (f.discriminantGroupEquiv (d w)))) =
+          fun j ↦ a1TableToGolayIsometry (a1TwentyFourthGlueIsometry w) (e.symm j) := by
+  obtain ⟨f, hf, hd⟩ := exists_rootIsometry_signedPerm a1TwentyFourth (isSimplyLaced_A 1)
+    (valid_A.mpr le_rfl) (finCongr length_components_a1TwentyFourth.symm)
+    (fun _ ↦ componentType_a1TwentyFourth _) a1TwentyFourthLatticeIsometry
+    a1TwentyFourthLatticeIsometry_apply a1TwentyFourthGlueIsometry
+    (fun w ↦ by rw [a1TwentyFourthGlueIsometry_def]) 1
+    (a1TableToGolayPerm * e * a1TableToGolayPerm⁻¹)
+    (a1TwentyFourthLatticeGolayAutIsometry e he) (by
+      intro x j
+      rw [a1TwentyFourthLatticeIsometry_golayAut_apply, a1TwentyFourthGolayAutIsometry_apply]
+      simp only [Pi.one_apply, one_smul]
+      exact congrArg (a1TwentyFourthLatticeIsometry x)
+        (by simp [Equiv.Perm.mul_def, Equiv.Perm.inv_def]))
+  refine ⟨f, hf, fun w ↦ ?_⟩
+  funext j
+  rw [a1TableToGolayIsometry_apply, hd w, a1TableToGolayIsometry_apply]
+  simp only [Pi.one_apply, one_smul]
+  exact congrArg (fun k ↦ typeA1GlueAlphabetZModStandardIsometry (a1TwentyFourthGlueIsometry w k))
+    (by simp [Equiv.Perm.mul_def, Equiv.Perm.inv_def])
 
 end TauCeti.RootfulNiemeierType

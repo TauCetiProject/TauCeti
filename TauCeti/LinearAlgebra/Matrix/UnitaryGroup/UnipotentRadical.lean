@@ -82,6 +82,18 @@ theorem mem_unipotentRadical_iff {g : GL n R} :
         star w ⬝ᵥ J *ᵥ ((g : Matrix n n R) *ᵥ v) = star w ⬝ᵥ J *ᵥ v :=
   Iff.rfl
 
+/-- **The orthogonal condition in matrix form.** An element `g` of `unipotentRadical J A`
+satisfies `Wᴴ J g V = Wᴴ J V` for all matrices `V`, `W` whose columns lie in
+`A^⊥ = {v | Aᴴ J v = 0}`. -/
+theorem conjTranspose_mul_mul_mul_eq_of_mem_unipotentRadical {l : Type*}
+    {g : GL n R} (hg : g ∈ unipotentRadical J A) {V W : Matrix n l R} (hV : Aᴴ * (J * V) = 0)
+    (hW : Aᴴ * (J * W) = 0) : Wᴴ * (J * ((g : Matrix n n R) * V)) = Wᴴ * (J * V) := by
+  have hcol {Z : Matrix n l R} (hZ : Aᴴ * (J * Z) = 0) (j : l) : (Aᴴ * J) *ᵥ Z.col j = 0 := by
+    rw [← mulVec_mulVec, ← col_mul_eq_mulVec_col, ← col_mul_eq_mulVec_col, hZ, col_zero,
+      Pi.zero_apply]
+  ext i j
+  exact (mem_unipotentRadical_iff.1 hg).2.2 _ _ (hcol hV j) (hcol hW i)
+
 /-- `unipotentRadical J A` lies in the unitary group of the form. -/
 theorem unipotentRadical_le_unitaryGroupOf : unipotentRadical J A ≤ unitaryGroupOf J :=
   fun _ hg ↦ hg.1

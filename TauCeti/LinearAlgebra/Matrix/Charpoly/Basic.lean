@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 
+import Mathlib.Algebra.Polynomial.Degree.Units
 import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
 import TauCeti.Algebra.Polynomial.LinearFactor.Basic
@@ -34,6 +35,14 @@ homomorphism are conjugate have the same characteristic polynomial.
 
 `Matrix.not_isUnit_charpoly`: the characteristic polynomial of a square matrix with nonempty
 index type over a nontrivial commutative ring is not a unit.
+
+`Matrix.natDegree_pos_and_lt_card_of_charpoly_eq_mul`: if the characteristic polynomial of an
+`n × n` matrix over a domain is a product `A * B` of non-units, then `0 < deg A < n`.
+
+`Matrix.eval_one_charpoly`, `Matrix.isRoot_one_charpoly_iff`: the characteristic polynomial of
+`M` takes the value `det (1 - M)` at `1`. `Matrix.det_scalar_sub_mem_of_charpoly_coeff_mem` and
+`Matrix.det_one_sub_mem_of_charpoly_coeff_mem`: if the coefficients of the characteristic polynomial
+of `M` and `c` lie in a subsemiring `A`, then so does `det (c - M)`, in particular `det (1 - M)`.
 
 `Matrix.coeff_charpoly_eq_zero_of_card_lt`: the coefficients of `det (X - A)` above the dimension
 vanish.
@@ -82,6 +91,19 @@ theorem Matrix.not_isUnit_charpoly {R n : Type*} [CommRing R] [Nontrivial R] [Fi
   have hdeg := congrArg natDegree (A.charpoly_monic.isUnit_iff.mp h)
   rw [charpoly_natDegree_eq_dim, natDegree_one] at hdeg
   exact Fintype.card_ne_zero hdeg
+
+/-- If the characteristic polynomial of an `n × n` matrix over a domain is a product `A * B` of
+non-units, then `0 < deg A < n`. -/
+theorem Matrix.natDegree_pos_and_lt_card_of_charpoly_eq_mul {R n : Type*} [CommRing R] [IsDomain R]
+    [Fintype n] [DecidableEq n] {A B : R[X]} (hA : ¬ IsUnit A) (hB : ¬ IsUnit B)
+    {M : Matrix n n R} (hM : M.charpoly = A * B) :
+    0 < A.natDegree ∧ A.natDegree < Fintype.card n := by
+  have h_monic : (A * B).Monic := hM ▸ M.charpoly_monic
+  have hA' := natDegree_pos_of_not_isUnit_of_dvd_monic h_monic hA (dvd_mul_right A B)
+  have hB' := natDegree_pos_of_not_isUnit_of_dvd_monic h_monic hB (dvd_mul_left B A)
+  rw [← M.charpoly_natDegree_eq_dim, hM, natDegree_mul (left_ne_zero_of_mul h_monic.ne_zero)
+    (right_ne_zero_of_mul h_monic.ne_zero)]
+  exact ⟨hA', Nat.lt_add_of_pos_right hB'⟩
 
 /-- The coefficients of `det (X - A)` above the dimension vanish. -/
 theorem Matrix.coeff_charpoly_eq_zero_of_card_lt {R ι : Type*} [CommRing R] [Fintype ι]
@@ -158,3 +180,37 @@ theorem Matrix.charmatrix_units_conj {n R : Type*} [CommRing R] [Fintype n] [Dec
     rw [mul_assoc, Units.inv_mul, mul_one]
   rw [← charmatrix_mul_map_C_of_mul_eq_mul h, mul_assoc _ ((G : Matrix n n R).map C),
     Matrix.coe_units_inv, Matrix.GeneralLinearGroup.coe_map_mul_map_inv, mul_one]
+
+section EvalCharpoly
+
+variable {R n : Type*} [CommRing R] [Fintype n] [DecidableEq n]
+
+/-- The characteristic polynomial of `M` takes the value `det (1 - M)` at `1`. -/
+theorem Matrix.eval_one_charpoly (M : Matrix n n R) : M.charpoly.eval 1 = (1 - M).det := by
+  rw [Matrix.eval_charpoly, map_one]
+
+/-- `1` is a root of the characteristic polynomial of `M` if and only if `det (1 - M) = 0`. -/
+theorem Matrix.isRoot_one_charpoly_iff (M : Matrix n n R) :
+    M.charpoly.IsRoot 1 ↔ (1 - M).det = 0 := by
+  rw [IsRoot.def, Matrix.eval_one_charpoly]
+
+/-- If every coefficient of the characteristic polynomial of a matrix `M` and the scalar `c` lie in
+a subsemiring `A`, then `det (c - M)` lies in `A`. -/
+theorem Matrix.det_scalar_sub_mem_of_charpoly_coeff_mem {A : Subsemiring R} {M : Matrix n n R}
+    {c : R} (hc : c ∈ A) (hM : ∀ i : ℕ, M.charpoly.coeff i ∈ A) :
+    (Matrix.scalar n c - M).det ∈ A := by
+  rw [← Matrix.eval_charpoly, eval_eq_sum_range]
+  exact sum_mem fun i _ ↦ mul_mem (hM i) (pow_mem hc i)
+
+/-- If every coefficient of the characteristic polynomial of a matrix `M` lies in a subsemiring `A`,
+then `(1 - M).det` lies in `A`.
+
+Adapted from `New.Selmer.exists_det_one_sub_ne_zero` in
+`grh/src/New/Congruences/FirstOrder/DenominatorBound.lean` of
+[grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`
+(Apache 2.0, Copyright 2026 Anthropic, PBC). -/
+theorem Matrix.det_one_sub_mem_of_charpoly_coeff_mem {A : Subsemiring R} {M : Matrix n n R}
+    (hM : ∀ i : ℕ, M.charpoly.coeff i ∈ A) : (1 - M).det ∈ A := by
+  simpa only [map_one] using Matrix.det_scalar_sub_mem_of_charpoly_coeff_mem (one_mem A) hM
+
+end EvalCharpoly
