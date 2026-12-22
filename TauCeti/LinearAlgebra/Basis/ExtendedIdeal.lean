@@ -82,6 +82,9 @@ determinant of an `A`-valued matrix coordinatewise.
   coefficients reduced modulo `J`.
 * `Module.Basis.liftOfLeJacobson`: conversely, for `J` in the Jacobson radical and `M` finite free,
   lifts to `M` of a basis of `M ⧸ J M` over `R ⧸ J` form a basis of `M`.
+* `Module.Basis.exists_basis_mk_eq_of_section`: if `R → R ⧸ J` has a ring homomorphism as a
+  section, for a two-sided ideal `J`, and `M` is free of any rank, every basis of `M ⧸ J M` over
+  `R ⧸ J` lifts to a basis of `M`.
 * `LinearMap.toMatrix_quotient`: the coefficient matrix of a reduction of `φ` is the entrywise
   reduction of the coefficient matrix of `φ`.
 
@@ -410,6 +413,58 @@ theorem liftOfLeJacobson_apply (hJ : J ≤ Ring.jacobson R)
   rw [coe_liftOfLeJacobson]
 
 end LiftOfLeJacobson
+
+section LiftOfSection
+
+variable {M : Type*} [Ring R] [AddCommGroup M] [Module R M] [Module.Free R M] {J : Ideal R}
+  [J.IsTwoSided]
+
+/-- **Lifting a basis along a quotient with a section.** Let `J` be a two-sided ideal of a ring `R`,
+which may be noncommutative, and let `M` be a free `R`-module, of any rank. If `R → R ⧸ J` has a
+ring homomorphism as a section, then every basis of `M ⧸ J M` over `R ⧸ J` lifts to a basis of `M`.
+
+In infinite rank not every lift of a basis is a basis, also for `J` in the Jacobson radical: if `R`
+is a commutative domain and `a ∈ J` is nonzero and not a unit, then the elements `eₙ - a eₙ₊₁` of
+the free module on `e₀, e₁, …` lift the basis of the classes of the `eₙ`, but `e₀` is not in their
+span. -/
+theorem exists_basis_mk_eq_of_section (b : Basis ι (R ⧸ J) (M ⧸ J • (⊤ : Submodule R M)))
+    (σ : R ⧸ J →+* R) (hσ : ∀ a, Ideal.Quotient.mk J (σ a) = a) :
+    ∃ b' : Basis ι R M, ∀ i, Submodule.Quotient.mk (b' i) = b i := by
+  -- Compare `b` with the classes `e₀` of a basis `e` of `M`.
+  let e := Module.Free.chooseBasis R M
+  let e₀ : Basis _ (R ⧸ J) (M ⧸ J • (⊤ : Submodule R M)) :=
+    .mk (e.linearIndependent_mk_smul_top J) (e.span_mk_smul_top J).ge
+  have he₀ (k) : e₀ k = Submodule.Quotient.mk (e k) := Basis.mk_apply ..
+  -- `s` lifts coordinates in `e₀` through `σ`; it is a `σ`-semilinear section of `M → M ⧸ J M`.
+  let s : (M ⧸ J • (⊤ : Submodule R M)) →ₛₗ[σ] M := e.repr.symm.toLinearMap ∘ₛₗ
+    Finsupp.mapRange.linearMap σ.toSemilinearMap ∘ₛₗ e₀.repr.toLinearMap
+  have hs (k) : s (e₀ k) = e k := by simp [s]
+  have hmk (z) : Submodule.Quotient.mk (s z) = z := by
+    let p : (M ⧸ J • (⊤ : Submodule R M)) →ₗ[R ⧸ J] M ⧸ J • (⊤ : Submodule R M) :=
+      { toFun := fun z ↦ Submodule.Quotient.mk (s z)
+        map_add' := fun x y ↦ by rw [map_add, Submodule.Quotient.mk_add]
+        map_smul' := fun a x ↦ by
+          rw [map_smulₛₗ, ← Module.Quotient.mk_smul_mk, hσ, RingHom.id_apply] }
+    have hp : p = LinearMap.id := e₀.ext fun k ↦ by
+      simpa only [p, LinearMap.coe_mk, AddHom.coe_mk, hs, LinearMap.id_apply] using (he₀ k).symm
+    simpa only [p, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.id_apply] using
+      LinearMap.congr_fun hp z
+  -- The change of basis from `e₀` to `b` and its inverse, lifted through `σ`.
+  let G : M →ₗ[R] ι →₀ R :=
+    e.constr ℕ fun k ↦ (b.repr (e₀ k)).mapRange σ (map_zero σ)
+  have hG : G ∘ₛₗ s = Finsupp.mapRange.linearMap σ.toSemilinearMap ∘ₛₗ b.repr.toLinearMap :=
+    e₀.ext fun k ↦ by simp [hs, G]
+  have hs' : Finsupp.linearCombination R (fun i ↦ s (b i)) ∘ₛₗ
+      Finsupp.mapRange.linearMap σ.toSemilinearMap ∘ₛₗ b.repr.toLinearMap = s :=
+    b.ext fun i ↦ by simp
+  refine ⟨.ofRepr (.ofLinearMap G (Finsupp.linearCombination R fun i ↦ s (b i)) ?_ ?_), fun i ↦ ?_⟩
+  · refine Finsupp.lhom_ext' fun i ↦ LinearMap.ext_ring ?_
+    simpa using LinearMap.congr_fun hG (b i)
+  · refine e.ext fun k ↦ ?_
+    simpa [G, hs] using LinearMap.congr_fun hs' (e₀ k)
+  · simp [hmk]
+
+end LiftOfSection
 
 end Module.Basis
 
