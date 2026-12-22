@@ -73,6 +73,11 @@ the `j`-fold iterated integral of the partial sums of `a`, equivalently
   `TauCeti.inv_mul_integral_LSeries_mul_perronRieszKernel_eq_rieszSum`:
   absolute integrability along pole-free lines (`0 ≤ y`, `c ≠ 0`, `c ≠ 1`) and the Perron–Riesz
   inversion formula (`0 ≤ y`, `1 < c`).
+* `TauCeti.cpow_add_natCast_div_ascPochhammer_eq_iteratedPerronKernel`,
+  `TauCeti.integrable_cpow_add_natCast_div_ascPochhammer`: the kernel
+  `x ^ (s + j) / (s (s + 1) ⋯ (s + j))` of Landau's identity on `Re s = c` is
+  `TauCeti.iteratedPerronKernel` on `Re s = c + j`, so it is integrable for `1 ≤ j`, `0 ≤ x` on
+  lines avoiding `0, -1, …, -j`.
 * `TauCeti.integrable_LSeries_mul_cpow_add_div_ascPochhammer`,
   `TauCeti.inv_mul_integral_LSeries_mul_cpow_add_div_ascPochhammer_eq_iteratedPerronSum`:
   absolute convergence (`1 ≤ j`, `0 ≤ x`, on lines `Re s = c` avoiding `0, -1, …, -j`) and
@@ -448,7 +453,7 @@ private theorem cpow_add_natCast_div_ascPochhammer {j : ℕ} (hj : 1 ≤ j) {x :
 /-- The kernel `x ^ (s + j) / (s (s + 1) ⋯ (s + j))` of Landau's identity on the line
 `s = c + i t` is the order-`j` kernel `TauCeti.iteratedPerronKernel` on the shifted line
 `Re s = c + j`. -/
-private theorem cpow_add_natCast_div_ascPochhammer_eq_iteratedPerronKernel (j : ℕ) (x c t : ℝ) :
+theorem cpow_add_natCast_div_ascPochhammer_eq_iteratedPerronKernel (j : ℕ) (x c t : ℝ) :
     (x : ℂ) ^ ((c : ℂ) + t * I + j) / (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I) =
       iteratedPerronKernel j x (c + j) t := by
   have hline : (((c + j : ℝ) : ℂ) + t * I) = (c : ℂ) + t * I + j := by push_cast; ring
@@ -459,7 +464,7 @@ private theorem cpow_add_natCast_div_ascPochhammer_eq_iteratedPerronKernel (j : 
 
 /-- For `1 ≤ j` and `0 ≤ x`, the kernel `x ^ (s + j) / (s (s + 1) ⋯ (s + j))` of Landau's
 identity is integrable along every line `Re s = c` avoiding its poles `0, -1, …, -j`. -/
-private theorem integrable_cpow_add_natCast_div_ascPochhammer {j : ℕ} (hj : 1 ≤ j) {x c : ℝ}
+theorem integrable_cpow_add_natCast_div_ascPochhammer {j : ℕ} (hj : 1 ≤ j) {x c : ℝ}
     (hx : 0 ≤ x) (hc : ∀ k : ℕ, k ≤ j → c ≠ -k) :
     Integrable fun t : ℝ ↦
       (x : ℂ) ^ ((c : ℂ) + t * I + j) / (ascPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I) := by

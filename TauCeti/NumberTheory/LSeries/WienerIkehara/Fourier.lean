@@ -11,6 +11,7 @@ public import Mathlib.MeasureTheory.Group.Circle
 public import TauCeti.NumberTheory.LSeries.Continuity
 
 import TauCeti.Analysis.Fourier.RiemannLebesgue
+import TauCeti.NumberTheory.LSeries.VerticalIntegral
 
 /-!
 # Fourier identities for Wiener--Ikehara
@@ -37,8 +38,8 @@ The proofs are adapted from `PrimeNumberTheoremAnd/Wiener.lean` in the Apache-2.
 `2667e414c38e5a5dc9aa1946f16f13001e5cd3ed`. The source declarations are `first_fourier`,
 `second_fourier`, and `limiting_fourier_aux`. The statements here use Mathlib's
 `LSeriesSummable` directly, remove the source project's local `nterm` wrapper, and rely on
-Mathlib's APIs together with the local vertical-line continuity theorem
-`TauCeti.LSeries.continuous_vertical`.
+Mathlib's APIs together with the local vertical-line integrability theorem
+`TauCeti.LSeries.integrable_vertical_mul`.
 
 ## References
 
@@ -235,26 +236,14 @@ theorem integral_exp_mul_fourier_eq (hpsi : Integrable psi) (hx : 0 < x) (hsigma
 
 /-! ### Subtracting the pole -/
 
-/-- The integrand of the Dirichlet-series side is integrable once `psi` is: the series is bounded
-on the line `Re s = sigma` by its absolutely convergent value. -/
-private lemma integrable_LSeries_mul_mul_cpow (hpsi : Integrable psi) (hx : 0 < x)
-    (hsigmaSum : LSeriesSummable a (sigma : ℂ)) :
-    Integrable fun t : ℝ ↦ LSeries a (sigma + t * I) * psi t * x ^ (t * I) := by
-  have hLbound (t : ℝ) : ‖LSeries a ((sigma : ℂ) + t * I) * (x : ℂ) ^ (t * I)‖ ≤
-      ∑' n : ℕ, ‖_root_.LSeries.term a (sigma : ℂ) n‖ := by
-    rw [norm_mul, norm_cpow_mul_I hx, mul_one]
-    calc
-      ‖LSeries a ((sigma : ℂ) + t * I)‖
-          ≤ ∑' n : ℕ, ‖_root_.LSeries.term a ((sigma : ℂ) + t * I) n‖ :=
-        norm_tsum_le_tsum_norm (summable_norm_iff.mpr (hsigmaSum.of_re_le_re (by simp)))
-      _ = _ := by
-        refine tsum_congr fun n ↦ ?_
-        simp only [_root_.LSeries.norm_term_eq]
-        simp
-  exact (hpsi.bdd_mul (f := fun t : ℝ ↦ LSeries a ((sigma : ℂ) + t * I) * (x : ℂ) ^ (t * I))
-    ((TauCeti.LSeries.continuous_vertical a (sigma : ℂ)).mul
-      (continuous_cpow_mul_I hx)).aestronglyMeasurable
-    (.of_forall hLbound)).congr (.of_forall fun t ↦ by ring)
+/-- The integrand of the Dirichlet-series side is integrable once `psi` is: `t ↦ x ^ (t * I)` has
+norm one, so this is `TauCeti.LSeries.integrable_vertical_mul` for the kernel
+`t ↦ psi t * x ^ (t * I)`. -/
+private lemma integrable_LSeries_mul_mul_cpow (hpsi : Integrable psi) (hx : 0 < x) :
+    Integrable fun t : ℝ ↦ LSeries a (sigma + t * I) * psi t * x ^ (t * I) :=
+  (integrable_vertical_mul a (sigma : ℂ)
+    (hpsi.bdd_mul (continuous_cpow_mul_I hx).aestronglyMeasurable
+      (.of_forall fun t ↦ (norm_cpow_mul_I hx t).le))).congr (.of_forall fun t ↦ by ring)
 
 /-- Subtracting the simple-pole Fourier identity from the Dirichlet-series identity leaves exactly
 the integral of the pole-subtracted remainder `G`. Only the values of `G` on the vertical line
@@ -274,7 +263,7 @@ theorem tsum_term_mul_fourier_sub_pole_eq_integral {G : ℂ → ℂ} {A : ℂ}
       ∫ t : ℝ, G (sigma + t * I) * psi t * x ^ (t * I) := by
   have hseries := tsum_term_mul_fourier_eq_integral hpsi hx hsigmaSum
   have hpole := integral_exp_mul_fourier_eq hpsi hx hsigma
-  have hseriesI := integrable_LSeries_mul_mul_cpow hpsi hx hsigmaSum
+  have hseriesI := integrable_LSeries_mul_mul_cpow (a := a) (sigma := sigma) hpsi hx
   have hpoleI : Integrable fun t : ℝ ↦
       A * (x ^ (1 - sigma) : ℝ) *
         ((x ^ (sigma - 1) : ℝ) * ((1 / (sigma + t * I - 1)) * psi t * x ^ (t * I))) :=
