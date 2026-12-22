@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.IdentityComponent
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Basic
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
@@ -41,6 +40,8 @@ identifies the kernel of `H ⊗ H → (H ⧸ I) ⊗ (H ⧸ I)` with `I ⊗ H + H
   component.
 * `TauCeti.HopfAlgebra.map_identityComponentHopfIdeal_le`: a homomorphism of affine groups maps
   the identity component into the identity component.
+* `TauCeti.HopfAlgebra.identityComponentHomEquiv`: homomorphisms from a connected affine group or
+  monoid to an affine group of finite type are the same as homomorphisms to its identity component.
 
 ## References
 
@@ -316,25 +317,57 @@ theorem map_identityComponentHopfIdeal_le {K : Type*} [CommRing K] [_root_.HopfA
       identityComponentHopfIdeal (k := k) (H := K) :=
   HopfIdeal.map_le_iff.mpr fun _ hx ↦ apply_mem_identityComponentHopfIdeal f hx
 
-end TauCeti.HopfAlgebra
-
-namespace TauCeti.CommHopfAlgCat
-
-universe u v
-
-variable {k : Type u} [Field k]
-
-/-- The ideal of the identity component of a finite-type affine group is killed by every
-homomorphism to a connected affine group. Contravariantly, the image of a connected group
-containing the identity lies in the identity component. -/
-theorem identityComponentHopfIdeal_toIdeal_le_ker_of_connected
-    {H : _root_.CommHopfAlgCat.{v} k} [Algebra.FiniteType k H]
-    {K : _root_.CommHopfAlgCat.{v} k} [ConnectedSpace (PrimeSpectrum K)]
-    (f : H ⟶ K) :
-    (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal ≤
-      RingHom.ker f.hom.toAlgHom.toRingHom := by
+/-- The Hopf ideal of the identity component is killed by every morphism to a bialgebra with
+connected spectrum. Contravariantly, a homomorphism from a connected affine group or monoid has
+image in the identity component. -/
+theorem identityComponentHopfIdeal_toIdeal_le_ker {B : Type*} [CommRing B] [_root_.Bialgebra k B]
+    [ConnectedSpace (PrimeSpectrum B)] (f : H →ₐc[k] B) :
+    (identityComponentHopfIdeal (k := k) (H := H)).toIdeal ≤
+      RingHom.ker f.toAlgHom.toRingHom := by
   let _ : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  rw [HopfAlgebra.identityComponentHopfIdeal_toIdeal, ← f.hom.comap_augmentationPoint]
+  rw [identityComponentHopfIdeal_toIdeal, ← f.comap_augmentationPoint]
   exact PrimeSpectrum.connectedComponentIdeal_comap_le_ker _ _
 
-end TauCeti.CommHopfAlgCat
+variable (H) in
+/-- **Homomorphisms from a connected group factor through the identity component.** For a
+bialgebra `B` with connected spectrum, composition with the inclusion `G° → G` is a bijection from
+the homomorphisms `Spec B → G°` to the homomorphisms `Spec B → G`. -/
+noncomputable def identityComponentHomEquiv (B : Type*) [CommRing B] [_root_.Bialgebra k B]
+    [ConnectedSpace (PrimeSpectrum B)] :
+    (H ⧸ (identityComponentHopfIdeal (k := k) (H := H)).toIdeal →ₐc[k] B) ≃ (H →ₐc[k] B) where
+  toFun f := f.comp (Bialgebra.Quotient.mkBialgHom _)
+  invFun f := Bialgebra.Quotient.liftBialgHom _ f (identityComponentHopfIdeal_toIdeal_le_ker f)
+  left_inv f := (Bialgebra.Quotient.liftBialgHom_unique _ _ _ f rfl).symm
+  right_inv f := Bialgebra.Quotient.liftBialgHom_comp_mkBialgHom _ f _
+
+/-- The bijection composes a homomorphism to `G°` with the inclusion `G° → G`. -/
+@[simp]
+theorem identityComponentHomEquiv_apply {B : Type*} [CommRing B] [_root_.Bialgebra k B]
+    [ConnectedSpace (PrimeSpectrum B)]
+    (f : H ⧸ (identityComponentHopfIdeal (k := k) (H := H)).toIdeal →ₐc[k] B) :
+    identityComponentHomEquiv H B f = f.comp (Bialgebra.Quotient.mkBialgHom _) :=
+  (rfl)
+
+/-- The homomorphism to `G°` attached to `f`, composed with the inclusion `G° → G`, is `f`. -/
+@[simp]
+theorem identityComponentHomEquiv_symm_comp_mkBialgHom {B : Type*} [CommRing B]
+    [_root_.Bialgebra k B] [ConnectedSpace (PrimeSpectrum B)] (f : H →ₐc[k] B) :
+    ((identityComponentHomEquiv H B).symm f).comp (Bialgebra.Quotient.mkBialgHom _) = f :=
+  (identityComponentHomEquiv H B).apply_symm_apply f
+
+/-- The homomorphism to `G°` attached to the composite of `f` with the inclusion `G° → G` is `f`. -/
+@[simp]
+theorem identityComponentHomEquiv_symm_comp {B : Type*} [CommRing B] [_root_.Bialgebra k B]
+    [ConnectedSpace (PrimeSpectrum B)]
+    (f : H ⧸ (identityComponentHopfIdeal (k := k) (H := H)).toIdeal →ₐc[k] B) :
+    (identityComponentHomEquiv H B).symm (f.comp (Bialgebra.Quotient.mkBialgHom _)) = f :=
+  (identityComponentHomEquiv H B).symm_apply_apply f
+
+/-- The homomorphism to `G°` attached to `f` takes the value of `f` on quotient classes. -/
+@[simp]
+theorem identityComponentHomEquiv_symm_apply_mk {B : Type*} [CommRing B] [_root_.Bialgebra k B]
+    [ConnectedSpace (PrimeSpectrum B)] (f : H →ₐc[k] B) (x : H) :
+    (identityComponentHomEquiv H B).symm f (Ideal.Quotient.mk _ x) = f x :=
+  Bialgebra.Quotient.liftBialgHom_mk _ f (identityComponentHopfIdeal_toIdeal_le_ker f) x
+
+end TauCeti.HopfAlgebra

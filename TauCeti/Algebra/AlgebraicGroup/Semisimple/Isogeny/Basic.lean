@@ -183,7 +183,7 @@ private theorem isNormal_reducedIdentityComponent [IsReduced G] (hP : P.IsNormal
     rw [Category.assoc, CommHopfAlgCat.mkQuotient_comp_liftQuotient,
       CommHopfAlgCat.mkQuotient_comp_liftQuotient]
   -- The identity component of `P_red` maps trivially to the connected group `D`.
-  have hC := CommHopfAlgCat.identityComponentHopfIdeal_toIdeal_le_ker_of_connected ψ₂
+  have hC := HopfAlgebra.identityComponentHopfIdeal_toIdeal_le_ker ψ₂.hom
     (mem_toIdeal.mpr (mem_comapOfSurjective.mp hx))
   rw [RingHom.mem_ker] at hC
   have hx' : ψ.hom x = 0 := by
