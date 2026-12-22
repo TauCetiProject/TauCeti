@@ -318,7 +318,12 @@ theorem _root_.IsCompact.exists_mem_nhds_inter_preimage_subset_of_forall_eq {Y :
 /-- **A value taken only once determines the limit.** Let `f` be continuous on a compact set `K`
 with values in a Hausdorff space, and let `x` be the only point of `K` with the value `f x`. If `g`
 eventually takes values in `K` and `f ∘ g` tends to `f x`, then `g` tends to `x`. For a real
-function with a unique maximiser on `K`, approximate maximisers converge to it. -/
+function with a unique maximiser on `K`, approximate maximisers converge to it.
+
+Adapted from LML (https://github.com/anhhuyalex/LML at commit
+f5adb9c714b7b0527d02aa8de8c77786ab12a332, Apache 2.0), file
+`LeanMachineLearning/ForMathlib/Topology/UniqueValueConvergence.lean`
+(`IsCompact.tendsto_nhds_of_unique_preimage`). -/
 theorem _root_.IsCompact.tendsto_nhds_of_unique_preimage {Y ι : Type*} [TopologicalSpace Y]
     [T2Space Y] {K : Set X} {f : X → Y} (hK : IsCompact K) (hf : ContinuousOn f K) {x : X}
     (hx : ∀ y ∈ K, f y = f x → y = x) {l : Filter ι} {g : ι → X} (hg : ∀ᶠ i in l, g i ∈ K)
