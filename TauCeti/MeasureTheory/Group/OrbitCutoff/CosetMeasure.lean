@@ -20,12 +20,22 @@ both measurable spaces Borel, `MeasureTheory.Measure.measurePreserving_cosetMeas
 `(μ.cosetMeasure ν i).prod ν` to `μ` under `(g, a) ↦ i(a) * g`. Here `μ` and `ν` are left Haar
 measures and `ν` is also right invariant.
 
+In the same setting, a measurable left `i(H)`-invariant property holds almost everywhere for
+`μ.cosetMeasure ν i` exactly when it does for `μ` (`MeasureTheory.Measure.ae_cosetMeasure_iff`). So
+a continuous invariant function that vanishes almost everywhere for the coset measure is zero
+(`Continuous.eq_zero_of_ae_cosetMeasure_eq_zero`), and so is a continuous invariant function `ρ ≥ 0`
+with integral zero (`Continuous.eq_zero_of_integral_cosetMeasure_eq_zero`).
+
 ## References
 
 * N. Bourbaki, *Intégration*, chapitre VII, Hermann, 1963.
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic
 PBC), `src/Lib/Adelic/QuotientMeasure/UnfoldingInStages.lean` (`New.cosetMeasure`).
+`Continuous.eq_zero_of_integral_cosetMeasure_eq_zero` is adapted from
+`New.eq_zero_of_integral_cosetMeasure_eq_zero` in the same file of the community Riemann Hypothesis
+repository (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache
+2.0, Copyright 2026 Anthropic, PBC), which descends from grh-lean.
 -/
 
 public section
@@ -93,5 +103,46 @@ theorem measurePreserving_cosetMeasure [TopologicalSpace G] [IsTopologicalGroup 
   have : ν.IsInvInvariant := isInvInvariant_of_isMulRightInvariant ν
   rw [cosetMeasure_def]
   exact measurePreserving_cutoffMeasure
+
+section Invariant
+
+variable [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
+  [SecondCountableTopology G] [T2Space G] [BorelSpace G] [TopologicalSpace H] [IsTopologicalGroup H]
+  [LocallyCompactSpace H] [SecondCountableTopology H] [BorelSpace H] {μ : Measure G}
+  [μ.IsHaarMeasure] {ν : Measure H} [ν.IsHaarMeasure] [ν.IsMulRightInvariant] {i : H →* G}
+
+/-- **Null sets of the coset measure.** Let `i : H → G` be a closed embedding. A measurable property
+of `g ∈ G` that is invariant under left translation by `i(H)` holds almost everywhere for
+`μ.cosetMeasure ν i` exactly when it holds almost everywhere for `μ`. -/
+theorem ae_cosetMeasure_iff (hi : IsClosedEmbedding i) {p : G → Prop} (hp : MeasurableSet {g | p g})
+    (hp_inv : ∀ a g, p (i a * g) ↔ p g) :
+    (∀ᵐ g ∂μ.cosetMeasure ν i, p g) ↔ ∀ᵐ g ∂μ, p g := by
+  have h := measurePreserving_cosetMeasure μ ν hi
+  have h_prod : (∀ᵐ g ∂μ, p g) ↔ ∀ᵐ x ∂(μ.cosetMeasure ν i).prod ν, p x.1 := by
+    conv_lhs => rw [← h.map_eq]
+    simp only [ae_map_iff h.aemeasurable hp, hp_inv]
+  rw [h_prod]
+  refine ⟨fun h' ↦ quasiMeasurePreserving_fst.ae h', fun h' ↦ ?_⟩
+  simpa only [Filter.eventually_const] using ae_ae_of_ae_prod h'
+
+/-- A continuous function on `G` that is invariant under left translation by `i(H)` and vanishes
+almost everywhere for `μ.cosetMeasure ν i` is zero. -/
+theorem _root_.Continuous.eq_zero_of_ae_cosetMeasure_eq_zero {V : Type*} [TopologicalSpace V]
+    [T2Space V] [Zero V] {F : G → V} (hF : Continuous F) (hi : IsClosedEmbedding i)
+    (hF_inv : ∀ a g, F (i a * g) = F g) (h : F =ᵐ[μ.cosetMeasure ν i] 0) : F = 0 := by
+  have h_ae : F =ᵐ[μ] 0 :=
+    (ae_cosetMeasure_iff hi (isClosed_singleton.preimage hF).measurableSet
+      fun a g ↦ by simp only [hF_inv]).1 h
+  exact (hF.ae_eq_iff_eq μ continuous_zero).1 h_ae
+
+/-- A continuous function `ρ ≥ 0` on `G` that is invariant under left translation by `i(H)`, and
+integrable with integral zero for `μ.cosetMeasure ν i`, is zero. -/
+theorem _root_.Continuous.eq_zero_of_integral_cosetMeasure_eq_zero {ρ : G → ℝ} (hρ : Continuous ρ)
+    (hi : IsClosedEmbedding i) (hρ_nonneg : 0 ≤ ρ) (hρ_inv : ∀ a g, ρ (i a * g) = ρ g)
+    (hρ_int : Integrable ρ (μ.cosetMeasure ν i)) (h : ∫ g, ρ g ∂μ.cosetMeasure ν i = 0) : ρ = 0 :=
+  hρ.eq_zero_of_ae_cosetMeasure_eq_zero hi hρ_inv
+    ((integral_eq_zero_iff_of_nonneg hρ_nonneg hρ_int).1 h)
+
+end Invariant
 
 end MeasureTheory.Measure
