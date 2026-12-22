@@ -10,7 +10,6 @@ public import Mathlib.Algebra.Order.Ring.Abs
 public import Mathlib.Basic.Sign.Basic
 import TauCeti.Data.SignType.Basic
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
-import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 
 /-!
 # The signed adjugate
@@ -29,10 +28,6 @@ no common order, these are the substitutes for the determinant and the adjugate.
 
 ## Main results
 
-* `Matrix.adjugate_submatrix_id_perm`: permuting the columns permutes the rows of the adjugate and
-  multiplies it by the sign.
-* `Matrix.abs_det_submatrix_id_symm_eq`: the absolute value of the determinant of a matrix squared
-  along a bijection does not depend on the bijection.
 * `Matrix.signedAdjugate_eq`: the signed adjugate does not depend on the bijection.
 * `Matrix.mul_signedAdjugate`, `Matrix.signedAdjugate_mul`: the adjugate identities.
 * `Matrix.signedAdjugate_submatrix`: reindexing the rows and the columns.
@@ -44,33 +39,7 @@ namespace Matrix
 
 variable {m n R : Type*}
 
-variable [Fintype m] [DecidableEq m] [CommRing R]
-
-/-- Permuting the columns of a square matrix permutes the rows of the adjugate, and multiplies it by
-the sign of the permutation. -/
-theorem adjugate_submatrix_id_perm (A : Matrix m m R) (σ : Equiv.Perm m) :
-    (A.submatrix id σ).adjugate = (Equiv.Perm.sign σ : R) • A.adjugate.submatrix σ id := by
-  -- `A.submatrix id σ` is the product of `A` with the permutation matrix `P`, whose inverse is `Q`.
-  set P : Matrix m m R := (1 : Matrix m m R).submatrix id σ
-  set Q : Matrix m m R := (1 : Matrix m m R).submatrix σ id
-  have hPQ : P * Q = 1 := by rw [submatrix_mul_equiv, Matrix.one_mul, submatrix_id_id]
-  have hP : P.det = Equiv.Perm.sign σ := by rw [det_permute', det_one, mul_one]
-  have hA : A.submatrix id σ = A * P := by
-    rw [← submatrix_id_id A, ← submatrix_mul _ _ _ _ _ Function.bijective_id, Matrix.mul_one,
-      submatrix_id_id]
-  rw [hA, adjugate_mul_distrib, adjugate_eq_det_smul_of_mul_eq_one hPQ, hP, Matrix.smul_mul]
-  congr 1
-  nth_rw 1 [← submatrix_id_id A.adjugate]
-  rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, Matrix.one_mul]
-
-variable [LinearOrder R]
-
-/-- The absolute value of the determinant of a matrix squared along a bijection `e` of its column
-index onto its row index does not depend on `e`. -/
-theorem abs_det_submatrix_id_symm_eq (A : Matrix m n R) (e e' : n ≃ m) :
-    |(A.submatrix id e'.symm).det| = |(A.submatrix id e.symm).det| := by
-  rw [det_submatrix_id_symm_eq_sign_mul_det A e e']
-  rcases Int.units_eq_one_or (Equiv.Perm.sign (e'.symm.trans e)) with hs | hs <;> simp [hs]
+variable [Fintype m] [DecidableEq m] [CommRing R] [LinearOrder R]
 
 /-- **The signed adjugate** `sign(det) • adj` of a matrix `A` with rows `m` and columns `n`, squared
 along a bijection `e : n ≃ m`. It is read back as a matrix with rows `n` and columns `m`, and does
@@ -97,21 +66,19 @@ variable [IsOrderedAddMonoid R]
 @[simp]
 theorem mul_signedAdjugate [Fintype n] (A : Matrix m n R) (e : n ≃ m) :
     A * A.signedAdjugate e = |(A.submatrix id e.symm).det| • 1 := by
-  have h : A = (A.submatrix id e.symm).submatrix id e := by simp
-  rw [signedAdjugate_def, Matrix.mul_smul]
-  nth_rw 2 [h]
-  rw [submatrix_mul_equiv, mul_adjugate]
-  simp [smul_smul, TauCeti.coe_sign_mul_self]
+  have h (B : Matrix m m R) : A * B.submatrix e id = A.submatrix id e.symm * B := by
+    rw [← submatrix_id_mul_left, submatrix_id_id]
+  rw [signedAdjugate_def, Matrix.mul_smul, h, mul_adjugate, smul_smul, TauCeti.coe_sign_mul_self]
 
 /-- The signed adjugate of `A` times `A` is `|det| • 1`. -/
 @[simp]
 theorem signedAdjugate_mul [DecidableEq n] (A : Matrix m n R) (e : n ≃ m) :
     A.signedAdjugate e * A = |(A.submatrix id e.symm).det| • 1 := by
-  have h : A = (A.submatrix id e.symm).submatrix id e := by simp
-  rw [signedAdjugate_def, Matrix.smul_mul]
-  nth_rw 3 [h]
-  rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, adjugate_mul]
-  simp [submatrix_smul, smul_smul, TauCeti.coe_sign_mul_self]
+  have h (B : Matrix m m R) :
+      B.submatrix e id * A = (B * A.submatrix id e.symm).submatrix e e := by
+    simp [submatrix_mul _ _ _ _ _ Function.bijective_id]
+  rw [signedAdjugate_def, Matrix.smul_mul, h, adjugate_mul, submatrix_smul, Pi.smul_apply,
+    Pi.smul_apply, submatrix_one_equiv, smul_smul, TauCeti.coe_sign_mul_self]
 
 /-- **The signed adjugate does not depend on the bijection.** -/
 theorem signedAdjugate_eq (A : Matrix m n R) (e e' : n ≃ m) :

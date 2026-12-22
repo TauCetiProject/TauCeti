@@ -12,6 +12,7 @@ import Mathlib.Data.Nat.Factorial.NatCast
 import TauCeti.Algebra.Regular.Basic
 import TauCeti.Algebra.Regular.NatCast
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Reindex
 
 /-!
 # The image of the joint Taylor map
@@ -42,20 +43,24 @@ Without a hypothesis on `R` this fails. Over `𝔽_3` and at precision `4` the m
 ## Main definitions
 
 * `TauCeti.CycloCompletion.taylorAbsDet N`: the absolute determinant `δ_N`, a natural number.
-* `TauCeti.CycloCompletion.taylorAdjugate N`: the signed adjugate `M_N^*`, an integral matrix.
+* `TauCeti.CycloCompletion.taylorSignedAdjugate N`: the signed adjugate `M_N^*`, an integral matrix.
 
 ## Main results
 
-* `TauCeti.CycloCompletion.taylorAbsDet_eq`, `TauCeti.CycloCompletion.taylorAdjugate_eq`: both are
-  computed by any bijection between the columns and the rows.
-* `TauCeti.CycloCompletion.taylorMatrix_mul_taylorAdjugate`,
-  `TauCeti.CycloCompletion.taylorAdjugate_mul_taylorMatrix`,
-  `TauCeti.CycloCompletion.taylorAdjugate_eq_smul_inv`: the adjugate identities.
+* `TauCeti.CycloCompletion.taylorAbsDet_eq`, `TauCeti.CycloCompletion.taylorSignedAdjugate_eq`: both
+  are computed by any bijection between the columns and the rows.
+* `TauCeti.CycloCompletion.taylorMatrix_int_mul_taylorSignedAdjugate`,
+  `TauCeti.CycloCompletion.taylorSignedAdjugate_mul_taylorMatrix_int`: the adjugate identities
+  over `ℤ`.
+* `TauCeti.CycloCompletion.taylorMatrix_mul_taylorSignedAdjugate`,
+  `TauCeti.CycloCompletion.taylorSignedAdjugate_mul_taylorMatrix`,
+  `TauCeti.CycloCompletion.taylorSignedAdjugate_eq_smul_inv`: the adjugate identities over every
+  ring `R`, the last one when `(N - 1)!` is a unit of `R`.
 * `TauCeti.CycloCompletion.taylorAbsDet_pos`,
   `TauCeti.CycloCompletion.exists_taylorAbsDet_dvd_factorial_pow`: `δ_N` is positive, and divides a
   power of `(N - 1)!`.
-* `TauCeti.CycloCompletion.taylorAdjugate_mulVec_jet_iota`: `M_N^* γ_N(ι(x))` is `δ_N` times the
-  digit vector of `x`.
+* `TauCeti.CycloCompletion.taylorSignedAdjugate_mulVec_jet_iota`: `M_N^* γ_N(ι(x))` is `δ_N` times
+  the digit vector of `x`.
 * `TauCeti.CycloCompletion.mem_range_finiteIota_iff`,
   `TauCeti.CycloCompletion.exists_sub_iota_mem_weightIdeal_iff`: the image at finite precision.
 * `TauCeti.CycloCompletion.mem_range_iota_iff`: the image of the joint Taylor map.
@@ -93,8 +98,8 @@ noncomputable def taylorAbsDet (N : ℕ) : ℕ :=
     (nonempty_sigma_equiv_jetIndex N).some.symm).det.natAbs
 
 /-- **The signed adjugate** `M_N^* = sign(det M_N) adj(M_N)` of the integral Taylor matrix, for any
-bijection between its columns and its rows (`taylorAdjugate_eq`). -/
-noncomputable def taylorAdjugate (N : ℕ) :
+bijection between its columns and its rows (`taylorSignedAdjugate_eq`). -/
+noncomputable def taylorSignedAdjugate (N : ℕ) :
     Matrix (Σ n : Fin (N - 1), Fin (n + 1)) (jetIndex N) ℤ :=
   (taylorMatrix ℤ N).signedAdjugate (nonempty_sigma_equiv_jetIndex N).some
 
@@ -107,31 +112,41 @@ theorem taylorAbsDet_eq {N : ℕ} (e : (Σ n : Fin (N - 1), Fin (n + 1)) ≃ jet
 
 /-- `M_N^*` is the signed adjugate of `M_N` for every bijection between the columns and the
 rows. -/
-theorem taylorAdjugate_eq {N : ℕ} (e : (Σ n : Fin (N - 1), Fin (n + 1)) ≃ jetIndex N) :
-    taylorAdjugate N = (taylorMatrix ℤ N).signedAdjugate e := by
-  rw [taylorAdjugate, Matrix.signedAdjugate_eq]
+theorem taylorSignedAdjugate_eq {N : ℕ} (e : (Σ n : Fin (N - 1), Fin (n + 1)) ≃ jetIndex N) :
+    taylorSignedAdjugate N = (taylorMatrix ℤ N).signedAdjugate e := by
+  rw [taylorSignedAdjugate, Matrix.signedAdjugate_eq]
+
+/-- **The first adjugate identity** `M_N M_N^* = δ_N` over `ℤ`. -/
+@[simp]
+theorem taylorMatrix_int_mul_taylorSignedAdjugate (N : ℕ) :
+    taylorMatrix ℤ N * taylorSignedAdjugate N =
+      (taylorAbsDet N : ℤ) • (1 : Matrix (jetIndex N) (jetIndex N) ℤ) := by
+  obtain ⟨e⟩ := nonempty_sigma_equiv_jetIndex N
+  rw [taylorSignedAdjugate_eq e, Matrix.mul_signedAdjugate, taylorAbsDet_eq e, Int.natCast_natAbs]
+
+/-- **The second adjugate identity** `M_N^* M_N = δ_N` over `ℤ`. -/
+@[simp]
+theorem taylorSignedAdjugate_mul_taylorMatrix_int (N : ℕ) :
+    taylorSignedAdjugate N * taylorMatrix ℤ N = (taylorAbsDet N : ℤ) •
+      (1 : Matrix (Σ n : Fin (N - 1), Fin (n + 1)) (Σ n : Fin (N - 1), Fin (n + 1)) ℤ) := by
+  obtain ⟨e⟩ := nonempty_sigma_equiv_jetIndex N
+  rw [taylorSignedAdjugate_eq e, Matrix.signedAdjugate_mul, taylorAbsDet_eq e, Int.natCast_natAbs]
 
 /-- **The first adjugate identity** `M_N M_N^* = δ_N`, over every ring. -/
 @[simp]
-theorem taylorMatrix_mul_taylorAdjugate (N : ℕ) :
-    taylorMatrix R N * (taylorAdjugate N).map Int.cast =
+theorem taylorMatrix_mul_taylorSignedAdjugate (N : ℕ) :
+    taylorMatrix R N * (taylorSignedAdjugate N).map Int.cast =
       (taylorAbsDet N : R) • (1 : Matrix (jetIndex N) (jetIndex N) R) := by
-  obtain ⟨e⟩ := nonempty_sigma_equiv_jetIndex N
-  have h := Matrix.map_mul_eq_smul_one (Int.castRingHom R)
-    ((taylorMatrix ℤ N).mul_signedAdjugate e)
-  rw [← taylorAdjugate_eq, map_taylorMatrix, ← Int.natCast_natAbs, ← taylorAbsDet_eq] at h
-  simpa using h
+  simpa using Matrix.map_mul_eq_smul_one (Int.castRingHom R)
+    (taylorMatrix_int_mul_taylorSignedAdjugate N)
 
 /-- **The second adjugate identity** `M_N^* M_N = δ_N`, over every ring. -/
 @[simp]
-theorem taylorAdjugate_mul_taylorMatrix (N : ℕ) :
-    (taylorAdjugate N).map Int.cast * taylorMatrix R N = (taylorAbsDet N : R) •
+theorem taylorSignedAdjugate_mul_taylorMatrix (N : ℕ) :
+    (taylorSignedAdjugate N).map Int.cast * taylorMatrix R N = (taylorAbsDet N : R) •
       (1 : Matrix (Σ n : Fin (N - 1), Fin (n + 1)) (Σ n : Fin (N - 1), Fin (n + 1)) R) := by
-  obtain ⟨e⟩ := nonempty_sigma_equiv_jetIndex N
-  have h := Matrix.map_mul_eq_smul_one (Int.castRingHom R)
-    ((taylorMatrix ℤ N).signedAdjugate_mul e)
-  rw [← taylorAdjugate_eq, map_taylorMatrix, ← Int.natCast_natAbs, ← taylorAbsDet_eq] at h
-  simpa using h
+  simpa using Matrix.map_mul_eq_smul_one (Int.castRingHom R)
+    (taylorSignedAdjugate_mul_taylorMatrix_int N)
 
 /-- The Taylor matrix over `R` is invertible when `(N - 1)!` is a unit of `R`, as the finite Taylor
 map over `R` is then bijective. -/
@@ -182,35 +197,35 @@ theorem isLeftRegular_taylorAbsDet {N : ℕ} (hN : IsLeftRegular ((N - 1).factor
 
 /-- **The third adjugate identity** `M_N^* = δ_N M_N⁻¹`, when `(N - 1)!` is a unit of `R`, for
 instance over `ℚ`. The inverse is taken for any bijection between the columns and the rows. -/
-theorem taylorAdjugate_eq_smul_inv {N : ℕ} (hN : IsUnit ((N - 1).factorial : R))
+theorem taylorSignedAdjugate_eq_smul_inv {N : ℕ} (hN : IsUnit ((N - 1).factorial : R))
     (e : (Σ n : Fin (N - 1), Fin (n + 1)) ≃ jetIndex N) :
-    (taylorAdjugate N).map Int.cast =
+    (taylorSignedAdjugate N).map Int.cast =
       (taylorAbsDet N : R) • ((taylorMatrix R N).submatrix id e.symm)⁻¹.submatrix e id := by
   -- The reindexed inverse is a right inverse of `M_N`.
   have h : taylorMatrix R N * ((taylorMatrix R N).submatrix id e.symm)⁻¹.submatrix e id = 1 := by
     rw [← Matrix.submatrix_id_id (taylorMatrix R N * _), ← Matrix.submatrix_mul_equiv _ _ id e.symm,
       Matrix.submatrix_submatrix, Equiv.self_comp_symm, Function.comp_id, Matrix.submatrix_id_id,
       Matrix.mul_nonsing_inv _ (isUnit_det_taylorMatrix hN e)]
-  rw [← Matrix.mul_one ((taylorAdjugate N).map _), ← h, ← Matrix.mul_assoc,
-    taylorAdjugate_mul_taylorMatrix, Matrix.smul_mul, Matrix.one_mul]
+  rw [← Matrix.mul_one ((taylorSignedAdjugate N).map _), ← h, ← Matrix.mul_assoc,
+    taylorSignedAdjugate_mul_taylorMatrix, Matrix.smul_mul, Matrix.one_mul]
 
 /-- **Recovery of the digits.** For an element `x = ∑_n a_n P_n` of the full cyclotomic completion,
 `M_N^*` sends the jet coordinates of `ι(x)` at precision `N` to `δ_N` times the coefficients of the
 digits `a_n`, `n < N - 1`. -/
-theorem taylorAdjugate_mulVec_jet_iota (N : ℕ) (x : CycloCompletion R {n | 0 < n}) :
-    (taylorAdjugate N).map Int.cast *ᵥ jet N (iota R x) =
+theorem taylorSignedAdjugate_mulVec_jet_iota (N : ℕ) (x : CycloCompletion R {n | 0 < n}) :
+    (taylorSignedAdjugate N).map Int.cast *ᵥ jet N (iota R x) =
       (taylorAbsDet N : R) • fun c ↦ (x.factorialDigit c.1).coeff c.2 := by
-  rw [← taylorMatrix_mulVec_factorialDigit, Matrix.mulVec_mulVec, taylorAdjugate_mul_taylorMatrix,
-    Matrix.smul_mulVec, Matrix.one_mulVec]
+  rw [← taylorMatrix_mulVec_factorialDigit, Matrix.mulVec_mulVec,
+    taylorSignedAdjugate_mul_taylorMatrix, Matrix.smul_mulVec, Matrix.one_mulVec]
 
 /-- **The image criterion in coordinates.** If `(N - 1)!` is not a zero divisor of `R`, a vector `γ`
 of jet coordinates has the form `M_N a` exactly when `δ_N` divides every coordinate of `M_N^* γ`. -/
 theorem exists_taylorMatrix_mulVec_eq_iff {N : ℕ} (hN : IsLeftRegular ((N - 1).factorial : R))
     {γ : jetIndex N → R} :
     (∃ a, taylorMatrix R N *ᵥ a = γ) ↔
-      ∀ c, (taylorAbsDet N : R) ∣ ((taylorAdjugate N).map Int.cast *ᵥ γ) c :=
+      ∀ c, (taylorAbsDet N : R) ∣ ((taylorSignedAdjugate N).map Int.cast *ᵥ γ) c :=
   Matrix.exists_mulVec_eq_iff_forall_dvd (isLeftRegular_taylorAbsDet hN)
-    (taylorMatrix_mul_taylorAdjugate N) (taylorAdjugate_mul_taylorMatrix N)
+    (taylorMatrix_mul_taylorSignedAdjugate N) (taylorSignedAdjugate_mul_taylorMatrix N)
 
 /-- **The image of the finite Taylor map.** If `(N - 1)!` is not a zero divisor of `R`, a class `z`
 modulo `P_{R,N}` lies in the image of the finite Taylor map exactly when `δ_N` divides every
@@ -218,7 +233,8 @@ coordinate of `M_N^* γ`, where `γ` is the vector of the jet coordinates of `z`
 theorem mem_range_finiteIota_iff {N : ℕ} (hN : IsLeftRegular ((N - 1).factorial : R))
     {z : TaylorProduct R ⧸ weightIdeal R N} :
     z ∈ Set.range (finiteIota R N) ↔
-      ∀ c, (taylorAbsDet N : R) ∣ ((taylorAdjugate N).map Int.cast *ᵥ (jetBasis R N).repr z) c := by
+      ∀ c, (taylorAbsDet N : R) ∣
+        ((taylorSignedAdjugate N).map Int.cast *ᵥ (jetBasis R N).repr z) c := by
   rw [← exists_taylorMatrix_mulVec_eq_iff hN]
   have h (y) : taylorMatrix R N *ᵥ (factorialDigitBasis R (N - 1)).repr y =
       (jetBasis R N).repr (finiteIota R N y) := by
@@ -235,7 +251,7 @@ the completion exactly when `δ_N` divides every coordinate of `M_N^* γ_N(f)`. 
 theorem exists_sub_iota_mem_weightIdeal_iff {N : ℕ} (hN : IsLeftRegular ((N - 1).factorial : R))
     {f : TaylorProduct R} :
     (∃ x, f - iota R x ∈ weightIdeal R N) ↔
-      ∀ c, (taylorAbsDet N : R) ∣ ((taylorAdjugate N).map Int.cast *ᵥ jet N f) c := by
+      ∀ c, (taylorAbsDet N : R) ∣ ((taylorSignedAdjugate N).map Int.cast *ᵥ jet N f) c := by
   have h : ⇑((jetBasis R N).repr (Ideal.Quotient.mk _ f)) = jet N f :=
     funext fun i ↦ by rw [jetBasis_repr_mk, jet_apply]
   rw [← h, ← mem_range_finiteIota_iff hN, Set.mem_range,
@@ -249,7 +265,7 @@ exactly when, for every precision `N`, the integer `δ_N` divides every coordina
 `M_N^* γ_N(f)` in `R`. -/
 theorem mem_range_iota_iff [Module.IsTorsionFree ℤ R] {f : TaylorProduct R} :
     f ∈ Set.range (iota R) ↔
-      ∀ N c, (taylorAbsDet N : R) ∣ ((taylorAdjugate N).map Int.cast *ᵥ jet N f) c := by
+      ∀ N c, (taylorAbsDet N : R) ∣ ((taylorSignedAdjugate N).map Int.cast *ᵥ jet N f) c := by
   have : HasUniqueDiv R := .of_isTorsionFree ℤ R
   rw [mem_range_iota_iff_forall_exists_sub_mem]
   exact forall_congr' fun N ↦ exists_sub_iota_mem_weightIdeal_iff

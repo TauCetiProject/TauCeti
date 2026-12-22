@@ -26,6 +26,8 @@ It also identifies the adjugate of a matrix `A` with a right inverse `B` as `det
 (`Matrix.adjugate_eq_det_smul_of_mul_eq_one`); for a unitary matrix, `B` is the conjugate
 transpose. Consequently the adjugate commutes with conjugation by an invertible matrix:
 `adj (P * A * Q) = P * adj A * Q` when `P * Q = 1` (`Matrix.adjugate_mul_mul_of_mul_eq_one`).
+Likewise, permuting the columns of `A` permutes the rows of its adjugate and multiplies it by the
+sign of the permutation (`Matrix.adjugate_submatrix_id_perm`).
 
 Taking determinants shows that if `A * B = c • M` for a left-regular scalar `c` and a matrix `M`
 with left-regular determinant, then `det A` and `det B` are left-regular
@@ -139,6 +141,21 @@ theorem adjugate_mul_mul_of_mul_eq_one {n : Type*} [Fintype n] [DecidableEq n]
   rw [adjugate_mul_distrib, adjugate_mul_distrib, adjugate_eq_det_smul_of_mul_eq_one h,
     adjugate_eq_det_smul_of_mul_eq_one h', Matrix.smul_mul, Matrix.mul_smul, Matrix.mul_smul,
     smul_smul, ← det_mul, h', det_one, one_smul, Matrix.mul_assoc]
+
+/-- Permuting the columns of a square matrix permutes the rows of the adjugate, and multiplies it by
+the sign of the permutation. -/
+theorem adjugate_submatrix_id_perm {m : Type*} [Fintype m] [DecidableEq m]
+    (A : Matrix m m R) (σ : Equiv.Perm m) :
+    (A.submatrix id σ).adjugate = (Equiv.Perm.sign σ : R) • A.adjugate.submatrix σ id := by
+  -- `A.submatrix id σ` is the product of `A` with the permutation matrix `P`, whose inverse is `Q`.
+  set P : Matrix m m R := (1 : Matrix m m R).submatrix id σ
+  set Q : Matrix m m R := (1 : Matrix m m R).submatrix σ id
+  have hPQ : P * Q = 1 := by rw [submatrix_mul_equiv, Matrix.one_mul, submatrix_id_id]
+  have hP : P.det = Equiv.Perm.sign σ := by rw [det_permute', det_one, mul_one]
+  have hA : A.submatrix id σ = A * P := (mul_submatrix_one (Equiv.refl m) σ A).symm
+  have hQ : Q * A.adjugate = A.adjugate.submatrix σ id :=
+    one_submatrix_mul σ (Equiv.refl m) A.adjugate
+  rw [hA, adjugate_mul_distrib, adjugate_eq_det_smul_of_mul_eq_one hPQ, hP, Matrix.smul_mul, hQ]
 
 /-- **The determinant trick.** If a family `v` of elements of a module satisfies the linear
 relations `∑ⱼ A i j • v j = 0` for every `i`, then `det A` kills every member of the family. -/

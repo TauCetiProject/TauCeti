@@ -42,11 +42,8 @@ example : taylorAbsDet 1 = 1 := by
   rw [taylorAbsDet_eq e, det_isEmpty, Int.natAbs_one]
 
 /-- Over `ℤ` the adjugate identities hold without a coefficient change. -/
-example (N : ℕ) : taylorMatrix ℤ N * taylorAdjugate N = (taylorAbsDet N : ℤ) • 1 := by
-  have h : (taylorAdjugate N).map (Int.cast : ℤ → ℤ) = taylorAdjugate N := by
-    ext
-    simp
-  rw [← h, taylorMatrix_mul_taylorAdjugate]
+example (N : ℕ) : taylorMatrix ℤ N * taylorSignedAdjugate N = (taylorAbsDet N : ℤ) • 1 := by
+  simp
 
 /-- At precision three the absolute determinant is `4`. -/
 theorem taylorAbsDet_three : taylorAbsDet 3 = 4 := by
@@ -61,12 +58,12 @@ theorem taylorAbsDet_three : taylorAbsDet 3 = 4 := by
   simp
 
 /-- **The signed adjugate at precision three.** -/
-theorem taylorAdjugate_three :
-    (taylorAdjugate 3).submatrix colThree rowThree = !![4, 0, 0; -1, 1, 2; 1, -1, 2] := by
+theorem taylorSignedAdjugate_three :
+    (taylorSignedAdjugate 3).submatrix colThree rowThree = !![4, 0, 0; -1, 1, 2; 1, -1, 2] := by
   let r := Equiv.ofBijective rowThree rowThree_bijective
   let c := Equiv.ofBijective colThree colThree_bijective
   have h := (taylorMatrix ℤ 3).signedAdjugate_submatrix (c.symm.trans r) r c (Equiv.refl _)
-  rw [← taylorAdjugate_eq] at h
+  rw [← taylorSignedAdjugate_eq] at h
   have hM : (taylorMatrix ℤ 3).submatrix r c = !![1, 0, 0; 1, 2, -2; 0, 1, 1] := by
     simpa [r, c] using taylorMatrix_int_three
   have hdet : (!![1, 0, 0; 1, 2, -2; 0, 1, 1] : Matrix (Fin 3) (Fin 3) ℤ).det = 4 := by
@@ -87,12 +84,12 @@ theorem exists_sub_iota_mem_weightIdeal_three_iff {R : Type*} [CommRing R]
       4 ∣ -coord 1 0 0 f + coord 2 0 0 f + 2 * coord 1 1 0 f ∧
         4 ∣ coord 1 0 0 f - coord 2 0 0 f + 2 * coord 1 1 0 f := by
   let r := Equiv.ofBijective rowThree rowThree_bijective
-  have h : ((taylorAdjugate 3).map Int.cast *ᵥ jet 3 f) ∘ colThree =
+  have h : ((taylorSignedAdjugate 3).map Int.cast *ᵥ jet 3 f) ∘ colThree =
       !![4, 0, 0; -1, 1, 2; 1, -1, 2].map (Int.cast : ℤ → R) *ᵥ (jet 3 f ∘ rowThree) := by
-    have hr := submatrix_mulVec_equiv ((taylorAdjugate 3).map (Int.cast : ℤ → R))
+    have hr := submatrix_mulVec_equiv ((taylorSignedAdjugate 3).map (Int.cast : ℤ → R))
       (jet 3 f ∘ r) colThree r
     rw [Function.comp_assoc, r.self_comp_symm, Function.comp_id, submatrix_map] at hr
-    rw [← hr, ← taylorAdjugate_three, Equiv.coe_ofBijective]
+    rw [← hr, ← taylorSignedAdjugate_three, Equiv.coe_ofBijective]
   have h0 := congrFun h 0
   have h1 := congrFun h 1
   have h2 := congrFun h 2
