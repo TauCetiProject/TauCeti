@@ -31,10 +31,10 @@ the fibre-rectifiability statements accompanying the coarea formula:
   `LipschitzWith`, or `LocallyLipschitz`), then for `μ`-almost every `y : F` the fibre
   `s ∩ f ⁻¹' {y}` is countably `(n - m)`-rectifiable, for every additive Haar measure `μ` on `F`.
   Neither openness nor measurability of `s`, nor an inner product on `E` or `F`, is required.
-* **Almost everywhere on a rectifiable set.** If `E` is a countably `k`-rectifiable subset of an
-  extended metric space and `f : E → F` is locally Lipschitz on `E`, then almost every fibre
-  `E ∩ f ⁻¹' {y}` is countably `(k - m)`-rectifiable. Neither measurability of `E` nor finiteness of
-  its measure is required.
+* **Almost everywhere on a rectifiable set.** If `s` is a countably `k`-rectifiable subset of an
+  extended metric space `X` and `g : X → F` is locally Lipschitz on `s`, then for `μ`-almost every
+  `y : F` the fibre `s ∩ g ⁻¹' {y}` is countably `(k - m)`-rectifiable, for every additive Haar
+  measure `μ` on `F`. Neither measurability of `s` nor finiteness of its measure is required.
 
 ## The argument
 

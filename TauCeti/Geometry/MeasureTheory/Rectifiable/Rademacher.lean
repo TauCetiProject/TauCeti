@@ -28,11 +28,15 @@ at `μHE[k]`-almost every point of `E`, and both `tangentialFDeriv k E g` and
 The proof refines a disjoint Borel bi-Lipschitz cover of `E` so that `g` extends globally as a
 Lipschitz map `gExt n` on each patch
 (`LocallyLipschitzOn.exists_disjoint_measurable_bilipschitz_extension_cover`). Classical
-Rademacher's theorem on `EuclideanSpace ℝ (Fin k)` combined with Lebesgue density and the
+Rademacher's theorem on `EuclideanSpace ℝ (Fin k)` and Lebesgue density give, at almost every
+parameter of a patch, the hypotheses of the chain rules in a parametrization
+(`TauCeti.ae_hasFDerivWithinAt_comp_and_density_on_patch`), a lemma that the area formula
+(`Rectifiable.AreaFormula`) and the coarea formula (`Rectifiable.TangentialCoarea`) also use. The
 patchwise chain rule (`Rectifiable.TangentialFDeriv`) then yields a.e. tangential
 differentiability (hence `μHE[k].restrict E`-a.e. additivity and subtraction of `tangentialFDeriv`,
 complementing unconditional `tangentialFDeriv_const_smul` and `tangentialFDeriv_neg`), sharp norm
-and Jacobian bounds `‖D x‖ ≤ K` and `J x ≤ K ^ k` for `LipschitzOnWith K g E`, and patchwise
+and Jacobian bounds `‖D x‖ ≤ K`, `J x ≤ K ^ k` and
+`tangentialCoareaJacobian k E g x ≤ K ^ dim W` for `LipschitzOnWith K g E`, and patchwise
 measurable formulas enabling integration of the tangential Jacobian in `Rectifiable.AreaFormula`.
 
 ## References
