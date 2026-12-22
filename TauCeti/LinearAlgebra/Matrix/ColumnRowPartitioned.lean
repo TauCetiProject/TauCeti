@@ -277,6 +277,7 @@ theorem map_standardFrameMatrix {S F : Type*} [Zero S] [One S] [FunLike F R S] [
   simp [apply_ite f]
 
 /-- Multiplying by the standard frame on the left selects the rows `i k`. -/
+@[simp]
 theorem standardFrameMatrix_mul {S q : Type*} [NonAssocSemiring S] [Fintype L] (i : p → L)
     (M : Matrix L q S) : standardFrameMatrix i * M = M.submatrix i id := by
   ext k c

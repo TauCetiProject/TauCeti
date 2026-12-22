@@ -39,6 +39,8 @@ exchange identity between products of determinants.
 * `TauCeti.familyMvPolynomialSubst_matchedPoly`: the substitution
   `X_τ ↦ diag (K τ, 1) * X_τ * diag (H τ, 1)` sends `matchedPoly j f η` to
   `(∏ τ, det (H τ) ^ card (ι τ)) • matchedPoly j f (η * K)`.
+  `TauCeti.familyMvPolynomialSubst_one_right_matchedPoly` and
+  `TauCeti.familyMvPolynomialSubst_one_left_matchedPoly` are the cases `H = 1` and `K = 1`.
 * `TauCeti.stackedDet_standardFrameMatrix`, `TauCeti.stackedDetAt_standardFrameMatrix`: the stacked
   determinant of the standard frame `(1 0)` (`TauCeti.standardFrameMatrix`) over `X`, respectively
   `X_τ`, is a minor of `X`, respectively `X_τ`.
@@ -202,6 +204,30 @@ theorem familyMvPolynomialSubst_matchedPoly (j : m ⊕ l ≃ N) (f : p ⊕ l ≃
   simp only [matchedPoly_def, map_mul, map_prod, map_pow, hMinor, AlgHom.map_det,
     AlgHom.mapMatrix_apply, hNeg, hDet, prod_mul_distrib, prod_const, card_univ, smul_eq_C_mul]
   ring
+
+/-- The substitution `X_τ ↦ diag (K τ, 1) * X_τ`, block diagonal for the splitting `j` of the rows,
+sends `matchedPoly j f η` to `matchedPoly j f (η * K)`. -/
+@[simp]
+theorem familyMvPolynomialSubst_one_right_matchedPoly [DecidableEq L] (j : m ⊕ l ≃ N)
+    (f : p ⊕ l ≃ L) (η : (τ : Φ) → ι τ → Matrix p m R) (K : Φ → Matrix m m R) :
+    familyMvPolynomialSubst (fun τ ↦ (fromBlocks (K τ) 0 0 1).submatrix j.symm j.symm)
+        (fun _ ↦ 1) (matchedPoly j f η) = matchedPoly j f fun τ k ↦ η τ k * K τ := by
+  have h := familyMvPolynomialSubst_matchedPoly j f η K fun _ ↦ 1
+  simp only [fromBlocks_one, submatrix_one_equiv, det_one, one_pow, prod_const_one, one_smul] at h
+  exact h
+
+/-- The substitution `X_τ ↦ X_τ * diag (H τ, 1)`, block diagonal for the splitting `f` of the
+columns, multiplies `matchedPoly j f η` by `∏ τ, det (H τ) ^ card (ι τ)`. -/
+@[simp]
+theorem familyMvPolynomialSubst_one_left_matchedPoly [DecidableEq N]
+    (j : m ⊕ l ≃ N) (f : p ⊕ l ≃ L) (η : (τ : Φ) → ι τ → Matrix p m R) (H : Φ → Matrix p p R) :
+    familyMvPolynomialSubst (fun _ ↦ 1)
+        (fun τ ↦ (fromBlocks (H τ) 0 0 1).submatrix f.symm f.symm) (matchedPoly j f η) =
+      (∏ τ : Φ, (H τ).det ^ card (ι τ)) • matchedPoly j f η := by
+  classical
+  have h := familyMvPolynomialSubst_matchedPoly j f η (fun _ ↦ 1) H
+  simp only [fromBlocks_one, submatrix_one_equiv, Matrix.mul_one] at h
+  exact h
 
 end Subst
 
