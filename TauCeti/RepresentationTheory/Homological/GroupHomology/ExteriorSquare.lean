@@ -45,8 +45,8 @@ Neither half uses a Künneth formula.
 * *Surjectivity.* A character `χ : H₂(A, ℤ) → ℚ/ℤ` killing every `⟨a, b⟩` extends, because `ℚ/ℤ`
   is divisible, to a symmetric `2`-cocycle on `A`. The central extension of `A` by `ℚ/ℤ` that it
   defines is commutative, hence split, again because `ℚ/ℤ` is divisible; so the cocycle is a
-  coboundary and `χ` vanishes. Since characters separate points, the cokernel of the comparison
-  is zero.
+  coboundary (`TauCeti.isCoboundary₂_of_isCocycle₂_of_symm`) and `χ` vanishes. Since characters
+  separate points, the cokernel of the comparison is zero.
 
 ## Main definitions
 
@@ -222,9 +222,8 @@ private theorem exteriorSquareToH2_injective_of_bilinMap
   have hS : α.groupExtension.inl.range ≤ Subgroup.center α.Extension := by
     simpa only [groupExtension_inl] using
       (range_inl_le_center_iff α).2 TauCeti.trivialMulDistribMulAction_smul
-  let e : Additive (Multiplicative (⋀[ℤ]^2 (Additive A))) →ₗ[ℤ] ⋀[ℤ]^2 (Additive A) :=
-    (AddEquiv.additiveMultiplicative _).toAddMonoidHom.toIntLinearMap
-  have he (x) : e x = (Additive.toMul x).toAdd := (rfl)
+  let e := (AddEquiv.additiveMultiplicative (⋀[ℤ]^2 (Additive A))).toAddMonoidHom.toIntLinearMap
+  have he (x) : e x = (Additive.toMul x).toAdd := by simp [e]
   have key : (e ∘ₗ α.groupExtension.classMap ℤ hS) ∘ₗ exteriorSquareToH2 A = LinearMap.id := by
     refine exteriorPower.linearMap_ext_ιMulti_two fun u v ↦ ?_
     -- the class map sends `⟨u, v⟩` to the commutator of the canonical lifts of `u` and `v`, which
@@ -261,47 +260,7 @@ end Injective
 
 section Surjective
 
-open TauCeti.FactorSet Finsupp
-
-attribute [local instance] TauCeti.trivialMulDistribMulAction
-
-/-- **A symmetric `ℚ/ℤ`-valued `2`-cocycle of a commutative group is a coboundary.** Let
-`F : A × A → ℚ/ℤ` satisfy the `2`-cocycle identity for the trivial action and `F(a, b) = F(b, a)`.
-The central extension of `A` by `ℚ/ℤ` with the normalized factor set `F - F(1, 1)` is commutative,
-and as `ℚ/ℤ` is divisible the inclusion of `ℚ/ℤ` has a retraction `r`. Then `F` is the coboundary
-of `G(a) = r(σ a) + F(1, 1)`, for the canonical section `σ`. -/
-private theorem exists_eq_coboundary_of_symm (F : A × A → AddCircle (1 : ℚ))
-    (hcoc : ∀ g h j, F (h, j) - F (g * h, j) + F (g, h * j) - F (g, h) = 0)
-    (hsymm : ∀ a b, F (a, b) = F (b, a)) :
-    ∃ G : A → AddCircle (1 : ℚ), ∀ a b, F (a, b) = G b - G (a * b) + G a := by
-  let α : TauCeti.FactorSet A (Multiplicative (AddCircle (1 : ℚ))) :=
-    { toFun p := Multiplicative.ofAdd (F p - F (1, 1))
-      isMulCocycle₂' g h j := by
-        simp only [TauCeti.trivialMulDistribMulAction_smul, ← ofAdd_add]
-        congr 1
-        rw [← sub_eq_zero, ← neg_eq_zero, ← hcoc g h j]
-        abel
-      map_one_one' := by simp }
-  have hcomm (x y : α.Extension) : x * y = y * x := by
-    rw [← commutatorElement_eq_one_iff_mul_comm, commutatorElement_eq_inl α
-      TauCeti.trivialMulDistribMulAction_smul]
-    simp [α, hsymm x.right y.right]
-  let _ : CommGroup α.Extension := { (inferInstance : Group α.Extension) with mul_comm := hcomm }
-  -- as `ℚ/ℤ` is divisible, the inclusion of the kernel has a retraction `r`
-  obtain ⟨r, hr⟩ := CharacterModule.dual_surjective_of_injective
-    (inl α).toAdditive.toIntLinearMap (inl_injective α)
-    (AddEquiv.additiveMultiplicative (AddCircle (1 : ℚ))).toAddMonoidHom
-  have hri (m : Multiplicative (AddCircle (1 : ℚ))) : r (Additive.ofMul (inl α m)) = m.toAdd :=
-    DFunLike.congr_fun hr (Additive.ofMul m)
-  refine ⟨fun a ↦ r (Additive.ofMul (α.canonicalSection a)) + F (1, 1), fun a b ↦ ?_⟩
-  -- apply `r` to `σ a * σ b = inl (α (a, b)) * σ (a * b)`
-  have h := congrArg (fun x ↦ r (Additive.ofMul x)) (α.canonicalSection_mul a b)
-  simp only [ofMul_mul, map_add, hri] at h
-  have hα : (α (a, b)).toAdd = F (a, b) - F (1, 1) := (rfl)
-  rw [hα, ← eq_sub_iff_add_eq] at h
-  beta_reduce
-  rw [h]
-  abel
+open Finsupp
 
 /-- **A character of `H₂(A, ℤ)` killing all homological commutators vanishes.** Extend the
 character, read on `2`-cycles, to a `ℚ/ℤ`-valued function `F` on all `2`-chains, using that `ℚ/ℤ`
@@ -315,12 +274,20 @@ private theorem eq_zero_of_map_homologicalCommutator_eq_zero
   obtain ⟨f, hf⟩ := CharacterModule.dual_surjective_of_injective Z.subtype
     Subtype.val_injective (χ.comp (H2π (Rep.trivial ℤ A ℤ)).hom.toAddMonoidHom)
   have hfZ (z : Z) : f z = χ (H2π _ z) := DFunLike.congr_fun hf z
-  -- the values of `f` on `[a | b]` form a symmetric `2`-cocycle, hence a coboundary
-  obtain ⟨G, hG⟩ := exists_eq_coboundary_of_symm (fun p ↦ f (single p 1))
+  -- the values of `f` on `[a | b]` form a symmetric `2`-cocycle for the trivial action, hence a
+  -- coboundary, as `ℚ/ℤ` is divisible
+  let _ : SMul A (AddCircle (1 : ℚ)) := ⟨fun _ x ↦ x⟩
+  have htriv (g : A) (x : AddCircle (1 : ℚ)) : g • x = x := rfl
+  obtain ⟨G, hG⟩ := TauCeti.isCoboundary₂_of_isCocycle₂_of_symm htriv
+    (f := fun p ↦ f (single p 1))
     (fun g h j ↦ by
       have hd := hfZ ⟨_, boundaries₂_le_cycles₂ _ ⟨single (g, h, j) 1, rfl⟩⟩
       rw [(H2π_eq_zero_iff _).2 ⟨single (g, h, j) 1, rfl⟩, map_zero] at hd
-      simpa [d₃₂_single (G := A), Representation.isTrivial_apply] using hd)
+      have hc : f (single (h, j) 1) - f (single (g * h, j) 1) + f (single (g, h * j) 1) -
+          f (single (g, h) 1) = 0 := by
+        simpa [d₃₂_single (G := A), Representation.isTrivial_apply] using hd
+      rw [htriv, ← sub_eq_zero, ← neg_eq_zero, ← hc]
+      abel)
     (fun a b ↦ by
       have hd := hfZ ⟨_, single_sub_single_mem_cycles₂ (Commute.all a b) 1⟩
       rw [H2π_eq_homologicalCommutator (Commute.all a b) _ rfl, hχ, map_sub] at hd
@@ -330,7 +297,9 @@ private theorem eq_zero_of_map_homologicalCommutator_eq_zero
     Finsupp.lhom_ext' fun p ↦ LinearMap.ext_ring <| by
       simp only [LinearMap.coe_comp, Function.comp_apply, lsingle_apply, d₂₁_single (G := A),
         Representation.isTrivial_apply, map_add, map_sub, linearCombination_single, one_smul]
-      exact hG p.1 p.2
+      have hGp := hG p.1 p.2
+      rw [htriv] at hGp
+      exact hGp.symm
   -- a coboundary vanishes on `2`-cycles
   refine DFunLike.ext _ _ fun x ↦ H2_induction_on x fun z ↦ ?_
   have h0 : (d₂₁ (Rep.trivial ℤ A ℤ)).hom z = 0 := LinearMap.mem_ker.1 z.property

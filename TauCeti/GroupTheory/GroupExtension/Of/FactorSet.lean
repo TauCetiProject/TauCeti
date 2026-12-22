@@ -7,11 +7,14 @@ module
 
 public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.Data.FunLike.Fintype
+public import Mathlib.GroupTheory.Divisible
 public import Mathlib.GroupTheory.GroupExtension.Defs
 public import Mathlib.GroupTheory.SemidirectProduct
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.LowDegree
 public import TauCeti.Algebra.GroupAction.TypeTags
 public import TauCeti.GroupTheory.GroupExtension.Basic
+import Mathlib.Algebra.Category.Grp.Injective
+import TauCeti.Algebra.GroupAction.Trivial
 
 /-!
 # Group extensions built from a factor set
@@ -97,6 +100,9 @@ group cohomology: `groupCohomology.cocyclesOfIsMulCocycle₂ α.isMulCocycle₂`
   extensions.
 * `TauCeti.FactorSet.trivialMulEquiv`: the extension attached to the trivial factor set is the
   semidirect product, and `TauCeti.FactorSet.trivialSplitting` splits it.
+* `TauCeti.isCoboundary₂_of_isCocycle₂_of_symm`: a symmetric `2`-cocycle of a commutative group,
+  with values in a divisible abelian group with the trivial action, is a coboundary, because the
+  commutative extension it defines splits.
 
 ## References
 
@@ -809,5 +815,49 @@ theorem ofBimultiplicative_apply (β : G →* G →* M) (h : ∀ (g : G) (a : M)
 end Bimultiplicative
 
 end FactorSet
+
+section Symmetric
+
+open scoped commutatorElement
+
+/-- **A symmetric `2`-cocycle of a commutative group with divisible coefficients is a
+coboundary.** Let `A` be a commutative group acting trivially on a divisible abelian group `D`,
+and let `f : A × A → D` be a `2`-cocycle with `f (a, b) = f (b, a)`. The central extension of `A`
+by `D` with the normalized factor set `f - f (1, 1)` is commutative, because its commutators are
+`f (a, b) - f (b, a)` (`TauCeti.FactorSet.commutatorElement_eq_inl`). As `D` is divisible, hence an
+injective `ℤ`-module, the inclusion of `D` has a retraction `r`, and `f` is the coboundary of
+`a ↦ r (σ a) + f (1, 1)`, for the canonical section `σ`. -/
+theorem isCoboundary₂_of_isCocycle₂_of_symm {A D : Type*} [CommGroup A] [AddCommGroup D]
+    [IsDivisibleBy D ℕ] [SMul A D] (htriv : ∀ (g : A) (d : D), g • d = d) {f : A × A → D}
+    (hf : IsCocycle₂ f) (hsymm : ∀ a b, f (a, b) = f (b, a)) : IsCoboundary₂ f := by
+  let _ := trivialMulDistribMulAction A (Multiplicative D)
+  let α : FactorSet A (Multiplicative D) :=
+    { toFun p := Multiplicative.ofAdd (f p - f (1, 1))
+      isMulCocycle₂' g h j := by
+        have hc := hf g h j
+        rw [htriv] at hc
+        simp only [trivialMulDistribMulAction_smul, ← ofAdd_add, sub_add_sub_comm, hc]
+      map_one_one' := by simp }
+  have hα (p : A × A) : (α p).toAdd = f p - f (1, 1) := by simp [α]
+  have hcomm (x y : α.Extension) : x * y = y * x := by
+    rw [← commutatorElement_eq_one_iff_mul_comm,
+      FactorSet.commutatorElement_eq_inl α trivialMulDistribMulAction_smul]
+    simp [α, hsymm x.right y.right]
+  let _ : CommGroup α.Extension := { (inferInstance : Group α.Extension) with mul_comm := hcomm }
+  -- as `D` is divisible, the inclusion of the kernel has a retraction `r`
+  obtain ⟨r, hr⟩ := (Module.Baer.of_isDivisibleBy D).extension_property_addMonoidHom
+    (FactorSet.inl α).toAdditive (FactorSet.inl_injective α)
+    (AddEquiv.additiveMultiplicative D).toAddMonoidHom
+  have hri (m : Multiplicative D) : r (Additive.ofMul (FactorSet.inl α m)) = m.toAdd := by
+    simpa using DFunLike.congr_fun hr (Additive.ofMul m)
+  refine ⟨fun a ↦ r (Additive.ofMul (α.canonicalSection a)) + f (1, 1), fun a b ↦ ?_⟩
+  -- apply `r` to `σ a * σ b = inl (α (a, b)) * σ (a * b)`
+  have h := congrArg (fun x ↦ r (Additive.ofMul x)) (α.canonicalSection_mul a b)
+  simp only [ofMul_mul, map_add, hri, hα] at h
+  simp only [htriv]
+  rw [← sub_eq_zero, ← sub_eq_zero.2 h]
+  abel
+
+end Symmetric
 
 end TauCeti
