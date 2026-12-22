@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Monoidal.Braided.Balanced.FullyFaithful
-public import TauCeti.CategoryTheory.Monoidal.Rigid.Subcategory
+public import TauCeti.CategoryTheory.Monoidal.Rigid.ClosedUnderDuals
 
 /-!
 # Full monoidal subcategories of balanced and ribbon categories

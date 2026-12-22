@@ -87,6 +87,7 @@ theorem ribbonCategory_of_faithful [BalancedCategory C] [RigidCategory C] [Rigid
     [RibbonCategory D] [F.IsBalanced] [F.Faithful] : RibbonCategory C where
   twist_rightDual X := by
     -- The comparison `F Xᘁ ≅ (F X)ᘁ` intertwines the twists, and the images of right adjoint mates.
+    -- The type ascriptions in `h₃` use that `(𝟭 D).obj Y` is `Y` by definition.
     have h₁ := BalancedCategory.twist.hom.naturality (F.mapRightDualIso X).hom
     have h₂ := mapRightDualIso_hom_naturality (F := F) (X := X) (Y := X)
       (BalancedCategory.twist.hom.app X)
