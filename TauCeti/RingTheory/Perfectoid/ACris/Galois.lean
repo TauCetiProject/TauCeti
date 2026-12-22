@@ -8,7 +8,7 @@ module
 public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import TauCeti.NumberTheory.Padics.Complex.GaloisAction
 public import TauCeti.NumberTheory.Padics.Complex.MaximalIdeal
-public import TauCeti.RingTheory.Perfectoid.ACris.Basic
+public import TauCeti.RingTheory.Perfectoid.ACris.TateModule
 
 /-!
 # Galois actions on the crystalline plus rings of the completed algebraic closure
@@ -17,14 +17,15 @@ For a base field inside the algebraic closure of the p-adics, the action on the
 integers of the completed algebraic closure induces an action on the integral and
 rational crystalline plus rings. The actions are by algebra maps over the p-adic
 integers and the p-adic field, respectively. The integral action is compatible with
-Fontaine's augmentation and Witt Frobenius.
+Fontaine's augmentation and Witt Frobenius. On the whole image of the Tate logarithm both actions
+are multiplication by the cyclotomic character, independently of the kernel generator.
 -/
 
 public noncomputable section
 
 namespace TauCeti.Perfectoid
 
-open scoped ACris
+open scoped ACris TensorProduct
 
 variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [Algebra ℚ_[p] K]
   [Algebra K (PadicAlgCl p)] [IsScalarTower ℚ_[p] K (PadicAlgCl p)]
@@ -90,6 +91,15 @@ theorem continuous_galoisAction (g : G) :
     Continuous (galoisAction hξ g) :=
   continuous_map p hξ hξ _
 
+/-- The integral Tate logarithm transforms by the cyclotomic character on every
+compatible system of roots of unity. -/
+@[simp]
+theorem galoisAction_tateLogarithm (g : G) (x : TateModule p (Additive Oˣ)) :
+    galoisAction hξ g (tateLogarithm p hξ x) =
+      (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv).val • tateLogarithm p hξ x := by
+  rw [galoisAction_apply, map_tateLogarithm, ← TateModule.mapLinearMap_apply,
+    g.tateModuleMapLinearMap_galoisEquiv, LinearMap.smul_apply, LinearMap.id_apply, map_smul]
+
 end ACris
 
 namespace BCrisPlus
@@ -109,6 +119,17 @@ theorem galoisAction_algebraMap (g : G) (a : ACris p ξ) :
     galoisAction hξ g (algebraMap (ACris p ξ) (BCrisPlus p ξ) a) =
       algebraMap (ACris p ξ) (BCrisPlus p ξ) (ACris.galoisAction hξ g a) :=
   map_algebraMap p hξ hξ _ a
+
+/-- The plus action scales the rational Tate logarithm by the cyclotomic character. -/
+@[simp]
+theorem galoisAction_rationalTateLogarithm (g : G)
+    (x : ℚ_[p] ⊗[ℤ_[p]] TateModule p (Additive Oˣ)) :
+    galoisAction hξ g (rationalTateLogarithm p hξ x) =
+      (cyclotomicCharacter (PadicAlgCl p) p g.toRingEquiv).val •
+        rationalTateLogarithm p hξ x := by
+  rw [galoisAction_apply, map_rationalTateLogarithm, g.tateModuleMapLinearMap_galoisEquiv,
+    LinearMap.baseChange_smul, LinearMap.baseChange_id, LinearMap.smul_apply,
+    LinearMap.id_apply, LinearMap.map_smul_of_tower]
 
 end BCrisPlus
 
