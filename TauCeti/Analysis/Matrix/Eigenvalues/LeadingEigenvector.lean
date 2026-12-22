@@ -124,13 +124,20 @@ theorem leading_eigenvector_perturbation {S S' : Matrix ι ι ℝ} (hS : S.IsHer
     hSig.leading_eigenvector_perturbation hPsa hθ hγ hgap hP
   rw [← map_add, add_sub_cancel] at hθh huniq
   have hM : (toEuclideanCLM (𝕜 := ℝ) S' : EuclideanSpace ℝ ι →ₗ[ℝ] _).IsSymmetric :=
-    coe_toEuclideanCLM_eq_toEuclideanLin S' ▸ isSymmetric_toEuclideanLin_iff.mpr hS'
+    (hS'.isSelfAdjoint.map _).isSymmetric
   have hθh0 : θh ≠ 0 := by
     rintro rfl
     simpa using hθh.norm_eq_one
-  refine ⟨θh, _, hθh.norm_eq_one, hθh.apply_eq_smul hM, ?_, hsign, hbound⟩
+  set γ' := ⟪θh, toEuclideanCLM (𝕜 := ℝ) S' θh⟫
+  have hθhS' : toEuclideanCLM (𝕜 := ℝ) S' θh = γ' • θh := by
+    simpa only [ContinuousLinearMap.coe_coe] using hθh.apply_eq_smul hM
+  -- The count lemma states the eigenvalue through `RCLike.ofReal`, the identity on `ℝ`.
+  have hγ' : toEuclideanCLM (𝕜 := ℝ) S' θh = (RCLike.ofReal γ' : ℝ) • θh := by
+    rw [RCLike.ofReal_real_eq_id, id, hθhS']
+  refine ⟨θh, γ', hθh.norm_eq_one, hθhS', ?_, hsign, hbound⟩
   -- Uniqueness up to sign makes the form of `S'` strictly smaller off the line of `θ̂`.
-  exact hS'.card_le_eigenvalues_eq_one hθh0 (hθh.apply_eq_smul hM) le_rfl fun u hu hu0 ↦ by
-    simpa using hθh.inner_apply_lt_of_forall_eq_or_eq_neg huniq hu0 hu
+  exact hS'.card_le_eigenvalues_eq_one hθh0 hγ' le_rfl fun u hu hu0 ↦ by
+    simpa only [ContinuousLinearMap.coe_coe, RCLike.re_to_real] using
+      hθh.inner_apply_lt_of_forall_eq_or_eq_neg huniq hu0 hu
 
 end Matrix.IsHermitian

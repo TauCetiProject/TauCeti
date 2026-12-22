@@ -209,8 +209,8 @@ theorem inner_apply_lt_of_forall_eq_or_eq_neg (hu : M.IsLeadingUnitEigenvector u
   -- The normalization of `y` attains the largest value of the Rayleigh quotient.
   have hv : M.IsLeadingUnitEigenvector (‖y‖⁻¹ • y) := by
     refine of_norm_eq_one_of_le (norm_smul_inv_norm (𝕜 := ℝ) hy0) fun w ↦ ?_
-    rw [map_smul, inner_smul_left, inner_smul_right, conj_trivial, heq]
-    field_simp
+    have hscal : ‖y‖⁻¹ * (‖y‖⁻¹ * (⟪u, M u⟫ * ‖y‖ ^ 2)) = ⟪u, M u⟫ := by field_simp
+    rw [map_smul, inner_smul_left, inner_smul_right, conj_trivial, heq, hscal]
     exact hu.inner_self_apply_le w
   have hvu : ⟪‖y‖⁻¹ • y, u⟫ = 0 := by rw [inner_smul_left, hyu, mul_zero]
   have hu1 : ⟪u, u⟫ = 1 := inner_self_eq_one_of_norm_eq_one hu.norm_eq_one
