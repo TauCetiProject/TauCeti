@@ -32,6 +32,8 @@ recovered from the constant term, `(P.coeff 0) ^ 2 = q ^ P.natDegree`
 For `q = 0` the Weil polynomials are exactly the powers of `X`
 (`isWeilPolynomial_zero_iff_exists_eq_X_pow`); the case `q = 1` is Kronecker's theorem, in
 `TauCeti.NumberTheory.WeilPolynomial.Cyclotomic`.
+In particular `X` is the only irreducible Weil `0`-polynomial
+(`IsWeilPolynomial.eq_X_of_irreducible`).
 -/
 
 public section
@@ -152,5 +154,12 @@ theorem isWeilPolynomial_zero_iff_exists_eq_X_pow {P : ℤ[X]} :
     simp
   · rintro ⟨n, rfl⟩
     exact ⟨monic_X_pow n, by simp⟩
+
+/-- An irreducible Weil `0`-polynomial is `X`. -/
+theorem IsWeilPolynomial.eq_X_of_irreducible {P : ℤ[X]} (hP : IsWeilPolynomial 0 P)
+    (hirr : Irreducible P) : P = X := by
+  obtain ⟨n, rfl⟩ := isWeilPolynomial_zero_iff_exists_eq_X_pow.mp hP
+  obtain rfl : n = 1 := by_contra fun hn ↦ not_irreducible_pow hn hirr
+  exact pow_one X
 
 end TauCeti
