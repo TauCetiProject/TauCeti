@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.List.SignVariations
 public import TauCeti.Analysis.Spline.BSpline.Basic
+import Mathlib.Order.Fin.Tuple
 import Mathlib.Order.Interval.Set.Union
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Analysis.Spline.BSpline.KnotInsertion
@@ -44,12 +45,11 @@ coefficient whose B-spline is positive there, and these coefficients occur at in
 * `TauCeti.signVariations_bSpline_sum_le`: the variation-diminishing property.
 * `TauCeti.signVariations_bSpline_sum_le_sub_one`: the values of a spline with `n` coefficients
   change sign at most `n - 1` times.
-* `TauCeti.exists_strictMono_coeff_of_alternating`: the strong form, an alternation of the spline
+* `Monotone.exists_strictMono_coeff_of_alternating`: the strong form, an alternation of the spline
   at increasing sites is carried by coefficients at increasing indices whose B-splines are
   positive at those sites.
-* `TauCeti.monotoneOn_bSpline_sum`: nondecreasing coefficients give a nondecreasing spline on
+* `Monotone.monotoneOn_bSpline_sum`: nondecreasing coefficients give a nondecreasing spline on
   `[t k, t n)`.
-* `TauCeti.sum_mul_bSpline_nonneg`: nonnegative coefficients give a nonnegative spline.
 
 ## References
 
@@ -217,21 +217,17 @@ private theorem altCoeffs_of_insertKnot (ht : Monotone t) {l : ℕ} {u : ℝ}
       0 < (-1) ^ (r : ℕ) * c i ∧ 0 < bSpline t k i (τ r) :=
     exists_coeff_of_insertKnot ht hu (hι'pos r).1 (hι'pos r).2.1 (hι'pos r).2.2
   choose ι hι using hex
-  refine ⟨ι, fun r s hrs ↦ ?_, fun r ↦ (hι r).2⟩
+  refine ⟨ι, (strictMono_iff_forall_covBy ι).2 fun r s hrs ↦ ?_, fun r ↦ (hι r).2⟩
+  -- Consecutive sites: the same index would carry coefficients of opposite signs.
+  have hsr := (Nat.covBy_iff_add_one_eq.mp hrs.coe_fin).symm
   have hr := (hι r).1
   have hs := (hι s).1
-  have hrs' := hι' hrs
-  rcases (show (s : ℕ) = r + 1 ∨ (r : ℕ) + 1 < s by omega) with hsr | hsr
-  · -- Consecutive sites: the same index would carry coefficients of opposite signs.
-    refine lt_of_le_of_ne (by omega) fun hrs'' ↦ ?_
-    have h₁ := (hι r).2.2.1
-    have h₂ := (hι s).2.2.1
-    rw [hsr, pow_succ, ← hrs''] at h₂
-    linarith
-  · -- Sites further apart: an intermediate site leaves room between the indices.
-    have hm := hι' (show r < ⟨r + 1, by omega⟩ from Fin.mk_lt_mk.2 (by omega))
-    have hm' := hι' (show (⟨r + 1, by omega⟩ : Fin q) < s from Fin.mk_lt_mk.2 hsr)
-    omega
+  have hrs' := hι' hrs.lt
+  refine lt_of_le_of_ne (by omega) fun hrs'' ↦ ?_
+  have h₁ := (hι r).2.2.1
+  have h₂ := (hι s).2.2.1
+  rw [hsr, pow_succ, ← hrs''] at h₂
+  linarith
 
 /-- Inserting a knot keeps `j + 1` knots in `(a, b]`. -/
 private theorem knotsIn_insertKnot (ht : Monotone t) {l : ℕ} {u : ℝ}
@@ -370,8 +366,8 @@ nondecreasing knots alternates in sign at strictly increasing sites `τ 0 < ⋯ 
 positive, then increasing indices `ι 0 < ⋯ < ι (q - 1)` carry coefficients with the same
 alternating signs, and the B-spline `ι r` is positive at `τ r`. An alternation starting negative is
 the case of `-c`. -/
-theorem exists_strictMono_coeff_of_alternating (ht : Monotone t) (k n : ℕ) (c : Fin n → ℝ)
-    (hτ : StrictMono τ)
+theorem _root_.Monotone.exists_strictMono_coeff_of_alternating (ht : Monotone t) (k n : ℕ)
+    (c : Fin n → ℝ) (hτ : StrictMono τ)
     (halt : ∀ r : Fin q, 0 < (-1) ^ (r : ℕ) * ∑ i : Fin n, c i * bSpline t k i (τ r)) :
     ∃ ι : Fin q → Fin n, StrictMono ι ∧
       ∀ r : Fin q, 0 < (-1) ^ (r : ℕ) * c (ι r) ∧ 0 < bSpline t k (ι r) (τ r) := by
@@ -391,7 +387,7 @@ theorem exists_strictMono_coeff_of_alternating (ht : Monotone t) (k n : ℕ) (c 
 
 /-- **Shape preservation.** Nondecreasing coefficients `c 0 ≤ ⋯ ≤ c (n - 1)` give a spline
 `∑_{i<n} c_i N_{i,k}` that is nondecreasing on `[t k, t n)`. -/
-theorem monotoneOn_bSpline_sum (ht : Monotone t) (k n : ℕ) {c : ℕ → ℝ}
+theorem _root_.Monotone.monotoneOn_bSpline_sum (ht : Monotone t) (k n : ℕ) {c : ℕ → ℝ}
     (hc : MonotoneOn c (Set.Iio n)) :
     MonotoneOn (fun x ↦ ∑ i ∈ range n, c i * bSpline t k i x) (Ico (t k) (t n)) := by
   set s := fun x ↦ ∑ i ∈ range n, c i * bSpline t k i x
@@ -406,10 +402,8 @@ theorem monotoneOn_bSpline_sum (ht : Monotone t) (k n : ℕ) {c : ℕ → ℝ}
       ∑ i : Fin n, (c i - d) * bSpline t k i z = s z - d := by
     rw [Fin.sum_univ_eq_sum_range (fun i ↦ (c i - d) * bSpline t k i z)]
     simp only [sub_mul, sum_sub_distrib, ← mul_sum, sum_bSpline_eq_one ht hz, mul_one, s]
-  obtain ⟨ι, hι, hι'⟩ := exists_strictMono_coeff_of_alternating ht k n (fun i ↦ c i - d)
-    (τ := ![x, y]) (Fin.strictMono_iff_lt_succ.2 fun i ↦ by
-      rw [Subsingleton.elim i 0]
-      simpa using hxy)
+  obtain ⟨ι, hι, hι'⟩ := ht.exists_strictMono_coeff_of_alternating k n (fun i ↦ c i - d)
+    (τ := ![x, y]) (strictMono_vecEmpty.vecCons hxy)
     (Fin.forall_fin_two.2
       ⟨by norm_num [hsub x hx, d]; linarith, by norm_num [hsub y hy, d]; linarith⟩)
   have h₀ := (hι' 0).1
@@ -417,10 +411,5 @@ theorem monotoneOn_bSpline_sum (ht : Monotone t) (k n : ℕ) {c : ℕ → ℝ}
   norm_num at h₀ h₁
   have := hc (mem_Iio.2 (ι 0).isLt) (mem_Iio.2 (ι 1).isLt) (hι (show (0 : Fin 2) < 1 by decide)).le
   linarith
-
-/-- Nonnegative coefficients give a nonnegative spline. -/
-theorem sum_mul_bSpline_nonneg (ht : Monotone t) (k : ℕ) {s : Finset ℕ} {c : ℕ → ℝ}
-    (hc : ∀ i ∈ s, 0 ≤ c i) (x : ℝ) : 0 ≤ ∑ i ∈ s, c i * bSpline t k i x :=
-  sum_nonneg fun i hi ↦ mul_nonneg (hc i hi) (bSpline_nonneg ht k i x)
 
 end TauCeti
