@@ -381,8 +381,9 @@ noncomputable def liftOfLeJacobson (hJ : J ≤ Ring.jacobson R)
   have hspan : Submodule.span R (Set.range v) = ⊤ := by
     rw [← Finsupp.range_linearCombination, LinearMap.range_eq_top]
     refine LinearMap.surjective_of_surjective_comp_mkQ _ J hJ ?_
-    rw [← LinearMap.range_eq_top, LinearMap.range_comp, Finsupp.range_linearCombination,
-      Submodule.map_mkQ_span_eq_restrictScalars_span hv, b.span_eq, Submodule.restrictScalars_top]
+    rw [Submodule.surjective_mkQ_comp_linearCombination_iff]
+    simp_rw [hv]
+    exact b.span_eq
   Basis.mk (v := v) (by
     rcases subsingleton_or_nontrivial (R ⧸ J) with _ | _
     · have := Ideal.subsingleton_of_le_jacobson hJ
