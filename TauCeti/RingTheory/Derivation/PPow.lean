@@ -61,7 +61,9 @@ prime characteristic `p` (`Derivation.pPow_smul`), and the `D a = 0` scaling ide
 Over commutative rings `R` and `A`, the `p`-th power is the `p`-map making `Derivation R A A` a
 restricted Lie algebra in the sense of Jacobson (`Derivation.instRestrictedLieAlgebra`), and it is
 the correction term in the `p`-curvature `(∇_D)^p - ∇_{D^[p]}` of a connection (Katz). This
-file proves `ad (D^[p]) = (ad D)^p` (`Derivation.ad_pPow`) and Jacobson's formula
+file proves `ad (D^[p]) = (ad D)^p` (`Derivation.ad_pPow`), the Leibniz rule along `D^[p]` for
+the `p`-th power of an operator with the Leibniz rule along `D`
+(`Derivation.pow_expChar_apply_smul_of_leibniz`), and Jacobson's formula
 `(D + E)^[p] = D^[p] + E^[p] + Λ_p(D, E)` (`Derivation.pPow_add`), shows that the inclusion into
 `Module.End R A` is a restricted morphism (`Derivation.toLinearMapRestrictedLieHom`), and proves
 compatibility with localization (`Derivation.pPow_extendOfIsLocalization`). For a commutative
@@ -91,6 +93,9 @@ section `u` has vanishing `p`-curvature). Finally, over commutative rings in pri
 * `Derivation.pPow_smul_of_apply_eq_zero`: `(a • D).pPow p = a ^ p • D.pPow p` when `D a = 0`.
 * `Derivation.ad_pPow`: `ad (D^[p]) = (ad D) ^ p` in the Lie algebra `Derivation R A A` (for
   commutative rings `R` and `A`).
+* `Derivation.pow_expChar_apply_smul_of_leibniz`: if an operator `X` on an `A`-module satisfies the
+  Leibniz rule along `D`, then `X ^ p` satisfies it along `D.pPow p` (for commutative rings `R`
+  and `A`), as for the `p`-th power of a covariant or Lie derivative.
 * `Derivation.pPow_add`: Jacobson's formula `(D + E)^[p] = D^[p] + E^[p] + Λ_p(D, E)` (for
   commutative rings `R` and `A`).
 * `Derivation.instRestrictedLieAlgebra`: `Derivation R A A` is a restricted Lie algebra under
@@ -331,6 +336,43 @@ theorem ad_pPow (D : Derivation R A A) :
   simpa [LieHom.map_ad_pow] using
     congr($(TauCeti.LieAlgebra.ad_pow_expChar_pow (R := R) p (toLinearMapLieHom R A D) 1)
       (toLinearMapLieHom R A E))
+
+/-- **The Leibniz rule for the `p`-th power of an operator.** In exponential characteristic `p`,
+if an operator `X` on an `A`-module satisfies the Leibniz rule `X (c • m) = c • X m + D c • m`
+along a derivation `D`, then `X ^ p` satisfies the Leibniz rule along `D.pPow p`. The commutator
+of `X` with multiplication by `c` is multiplication by `D c`, so the Frobenius commutator identity
+`TauCeti.LieAlgebra.ad_pow_expChar_pow_apply` in `Module.End R M` gives the commutator of `X ^ p`
+with it. Examples of `X` are covariant derivatives and Lie derivatives on Kähler differentials. -/
+theorem pow_expChar_apply_smul_of_leibniz {M : Type*} [AddCommGroup M] [Module A M] [Module R M]
+    [SMulCommClass R A M] (D : Derivation R A A) {X : Module.End R M}
+    (hX : ∀ (c : A) (m : M), X (c • m) = c • X m + D c • m) (a : A) (m : M) :
+    (X ^ p) (a • m) = a • (X ^ p) m + D.pPow p a • m := by
+  rcases subsingleton_or_nontrivial M with _ | _
+  · exact Subsingleton.elim _ _
+  rcases expChar_is_prime_or_one A p with hp | rfl
+  · have : CharP A p := (expChar_prime_iff A hp).mp ‹ExpChar A p›
+    have : CharP (Module.End R M) p := Module.charP_end_of_nsmul_eq_zero hp
+      (Module.nsmul_eq_zero_of_natCast_eq_zero (CharP.cast_eq_zero A p))
+    have : ExpChar (Module.End R M) p := ExpChar.prime hp
+    -- The commutator of `X` with multiplication by `c` is multiplication by `D c`.
+    have had (n : ℕ) (c : A) : (LieAlgebra.ad R _ X ^ n) (c • (1 : Module.End R M)) =
+        D^[n] c • (1 : Module.End R M) := by
+      induction n generalizing c with
+      | zero => simp
+      | succ n ih =>
+        have h1 : LieAlgebra.ad R _ X (c • (1 : Module.End R M)) =
+            D c • (1 : Module.End R M) := by
+          rw [LieAlgebra.ad_apply, Ring.lie_def]
+          refine LinearMap.ext fun m ↦ ?_
+          simp only [LinearMap.sub_apply, mul_apply_eq_comp, LinearMap.smul_apply,
+            one_apply_eq_self, hX, add_sub_cancel_left]
+        rw [pow_succ, mul_apply_eq_comp, h1, ih, Function.iterate_succ_apply]
+    have h := LinearMap.congr_fun (TauCeti.LieAlgebra.ad_pow_expChar_pow_apply (R := R) p X
+      (a • (1 : Module.End R M)) 1) m
+    simp only [pow_one, had, LinearMap.sub_apply, mul_apply_eq_comp,
+      LinearMap.smul_apply, one_apply_eq_self] at h
+    rw [pPow_apply, h, add_sub_cancel]
+  · simpa using hX a m
 
 /-- **Jacobson's formula for derivations.** `(D + E)^[p] = D^[p] + E^[p] + Λ_p(D, E)`, where
 `Λ_p` is Jacobson's Lie polynomial evaluated in the Lie algebra of derivations. -/

@@ -45,8 +45,7 @@ instances of it.
   `TauCeti.derivationLieAlgebra.apply_one_eq_zero`: a derivation of a unital algebra kills the
   unit; and `TauCeti.derivationLieAlgebra.apply_mul_eq_zero`: its constants are closed under
   multiplication.
-* `TauCeti.derivationLieAlgebra.pow_apply_mul`: the general Leibniz rule for powers of a derivation;
-  and `TauCeti.derivationLieAlgebra.pow_mem_of_nsmul_eq_zero`: in characteristic `p`, the `p`-th
+* `TauCeti.derivationLieAlgebra.pow_mem_of_nsmul_eq_zero`: in characteristic `p`, the `p`-th
   power of a derivation is a derivation.
 * `TauCeti.ad_mem_derivationLieAlgebra_commutatorRing`: the adjoint action of a Lie algebra is by
   derivations -- the Jacobi identity in Leibniz form; and
@@ -173,21 +172,11 @@ theorem ext {D E : derivationLieAlgebra R A}
     (h : ∀ x : A, (D : Module.End R A) x = (E : Module.End R A) x) : D = E :=
   Subtype.ext (LinearMap.ext h)
 
-open Finset in
-/-- **The general Leibniz rule**: the `n`-th power of a derivation sends `x * y` to
-`∑_{i + j = n} (n choose i) • Dⁱ x * Dʲ y`. Neither associativity nor commutativity of the
-multiplication is used. This is `Module.End.pow_apply_mul_of_leibniz` for derivations. -/
-theorem pow_apply_mul (D : derivationLieAlgebra R A) (n : ℕ) (x y : A) :
-    ((D : Module.End R A) ^ n) (x * y) =
-      ∑ ij ∈ antidiagonal n,
-        n.choose ij.1 • (((D : Module.End R A) ^ ij.1) x * ((D : Module.End R A) ^ ij.2) y) :=
-  Module.End.pow_apply_mul_of_leibniz (leibniz D) n x y
-
 /-- **The `p`-th power of a derivation in characteristic `p`.** If `p` is prime and `p • x = 0`
 for every `x : A`, then the `p`-th power of a derivation of `A` is again a derivation: in the
-general Leibniz rule `pow_apply_mul` every binomial coefficient `p choose i` with `0 < i < p` is
-divisible by `p`. Neither associativity nor commutativity of the multiplication is used. This is
-`Module.End.pow_leibniz_of_nsmul_eq_zero` for derivations. -/
+general Leibniz rule `Module.End.pow_apply_mul_of_leibniz` every binomial coefficient
+`p choose i` with `0 < i < p` is divisible by `p`. Neither associativity nor commutativity of the
+multiplication is used. This is `Module.End.pow_leibniz_of_nsmul_eq_zero` for derivations. -/
 theorem pow_mem_of_nsmul_eq_zero (D : derivationLieAlgebra R A) {p : ℕ} [Fact p.Prime]
     (hA : ∀ x : A, p • x = 0) : (D : Module.End R A) ^ p ∈ derivationLieAlgebra R A :=
   mem_derivationLieAlgebra.2 (Module.End.pow_leibniz_of_nsmul_eq_zero (leibniz D) hA)
