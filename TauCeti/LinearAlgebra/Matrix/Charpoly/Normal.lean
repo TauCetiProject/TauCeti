@@ -8,19 +8,16 @@ module
 public import Mathlib.Algebra.Polynomial.FieldDivision
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.Radical.Basic
-import Mathlib.Algebra.Polynomial.Smeval
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
-import TauCeti.Algebra.Polynomial.Star
-import TauCeti.Algebra.Star.SelfAdjoint
+import TauCeti.Algebra.Star.Aeval
 
 /-!
 # Normal matrices and the radical of the characteristic polynomial
 
 Let `K` be a field with involution such that the conjugate transpose on `Matrix n n K` is proper
 (`IsProperStar`: `star M * M = 0` forces `M = 0`), for instance a CM field. Then
-a normal matrix `M` is semisimple: the radical of its characteristic polynomial kills it. Indeed
-`N`, the value at `M` of this radical, is nilpotent and normal, so `star N * N` is nilpotent and
-self-adjoint, hence `0`, hence `N = 0`.
+a normal matrix `M` is semisimple: the radical of its characteristic polynomial kills it. This is
+the case `p = M.charpoly` of `IsStarNormal.aeval_radical_eq_zero`, by the Cayley-Hamilton theorem.
 
 ## Main results
 
@@ -40,14 +37,7 @@ variable {K n : Type*} [Field K] [StarRing K] [DecidableEq K] [Fintype n] [Decid
 /-- If the conjugate transpose on `Matrix n n K` is proper, a normal matrix `M` is killed by the
 radical of its characteristic polynomial. -/
 theorem aeval_self_radical_charpoly (M : Matrix n n K) [IsStarNormal M] :
-    aeval M (UniqueFactorizationMonoid.radical M.charpoly) = 0 := by
-  set N := aeval M (UniqueFactorizationMonoid.radical M.charpoly) with hN
-  obtain ⟨k, hk⟩ := UniqueFactorizationMonoid.exists_dvd_radical_self_pow M.charpoly_monic.ne_zero
-  have hnil : IsNilpotent N := ⟨k, by simpa [hN, aeval_self_charpoly] using map_dvd (aeval M) hk⟩
-  have hcomm : Commute (star N) N := by
-    rw [hN, Polynomial.star_aeval, aeval_eq_smeval, aeval_eq_smeval]
-    exact smeval_commute K _ _ (star_comm_self' M)
-  exact star_mul_self_eq_zero.mp <| (IsSelfAdjoint.star_mul_self N).eq_zero_of_isNilpotent
-    (hcomm.isNilpotent_mul_left hnil)
+    aeval M (UniqueFactorizationMonoid.radical M.charpoly) = 0 :=
+  IsStarNormal.aeval_radical_eq_zero M.charpoly_monic.ne_zero (aeval_self_charpoly M)
 
 end Matrix

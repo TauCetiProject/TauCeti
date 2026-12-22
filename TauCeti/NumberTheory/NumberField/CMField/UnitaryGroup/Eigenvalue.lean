@@ -38,10 +38,10 @@ applies: a normal matrix over a CM field is killed by the radical of its charact
   roots `r` of a factor of the characteristic polynomial have `star r * r = 1`.
 * `TauCeti.NumberField.IsCMField.isCMField_adjoinRoot_of_dvd_charpoly`: for an irreducible factor
   `q` of the characteristic polynomial, `E[X]/(q)` is a CM field.
-* `TauCeti.NumberField.IsCMField.star_root_mul_root_eq_one_of_dvd_charpoly`: its root `r` has
-  `star r * r = 1`.
-* `TauCeti.NumberField.IsCMField.mk_eq_star_root_of_dvd_charpoly`: a polynomial `v` with
-  `v * X ≡ 1` modulo `q` represents `star r`.
+* `TauCeti.NumberField.IsCMField.adjoinRoot_star_root_mul_root_eq_one_of_dvd_charpoly`: its root
+  `r` has `star r * r = 1`.
+* `TauCeti.NumberField.IsCMField.adjoinRoot_mk_eq_star_root_of_dvd_charpoly`: a polynomial `v`
+  with `v * X ≡ 1` modulo `q` represents `star r`.
 * `TauCeti.NumberField.IsCMField.instIsProperStarMatrix`: the conjugate transpose on square
   matrices over a CM field is proper.
 
@@ -91,7 +91,7 @@ theorem isCMField_adjoinRoot_of_dvd_charpoly (hγ : γᴴ * γ = 1) {q : E[X]} [
 /-- Over a CM field `E`, let `q` be an irreducible factor of the characteristic polynomial
 of a matrix `γ` with `γᴴ * γ = 1`. Then the root `r` of `q` in the CM field `E[X]/(q)` has
 `star r * r = 1`. -/
-theorem star_root_mul_root_eq_one_of_dvd_charpoly (hγ : γᴴ * γ = 1) {q : E[X]}
+theorem adjoinRoot_star_root_mul_root_eq_one_of_dvd_charpoly (hγ : γᴴ * γ = 1) {q : E[X]}
     [Fact (Irreducible q)] [IsCMField (AdjoinRoot q)] (hq : q ∣ γ.charpoly) :
     star (AdjoinRoot.root q) * AdjoinRoot.root q = 1 :=
   (star_mul_self_eq_of_aeval_eq_zero (Fact.out : Irreducible q).ne_zero
@@ -102,14 +102,15 @@ theorem star_root_mul_root_eq_one_of_dvd_charpoly (hγ : γᴴ * γ = 1) {q : E[
 /-- Over a CM field `E`, let `q` be an irreducible factor of the characteristic polynomial
 of a matrix `γ` with `γᴴ * γ = 1`, and let `v * X ≡ 1` modulo `q`. Then `v` represents the
 conjugate of the root of `q` in the CM field `E[X]/(q)`. -/
-theorem mk_eq_star_root_of_dvd_charpoly (hγ : γᴴ * γ = 1) {q : E[X]} [Fact (Irreducible q)]
-    [IsCMField (AdjoinRoot q)] (hq : q ∣ γ.charpoly) {v : E[X]} (hv : q ∣ v * X - 1) :
+theorem adjoinRoot_mk_eq_star_root_of_dvd_charpoly (hγ : γᴴ * γ = 1) {q : E[X]}
+    [Fact (Irreducible q)] [IsCMField (AdjoinRoot q)] (hq : q ∣ γ.charpoly) {v : E[X]}
+    (hv : q ∣ v * X - 1) :
     AdjoinRoot.mk q v = star (AdjoinRoot.root q) := by
   have h1 : AdjoinRoot.mk q v * AdjoinRoot.root q = 1 := by
     rw [← AdjoinRoot.mk_X, ← map_mul, ← map_one (AdjoinRoot.mk q), AdjoinRoot.mk_eq_mk]
     exact hv
   exact mul_right_cancel₀ (right_ne_zero_of_mul_eq_one h1)
-    (h1.trans (star_root_mul_root_eq_one_of_dvd_charpoly hγ hq).symm)
+    (h1.trans (adjoinRoot_star_root_mul_root_eq_one_of_dvd_charpoly hγ hq).symm)
 
 open scoped ComplexOrder in
 /-- Over a CM field `E`, the conjugate transpose on square matrices is proper: `star M * M = 0`

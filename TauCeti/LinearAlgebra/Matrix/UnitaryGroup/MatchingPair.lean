@@ -49,7 +49,7 @@ this is required, with the conditions multiplied by `u` or by `1 - u`.
 * `Matrix.isNormRoot_iff`, `Matrix.isMatchingPair_iff`: the defining conditions of norm roots and
   matching pairs, with projections such as `Matrix.IsNormRoot.isRootQuotient` and
   `Matrix.IsMatchingPair.invariant`.
-* `Matrix.IsNormRoot.dvd_pow_sub`: for a norm root `z` with `u = 1` and a unitary `γ` with
+* `Matrix.IsNormRoot.dvd_sub_pow`: for a norm root `z` with `u = 1` and a unitary `γ` with
   characteristic polynomial `P`, `P` divides a power of `X * N'(v) - N`, where `N` is the twisted
   norm of `z`, `N'` has conjugated coefficients and `v(γ) = γ⁻¹`.
 * `Matrix.IsNormRoot.exists_mem_eq_norm_aeval`, `Matrix.IsNormRoot.isCoprime`,
@@ -78,7 +78,7 @@ descended from <https://github.com/lsernau/grh-lean>). Here the unitary group is
 matrix ring, the values of `f` and `φ` lie in any type with a zero, and the split cocycles are an
 instance of `MonoidHom.TwistedCocycleSplitsOn`.
 
-`Matrix.IsNormRoot.dvd_pow_sub` and `Matrix.IsNormRoot.exists_mem_eq_norm_aeval` are adapted from
+`Matrix.IsNormRoot.dvd_sub_pow` and `Matrix.IsNormRoot.exists_mem_eq_norm_aeval` are adapted from
 `New.IsNormRoot.dvd_pow_of_charpoly_eq` and `exists_mem_coe_eq_norm_aeval_of_forall_det_aeval_mem`
 in `src/Lib/GaloisRep/BaseChange/GlobalRoot.lean` of the same repository and commit;
 `Matrix.IsNormRoot.isCoprime` and `Matrix.IsNormRoot.isUnit_aeval` are a step of
@@ -144,7 +144,7 @@ theorem isRootQuotient (hz : IsNormRoot n σ q u D P z) {γ : unitary (Matrix n 
 /-- Let `z` be a norm root for `P` with `u = 1`, `γ` a unitary matrix with characteristic
 polynomial `P`, and `v(γ) = γ⁻¹`. Then `P` divides a power of `X * N'(v) - N`, where `N` is the
 twisted norm of `z` and `N'` is `N` with conjugated coefficients. -/
-theorem dvd_pow_sub (hz : IsNormRoot n σ q 1 D P z) {γ : unitary (Matrix n n R)}
+theorem dvd_sub_pow (hz : IsNormRoot n σ q 1 D P z) {γ : unitary (Matrix n n R)}
     (hγ : (γ : Matrix n n R).charpoly = P) {v : R[X]}
     (hv : aeval (γ : Matrix n n R) v * γ = 1) :
     P ∣ (X * ((MonoidHom.twistedNorm (mapRingHom σ : R[X] →* R[X]) q z).map
