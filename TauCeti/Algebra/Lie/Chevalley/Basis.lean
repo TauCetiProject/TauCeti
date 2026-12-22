@@ -74,6 +74,15 @@ private theorem coe_zsmul_derivedRoot (n : ℤ) (i : ι) :
       n • (1 : ℚ) ⊗ₜ[ℤ] ChevalleyLieAlgebra.root c i :=
   map_zsmul (derivedSeries ℚ A₀ 1).incl n (c.derivedRoot i)
 
+/-- The Cartan vectors act by zero on the coroots. This is the `simp` form of
+`RootPairing.ChevalleyConstants.lie_derivedCoroot_derivedCoroot`: `simp` first rewrites the bracket
+of two elements of the derived ideal as the action of the first one, regarded as an element of the
+Lie algebra. -/
+@[simp]
+theorem tmul_cartan_lie_derivedCoroot (y : Y) (j : ι) :
+    ⁅(1 ⊗ₜ[ℤ] cartan c y : A₀), c.derivedCoroot j⁆ = 0 :=
+  Subtype.ext (tmul_cartan_lie_tmul_cartan c _ _)
+
 /-- The coroots commute. -/
 theorem lie_derivedCoroot_derivedCoroot (i j : ι) : ⁅c.derivedCoroot i, c.derivedCoroot j⁆ = 0 :=
   Subtype.ext (tmul_cartan_lie_tmul_cartan c _ _)

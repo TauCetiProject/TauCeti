@@ -408,7 +408,7 @@ variable {ι X Y : Type*} [Finite ι] [AddCommGroup X] [AddCommGroup Y] {P : Roo
 /-- The derived ideal of the Chevalley Lie algebra of a finite root datum is finitely generated as a
 module, over every commutative ring: over `ℤ` it is contained in the span of the coroots and the
 root vectors, and it commutes with extension of scalars. -/
-theorem finite_derivedSeries (A : Type*) [CommRing A] :
+instance finite_derivedSeries (A : Type*) [CommRing A] :
     Module.Finite A (derivedSeries A (A ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c) 1) := by
   obtain ⟨s, hs⟩ := (Submodule.fg_span ((finite_range _).union (finite_range _))).of_le
     (derivedSeries_one_le_span c)
@@ -420,7 +420,7 @@ theorem finite_derivedSeries (A : Type*) [CommRing A] :
 /-- **The derived ideal of the rational Chevalley Lie algebra has nondegenerate Killing form**, for
 every table of Chevalley constants of a finite root datum with finitely generated cocharacter
 lattice `Y`. -/
-theorem isKilling_derivedSeries [Module.Finite ℤ Y] :
+instance isKilling_derivedSeries [Module.Finite ℤ Y] :
     IsKilling ℚ (derivedSeries ℚ (ℚ ⊗[ℤ] RootPairing.ChevalleyLieAlgebra c) 1) := by
   have := c.isReduced
   obtain ⟨b⟩ := P.nonempty_base_int
