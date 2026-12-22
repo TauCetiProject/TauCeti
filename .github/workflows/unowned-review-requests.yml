@@ -9,16 +9,18 @@ name: Unowned review requests
 # follow main's own human-owned changes in that merge. Such a request blocks nothing, since no
 # owner has to approve, but it lands in all three humans' review queues. This job removes it.
 #
-# Ownership is judged by CODEOWNERS read through the API from the PR's live base branch, never
-# from the PR head, with GitHub's last-match-wins rule. A changed path, or the old path of a
+# Ownership is judged by CODEOWNERS read through the API at the commit the PR's base branch
+# points to, never from the PR head, with GitHub's last-match-wins rule. A changed path, or the old path of a
 # rename, that an owned rule covers keeps the request. So does anything this job cannot judge:
 # a CODEOWNERS rule outside the small grammar parsed below, a file list that does not match
-# the PR's changed_files count, a PR that moved (new head, new base, closed) while it was being
-# read, or any failed read. The only write is the one DELETE, and only for `humans`.
+# the PR's changed_files count, a PR that moved (new head, new base branch or commit, closed)
+# while it was being read, or any failed read. The only write is the one DELETE, and only for
+# `humans`.
 #
 # Nothing from the PR is checked out or run, and no PR-controlled text reaches the shell: file
-# names and branch names stay inside JSON files read by Python. The job holds only the workflow
-# token, with pull-requests: write for the DELETE and contents: read for CODEOWNERS.
+# names and branch names stay inside JSON files read by jq and Python, and CODEOWNERS is
+# fetched by commit SHA, not by branch name. The job holds only the workflow token, with
+# pull-requests: write for the DELETE and contents: read for CODEOWNERS.
 
 on:
   pull_request_target:
@@ -53,16 +55,26 @@ jobs:
           set -euo pipefail
           [[ "$PR" =~ ^[1-9][0-9]*$ ]] || exit 1
           work="$(mktemp -d)"
-          # One snapshot of the PR's state, compared again just before the DELETE.
+          # One snapshot of the PR's state, compared again just before the DELETE. It holds
+          # the commit the base branch points to, read from the branch ref because the PR's
+          # own .base.sha can lag behind it, so CODEOWNERS is read at a fixed commit and a
+          # base branch update before the DELETE is noticed.
           state() {
             gh api "repos/$REPO/pulls/$PR" --jq '{state, head: .head.sha, base: .base.ref,
-              changed_files, humans: any(.requested_teams[]; .slug == "humans")}'
+              base_sha: .base.sha, changed_files,
+              humans: any(.requested_teams[]; .slug == "humans")}' > "$1"
+            local ref tip
+            ref="$(jq -r '.base | split("/") | map(@uri) | join("/")' "$1")"
+            tip="$(gh api "repos/$REPO/git/ref/heads/$ref" --jq '.object.sha')"
+            [[ "$tip" =~ ^[0-9a-f]{40}([0-9a-f]{24})?$ ]] || exit 1
+            jq --arg tip "$tip" '. + {base_tip: $tip}' "$1" > "$1.tmp"
+            mv "$1.tmp" "$1"
           }
-          state > "$work/before.json"
-          base="$(jq -r '.base | @uri' "$work/before.json")"
+          state "$work/before.json"
+          base_tip="$(jq -r '.base_tip' "$work/before.json")"
           gh api --paginate --slurp "repos/$REPO/pulls/$PR/files?per_page=100" > "$work/files.json"
           gh api -H 'Accept: application/vnd.github.raw' \
-            "repos/$REPO/contents/.github/CODEOWNERS?ref=$base" > "$work/CODEOWNERS"
+            "repos/$REPO/contents/.github/CODEOWNERS?ref=$base_tip" > "$work/CODEOWNERS"
           if ! python3 -I - "$work" <<'PY'
           import json
           import sys
@@ -117,11 +129,11 @@ jobs:
             echo "Keeping the humans review request."
             exit 0
           fi
-          # The PR must not have moved while it was being read. The API has no conditional
-          # DELETE, so a push landing between this read and the DELETE is still possible; the
-          # synchronize run it triggers sees a missing request and does nothing, and GitHub
-          # requests the team again if that push made an owned change.
-          state > "$work/after.json"
+          # The PR and its base branch must not have moved while they were being read. This
+          # check is best effort: the API has no conditional DELETE, so a push to the PR or to
+          # the base branch can still land between this read and the DELETE, and nothing here
+          # revisits the decision afterwards.
+          state "$work/after.json"
           if ! cmp -s "$work/before.json" "$work/after.json"; then
             echo "PR $PR changed while it was being read; keeping the humans review request."
             exit 0
