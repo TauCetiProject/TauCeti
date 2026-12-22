@@ -91,6 +91,16 @@ theorem apply_eq_zpow_cyclotomicQuadraticCharacter (σ : E ≃ₐ[L] E) {x : E}
     (hx : x ^ n = 1) : σ x = x ^ (hζ.cyclotomicQuadraticCharacter hn htrace σ : ℤ) :=
   (hζ.exists_cyclotomicQuadraticCharacter hn htrace).choose_spec σ hx
 
+/-- An automorphism acts on the `m`-th roots of unity through the sign character, for every divisor
+`m` of `n`. -/
+theorem restrictRootsOfUnity_eq_zpow_cyclotomicQuadraticCharacter (σ : E ≃ₐ[L] E) {m : ℕ}
+    (hmn : m ∣ n) (η : rootsOfUnity m E) :
+    restrictRootsOfUnity σ m η = η ^ (hζ.cyclotomicQuadraticCharacter hn htrace σ : ℤ) := by
+  ext
+  rw [restrictRootsOfUnity_coe_apply, Subgroup.coe_zpow, Units.val_zpow_eq_zpow_val]
+  exact hζ.apply_eq_zpow_cyclotomicQuadraticCharacter hn htrace σ
+    ((mem_rootsOfUnity' _ _).mp (rootsOfUnity_le_of_dvd hmn η.property))
+
 /-- The sign is positive precisely when the automorphism fixes the primitive root. -/
 @[simp]
 theorem cyclotomicQuadraticCharacter_eq_one_iff (σ : E ≃ₐ[L] E) :
