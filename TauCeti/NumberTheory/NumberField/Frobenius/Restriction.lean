@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.RamificationInertia.Basic
 public import TauCeti.NumberTheory.NumberField.AutomorphismAction
 public import TauCeti.NumberTheory.NumberField.Frobenius
-public import TauCeti.NumberTheory.NumberField.PlacesOver.Inertia
+public import TauCeti.NumberTheory.RamificationInertia.InfiniteGalois
 public import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.RingTheory.Ideal.Pointwise
@@ -224,13 +224,14 @@ end Compositum
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [IsGalois K L]
 
 /-- **Residue powers lift along restriction.** Let `L/K` be a Galois extension,
-`E` a normal intermediate field, `Q` a prime of `𝓞 L` and `q` an exponent such that some
-automorphism of `L/K` acts on `𝓞 L ⧸ Q` by `x ↦ x ^ q`. Then the automorphisms of `E/K` acting on
-`𝓞 E ⧸ (Q ∩ 𝓞 E)` by `x ↦ x ^ q` are exactly the restrictions of the automorphisms of `L/K`
-acting on `𝓞 L ⧸ Q` by `x ↦ x ^ q`: multiply a given upstairs residue-power witness by
-an inertia element to realize any prescribed downstairs residue-power automorphism.
+`E` a normal extension of `K` in a scalar tower `K → E → L`, `Q` a prime of `𝓞 L` and `q` an
+exponent such that some automorphism of `L/K` acts on `𝓞 L ⧸ Q` by `x ↦ x ^ q`. Then the
+automorphisms of `E/K` acting on `𝓞 E ⧸ (Q ∩ 𝓞 E)` by `x ↦ x ^ q` are exactly the restrictions of
+the automorphisms of `L/K` acting on `𝓞 L ⧸ Q` by `x ↦ x ^ q`: multiply a given upstairs
+residue-power witness by an inertia element to realize any prescribed downstairs residue-power
+automorphism.
 
-The existence hypothesis cannot be dropped: for `L = ℚ(i)` over `K = ℚ`, `E = ⊥` and `Q = (3)`,
+The existence hypothesis cannot be dropped: for `L = ℚ(i)` over `K = ℚ`, `E = ℚ` and `Q = (3)`,
 the identity of `E` acts by `x ↦ x ^ 5` on the residue field `𝔽₃`, but no automorphism of `L`
 acts by `x ↦ x ^ 5` on `𝓞 L ⧸ Q ≅ 𝔽₉`, where the automorphisms act by `x ↦ x` and `x ↦ x ^ 3`. -/
 theorem image_restrictNormal_setOf_forall_quotient_mk_smul_eq_pow (E : Type*)
