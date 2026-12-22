@@ -115,10 +115,8 @@ private theorem inner_gradient_mul_inner_gradient_eq [CompleteSpace E] {χ : E �
     simp
   · have h0 : (fun y ↦ χ y * ⟪y, ∇ u y⟫_ℝ) =ᶠ[𝓝 x] fun _ ↦ 0 :=
       (notMem_tsupport_iff_eventuallyEq.1 hx).mono fun y hy ↦ by simp [hy]
-    have hg0 : ∇ (fun y ↦ χ y * ⟪y, ∇ u y⟫_ℝ) x = 0 := by
-      rw [gradient, h0.fderiv_eq, fderiv_const_apply, map_zero]
     have ⟨hχ0, hχ'0⟩ := eq_zero_and_gradient_eq_zero_of_notMem_tsupport hx
-    rw [hg0, hχ0, hχ'0]
+    rw [h0.gradient_eq, hχ0, hχ'0]
     simp
 
 omit [FiniteDimensional ℝ E] in
@@ -233,20 +231,25 @@ theorem integral_mul_pohozaev_eq {χ : E → ℝ} (hu : ∀ x ∈ tsupport χ, C
   simp_rw [inner_gradient_mul_inner_gradient_eq hu hχ] at hA; simp_rw [hC'] at hC
   obtain ⟨hA1, hA2, hB1, hB2, hC1, hC2, hL, hR⟩ :=
     integrable_pohozaev_terms (μ := μ) hu (fun x hx ↦ (hGu x hx).1) hχ hχc
+  let A (x) := (χ x * (‖∇ u x‖ ^ 2 + ⟪x, ∇ (fun y ↦ ‖∇ u y‖ ^ 2) x⟫_ℝ / 2) +
+      ⟪x, ∇ u x⟫_ℝ * ⟪∇ u x, ∇ χ x⟫_ℝ) + χ x * ⟪x, ∇ u x⟫_ℝ * Δ u x
+  let B (x) := χ x * (d * ‖∇ u x‖ ^ 2 + ⟪x, ∇ (fun y ↦ ‖∇ u y‖ ^ 2) x⟫_ℝ) +
+      ⟪x, ∇ χ x⟫_ℝ * ‖∇ u x‖ ^ 2
+  let C (x) := χ x * (d * G (u x) + -Δ u x * ⟪x, ∇ u x⟫_ℝ) + ⟪x, ∇ χ x⟫_ℝ * G (u x)
+  have hAi : Integrable A μ := hA1.add hA2
+  have hBi : Integrable B μ := hB1.add hB2
+  have hCi : Integrable C μ := hC1.add hC2
+  have hABi : Integrable (fun x ↦ A x - B x / 2) μ := hAi.sub (hBi.div_const 2)
+  have hA0 : ∫ x, A x ∂μ = 0 := (integral_add hA1 hA2).trans (by rw [hA, neg_add_cancel])
+  have hB0 : ∫ x, B x ∂μ = 0 := (integral_add hB1 hB2).trans (by rw [hB, neg_add_cancel])
+  have hC0 : ∫ x, C x ∂μ = 0 := (integral_add hC1 hC2).trans (by rw [hC, neg_add_cancel])
   have hT : (fun x ↦ χ x * ((1 - d / 2) * ‖∇ u x‖ ^ 2 + d * G (u x)) -
       (⟪x, ∇ χ x⟫_ℝ * (‖∇ u x‖ ^ 2 / 2 - G (u x)) - ⟪x, ∇ u x⟫_ℝ * ⟪∇ u x, ∇ χ x⟫_ℝ)) =
-      fun x ↦ ((χ x * (‖∇ u x‖ ^ 2 + ⟪x, ∇ (fun y ↦ ‖∇ u y‖ ^ 2) x⟫_ℝ / 2) +
-        ⟪x, ∇ u x⟫_ℝ * ⟪∇ u x, ∇ χ x⟫_ℝ) + χ x * ⟪x, ∇ u x⟫_ℝ * Δ u x) -
-        (χ x * (d * ‖∇ u x‖ ^ 2 + ⟪x, ∇ (fun y ↦ ‖∇ u y‖ ^ 2) x⟫_ℝ) +
-          ⟪x, ∇ χ x⟫_ℝ * ‖∇ u x‖ ^ 2) / 2 +
-        (χ x * (d * G (u x) + -Δ u x * ⟪x, ∇ u x⟫_ℝ) + ⟪x, ∇ χ x⟫_ℝ * G (u x)) := by funext x; ring
-  rw [← sub_eq_zero, ← integral_sub hL hR, hT, integral_add ?_ ?_, integral_sub ?_ ?_,
-    integral_div, integral_add hA1 hA2, hA, integral_add hB1 hB2, hB, integral_add hC1 hC2, hC]
-  · ring
-  · exact hA1.add hA2
-  · exact (hB1.add hB2).div_const 2
-  · exact (hA1.add hA2).sub ((hB1.add hB2).div_const 2)
-  · exact hC1.add hC2
+      fun x ↦ A x - B x / 2 + C x := by funext x; dsimp [A, B, C]; ring
+  have hsub : ∫ x, (A x - B x / 2 + C x) ∂μ = 0 := by
+    rw [integral_add hABi hCi, integral_sub hAi (hBi.div_const 2), integral_div, hA0, hB0, hC0]
+    ring
+  rw [← sub_eq_zero, ← integral_sub hL hR, hT, hsub]
 
 /-- **The Pohozaev identity.** Let `u` be a `C²` solution of `-Δu = g(u)` on a space `E` of
 dimension `d`, let `G` be a primitive of `g` along the values of `u`, and suppose `‖∇u‖²` and
@@ -287,8 +290,7 @@ theorem _root_.ContDiff.sub_two_mul_integral_norm_gradient_sq_eq (hu : ContDiff 
       exact abs_inner_mul_sub_inner_mul_inner_le
         (norm_mul_norm_gradient_le (by positivity) (h0 n x) (hd n x))
     · refine tendsto_const_nhds.congr' ((hev x).mono fun n hn ↦ ?_)
-      have : ∇ (χ n) x = 0 := by simp [gradient, hn.fderiv_eq]
-      simp [this]
+      simp [hn.gradient_eq]
   have hlim := tendsto_nhds_unique (hL.congr fun n ↦ integral_mul_pohozaev_eq
     (fun _ _ ↦ hu.contDiffAt) (.of_forall hG) (.of_forall heq)
     ((hχ n).of_le (by simp)) (hχc n)) hR

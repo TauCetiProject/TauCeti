@@ -101,7 +101,7 @@ theorem norm_mul_norm_gradient_le [CompleteSpace E] {χ : E → ℝ} {R C : ℝ}
     have := (norm_nonneg _).trans hd
     rwa [le_div_iff₀ hR, zero_mul] at this
   rcases lt_or_ge (2 * R) ‖x‖ with hx | hx
-  · simp [gradient, (h0 hx).fderiv_eq, hC]
+  · simp [(h0 hx).gradient_eq, hC]
   calc ‖x‖ * ‖∇ χ x‖ ≤ (2 * R) * (C / R) := by
         rw [norm_gradient_eq_norm_fderiv]
         exact mul_le_mul hx hd (norm_nonneg _) (by positivity)
