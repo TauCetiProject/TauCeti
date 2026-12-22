@@ -133,15 +133,9 @@ theorem mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_me
 `I_{K_v} ≃* I_A` between the inertia subgroup of `K_v` and the inertia group of `A`. -/
 def inertiaSubgroupEquiv :
     inertiaSubgroup Kᵥ ≃* ((integerValuationSubring p).comap e).inertiaSubgroup K where
-  toFun τ := ⟨absoluteGaloisGroupEquivDecompositionSubgroup K e τ,
-    absoluteGaloisGroupEquivDecompositionSubgroup_mem_inertiaSubgroup K e τ.property⟩
-  invFun s := ⟨(absoluteGaloisGroupEquivDecompositionSubgroup K e).symm s,
-    (mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem K e _).mpr <| by
-      simp⟩
-  left_inv τ := Subtype.ext ((absoluteGaloisGroupEquivDecompositionSubgroup K e).symm_apply_apply _)
-  right_inv s :=
-    Subtype.ext ((absoluteGaloisGroupEquivDecompositionSubgroup K e).apply_symm_apply _)
-  map_mul' _ _ := Subtype.ext (map_mul _ _ _)
+  toEquiv := (absoluteGaloisGroupEquivDecompositionSubgroup K e).toEquiv.subtypeEquiv
+    (mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_mem K e)
+  map_mul' _ _ := Subtype.ext (map_mul (absoluteGaloisGroupEquivDecompositionSubgroup K e) _ _)
 
 /-- `inertiaSubgroupEquiv K e` acts as `absoluteGaloisGroupEquivDecompositionSubgroup K e`. -/
 @[simp]

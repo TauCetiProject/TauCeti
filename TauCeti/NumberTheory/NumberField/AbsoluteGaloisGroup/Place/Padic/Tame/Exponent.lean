@@ -97,13 +97,6 @@ local notation "Kᵥ" =>
 section KummerCharacter
 
 omit [Normal K Ω] [IsAlgClosed Ω] in
-/-- A number prime to `p` is prime to the residue characteristic of `K_v`. -/
-theorem coprime_ringChar_residueField {m : ℕ} (hm : m.Coprime p) :
-    m.Coprime (ringChar 𝓀[Kᵥ]) := by
-  have := TauCeti.charP_residueField Kᵥ p
-  rwa [ringChar.eq 𝓀[Kᵥ] p]
-
-omit [Normal K Ω] [IsAlgClosed Ω] in
 /-- The embedding `ι⁻¹ ∘ e` of `Ω` in the algebraic closure of `K_v`. -/
 private abbrev toAlgebraicClosure : Ω →+* AlgebraicClosure Kᵥ :=
   ((algebraicClosureEquiv K e).symm : PadicAlgCl p →+* AlgebraicClosure Kᵥ).comp e
@@ -123,10 +116,9 @@ homomorphism `I_A →* μ_m(Ω)` that `e` identifies with the Kummer character
 (`TauCeti.PadicAlgCl.apply_inertiaKummerCharacterAt`). -/
 def inertiaKummerCharacterAt (m : ℕ) (hm : m.Coprime p) (a : (Kᵥ)ˣ) :
     ((integerValuationSubring p).comap e).inertiaSubgroup K →* rootsOfUnity m Ω :=
-  ((rootsOfUnityEquiv K e
-      (ne_zero_of_coprime_ringChar (coprime_ringChar_residueField K e hm))).symm :
+  ((rootsOfUnityEquiv K e (Nat.Coprime.ne_zero_of_ne_one hm.symm hp.out.ne_one)).symm :
       rootsOfUnity m (AlgebraicClosure Kᵥ) →* rootsOfUnity m Ω).comp
-    ((inertiaKummerCharacter Kᵥ m (coprime_ringChar_residueField K e hm) a).comp
+    ((inertiaKummerCharacter Kᵥ m (coprime_ringChar_residueField Kᵥ hm) a).comp
       (inertiaSubgroupEquiv K e).symm.toMonoidHom)
 
 variable {K e} {m : ℕ} {hm : m.Coprime p}
@@ -137,9 +129,9 @@ theorem apply_inertiaKummerCharacterAt {a : (Kᵥ)ˣ} {τ : Field.absoluteGalois
     (hτ : τ ∈ inertiaSubgroup Kᵥ) :
     e ((inertiaKummerCharacterAt K e m hm a (inertiaSubgroupEquiv K e ⟨τ, hτ⟩) : Ωˣ) : Ω) =
       algebraicClosureEquiv K e
-        ((inertiaKummerCharacter Kᵥ m (coprime_ringChar_residueField K e hm) a ⟨τ, hτ⟩ :
+        ((inertiaKummerCharacter Kᵥ m (coprime_ringChar_residueField Kᵥ hm) a ⟨τ, hτ⟩ :
           (AlgebraicClosure Kᵥ)ˣ) : AlgebraicClosure Kᵥ) := by
-  have : NeZero m := ⟨ne_zero_of_coprime_ringChar (coprime_ringChar_residueField K e hm)⟩
+  have : NeZero m := ⟨Nat.Coprime.ne_zero_of_ne_one hm.symm hp.out.ne_one⟩
   have : CharZero Ω := charZero_of_injective_algebraMap (algebraMap K Ω).injective
   apply (algebraicClosureEquiv K e).symm.injective
   rw [AlgEquiv.symm_apply_apply, inertiaKummerCharacterAt, MonoidHom.comp_apply,
@@ -163,7 +155,7 @@ theorem coe_inertiaKummerCharacterAt_apply {a : (Kᵥ)ˣ} {b : K} (hab : (a : K�
 of `Ω`. -/
 theorem inertiaKummerCharacterAt_surjective {π : (Kᵥ)ˣ} (hπ : IsUniformizer Kᵥ π) :
     Function.Surjective (inertiaKummerCharacterAt K e m hm π) := by
-  have hm0 := ne_zero_of_coprime_ringChar (coprime_ringChar_residueField K e hm)
+  have hm0 := Nat.Coprime.ne_zero_of_ne_one hm.symm hp.out.ne_one
   exact (rootsOfUnityEquiv K e hm0).symm.surjective.comp
     ((inertiaKummerCharacter_surjective hπ m _).comp (inertiaSubgroupEquiv K e).symm.surjective)
 
@@ -188,8 +180,8 @@ private theorem exists_uniformizer_pow_eq_of_comap_eq {e' : Ω →+* PadicAlgCl 
     (liesOver_comap_integerValuationSubring p e rfl).unique _
       (h ▸ liesOver_comap_integerValuationSubring p e' rfl)
   obtain ⟨ϖ, hϖ⟩ := ((e.comp (algebraMap K Ω)).padicPrime p).valuation_exists_uniformizer K
-  obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω ϖ) <| Nat.pos_of_ne_zero <|
-    ne_zero_of_coprime_ringChar (coprime_ringChar_residueField K e hm)
+  obtain ⟨z, hz⟩ := IsAlgClosed.exists_pow_nat_eq (algebraMap K Ω ϖ) <|
+    Nat.pos_of_ne_zero (Nat.Coprime.ne_zero_of_ne_one hm.symm hp.out.ne_one)
   exact ⟨ϖ, z, hϖ, hv ▸ hϖ, hz⟩
 
 /-- **The Kummer character of a uniformizer depends only on `A`.** For two embeddings of `Ω` in
@@ -315,7 +307,7 @@ theorem exists_isTameExponentAt
       (Subgroup.subtype _)) :
     ∃ a < m, IsTameExponentAt K e hm T a s := by
   obtain ⟨i, hi, rfl⟩ := hs
-  have hm0 : m ≠ 0 := ne_zero_of_coprime_ringChar (coprime_ringChar_residueField K e hm)
+  have hm0 : m ≠ 0 := Nat.Coprime.ne_zero_of_ne_one hm.symm hp.out.ne_one
   have : NeZero m := ⟨hm0⟩
   obtain ⟨φ, hφ⟩ :=
     LiesOver.exists_algHom_apply_eq_zero _ (liesOver_comap_integerValuationSubring p e rfl) hF
@@ -335,7 +327,7 @@ theorem exists_isTameExponentAt_one
     (hF : ((e.comp (algebraMap K Ω)).padicPrime p).asIdeal ≤ RingHom.ker (algebraMap (𝓞 K) F))
     (hm : m.Coprime p) (hT : Function.Injective T) :
     ∃ s : Ω ≃ₐ[K] Ω, IsTameExponentAt K e hm T 1 s := by
-  have hm0 : m ≠ 0 := ne_zero_of_coprime_ringChar (coprime_ringChar_residueField K e hm)
+  have hm0 : m ≠ 0 := Nat.Coprime.ne_zero_of_ne_one hm.symm hp.out.ne_one
   have : NeZero m := ⟨hm0⟩
   obtain ⟨φ, hφ⟩ :=
     LiesOver.exists_algHom_apply_eq_zero _ (liesOver_comap_integerValuationSubring p e rfl) hF
