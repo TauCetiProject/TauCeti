@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ImplicitContDiff
 public import Mathlib.Analysis.Complex.Exponential
 public import Mathlib.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.Calculus.JointImplicitFunction
 import TauCeti.Analysis.Semigroups.BoundedGenerator.Resolvent
 
 /-!
@@ -121,18 +122,6 @@ private theorem comp_inr_eq_fastJacobian {G' : E × F →L[ℝ] F}
   ⟨((hG.comp (h x₀) (hasFDerivAt_prodMk_right x₀ (h x₀))).fderiv).symm,
     ((hG.comp x₀ (hasFDerivAt_prodMk_left x₀ (h x₀))).fderiv).symm⟩
 
-omit [NormedSpace ℝ E] [NormedSpace ℝ F] in
-/-- Along a filter `l ≤ 𝓝 x₀` on which `h` tends to `h x₀` and solves `g (x, h x, 0) = 0`, the root
-`h` agrees with any `ψ` whose graph contains all zeros of `g (·, ·, 0)` near `(x₀, h x₀)`. -/
-private theorem eventuallyEq_of_eventually_iff {ψ : E → F} {l : Filter E} (hl : l ≤ 𝓝 x₀)
-    (hh : Tendsto h l (𝓝 (h x₀))) (hroot : ∀ᶠ x in l, g (x, h x, 0) = 0)
-    (hroot₀ : g (x₀, h x₀, 0) = 0)
-    (hiff : ∀ᶠ v in 𝓝 (x₀, h x₀), g (v.1, v.2, 0) = g (x₀, h x₀, 0) ↔ ψ v.1 = v.2) :
-    h =ᶠ[l] ψ := by
-  filter_upwards [hroot, ((tendsto_id.mono_left hl).prodMk_nhds hh).eventually hiff]
-    with x hx hx'
-  exact (hx'.1 (hx.trans hroot₀.symm)).symm
-
 variable [CompleteSpace E] [CompleteSpace F]
 
 /-- **The derivative of the critical manifold.** Let `h` be continuous at `x₀` with
@@ -148,11 +137,9 @@ theorem hasStrictFDerivAt_of_isInvertible_fastJacobian {g' : E × F × ℝ →L[
     hg.comp (x₀, h x₀)
       (hasStrictFDerivAt_fst.prodMk (hasStrictFDerivAt_snd.prodMk (hasStrictFDerivAt_const _ _)))
   obtain ⟨hinr, hinl⟩ := comp_inr_eq_fastJacobian hG.hasFDerivAt
-  have hinv := hinr ▸ hB
-  have hψ := hG.hasStrictFDerivAt_implicitFunctionOfProdDomain hinv
-  rw [hinr, hinl] at hψ
-  exact hψ.congr_of_eventuallyEq (eventuallyEq_of_eventually_iff le_rfl hh hroot
-    hroot.self_of_nhds (hG.eventually_apply_eq_iff_implicitFunctionOfProdDomain hinv)).symm
+  have hψ := hG.hasStrictFDerivAt_of_continuousAt_of_apply_eq (hinr ▸ hB) hh
+    (hroot.mono fun _ hx ↦ hx.trans hroot.self_of_nhds.symm)
+  rwa [hinr, hinl] at hψ
 
 /-- **The critical manifold is as smooth as the fast equation.** Let `x₀ ∈ s`, let `h` be
 continuous at `x₀` within `s` with `g (x, h x, 0) = 0` for `x ∈ s` near `x₀`, and let the fast
@@ -164,11 +151,10 @@ theorem contDiffWithinAt_of_isInvertible_fastJacobian {n : ℕ∞ω} {s : Set E}
     (hB : (fastJacobian g h x₀).IsInvertible) : ContDiffWithinAt ℝ n h s x₀ := by
   have cdf : ContDiffAt ℝ n (fun p : E × F ↦ g (p.1, p.2, 0)) (x₀, h x₀) :=
     hg.comp (x₀, h x₀) (contDiffAt_fst.prodMk (contDiffAt_snd.prodMk contDiffAt_const))
-  have hinv := (comp_inr_eq_fastJacobian (cdf.differentiableAt hn).hasFDerivAt).1 ▸ hB
-  have hψ := eventuallyEq_of_eventually_iff nhdsWithin_le_nhds hh hroot
-    (hroot.self_of_nhdsWithin hx₀) (cdf.eventually_apply_eq_iff_implicitFunction hn hinv)
-  exact (cdf.contDiffAt_implicitFunction hn hinv).contDiffWithinAt.congr_of_eventuallyEq hψ
-    (hψ.self_of_nhdsWithin hx₀)
+  have dfu := cdf.hasStrictFDerivAt_fderiv hn
+  exact dfu.contDiffWithinAt_of_continuousWithinAt_of_apply_eq
+    ((comp_inr_eq_fastJacobian dfu.hasFDerivAt).1 ▸ hB) cdf hh
+    (hroot.mono fun _ hx ↦ hx.trans (hroot.self_of_nhdsWithin hx₀).symm)
 
 /-- **The critical manifold is as smooth as the fast equation**, at a point. Let `h` be continuous
 at `x₀` with `g (x, h x, 0) = 0` for `x` near `x₀`, and let the fast Jacobian at `x₀` be
@@ -180,8 +166,9 @@ theorem contDiffAt_of_isInvertible_fastJacobian {n : ℕ∞ω} (hg : ContDiffAt 
   exact contDiffWithinAt_of_isInvertible_fastJacobian hg hn (mem_univ x₀)
     hh.continuousWithinAt (by rwa [nhdsWithin_univ]) hB
 
-/-- **A bound on the derivative of the critical manifold.** If moreover the fast Jacobian decays,
-`‖exp (s B x₀)‖ ≤ C e^{-γ s}` for `s ≥ 0` with `γ > 0`, then
+/-- **A bound on the derivative of the critical manifold.** Let `g` be strictly differentiable at
+`(x₀, h x₀, 0)`, let `h` be continuous at `x₀` with `g (x, h x, 0) = 0` for `x` near `x₀`, and let
+the fast Jacobian decay, `‖exp (s B x₀)‖ ≤ C e^{-γ s}` for `s ≥ 0` with `γ > 0`. Then
 `‖Dh x₀‖ ≤ (C / γ) ‖∂_x g (x₀, h x₀, 0)‖`. -/
 theorem norm_fderiv_le_of_norm_exp_smul_fastJacobian_le {g' : E × F × ℝ →L[ℝ] F}
     (hg : HasStrictFDerivAt g g' (x₀, h x₀, 0)) (hh : ContinuousAt h x₀)

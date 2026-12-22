@@ -120,20 +120,12 @@ private theorem comp_neg_resolvent_zero {A : X →L[ℝ] X} {ω M : ℝ}
     rw [hgen] at h
     simpa using h
 
-/-- A bound `‖exp (t • A)‖ ≤ C e^{-γ t}` gives the growth bound `(-γ, max C 1)` of the semigroup
-`t ↦ exp (t • A)`. -/
-private theorem hasGrowthBound_of_norm_exp_smul_le {A : X →L[ℝ] X} {C γ : ℝ}
-    (hA : ∀ t, 0 ≤ t → ‖exp (t • A)‖ ≤ C * Real.exp (-γ * t)) :
-    (ofBounded A).HasGrowthBound (-γ) (max C 1) := by
-  refine StronglyContinuousSemigroup.hasGrowthBound_of_bound (le_max_right _ _) fun t ht ↦ ?_
-  rw [ofBounded_realOperator_of_nonneg A ht]
-  exact (hA t ht).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (Real.exp_pos _).le)
-
 /-- **An exponentially stable operator is invertible.** If `‖exp (t • A)‖ ≤ C e^{-γ t}` for
 `t ≥ 0` with `γ > 0`, then `A` is invertible. -/
 theorem isInvertible_of_norm_exp_smul_le {A : X →L[ℝ] X} {C γ : ℝ} (hγ : 0 < γ)
     (hA : ∀ t, 0 ≤ t → ‖exp (t • A)‖ ≤ C * Real.exp (-γ * t)) : A.IsInvertible :=
-  have h := comp_neg_resolvent_zero (hasGrowthBound_of_norm_exp_smul_le hA) (neg_lt_zero.2 hγ)
+  have h :=
+    comp_neg_resolvent_zero (ofBounded_hasGrowthBound_of_norm_exp_smul_le hA) (neg_lt_zero.2 hγ)
   .of_inverse h.1 h.2
 
 /-- **The inverse of an exponentially stable operator.** If `‖exp (t • A)‖ ≤ C e^{-γ t}` for
@@ -147,7 +139,7 @@ theorem norm_inverse_le_of_norm_exp_smul_le {A : X →L[ℝ] X} {C γ : ℝ} (h�
     positivity
   -- On a nontrivial space `‖exp (0 • A)‖ = 1`, so `C ≥ 1` and `(-γ, C)` is a growth bound.
   have hC1 : 1 ≤ C := by simpa using hA 0 le_rfl
-  have hb := hasGrowthBound_of_norm_exp_smul_le hA
+  have hb := ofBounded_hasGrowthBound_of_norm_exp_smul_le hA
   have h := comp_neg_resolvent_zero hb (neg_lt_zero.2 hγ)
   rw [inverse_eq h.1 h.2, norm_neg]
   refine ((ofBounded A).resolvent_norm_le hb 0 (neg_lt_zero.2 hγ)).trans_eq ?_
