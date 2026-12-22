@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Sobolev.Map.WeakDifferential
 import TauCeti.Analysis.Sobolev.WeakDeriv.Connected
-import TauCeti.Geometry.Manifold.Measure.Atlas
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Sobolev maps with vanishing weak differential
@@ -20,7 +20,8 @@ there by continuity. The source may have a boundary: near a boundary point the r
 constant on the convex set of interior points of a ball, and hence on its closure.
 
 No integrability is assumed beyond that of a weak differential, so the result applies to every
-continuous map of class `W^{1,1}_loc` (`TauCeti.IsSobolevMap`). Classical differentiability almost
+map of class `W^{1,1}_loc` (`TauCeti.IsSobolevMap`) on a second-countable source, through
+`TauCeti.IsSobolevMap.exists_hasWeakMFDerivMap`. Classical differentiability almost
 everywhere would not suffice: the Cantor function is continuous with derivative `0` almost
 everywhere, and it is not constant.
 
@@ -45,17 +46,6 @@ variable {E H M E' H' N : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Fin
   [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
   [TopologicalSpace N] [ChartedSpace H' N] {f : M → N}
   {Df : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x)}
-
-/-- A function with weak derivative `0` on a preconnected open set `V` is constant on every set
-between `V` and its closure on which it is continuous. -/
-private theorem eqOn_const_of_hasWeakFDerivOn_zero {u : E → E'} {V : Opens E}
-    (hu : HasWeakFDerivOn volume V u 0) (hV : IsPreconnected (V : Set E)) {s : Set E}
-    (hs : ContinuousOn u s) (hVs : (V : Set E) ⊆ s) (hsV : s ⊆ closure V) :
-    ∃ c, EqOn u (fun _ ↦ c) s := by
-  obtain ⟨c, hc⟩ := hu.exists_ae_eq_const hV
-  have hV' : EqOn u (fun _ ↦ c) V :=
-    Measure.eqOn_open_of_ae_eq hc V.isOpen (hs.mono hVs) continuousOn_const
-  exact ⟨c, hV'.of_subset_closure hs continuousOn_const hVs hsV⟩
 
 variable [IsManifold I 1 M]
 
@@ -84,19 +74,21 @@ theorem HasWeakMFDerivMap.isLocallyConstant_of_ae_eq_zero (h : HasWeakMFDerivMap
     refine mem_chartDomain.mpr ?_
     exact interior_maximal (hVS.trans hεS) V.isOpen hy
   have h0' : HasWeakMFDerivMap I J f fun _ ↦ 0 := h.congr_ae_deriv h0
-  have hzero : HasWeakFDerivOn volume V (writtenInExtChartAt I J x f) 0 := by
-    refine ((hasWeakMFDerivMap_iff.mp h0' x).mono hVD).congr_ae_deriv
-      (Eventually.of_forall fun y ↦ ?_)
-    rw [chartTangentHom_apply]
-    exact (congrArg _ (ContinuousLinearMap.zero_comp _)).trans (ContinuousLinearMap.comp_zero _)
+  have hzero : HasWeakFDerivOn volume V (writtenInExtChartAt I J x f) 0 :=
+    ((hasWeakMFDerivMap_iff.mp h0' x).mono hVD).congr_ae_deriv
+      (Eventually.of_forall fun _ ↦ chartTangentHom_zero ..)
   have hcont : ContinuousOn (writtenInExtChartAt I J x f) (B ∩ range I) := by
     refine ContinuousOn.mono ?_ hεS
     exact (continuousOn_extChartAt (f x)).comp (hf.comp_continuousOn
       ((continuousOn_extChartAt_symm x).mono inter_subset_left)) fun _ hy ↦ hy.2
   have hconv : Convex ℝ (V : Set E) :=
     (convex_ball _ _).inter I.convex_range.interior
-  obtain ⟨c, hc⟩ := eqOn_const_of_hasWeakFDerivOn_zero hzero hconv.isPreconnected hcont hVS
-    fun y hy ↦ Metric.isOpen_ball.inter_closure ⟨hy.1, I.range_subset_closure_interior hy.2⟩
+  obtain ⟨c, hc⟩ := hzero.exists_ae_eq_const hconv.isPreconnected
+  have hc' := isOpen_interior.eqOn_closure_inter_of_ae_eq Metric.isOpen_ball
+    (hcont.mono fun y hy ↦ ⟨hy.2, I.isClosed_range.closure_interior_subset hy.1⟩)
+    continuousOn_const (by rwa [inter_comm])
+  have hc : EqOn (writtenInExtChartAt I J x f) (fun _ ↦ c) (B ∩ range I) := fun y hy ↦
+    hc' ⟨I.range_subset_closure_interior hy.2, hy.1⟩
   -- So it is constant on all of `B ∩ range I`, and `f` is constant near `x`.
   have hxB : extChartAt I x x ∈ B ∩ range I :=
     ⟨Metric.mem_ball_self hε, mem_range_self _⟩

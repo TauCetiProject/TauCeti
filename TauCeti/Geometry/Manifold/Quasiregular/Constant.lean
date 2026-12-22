@@ -10,21 +10,17 @@ public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Null
 import TauCeti.Geometry.Manifold.Sobolev.Map.Constant
 
 /-!
-# The Jacobian of a quasiregular map
+# Quasiregular maps with vanishing Jacobian
 
 Let `f : M → N` be a quasiregular map of oriented Riemannian manifolds of dimension `n ≥ 1`, with a
-weak differential `Df`. Its signed Jacobian `J(Df)` is nonnegative almost everywhere, so it equals
-the volume factor `normDet (Df)`, and it satisfies `J(Df) ≤ ‖Df‖ⁿ ≤ K J(Df)`.
-
-If `J(Df) = 0` almost everywhere, then `Df = 0` almost everywhere, so `f` is locally constant. Hence
-a non-constant quasiregular map of a connected manifold has a positive Jacobian on a set that is not
-null. Positivity almost everywhere is a deeper statement and fails in dimension one: the map
-`t ↦ max 0 t` of the real line is `1`-quasiregular and constant on a half-line.
+weak differential `Df`. If `J(Df) = 0` almost everywhere, then `Df = 0` almost everywhere, so `f`
+is locally constant. Hence a non-constant quasiregular map of a connected manifold has a positive
+Jacobian on a set that is not null. Positivity almost everywhere is a deeper statement and fails
+in dimension one: the map `t ↦ max 0 t` of the real line is `1`-quasiregular and constant on a
+half-line.
 
 ## Main results
 
-* `TauCeti.IsKQuasiregularMap.ae_orientedJacobian_eq_normDet`: `J(Df) = normDet (Df)` almost
-  everywhere.
 * `TauCeti.IsQuasiregularMap.isLocallyConstant_iff_ae_orientedJacobian_eq_zero`: a quasiregular map
   is locally constant exactly when its Jacobian vanishes almost everywhere.
 * `TauCeti.IsQuasiregularMap.frequently_orientedJacobian_pos`,
@@ -56,21 +52,7 @@ variable {E H M F G N : Type*}
   [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
   {n : ℕ} [NeZero n] {oM : Manifold.Orientation I M (Fin n)}
   {oN : Manifold.Orientation J N (Fin n)}
-  {K : ℝ} {f : M → N} {Df : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x)}
-
-/-- The Jacobian of a quasiregular map is, almost everywhere, the unsigned volume factor of its
-weak differential. -/
-theorem IsKQuasiregularMap.ae_orientedJacobian_eq_normDet (hf : IsKQuasiregularMap oM oN K f)
-    (hDf : HasWeakMFDerivMap I J f Df) :
-    ∀ᶠ x in Manifold.ae I M,
-      letI := oM.fact_finrank_tangentSpace x
-      letI := oN.fact_finrank_tangentSpace (f x)
-      (oM.orientationAt x).orientedJacobian (oN.orientationAt (f x)) (Df x).toLinearMap =
-        (Df x).toLinearMap.normDet := by
-  filter_upwards [hf.ae_orientedJacobian_nonneg hDf] with x hx
-  let := oM.fact_finrank_tangentSpace x
-  let := oN.fact_finrank_tangentSpace (f x)
-  exact Orientation.orientedJacobian_eq_normDet_of_nonneg _ _ hx
+  {f : M → N} {Df : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x)}
 
 /-- A quasiregular map is locally constant exactly when its Jacobian vanishes almost everywhere. -/
 theorem IsQuasiregularMap.isLocallyConstant_iff_ae_orientedJacobian_eq_zero
