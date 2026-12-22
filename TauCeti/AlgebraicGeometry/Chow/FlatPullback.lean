@@ -9,12 +9,10 @@ public import TauCeti.AlgebraicGeometry.Chow.OpenRestriction
 public import TauCeti.AlgebraicGeometry.AlgebraicCycle.Principal.FlatPullback
 public import TauCeti.AlgebraicGeometry.Morphisms.PureRelativeDimension
 public import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
-import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.AlgebraicGeometry.Fibers.Dimension.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Over
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.AlgebraicGeometry.Noetherian
-import TauCeti.Topology.LocallyFinite.Basic
 import TauCeti.Topology.Sober
 
 /-!
@@ -249,40 +247,6 @@ theorem cycle_flatPullbackDiv [IsLocallyNoetherian X] [IsLocallyNoetherian W] (f
 
 end Div
 
-section Sigma
-
-variable {X : Scheme.{u}} {m : ℤ}
-
-/-- Families `G j` on `X` whose members lie in the members `s j` of a locally finite family of
-sets, glued to one family. -/
-private def sigma {κ : Type u} (G : κ → RatEquivFamily X m) (s : κ → Set X)
-    (hs : LocallyFinite s) (hGs : ∀ j t, Set.range ((G j).i t) ⊆ s j) : RatEquivFamily X m where
-  ι := Σ j, (G j).ι
-  W p := (G p.1).W p.2
-  i p := (G p.1).i p.2
-  genericPoint_mem p := (G p.1).genericPoint_mem p.2
-  r p := (G p.1).r p.2
-  locallyFinite := hs.sigma (fun j ↦ (G j).locallyFinite) hGs
-
-omit [Field k] in
-/-- The cycle of the glued family is the sum of the cycles of the families. -/
-private lemma cycle_sigma_apply [IsLocallyNoetherian X] {κ : Type u} (G : κ → RatEquivFamily X m)
-    (s : κ → Set X) (hs : LocallyFinite s) (hGs : ∀ j t, Set.range ((G j).i t) ⊆ s j) (x : X) :
-    (sigma G s hs hGs).cycle x = ∑ᶠ j, (G j).cycle x := by
-  -- Only the finitely many members through `x` contribute.
-  have hfin : (Function.support fun p ↦ (sigma G s hs hGs).component p x).Finite :=
-    ((sigma G s hs hGs).locallyFinite.point_finite x).subset fun p hp ↦ by
-      by_contra hx
-      exact hp ((sigma G s hs hGs).component_apply_eq_zero_of_notMem_range p hx)
-  rw [cycle_apply]
-  refine (TauCeti.finsum_sigma (fun p : Σ j, (G j).ι ↦ (sigma G s hs hGs).component p x)
-    hfin).trans (finsum_congr fun j ↦ ?_)
-  rw [cycle_apply]
-  exact finsum_congr fun t ↦
-    congr($((component_def (sigma G s hs hGs) ⟨j, t⟩).trans (component_def (G j) t).symm) x)
-
-end Sigma
-
 section BaseChange
 
 /-! ### Flat pullback of a rational equivalence
@@ -349,7 +313,7 @@ pushforwards to `X` of the flat pullbacks of `div (r j)` to `X ×_Y W j`
 (`RatEquivFamily.cycle_flatPullback_apply`). -/
 noncomputable def flatPullback [Flat f] (n : ℕ) [PureRelativeDimension n f] :
     RatEquivFamily X (m + n) :=
-  sigma (fun j ↦ (baseChange k F f n j).pushforward (pullback.fst f (F.i j)))
+  glue (fun j ↦ (baseChange k F f n j).pushforward (pullback.fst f (F.i j)))
     (fun j ↦ f ⁻¹' Set.range (F.i j)) (F.locallyFinite.preimage_continuous f.continuous)
     fun j t ↦ by
       rintro _ ⟨w, rfl⟩
@@ -367,11 +331,9 @@ theorem cycle_flatPullback_apply [IsLocallyNoetherian X] [IsLocallyNoetherian Y]
     (F.flatPullback k f n).cycle x = ∑ᶠ j, AlgebraicCycle.map (pullback.fst f (F.i j))
       height height (AlgebraicCycle.pullback (pullback.snd f (F.i j)) (div (F.r j))) x := by
   have := f.locallyOfFiniteType_of_isOver (Spec (.of k))
-  refine (cycle_sigma_apply _ _ _ _ x).trans (finsum_congr fun j ↦ ?_)
+  refine (cycle_glue_apply _ _ _ _ x).trans (finsum_congr fun j ↦ ?_)
   have := LocallyOfFiniteType.isLocallyNoetherian (pullback.fst f (F.i j))
-  rw [cycle_pushforward]
-  exact congr(AlgebraicCycle.map (pullback.fst f (F.i j)) height height $(cycle_flatPullbackDiv k
-    (pullback.snd f (F.i j)) n (F.genericPoint_mem j) (F.r j)) x)
+  rw [cycle_pushforward, baseChange, cycle_flatPullbackDiv]
 
 end BaseChange
 
