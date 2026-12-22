@@ -11,12 +11,12 @@ public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Kashiwara
 /-!
 # Kashiwara's generators and the raising and lowering strings
 
-The automorphism `κ = kashiwaraEquiv D q` of the quantized enveloping algebra takes `Eᵢ`, `Fᵢ`,
+The automorphism `Φ = kashiwaraEquiv D q` of the quantized enveloping algebra takes `Eᵢ`, `Fᵢ`,
 `K_y` to `Kᵢ⁻¹ Eᵢ`, `Fᵢ Kᵢ`, `K_y`. It multiplies a product of generators `Eᵢ` by a power of `q` and
 a torus element, and both depend only on the degree of the product. So it does the same to the
 raising string `adStringE D q i j r`, all of whose terms have degree `αⱼ + r αᵢ`:
 
-`κ(xᵣ) = qᵢ^(r(aᵢⱼ + r - 1)) K_(-(dⱼhⱼ + r dᵢhᵢ)) xᵣ`.
+`Φ(xᵣ) = qᵢ^(r(aᵢⱼ + r - 1)) K_(-(dⱼhⱼ + r dᵢhᵢ)) xᵣ`.
 
 For the lowering string `yᵣ` the torus element is on the right and the exponent has the opposite
 sign. There is no hypothesis on `q`, on `i` and `j`, or on `r`.
@@ -25,7 +25,7 @@ sign. There is no hypothesis on `q`, on `i` and `j`, or on `r`.
 
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEquiv_mul_eq_smul_k_neg_mul`,
   `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEquiv_mul_eq_smul_mul_k`: products of homogeneous
-  elements that `κ` multiplies by a scalar and a torus element.
+  elements that `Φ` multiplies by a scalar and a torus element.
 * `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEquiv_adStringE`,
   `TauCeti.QuantizedEnvelopingAlgebra.kashiwaraEquiv_adStringF`: the strings.
 -/
@@ -46,8 +46,8 @@ local notation:max "F^(" n ")" i:max =>
 
 /-! ### Products -/
 
-/-- If `κ x = s K_(-y) x` and `κ x' = s' K_(-y') x'`, and `x` has degree `c`, then
-`κ (x x') = s s' q^⟨c, y'⟩ K_(-(y + y')) x x'`. -/
+/-- Let `Φ = kashiwaraEquiv D q`. If `Φ x = s K_(-y) x` and `Φ x' = s' K_(-y') x'`, and `x` has
+degree `c`, then `Φ (x x') = s s' q^⟨c, y'⟩ K_(-(y + y')) x x'`. -/
 theorem kashiwaraEquiv_mul_eq_smul_k_neg_mul {c : ι →₀ ℤ} {x x' : QuantizedEnvelopingAlgebra D q}
     {y y' : Y} {s s' : K} (hx : x ∈ gradedPiece D q c)
     (h : kashiwaraEquiv D q x = s • (k D q (-y) * x))
@@ -61,8 +61,8 @@ theorem kashiwaraEquiv_mul_eq_smul_k_neg_mul {c : ι →₀ ℤ} {x x' : Quantiz
     neg_add, ← k_mul_k]
   simp only [mul_smul_comm, smul_mul_assoc, smul_smul, mul_assoc]
 
-/-- If `κ x = s x K_y` and `κ x' = s' x' K_(y')`, and `x'` has degree `c`, then
-`κ (x x') = s s' q^⟨c, y⟩ x x' K_(y + y')`. -/
+/-- Let `Φ = kashiwaraEquiv D q`. If `Φ x = s x K_y` and `Φ x' = s' x' K_(y')`, and `x'` has
+degree `c`, then `Φ (x x') = s s' q^⟨c, y⟩ x x' K_(y + y')`. -/
 theorem kashiwaraEquiv_mul_eq_smul_mul_k {c : ι →₀ ℤ} {x x' : QuantizedEnvelopingAlgebra D q}
     {y y' : Y} {s s' : K} (hx' : x' ∈ gradedPiece D q c)
     (h : kashiwaraEquiv D q x = s • (x * k D q y))
@@ -80,14 +80,14 @@ theorem kashiwaraEquiv_mul_eq_smul_mul_k {c : ι →₀ ℤ} {x x' : QuantizedEn
 private theorem natCast_mul_pred (n : ℕ) : ((n * (n - 1) : ℕ) : ℤ) = n * (n - 1) := by
   cases n <;> simp
 
-/-- `κ(Eᵢ^(n)) = qᵢ^(n(n - 1)) K_(-n dᵢhᵢ) Eᵢ^(n)`. -/
+/-- For `Φ = kashiwaraEquiv D q`, `Φ(Eᵢ^(n)) = qᵢ^(n(n - 1)) K_(-n dᵢhᵢ) Eᵢ^(n)`. -/
 theorem kashiwaraEquiv_quantumDividedPower_e (i : ι) (n : ℕ) :
     kashiwaraEquiv D q (E^(n) i) = (q ^ D.symmetrizer i) ^ ((n : ℤ) * (n - 1)) •
       (k D q (-(n • D.simpleTorus i)) * E^(n) i) := by
   rw [map_quantumDividedPower, kashiwaraEquiv_e, quantumDividedPower_normalizedE, simpleKInv_pow,
     ← natCast_mul_pred, zpow_natCast]
 
-/-- `κ(Fᵢ^(n)) = qᵢ^(-n(n - 1)) Fᵢ^(n) K_(n dᵢhᵢ)`. -/
+/-- For `Φ = kashiwaraEquiv D q`, `Φ(Fᵢ^(n)) = qᵢ^(-n(n - 1)) Fᵢ^(n) K_(n dᵢhᵢ)`. -/
 theorem kashiwaraEquiv_quantumDividedPower_f (i : ι) (n : ℕ) :
     kashiwaraEquiv D q (F^(n) i) = (q ^ D.symmetrizer i) ^ (-((n : ℤ) * (n - 1))) •
       ((F^(n) i) * k D q (n • D.simpleTorus i)) := by
