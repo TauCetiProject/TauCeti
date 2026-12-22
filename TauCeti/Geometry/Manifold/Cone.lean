@@ -280,6 +280,7 @@ theorem mvfderiv_parametrization_apply_of_hasDerivAt {φ : ℝ → ℝ} {φ' : �
   have h (c : ℝ) : fderiv ℝ φ p.2 c = φ' * c := by
     rw [hφ.hasFDerivAt.fderiv]
     simp [mul_comm]
+  -- In `e1` and `e2`, `NormedSpace.fromTangentSpace` is the identity on the model space `ℝ`.
   have e1 : mvfderiv 𝓘(ℝ) φ p.2 (tangentSpaceProdEquiv p v).2 =
       φ' * NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2 :=
     (mvfderiv_eq_fderiv_apply _ _ _).trans (h _)

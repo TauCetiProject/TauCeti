@@ -41,6 +41,11 @@ as the original spacetime.
 * `TauCeti.Manifold.isExtension_milneToMinkowski`: the map is an extension.
 * `TauCeti.Manifold.range_milneToMinkowski`: its image is `{|X| < T}`.
 * `TauCeti.Manifold.not_isInextendible_milneMetric`: the Milne region is extendible.
+
+## References
+
+* B. O'Neill, *Semi-Riemannian Geometry with Applications to Relativity*, Academic Press (1983),
+  Chapter 12, for Robertson–Walker spacetimes.
 -/
 
 public section
@@ -171,6 +176,7 @@ theorem fst_mfderiv_milneToMinkowski (p : Cone.radiusDomain × ℝ)
           (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p v).1) +
         p.1 * Real.sinh p.2 * NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2 := by
   rw [tangentSpaceProdEquiv_mfderiv_milneToMinkowski]
+  -- `mvfderiv` is `mfderiv` followed by the identification of the tangent spaces of `ℝ` with `ℝ`.
   exact Cone.mvfderiv_parametrization_apply_of_hasDerivAt (Real.hasDerivAt_cosh p.2) v
 
 /-- The space component of the differential of `milneToMinkowski`. -/
@@ -182,13 +188,14 @@ theorem snd_mfderiv_milneToMinkowski (p : Cone.radiusDomain × ℝ)
           (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p v).1) +
         p.1 * Real.cosh p.2 * NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2 := by
   rw [tangentSpaceProdEquiv_mfderiv_milneToMinkowski]
+  -- `mvfderiv` is `mfderiv` followed by the identification of the tangent spaces of `ℝ` with `ℝ`.
   exact Cone.mvfderiv_parametrization_apply_of_hasDerivAt (Real.hasDerivAt_sinh p.2) v
 
 /-- **The Milne region is isometrically immersed in the Minkowski plane**: `milneToMinkowski` pulls
 the metric of the Minkowski plane back to the metric of the Milne region. -/
 theorem minkowskiProdMetric_mfderiv_milneToMinkowski {l : ℕ∞ω} (p : Cone.radiusDomain × ℝ)
     (v w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
-    minkowskiProdMetric l ℝ (milneToMinkowski p)
+    minkowskiProdMetric ℝ l (milneToMinkowski p)
         (mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) milneToMinkowski p v)
         (mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) milneToMinkowski p w) =
       milneMetric k p v w := by
@@ -249,12 +256,12 @@ theorem range_milneToMinkowski :
 Milne region of every class, although the scale factor of the Milne region tends to `0` at the
 boundary `t = 0`. -/
 theorem isExtension_milneToMinkowski {l : ℕ∞ω} :
-    (milneMetric k).val.IsExtension (minkowskiProdMetric l ℝ).val milneToMinkowski where
+    (milneMetric k).val.IsExtension (minkowskiProdMetric ℝ l).val milneToMinkowski where
   isSmoothEmbedding := by
     have himm : IsImmersion (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) ∞ milneToMinkowski := by
       exact contMDiff_milneToMinkowski.isImmersion_of_injective_mfderiv (by simp) fun p ↦
         ContMDiffNondegenerateMetric.injective_mfderiv_of_apply_mfderiv (g := (milneMetric ∞).val)
-          (g' := (minkowskiProdMetric ∞ ℝ).val) fun v w ↦ by
+          (g' := (minkowskiProdMetric ℝ ∞).val) fun v w ↦ by
             rw [LorentzianMetric.val_apply, LorentzianMetric.val_apply,
               minkowskiProdMetric_mfderiv_milneToMinkowski]
     have hloc := himm.isLocalDiffeomorph rfl (by simp)

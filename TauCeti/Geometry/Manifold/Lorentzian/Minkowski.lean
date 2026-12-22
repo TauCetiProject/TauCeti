@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.TimeOrientation
+public import TauCeti.Geometry.Manifold.Lorentzian.WarpedProd
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.ModelSpace
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
+public import Mathlib.Geometry.Manifold.Riemannian.Basic
 
 /-!
 # Minkowski spacetime
@@ -29,6 +31,9 @@ component is positive at one point, and every time orientation is `[∂_t]` or `
 * `TauCeti.Manifold.minkowskiMetric E k`: the Minkowski metric on `ℝ × E`, a Lorentzian metric
   of every class `C^k`.
 * `TauCeti.Manifold.minkowskiTimeOrientation E k`: its time orientation `[∂_t]`.
+* `TauCeti.Manifold.minkowskiProdMetric E k` and `TauCeti.Manifold.minkowskiProdTimeOrientation E k`:
+  the same metric and time orientation on the product of the manifolds `ℝ` and `E`, the
+  Robertson–Walker spacetime of scale factor `1` and flat fibre.
 
 ## Main results
 
@@ -196,6 +201,85 @@ theorem isFutureCausal_neg_minkowskiTimeOrientation_iff {p : ℝ × E}
   have key (u : ℝ × E) : ‖(-u).2‖ ≤ (-u).1 ∧ -u ≠ 0 ↔ ‖u.2‖ ≤ -u.1 ∧ u ≠ 0 := by simp
   exact (isFutureCausal_neg_iff.trans (isFutureCausal_minkowskiTimeOrientation_iff _)).trans
     (key v)
+
+/-! ### Minkowski space as a product manifold -/
+
+section Prod
+
+open Bundle
+
+variable (E k) in
+/-- **Minkowski space as a product manifold**: the Robertson–Walker metric `-dt² + ⟪dx, dx⟫` of
+scale factor `1` on the product of the manifolds `ℝ` and `E`. The metric
+`TauCeti.Manifold.minkowskiMetric` is the same metric on `ℝ × E` modelled on itself. -/
+@[expose]
+def minkowskiProdMetric : LorentzianMetric (𝓘(ℝ).prod 𝓘(ℝ, E)) (ℝ × E) k :=
+  robertsonWalkerMetric (fun _ ↦ 1) contDiff_const (fun _ ↦ one_ne_zero)
+    ((riemannianMetricVectorSpace E).ofLE le_top)
+
+/-- Minkowski space as a product manifold is the Robertson–Walker spacetime of scale factor `1`
+with flat fibre. -/
+theorem minkowskiProdMetric_eq :
+    minkowskiProdMetric E k =
+      robertsonWalkerMetric (fun _ ↦ 1) contDiff_const (fun _ ↦ one_ne_zero)
+        ((riemannianMetricVectorSpace E).ofLE le_top) :=
+  (rfl)
+
+/-- The metric of Minkowski space as a product manifold is the Minkowski form. -/
+@[simp]
+theorem minkowskiProdMetric_apply (p : ℝ × E) (v w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ, E)) p) :
+    minkowskiProdMetric E k p v w =
+      minkowskiForm E
+        (NormedSpace.fromTangentSpace p.1 (tangentSpaceProdEquiv p v).1,
+          NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2)
+        (NormedSpace.fromTangentSpace p.1 (tangentSpaceProdEquiv p w).1,
+          NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p w).2) := by
+  rw [minkowskiProdMetric_eq, robertsonWalkerMetric_apply, ContMDiffRiemannianMetric.ofLE_inner,
+    riemannianMetricVectorSpace_inner, minkowskiForm_apply, one_pow, one_mul]
+
+/-- Minkowski space `ℝ × E` as a product manifold has signature `(dim E, 1)`. -/
+@[simp]
+theorem signature_minkowskiProdMetric (p : ℝ × E) :
+    (minkowskiProdMetric E k).val.signature p = (Module.finrank ℝ E, 1) := by
+  rw [minkowskiProdMetric_eq, signature_robertsonWalkerMetric]
+
+variable (E k) in
+/-- The time orientation `[∂_t]` of Minkowski space as a product manifold. -/
+def minkowskiProdTimeOrientation : (minkowskiProdMetric E k).TimeOrientation :=
+  robertsonWalkerTimeOrientation _ _ _
+
+/-- The time orientation `[∂_t]` of Minkowski space as a product manifold is that of the
+Robertson–Walker spacetime. -/
+theorem minkowskiProdTimeOrientation_eq :
+    minkowskiProdTimeOrientation E k =
+      robertsonWalkerTimeOrientation contDiff_const (fun _ ↦ one_ne_zero)
+        ((riemannianMetricVectorSpace E).ofLE le_top) :=
+  (rfl)
+
+instance : Nonempty (minkowskiProdMetric E k).TimeOrientation :=
+  ⟨minkowskiProdTimeOrientation E k⟩
+
+/-- **Future-directed causal vectors of Minkowski space as a product manifold.** A tangent vector
+is future-directed causal for `[∂_t]` exactly when it is causal and its time component is
+positive. -/
+theorem isFutureCausal_minkowskiProdTimeOrientation_iff {p : ℝ × E}
+    {v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ, E)) p} :
+    (minkowskiProdTimeOrientation E k).IsFutureCausal v ↔
+      (minkowskiProdMetric E k p).toBilinForm.IsCausal v ∧
+        0 < NormedSpace.fromTangentSpace p.1 (tangentSpaceProdEquiv p v).1 :=
+  isFutureCausal_robertsonWalkerTimeOrientation_iff _ _ _
+
+/-- **Future-directed timelike vectors of Minkowski space as a product manifold.** A tangent vector
+is future-directed timelike for `[∂_t]` exactly when it is timelike and its time component is
+positive. -/
+theorem isFutureTimelike_minkowskiProdTimeOrientation_iff {p : ℝ × E}
+    {v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ, E)) p} :
+    (minkowskiProdTimeOrientation E k).IsFutureTimelike v ↔
+      (minkowskiProdMetric E k p).toBilinForm.IsTimelike v ∧
+        0 < NormedSpace.fromTangentSpace p.1 (tangentSpaceProdEquiv p v).1 :=
+  isFutureTimelike_robertsonWalkerTimeOrientation_iff _ _ _
+
+end Prod
 
 /-! ### Checks in `ℝ^{1+1}` -/
 

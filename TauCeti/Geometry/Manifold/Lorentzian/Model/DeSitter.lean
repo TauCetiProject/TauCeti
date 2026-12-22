@@ -39,6 +39,11 @@ and isometrically in Minkowski space `ℝ × V`, with image the hyperquadric `-s
 * `TauCeti.Manifold.minkowskiMetric_mfderiv_deSitterToMinkowski`: the embedding is isometric.
 * `TauCeti.Manifold.isSmoothEmbedding_deSitterToMinkowski` and
   `TauCeti.Manifold.range_deSitterToMinkowski`: it is a smooth embedding onto the hyperquadric.
+
+## References
+
+* B. O'Neill, *Semi-Riemannian Geometry with Applications to Relativity*, Academic Press (1983),
+  Chapter 12, for Robertson–Walker spacetimes.
 -/
 
 public section
@@ -164,6 +169,7 @@ theorem mvfderiv_deSitterToMinkowski (p : ℝ × Metric.sphere (0 : V) 1)
   have hd := (contMDiff_deSitterToMinkowski (V := V) (n := n) (k := 1)).mdifferentiable
     one_ne_zero p
   rw [hd.mvfderiv_prod_eq_add_apply v, tangentSpaceProdEquiv_apply]
+  -- In `h1`, `NormedSpace.fromTangentSpace` is the identity on the model space `ℝ`.
   have h1 (c : TangentSpace 𝓘(ℝ) p.1) :
       mvfderiv 𝓘(ℝ) (fun t ↦ deSitterToMinkowski V (t, p.2)) p.1 c =
         (Real.cosh p.1 * NormedSpace.fromTangentSpace p.1 c,
@@ -192,6 +198,8 @@ theorem minkowskiMetric_mfderiv_deSitterToMinkowski [FiniteDimensional ℝ V] {l
   have ht (u : TangentSpace (𝓡 n) p.2) := inner_coe_mvfderiv_subtypeVal_sphere p.2 u
   have ht' (u : TangentSpace (𝓡 n) p.2) := (real_inner_comm _ _).trans (ht u)
   refine (minkowskiMetric_apply _ _ _).trans ?_
+  -- `mvfderiv` is `mfderiv` followed by the identification of the tangent spaces of `ℝ × V` with
+  -- `ℝ × V`, which is the identity.
   refine (congrArg₂ (fun a b : ℝ × V ↦ minkowskiForm V a b) (mvfderiv_deSitterToMinkowski p v)
     (mvfderiv_deSitterToMinkowski p w)).trans ?_
   rw [minkowskiForm_apply, deSitterMetric_apply, sphereRoundMetric_inner]

@@ -9,8 +9,6 @@ public import TauCeti.Geometry.Manifold.Lorentzian.TimeOrientation
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.ModelSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.WarpedProd
 public import TauCeti.Geometry.Manifold.VectorField.Prod
-public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.Minkowski
-public import Mathlib.Geometry.Manifold.Riemannian.Basic
 import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
@@ -55,8 +53,6 @@ constant curvature. Models over a proper open time interval are in
 * `TauCeti.Manifold.robertsonWalkerMetric` and `TauCeti.Manifold.robertsonWalkerTimeOrientation`:
   the Robertson–Walker spacetime `ℝ ×_a N` with metric `-dt² + a(t)² h`, and its time orientation
   `[∂_t]`.
-* `TauCeti.Manifold.minkowskiProdMetric`: Minkowski space `ℝ × E` as a product manifold, the
-  Robertson–Walker spacetime of scale factor `1` and flat fibre.
 
 ## Main results
 
@@ -468,45 +464,6 @@ theorem isFutureTimelike_robertsonWalkerTimeOrientation_iff {p : ℝ × N}
         0 < NormedSpace.fromTangentSpace p.1 (tangentSpaceProdEquiv p v).1 :=
   (LorentzianMetric.TimeOrientation.isFutureTimelike_warpedProd_iff ha.contMDiff ha₀ h).trans
     (and_congr_right' isFutureCausal_timeLineTimeOrientation_iff)
-
-/-! ### Minkowski space as a product manifold -/
-
-variable (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-
-variable (k) in
-/-- **Minkowski space as a product manifold**: the Robertson–Walker metric `-dt² + ⟪dx, dx⟫` of
-scale factor `1` on the product of the manifolds `ℝ` and `E`. The metric
-`TauCeti.Manifold.minkowskiMetric` is the same metric on `ℝ × E` modelled on itself. -/
-def minkowskiProdMetric : LorentzianMetric (𝓘(ℝ).prod 𝓘(ℝ, E)) (ℝ × E) k :=
-  robertsonWalkerMetric (fun _ ↦ 1) contDiff_const (fun _ ↦ one_ne_zero)
-    ((riemannianMetricVectorSpace E).ofLE le_top)
-
-/-- Minkowski space as a product manifold is the Robertson–Walker spacetime of scale factor `1`
-with flat fibre. -/
-theorem minkowskiProdMetric_eq :
-    minkowskiProdMetric k E =
-      robertsonWalkerMetric (fun _ ↦ 1) contDiff_const (fun _ ↦ one_ne_zero)
-        ((riemannianMetricVectorSpace E).ofLE le_top) :=
-  (rfl)
-
-variable {E}
-
-/-- The metric of Minkowski space as a product manifold is the Minkowski form. -/
-theorem minkowskiProdMetric_apply (p : ℝ × E) (v w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ, E)) p) :
-    minkowskiProdMetric k E p v w =
-      minkowskiForm E
-        (NormedSpace.fromTangentSpace p.1 (tangentSpaceProdEquiv p v).1,
-          NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2)
-        (NormedSpace.fromTangentSpace p.1 (tangentSpaceProdEquiv p w).1,
-          NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p w).2) := by
-  rw [minkowskiProdMetric_eq, robertsonWalkerMetric_apply, ContMDiffRiemannianMetric.ofLE_inner,
-    riemannianMetricVectorSpace_inner, minkowskiForm_apply, one_pow, one_mul]
-
-/-- Minkowski space `ℝ × E` as a product manifold has signature `(dim E, 1)`. -/
-@[simp]
-theorem signature_minkowskiProdMetric (p : ℝ × E) :
-    (minkowskiProdMetric k E).val.signature p = (Module.finrank ℝ E, 1) := by
-  rw [minkowskiProdMetric_eq, signature_robertsonWalkerMetric]
 
 /-! ### Checks -/
 
