@@ -109,12 +109,15 @@ def seqSMulToConst : seqSMul.{v} a ⟶ Functor.const ℕᵒᵖ where
         ((∏ k ∈ range (n + 1), a k) • 𝟙 M) ≫ 𝟙 M := by
       rw [Linear.smul_comp, Category.id_comp, smul_smul, prod_range_succ_comm, Category.comp_id]
     dsimp only [seqSMul]
-    rw [Functor.ofOpSequence_map_homOfLE_succ]
+    rw [Functor.ofOpSequence_map_homOfLE_succ, Functor.const_obj_map]
     exact h
   naturality M N f := by
     refine NatTrans.ext (funext fun n ↦ ?_)
     have h : f ≫ ((∏ k ∈ range n.unop, a k) • 𝟙 N) = ((∏ k ∈ range n.unop, a k) • 𝟙 M) ≫ f := by
       simp
+    simp only [NatTrans.comp_app, Functor.const_map_app, seqSMul_map_app]
+    -- By `NatTrans.ofOpSequence_app`, the two remaining components are the multiplications in `h`;
+    -- the terms of the tower are `M` and `N` by definition.
     exact h
 
 /-- In level `n`, the map to the constant tower is multiplication by `a₀ ⋯ aₙ₋₁`. -/
@@ -221,6 +224,7 @@ def ihomLocalizationIsoLim
 
 /-- The isomorphism of `Hom_R(S⁻¹R, Y)` with the limit of the tower is
 `TauCeti.ModuleTower.localizationHomToLim`. -/
+@[simp]
 theorem ihomLocalizationIsoLim_hom_app
     (h : ∀ (i : ℕ) (s : S), ∃ j ≥ i, (s : R) ∣ ∏ k ∈ Ico i j, (a k : R)) (Y : ModuleCat.{u} R) :
     (ihomLocalizationIsoLim a h).hom.app Y = ModuleCat.ofHom (localizationHomToLim a Y) :=

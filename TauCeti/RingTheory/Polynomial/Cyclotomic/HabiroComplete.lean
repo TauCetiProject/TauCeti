@@ -339,7 +339,8 @@ def habiroCompletionIsoDerivedLimit :
 
 /-- Under `L_H(M) ≅ Rlim_N M/P_N`, the unit of the Habiro completion is the natural map
 `M ⟶ Rlim_N M/P_N`. For a complex `K`, its composite with the projection to `K/P_N` is the canonical
-map `K ⟶ K/P_N` (`TauCeti.ModuleTower.toDerivedLimitQuotientTower_app_comp_π`). -/
+map `K ⟶ K/P_N`
+(`TauCeti.ModuleTower.toDerivedLimitQuotientTower_app_comp_derivedLimitQuotientTowerπ`). -/
 @[reassoc (attr := simp)]
 theorem derivedCompletionAtUnit_app_comp_habiroCompletionIsoDerivedLimit_hom_app
     (M : DerivedCategory (ModuleCat.{u} R[X])) :

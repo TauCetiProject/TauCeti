@@ -170,6 +170,7 @@ def constLimIso : 𝟭 (ModuleCat.{v} R) ≅ Functor.const ℕᵒᵖ ⋙ limFunc
 variable {R} in
 /-- The isomorphism from `M` to the limit of the constant tower sends `x` to the constant
 family with value `x`. -/
+@[simp]
 theorem constLimIso_hom_app (M : ModuleCat.{v} R) :
     constLimIso.hom.app M = ModuleCat.ofHom (constToLim M) :=
   (rfl)
