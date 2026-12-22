@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.TensorProduct.Basic
+public import TauCeti.LinearAlgebra.TensorProduct.Basis
 public import TauCeti.RingTheory.Isocrystal.DecentBasis.Fiber
 
 /-!
@@ -232,7 +232,8 @@ section Unit
 
 /-! ### The decent fibre of the unit object -/
 
-/-- The image of `K` lies in the decent fibre of the unit object `(L, σ)`: `σ ^ r` fixes it. -/
+/-- The image of `K` lies in the decent fibre of the unit object `(L, σ)`: it is the `K`-span of
+the decent vector `1`. -/
 @[simp]
 theorem algebraMap_mem_decentFiber (k : K) :
     algebraMap K L k ∈ σ.toSemilinearMap.decentFiber K π r := by
