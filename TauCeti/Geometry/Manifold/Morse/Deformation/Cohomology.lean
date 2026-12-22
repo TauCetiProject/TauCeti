@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.HomotopyInvariance
 public import TauCeti.AlgebraicTopology.Cohomology.Triple
 public import TauCeti.Geometry.Manifold.Morse.Deformation.Homology
-public import TauCeti.Topology.Compactness.Compact
 
 /-!
 # Relative cohomology of bands with regular collars
@@ -136,10 +135,8 @@ def singularCohomologySublevelPairIsoSymmetricBand (hf : ContMDiff I 𝓘(ℝ) �
   have hb : c + ε ≤ b := by linarith [hεδ.trans (min_le_right _ _)]
   -- The collars below `c - ε` and above `c + ε` are compact and hold no critical point.
   singularCohomologySublevelPairIsoOfCollars R k N hf ha (by linarith) hb
-    (hcompact.preimage_of_isClosed_subset hf.continuous isClosed_Icc
-      (Icc_subset_Icc le_rfl (by linarith)))
-    (hcompact.preimage_of_isClosed_subset hf.continuous isClosed_Icc
-      (Icc_subset_Icc (by linarith) le_rfl))
+    (isCompact_preimage_Icc_of_subset hf.continuous hcompact le_rfl (by linarith))
+    (isCompact_preimage_Icc_of_subset hf.continuous hcompact (by linarith) le_rfl)
     (mfderiv_ne_zero_of_notMem_Icc hcrit le_rfl (by linarith) fun h ↦ by linarith [h.2])
     (mfderiv_ne_zero_of_notMem_Icc hcrit (by linarith) le_rfl fun h ↦ by linarith [h.1]) n
 
@@ -155,10 +152,8 @@ lemma singularCohomologySublevelPairIsoSymmetricBand_def (hf : ContMDiff I 𝓘(
     singularCohomologySublevelPairIsoSymmetricBand R k N hf hac hcb hcompact hcrit hε hεδ n =
       singularCohomologySublevelPairIsoOfCollars R k N hf (le_sub_comm.1 (hεδ.trans
           (min_le_left _ _))) (by linarith) (le_sub_iff_add_le'.1 (hεδ.trans (min_le_right _ _)))
-        (hcompact.preimage_of_isClosed_subset hf.continuous isClosed_Icc
-          (Icc_subset_Icc le_rfl (by linarith)))
-        (hcompact.preimage_of_isClosed_subset hf.continuous isClosed_Icc
-          (Icc_subset_Icc (by linarith) le_rfl))
+        (isCompact_preimage_Icc_of_subset hf.continuous hcompact le_rfl (by linarith))
+        (isCompact_preimage_Icc_of_subset hf.continuous hcompact (by linarith) le_rfl)
         (mfderiv_ne_zero_of_notMem_Icc hcrit le_rfl (by linarith) fun h ↦ by linarith [h.2])
         (mfderiv_ne_zero_of_notMem_Icc hcrit (by linarith) le_rfl fun h ↦ by linarith [h.1]) n :=
   (rfl)
