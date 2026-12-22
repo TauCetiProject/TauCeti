@@ -14,7 +14,8 @@ import Mathlib.SetTheory.Cardinal.NatCard
 
 A vertex of a simple graph is *simplicial* (`SimpleGraph.IsSimplicial`) when its neighbours are
 pairwise adjacent, that is, when its neighbourhood is a clique. Every vertex of a complete graph is
-simplicial, and so is every vertex with at most one neighbour.
+simplicial, and so is every vertex with at most one neighbour; in a triangle-free graph these are
+the only simplicial vertices.
 
 The main result is Dirac's theorem that a finite chordal graph which is not complete has two
 nonadjacent simplicial vertices (`SimpleGraph.IsChordal.exists_isSimplicial_not_adj`). In
@@ -38,6 +39,8 @@ vertex, which is neither equal nor adjacent to the first because `S` separates t
 
 ## Main results
 
+* `SimpleGraph.isSimplicial_iff_subsingleton_neighborSet`: in a triangle-free graph, a vertex is
+  simplicial exactly when it has at most one neighbour.
 * `SimpleGraph.IsSimplicial.of_embedding`, `SimpleGraph.Iso.isSimplicial_iff`,
   `SimpleGraph.IsSimplicial.induce`: simpliciality is reflected by graph embeddings, invariant under
   isomorphisms, and passes to induced subgraphs.
@@ -92,6 +95,14 @@ theorem isSimplicial_top : (⊤ : SimpleGraph V).IsSimplicial v :=
 /-- A vertex with at most one neighbour is simplicial. -/
 theorem IsSimplicial.of_subsingleton (h : (G.neighborSet v).Subsingleton) : G.IsSimplicial v :=
   IsClique.of_subsingleton h
+
+/-- In a triangle-free graph, in particular in a forest, a vertex is simplicial exactly when it has
+at most one neighbour. -/
+theorem isSimplicial_iff_subsingleton_neighborSet (hG : G.CliqueFree 3) :
+    G.IsSimplicial v ↔ (G.neighborSet v).Subsingleton :=
+  ⟨fun h _ hx _ hy ↦ by_contra fun hxy ↦
+    isIndepSet_neighborSet_of_triangleFree G hG v hx hy hxy (h hx hy hxy),
+    .of_subsingleton⟩
 
 /-- Simpliciality is reflected by graph embeddings: if the image of `v` under an embedding is
 simplicial, then so is `v`. -/
