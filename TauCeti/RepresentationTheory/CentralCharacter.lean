@@ -195,7 +195,7 @@ theorem ker_centralCharacterOfBijectiveAlgebraMap_eq_subgroupOf_stabilizer
 character.** -/
 theorem IntertwiningMap.centralCharacterOfBijectiveAlgebraMap_eq_of_ne_zero
     (h : Function.Bijective (algebraMap k (IntertwiningMap ρ ρ)))
-    (h' : Function.Bijective (algebraMap k (IntertwiningMap σ σ))) {f : IntertwiningMap ρ σ}
+    (h' : Function.Bijective (algebraMap k (IntertwiningMap σ σ))) (f : IntertwiningMap ρ σ)
     (hf : f ≠ 0) :
     ρ.centralCharacterOfBijectiveAlgebraMap h = σ.centralCharacterOfBijectiveAlgebraMap h' := by
   obtain ⟨v, hv⟩ := DFunLike.ne_iff.1 hf
