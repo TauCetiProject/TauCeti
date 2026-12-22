@@ -69,12 +69,8 @@ theorem card_subtype_card_quotient_le_eq_sum_stirlingSecond (n : ℕ) :
   have := Fintype.ofFinite (Setoid α)
   simp_rw [← card_subtype_card_quotient_eq_stirlingSecond, Nat.card_eq_fintype_card,
     Fintype.card_subtype]
-  rw [card_eq_sum_card_fiberwise (f := fun r : Setoid α => Nat.card (Quotient r))
-    (t := range (n + 1)) fun r hr => by simpa [Nat.lt_succ_iff] using hr]
-  refine sum_congr rfl fun j hj => ?_
-  rw [filter_filter]
-  refine congrArg card (filter_congr fun r _ => ?_)
-  exact and_iff_right_of_imp fun h => h ▸ Nat.lt_succ_iff.1 (mem_range.1 hj)
+  simpa only [mem_range, Nat.lt_succ_iff] using (sum_card_fiberwise_eq_card_filter univ
+    (range (n + 1)) fun r : Setoid α => Nat.card (Quotient r)).symm
 
 /-- **Bell numbers count equivalence relations.** On a finite type `α`, the equivalence
 relations number `B(Nat.card α)`, the Bell number. -/
