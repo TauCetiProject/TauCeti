@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Lift
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.Polynomial.Basic
 public import TauCeti.RepresentationTheory.InvariantForm.Hermitian
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.CentralScalar
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitHecke.JointEigenvectors
 
 /-!
@@ -28,6 +27,8 @@ off `S`.
 ## Main results
 
 * `Representation.span_isSphericalOff_eq`: `M` is spanned by its vectors spherical off `S`.
+* `Representation.splitHeckeOperator_apply_mem_of_forall_glnHeckePolynomialOperator_apply_mem`:
+  in characteristic zero, the Hecke operators `T_{w,j}` from the Hecke polynomials `H_w(x)`.
 * `Representation.span_isSphericalOff_eq_of_glnHeckePolynomialOperator`: the same for `M` stable
   under the Hecke polynomials.
 * `Representation.le_of_forall_isSphericalOff_mem`: `M ≤ N` once `N` contains every vector of `M`
@@ -40,7 +41,9 @@ Adapted from `New.le_span_isSphericalOff` in
 <https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
 which descends from grh-lean (<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026
 Anthropic, PBC). There the representation is on algebraic modular forms of a weight.
-`Representation.le_of_forall_isSphericalOff_mem` is adapted from `New.Selmer.le_of_isotypic_mem`
+`Representation.splitHeckeOperator_apply_mem_of_forall_glnHeckePolynomialOperator_apply_mem` is
+adapted from `New.heckeSplit_mem_of_heckePolyOp` in `src/Lib/Weil/Unramified/SplitHecke.lean`, and
+`Representation.le_of_forall_isSphericalOff_mem` from `New.Selmer.le_of_isotypic_mem`
 in `src/New/Congruences/FirstOrder/HeckeStrings.lean` of the same repository, there for the forms
 of a descent pair.
 -/
@@ -95,6 +98,21 @@ theorem span_isSphericalOff_eq {B : W →ₗ⋆[𝕜] W →ₗ[𝕜] 𝕜} (hρ 
   simp only [P, dite_eq_left hwT]
   exact hasSplitHeckePolynomialAt_glnHeckePolynomial (hsph w hwT hvM) fun j ↦
     Module.End.mem_eigenspace_iff.1 ((mem_iInf _).1 hv (⟨w, hwT⟩, (j : ℕ)))
+
+omit [StarRing 𝕜] [IsAlgClosed 𝕜] in
+/-- **The Hecke operators from the Hecke polynomial.** In characteristic zero, if the Hecke
+polynomial `H_w(x) = ∑_{0 ≤ i ≤ n} (-x)^i q^{i(i-1)/2} T_{w,i}` at a split place `w` sends `v`
+into a subspace `M` for every `x`, then so does every Hecke operator `T_{w,j}`. -/
+theorem splitHeckeOperator_apply_mem_of_forall_glnHeckePolynomialOperator_apply_mem [CharZero 𝕜]
+    {w : HeightOneSpectrum (𝓞 E)} {hw : w.conjPlace ≠ w} {M : Submodule 𝕜 W} {v : W}
+    (h : ∀ x, glnHeckePolynomialOperator (Nat.card (𝓞 E ⧸ w.asIdeal) : 𝕜)
+      (fun i : Fin (n + 1) ↦ ρ.splitHeckeOperator w hw i) x v ∈ M) (j : ℕ) :
+    ρ.splitHeckeOperator w hw j v ∈ M := by
+  have hq : (Nat.card (𝓞 E ⧸ w.asIdeal) : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 Nat.card_pos.ne'
+  rcases le_or_gt n j with hj | hj
+  · simpa [splitHeckeOperator_of_le hw ρ hj] using
+      apply_mem_of_forall_glnHeckePolynomialOperator_apply_mem hq h (Fin.last n)
+  · exact apply_mem_of_forall_glnHeckePolynomialOperator_apply_mem hq h ⟨j, by omega⟩
 
 /-- **A space stable under the Hecke polynomials is spanned by vectors spherical off `S`.** This is
 `Representation.span_isSphericalOff_eq` in characteristic zero, with `M` stable under the Hecke
