@@ -91,9 +91,9 @@ theorem diracNonlinearFourierBoundary_ae_eq_iff_eqOn (hq : MemLp q 2 (volume.res
     diracScatteringRhoLimit_eq_upperHalfPlanePoissonIntegralFun hp hz,
     upperHalfPlanePoissonIntegralFun_congr_ae h]
 
-/-- **`q^*` determines `b(∞, ·)`.** Potentials square-integrable on `[0, ∞)` whose non-linear Fourier
-transforms agree almost everywhere on `ℝ` have the same infinite-time reflection numerator on the
-upper half-plane. -/
+/-- **`q^*` determines `b(∞, ·)`.** Potentials square-integrable on `[0, ∞)` whose non-linear
+Fourier transforms agree almost everywhere on `ℝ` have the same infinite-time reflection numerator
+on the upper half-plane. -/
 theorem eqOn_diracScatteringBLimit_of_ae_eq (hq : MemLp q 2 (volume.restrict (Ici 0)))
     (hp : MemLp p 2 (volume.restrict (Ici 0)))
     (h : diracNonlinearFourierBoundary q =ᵐ[volume] diracNonlinearFourierBoundary p) :
@@ -118,8 +118,8 @@ theorem diracNonlinearFourierBoundary_ae_eq_zero_iff (hq : MemLp q 2 (volume.res
   · rw [diracNonlinearFourierBoundary_congr_ae h, diracNonlinearFourierBoundary_zero_potential,
       Pi.zero_apply]
 
-/-- For `q` square-integrable on `[0, ∞)`, the non-linear Fourier transform `q^` is zero on the upper
-half-plane exactly when `q` is zero almost everywhere on `[0, ∞)`. -/
+/-- For `q` square-integrable on `[0, ∞)`, the non-linear Fourier transform `q^` is zero on the
+upper half-plane exactly when `q` is zero almost everywhere on `[0, ∞)`. -/
 theorem eqOn_diracScatteringRhoLimit_zero_iff (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     EqOn (diracScatteringRhoLimit q) 0 upperHalfPlaneSet ↔ q =ᵐ[volume.restrict (Ici 0)] 0 := by
   rw [← diracNonlinearFourierBoundary_ae_eq_zero_iff hq]
