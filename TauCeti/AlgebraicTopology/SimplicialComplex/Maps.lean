@@ -139,6 +139,13 @@ theorem comp_assoc [DecidableEq δ] (h : SimplicialMap P P') (g : SimplicialMap 
   apply DFunLike.coe_injective
   simp only [coe_comp, Function.comp_def]
 
+/-- A simplicial map with a simplicial right inverse maps its source complex onto its target:
+the target is the image complex of the source. -/
+theorem map_eq_of_comp_eq_id [DecidableEq α] (f : SimplicialMap K L) (g : SimplicialMap L K)
+    (hfg : f.comp g = id L) : K.map f = L := by
+  refine le_antisymm f.map_le fun τ hτ => mem_map_iff.mpr ⟨τ.image g, g.map_face hτ, ?_⟩
+  rw [Finset.image_image, ← coe_comp, hfg, coe_id, Finset.image_id]
+
 /-- Restrict the domain of a simplicial map to a subcomplex. -/
 def domainRestrict (f : SimplicialMap K L) (h : K' ≤ K) : SimplicialMap K' L where
   toFun := f
@@ -178,6 +185,11 @@ theorem coe_inclusion [DecidableEq α] (h : K ≤ K') : ⇑(inclusion h) = _root
 @[simp]
 theorem inclusion_apply [DecidableEq α] (h : K ≤ K') (x : α) : inclusion h x = x :=
   (rfl)
+
+/-- The inclusion of a subcomplex is injective. -/
+theorem inclusion_injective [DecidableEq α] (h : K ≤ K') : Function.Injective (inclusion h) := by
+  rw [coe_inclusion]
+  exact Function.injective_id
 
 end SimplicialMap
 
@@ -291,6 +303,17 @@ theorem map_id [DecidableEq α] (c : RealizationCell K n) :
       (by simp) = c := by
   apply Subtype.ext
   simp
+
+/-- The inclusion of a subcomplex keeps the vertices of each cell. This is not a `simp` lemma:
+`simp` proves it from `map_face`, `coe_faceOrderHom_apply` and `coe_inclusion`. -/
+theorem val_val_map_inclusion [DecidableEq α] (c : RealizationCell K n)
+    {K' : AbstractSimplicialComplex α}
+    (h : K.toPreAbstractSimplicialComplex ≤ K'.toPreAbstractSimplicialComplex) :
+    (c.map (PreAbstractSimplicialComplex.SimplicialMap.inclusion h)
+      (PreAbstractSimplicialComplex.SimplicialMap.inclusion_injective h).injOn).val.val =
+        c.val.val := by
+  refine Finset.coe_injective ?_
+  rw [coe_map_face, PreAbstractSimplicialComplex.SimplicialMap.coe_inclusion, Set.image_id]
 
 /-- Mapping a cell successively agrees with mapping it along the composite simplicial map. -/
 theorem map_map {γ : Type*} [DecidableEq γ] {P : AbstractSimplicialComplex γ}

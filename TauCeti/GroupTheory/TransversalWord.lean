@@ -31,6 +31,8 @@ This file records the word calculus through `TauCeti.lWord` and the three identi
 useful: `TauCeti.lWord_mem`, `TauCeti.lWord_mul_lWord`, and
 `TauCeti.transversal_mul_lWord`, the last of which is the rewriting rule
 `t u * ℓᵗ_u(γ) = γ * t (γ⁻¹ • u)` that turns a `U`-cocycle relation into a `G`-cocycle relation.
+Along `n` steps of the inverse orbit of `g` the words telescope to the word of `g ^ n`
+(`TauCeti.prod_ofFn_lWord_eq_lWord_pow`).
 It also records how the word changes when the transversal does (`TauCeti.transversalDiff` and
 `TauCeti.transversalDiff_mul_lWord`), computes the word of the composite transversal
 `Subgroup.compositeTransversal` of a tower `V ≤ U ≤ G` as the word of `V ≤ U` evaluated at the word
@@ -41,7 +43,8 @@ the two-element transversal `{1, s}` (`Subgroup.indexTwoTransversal`): on an ele
 subgroup it is `γ` at the trivial coset and `s⁻¹ * γ * s` at the other, and on an element outside
 it is `γ * s` and `s⁻¹ * γ` respectively. For a normal subgroup contained in the given one, the
 word of an element of that normal subgroup at any coset is its conjugate by the representative
-(`TauCeti.lWord_of_mem_of_normal`).
+(`TauCeti.lWord_of_mem_of_normal`); more generally, so is the word of any element whose
+conjugates all lie in the given subgroup (`TauCeti.lWord_eq_conj_of_forall_conj_mem`).
 A homomorphism inducing a map of coset spaces carries the word of a transversal to the word of
 any transversal extending its image (`TauCeti.lWord_map`).
 Continuity of `γ ↦ ℓᵗ_u(γ)` for
@@ -113,6 +116,23 @@ theorem lWord_inv (u : G ⧸ U) (γ : G) : lWord U t u γ⁻¹ = (lWord U t (γ 
   rw [inv_inv, inv_mul_cancel, lWord_one] at h
   exact mul_eq_one_iff_eq_inv.mp h
 
+/-- Telescoping product of `TauCeti.lWord` along `n` steps of the inverse orbit of `g`: by the
+cocycle law `TauCeti.lWord_mul_lWord`, it is the transversal word of `g ^ n`. -/
+theorem prod_ofFn_lWord_eq_lWord_pow (g : G) (q : G ⧸ U) (n : ℕ) :
+    (List.ofFn fun k : Fin n ↦ lWord U t ((g⁻¹ ^ (k : ℕ)) • q) g).prod =
+      lWord U t q (g ^ n) := by
+  induction n generalizing q with
+  | zero => simp
+  | succ n ih =>
+    rw [List.ofFn_succ, List.prod_cons]
+    have hshift :
+        (fun k : Fin n ↦ lWord U t ((g⁻¹ ^ (k.succ : ℕ)) • q) g) =
+          fun k : Fin n ↦ lWord U t ((g⁻¹ ^ (k : ℕ)) • (g⁻¹ • q)) g := by
+      funext k
+      simp [pow_succ, mul_smul]
+    rw [hshift, ih (g⁻¹ • q), Fin.val_zero, pow_zero, one_smul, lWord_mul_lWord,
+      ← pow_succ']
+
 /-- At the coset of the identity, the transversal word of an element of `U` is that element
 conjugated by the chosen representative of that coset: no hypothesis on `t` is needed, and for a
 transversal normalized by `t 1 = 1` the word is the element itself. This is the reduction that
@@ -124,19 +144,26 @@ theorem lWord_mk_one_of_mem {γ : G} (hγ : γ ∈ U) :
     simpa [QuotientGroup.eq] using hγ
   rw [lWord_def, h]
 
+/-- If every conjugate `s⁻¹ * γ * s` lies in `U`, the transversal word of `γ` at any coset is
+`γ` conjugated by the chosen representative of the coset: such an element fixes every coset of
+`U`, so no hypothesis on `t` is needed. -/
+theorem lWord_eq_conj_of_forall_conj_mem {γ : G} (hγ : ∀ s : G, s⁻¹ * γ * s ∈ U) (u : G ⧸ U) :
+    lWord U t u γ = (t u)⁻¹ * γ * t u := by
+  have h : γ⁻¹ • u = u := by
+    induction u using QuotientGroup.induction_on with
+    | H g =>
+      rw [MulAction.Quotient.smul_mk, QuotientGroup.eq, smul_eq_mul, mul_inv_rev, inv_inv]
+      exact hγ g
+  rw [lWord_def, h]
+
 /-- For a normal subgroup `N` contained in `U`, the transversal word of an element of `N` at any
 coset is that element conjugated by the chosen representative of the coset: an element of `N`
 fixes every coset of `U`, so no hypothesis on `t` is needed. This is the reduction that turns the
 restriction of a corestriction sum to `N` into a sum of conjugates; `U` itself need not be
 normal. -/
 theorem lWord_of_mem_of_normal {N : Subgroup G} [N.Normal] (hNU : N ≤ U) {γ : G} (hγ : γ ∈ N)
-    (u : G ⧸ U) : lWord U t u γ = (t u)⁻¹ * γ * t u := by
-  have h : γ⁻¹ • u = u := by
-    induction u using QuotientGroup.induction_on with
-    | H g =>
-      rw [MulAction.Quotient.smul_mk, QuotientGroup.eq, smul_eq_mul, mul_inv_rev, inv_inv]
-      exact hNU (‹N.Normal›.conj_mem' γ hγ g)
-  rw [lWord_def, h]
+    (u : G ⧸ U) : lWord U t u γ = (t u)⁻¹ * γ * t u :=
+  lWord_eq_conj_of_forall_conj_mem U t (fun s ↦ hNU (‹N.Normal›.conj_mem' γ hγ s)) u
 
 /-- A map `e : G ⧸ U → G' ⧸ U'` of coset spaces induced by `φ : G →* G'`, so that
 `e ⟦g⟧ = ⟦φ g⟧`, turns translation by `g` into translation by `φ g`. -/
@@ -225,7 +252,7 @@ theorem quotientEquivProdOfLE'_inv_smul_symm (a : G ⧸ U) (b : U ⧸ V.subgroup
   let e := Subgroup.quotientEquivProdOfLE' hVU t ht
   apply e.symm.injective
   rw [e.symm_apply_apply]
-  induction b using Quotient.inductionOn' with
+  induction b using Quotient.inductionOn with
   | _ b =>
       -- Quotient induction exposes representatives on both sides of the translated coset.
       change QuotientGroup.mk (γ⁻¹ * (t a * (b : G))) =

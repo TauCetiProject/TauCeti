@@ -20,12 +20,16 @@ contracting `U ⊗ X ⊗ V` against the unit does not depend on which way `X` is
 
 * `CategoryTheory.HalfBraiding.β_tensorUnit_hom`: a half-braiding at the unit is the composite of
   the unitors;
+* `CategoryTheory.HalfBraiding.β_hom_comp_tensorHom_comp_leftUnitor_hom`: contracting both
+  inputs of a half-braiding to the tensor unit removes the half-braiding;
 * `CategoryTheory.HalfBraiding.monoidal_inv`: the inverse of a half-braiding at a tensor product,
   computed from the factors;
 * `CategoryTheory.HalfBraiding.naturality_inv`: naturality of the inverse of a half-braiding;
 * `CategoryTheory.HalfBraiding.inv_whiskerRight_comp_whiskerLeft`: for `g : U ⊗ V ⟶ 𝟙_ C`,
   contracting `U ⊗ X ⊗ V` with `g` after moving `X` to the left of `U` agrees with doing so after
   moving `X` to the right of `V`;
+* `CategoryTheory.Center.mkIso`: an isomorphism in the centre from an isomorphism of underlying
+  objects commuting with the half-braidings;
 * `CategoryTheory.Center.braiding_hom_f'` and `CategoryTheory.Center.braiding_inv_f'`: the
   braiding of the centre is computed by the half-braiding of its first factor.
 
@@ -68,6 +72,19 @@ theorem β_tensorUnit_hom : (b.β (𝟙_ C)).hom = (ρ_ X).hom ≫ (λ_ X).inv :
   rw [← cancel_mono (λ_ X).hom]
   simpa [whiskerRight_id] using congrArg (fun f ↦ (ρ_ _).inv ≫ f ≫ (ρ_ _).hom) h₃
 
+/-- Contracting both inputs to the tensor unit removes the half-braiding. -/
+theorem β_hom_comp_tensorHom_comp_leftUnitor_hom {U : C}
+    (e : X ⟶ 𝟙_ C) (f : U ⟶ 𝟙_ C) :
+    (b.β U).hom ≫ (f ⊗ₘ e) ≫ (λ_ (𝟙_ C)).hom =
+      (e ⊗ₘ f) ≫ (λ_ (𝟙_ C)).hom := by
+  calc
+    _ = X ◁ f ≫ (ρ_ X).hom ≫ e := by
+      rw [tensorHom_def, Category.assoc, ← b.naturality_assoc, b.β_tensorUnit_hom]
+      simp
+    _ = _ := by
+      simp only [tensorHom_def', whiskerRight_id, Category.assoc]
+      monoidal
+
 /-- The inverse of a half-braiding at a tensor product, computed from the factors. -/
 @[simp]
 theorem monoidal_inv (U U' : C) :
@@ -101,6 +118,18 @@ theorem inv_whiskerRight_comp_whiskerLeft {U V : C} (g : U ⊗ V ⟶ 𝟙_ C) :
 end HalfBraiding
 
 namespace Center
+
+/-- Construct an isomorphism in the Drinfeld centre from an isomorphism of underlying objects
+commuting with the half-braidings. Unlike `CategoryTheory.Center.isoMk`, whose inverse has
+underlying morphism `inv f.f`, the inverse here has underlying morphism `e.inv`. -/
+@[expose, simps]
+def mkIso {X Y : Center C} (e : X.1 ≅ Y.1)
+    (comm : ∀ U, e.hom ▷ U ≫ (Y.2.β U).hom = (X.2.β U).hom ≫ U ◁ e.hom) : X ≅ Y where
+  hom := ⟨e.hom, comm⟩
+  inv := ⟨e.inv, fun U ↦ (CommSq.horiz_inv (f := whiskerRightIso e U) (i := whiskerLeftIso U e)
+    ⟨comm U⟩).w⟩
+  hom_inv_id := by ext; exact e.hom_inv_id
+  inv_hom_id := by ext; exact e.inv_hom_id
 
 /-- The braiding of the centre has underlying morphism the half-braiding of its first factor.
 Mathlib's `CategoryTheory.Center.braiding_hom_f` states this for the auxiliary definition

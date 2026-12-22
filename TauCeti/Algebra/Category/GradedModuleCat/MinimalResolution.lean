@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.GradedModuleCat.Resolution
-public import TauCeti.Algebra.Homology.Ext.ProjectiveResolution
-public import TauCeti.Algebra.Module.GradedModule.Nakayama
+public import TauCeti.Algebra.Homology.Ext.Projective.Resolution
+public import TauCeti.Algebra.Module.GradedModule.Nakayama.Basic
+import TauCeti.Algebra.Category.GradedModuleCat.Reduction
 import TauCeti.Algebra.Module.Submodule.Map
+import TauCeti.CategoryTheory.EpiMono
 
 /-!
 # Ext and uniqueness of minimal graded resolutions
@@ -92,22 +94,15 @@ theorem IsMinimal.differential_comp_eq_zero (hr : r.IsMinimal)
 positive-action-annihilated target. This also explains the degree-zero Ext computation. -/
 noncomputable def IsMinimal.augmentationLinearEquiv (hr : r.IsMinimal)
     (hN : (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k N) = ⊥) :
-    (M ⟶ N) ≃ₗ[k] (r.termObj 0 ⟶ N) := by
-  refine LinearEquiv.ofBijective (Linear.leftComp k N r.augmentation) ⟨?_, ?_⟩
-  · intro f g hfg
-    exact (cancel_epi r.augmentation).mp hfg
-  · intro f
-    let S := ShortComplex.mk (r.differential 0) r.augmentation
-      r.differential_zero_comp_augmentation
-    have hS : S.Exact := (GradedModuleCat.exact_iff).mpr r.exact_d_π
-    exact hS.desc' f (hr.differential_comp_eq_zero hN 0 f)
+    (M ⟶ N) ≃ₗ[k] (r.termObj 0 ⟶ N) :=
+  r.augmentationLinearEquiv (hr.differential_comp_eq_zero hN 0)
 
 /-- The augmentation equivalence is precomposition with the original augmentation. -/
 @[simp]
 theorem IsMinimal.augmentationLinearEquiv_apply (hr : r.IsMinimal)
     (hN : (⨆ (i : ℤ) (_ : 0 < i), 𝒜 i) • (⊤ : Submodule k N) = ⊥) (f : M ⟶ N) :
     hr.augmentationLinearEquiv hN f = r.augmentation ≫ f :=
-  (rfl)
+  r.augmentationLinearEquiv_apply (hr.differential_comp_eq_zero hN 0) f
 
 open GradedModuleCat in
 /-- Iterating minimal projective surjections along successive kernels gives a minimal resolution.
@@ -206,14 +201,9 @@ theorem IsMinimal.isIso_hom_of_homotopyEquiv
     (hb₁ : ∀ n, ∃ b : ℤ, ∀ p < b, (r.grading n).piece p = ⊥)
     (hb₂ : ∀ n, ∃ b : ℤ, ∀ p < b, (r₂.grading n).piece p = ⊥)
     (e : HomotopyEquiv r.toProjectiveResolution.complex r₂.toProjectiveResolution.complex) :
-    IsIso e.hom := by
-  have := hr₁.isIso_of_homotopy_id hb₁ e.homotopyHomInvId
-  have := hr₂.isIso_of_homotopy_id hb₂ e.homotopyInvHomId
-  have : Mono e.hom := mono_of_mono e.hom e.inv
-  have : IsSplitEpi e.hom := IsSplitEpi.mk'
-    { section_ := inv (e.inv ≫ e.hom) ≫ e.inv
-      id := by simp }
-  exact isIso_of_mono_of_isSplitEpi e.hom
+    IsIso e.hom :=
+  IsIso.of_isIso_comp_of_isIso_comp (hr₂.isIso_of_homotopy_id hb₂ e.homotopyInvHomId)
+    (hr₁.isIso_of_homotopy_id hb₁ e.homotopyHomInvId)
 
 /-- **Uniqueness of minimal graded projective resolutions.** Any two minimal graded projective
 resolutions of `M` whose terms have bounded-below gradings are isomorphic as chain complexes in

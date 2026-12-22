@@ -1,0 +1,127 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.ODE.RungeKutta.Basic
+import Mathlib.LinearAlgebra.Vandermonde
+
+/-!
+# Butcher's simplifying assumptions
+
+Butcher's simplifying assumptions are polynomial conditions on a Butcher tableau `(A, b, c)`
+which reduce the number of order conditions that have to be checked by hand, and which the
+collocation methods satisfy. They are indexed from zero:
+
+* `B(p)`: `∑ i, b i * c i ^ q = 1 / (q + 1)` for `q < p`, so the quadrature rule with nodes `c`
+  and weights `b` integrates `τ ^ q` over `[0, 1]` exactly;
+* `C(η)`: `∑ j, A i j * c j ^ q = c i ^ (q + 1) / (q + 1)` for every stage `i` and `q < η`, so
+  the quadrature rule with nodes `c` and weights `A i` integrates `τ ^ q` over `[0, c i]`
+  exactly.
+
+`B(1)` is the consistency condition `∑ i, b i = 1`, and `C(1)` is the row-sum condition
+`c i = ∑ j, A i j`. With distinct nodes, `B(s)` determines the weights and `C(s)` determines the
+matrix of an `s`-stage tableau, by the invertibility of the Vandermonde matrix of the nodes.
+
+## Main declarations
+
+* `TauCeti.ButcherTableau.SimplifyingB`: the condition `B(p)`.
+* `TauCeti.ButcherTableau.SimplifyingC`: the condition `C(η)`.
+
+## Main results
+
+* `TauCeti.ButcherTableau.simplifyingB_one_iff`: `B(1)` holds iff `∑ i, b i = 1`.
+* `TauCeti.ButcherTableau.simplifyingC_one_iff`: `C(1)` holds iff `c i = ∑ j, A i j` for all
+  `i`.
+* `TauCeti.ButcherTableau.b_eq_of_simplifyingB`: two `s`-stage tableaux with the same distinct
+  nodes which both satisfy `B(s)` have the same weights.
+* `TauCeti.ButcherTableau.A_eq_of_simplifyingC`: two `s`-stage tableaux with the same distinct
+  nodes which both satisfy `C(s)` have the same matrix.
+
+## References
+
+* E. Hairer, S. P. Nørsett and G. Wanner, *Solving Ordinary Differential Equations I: Nonstiff
+  Problems*, 2nd ed., Springer, 1993, Section II.7, (7.11).
+* J. C. Butcher, *Numerical Methods for Ordinary Differential Equations*, 3rd ed., Wiley, 2016,
+  Subsection 321.
+-/
+
+public section
+
+open Function
+
+namespace TauCeti
+
+namespace ButcherTableau
+
+variable {s : ℕ} (T : ButcherTableau s)
+
+/-- Butcher's simplifying assumption **`B(p)`**: `∑ i, b i * c i ^ q = 1 / (q + 1)` for every
+`q < p`. The quadrature rule with nodes `c` and weights `b` is exact on polynomials of degree
+`< p` over `[0, 1]`. -/
+def SimplifyingB (p : ℕ) : Prop := ∀ q < p, ∑ i, T.b i * T.c i ^ q = 1 / (q + 1)
+
+/-- Butcher's simplifying assumption **`C(η)`**: `∑ j, A i j * c j ^ q = c i ^ (q + 1) / (q + 1)`
+for every stage `i` and every `q < η`. For each `i`, the quadrature rule with nodes `c` and
+weights `A i` is exact on polynomials of degree `< η` over `[0, c i]`. -/
+def SimplifyingC (η : ℕ) : Prop :=
+  ∀ q < η, ∀ i, ∑ j, T.A i j * T.c j ^ q = T.c i ^ (q + 1) / (q + 1)
+
+variable {T}
+
+theorem simplifyingB_iff {p : ℕ} :
+    T.SimplifyingB p ↔ ∀ q < p, ∑ i, T.b i * T.c i ^ q = 1 / (q + 1) :=
+  Iff.rfl
+
+theorem simplifyingC_iff {η : ℕ} :
+    T.SimplifyingC η ↔ ∀ q < η, ∀ i, ∑ j, T.A i j * T.c j ^ q = T.c i ^ (q + 1) / (q + 1) :=
+  Iff.rfl
+
+theorem SimplifyingB.mono {p p' : ℕ} (hB : T.SimplifyingB p) (hp : p' ≤ p) :
+    T.SimplifyingB p' :=
+  fun q hq ↦ hB q (hq.trans_le hp)
+
+theorem SimplifyingC.mono {η η' : ℕ} (hC : T.SimplifyingC η) (hη : η' ≤ η) :
+    T.SimplifyingC η' :=
+  fun q hq ↦ hC q (hq.trans_le hη)
+
+variable (T) in
+@[simp]
+theorem simplifyingB_zero : T.SimplifyingB 0 := fun _ hq ↦ absurd hq (Nat.not_lt_zero _)
+
+variable (T) in
+@[simp]
+theorem simplifyingC_zero : T.SimplifyingC 0 := fun _ hq ↦ absurd hq (Nat.not_lt_zero _)
+
+/-- `B(1)` is the consistency condition `∑ i, b i = 1`. -/
+theorem simplifyingB_one_iff : T.SimplifyingB 1 ↔ ∑ i, T.b i = 1 := by
+  simp [simplifyingB_iff]
+
+/-- `C(1)` is the row-sum condition `c i = ∑ j, A i j`. -/
+theorem simplifyingC_one_iff : T.SimplifyingC 1 ↔ ∀ i, T.c i = ∑ j, T.A i j := by
+  simp [simplifyingC_iff, eq_comm]
+
+/-- With distinct nodes, `B(s)` determines the weights of an `s`-stage tableau: two tableaux with
+the same injective nodes which both satisfy `B(s)` have the same weights. -/
+theorem b_eq_of_simplifyingB {T' : ButcherTableau s} (hc : Injective T.c) (hcc : T.c = T'.c)
+    (hB : T.SimplifyingB s) (hB' : T'.SimplifyingB s) : T.b = T'.b := by
+  rw [← sub_eq_zero]
+  refine Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero hc fun q ↦ ?_
+  simp only [Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
+  rw [hB q q.isLt, hcc, hB' q q.isLt, sub_self]
+
+/-- With distinct nodes, `C(s)` determines the matrix of an `s`-stage tableau: two tableaux with
+the same injective nodes which both satisfy `C(s)` have the same matrix. -/
+theorem A_eq_of_simplifyingC {T' : ButcherTableau s} (hc : Injective T.c) (hcc : T.c = T'.c)
+    (hC : T.SimplifyingC s) (hC' : T'.SimplifyingC s) : T.A = T'.A := by
+  funext i
+  rw [← sub_eq_zero]
+  refine Matrix.eq_zero_of_forall_pow_sum_mul_pow_eq_zero hc fun q ↦ ?_
+  simp only [Pi.sub_apply, sub_mul, Finset.sum_sub_distrib]
+  rw [hC q q.isLt i, hcc, hC' q q.isLt i, sub_self]
+
+end ButcherTableau
+
+end TauCeti

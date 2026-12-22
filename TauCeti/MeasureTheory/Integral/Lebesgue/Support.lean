@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Group.Basic
-public import Mathlib.MeasureTheory.Integral.Lebesgue.Basic
+public import Mathlib.Analysis.Normed.MulAction
+public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
@@ -24,6 +24,15 @@ can carry all the mass. No measurability assumption on the function is needed.
 
 A function supported in a measurable set `s` and bounded in norm by `ε` has lower integral of its
 norm at most `ε μ(s)` (`MeasureTheory.lintegral_enorm_le_ofReal_mul_measure`).
+
+## Cut-off functions
+
+Multiplying a function `u` by a scalar cutoff `χ` with `‖χ‖ ≤ M` almost everywhere on a set `s`
+and `‖χ‖ = 0` almost everywhere outside `s` gives `∫⁻ ‖χ • u‖ₑ ≤ M ∫⁻_s ‖u‖ₑ`
+(`TauCeti.lintegral_enorm_smul_le_mul_setLIntegral`). Neither `s`, `χ` nor `u` need be
+measurable: for a nonmeasurable function the Lebesgue integral `∫⁻` of its extended norm is the
+lower integral (the supremum over measurable minorants), and the statement is about these lower
+integrals. For an a.e.-strongly measurable `f`, `∫⁻ ‖f‖ₑ` is the `L¹` seminorm `eLpNorm f 1 μ`.
 -/
 
 public section
@@ -74,3 +83,29 @@ theorem lintegral_enorm_le_ofReal_mul_measure {α G : Type*} [MeasurableSpace α
     exact zero_le
 
 end MeasureTheory
+
+namespace TauCeti
+
+open MeasureTheory Set
+open scoped NNReal
+
+/-- Multiplying by a cutoff `χ` whose seminorm is almost everywhere at most `M` on `s` and zero
+outside `s` bounds the Lebesgue integral of the extended norm by `M` times that over `s`:
+`∫⁻ ‖χ • u‖ₑ ≤ M ∫⁻_s ‖u‖ₑ`. Neither `s` nor the functions need be measurable; for nonmeasurable
+functions both integrals are lower integrals. -/
+theorem lintegral_enorm_smul_le_mul_setLIntegral {α 𝕜 E : Type*} [MeasurableSpace α]
+    {μ : Measure α} {s : Set α} [SeminormedAddGroup 𝕜] [SeminormedAddGroup E]
+    [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E] {χ : α → 𝕜} {M : ℝ≥0}
+    (hχ : ∀ᵐ x ∂μ, ‖χ x‖₊ ≤ s.indicator (fun _ => M) x) (u : α → E) :
+    ∫⁻ x, ‖χ x • u x‖ₑ ∂μ ≤ M * ∫⁻ x in s, ‖u x‖ₑ ∂μ := by
+  rw [← lintegral_const_mul' _ _ ENNReal.coe_ne_top]
+  refine (lintegral_mono_ae (hχ.mono fun x hx => eNorm_smul_le.trans ?_)).trans
+    (lintegral_indicator_le _ s)
+  by_cases hxs : x ∈ s
+  · rw [indicator_of_mem hxs] at hx ⊢
+    gcongr
+    exact eNorm_le_coe.2 hx
+  · rw [indicator_of_notMem hxs, nonpos_iff_eq_zero] at hx
+    simp [eNorm_eq_nnNorm, hx]
+
+end TauCeti

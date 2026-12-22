@@ -9,6 +9,7 @@ public import TauCeti.Probability.Renewal.Restart.Basic
 public import TauCeti.Probability.Renewal.Excess.Memoryless
 public import TauCeti.Probability.Renewal.UnusedTail
 public import Mathlib.Probability.IdentDistribIndep
+import TauCeti.Probability.Independence.Basic
 
 /-!
 # Stationary future laws of exponential renewals
@@ -69,12 +70,6 @@ theorem identDistrib_renewalRestart_of_expMeasure
   have hEU : IndepFun (renewalExcess T t) (renewalUnusedTail T t) P :=
     ((indepFun_renewalUnusedTail_renewalCountNat_renewalExcess hT hindep hid hzero t).comp
       measurable_id measurable_snd).symm
-  have hhead : IndepFun (T 0) (fun ω n ↦ T (n + 1) ω) P := by
-    have h := hindep.indepFun_set {0} (Ici 1) (by simp) hT
-    exact h.comp
-      (by fun_prop : Measurable (fun z : ({0} : Set ℕ) → ℝ≥0 ↦ z ⟨0, by simp⟩))
-      (by fun_prop : Measurable (fun z : Ici (1 : ℕ) → ℝ≥0 ↦
-        fun n ↦ z ⟨n + 1, Nat.le_add_left 1 n⟩))
   let join (p : ℝ≥0 × (ℕ → ℝ≥0)) : ℕ → ℝ≥0
     | 0 => p.1
     | n + 1 => p.2 n
@@ -82,7 +77,7 @@ theorem identDistrib_renewalRestart_of_expMeasure
     apply Measurable.of_eval
     intro n
     cases n <;> fun_prop
-  convert (hE.prodMk hU hEU hhead).comp hjoin using 1 <;>
+  convert (hE.prodMk hU hEU (hindep.indepFun_zero_succ hT)).comp hjoin using 1 <;>
     (funext ω n; cases n <;>
       simp [join, renewalRestart_succ, renewalUnusedTail_apply, Nat.add_right_comm])
 
@@ -124,5 +119,20 @@ theorem hasLaw_renewalCountNat_sub_poissonMeasure
   have h := (identDistrib_renewalCountNat_sub_of_expMeasure hT hindep hlaw t).comp
     (measurable_pi_apply s)
   exact h.symm.hasLaw (hasLaw_renewalCountNat_poissonMeasure hindep hlaw s)
+
+/-- The count increment `N t - N s` has Poisson law with mean `r * (t - s)`. For `t ≤ s` both
+sides are degenerate: the truncated difference of counts and the mean both vanish. -/
+theorem hasLaw_renewalCountNat_sub_renewalCountNat_poissonMeasure
+    (hT : ∀ n, Measurable (T n)) (hindep : iIndepFun T P)
+    (hlaw : ∀ n, HasLaw (fun ω ↦ (T n ω : ℝ)) (expMeasure r) P) (s t : ℝ≥0) :
+    HasLaw (fun ω ↦ renewalCountNat T t ω - renewalCountNat T s ω)
+      (poissonMeasure (r * (t - s))) P := by
+  rcases le_total s t with hst | hts
+  · have h := hasLaw_renewalCountNat_sub_poissonMeasure hT hindep hlaw s (t - s)
+    rwa [add_tsub_cancel_of_le hst] at h
+  · have := hindep.isProbabilityMeasure
+    rw [tsub_eq_zero_of_le hts, mul_zero, poissonMeasure_zero]
+    exact hasLaw_dirac_of_ae_eq (ae_of_all _ fun ω ↦
+      Nat.sub_eq_zero_of_le (monotone_renewalCountNat T ω hts))
 
 end TauCeti.Probability

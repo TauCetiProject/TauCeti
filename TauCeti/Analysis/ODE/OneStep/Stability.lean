@@ -34,6 +34,8 @@ propagates the bound from one node to the next.
 * `TauCeti.norm_sub_le_gronwallBound_of_oneStep_of_lipschitzOnWith`: its local form, for an
   increment function that is only Lipschitz on balls of radius `r` around the `z n`, as long as
   the bound stays below `r`.
+* `TauCeti.norm_sub_le_gronwallBound_of_oneStep_of_norm_sub_le`: the same bound when the
+  increment function only satisfies the Lipschitz estimate between the two sequences.
 * `TauCeti.norm_sub_le_gronwallBound_of_perturbed_oneStep`: the error of a numerical solution
   perturbed by at most `ε` in each step.
 * `TauCeti.norm_oneStepSeq_sub_oneStepSeq_le`: Lipschitz dependence of the numerical solution on
@@ -54,6 +56,14 @@ namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
+/-- A negative residual rate forces nonnegative steps to vanish. -/
+private theorem steps_eq_zero_of_residual_le_mul_neg {Φ : ℝ → E → ℝ → E} {t₀ τ : ℝ}
+    {h : ℕ → ℝ} {N : ℕ} {z : ℕ → E} (hh : ∀ n < N, 0 ≤ h n)
+    (hz : ∀ n < N, ‖z (n + 1) - z n - h n • Φ (meshNode t₀ h n) (z n) (h n)‖ ≤ h n * τ)
+    (hτ : τ < 0) :
+    ∀ n < N, h n = 0 := fun n hn ↦
+  le_antisymm (nonpos_of_mul_nonneg_left ((norm_nonneg _).trans (hz n hn)) hτ) (hh n hn)
+
 /-- The error recursion of one step: if `φ` is `L`-Lipschitz between `z` and `y`, and `z'`, `y'`
 follow one step of size `s ≥ 0` up to residuals `s τ` and `ρ`, the error grows to at most
 `(1 + s L) ‖z - y‖ + s τ + ρ`. -/
@@ -73,14 +83,62 @@ private theorem norm_sub_le_one_add_mul_mul_add {φ : E → E} {z z' y y' : E} {
   rw [hsplit]
   linarith
 
-/-- **Discrete stability, local form.** Let the steps be nonnegative and `τ ≥ 0`. If
+/-- **Discrete stability along two sequences.** On a mesh with nonnegative steps, let
+`u ↦ Φ (t_n) u (h n)` satisfy the Lipschitz estimate
+`‖Φ (t_n) (z n) (h n) - Φ (t_n) (Y n) (h n)‖ ≤ L ‖z n - Y n‖` between the two sequences for each
+`n < N`, and let `z` and `Y` satisfy the recursion of the method up to residuals of norm at most
+`h n * τ` and `ρ n`. Then for `n ≤ N`,
+`‖z n - Y n‖ ≤ gronwallBound (‖z 0 - Y 0‖ + ∑ k < n, ρ k) L τ (t_n - t₀)`.
+
+No sign condition on `τ` is needed: if `τ < 0` the residual bound forces all steps to vanish. -/
+theorem norm_sub_le_gronwallBound_of_oneStep_of_norm_sub_le {Φ : ℝ → E → ℝ → E} {t₀ τ : ℝ}
+    {h ρ : ℕ → ℝ} {L : ℝ≥0} {N : ℕ} {z Y : ℕ → E} (hh : ∀ n < N, 0 ≤ h n)
+    (hΦ : ∀ n < N, ‖Φ (meshNode t₀ h n) (z n) (h n) - Φ (meshNode t₀ h n) (Y n) (h n)‖ ≤
+      L * ‖z n - Y n‖)
+    (hz : ∀ n < N, ‖z (n + 1) - z n - h n • Φ (meshNode t₀ h n) (z n) (h n)‖ ≤ h n * τ)
+    (hY : ∀ n < N, ‖Y (n + 1) - Y n - h n • Φ (meshNode t₀ h n) (Y n) (h n)‖ ≤ ρ n)
+    {n : ℕ} (hn : n ≤ N) :
+    ‖z n - Y n‖ ≤
+      gronwallBound (‖z 0 - Y 0‖ + ∑ k ∈ range n, ρ k) L τ (meshNode t₀ h n - t₀) := by
+  have hρ : ∀ n < N, 0 ≤ ρ n := fun n hn ↦ (norm_nonneg _).trans (hY n hn)
+  -- The case `τ ≥ 0`, by induction on `n`.
+  have key : ∀ τ' : ℝ, 0 ≤ τ' →
+      (∀ n < N, ‖z (n + 1) - z n - h n • Φ (meshNode t₀ h n) (z n) (h n)‖ ≤ h n * τ') →
+      ∀ n ≤ N, ‖z n - Y n‖ ≤
+        gronwallBound (‖z 0 - Y 0‖ + ∑ k ∈ range n, ρ k) L τ' (meshNode t₀ h n - t₀) := by
+    intro τ' hτ' hz' n hn
+    induction n with
+    | zero => simp [gronwallBound_x0]
+    | succ n ih =>
+      have hnN : n < N := hn
+      have hstep := norm_sub_le_one_add_mul_mul_add (φ := fun u ↦ Φ (meshNode t₀ h n) u (h n))
+        (hh n hnN) (hΦ n hnN) (hz' n hnN) (hY n hnN)
+      convert le_gronwallBound_add_of_le_one_add_mul_add
+        (add_nonneg (norm_nonneg _) (sum_nonneg fun k hk ↦ hρ k ((mem_range.1 hk).trans hnN)))
+        L.coe_nonneg hτ' (hh n hnN) (hρ n hnN) (sub_nonneg.2 (self_le_meshNode hh hnN.le))
+        (ih hnN.le) hstep using 2
+      · rw [sum_range_succ, add_assoc]
+      · rw [meshNode_succ]
+        ring
+  rcases le_or_gt 0 τ with hτ | hτ
+  · exact key τ hτ hz n hn
+  · -- A negative `τ` forces every step to vanish, so all nodes equal `t₀`; apply the case
+    -- `τ = 0`, at which the Grönwall bound at time `0` is the same.
+    have h0 := steps_eq_zero_of_residual_le_mul_neg hh hz hτ
+    have hnode : meshNode t₀ h n - t₀ = 0 := by
+      rw [meshNode_sub_self]
+      exact sum_eq_zero fun k hk ↦ h0 k ((mem_range.1 hk).trans_le hn)
+    have := key 0 le_rfl (fun n hn ↦ by simpa [h0 n hn] using hz n hn) n hn
+    rw [hnode, gronwallBound_x0] at this ⊢
+    exact this
+
+/-- **Discrete stability, local form.** Let the steps be nonnegative. If
 `u ↦ Φ (t_n) u (h n)` is `L`-Lipschitz on the closed ball of radius `r` around `z n` for each
 `n < N`, and the Grönwall bound at `n = N` is at most `r`, then the bound of
 `TauCeti.norm_sub_le_gronwallBound_of_oneStep` holds for every `n ≤ N`: the sequence `Y` never
 leaves the balls. -/
 theorem norm_sub_le_gronwallBound_of_oneStep_of_lipschitzOnWith {Φ : ℝ → E → ℝ → E}
     {t₀ τ r : ℝ} {h ρ : ℕ → ℝ} {L : ℝ≥0} {N : ℕ} {z Y : ℕ → E} (hh : ∀ n < N, 0 ≤ h n)
-    (hτ : 0 ≤ τ)
     (hΦ : ∀ n < N,
       LipschitzOnWith L (fun u ↦ Φ (meshNode t₀ h n) u (h n)) (closedBall (z n) r))
     (hz : ∀ n < N, ‖z (n + 1) - z n - h n • Φ (meshNode t₀ h n) (z n) (h n)‖ ≤ h n * τ)
@@ -90,10 +148,6 @@ theorem norm_sub_le_gronwallBound_of_oneStep_of_lipschitzOnWith {Φ : ℝ → E 
     ‖z n - Y n‖ ≤
       gronwallBound (‖z 0 - Y 0‖ + ∑ k ∈ range n, ρ k) L τ (meshNode t₀ h n - t₀) := by
   have hρ : ∀ n < N, 0 ≤ ρ n := fun n hn ↦ (norm_nonneg _).trans (hY n hn)
-  have hδ : ∀ n ≤ N, 0 ≤ ‖z 0 - Y 0‖ + ∑ k ∈ range n, ρ k := fun n hn ↦
-    add_nonneg (norm_nonneg _) <| sum_nonneg fun k hk ↦ hρ k ((mem_range.1 hk).trans_le hn)
-  have hx : ∀ n ≤ N, 0 ≤ meshNode t₀ h n - t₀ := fun n hn ↦
-    sub_nonneg.2 (self_le_meshNode hh hn)
   -- The Grönwall bound at `n ≤ N` is at most the one at `N`, hence at most `r`.
   have hmono : ∀ n ≤ N,
       gronwallBound (‖z 0 - Y 0‖ + ∑ k ∈ range n, ρ k) L τ (meshNode t₀ h n - t₀) ≤ r := by
@@ -104,25 +158,28 @@ theorem norm_sub_le_gronwallBound_of_oneStep_of_lipschitzOnWith {Φ : ℝ → E 
         hρ k (mem_range.1 hk)
     calc _ ≤ gronwallBound (‖z 0 - Y 0‖ + ∑ k ∈ range N, ρ k) L τ (meshNode t₀ h n - t₀) :=
           gronwallBound_mono_δ _ _ _ (add_le_add_right hsum _)
-      _ ≤ _ := gronwallBound_mono (hδ N le_rfl) hτ L.coe_nonneg <|
-          sub_le_sub_right (monotoneOn_meshNode hh (Set.mem_Iic.2 hn) (Set.mem_Iic.2 le_rfl) hn) _
-  induction n with
-  | zero => simp [gronwallBound_x0]
-  | succ n ih =>
-    have hnN : n < N := hn
-    have ih := ih hnN.le
-    have hmem : Y n ∈ closedBall (z n) r := by
+      _ ≤ _ := by
+        rcases le_or_gt 0 τ with hτ | hτ
+        · exact gronwallBound_mono (add_nonneg (norm_nonneg _) (sum_nonneg fun k hk ↦
+            hρ k (mem_range.1 hk))) hτ L.coe_nonneg <|
+            sub_le_sub_right (meshNode_le_meshNode_of_le hh hn) _
+        · -- A negative `τ` forces every step to vanish, so `t_n = t_N = t₀`.
+          have h0 := steps_eq_zero_of_residual_le_mul_neg hh hz hτ
+          rw [meshNode_sub_self, meshNode_sub_self,
+            sum_eq_zero fun k hk ↦ h0 k ((mem_range.1 hk).trans_le hn),
+            sum_eq_zero fun k hk ↦ h0 k (mem_range.1 hk)]
+  -- By strong induction, `Y k` stays in the ball around `z k` for `k < n`, which gives the
+  -- Lipschitz estimate of the two-sequence theorem up to `n`.
+  induction n using Nat.strong_induction_on with
+  | _ n ih =>
+    refine norm_sub_le_gronwallBound_of_oneStep_of_norm_sub_le (N := n)
+      (fun k hk ↦ hh k (hk.trans_le hn)) (fun k hk ↦ ?_) (fun k hk ↦ hz k (hk.trans_le hn))
+      (fun k hk ↦ hY k (hk.trans_le hn)) le_rfl
+    have hkN : k < N := hk.trans_le hn
+    have hmem : Y k ∈ closedBall (z k) r := by
       rw [mem_closedBall, dist_eq_norm, norm_sub_rev]
-      exact ih.trans (hmono n hnN.le)
-    have hstep := norm_sub_le_one_add_mul_mul_add (φ := fun u ↦ Φ (meshNode t₀ h n) u (h n))
-      (hh n hnN)
-      ((hΦ n hnN).norm_sub_le (mem_closedBall_self (dist_nonneg.trans hmem)) hmem)
-      (hz n hnN) (hY n hnN)
-    convert le_gronwallBound_add_of_le_one_add_mul_add (hδ n hnN.le) L.coe_nonneg hτ (hh n hnN)
-      (hρ n hnN) (hx n hnN.le) ih hstep using 2
-    · rw [sum_range_succ, add_assoc]
-    · rw [meshNode_succ]
-      ring
+      exact (ih k hk hkN.le).trans (hmono k hkN.le)
+    exact (hΦ k hkN).norm_sub_le (mem_closedBall_self (dist_nonneg.trans hmem)) hmem
 
 /-- **Discrete stability of one-step methods.** On a mesh with nonnegative steps, let
 `u ↦ Φ (t_n) u (h n)` be `L`-Lipschitz for each `n < N`, and let `z` and `Y` satisfy the
@@ -138,23 +195,8 @@ theorem norm_sub_le_gronwallBound_of_oneStep {Φ : ℝ → E → ℝ → E} {t�
     {n : ℕ} (hn : n ≤ N) :
     ‖z n - Y n‖ ≤
       gronwallBound (‖z 0 - Y 0‖ + ∑ k ∈ range n, ρ k) L τ (meshNode t₀ h n - t₀) := by
-  rcases le_or_gt 0 τ with hτ | hτ
-  · exact norm_sub_le_gronwallBound_of_oneStep_of_lipschitzOnWith hh hτ
-      (fun n hn ↦ (hΦ n hn).lipschitzOnWith) hz hY le_rfl hn
-  · -- A negative `τ` forces every step to vanish, so all nodes equal `t₀`; apply the case
-    -- `τ = 0`, at which the Grönwall bound at time `0` is the same.
-    have h0 : ∀ n < N, h n = 0 := fun n hn ↦
-      le_antisymm (nonpos_of_mul_nonneg_left ((norm_nonneg _).trans (hz n hn)) hτ) (hh n hn)
-    have hz' : ∀ n < N, ‖z (n + 1) - z n - h n • Φ (meshNode t₀ h n) (z n) (h n)‖ ≤ h n * 0 := by
-      intro n hn
-      simpa [h0 n hn] using hz n hn
-    have hnode : meshNode t₀ h n - t₀ = 0 := by
-      rw [meshNode_sub_self]
-      exact sum_eq_zero fun k hk ↦ h0 k ((mem_range.1 hk).trans_le hn)
-    have := norm_sub_le_gronwallBound_of_oneStep_of_lipschitzOnWith hh le_rfl
-      (fun n hn ↦ (hΦ n hn).lipschitzOnWith) hz' hY le_rfl hn
-    rw [hnode, gronwallBound_x0] at this ⊢
-    exact this
+  exact norm_sub_le_gronwallBound_of_oneStep_of_norm_sub_le hh
+    (fun n hn ↦ (hΦ n hn).norm_sub_le _ _) hz hY hn
 
 /-- **Perturbed steps.** On a mesh with nonnegative steps and an `L`-Lipschitz increment
 function, if the defect of the curve `y` at the nodes is at most `h n * τ` and each step of `Y`

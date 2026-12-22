@@ -108,6 +108,13 @@ lemma mapPoints_apply {A B : CommAlgCat.{w} R} (φ : A ⟶ B)
     mapPoints (H := H) φ f = toConv (φ.hom.comp f.ofConv) :=
   AlgHom.mapValue_apply φ.hom f
 
+/-- On the point given by an algebra homomorphism `f`, `mapPoints` is post-composition with the
+algebra homomorphism `φ`. -/
+-- Not `@[simp]`, for the same reason as `mapPoints_apply`; use it by name.
+lemma mapPoints_toConv {A B : CommAlgCat.{w} R} (φ : A ⟶ B) (f : H →ₐ[R] A) :
+    mapPoints (H := H) φ (toConv f) = toConv (φ.hom.comp f) := by
+  rw [mapPoints_apply, ofConv_toConv]
+
 /-- `mapPoints` preserves identity morphisms of value algebras. -/
 @[simp]
 lemma mapPoints_id (A : CommAlgCat.{w} R) :
@@ -175,6 +182,33 @@ lemma pointsFunctor_map_apply_apply {A B : CommAlgCat.{w} R} (φ : A ⟶ B)
       φ.hom (f.ofConv h) := by
   erw [pointsFunctor_map, mapPoints_apply]
   rw [WithConv.ofConv_toConv, AlgHom.comp_apply]
+
+/-- The image of an `A`-point under `pointsFunctor.map φ` is its image under change of the value
+algebra along `φ`. -/
+lemma pointsFunctor_map_eq_mapValue {A B : CommAlgCat.{w} R} (φ : A ⟶ B)
+    (f : points (H := H) A) :
+    (pointsFunctor (H := H)).map φ f = AlgHom.mapValue φ.hom f := by
+  apply WithConv.ofConv_injective
+  ext x
+  rw [pointsFunctor_map_apply_apply, AlgHom.mapValue_apply, WithConv.ofConv_toConv,
+    AlgHom.comp_apply]
+
+/-- A natural transformation `α` of functors to commutative algebras, whiskered by
+`pointsFunctor`, acts at `X` by post-composition with the component `α.app X`. -/
+lemma whiskerRight_pointsFunctor_app_hom {C : Type*} [Category C] {F G : C ⥤ CommAlgCat.{w} R}
+    (α : F ⟶ G) (X : C) :
+    ((Functor.whiskerRight α (pointsFunctor (H := H))).app X).hom =
+      AlgHom.mapValue (H := H) (α.app X).hom :=
+  -- The component of the whiskered transformation is `mapPoints (α.app X)` by definition.
+  rfl
+
+/-- Whiskering by `pointsFunctor` preserves injectivity of components: points are determined by
+their images under an injective algebra homomorphism. -/
+lemma whiskerRight_pointsFunctor_app_injective {C : Type*} [Category C]
+    {F G : C ⥤ CommAlgCat.{w} R} {α : F ⟶ G} {X : C} (hα : Function.Injective (α.app X).hom) :
+    Function.Injective ((Functor.whiskerRight α (pointsFunctor (H := H))).app X) := by
+  -- The coercion of a `GrpCat` morphism is the coercion of its underlying monoid homomorphism.
+  exact (whiskerRight_pointsFunctor_app_hom (H := H) α X ▸ AlgHom.mapValue_injective hα :)
 
 /-- The group-valued functor of a family of point subgroups stable under change of value
 algebra: every value-algebra morphism `φ : A ⟶ B` maps `S A` into `S B`, and the functor acts on

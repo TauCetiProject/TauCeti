@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.Complement.CrossedProjection
+public import TauCeti.GroupTheory.GroupAction.Regular.Basic
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
+import TauCeti.GroupTheory.SemidirectProduct
 
 /-!
 # Crossed projections and orbit equivalences along point-stabilizer complements
@@ -24,6 +26,19 @@ Evaluation at `a` injects `N` into `α`
 `α` it defines an equivalence `Subgroup.IsComplement'.stabilizerOrbitEquiv : N ≃ α` whose inverse
 recovers the crossed projection along orbits
 (`Subgroup.IsComplement'.stabilizerOrbitEquiv_symm_smul`).
+
+A normal subgroup `N` of `G` acting regularly on `α` is complemented by the stabilizer of each
+point `a`, and `G` is the semidirect product of `N` and that stabilizer by Mathlib's
+`SemidirectProduct.mulEquivSubgroup`. The component in `N` of `g : G` is the unique `n` with
+`n • a = g • a` (`Subgroup.mulEquivSubgroup_symm_apply_left_of_regular`), and its component in the
+stabilizer is `n⁻¹ * g` (`Subgroup.coe_mulEquivSubgroup_symm_apply_right_of_regular`).
+
+## References
+
+* P. J. Cameron, *Permutation Groups*, London Mathematical Society Student Texts 45, Cambridge
+  University Press, 1999, §1.7, for the semidirect decomposition by a regular normal subgroup.
+* J. D. Dixon and B. Mortimer, *Permutation Groups*, Graduate Texts in Mathematics 163, Springer,
+  1996, Exercise 1.6.16.
 -/
 
 public section
@@ -113,3 +128,32 @@ theorem coe_stabilizerOrbitEquiv_symm_smul [MulAction.IsPretransitive G α] (b :
   hs.stabilizerOrbitEquiv.apply_symm_apply b
 
 end Subgroup.IsComplement'
+
+namespace Subgroup
+
+open MulAction
+
+variable {G α : Type*} [Group G] [MulAction G α] (N : Subgroup G) [N.Normal] [IsPretransitive N α]
+  [IsCancelSMul N α] (a : α)
+
+/-- Let `N` be a normal subgroup of `G` acting regularly on `α`, and `a : α`. In the semidirect
+product decomposition of `G` by `N` and the stabilizer of `a`, the component in `N` of `g : G` is
+the coordinate of `g • a`, the unique `n : N` with `n • a = g • a`. -/
+theorem mulEquivSubgroup_symm_apply_left_of_regular (g : G) :
+    ((SemidirectProduct.mulEquivSubgroup (N.isComplement'_stabilizer_of_regular a)).symm g).left =
+      (regularEquiv N a).symm (g • a) :=
+  have h := N.isComplement'_stabilizer_of_regular a
+  (h.mulEquivSubgroup_symm_left_eq_crossedProjection g).trans
+    ((h.crossedProjection_eq_iff_smul_eq g _).mpr (regularEquiv_symm_smul N a (g • a)))
+
+/-- Let `N` be a normal subgroup of `G` acting regularly on `α`, and `a : α`. In the semidirect
+product decomposition of `G` by `N` and the stabilizer of `a`, the component in the stabilizer of
+`g : G` is `n⁻¹ * g`, where `n : N` is the coordinate of `g • a`. -/
+theorem coe_mulEquivSubgroup_symm_apply_right_of_regular (g : G) :
+    (((SemidirectProduct.mulEquivSubgroup (N.isComplement'_stabilizer_of_regular a)).symm g).right :
+      G) = ((regularEquiv N a).symm (g • a) : G)⁻¹ * g := by
+  rw [SemidirectProduct.mulEquivSubgroup_symm_apply_right, IsComplement.equiv_snd_eq_inv_mul,
+    ← SemidirectProduct.mulEquivSubgroup_symm_apply_left,
+    mulEquivSubgroup_symm_apply_left_of_regular]
+
+end Subgroup

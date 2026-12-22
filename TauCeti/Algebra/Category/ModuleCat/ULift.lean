@@ -9,6 +9,9 @@ public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Ulift
 public import Mathlib.Algebra.Module.ULift
 public import Mathlib.RingTheory.Finiteness.Defs
+public import TauCeti.Algebra.Category.ModuleCat.FilteredColimits
+import Mathlib.Algebra.Category.ModuleCat.Adjunctions
+import Mathlib.CategoryTheory.Adjunction.Limits
 import Mathlib.RingTheory.Finiteness.Small
 
 /-!
@@ -24,14 +27,20 @@ When `R` is small in the universe `w`, the universe lift functor `ModuleCat.ulif
 `ModuleCat.{w} R` to `ModuleCat.{max w w'} R` preserves and reflects projective and injective
 modules (`ModuleCat.projective_ulift_iff`, `ModuleCat.injective_ulift_iff`),
 and every finitely generated module in the larger universe is, up to isomorphism, the lift of one
-in universe `w` (`ModuleCat.exists_uliftFunctor_obj_iso`).
+in universe `w` (`ModuleCat.exists_uliftFunctor_obj_iso`). The lift also preserves limits of
+diagrams in the larger universe when the ring and source modules are in the same universe, and it
+preserves filtered colimits indexed in the universe of its source, with no constraint on the
+universe of the ring (`ModuleCat.uliftFunctor_preservesFilteredColimitsOfSize`): followed by the
+forgetful functor it is the forgetful functor followed by the universe lift of types
+(`ModuleCat.uliftFunctorForgetIso`), and the forgetful functor of modules preserves filtered
+colimits (`ModuleCat.forget_preservesFilteredColimits`) and reflects them.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory
+open CategoryTheory Limits
 
 universe u v w w'
 
@@ -86,6 +95,31 @@ theorem exists_uliftFunctor_obj_iso [Small.{w} R] (X : ModuleCat.{max w w'} R)
   have : Small.{w} X := Module.Finite.small R X
   exact ⟨of R (Shrink.{w} X), Module.Finite.equiv (Shrink.linearEquiv R X).symm,
     ⟨(ULift.moduleEquiv.trans (Shrink.linearEquiv R X)).toModuleIso⟩⟩
+
+/-- For modules in the universe of the scalar ring, the universe lift preserves limits
+indexed in the target universe. This applies to matching families on large sites. -/
+noncomputable instance (priority := 100) uliftFunctor_preservesLimitsOfSize :
+    PreservesLimitsOfSize.{w', max v w} (uliftFunctor.{w, v} R) where
+  preservesLimitsOfShape := by
+    intro J _
+    have : PreservesLimitsOfShape J (uliftFunctor.{w, v} R ⋙ forget _) :=
+      preservesLimitsOfShape_of_natIso (uliftFunctorForgetIso.{w} R).symm
+    have : ReflectsLimitsOfShape J (forget (ModuleCat.{max v w} R)) :=
+      ⟨by intro K; exact reflectsLimit_of_reflectsIsomorphisms K _⟩
+    exact preservesLimitsOfShape_of_reflects_of_preserves (uliftFunctor.{w, v} R) (forget _)
+
+/-- The universe lift of modules preserves filtered colimits indexed in the universe of its
+source. -/
+instance uliftFunctor_preservesFilteredColimitsOfSize :
+    PreservesFilteredColimitsOfSize.{w', w'} (uliftFunctor.{w, w'} R) where
+  preserves_filtered_colimits J _ _ := by
+    have : PreservesColimitsOfShape J (uliftFunctor.{w, w'} R ⋙ forget _) :=
+      preservesColimitsOfShape_of_natIso (uliftFunctorForgetIso.{w} R).symm
+    have : PreservesFilteredColimitsOfSize.{w', w'} (forget (ModuleCat.{max w' w} R)) :=
+      preservesFilteredColimitsOfSize_shrink.{w', max w' w, w', max w' w} _
+    have : ReflectsColimitsOfShape J (forget (ModuleCat.{max w' w} R)) :=
+      reflectsColimitsOfShape_of_reflectsIsomorphisms
+    exact preservesColimitsOfShape_of_reflects_of_preserves (uliftFunctor.{w, w'} R) (forget _)
 
 end ModuleCat
 

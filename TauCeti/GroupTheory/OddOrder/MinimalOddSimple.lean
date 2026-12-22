@@ -9,7 +9,8 @@ public import Mathlib.GroupTheory.IsPerfect
 public import Mathlib.GroupTheory.QuotientGroup.Defs
 public import Mathlib.GroupTheory.Solvable
 import Mathlib.Algebra.Order.Ring.Abs
-import Mathlib.GroupTheory.Index
+import TauCeti.Algebra.Group.Subgroup.Finite
+import TauCeti.GroupTheory.Coset.Card
 import TauCeti.GroupTheory.DerivedCentralQuotient
 import TauCeti.GroupTheory.Subgroup.Simple
 
@@ -33,7 +34,8 @@ The elementary properties of a minimal odd simple group `G` used later are state
 its centre is trivial, it is perfect, the centralizer of a nontrivial element is proper, its maximal
 subgroups are self-normalizing, and every proper subgroup lies in a maximal subgroup. The first
 four are those of a nonabelian simple group, and the last holds because `G` is finite. Every proper
-subgroup is solvable by the field `IsMinimalOddSimple.proper_solvable`.
+subgroup is solvable by `IsMinimalOddSimple.instIsSolvableSubgroup`, which uses the field
+`IsMinimalOddSimple.proper_solvable`.
 
 ## Main definitions
 
@@ -101,16 +103,25 @@ theorem not_isSolvable (h : IsMinimalOddSimple G) : ¬ Group.IsSolvable G :=
   have := IsSimpleGroup.isPerfect_of_not_isMulCommutative h.nonabelian
   Group.IsPerfect.not_isSolvable G
 
+/-- Proper subgroups of a minimal odd simple group are solvable. Both the ambient hypothesis
+and the properness of `H` are supplied via `Fact` for typeclass inference. See
+Bender–Glauberman, §7, following Hypothesis 7.1. -/
+instance instIsSolvableSubgroup (H : Subgroup G) [Fact (IsMinimalOddSimple G)]
+    [Fact (H ≠ ⊤)] : Group.IsSolvable H :=
+  (Fact.out : IsMinimalOddSimple G).proper_solvable H Fact.out
+
 /-- Being a minimal odd simple group is invariant under isomorphism. -/
 theorem of_mulEquiv {H : Type*} [Group H] (h : IsMinimalOddSimple H) (e : G ≃* H) :
     IsMinimalOddSimple G where
   odd := Nat.card_congr e.toEquiv ▸ h.odd
   simple := have := h.simple; e.isSimpleGroup
   nonabelian hG := h.nonabelian (e.isMulCommutative.mp hG)
-  proper_solvable K hK :=
-    have := h.proper_solvable (K.map e.toMonoidHom) fun hK' ↦ hK <| by
-      rw [← comap_map_eq_self_of_injective (f := e.toMonoidHom) e.injective K, hK', comap_top]
-    Group.isSolvable_of_isSolvable_injective
+  proper_solvable K hK := by
+    have hmap : K.map e.toMonoidHom ≠ ⊤ := fun he ↦ hK <| by
+      rw [← comap_map_eq_self_of_injective (f := e.toMonoidHom) e.injective K, he, comap_top]
+    have : Fact (IsMinimalOddSimple H) := ⟨h⟩
+    have : Fact (K.map e.toMonoidHom ≠ ⊤) := ⟨hmap⟩
+    exact Group.isSolvable_of_isSolvable_injective
       (f := (K.equivMapOfInjective e.toMonoidHom e.injective).toMonoidHom) (MulEquiv.injective _)
 
 /-- A minimal odd simple group has trivial centre. -/
@@ -158,7 +169,7 @@ private theorem exists_surjective_isMinimalOddSimple_of_not_isSolvable :
   -- A nonsolvable proper subgroup is a smaller counterexample; its section is a section of `G`.
   by_cases hsub : ∃ K : Subgroup G, K ≠ ⊤ ∧ ¬ Group.IsSolvable K
   · obtain ⟨K, hK, hKs⟩ := hsub
-    have hlt : Nat.card K < n := hn ▸ card_top (G := G) ▸ card_lt_of_lt hK.lt_top
+    have hlt : Nat.card K < n := hn ▸ K.card_lt_card_of_ne_top hK
     obtain ⟨H, S, _, f, hf, hS⟩ :=
       ih _ hlt K rfl (hodd.of_dvd_nat K.card_subgroup_dvd_card) hKs
     let e := H.equivMapOfInjective K.subtype K.subtype_injective
@@ -181,9 +192,7 @@ private theorem exists_surjective_isMinimalOddSimple_of_not_isSolvable :
     exact hsimple ⟨fun N _ ↦ or_iff_not_imp_left.mpr (h N ‹_›)⟩
   have := hsub N htop
   have hQ : ¬ Group.IsSolvable (G ⧸ N) := fun _ ↦ hG (Group.isSolvable_of_subgroup_quotient N)
-  have hlt : Nat.card (G ⧸ N) < n := by
-    rw [← hn, card_eq_card_quotient_mul_card_subgroup N]
-    exact lt_mul_of_one_lt_right (Nat.card_pos (α := G ⧸ N)) (N.one_lt_card_iff_ne_bot.mpr hbot)
+  have hlt : Nat.card (G ⧸ N) < n := hn ▸ N.card_quotient_lt_card_of_ne_bot hbot
   obtain ⟨H, S, _, f, hf, hS⟩ :=
     ih _ hlt (G ⧸ N) rfl (hodd.of_dvd_nat N.card_quotient_dvd_card) hQ
   exact ⟨H.comap (QuotientGroup.mk' N), S, inferInstance,

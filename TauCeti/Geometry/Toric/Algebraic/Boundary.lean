@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Ideal.Quotient.Nilpotent
 public import TauCeti.Algebra.MonoidAlgebra.Face
 public import TauCeti.Algebra.MonoidAlgebra.TensorProduct
 
+import TauCeti.Data.Finsupp.Multiset
+
 /-!
 # The integral boundary of a regular toric chart
 
@@ -27,6 +29,13 @@ and by their partial intersections.
   exponents with every `a_i ≠ 0` (`TauCeti.Toric.span_boundaryMonomial_eq_span_of'_image`), so the
   general monomial-ideal API of `AddMonoidAlgebra` applies to it.
 * The monomial `t` is a nonzerodivisor (`TauCeti.Toric.isRegular_boundaryMonomial`).
+* For every `h`, a polynomial lies in `(t)^h` exactly when its coefficients vanish at every
+  exponent with some `a_i < h` (`TauCeti.Toric.mem_span_boundaryMonomial_pow_iff`), and the
+  quotient by `(t)^h` is a free `R`-module whose basis is the classes of these monomials
+  (`TauCeti.Toric.boundaryPowQuotientBasis`). The transition maps `A ⧸ (t)^h' → A ⧸ (t)^h` keep
+  these coordinates (`TauCeti.Toric.boundaryPowQuotientBasis_repr_factor`), which describes the
+  completion along the boundary by its coefficients
+  (`TauCeti.Geometry.Toric.Algebraic.CompletedChart`).
 * The quotient by `(t)` is a free `R`-module whose basis is the classes of the monomials
   `x^a y^b` with some `a_i = 0` (`TauCeti.Toric.boundaryQuotientBasis`). In particular the
   boundary is flat over `R`.
@@ -76,7 +85,14 @@ API of `AddMonoidAlgebra` (for instance `AddMonoidAlgebra.mem_ideal_span_of'_ima
 boundary (`TauCeti.Toric.span_boundaryMonomial_eq_span_of'_image`). -/
 theorem add_mem_setOf_forall_ne_zero (d p : (ι →₀ ℕ) × Q)
     (hp : p ∈ {p : (ι →₀ ℕ) × Q | ∀ i, p.1 i ≠ 0}) : d + p ∈ {p : (ι →₀ ℕ) × Q | ∀ i, p.1 i ≠ 0} :=
-  fun i h ↦ hp i <| Nat.eq_zero_of_add_eq_zero_left <| by rwa [Prod.fst_add, Finsupp.add_apply] at h
+  fun i h ↦ hp i <| Nat.eq_zero_of_add_eq_zero_left <| by rwa [Prod.fst_add, add_apply] at h
+
+/-- The exponents with every `a_i ≥ h` are stable under translation, so the general monomial-ideal
+API of `AddMonoidAlgebra` applies to their monomial ideal, the `h`-th power of the ideal of the
+boundary (`TauCeti.Toric.span_boundaryMonomial_pow_eq_span_of'_image`). -/
+theorem add_mem_setOf_forall_le (h : ℕ) (d p : (ι →₀ ℕ) × Q)
+    (hp : p ∈ {p : (ι →₀ ℕ) × Q | ∀ i, h ≤ p.1 i}) : d + p ∈ {p : (ι →₀ ℕ) × Q | ∀ i, h ≤ p.1 i} :=
+  fun i ↦ (hp i).trans <| by simp
 
 end Translation
 
@@ -151,6 +167,29 @@ theorem mapRingHom_boundaryCoordinate {S : Type*} [CommSemiring S] (φ : R →+*
     mapRingHom _ φ (boundaryCoordinate R Q i) = boundaryCoordinate S Q i := by
   simp [boundaryCoordinate]
 
+/-- The product indexed by a finite subset has exponent `1` on that subset and `0` elsewhere. -/
+theorem prod_boundaryCoordinate_eq_single (t : Finset ι) :
+    ∏ j ∈ t, boundaryCoordinate R Q j = single (∑ j ∈ t, Finsupp.single j 1, (0 : Q)) 1 := by
+  simp only [boundaryCoordinate_def, AddMonoidAlgebra.prod_single, Finset.prod_const_one]
+  congr 1
+  exact Prod.ext (by simp [Prod.fst_sum]) (by simp [Prod.snd_sum])
+
+variable (R) in
+/-- Divisibility by a boundary coordinate persists after removing a product of the other
+boundary coordinates. -/
+theorem boundaryCoordinate_dvd_of_dvd_prod_mul
+    {k : ι} {t : Finset ι} (hk : k ∉ t) {y : AddMonoidAlgebra R ((ι →₀ ℕ) × Q)}
+    (hdvd : boundaryCoordinate R Q k ∣ (∏ j ∈ t, boundaryCoordinate R Q j) * y) :
+    boundaryCoordinate R Q k ∣ y := by classical
+  rw [← Ideal.mem_span_singleton, mem_span_boundaryCoordinate_iff] at hdvd ⊢; intro p hp
+  have h := hdvd ((∑ j ∈ t, Finsupp.single j 1, 0) + p) <| by
+    rw [Prod.fst_add, add_apply, Finsupp.finsetSum_single_one_apply, ite_eq_right hk, hp, add_zero]
+  rw [prod_boundaryCoordinate_eq_single, AddMonoidAlgebra.coeff_single_mul_eq_mul_coeff p,
+    one_mul] at h
+  · exact h
+  · intro q _
+    simp [Prod.ext_iff]
+
 end Coordinate
 
 section Monomial
@@ -167,25 +206,45 @@ theorem boundaryMonomial_def : boundaryMonomial R ι Q = ∏ i, boundaryCoordina
 /-- The boundary monomial is the monomial whose exponent is `1` in every ray direction and `0`
 in the torus directions. -/
 theorem boundaryMonomial_eq_single :
-    boundaryMonomial R ι Q = single (∑ i, Finsupp.single i 1, 0) 1 := by
-  rw [boundaryMonomial_def]
-  simp only [boundaryCoordinate_def]
-  rw [prod_single, Finset.prod_const_one]
-  congr 1
-  ext <;> simp [Prod.fst_sum, Prod.snd_sum]
+    boundaryMonomial R ι Q = single (∑ i, Finsupp.single i 1, 0) 1 :=
+  prod_boundaryCoordinate_eq_single (R := R) (Q := Q) Finset.univ
 
 variable {R ι Q}
+
+/-- The `h`-th power of the boundary monomial is the monomial whose exponent is `h` in every ray
+direction and `0` in the torus directions. -/
+theorem boundaryMonomial_pow (h : ℕ) :
+    boundaryMonomial R ι Q ^ h = single (∑ i, Finsupp.single i h, 0) 1 := by
+  rw [boundaryMonomial_eq_single, single_pow, one_pow]
+  congr 1
+  ext <;> simp [Finset.smul_sum]
+
+/-- A polynomial lies in the `h`-th power of the ideal of the boundary exactly when its
+coefficients vanish at every exponent with some `a_i < h`. -/
+theorem mem_span_boundaryMonomial_pow_iff {h : ℕ} {f : AddMonoidAlgebra R ((ι →₀ ℕ) × Q)} :
+    f ∈ Ideal.span {boundaryMonomial R ι Q} ^ h ↔
+      ∀ (p : (ι →₀ ℕ) × Q) (i : ι), p.1 i < h → f.coeff p = 0 := by
+  have hsingleton : {boundaryMonomial R ι Q ^ h} =
+      of' R ((ι →₀ ℕ) × Q) '' ((·, (0 : Q)) '' {∑ i, Finsupp.single i h}) := by
+    simp only [Set.image_singleton, boundaryMonomial_pow, of'_apply]
+  rw [Ideal.span_singleton_pow, hsingleton, mem_ideal_span_of'_inl_image_iff]
+  simp [Finsupp.le_def, sum_apply]
 
 /-- A polynomial lies in the ideal generated by the boundary monomial exactly when its
 coefficients vanish at every exponent with some `a_i = 0`. -/
 theorem mem_span_boundaryMonomial_iff {f : AddMonoidAlgebra R ((ι →₀ ℕ) × Q)} :
     f ∈ Ideal.span {boundaryMonomial R ι Q} ↔
       ∀ (p : (ι →₀ ℕ) × Q) (i : ι), p.1 i = 0 → f.coeff p = 0 := by
-  have hsingleton : {boundaryMonomial R ι Q} =
-      of' R ((ι →₀ ℕ) × Q) '' ((·, (0 : Q)) '' {∑ i, Finsupp.single i 1}) := by
-    simp only [Set.image_singleton, boundaryMonomial_eq_single, of'_apply]
-  rw [hsingleton, mem_ideal_span_of'_inl_image_iff]
-  simp [Finsupp.le_def, Finsupp.finsetSum_apply]
+  simpa [Nat.lt_one_iff] using mem_span_boundaryMonomial_pow_iff (h := 1) (f := f)
+
+/-- The `h`-th power of the ideal of the boundary is the monomial ideal of the exponents with
+every `a_i ≥ h`. -/
+theorem span_boundaryMonomial_pow_eq_span_of'_image (h : ℕ) :
+    Ideal.span {boundaryMonomial R ι Q} ^ h =
+      Ideal.span (of' R _ '' {p : (ι →₀ ℕ) × Q | ∀ i, h ≤ p.1 i}) := by
+  ext f
+  rw [mem_span_boundaryMonomial_pow_iff, mem_ideal_span_of'_image_iff (add_mem_setOf_forall_le h)]
+  simp
 
 /-- The scheme-theoretic union of the boundary divisors of a regular chart is cut out by the
 boundary monomial: the intersection of the ideals `(x_i)` is the principal ideal `(x_1 ⋯ x_r)`.
@@ -225,9 +284,8 @@ theorem single_mem_span_boundaryMonomial_iff {p : (ι →₀ ℕ) × Q} {r : R} 
 theorem span_boundaryMonomial_eq_span_of'_image :
     Ideal.span {boundaryMonomial R ι Q} =
       Ideal.span (of' R _ '' {p : (ι →₀ ℕ) × Q | ∀ i, p.1 i ≠ 0}) := by
-  ext f
-  rw [mem_span_boundaryMonomial_iff, mem_ideal_span_of'_image_iff add_mem_setOf_forall_ne_zero]
-  simp
+  simpa [Nat.one_le_iff_ne_zero] using span_boundaryMonomial_pow_eq_span_of'_image (R := R) (ι := ι)
+    (Q := Q) 1
 
 /-- Multiplication by the boundary monomial is injective over every coefficient ring: the
 boundary monomial is a nonzerodivisor. -/
@@ -312,16 +370,60 @@ theorem boundaryQuotientBasis_repr_quotientMap {S : Type*} [CommRing S] (φ : R 
   ext p
   simp
 
+/-- The thickening of the boundary of a regular chart cut out by `(t)^h` is free over `R`: the
+classes of the monomials `x^a y^b` with some `a_i < h` form a basis of
+`R[(ι →₀ ℕ) × Q] ⧸ (x_1 ⋯ x_r)^h`. -/
+noncomputable def boundaryPowQuotientBasis (h : ℕ) :
+    Module.Basis {p : (ι →₀ ℕ) × Q // ∃ i, p.1 i < h} R
+      (AddMonoidAlgebra R ((ι →₀ ℕ) × Q) ⧸ Ideal.span {boundaryMonomial R ι Q} ^ h) :=
+  .reindex ((quotientSpanOf'ImageBasis R (add_mem_setOf_forall_le h)).map
+      (Ideal.quotientEquivAlgOfEq R
+        (span_boundaryMonomial_pow_eq_span_of'_image (R := R) (ι := ι) (Q := Q) h).symm
+        ).toLinearEquiv)
+    (Equiv.subtypeEquivRight fun p ↦ by simp)
+
+/-- The coordinates of a class in the basis of `R[(ι →₀ ℕ) × Q] ⧸ (x_1 ⋯ x_r)^h` are the
+coefficients of any representative at the exponents with some `a_i < h`. -/
+@[simp]
+theorem boundaryPowQuotientBasis_repr_mk (h : ℕ) (f : AddMonoidAlgebra R ((ι →₀ ℕ) × Q))
+    (p : {p : (ι →₀ ℕ) × Q // ∃ i, p.1 i < h}) :
+    (boundaryPowQuotientBasis h).repr (Ideal.Quotient.mk _ f) p = f.coeff p := by
+  simp [boundaryPowQuotientBasis]
+
+/-- The basis vectors of `R[(ι →₀ ℕ) × Q] ⧸ (x_1 ⋯ x_r)^h` are the classes of the monomials. -/
+@[simp]
+theorem boundaryPowQuotientBasis_apply (h : ℕ) (p : {p : (ι →₀ ℕ) × Q // ∃ i, p.1 i < h}) :
+    boundaryPowQuotientBasis h p =
+      Ideal.Quotient.mk (Ideal.span {boundaryMonomial R ι Q} ^ h) (single p.val 1) := by
+  simp [boundaryPowQuotientBasis]
+
+instance (h : ℕ) : Module.Free R
+    (AddMonoidAlgebra R ((ι →₀ ℕ) × Q) ⧸ Ideal.span {boundaryMonomial R ι Q} ^ h) :=
+  .of_basis (boundaryPowQuotientBasis h)
+
+/-- The transition maps `A ⧸ (t)^h' → A ⧸ (t)^h` between the thickenings of the boundary cut out
+by the powers of `(t)`, for `h ≤ h'`, restrict the monomial coordinates: the coordinate at an
+exponent with some `a_i < h` is unchanged. -/
+@[simp]
+theorem boundaryPowQuotientBasis_repr_factor {h h' : ℕ} (hh : h ≤ h')
+    (y : AddMonoidAlgebra R ((ι →₀ ℕ) × Q) ⧸ Ideal.span {boundaryMonomial R ι Q} ^ h')
+    (p : {p : (ι →₀ ℕ) × Q // ∃ i, p.1 i < h}) :
+    (boundaryPowQuotientBasis h).repr (Ideal.Quotient.factor (Ideal.pow_le_pow_right hh) y) p =
+      (boundaryPowQuotientBasis h').repr y
+        ⟨p, p.property.imp fun _ hi ↦ hi.trans_le hh⟩ := by
+  obtain ⟨f, rfl⟩ := Ideal.Quotient.mk_surjective y
+  simp
+
 open TensorProduct in
 /-- The formation of the boundary commutes with base change: for every `R`-algebra `S`, the scalar
 extension `S ⊗[R] (A_R ⧸ (t))` of the boundary over `R` is the boundary `A_S ⧸ (t)` over `S`. -/
 noncomputable def boundaryQuotientTensorEquiv (S : Type*) [CommRing S] [Algebra R S] :
     S ⊗[R] (AddMonoidAlgebra R ((ι →₀ ℕ) × Q) ⧸ Ideal.span {boundaryMonomial R ι Q}) ≃ₐ[S]
       AddMonoidAlgebra S ((ι →₀ ℕ) × Q) ⧸ Ideal.span {boundaryMonomial S ι Q} :=
-  (Algebra.TensorProduct.congr AlgEquiv.refl
-      (Ideal.quotientEquivAlgOfEq R span_boundaryMonomial_eq_span_of'_image)).trans <|
-    (quotientSpanOf'ImageTensorEquiv S _).trans
-      (Ideal.quotientEquivAlgOfEq S span_boundaryMonomial_eq_span_of'_image.symm)
+  (Algebra.TensorProduct.congr (AlgEquiv.refl (R := S) (A₁ := S))
+      (Ideal.quotientEquivAlgOfEq R (span_boundaryMonomial_eq_span_of'_image (R := R)))).trans <|
+    (quotientSpanOf'ImageTensorEquiv (R := R) S {p : (ι →₀ ℕ) × Q | ∀ i, p.1 i ≠ 0}).trans
+      (Ideal.quotientEquivAlgOfEq S (span_boundaryMonomial_eq_span_of'_image (R := S)).symm)
 
 open TensorProduct in
 /-- The base-change equivalence of boundaries sends `s ⊗ [f]` to the class of `s` times the image
@@ -368,25 +470,12 @@ when the torus directions have unique sums. In particular, when `Q` has unique s
 over a field is reduced. -/
 theorem isRadical_span_boundaryMonomial [IsReduced R] :
     (Ideal.span {boundaryMonomial R ι Q}).IsRadical := by
-  intro f ⟨n, hn⟩
-  rw [mem_span_boundaryMonomial_iff]
-  intro p i hpi
-  suffices f.coeff p ∈ nilradical R by
-    rwa [nilradical_eq_zero, Ideal.zero_eq_bot, Ideal.mem_bot] at this
-  rw [nilradical_eq_sInf, Ideal.mem_sInf]
-  intro P (hP : P.IsPrime)
-  -- Over the domain `R ⧸ P` the boundary ideal is an intersection of primes, hence radical.
-  have hrad : (Ideal.span {boundaryMonomial (R ⧸ P) ι Q}).IsRadical := by
-    rw [← iInf_span_boundaryCoordinate]
-    refine Ideal.isRadical_iInf _ fun j ↦ ?_
-    rw [← Set.image_singleton]
-    exact (isPrime_span_boundaryCoordinate_image _).isRadical
-  have hmem : mapRingHom _ (Ideal.Quotient.mk P) f ∈ Ideal.span {boundaryMonomial (R ⧸ P) ι Q} := by
-    refine hrad ⟨n, ?_⟩
-    rw [← map_pow, ← map_span_boundaryMonomial (Ideal.Quotient.mk P)]
-    exact Ideal.mem_map_of_mem _ hn
-  have := mem_span_boundaryMonomial_iff.mp hmem p i hpi
-  rwa [coeff_mapRingHom, Ideal.Quotient.eq_zero_iff_mem] at this
+  rw [← iInf_span_boundaryCoordinate]
+  refine Ideal.isRadical_iInf _ fun j ↦ ?_
+  rw [← Set.image_singleton, span_boundaryCoordinate_image]
+  have : UniqueSums (boundaryFace Q {j}) :=
+    .of_injective_addHom (boundaryFace Q {j}).subtype.toAddHom Subtype.val_injective inferInstance
+  exact (boundaryFace Q {j}).faceIdeal_isRadical (addSaturated_boundaryFace Q {j})
 
 /-- Over a reduced coefficient ring, the boundary of a regular chart is reduced when the torus
 directions have unique sums. In particular, when `Q` has unique sums, the boundary over a field is

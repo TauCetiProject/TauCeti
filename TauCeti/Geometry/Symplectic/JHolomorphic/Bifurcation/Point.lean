@@ -46,6 +46,8 @@ subfamily: ordinary birth and death of two curves through the same points
 (`TauCeti.pointConfigurationCount_insert_insert_of_weight_eq_neg`), replacement of a cluster of
 tori on a ray (`TauCeti.pointConfigurationCount_union_eq_union_of_coeff_rayTorusWeightSeries_eq`),
 birth and death of tori (`TauCeti.pointConfigurationCount_insert_insert_of_eq_torusWeight_not`),
+replacement of a torus by a torus in the same class and one in twice the class whose local series
+factor its own (`TauCeti.pointConfigurationCount_insert_eq_insert_insert_of_torusWeightSeries_eq`),
 period doubling
 (`TauCeti.pointConfigurationCount_insert_eq_insert_insert_of_eq_torusWeight_castSucc`,
 `TauCeti.pointConfigurationCount_insert_eq_insert_insert_of_eq_torusWeight_succ`) and a change
@@ -293,6 +295,34 @@ private theorem pointConfigurationCount_insert_eq_insert_insert {c c' d : ι}
   · rw [Set.singleton_union, ← hunion]
     exact h t ht
 
+/-- **Replacing a torus by a pair, through the points.** Let `c` be a torus outside `s` of label
+`(σc, ic)`, and let `c'` and `d` be compatible tori outside `s`, of labels `(σc', ic')` and
+`(σd, id)`, `c'` of the class of `c` and `d` of twice that class, all three through the same points
+and with the same compatibility with the candidates of `s`. If the candidates have positive area
+`ω`, with finitely many of area at most `ω A`, and the local series satisfy
+`f_(σc, ic)(t) = f_(σc', ic')(t) f_(σd, id)(t ^ 2)`, then replacing `c` by `c'` and `d` does not
+change the count through the points in class `A`. -/
+theorem pointConfigurationCount_insert_eq_insert_insert_of_torusWeightSeries_eq {c c' d : ι}
+    (hc : c ∉ s) (hc' : c' ∉ s) (hd : d ∉ s) (hr : r c' d ∧ r d c') (hcls' : cls c' = cls c)
+    (hclsd : cls d = 2 • cls c) (hpts' : pts c' = pts c) (hptsd : pts d = pts c)
+    (hcomp' : ∀ e ∈ s, r c' e ∧ r e c' ↔ r c e ∧ r e c)
+    (hcompd : ∀ e ∈ s, r d e ∧ r e d ↔ r c e ∧ r e c) {σc σc' σd : Bool} {ic ic' id : Fin 4}
+    (hwc : w c = torusWeight σc ic) (hwc' : w c' = torusWeight σc' ic')
+    (hwd : w d = torusWeight σd id)
+    (hpos : ∀ e ∈ insert c (insert c' (insert d s)), 0 < ω (cls e))
+    (hfin : {e ∈ insert c (insert c' (insert d s)) | ω (cls e) ≤ ω A}.Finite)
+    (hseries : torusWeightSeries σc ic =
+      torusWeightSeries σc' ic' * PowerSeries.expand 2 two_ne_zero (torusWeightSeries σd id)) :
+    pointConfigurationCount r cls pts w (insert c s) A =
+      pointConfigurationCount r cls pts w (insert c' (insert d s)) A :=
+  pointConfigurationCount_insert_eq_insert_insert hpts' hptsd hpos hfin fun t ht ↦
+    have hmono : insert c (insert c' (insert d t)) ⊆ insert c (insert c' (insert d s)) := by
+      gcongr
+    configurationCount_insert_eq_insert_insert_of_torusWeightSeries_eq (fun h ↦ hc (ht h))
+      (fun h ↦ hc' (ht h)) (fun h ↦ hd (ht h)) hr hcls' hclsd (fun e he ↦ hcomp' e (ht he))
+      (fun e he ↦ hcompd e (ht he)) hwc hwc' hwd (fun e he ↦ hpos e (hmono he))
+      (hfin.subset fun e he ↦ ⟨hmono he.1, he.2⟩) hseries
+
 /-- **Period doubling through the points.** Let `c` be a torus outside `s` of label `(σ, j)`,
 `j ∈ {0, 1, 2}`, and let `c'` and `d` be compatible tori outside `s`: `c'` of the class of `c` and
 label `(σ, j + 1)`, and `d` of twice that class and label `(σ, j % 2)`, all three through the same
@@ -310,13 +340,8 @@ theorem pointConfigurationCount_insert_eq_insert_insert_of_eq_torusWeight_castSu
     (hfin : {e ∈ insert c (insert c' (insert d s)) | ω (cls e) ≤ ω A}.Finite) :
     pointConfigurationCount r cls pts w (insert c s) A =
       pointConfigurationCount r cls pts w (insert c' (insert d s)) A :=
-  pointConfigurationCount_insert_eq_insert_insert hpts' hptsd hpos hfin fun t ht ↦
-    have hmono : insert c (insert c' (insert d t)) ⊆ insert c (insert c' (insert d s)) := by
-      gcongr
-    configurationCount_insert_eq_insert_insert_of_eq_torusWeight_castSucc (fun h ↦ hc (ht h))
-      (fun h ↦ hc' (ht h)) (fun h ↦ hd (ht h)) hr hcls' hclsd (fun e he ↦ hcomp' e (ht he))
-      (fun e he ↦ hcompd e (ht he)) hwc hwc' hwd (fun e he ↦ hpos e (hmono he))
-      (hfin.subset fun e he ↦ ⟨hmono he.1, he.2⟩)
+  pointConfigurationCount_insert_eq_insert_insert_of_torusWeightSeries_eq hc hc' hd hr hcls'
+    hclsd hpts' hptsd hcomp' hcompd hwc hwc' hwd hpos hfin (torusWeightSeries_castSucc σ₀ j)
 
 /-- **Period doubling through the points**, in the other direction. Let `c` be a torus outside `s`
 of label `(σ, j + 1)`, `j ∈ {0, 1, 2}`, and let `c'` and `d` be compatible tori outside `s`: `c'`
@@ -335,13 +360,8 @@ theorem pointConfigurationCount_insert_eq_insert_insert_of_eq_torusWeight_succ {
     (hfin : {e ∈ insert c (insert c' (insert d s)) | ω (cls e) ≤ ω A}.Finite) :
     pointConfigurationCount r cls pts w (insert c s) A =
       pointConfigurationCount r cls pts w (insert c' (insert d s)) A :=
-  pointConfigurationCount_insert_eq_insert_insert hpts' hptsd hpos hfin fun t ht ↦
-    have hmono : insert c (insert c' (insert d t)) ⊆ insert c (insert c' (insert d s)) := by
-      gcongr
-    configurationCount_insert_eq_insert_insert_of_eq_torusWeight_succ (fun h ↦ hc (ht h))
-      (fun h ↦ hc' (ht h)) (fun h ↦ hd (ht h)) hr hcls' hclsd (fun e he ↦ hcomp' e (ht he))
-      (fun e he ↦ hcompd e (ht he)) hwc hwc' hwd (fun e he ↦ hpos e (hmono he))
-      (hfin.subset fun e he ↦ ⟨hmono he.1, he.2⟩)
+  pointConfigurationCount_insert_eq_insert_insert_of_torusWeightSeries_eq hc hc' hd hr hcls'
+    hclsd hpts' hptsd hcomp' hcompd hwc hwc' hwd hpos hfin (torusWeightSeries_succ σ₀ j)
 
 /-- **Changing the index of a torus below its double cover, through the points.** Let `c` and `c'`
 be tori outside `s` of the same class, through the same points, with the same determinant sign

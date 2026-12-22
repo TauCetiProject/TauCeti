@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.DualNumber
 public import TauCeti.AlgebraicGeometry.Morphisms.RegularImmersion
+public import Mathlib.Algebra.Polynomial.Basic
+import Mathlib.AlgebraicGeometry.Morphisms.ClosedImmersion
 import Mathlib.RingTheory.KrullDimension.Zero
 import TauCeti.Algebra.DualNumber.Basic
 import TauCeti.Algebra.Regular.SMul
@@ -23,6 +25,10 @@ import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
   so every open neighbourhood of it is the whole scheme; a generator of the ideal there lies in
   `(ε)`, so its square vanishes, and if it were a nonzerodivisor it would be zero, while `ε` is a
   nonzero element of the ideal.
+* The inclusion `𝔾_m ⟶ 𝔸¹_K` of the complement of the origin, the basic open `D(t)` of
+  `Spec K[t]`, is a regular immersion of codimension zero that is not a closed immersion
+  (Stacks, Tag 063J). Its range is open, and it is not closed: `Spec K[t]` is irreducible, and
+  `D(t)` contains the generic point but not the origin.
 -/
 
 public section
@@ -35,7 +41,7 @@ universe u
 
 -- The identity is a regular immersion of codimension zero.
 example (X : Scheme.{u}) : Scheme.Hom.IsRegularImmersion (𝟙 X) 0 :=
-  Scheme.Hom.isRegularImmersion_zero_of_isIso _
+  Scheme.Hom.isRegularImmersion_zero_of_isOpenImmersion _
 
 -- An immersion with empty source is a regular immersion of every codimension.
 example {X Y : Scheme.{u}} [IsEmpty X] (i : X ⟶ Y) [IsImmersion i] (d : ℕ) :
@@ -68,16 +74,14 @@ theorem not_isRegularImmersion_residuePoint : ¬ (residuePoint K).IsRegularImmer
   obtain rfl : U = ⊤ := top_le_iff.mp fun z _ ↦ Subsingleton.elim (residuePoint K y) z ▸ hyU
   obtain ⟨a, rfl⟩ : ∃ a, rs = [a] := List.length_eq_one_iff.mp hlen
   have ha : IsSMulRegular _ a := ((RingTheory.Sequence.isRegular_cons_iff _ a []).mp hreg).1
-  -- Transport along `e : K[ε] ≃ Γ(Spec K[ε], ⊤)`. On the affine scheme `Spec K[ε]`, taking the
-  -- ideal over `⊤` inverts `ofIdealTop` (`equivOfIsAffine`), so by `ker_Spec_map` the ideal of
-  -- `residuePoint K` over `⊤` is the image of `ker fst` under `e`.
+  -- Transport along `e : K[ε] ≃ Γ(Spec K[ε], ⊤)`. On the affine scheme `Spec K[ε]`, by
+  -- `ker_Spec_map_ideal_top` the ideal of `residuePoint K` over `⊤` is the image of `ker fst`
+  -- under `e`.
   let e := (Scheme.ΓSpecIso (.of (DualNumber K))).symm.commRingCatIsoToRingEquiv
   have hker (s) : s ∈ (residuePoint K).ker.ideal ⟨⊤, hU⟩ ↔ (e.symm s).fst = 0 := by
-    rw [residuePoint, Scheme.Hom.ker_Spec_map,
-      ← Scheme.IdealSheafData.equivOfIsAffine_symm_apply,
-      ← Scheme.IdealSheafData.equivOfIsAffine_apply, OrderRingIso.apply_symm_apply,
-      ← Iso.symm_hom, ← Iso.commRingCatIsoToRingEquiv_toRingHom, Ideal.map_comap_of_equiv,
-      Ideal.mem_comap, RingHom.mem_ker]
+    rw [residuePoint, Scheme.Hom.ker_Spec_map_ideal_top, ← Iso.symm_hom,
+      ← Iso.commRingCatIsoToRingEquiv_toRingHom, Ideal.map_comap_of_equiv, Ideal.mem_comap,
+      RingHom.mem_ker]
     simp [e]
   have ha0 : (e.symm a).fst = 0 := (hker a).mp (hI ▸ Ideal.subset_span (by simp))
   -- `e.symm a` squares to zero and is a nonzerodivisor, so it vanishes, and hence so does `a`.
@@ -88,5 +92,41 @@ theorem not_isRegularImmersion_residuePoint : ¬ (residuePoint K).IsRegularImmer
   have hε : e DualNumber.eps ∈ Ideal.ofList [a] := hI ▸ (hker _).mpr (by simp)
   have hε0 : e DualNumber.eps = 0 := by simpa [ha'] using hε
   exact DualNumber.eps_ne_zero ((map_eq_zero_iff e e.injective).mp hε0)
+
+section ComplementOrigin
+
+open Polynomial
+
+/-- The complement `𝔾_m` of the origin in the affine line `𝔸¹_K = Spec K[t]`, the basic open
+`D(t)`. -/
+noncomputable abbrev complementOrigin : (Spec (.of K[X])).Opens :=
+  PrimeSpectrum.basicOpen (X : K[X])
+
+/-- **`𝔾_m ⟶ 𝔸¹_K` is a regular immersion of codimension zero**, as an open immersion. -/
+theorem isRegularImmersion_complementOrigin_ι : (complementOrigin K).ι.IsRegularImmersion 0 :=
+  Scheme.Hom.isRegularImmersion_zero_of_isOpenImmersion _
+
+/-- **`𝔾_m ⟶ 𝔸¹_K` is not a closed immersion.** -/
+theorem not_isClosedImmersion_complementOrigin_ι : ¬ IsClosedImmersion (complementOrigin K).ι := by
+  -- The range `D(t)` would be open and closed in the irreducible `Spec K[t]`, hence empty or
+  -- everything, but it contains the generic point `(0)` and not the origin `(t)`.
+  intro h
+  have hc : IsClopen (complementOrigin K : Set (Spec (.of K[X]))) := by
+    refine ⟨?_, (complementOrigin K).isOpen⟩
+    have := (complementOrigin K).ι.isClosedEmbedding.isClosed_range
+    rwa [Scheme.Opens.range_ι] at this
+  rcases isClopen_iff.mp hc with h0 | h1
+  · have h0' : (⟨⊥, Ideal.isPrime_bot⟩ : PrimeSpectrum K[X]) ∈
+        (complementOrigin K : Set (Spec (.of K[X]))) :=
+      (PrimeSpectrum.mem_basicOpen _ _).2 (by simp [X_ne_zero])
+    rw [h0] at h0'
+    exact Set.notMem_empty _ h0'
+  · have hp : (Ideal.span {(X : K[X])}).IsPrime :=
+      (Ideal.span_singleton_prime X_ne_zero).mpr prime_X
+    have : (⟨_, hp⟩ : PrimeSpectrum K[X]) ∈ (complementOrigin K : Set (Spec (.of K[X]))) :=
+      h1 ▸ Set.mem_univ _
+    exact (PrimeSpectrum.mem_basicOpen _ _).1 this (Ideal.mem_span_singleton_self _)
+
+end ComplementOrigin
 
 end TauCeti.RegularImmersionExample

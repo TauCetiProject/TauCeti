@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.ModelTheory.PartialEquiv
+public import TauCeti.ModelTheory.BackAndForth.Family
 
 /-!
 # Potential isomorphisms
@@ -16,6 +16,9 @@ must remain inside the chosen family. Mathlib's `Language.IsExtensionPair` inste
 finitely generated partial equivalence to extend; holding in both directions, together with an
 initial finitely generated partial equivalence, it implies potential isomorphism
 (`FirstOrder.Language.IsExtensionPair.potentialIso`).
+
+In any first-order language, `TauCeti.IsBackAndForth.potentialIso` gives a potential
+isomorphism from a back-and-forth family of partial equivalences.
 
 In any language, potential isomorphism is reflexive, since an isomorphism gives one
 (`FirstOrder.Language.Equiv.potentialIso`), symmetric (`TauCeti.PotentialIso.symm`), and
@@ -54,38 +57,30 @@ theorem potentialIso_def : PotentialIso (L := L) M N ↔
       (∀ f ∈ S, ∀ n : N, ∃ g ∈ S, n ∈ g.val.cod ∧ f ≤ g) :=
   Iff.rfl
 
+/-- In any first-order language, a back-and-forth family witnesses potential isomorphism
+via the finitely generated restrictions of its members. -/
+theorem IsBackAndForth.potentialIso {F : Set (M ≃ₚ[L] N)} (hF : IsBackAndForth F) :
+    PotentialIso (L := L) M N := by
+  refine potentialIso_def.mpr ⟨{f | ∃ e ∈ F, f.val ≤ e}, ?_, ?_, ?_⟩
+  · obtain ⟨e, he⟩ := hF.nonempty
+    have hbot : (⊥ : L.Substructure M) ≤ e.dom := bot_le
+    have hfg : (e.domRestrict hbot).dom.FG := by
+      rw [PartialEquiv.domRestrict_dom]
+      exact Substructure.fg_bot
+    exact ⟨⟨e.domRestrict hbot, hfg⟩, e, he, e.domRestrict_le hbot⟩
+  · rintro f ⟨e, he, hfe⟩ m
+    obtain ⟨e', he', hee', hm⟩ := hF.forth e he m
+    obtain ⟨g, hmg, hfg, hge⟩ := f.exists_le_le_of_mem_dom (hfe.trans hee') hm
+    exact ⟨g, ⟨e', he', hge⟩, hmg, hfg⟩
+  · rintro f ⟨e, he, hfe⟩ n
+    obtain ⟨e', he', hee', hn⟩ := hF.back e he n
+    obtain ⟨g, hng, hfg, hge⟩ := f.exists_le_le_of_mem_cod (hfe.trans hee') hn
+    exact ⟨g, ⟨e', he', hge⟩, hng, hfg⟩
+
 /-- An isomorphism gives a potential isomorphism by restricting it to finitely generated
 substructures. -/
-theorem _root_.FirstOrder.Language.Equiv.potentialIso (e : M ≃[L] N) :
-    PotentialIso (L := L) M N := by
-  let F : M ≃ₚ[L] N := e.toEmbedding.toPartialEquiv
-  refine ⟨{f | f.val ≤ F}, ?_, ?_, ?_⟩
-  · have hbot : (⊥ : L.Substructure M) ≤ F.dom := bot_le
-    exact ⟨⟨F.domRestrict hbot, Substructure.fg_bot⟩, F.domRestrict_le hbot⟩
-  · intro f hf m
-    let A : L.Substructure M := Substructure.closure L {m} ⊔ f.val.dom
-    have hA : A ≤ F.dom := le_top
-    let g : L.FGEquiv M N :=
-      ⟨F.domRestrict hA, (Substructure.fg_closure_singleton m).sup f.property⟩
-    refine ⟨g, F.domRestrict_le hA, ?_, ?_⟩
-    · have hm : m ∈ Substructure.closure L {m} :=
-        Substructure.subset_closure (Set.mem_singleton m)
-      exact mem_of_le_of_mem le_sup_left hm
-    · exact PartialEquiv.le_domRestrict f.val F le_sup_right hA hf
-  · intro f hf n
-    let A : L.Substructure N := Substructure.closure L {n} ⊔ f.val.cod
-    have hFcod : F.cod = ⊤ := by
-      exact Hom.range_eq_top.mpr e.surjective
-    have hA : A ≤ F.cod := hFcod.symm ▸ le_top
-    have hfg : (F.codRestrict hA).dom.FG :=
-      (F.codRestrict hA).dom_fg_iff_cod_fg.mpr ((Substructure.fg_closure_singleton n).sup
-        (f.val.dom_fg_iff_cod_fg.mp f.property))
-    let g : L.FGEquiv M N := ⟨F.codRestrict hA, hfg⟩
-    refine ⟨g, F.codRestrict_le hA, ?_, ?_⟩
-    · have hn : n ∈ Substructure.closure L {n} :=
-        Substructure.subset_closure (Set.mem_singleton n)
-      exact mem_of_le_of_mem le_sup_left hn
-    · exact PartialEquiv.le_codRestrict f.val F le_sup_right hA hf
+theorem _root_.FirstOrder.Language.Equiv.potentialIso (e : M ≃[L] N) : PotentialIso (L := L) M N :=
+  e.isBackAndForth_singleton.potentialIso
 
 /-- Inverting a finitely generated partial equivalence twice gives it back. -/
 @[simp]
@@ -95,8 +90,8 @@ theorem _root_.FirstOrder.Language.FGEquiv.symm_symm (f : L.FGEquiv M N) : f.sym
 /-- Potential isomorphism is symmetric. -/
 theorem PotentialIso.symm (h : PotentialIso (L := L) M N) :
     PotentialIso (L := L) N M := by
-  obtain ⟨S, ⟨f, hf⟩, hforth, hback⟩ := h
-  refine ⟨{g | g.symm ∈ S}, ⟨f.symm, ?_⟩, ?_, ?_⟩
+  obtain ⟨S, ⟨f, hf⟩, hforth, hback⟩ := potentialIso_def.mp h
+  refine potentialIso_def.mpr ⟨{g | g.symm ∈ S}, ⟨f.symm, ?_⟩, ?_, ?_⟩
   · rwa [Set.mem_ofPred_eq, FGEquiv.symm_symm]
   · intro g hg n
     obtain ⟨k, hk, hn, hgk⟩ := hback g.symm hg n
@@ -112,12 +107,12 @@ theorem PotentialIso.symm (h : PotentialIso (L := L) M N) :
 /-- Potential isomorphism is transitive. -/
 theorem PotentialIso.trans {P : Type*} [L.Structure P] (h₁ : PotentialIso (L := L) M N)
     (h₂ : PotentialIso (L := L) N P) : PotentialIso (L := L) M P := by
-  obtain ⟨S, ⟨f₀, hf₀⟩, hSf, hSb⟩ := h₁
-  obtain ⟨T, ⟨g₀, hg₀⟩, hTf, hTb⟩ := h₂
+  obtain ⟨S, ⟨f₀, hf₀⟩, hSf, hSb⟩ := potentialIso_def.mp h₁
+  obtain ⟨T, ⟨g₀, hg₀⟩, hTf, hTb⟩ := potentialIso_def.mp h₂
   -- The composites of compatible members of `S` and `T` form the required family.
   let comp (f : L.FGEquiv M N) (g : L.FGEquiv N P) (h : f.val.cod ≤ g.val.dom) : L.FGEquiv M P :=
     ⟨g.val.comp f.val h, by rw [PartialEquiv.dom_comp]; exact f.property⟩
-  refine ⟨{k | ∃ f ∈ S, ∃ g ∈ T, ∃ h, k = comp f g h}, ?_, ?_, ?_⟩
+  refine potentialIso_def.mpr ⟨{k | ∃ f ∈ S, ∃ g ∈ T, ∃ h, k = comp f g h}, ?_, ?_, ?_⟩
   · obtain ⟨g, hg, h, -⟩ :=
       FGEquiv.exists_le_and_le_dom_of_fg hTf hg₀ (f₀.val.dom_fg_iff_cod_fg.1 f₀.property)
     exact ⟨_, f₀, hf₀, g, hg, h, rfl⟩
@@ -145,12 +140,7 @@ initial finitely generated partial equivalence. -/
 theorem _root_.FirstOrder.Language.IsExtensionPair.potentialIso (hMN : L.IsExtensionPair M N)
     (hNM : L.IsExtensionPair N M) (hne : Nonempty (L.FGEquiv M N)) :
     PotentialIso (L := L) M N := by
-  refine ⟨Set.univ, hne.elim fun f => ⟨f, Set.mem_univ f⟩, ?_, ?_⟩
-  · intro f _ m
-    obtain ⟨g, hm, hfg⟩ := hMN f m
-    exact ⟨g, Set.mem_univ g, hm, hfg⟩
-  · intro f _ n
-    obtain ⟨g, hn, hfg⟩ := hNM.cod f n
-    exact ⟨g, Set.mem_univ g, hn, hfg⟩
+  have : Nonempty (L.FGEquiv M N) := hne
+  exact (isBackAndForth_setOf_fg hMN hNM).potentialIso
 
 end TauCeti

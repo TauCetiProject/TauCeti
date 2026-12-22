@@ -113,7 +113,7 @@ theorem groupAlgebraInvariantsBaseChangeBialgEquiv_smul (sigma : L ≃ₐ[k] L)
     groupAlgebraInvariantsBaseChangeBialgEquiv rho (sigma • x) =
       groupAlgebraAction rho sigma (groupAlgebraInvariantsBaseChangeBialgEquiv rho x) := by
   induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp only [smul_add, map_add, hx, hy]
+  | add x y hx hy => simp only [ScalarAut.smul_add_tensor, map_add, hx, hy]
   | tmul a x =>
       rw [ScalarAut.smul_tmul, groupAlgebraInvariantsBaseChangeBialgEquiv_tmul,
         groupAlgebraInvariantsBaseChangeBialgEquiv_tmul, groupAlgebraAction_smul,

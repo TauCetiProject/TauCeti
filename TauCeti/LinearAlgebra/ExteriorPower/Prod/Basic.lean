@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Product
 public import Mathlib.LinearAlgebra.ExteriorPower.WedgePairing
 public import TauCeti.LinearAlgebra.ExteriorPower.Basic
-public import TauCeti.LinearAlgebra.ExteriorPower.Projection
+public import TauCeti.Algebra.DirectSum.Component
 import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 
 /-!
@@ -45,6 +45,8 @@ three modules does not depend on the bracketing. Compatibility with scalar exten
 * `TauCeti.exteriorPower.prodEquivTensor_map_prodMap`: naturality in both modules.
 * `TauCeti.exteriorPower.prodEquivTensor_zero_ιMulti`, `prodEquivTensor_one_ιMulti`: in degrees
   zero and one it is the unit comparison and the direct sum comparison.
+* `ExteriorAlgebra.ι_prod_eq_map_inl_add_map_inr`: in `⋀ (M × N)`, a vector is the sum of the
+  images of its two components.
 
 ## References
 
@@ -162,7 +164,7 @@ theorem map_prodAssoc_comp_wedgeTensor (p q r n : ℕ) (h : p + q + r = n) :
     LinearMap.ext fun _ ↦ by simp
   refine TensorProduct.ext_threefold fun a b c ↦ Subtype.ext ?_
   simp only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.id_apply,
-    LinearEquiv.coe_coe, TensorProduct.assoc_tmul, _root_.exteriorPower.coe_map,
+    LinearEquiv.coe_toLinearMap, TensorProduct.assoc_tmul, _root_.exteriorPower.coe_map,
     coe_wedgeTensor_tmul, map_mul, ← AlgHom.comp_apply, ExteriorAlgebra.map_comp_map, h₁, h₂, h₃,
     mul_assoc]
 
@@ -184,8 +186,9 @@ end assoc
 `ExteriorAlgebra.prodEquivTensor`. -/
 theorem sum_coe_wedgeTensor_map_proj (n : ℕ) (y : ExteriorAlgebra R M ⊗[R] ExteriorAlgebra R N) :
     ∑ i : Fin (n + 1), (wedgeTensor R M N i (n - i) n (by omega)
-        (TensorProduct.map (proj R M i) (proj R N (n - i)) y) : ExteriorAlgebra R (M × N)) =
-      proj R (M × N) n
+        (TensorProduct.map (homogeneousProj (fun k ↦ ⋀[R]^k M) i)
+          (homogeneousProj (fun k ↦ ⋀[R]^k N) (n - i)) y) : ExteriorAlgebra R (M × N)) =
+      homogeneousProj (fun k ↦ ⋀[R]^k (M × N)) n
         ((ExteriorAlgebra.prodEquivTensor R M N).symm (GradedTensorProduct.of R _ _ y)) := by
   induction y using TensorProduct.inductionOn with
   | add x y hx hy => simp only [map_add, Submodule.coe_add, Finset.sum_add_distrib, hx, hy]
@@ -207,10 +210,11 @@ theorem sum_coe_wedgeTensor_map_proj (n : ℕ) (y : ExteriorAlgebra R M ⊗[R] E
               ⋀[R]^(p + q) (M × N) := by
           rw [← _root_.exteriorPower.coe_map, ← _root_.exteriorPower.coe_map]
           exact SetLike.mul_mem_graded (Submodule.coe_mem _) (Submodule.coe_mem _)
-        simp only [TensorProduct.map_tmul, coe_wedgeTensor_tmul, coe_proj_of_mem a.property,
-          coe_proj_of_mem b.property]
+        simp only [TensorProduct.map_tmul, coe_wedgeTensor_tmul,
+          coe_homogeneousProj_apply_of_mem (fun k ↦ ⋀[R]^k M) a.property,
+          coe_homogeneousProj_apply_of_mem (fun k ↦ ⋀[R]^k N) b.property]
         rw [← GradedTensorProduct.tmul, ExteriorAlgebra.prodEquivTensor_symm_tmul,
-          coe_proj_of_mem hab]
+          coe_homogeneousProj_apply_of_mem (fun k ↦ ⋀[R]^k (M × N)) hab]
         by_cases hpq : p + q = n
         · rw [ite_eq_left hpq, Finset.sum_eq_single ⟨p, by omega⟩]
           · simp [show q = n - p by omega]
@@ -258,7 +262,8 @@ variable (R M N) in
 private def toDirectSum (n : ℕ) :
     ⋀[R]^n (M × N) →ₗ[R] ⨁ i : Fin (n + 1), ⋀[R]^(i : ℕ) M ⊗[R] ⋀[R]^(n - i) N :=
   (DirectSum.linearEquivFunOnFintype R _ _).symm.toLinearMap ∘ₗ
-    LinearMap.pi fun i ↦ TensorProduct.map (proj R M i) (proj R N (n - i)) ∘ₗ
+    LinearMap.pi fun i ↦ TensorProduct.map (homogeneousProj (fun k ↦ ⋀[R]^k M) i)
+        (homogeneousProj (fun k ↦ ⋀[R]^k N) (n - i)) ∘ₗ
       (GradedTensorProduct.of R (fun i ↦ ⋀[R]^i M) (fun i ↦ ⋀[R]^i N)).symm.toLinearMap ∘ₗ
       (ExteriorAlgebra.prodEquivTensor R M N).toLinearMap ∘ₗ (⋀[R]^n (M × N)).subtype
 
@@ -269,7 +274,8 @@ private def ofDirectSum (n : ℕ) :
   DirectSum.toModule R _ _ fun i ↦ wedgeTensor R M N i (n - i) n (by omega)
 
 private theorem toDirectSum_apply (n : ℕ) (x : ⋀[R]^n (M × N)) (i : Fin (n + 1)) :
-    toDirectSum R M N n x i = TensorProduct.map (proj R M i) (proj R N (n - i))
+    toDirectSum R M N n x i = TensorProduct.map (homogeneousProj (fun k ↦ ⋀[R]^k M) i)
+      (homogeneousProj (fun k ↦ ⋀[R]^k N) (n - i))
       ((GradedTensorProduct.of R _ _).symm (ExteriorAlgebra.prodEquivTensor R M N x)) :=
   (rfl)
 
@@ -306,8 +312,8 @@ private theorem toDirectSum_ofDirectSum (n : ℕ)
       · subst hji
         simp
       · have hval : (i : ℕ) ≠ j := fun h ↦ hji (Fin.ext h.symm)
-        have ha : proj R M j (a : ExteriorAlgebra R M) = 0 :=
-          Subtype.ext ((coe_proj_of_mem a.property).trans (ite_eq_right hval))
+        have ha : homogeneousProj (fun k ↦ ⋀[R]^k M) j (a : ExteriorAlgebra R M) = 0 :=
+          homogeneousProj_apply_of_mem_ne (fun k ↦ ⋀[R]^k M) a.property hval
         rw [ha, TensorProduct.zero_tmul, DirectSum.lof_eq_of, DirectSum.of_eq_of_ne _ _ _ hji]
 
 variable (R M N) in
@@ -325,7 +331,8 @@ def prodEquivTensor (n : ℕ) :
 /-- The `i`th component of `prodEquivTensor x` is the bidegree-`(i, n - i)` component of the image
 of `x` under `ExteriorAlgebra.prodEquivTensor`. -/
 theorem prodEquivTensor_apply (n : ℕ) (x : ⋀[R]^n (M × N)) (i : Fin (n + 1)) :
-    prodEquivTensor R M N n x i = TensorProduct.map (proj R M i) (proj R N (n - i))
+    prodEquivTensor R M N n x i = TensorProduct.map (homogeneousProj (fun k ↦ ⋀[R]^k M) i)
+      (homogeneousProj (fun k ↦ ⋀[R]^k N) (n - i))
       ((GradedTensorProduct.of R _ _).symm (ExteriorAlgebra.prodEquivTensor R M N x)) :=
   (rfl)
 
@@ -431,3 +438,16 @@ end prodEquivTensor
 end exteriorPower
 
 end TauCeti
+
+namespace ExteriorAlgebra
+
+variable {R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+
+/-- In the exterior algebra of `M × N`, a vector `ξ` is the sum of the images of its components:
+`ι ξ = ⋀ inl (ι ξ.1) + ⋀ inr (ι ξ.2)`. -/
+theorem ι_prod_eq_map_inl_add_map_inr (ξ : M × N) :
+    ι R ξ = map (LinearMap.inl R M N) (ι R ξ.1) + map (LinearMap.inr R M N) (ι R ξ.2) := by
+  simp only [map_apply_ι, LinearMap.inl_apply, LinearMap.inr_apply, ← map_add, Prod.mk_add_mk,
+    add_zero, zero_add]
+
+end ExteriorAlgebra

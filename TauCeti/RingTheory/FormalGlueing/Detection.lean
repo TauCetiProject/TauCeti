@@ -118,7 +118,7 @@ theorem surjective_iff_baseChange_and_localized (f : M →ₗ[R] N)
   rintro ⟨hS, hloc⟩
   have : Subsingleton (S ⊗[R] (N ⧸ f.range)) :=
     (Submodule.baseChange_eq_top_iff_subsingleton S f.range).mp (by
-      rw [LinearMap.baseChange_range]
+      rw [← LinearMap.range_baseChange]
       exact LinearMap.range_eq_top.mpr hS)
   have : Subsingleton (N ⧸ f.range) :=
     TauCeti.subsingleton_of_baseChange_and_localized hG fun g hg ↦

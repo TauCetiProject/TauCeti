@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.DifferentialForm.DegreeOne
-public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive
+public import TauCeti.Geometry.Manifold.DifferentialForm.LocalPrimitive.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
+import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!
 # Metric duals of real one-forms
@@ -69,6 +70,16 @@ theorem eq_metricDual_iff {w : TangentSpace I x} :
     w = α.metricDual x ↔ ∀ v, inner ℝ w v = α x ![v] := by
   exact ⟨fun h v ↦ h ▸ inner_metricDual v, fun h ↦
     ext_inner_right ℝ fun v ↦ (h v).trans (inner_metricDual v).symm⟩
+
+/-- A one-form is the covector `⟪α♯, ·⟫` of its metric dual `α♯`. -/
+theorem apply_eq_ofSubsingleton_innerSL_metricDual :
+    α x = ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace I x) ℝ (0 : Fin 1)
+      (innerSL ℝ (α.metricDual x)) := by
+  ext v
+  rw [ContinuousAlternatingMap.ofSubsingleton_apply_apply, innerSL_apply_apply, inner_metricDual]
+  congr 1
+  funext i
+  rw [Fin.fin_one_eq_zero i, Matrix.cons_val_zero]
 
 /-- The metric dual vanishes precisely at the zeros of the form. -/
 @[simp]
@@ -152,11 +163,52 @@ theorem IsSmoothForm.contMDiff_metricDual {n : ℕ∞ω} [IsManifold I (n + 1) M
   rw [contMDiffAt_section_iff] at h
   simpa only [Trivial.eq_trivialization M ℝ, Trivial.trivialization_apply] using h
 
+/-- For a continuous metric, the norm of the metric dual of a continuous one-form is
+continuous. -/
+theorem IsSmoothForm.continuous_norm_metricDual
+    [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)]
+    {α : RoughForm I M ℝ 1} (hα : IsSmoothForm I 0 α) :
+    Continuous (fun x ↦ ‖α.metricDual x‖) := by
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0)
+  have : IsManifold I ((0 : ℕ∞ω) + 1) M := by
+    simpa only [zero_add] using (inferInstance : IsManifold I 1 M)
+  exact (continuous_norm_bundle E (fun x : M ↦ TangentSpace I x)).comp
+    hα.contMDiff_metricDual.continuous
+
+/-- A continuous one-form has a uniformly positive dual norm on any compact region without
+zeros, including the empty region. -/
+theorem IsSmoothForm.exists_pos_le_norm_metricDual
+    [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)]
+    {α : RoughForm I M ℝ 1} {K : Set M} (hα : IsSmoothForm I 0 α)
+    (hK : IsCompact K) (hne : ∀ x ∈ K, α x ≠ 0) :
+    ∃ c : ℝ, 0 < c ∧ ∀ x ∈ K, c ≤ ‖α.metricDual x‖ := by
+  exact hK.exists_forall_le' hα.continuous_norm_metricDual.continuousOn fun x hx ↦
+    norm_pos_iff.mpr (mt RoughForm.metricDual_eq_zero_iff.mp (hne x hx))
+
 /-- The negative metric dual has the same regularity as the form and metric. -/
 theorem IsSmoothForm.contMDiff_neg_metricDual {n : ℕ∞ω} [IsManifold I (n + 1) M]
     [IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x)]
     {α : RoughForm I M ℝ 1} (hα : IsSmoothForm I n α) :
     ContMDiff I I.tangent n (fun x ↦ (⟨x, -α.metricDual x⟩ : TangentBundle I M)) := by
   simpa only [RoughForm.metricDual_neg, Pi.neg_apply] using hα.neg.contMDiff_metricDual
+
+namespace SmoothForm
+
+variable [IsManifold I ∞ M] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+/-- For a smooth metric, the metric dual of a smooth one-form is a smooth vector field. -/
+theorem contMDiff_metricDual (σ : SmoothForm I M ℝ 1) :
+    ContMDiff I I.tangent ∞ (fun x ↦ (⟨x, RoughForm.metricDual σ.val x⟩ : TangentBundle I M)) := by
+  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  exact σ.isSmoothForm.contMDiff_metricDual
+
+/-- For a smooth metric, the metric dual of a smooth one-form is differentiable at every
+point. -/
+theorem mdifferentiableAt_metricDual (σ : SmoothForm I M ℝ 1) (x : M) :
+    MDiffAt (T% (RoughForm.metricDual σ.val)) x :=
+  (σ.contMDiff_metricDual x).mdifferentiableAt (by simp)
+
+end SmoothForm
 
 end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.Submersion.Split
+public import TauCeti.Geometry.Manifold.Submersion.Fiber
 
 /-!
 # Holomorphic submersion normal forms
@@ -19,8 +20,10 @@ complex analytic, even when the given manifold structures are only of class `C¹
 The conclusions use Mathlib's `Manifold.IsSubmersionAtOfComplement` and `Manifold.IsSubmersionAt`:
 they provide actual charts in the maximal complex atlas, not just a condition on the derivative.
 These charts give the local description of regular holomorphic level sets in arbitrary
-codimension. The existing `Manifold.IsSubmersionAt.exists_contMDiffOn_section` then supplies
-holomorphic local sections through every regular point, without another section construction.
+codimension, parametrized by the derivative kernel in
+`MDifferentiableOn.exists_local_fiber_parametrization_of_surjective_mfderiv`.
+The existing `Manifold.IsSubmersionAt.exists_contMDiffOn_section` then supplies holomorphic
+local sections through every regular point, without another section construction.
 
 ## References
 
@@ -75,5 +78,23 @@ theorem _root_.MDifferentiable.isSubmersionOfComplement_of_surjective_mfderiv
   rw [Manifold.isSubmersionOfComplement_iff]
   exact fun x ↦ hf.mdifferentiableOn.isSubmersionAtOfComplement_of_surjective_mfderiv
     isOpen_univ (mem_univ x) hn (hs x)
+
+local notation "kerD" => LinearMap.ker (R := ℂ) (R₂ := ℂ) (M := E) (M₂ := F)
+  (ContinuousLinearMap.toLinearMap (mfderiv I J f x))
+
+/-- A holomorphic map with surjective derivative at `x` has a local holomorphic parametrization
+of the fiber over `f x`. The parametrization sends zero to `x`, its derivative there is the
+inclusion of the kernel of `mfderiv`, and its inverse extends holomorphically to the ambient
+neighborhood. -/
+theorem _root_.MDifferentiableOn.exists_local_fiber_parametrization_of_surjective_mfderiv
+    (hf : MDifferentiableOn I J f U) (hU : IsOpen U) (hx : x ∈ U)
+    (hs : Surjective (mfderiv I J f x)) :
+    ∃ (S : Set kerD) (V : Set M) (ψ : kerD → M) (ρ : M → kerD),
+      IsOpen S ∧ 0 ∈ S ∧ IsOpen V ∧ x ∈ V ∧ ψ 0 = x ∧
+      ContMDiffOn 𝓘(ℂ, kerD) I ω ψ S ∧ ContMDiffOn I 𝓘(ℂ, kerD) ω ρ V ∧
+      LeftInvOn ρ ψ S ∧ ψ '' S = V ∩ f ⁻¹' {f x} ∧
+      HasMFDerivAt 𝓘(ℂ, kerD) I ψ 0 (Submodule.subtypeL kerD) := by
+  have h := hf.isSubmersionAtOfComplement_of_surjective_mfderiv hU hx (n := ω) (by simp) hs
+  exact h.exists_local_fiber_parametrization (by simp)
 
 end TauCeti

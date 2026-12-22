@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Cocharacter
-public import TauCeti.Algebra.AlgebraicGroup.Dynamic.Points
+public import TauCeti.Algebra.AlgebraicGroup.Cocharacter.Points
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.Equiv
 
 /-!
@@ -27,6 +27,10 @@ composite `𝔾ₘ → D(X) → G`. On points it sends a unit `u` to the image i
 * `BialgHom.ker_le_ker_cocharacter`: the cocharacter kills the functions vanishing on `D(X)`.
 * `BialgHom.pointsHom_cocharacter_mul` and `BialgHom.cocharacter_pow`: products and powers of
   cocharacters of `D(X)`.
+* `BialgHom.cocharacterWeightSpace_cocharacter`: the weight spaces of a representation for the
+  cocharacter of `ψ` are the sums of its `D(X)`-weight spaces over the characters with a given
+  pairing with `ψ`. In particular a vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the
+  cocharacter (`BialgHom.weightSpace_le_cocharacterWeightSpace_cocharacter`).
 
 ## References
 
@@ -56,8 +60,7 @@ noncomputable def cocharacter (ψ : X →* Multiplicative ℤ) : H →ₐc[R] La
 of group algebras induced by `ψ`. -/
 @[simp]
 theorem toMultiplicativeBialgEquiv_comp_cocharacter (ψ : X →* Multiplicative ℤ) :
-    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ :
-        LaurentPolynomial R →ₐc[R] MonoidAlgebra R (Multiplicative ℤ)).comp (π.cocharacter ψ) =
+    (AddMonoidAlgebra.toMultiplicativeBialgEquiv R R ℤ).toBialgHom.comp (π.cocharacter ψ) =
       (MonoidAlgebra.mapDomainBialgHom R ψ).comp π := by
   ext h
   simp [cocharacter]
@@ -69,8 +72,8 @@ theorem cocharacter_id_single (ψ : X →* Multiplicative ℤ) (χ : X) (r : R) 
     (BialgHom.id R (MonoidAlgebra R X)).cocharacter ψ (MonoidAlgebra.single χ r) =
       AddMonoidAlgebra.single (ψ χ).toAdd r := by
   simp only [cocharacter, BialgHom.comp_apply, BialgHom.id_apply,
-    MonoidAlgebra.mapDomainBialgHom_single, BialgEquiv.toBialgHom_eq_coe,
-    BialgEquiv.coe_toBialgHom, AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single]
+    MonoidAlgebra.mapDomainBialgHom_single, BialgEquiv.toBialgHom_eq_ofClass,
+    BialgHom.coe_ofClass, AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single]
 
 /-- Composing a diagonalizable-group cocharacter with `π` gives the cocharacter through `π`. -/
 @[simp]
@@ -129,8 +132,19 @@ theorem pointsHom_cocharacter_mul (ψ ψ' : X →* Multiplicative ℤ) (u : Aˣ)
   congr 1
   apply (DiagonalizableGroup.pointsMulEquiv (R := R) (A := A)).injective
   refine MonoidHom.ext fun χ ↦ ?_
-  simp only [map_mul, MonoidHom.mul_apply, DiagonalizableGroup.pointsMulEquiv_cocharPoints,
+  simp only [map_mul, _root_.mul_apply, DiagonalizableGroup.pointsMulEquiv_cocharPoints,
     toAdd_mul, zpow_add]
+
+/-- The trivial cocharacter of `D(X)` sends every unit to the identity point. -/
+@[simp]
+theorem pointsHom_cocharacter_one (u : Aˣ) :
+    Cocharacter.pointsHom A (π.cocharacter (1 : X →* Multiplicative ℤ)) u = 1 := by
+  rw [pointsHom_cocharacter, ← map_one (BialgHom.mapDomain π)]
+  congr 1
+  apply (DiagonalizableGroup.pointsMulEquiv (R := R) (A := A)).injective
+  refine MonoidHom.ext fun χ ↦ ?_
+  rw [DiagonalizableGroup.pointsMulEquiv_cocharPoints, map_one DiagonalizableGroup.pointsMulEquiv]
+  simp
 
 end Points
 
@@ -145,10 +159,32 @@ theorem cocharacter_pow (ψ : X →* Multiplicative ℤ) (n : ℤ) :
   | zero => simp
   | add x y hx hy => simp only [map_add, hx, hy, AddMonoidAlgebra.mapDomain_add]
   | single χ a =>
-    simp only [MonoidAlgebra.mapDomainBialgHom_single, BialgEquiv.toBialgHom_eq_coe,
-      BialgEquiv.coe_toBialgHom, AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single,
-      MonoidHom.zpow_apply, AddMonoidAlgebra.mapDomain_single,
+    simp only [MonoidAlgebra.mapDomainBialgHom_single, BialgEquiv.toBialgHom_eq_ofClass,
+      BialgHom.coe_ofClass, AddMonoidAlgebra.toMultiplicativeBialgEquiv_symm_single,
+      pow_apply, AddMonoidAlgebra.mapDomain_single,
       toAdd_zpow, smul_eq_mul]
     rw [mul_comm]
+
+/-- The weight-`n` space of a representation for the cocharacter of `ψ` is the sum of the
+`D(X)`-weight spaces of the characters `χ` with `⟨χ, ψ⟩ = n`. -/
+theorem cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMonoid V] [Module R V]
+    [Comodule R H V] (ψ : X →* Multiplicative ℤ) (n : ℤ) :
+    (π.cocharacter ψ).cocharacterWeightSpace V n =
+      ⨆ (χ) (_ : DiagonalizableGroup.pairing χ ψ = n),
+        DiagonalizableGroup.weightSpace V π.toCoalgHom χ := by
+  rw [cocharacterWeightSpace_def, toMultiplicativeBialgEquiv_comp_cocharacter,
+    BialgHom.comp_toCoalgHom, DiagonalizableGroup.weightSpace_mapDomainBialgHom_comp]
+  refine iSup_congr fun χ ↦ iSup_congr_Prop ?_ fun _ ↦ rfl
+  rw [Set.mem_preimage, Set.mem_singleton_iff, DiagonalizableGroup.pairing_def]
+  exact ⟨fun h ↦ by rw [h, toAdd_ofAdd], fun h ↦ by rw [← h, ofAdd_toAdd]⟩
+
+/-- A vector of weight `χ` for `D(X)` has weight `⟨χ, ψ⟩` for the cocharacter of `ψ`. -/
+theorem weightSpace_le_cocharacterWeightSpace_cocharacter (V : Type*) [AddCommMonoid V]
+    [Module R V] [Comodule R H V] (ψ : X →* Multiplicative ℤ) (χ : X) :
+    DiagonalizableGroup.weightSpace V π.toCoalgHom χ ≤
+      (π.cocharacter ψ).cocharacterWeightSpace V (DiagonalizableGroup.pairing χ ψ) := by
+  rw [cocharacterWeightSpace_cocharacter]
+  exact le_iSup₂ (f := fun χ' (_ : DiagonalizableGroup.pairing χ' ψ =
+    DiagonalizableGroup.pairing χ ψ) ↦ DiagonalizableGroup.weightSpace V π.toCoalgHom χ') χ rfl
 
 end BialgHom

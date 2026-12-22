@@ -118,12 +118,10 @@ the multiplicative forms of the quotients. -/
 private abbrev orbitRelQuotientMapTop :
     TopCat.of (Multiplicative (AddAction.orbitRel.Quotient L E)) ⟶
       TopCat.of (Multiplicative (AddAction.orbitRel.Quotient L' E')) :=
-  TopCat.ofHom (({ toMonoidHom := (L.orbitRelQuotientMap L' f hfL).toMultiplicative
-                   continuous_toFun := L.continuous_orbitRelQuotientMap L' hfL hf } :
+  TopCat.ofHom ({ toMonoidHom := (L.orbitRelQuotientMap L' f hfL).toMultiplicative
+                  continuous_toFun := L.continuous_orbitRelQuotientMap L' hfL hf } :
       Multiplicative (AddAction.orbitRel.Quotient L E) →ₜ*
-        Multiplicative (AddAction.orbitRel.Quotient L' E')) :
-    C(Multiplicative (AddAction.orbitRel.Quotient L E),
-      Multiplicative (AddAction.orbitRel.Quotient L' E')))
+        Multiplicative (AddAction.orbitRel.Quotient L' E')).toContinuousMap
 
 private theorem exteriorPowerToHomology_naturality (n : ℕ) (w : ⋀[ℤ]^n L) :
     ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ _)).map
@@ -134,17 +132,15 @@ private theorem exteriorPowerToHomology_naturality (n : ℕ) (w : ⋀[ℤ]^n L) 
         (orbitRelQuotientMapTop L L' hf hfL)).hom ∘ₗ (firstHomologyEquiv L).symm.toLinearMap =
       (firstHomologyEquiv L').symm.toLinearMap ∘ₗ f.restrict hfL := by
     ext l
-    apply (firstHomologyEquiv L').injective
-    apply Subtype.ext
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
-      LinearEquiv.apply_symm_apply, LinearMap.coe_restrict_apply]
-    exact (L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv_singularHomologyMap
+    -- `firstHomologyEquiv` unfolds to `orbitRelQuotientFirstHomologyEquiv`, and
+    -- `f.restrict hfL l` to the pair of `f l` and a membership proof
+    exact L.toAddSubgroup.orbitRelQuotientFirstHomologyEquiv_symm_singularHomologyMap
       L'.toAddSubgroup f.toAddMonoidHom hf ⟨_, L.continuous_orbitRelQuotientMap L' hfL hf⟩
-      (fun v ↦ L.orbitRelQuotientMap_mk L' f hfL v) _).trans
-        (congrArg f (congrArg Subtype.val ((firstHomologyEquiv L).apply_symm_apply l)))
+      (fun v ↦ L.orbitRelQuotientMap_mk L' f hfL v) l
   -- hence on its exterior powers, the exterior powers of the restriction of `f`
   have h₂ := LinearMap.congr_fun (congrArg (exteriorPower.map n) h₁) w
   simp only [exteriorPower.map_comp, LinearMap.comp_apply] at h₂
+  have : IsMonHom (orbitRelQuotientMapTop L L' hf hfL) := TopCat.instIsMonHomOfHom _
   have := LinearMap.congr_fun (TopCat.pontryaginExteriorPower_naturality (k := ℤ)
     (orbitRelQuotientMapTop L L' hf hfL) n)
     (exteriorPower.map n (firstHomologyEquiv L).symm.toLinearMap w)
@@ -184,8 +180,7 @@ theorem bijective_pontryaginExteriorPower_orbitRelQuotient (n : ℕ) :
       (TopCat.of (Multiplicative (AddAction.orbitRel.Quotient L E))) n) := by
   let b := Module.Free.chooseBasis ℤ L
   -- circle coordinates identify `E / L` with the torus `ι → S¹` as topological groups
-  let f := TopCat.ofHom (circleCoordMul L b : C(Multiplicative (AddAction.orbitRel.Quotient L E),
-    Module.Free.ChooseBasisIndex ℤ L → ULift Circle))
+  let f := TopCat.ofHom (circleCoordMul L b).toContinuousMap
   -- `Multiplicative (E / L)` is a type synonym carrying the topology of `E / L`
   have : IsIso f := (TopCat.isIso_iff_isHomeomorph f).2 <|
     (isHomeomorph_iff_continuous_bijective (X := AddAction.orbitRel.Quotient L E)).2

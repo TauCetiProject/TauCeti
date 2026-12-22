@@ -11,7 +11,7 @@ import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Formula.Chord
 -- Proof-only: a point with integral `x`-coordinate has integral `y`-coordinate.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.ValuationIntegrality
 -- Proof-only: `λ² + a₁λ - c` has a pole exactly where `λ` does.
-import TauCeti.RingTheory.Valuation.RootMonic
+import TauCeti.RingTheory.Valuation.Root.Monic
 
 /-!
 # Reduction of points at a place of degree one

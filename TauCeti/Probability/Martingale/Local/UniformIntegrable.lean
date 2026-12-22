@@ -8,8 +8,10 @@ module
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.Process.LocalProperty
 public import Mathlib.MeasureTheory.Function.UniformIntegrable
+public import TauCeti.Probability.Process.StopIndicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.Probability.Martingale.LpLimit
+import TauCeti.Probability.Process.LocalProperty
 
 /-!
 # Uniformly integrable localizations of martingales
@@ -48,26 +50,14 @@ variable {ι Ω E : Type*} [LinearOrder ι] [OrderBot ι]
 
 namespace ProbabilityTheory.IsPreLocalizingSequence
 
-/-- The native stopped stages of a pre-localizing sequence converge almost surely at each
-fixed time. Eventually both the stopping and the positive-stopping-time indicator disappear. -/
-theorem ae_tendsto_stoppedProcess [Zero E] [TopologicalSpace E]
-    (hτ : IsPreLocalizingSequence ℱ τ P) (X : ι → Ω → E) (t : ι) :
-    ∀ᵐ ω ∂P, Tendsto (fun n ↦ MeasureTheory.stoppedProcess
-      (fun s ↦ {ω | ⊥ < τ n ω}.indicator (X s)) (τ n) t ω) atTop (𝓝 (X t ω)) := by
-  filter_upwards [hτ.tendsto_top] with ω hω
-  have ht := hω.eventually (Ioi_mem_nhds (WithTop.coe_lt_top t))
-  refine tendsto_const_nhds.congr' (ht.mono fun n hn ↦ ?_)
-  have hpos : ω ∈ {ω | ⊥ < τ n ω} := lt_of_le_of_lt bot_le hn
-  simp only [stoppedProcess_eq_of_le hn.le, indicator_of_mem hpos]
-
 /-- Uniform `Lᵖ` integrability of native stopped stages at a fixed time gives an `Lᵖ` value
-of the original process. No adaptation, martingale, or exponent restriction is required. -/
-theorem memLp_of_uniformIntegrable_stoppedProcess [NormedAddCommGroup E]
-    (hτ : IsPreLocalizingSequence ℱ τ P) {t : ι}
-    (hUI : UniformIntegrable (fun n ↦ MeasureTheory.stoppedProcess
-      (fun s ↦ {ω | ⊥ < τ n ω}.indicator (X s)) (τ n) t) p P) :
+of the original process, for a nonzero exponent. No adaptation or martingale hypothesis is
+required. -/
+theorem memLp_of_uniformIntegrable_stopIndicator [NormedAddCommGroup E]
+    (hτ : IsPreLocalizingSequence ℱ τ P) (hp : p ≠ 0) {t : ι}
+    (hUI : UniformIntegrable (fun n ↦ stopIndicator (τ n) X t) p P) :
     MemLp (X t) p P :=
-  hUI.memLp_of_ae_tendsto (hτ.ae_tendsto_stoppedProcess X t)
+  hUI.memLp_of_ae_tendsto (hτ.ae_tendsto_stopIndicator X t) hp
 
 end ProbabilityTheory.IsPreLocalizingSequence
 
@@ -79,23 +69,19 @@ variable [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [IsFiniteM
  time upgrades a strongly adapted local process to a martingale.
  The stages include the positive-stopping-time indicator, so no initial-value
  integrability assumption is hidden in the localization convention. -/
-theorem martingale_of_uniformIntegrable_stoppedProcess
+theorem martingale_of_uniformIntegrable_stopIndicator
     (hX : StronglyAdapted ℱ X) (hτ : IsPreLocalizingSequence ℱ τ P)
-    (hM : ∀ n, Martingale
-      (MeasureTheory.stoppedProcess (fun t ↦ {ω | ⊥ < τ n ω}.indicator (X t)) (τ n)) ℱ P)
+    (hM : ∀ n, Martingale (stopIndicator (τ n) X) ℱ P)
     (hp : 1 ≤ p) (hp_top : p ≠ ∞)
-    (hUI : ∀ t, UniformIntegrable
-      (fun n ↦ MeasureTheory.stoppedProcess
-        (fun s ↦ {ω | ⊥ < τ n ω}.indicator (X s)) (τ n) t) p P) :
+    (hUI : ∀ t, UniformIntegrable (fun n ↦ stopIndicator (τ n) X t) p P) :
     Martingale X ℱ P := by
-  let Y := fun n ↦ MeasureTheory.stoppedProcess
-    (fun t ↦ {ω | ⊥ < τ n ω}.indicator (X t)) (τ n)
+  let Y := fun n ↦ stopIndicator (τ n) X
   have hLp (t : ι) : MemLp (X t) p P :=
-    hτ.memLp_of_uniformIntegrable_stoppedProcess (hUI t)
+    hτ.memLp_of_uniformIntegrable_stopIndicator (zero_lt_one.trans_le hp).ne' (hUI t)
   have hconv (t : ι) :
       Tendsto (fun n ↦ eLpNorm (Y n t - X t) p P) atTop (𝓝 0) :=
     tendsto_Lp_finite_of_tendsto_ae hp hp_top (fun n ↦ (hUI t).aestronglyMeasurable n)
-      (hLp t) (hUI t).unifIntegrable (hτ.ae_tendsto_stoppedProcess X t)
+      (hLp t) (hUI t).unifIntegrable (hτ.ae_tendsto_stopIndicator X t)
   -- On a finite measure space, Lᵖ convergence with p ≥ 1 implies L¹ convergence.
   have hconv₁ (t : ι) :
       Tendsto (fun n ↦ eLpNorm (Y n t - X t) 1 P) atTop (𝓝 0) :=

@@ -39,6 +39,8 @@ atlas is obtained in this way when the fibre is itself a manifold.
   with transitions in `contMDiffGroupoid I n X` is a `C^n` manifold for the composite charts.
 * `TauCeti.contDiffAt_of_mem_contDiffGroupoid`: a member of the `C^n` groupoid of the model space
   is `C^n` at each point of its source.
+* `TauCeti.mem_contDiffGroupoid_iff_contDiffOn`: membership in the `C^n` groupoid of the model
+  space is `C^n` smoothness of the map on its source and of its inverse on its target.
 -/
 
 public section
@@ -105,5 +107,12 @@ theorem isManifold_of_hasGroupoid_contMDiffGroupoid [IsManifold I n X] (M : Type
 theorem contDiffAt_of_mem_contDiffGroupoid {f : OpenPartialHomeomorph E E}
     (hf : f ∈ contDiffGroupoid n 𝓘(𝕜, E)) {z : E} (hz : z ∈ f.source) : ContDiffAt 𝕜 n f z :=
   (contMDiffOn_of_mem_contDiffGroupoid hf).contDiffOn.contDiffAt (f.open_source.mem_nhds hz)
+
+/-- An open partial homeomorphism of the model space is in its `C^n` groupoid exactly when it is
+`C^n` on its source and its inverse is `C^n` on its target. -/
+theorem mem_contDiffGroupoid_iff_contDiffOn {f : OpenPartialHomeomorph E E} :
+    f ∈ contDiffGroupoid n 𝓘(𝕜, E) ↔
+      ContDiffOn 𝕜 n f f.source ∧ ContDiffOn 𝕜 n f.symm f.target := by
+  simp [contDiffGroupoid, mem_groupoid_of_pregroupoid, contDiffPregroupoid]
 
 end TauCeti

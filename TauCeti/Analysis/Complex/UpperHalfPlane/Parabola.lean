@@ -109,7 +109,7 @@ theorem convex_range_parabolaMap : Convex ℝ (range parabolaMap) := by
 theorem sideForm_eq_of_parabolaMap_eq (g : PSL(2, ℝ)) {u z w : ℍ} {a b : ℝ}
     (hab : a + b = 1) (hu : parabolaMap u = a • parabolaMap z + b • parabolaMap w) :
     sideForm g u = a * sideForm g z + b * sideForm g w := by
-  induction g using Quotient.inductionOn' with | h A =>
+  induction g using Quotient.inductionOn with | h A =>
   have hre := congrArg Complex.re hu
   have him := congrArg Complex.im hu
   simp only [Complex.add_re, Complex.add_im, Complex.smul_re, Complex.smul_im,

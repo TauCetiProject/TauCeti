@@ -5,10 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.Coxeter.Parabolic
+public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
+public import TauCeti.GroupTheory.Perm.Parabolic
 public import TauCeti.GroupTheory.Perm.Poincare
 public import TauCeti.RepresentationTheory.Symmetric.YoungSubgroup.Basic
+public import TauCeti.RepresentationTheory.Symmetric.Relabel
+public import TauCeti.Combinatorics.Young.Partitions
+public import TauCeti.Combinatorics.Young.StandardTableau.Order
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.RepresentationTheory.Symmetric.TableauSubgroupConjugacy
 
 /-!
 # Young subgroups as standard parabolic subgroups of `Sₙ`
@@ -24,6 +29,10 @@ subgroup `TauCeti.youngSubgroup μ`, shows that Coxeter length on `youngSubgroup
 across the block decomposition `TauCeti.youngSubgroupMulEquiv`, evaluates the parabolic length
 generating function as the product of the quantum factorials of the parts of `μ`, and characterizes
 minimal left-coset representatives as the permutations strictly increasing on every `μ`-block.
+Since `youngBlock μ` is monotone, `youngParabolicSet μ` is its set of level indices
+`TauCeti.levelParabolicSet (youngBlock μ)`, and the parabolic identification and the minimal-coset
+criterion are the case `f = youngBlock μ` of `TauCeti.parabolic_levelParabolicSet_eq_fiberSubgroup`
+and `TauCeti.isMinimalCosetRep_levelParabolicSet_iff`.
 
 ## Main definitions
 
@@ -41,6 +50,8 @@ minimal left-coset representatives as the permutations strictly increasing on ev
   subgroup is the product of the quantum factorials of the parts of `μ`.
 * `TauCeti.isMinimalCosetRep_youngParabolicSet_iff`: `d` is a minimal left-coset representative for
   `youngParabolicSet μ` if and only if `d` is strictly increasing on each block of `μ`.
+* `TauCeti.mem_youngParabolicSet_iff_forall_ne`: `i ∈ youngParabolicSet μ` exactly when `i + 1` is
+  not a partial sum of the decreasing parts of `μ`.
 
 ## References
 
@@ -59,14 +70,21 @@ open BraidGroup
 /-- **The parabolic index set of a partition `μ` of `n`:** the simple reflection indices
 `i : Fin (n - 1)` whose adjacent strands `strand i` and `strandSucc i` lie in the same consecutive
 block of `μ`. -/
-def youngParabolicSet {n : ℕ} (μ : n.Partition) : Set (Fin (n - 1)) :=
-  {i | youngBlock μ (strand i) = youngBlock μ (strandSucc i)}
+noncomputable def youngParabolicSet {n : ℕ} (μ : n.Partition) : Set (Fin (n - 1)) :=
+  levelParabolicSet (youngBlock μ)
 
 /-- Membership in `youngParabolicSet μ` means that strands `i` and `i + 1` share a `μ`-block. -/
 @[simp]
 theorem mem_youngParabolicSet_iff {n : ℕ} (μ : n.Partition) (i : Fin (n - 1)) :
     i ∈ youngParabolicSet μ ↔ youngBlock μ (strand i) = youngBlock μ (strandSucc i) :=
-  (Iff.rfl)
+  mem_levelParabolicSet
+
+/-- Strands `i` and `i + 1` share a `μ`-block exactly when `i + 1` is not a partial sum of the
+decreasingly sorted parts of `μ`. -/
+theorem mem_youngParabolicSet_iff_forall_ne {n : ℕ} (μ : n.Partition) (i : Fin (n - 1)) :
+    i ∈ youngParabolicSet μ ↔ ∀ k, ((μ.parts.sort (· ≥ ·)).take k).sum ≠ i + 1 := by
+  rw [youngParabolicSet, ← levelParabolicSet_comp Fin.val_injective]
+  exact mem_levelParabolicSet_iff_forall_ne (fun x k ↦ youngBlock_lt_iff μ x k) i
 
 /-- An adjacent transposition belongs to `youngSubgroup μ` if and only if its index lies in
 `youngParabolicSet μ`. -/
@@ -108,37 +126,8 @@ theorem youngParabolicSet_ones (n : ℕ) :
 `permCoxeterSystem n`.** -/
 theorem parabolic_youngParabolicSet_eq_youngSubgroup {n : ℕ} (μ : n.Partition) :
     (permCoxeterSystem n).parabolic (youngParabolicSet μ) = youngSubgroup μ := by
-  refine le_antisymm ?_ fun σ hσ => ?_
-  · rw [CoxeterSystem.parabolic_le_iff]
-    intro i hi
-    rwa [permCoxeterSystem_simple, transposition_mem_youngSubgroup_iff]
-  · induction hk : (permCoxeterSystem n).length σ generalizing σ with
-    | zero =>
-      rw [(permCoxeterSystem n).length_eq_zero_iff.mp hk]
-      exact one_mem _
-    | succ k ih =>
-      have hne : σ ≠ 1 := fun h => by simp [h] at hk
-      obtain ⟨i, hdesc⟩ := (permCoxeterSystem n).exists_rightDescent_of_ne_one hne
-      have hlt : σ (strandSucc i) < σ (strand i) :=
-        isRightDescent_permCoxeterSystem_iff.mp hdesc
-      have hσblk : ∀ x, youngBlock μ (σ x) = youngBlock μ x :=
-        congrFun ((mem_youngSubgroup_iff μ σ).mp hσ)
-      have hi : i ∈ youngParabolicSet μ := by
-        rw [mem_youngParabolicSet_iff]
-        refine le_antisymm (youngBlock_mono μ (Fin.lt_def.mpr (by simp)).le) ?_
-        rw [← hσblk (strandSucc i), ← hσblk (strand i)]
-        exact youngBlock_mono μ hlt.le
-      have hsi_par : transposition i ∈ (permCoxeterSystem n).parabolic (youngParabolicSet μ) := by
-        rw [← permCoxeterSystem_simple]
-        exact (permCoxeterSystem n).simple_mem_parabolic hi
-      have hsi_young : transposition i ∈ youngSubgroup μ :=
-        (transposition_mem_youngSubgroup_iff μ i).mpr hi
-      have hlen : (permCoxeterSystem n).length (σ * transposition i) = k := by
-        have h1 := (permCoxeterSystem n).isRightDescent_iff.mp hdesc
-        rw [permCoxeterSystem_simple, hk] at h1
-        omega
-      have hmul := ih (σ * transposition i) (mul_mem hσ hsi_young) hlen
-      simpa only [mul_assoc, transposition_mul_self, mul_one] using mul_mem hmul hsi_par
+  rw [youngSubgroup_eq_fiberSubgroup, youngParabolicSet]
+  exact parabolic_levelParabolicSet_eq_fiberSubgroup (youngBlock_mono μ)
 
 /-! ### Coxeter length and Poincaré polynomial on a Young subgroup -/
 
@@ -243,31 +232,68 @@ theorem isMinimalCosetRep_youngParabolicSet_iff {n : ℕ} (μ : n.Partition)
     (d : Equiv.Perm (Fin n)) :
     (permCoxeterSystem n).IsMinimalCosetRep (youngParabolicSet μ) d ↔
       ∀ ⦃x y : Fin n⦄, youngBlock μ x = youngBlock μ y → x < y → d x < d y := by
-  rw [(permCoxeterSystem n).isMinimalCosetRep_iff]
-  simp only [mem_youngParabolicSet_iff, isRightDescent_permCoxeterSystem_iff, not_lt]
-  refine ⟨fun h x y hblk hxy => ?_, fun h i hi =>
-    (h hi (Fin.lt_def.mpr (by simp))).le⟩
-  obtain ⟨yv, hy⟩ := y
-  induction yv with
-  | zero => exact absurd (Fin.lt_def.mp hxy) (Nat.not_lt_zero _)
-  | succ y' ih =>
-    let i : Fin (n - 1) := ⟨y', by omega⟩
-    have hz : strand i = ⟨y', Nat.lt_of_succ_lt hy⟩ := Fin.ext (val_strand i)
-    have hsy : strandSucc i = ⟨y' + 1, hy⟩ := Fin.ext (val_strandSucc i)
-    have hxz : x ≤ strand i := by
-      rw [Fin.le_iff_val_le_val, val_strand]
-      exact Nat.le_of_lt_succ (Fin.lt_def.mp hxy)
-    have hzy : strand i ≤ strandSucc i := by
-      rw [Fin.le_iff_val_le_val, val_strand, val_strandSucc]
-      exact Nat.le_succ y'
-    rw [← hsy] at hblk ⊢
-    have hblk_i : youngBlock μ (strand i) = youngBlock μ (strandSucc i) :=
-      le_antisymm (youngBlock_mono μ hzy) (hblk ▸ youngBlock_mono μ hxz)
-    have hdz : d (strand i) < d (strandSucc i) := lt_of_le_of_ne (h i hblk_i)
-      (d.injective.ne (strand_ne_strandSucc i))
-    rcases hxz.eq_or_lt with hxeq | hlt
-    · rwa [hxeq]
-    · rw [hz] at hblk_i hlt hdz
-      exact (ih (Nat.lt_of_succ_lt hy) (hblk.trans hblk_i.symm) hlt).trans hdz
+  rw [youngParabolicSet, isMinimalCosetRep_levelParabolicSet_iff (youngBlock_mono μ)]
+  exact ⟨fun h _ _ hblk hxy ↦ h hxy hblk, fun h _ _ hxy hblk ↦ h hblk hxy⟩
+
+/-! ### Relabelling standard tableaux and row-column disjointness -/
+
+open YoungTableau
+
+/-- The adjacent row generators of the row-reading tableau are exactly the Young generators. -/
+@[simp]
+theorem _root_.YoungDiagram.levelParabolicSet_rowIndex_rowSuperstandard (μ : YoungDiagram) :
+    levelParabolicSet (rowIndex (StandardYoungTableau.rowSuperstandard μ).toTableau) =
+      youngParabolicSet (shapePartition μ) := by
+  have h : rowIndex (StandardYoungTableau.rowSuperstandard μ).toTableau =
+      Fin.val ∘ youngBlock (shapePartition μ) :=
+    funext (YoungTableau.rowIndex_rowSuperstandard μ)
+  rw [h, youngParabolicSet]
+  exact levelParabolicSet_comp Fin.val_injective _
+
+/-- Relabelling between standard tableaux preserves the order of labels in each source row,
+so it is minimal for the adjacent row parabolic. -/
+theorem StandardYoungTableau.isMinimalCosetRep_relabelPerm_rowIndex {μ : YoungDiagram}
+    (s t : StandardYoungTableau μ) :
+    (permCoxeterSystem μ.card).IsMinimalCosetRep (levelParabolicSet (rowIndex s.toTableau))
+      (relabelPerm s.toTableau t.toTableau) := by
+  apply isMinimalCosetRep_levelParabolicSet_of_lt
+  intro x y hxy hrow
+  have hcol := (s.lt_iff_colIndex_lt hrow).mp hxy
+  simp only [relabelPerm_apply]
+  apply t.lt_of_colIndex_lt
+  · simpa only [rowIndex_apply, ← rowIndex_def] using hrow
+  · simpa only [colIndex_apply, ← colIndex_def] using hcol
+
+/-- Relabelling between standard tableaux preserves the order of labels in each source column,
+so it is minimal for the adjacent column parabolic. -/
+theorem StandardYoungTableau.isMinimalCosetRep_relabelPerm_colIndex {μ : YoungDiagram}
+    (s t : StandardYoungTableau μ) :
+    (permCoxeterSystem μ.card).IsMinimalCosetRep (levelParabolicSet (colIndex s.toTableau))
+      (relabelPerm s.toTableau t.toTableau) := by
+  apply isMinimalCosetRep_levelParabolicSet_of_lt
+  intro x y hxy hcol
+  have hrow := (s.lt_iff_rowIndex_lt hcol).mp hxy
+  simp only [relabelPerm_apply]
+  apply t.lt_of_rowIndex_lt
+  · simpa only [colIndex_apply, ← colIndex_def] using hcol
+  · simpa only [rowIndex_apply, ← rowIndex_def] using hrow
+
+/-- The adjacent row parabolic of a tableau is disjoint from the column parabolic of any
+same-shape tableau transported along their relabelling permutation. Standardness is unnecessary. -/
+theorem YoungTableau.disjoint_parabolic_rowIndex_map_conj_relabelPerm {μ : YoungDiagram}
+    (s t : YoungTableau μ) :
+    Disjoint ((permCoxeterSystem μ.card).parabolic (levelParabolicSet (rowIndex s)))
+      (((permCoxeterSystem μ.card).parabolic (levelParabolicSet (colIndex t))).map
+        (MulAut.conj (relabelPerm t s)).toMonoidHom) := by
+  have hconj : (colSubgroup t).map (MulAut.conj (relabelPerm t s)).toMonoidHom =
+      colSubgroup s := by
+    rw [← colSubgroup_relabel, relabel_relabelPerm]
+  apply (disjoint_rowSubgroup_colSubgroup s).mono
+  · rw [rowSubgroup_def]
+    exact parabolic_levelParabolicSet_le_fiberSubgroup _
+  · rw [← hconj]
+    apply Subgroup.map_mono
+    rw [colSubgroup_def]
+    exact parabolic_levelParabolicSet_le_fiberSubgroup _
 
 end TauCeti

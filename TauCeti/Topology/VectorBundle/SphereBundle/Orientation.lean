@@ -231,9 +231,10 @@ theorem signLocalSystemObjEquiv_signLocalSystemIsoSphereBundle_hom_app_apply
         (Function.fiberMap (sphereBundleOrientation hF) (proj_comp_sphereBundleOrientation hF) x.as
           e) := by
   have : Nontrivial F := Module.nontrivial_of_finrank_eq_succ hF
-  rw [signLocalSystemIsoSphereBundle, Iso.trans_hom, NatTrans.comp_app, ModuleCat.comp_apply,
-    IsCoveringMap.signLocalSystemObjEquiv_signLocalSystemIsoOfMap_hom_app_apply,
-    VectorBundleOrientationCover.signLocalSystemObjEquiv_eqToIso_signLocalSystem_def_hom_app]
+  rw [signLocalSystemIsoSphereBundle, Iso.trans_hom, NatTrans.comp_app, ModuleCat.comp_apply]
+  -- `rw` no longer matches the `ConcreteCategory.hom` application form produced above.
+  erw [IsCoveringMap.signLocalSystemObjEquiv_signLocalSystemIsoOfMap_hom_app_apply]
+  rw [VectorBundleOrientationCover.signLocalSystemObjEquiv_eqToIso_signLocalSystem_def_hom_app]
 
 /-- The inverse identification of the sign local system of the unit sphere bundle with the
 orientation local system takes, at the orientation given by a unit vector `e`, the value at `e`. -/

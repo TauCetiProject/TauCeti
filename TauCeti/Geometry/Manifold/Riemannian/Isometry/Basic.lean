@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 public import Mathlib.Geometry.Manifold.Riemannian.Basic
 public import Mathlib.Geometry.Manifold.Riemannian.PathELength
-public import TauCeti.Geometry.Manifold.Algebra.SMul
+public import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 
 /-!
 # Smooth Riemannian isometries
@@ -278,7 +278,7 @@ theorem pathELength_comp (Φ : RiemannianIsometry I J M N)
     -- The remaining tangent norm is the same expression on both sides.
     rfl
   · have hcomp : ¬MDiffAt ((Φ : M → N) ∘ γ) t := by
-      exact mt (Diffeomorph.mdifferentiableAt_comp_iff Φ.toDiffeomorph
+      exact mt (Diffeomorph.mdifferentiableAt_diffeomorph_comp_iff Φ.toDiffeomorph
         (by simp)).1 hγ
     rw [mfderiv_zero_of_not_mdifferentiableAt hγ,
       mfderiv_zero_of_not_mdifferentiableAt hcomp]

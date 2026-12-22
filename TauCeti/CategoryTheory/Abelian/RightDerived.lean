@@ -9,7 +9,7 @@ public import Mathlib.CategoryTheory.Abelian.RightDerived
 public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
 public import TauCeti.Algebra.Homology.HomotopyCategory.Linear
 public import TauCeti.Algebra.Homology.HomotopyCategory.PreservesHomology
-public import TauCeti.CategoryTheory.Abelian.Injective.Resolution
+public import TauCeti.CategoryTheory.Abelian.Injective.Resolution.Basic
 
 /-!
 # Additivity, commutation with exact functors, and dimension shifting for right derived functors
@@ -40,8 +40,11 @@ right derived functors by one degree:
 * `R^{n+2} G (X) ≅ R^{n+1} G (Q)` (`CategoryTheory.Functor.rightDerivedObjX₁IsoOfShortExact`), so
   `R^{n+1} G (Q)` vanishes if and only if `R^{n+2} G (X)` does
   (`CategoryTheory.Functor.isZero_rightDerived_obj_X₃_iff`);
-* if `G` is left exact, then `G I ⟶ G Q` is an epimorphism if and only if `R¹ G (X)` vanishes
-  (`CategoryTheory.Functor.epi_map_g_iff_isZero_rightDerived_one`), so
+* if `G` is left exact, then `R¹ G (X)` is the cokernel of `G I ⟶ G Q`
+  (`CategoryTheory.Functor.rightDerivedOneIsoCokernel`), naturally in maps of such sequences
+  (`CategoryTheory.Functor.rightDerivedOneIsoCokernel_inv_naturality`), so `G I ⟶ G Q` is an
+  epimorphism if and only if `R¹ G (X)` vanishes
+  (`CategoryTheory.Functor.epi_map_g_iff_isZero_rightDerived_one`), and
   `0 ⟶ G X ⟶ G I ⟶ G Q ⟶ 0` is short exact if and only if `R¹ G (X)` vanishes
   (`CategoryTheory.Functor.shortExact_map_iff_isZero_rightDerived_one`).
 
@@ -50,7 +53,9 @@ such as Leray's acyclicity theorem.
 
 The composition comparison is computed on arbitrary chosen resolutions by
 `Functor.rightDerivedCompIso_app_injectiveResolution`. Its special case with the identity as the
-outer functor, `RⁿF ≅ H' ⋙ RⁿF''` for `F ≅ H' ⋙ F''`, is `Functor.rightDerivedPrecompIso`.
+outer functor, `RⁿF ≅ H' ⋙ RⁿF''` for `F ≅ H' ⋙ F''`, is `Functor.rightDerivedPrecompIso`; in
+degree zero it is compatible with the canonical maps `F ⟶ R⁰F` and `F'' ⟶ R⁰F''`
+(`Functor.toRightDerivedZero_app_comp_rightDerivedPrecompIso_hom_app`).
 -/
 
 public section
@@ -94,6 +99,17 @@ instance linear_injectiveResolutions (R : Type*) [Semiring R] [Linear R C] :
       (Functor.map_smul (HomotopyCategory.quotient C (ComplexShape.up ℕ)) _ _)
 
 variable {C} {D : Type*} [Category* D] [Abelian D]
+
+/-- On an object with a chosen injective resolution `P`, the transformation of right derived
+functors induced by `α : F ⟶ G` is the map induced by `α` on the cohomology of `F (P)` and
+`G (P)`. -/
+@[reassoc]
+lemma InjectiveResolution.isoRightDerivedObj_inv_comp_rightDerived_app {F G : C ⥤ D}
+    [F.Additive] [G.Additive] (α : F ⟶ G) {X : C} (P : InjectiveResolution X) (n : ℕ) :
+    (P.isoRightDerivedObj F n).inv ≫ (NatTrans.rightDerived α n).app X =
+      HomologicalComplex.homologyMap ((NatTrans.mapHomologicalComplex α _).app P.cocomplex) n ≫
+        (P.isoRightDerivedObj G n).inv := by
+  rw [P.rightDerived_app_eq, Iso.inv_hom_id_assoc, HomologicalComplex.homologyFunctor_map]
 
 /-- Right derived functors of an additive functor are additive. -/
 instance Functor.additive_rightDerived (F : C ⥤ D) [F.Additive] (q : ℕ) :
@@ -204,18 +220,36 @@ theorem isZero_rightDerived_obj_X₃_iff (n : ℕ) :
     IsZero ((G.rightDerived (n + 1)).obj S.X₃) ↔ IsZero ((G.rightDerived (n + 2)).obj S.X₁) :=
   (G.rightDerivedObjX₁IsoOfShortExact hS n).isZero_iff.symm
 
+omit [HasInjectiveResolutions C] in
+/-- For an injective resolution `R` of `Q`, the short complex in degree one of `G` applied to the
+resolution `X ⟶ I ⟶ R⁰ ⟶ R¹ ⟶ ⋯` (`InjectiveResolution.ofShortExact`) is
+`G I ⟶ G (R⁰) ⟶ G (R¹)`, with differentials `G (S.g ≫ R.ι₀)` and `G (R⁰ ⟶ R¹)`. -/
+-- The degree `n + 1` object of `CochainComplex.augment` is the degree `n` object of `R`, and its
+-- differentials in degrees `0 ⟶ 1` and `1 ⟶ 2` are `S.g ≫ R.ι₀` and `R.cocomplex.d 0 1`, all by
+-- unfolding `augment`, so the components are identities.
+noncomputable def mapOfShortExactScOneIso (R : InjectiveResolution S.X₃) :
+    ((G.mapHomologicalComplex _).obj (R.ofShortExact hS).cocomplex).sc' 0 1 2 ≅
+      ShortComplex.mk (G.map (S.g ≫ R.ι₀)) (G.map (R.cocomplex.d 0 1))
+        (by rw [← G.map_comp]; simp) :=
+  ShortComplex.isoMk (Iso.refl _) (Iso.refl _) (Iso.refl _)
+    ((Category.id_comp _).trans (Category.comp_id _).symm)
+    ((Category.id_comp _).trans (Category.comp_id _).symm)
+
+omit [HasInjectiveResolutions C] in
+/-- The middle component of the inverse of `mapOfShortExactScOneIso` is the identity of
+`G (R⁰)`. -/
+lemma comp_mapOfShortExactScOneIso_inv_τ₂ (R : InjectiveResolution S.X₃) {Z : D}
+    (f : Z ⟶ G.obj (R.cocomplex.X 0)) :
+    f ≫ (G.mapOfShortExactScOneIso hS R).inv.τ₂ = f :=
+  Category.comp_id f
+
 include hS in
-/-- **Dimension shifting in degree one.** For a left exact functor `G` and a short exact sequence
-`0 ⟶ X ⟶ I ⟶ Q ⟶ 0` with `I` injective, `G I ⟶ G Q` is an epimorphism if and only if `R¹ G (X)`
-vanishes. -/
-theorem epi_map_g_iff_isZero_rightDerived_one [PreservesFiniteLimits G] :
-    Epi (G.map S.g) ↔ IsZero ((G.rightDerived 1).obj S.X₁) := by
+/-- **The first right derived functor as a cokernel.** For a left exact functor `G` and a short
+exact sequence `0 ⟶ X ⟶ I ⟶ Q ⟶ 0` with `I` injective, `R¹ G (X)` is the cokernel of
+`G I ⟶ G Q`. Its inverse is described by `Functor.π_rightDerivedOneIsoCokernel_inv`. -/
+noncomputable def rightDerivedOneIsoCokernel [PreservesFiniteLimits G] :
+    (G.rightDerived 1).obj S.X₁ ≅ cokernel (G.map S.g) :=
   let R := injectiveResolution S.X₃
-  rw [((R.ofShortExact hS).isoRightDerivedObj G 1).isZero_iff,
-    HomologicalComplex.homologyFunctor_obj,
-    ← HomologicalComplex.exactAt_iff_isZero_homology,
-    HomologicalComplex.exactAt_iff' _ 0 1 2 (by simp) (by simp),
-    ShortComplex.exact_iff_epi_kernel_lift]
   -- `G (R⁰)` has kernel `G Q` along `G (R⁰ ⟶ R¹)`, as `G` is left exact.
   let T := ShortComplex.mk (G.map R.ι₀) (G.map (R.cocomplex.d 0 1))
     (by rw [← G.map_comp]; simp)
@@ -223,14 +257,95 @@ theorem epi_map_g_iff_isZero_rightDerived_one [PreservesFiniteLimits G] :
   have : Mono T.f := inferInstanceAs (Mono (G.map R.ι₀))
   have : Epi (kernel.lift T.g T.f T.zero) := hT.epi_kernelLift
   have : IsIso (kernel.lift T.g T.f T.zero) := isIso_of_mono_of_epi _
-  -- the differential `G I ⟶ G (R⁰)` of `G` applied to the augmented complex is
-  -- `G (S.g ≫ R.ι₀)` by unfolding `augment`
-  change _ ↔ Epi (kernel.lift T.g (G.map (S.g ≫ R.ι₀)) (by rw [← G.map_comp]; simp))
-  have e : kernel.lift T.g (G.map (S.g ≫ R.ι₀)) (by rw [← G.map_comp]; simp) =
-      G.map S.g ≫ kernel.lift T.g T.f T.zero := by
-    ext
-    simp [T]
-  rw [e, epi_comp_iff_of_isIso]
+  -- `G` applied to the resolution `X ⟶ I ⟶ R⁰ ⟶ R¹ ⟶ ⋯` has short complex `G I ⟶ G (R⁰) ⟶ G (R¹)`
+  -- in degree one (`mapOfShortExactScOneIso`).
+  let T' := ShortComplex.mk (G.map (S.g ≫ R.ι₀)) (G.map (R.cocomplex.d 0 1))
+    (by rw [← G.map_comp]; simp)
+  (R.ofShortExact hS).isoRightDerivedObj G 1 ≪≫
+    HomologicalComplex.homologyIsoSc' _ 0 1 2 (by simp) (by simp) ≪≫
+    ShortComplex.homologyMapIso (G.mapOfShortExactScOneIso hS R) ≪≫
+    (ShortComplex.LeftHomologyData.ofHasKernelOfHasCokernel T').homologyIso ≪≫
+    cokernelIsoOfEq (show kernel.lift T'.g T'.f T'.zero = G.map S.g ≫ kernel.lift T.g T.f T.zero by
+      ext; simp [T, T']) ≪≫
+    cokernelCompIsIso _ _
+
+/-- The inverse of `rightDerivedOneIsoCokernel` sends the class of a section of `G Q` to the class
+of its image in `G (R⁰)`, a cycle in degree one of `G` applied to the injective resolution
+`X ⟶ I ⟶ R⁰ ⟶ R¹ ⟶ ⋯` of `X` extending the chosen resolution `Q ⟶ R⁰ ⟶ R¹ ⟶ ⋯` of `Q`. -/
+@[reassoc (attr := simp)]
+lemma π_rightDerivedOneIsoCokernel_inv [PreservesFiniteLimits G] :
+    cokernel.π (G.map S.g) ≫ (G.rightDerivedOneIsoCokernel hS).inv =
+      ((G.mapHomologicalComplex _).obj
+          ((injectiveResolution S.X₃).ofShortExact hS).cocomplex).liftCycles
+        (G.map (injectiveResolution S.X₃).ι₀) 2 (by simp)
+        (show G.map _ ≫ G.map ((injectiveResolution S.X₃).cocomplex.d 0 1) = 0 by
+          rw [← G.map_comp]; simp) ≫
+      HomologicalComplex.homologyπ _ 1 ≫
+      (((injectiveResolution S.X₃).ofShortExact hS).isoRightDerivedObj G 1).inv := by
+  simp only [rightDerivedOneIsoCokernel, Iso.trans_inv, ShortComplex.homologyMapIso_inv,
+    cokernelCompIsIso_inv, Category.assoc, cokernel.π_desc_assoc,
+    π_comp_cokernelIsoOfEq_inv_assoc]
+  have h := (ShortComplex.LeftHomologyData.ofHasKernelOfHasCokernel
+    (ShortComplex.mk (G.map (S.g ≫ (injectiveResolution S.X₃).ι₀))
+      (G.map ((injectiveResolution S.X₃).cocomplex.d 0 1))
+      (by rw [← G.map_comp]; simp))).π_comp_homologyIso_inv
+  rw [ShortComplex.LeftHomologyData.ofHasKernelOfHasCokernel_π] at h
+  rw [reassoc_of% h, ShortComplex.homologyπ_naturality_assoc,
+    HomologicalComplex.π_homologyIsoSc'_inv_assoc]
+  simp only [← Category.assoc]
+  refine congrArg (· ≫ _) (congrArg (· ≫ _) ?_)
+  rw [← cancel_mono (HomologicalComplex.iCycles _ 1)]
+  -- `G.map R.ι₀` is stated as a morphism into the degree-one object `G (R⁰)` of the mapped
+  -- complex, so `liftCycles_i` is applied by unification rather than by rewriting.
+  refine Eq.trans ?_ (HomologicalComplex.liftCycles_i _ _ _ _ _).symm
+  refine Eq.trans ?_ (G.comp_mapOfShortExactScOneIso_inv_τ₂ hS _ (G.map _))
+  simp
+
+/-- The inverse of the cokernel presentation of `R¹ G` is natural in a map between short exact
+sequences with injective middle terms. -/
+@[reassoc]
+theorem rightDerivedOneIsoCokernel_inv_naturality [PreservesFiniteLimits G] {T : ShortComplex C}
+    (hT : T.ShortExact) [Injective T.X₂] (φ : S ⟶ T) :
+    cokernel.map (G.map S.g) (G.map T.g) (G.map φ.τ₂) (G.map φ.τ₃)
+        (by rw [← G.map_comp, φ.comm₂₃, G.map_comp]) ≫
+      (G.rightDerivedOneIsoCokernel hT).inv =
+        (G.rightDerivedOneIsoCokernel hS).inv ≫ (G.rightDerived 1).map φ.τ₁ := by
+  let R := injectiveResolution S.X₃
+  let Q := injectiveResolution T.X₃
+  let ψ := R.ofShortExactMap hS hT φ Q
+  rw [← cancel_epi (cokernel.π (G.map S.g)), cokernel.map, cokernel.π_desc_assoc,
+    Category.assoc, G.π_rightDerivedOneIsoCokernel_inv_assoc hS,
+    G.π_rightDerivedOneIsoCokernel_inv hT]
+  -- From here on the goal contains `G.map R.ι₀` and `G.map Q.ι₀`, whose targets `G (R⁰)` and
+  -- `G (Q⁰)` are the degree-one objects of the mapped extended resolutions only up to unfolding
+  -- `augment`. The goal is therefore not type-correct at the transparency `rw` uses to abstract
+  -- patterns, and these rewrites need `erw`.
+  erw [(R.ofShortExact hS).isoRightDerivedObj_inv_naturality φ.τ₁ _ ψ
+      (R.ofShortExact_ι_f_zero_comp_ofShortExactMap_f_zero hS hT φ Q) G 1,
+    Functor.comp_map, HomologicalComplex.homologyπ_naturality_assoc,
+    HomologicalComplex.liftCycles_comp_cyclesMap_assoc]
+  -- Both maps into the target cycles have the same composite with the cycle inclusion.
+  simp only [← Category.assoc]
+  apply congrArg (· ≫ _)
+  apply congrArg (· ≫ _)
+  -- `erw` for the same reason: `liftCycles_i` must match `G.map Q.ι₀` against a morphism into the
+  -- degree-one object of the mapped extended resolution.
+  erw [← cancel_mono (((G.mapHomologicalComplex _).obj (Q.ofShortExact hT).cocomplex).iCycles 1),
+    Category.assoc, HomologicalComplex.liftCycles_i, HomologicalComplex.liftCycles_i]
+  -- The degree-one component of the extended comparison is the degree-zero tail comparison.
+  -- The goal composes through the degree-one objects of the extended resolutions, which are
+  -- `R⁰` and `Q⁰` only up to unfolding `augment`, so the equation is applied by unification.
+  rw [Functor.mapHomologicalComplex_map_f, InjectiveResolution.ofShortExactMap_f_succ]
+  exact (G.map_comp _ _).symm.trans ((congrArg G.map
+    (InjectiveResolution.ι₀_comp_desc_f_zero φ.τ₃ Q R).symm).trans (G.map_comp _ _))
+
+include hS in
+/-- **Dimension shifting in degree one.** For a left exact functor `G` and a short exact sequence
+`0 ⟶ X ⟶ I ⟶ Q ⟶ 0` with `I` injective, `G I ⟶ G Q` is an epimorphism if and only if `R¹ G (X)`
+vanishes. -/
+theorem epi_map_g_iff_isZero_rightDerived_one [PreservesFiniteLimits G] :
+    Epi (G.map S.g) ↔ IsZero ((G.rightDerived 1).obj S.X₁) :=
+  (Preadditive.epi_iff_isZero_cokernel _).trans (G.rightDerivedOneIsoCokernel hS).isZero_iff.symm
 
 include hS in
 /-- For a left exact functor `G` and a short exact sequence `0 ⟶ X ⟶ I ⟶ Q ⟶ 0` with `I`
@@ -395,12 +510,11 @@ theorem rightDerivedCompIso_app_injectiveResolution {X : C} (I : InjectiveResolu
   -- `(H'.mapInjectiveResolution I).cocomplex` is `H'` applied to `I.cocomplex` by definition; in
   -- that form the last two factors of the right side are the composite `hJ`.
   have hlast : ((HomologicalComplex.homologyFunctor D' (ComplexShape.up ℕ) n).mapIso
-        ((Functor.mapHomologicalComplexCompIso e _).app I.cocomplex ≪≫
-          ((Functor.mapHomologicalComplexCompIso (Iso.refl (H' ⋙ F')) _).app I.cocomplex).symm) ≪≫
+        (comparisonComplexIso F G H' F' e I.cocomplex) ≪≫
         ((H'.mapInjectiveResolution I).isoRightDerivedObj F' n).symm).hom =
       (HomologicalComplex.homologyFunctor D' (ComplexShape.up ℕ) n).map
-        (comparisonComplexIso F G H' F' e I.cocomplex).hom ≫
-        (HomotopyCategory.homologyFunctorFactors D' (ComplexShape.up ℕ) n).inv.app
+        (comparisonComplexIso F G H' F' e I.cocomplex).hom
+        ≫ (HomotopyCategory.homologyFunctorFactors D' (ComplexShape.up ℕ) n).inv.app
           ((F'.mapHomologicalComplex (ComplexShape.up ℕ)).obj
             ((H'.mapHomologicalComplex (ComplexShape.up ℕ)).obj I.cocomplex)) ≫
         (F'.mapHomotopyCategory (ComplexShape.up ℕ) ⋙
@@ -408,7 +522,10 @@ theorem rightDerivedCompIso_app_injectiveResolution {X : C} (I : InjectiveResolu
             (H'.mapInjectiveResolution I).iso.inv :=
     congrArg (_ ≫ ·) hJ
   dsimp only [Iso.app_hom, Iso.trans_hom, Functor.mapIso_hom]
-  rw [t, q, hI, Iso.symm_hom, hlast, Iso.app_inv]
+  rw [t, q, hI, Iso.symm_hom]
+  unfold comparisonComplexIso at hlast
+  rw [hlast]
+  rw [Iso.app_inv]
   -- The two sides agree up to `Functor.map_comp` and reassociation. Some of the intermediate
   -- objects agree only after unfolding `Functor.mapHomotopyCategory` and
   -- `Functor.mapInjectiveResolution`, so the steps are assembled by unification, not by `rw`:
@@ -418,12 +535,73 @@ theorem rightDerivedCompIso_app_injectiveResolution {X : C} (I : InjectiveResolu
       whisker_eq _ <| (Category.assoc _ _ _).trans <| whisker_eq _ (Category.assoc _ _ _)).trans
     ((Category.assoc _ _ _).symm.trans (eq_whisker (G.map_comp _ _).symm _))
 
+/-- The derived composition comparison in degree zero commutes with the augmentation
+maps from the underived functors. -/
+@[reassoc]
+theorem map_toRightDerivedZero_app_comp_rightDerivedCompIso_hom_app (X : C) :
+    G.map (F.toRightDerivedZero.app X) ≫ (F.rightDerivedCompIso G H' F' e 0).hom.app X =
+      e.hom.app X ≫ F'.toRightDerivedZero.app (H'.obj X) := by
+  let I := injectiveResolution X
+  let J := H'.mapInjectiveResolution I
+  let K := (F.mapHomologicalComplex (ComplexShape.up ℕ)).obj I.cocomplex
+  let L := (F'.mapHomologicalComplex (ComplexShape.up ℕ)).obj J.cocomplex
+  let E : (G.mapHomologicalComplex _).obj K ≅ L := comparisonComplexIso F G H' F' e I.cocomplex
+  have hcomp : (F.rightDerivedCompIso G H' F' e 0).hom.app X =
+      G.map (I.isoRightDerivedObj F 0).hom ≫
+        (G.mapHomologicalComplexCompHomologyFunctorIso _ 0).inv.app K ≫
+        HomologicalComplex.homologyMap E.hom 0 ≫ (J.isoRightDerivedObj F' 0).inv := by
+    rw [← Iso.app_hom, F.rightDerivedCompIso_app_injectiveResolution G H' F' e I 0]
+    -- Taking the hom of a composite isomorphism gives the composite of its homs.
+    -- The homology functor sends `E.hom` to `HomologicalComplex.homologyMap E.hom 0`.
+    rfl
+  have hπI : (CochainComplex.isoHomologyπ₀ ((F.mapHomologicalComplex _).obj I.cocomplex)).hom =
+      K.homologyπ 0 := HomologicalComplex.isoHomologyπ_hom _ _ _ _ _
+  have hπJ : (CochainComplex.isoHomologyπ₀ ((F'.mapHomologicalComplex _).obj J.cocomplex)).hom =
+      L.homologyπ 0 := HomologicalComplex.isoHomologyπ_hom _ _ _ _ _
+  rw [hcomp, I.toRightDerivedZero_eq F, J.toRightDerivedZero_eq F']
+  -- In degree zero the canonical map takes augmentation cocycles to their homology classes.
+  rw [hπI, hπJ]
+  rw [Functor.map_comp, Functor.map_comp]
+  simp only [Category.assoc, ← G.map_comp_assoc (I.isoRightDerivedObj F 0).inv
+    (I.isoRightDerivedObj F 0).hom, Iso.inv_hom_id, G.map_id, Category.id_comp,
+    G.map_homologyπ_comp_mapHomologicalComplexCompHomologyFunctorIso_inv_app_assoc]
+  rw [HomologicalComplex.homologyπ_naturality_assoc]
+  have hcycles : G.map (I.toRightDerivedZero' F) ≫
+      ((K.sc 0).mapCyclesIso G).inv ≫ HomologicalComplex.cyclesMap E.hom 0 =
+      e.hom.app X ≫ J.toRightDerivedZero' F' := by
+    have ha : I.toRightDerivedZero' F ≫ K.iCycles 0 = F.map (I.ι.f 0) :=
+      I.toRightDerivedZero'_comp_iCycles F
+    have hb : J.toRightDerivedZero' F' ≫ L.iCycles 0 = F'.map (H'.map (I.ι.f 0)) :=
+      (J.toRightDerivedZero'_comp_iCycles F').trans
+        (congrArg F'.map (H'.mapInjectiveResolution_ι_f_zero I))
+    have hE : E.hom.f 0 = e.hom.app (I.cocomplex.X 0) := by
+      -- The component of the comparison complex iso is the original natural transformation.
+      dsimp only [E, comparisonComplexIso, Iso.trans_hom, HomologicalComplex.comp_f,
+        NatTrans.mapHomologicalComplex_app_f, mapHomologicalComplexCompIso_inv_app_f,
+        Iso.refl_inv, NatTrans.id_app]
+      exact Category.comp_id _
+    simp only [← cancel_mono (L.iCycles 0), Category.assoc, HomologicalComplex.cyclesMap_i,
+      G.mapCyclesIso_inv_comp_iCycles_assoc, ← G.map_comp_assoc (I.toRightDerivedZero' F)]
+    rw [ha, hE]
+    refine (e.hom.naturality (I.ι.f 0)).trans ?_
+    exact congrArg (e.hom.app X ≫ ·) hb.symm
+  rw [reassoc_of% hcycles]
+
 /-- If `F ≅ H' ⋙ F''` where `H'` preserves homology and injective objects, then
 `RⁿF ≅ H' ⋙ RⁿF''`. This is `rightDerivedCompIso` with the identity functor as `G`. -/
 noncomputable def rightDerivedPrecompIso (F'' : C' ⥤ D) [F''.Additive] (e' : F ≅ H' ⋙ F'')
     (n : ℕ) : F.rightDerived n ≅ H' ⋙ F''.rightDerived n :=
   (Functor.rightUnitor (F.rightDerived n)).symm ≪≫
     Functor.rightDerivedCompIso F (𝟭 D) H' F'' (Functor.rightUnitor F ≪≫ e') n
+
+/-- The component of the precomposition comparison is the comparison with the identity
+postcomposition functor. -/
+theorem rightDerivedPrecompIso_hom_app (F'' : C' ⥤ D) [F''.Additive]
+    (e' : F ≅ H' ⋙ F'') (n : ℕ) (X : C) :
+    (rightDerivedPrecompIso F H' F'' e' n).hom.app X =
+      (F.rightDerivedCompIso (𝟭 D) H' F'' (Functor.rightUnitor F ≪≫ e') n).hom.app X := by
+  simp only [rightDerivedPrecompIso, Iso.trans_hom, NatTrans.comp_app, Iso.symm_hom,
+    Functor.rightUnitor_inv_app, Category.id_comp]
 
 /-- `rightDerivedPrecompIso` acts by the comparison cochain map on any chosen resolution. -/
 theorem rightDerivedPrecompIso_app_hom (F'' : C' ⥤ D) [F''.Additive]
@@ -433,16 +611,14 @@ theorem rightDerivedPrecompIso_app_hom (F'' : C' ⥤ D) [F''.Additive]
     (I.isoRightDerivedObj F n).hom ≫ HomologicalComplex.homologyMap
       ((NatTrans.mapHomologicalComplex e'.hom _).app I.cocomplex ≫
         (Functor.mapHomologicalComplexCompIso (Iso.refl (H' ⋙ F'')) _).inv.app I.cocomplex) n := by
-  dsimp only [rightDerivedPrecompIso, Iso.trans_hom, NatTrans.comp_app, Functor.rightUnitor]
+  rw [rightDerivedPrecompIso_hom_app]
   simp_rw [← Iso.app_hom]
-  -- Unfolding `rightUnitor` above leaves its explicit identity structure in the goal, so the
-  -- coefficient iso `rightUnitor F ≪≫ e'` matches only up to that unfolding.
-  erw [Functor.rightDerivedCompIso_app_injectiveResolution F (𝟭 D) H' F''
+  rw [Functor.rightDerivedCompIso_app_injectiveResolution F (𝟭 D) H' F''
     (Functor.rightUnitor F ≪≫ e') I n]
   dsimp only [CategoryTheory.Functor.mapInjectiveResolution, Iso.app_hom,
     Functor.rightUnitor]
   simp only [Iso.trans_hom, Iso.symm_hom, CategoryTheory.Functor.mapIso_hom,
-    CategoryTheory.Functor.id_map, Category.assoc, Category.id_comp,
+    CategoryTheory.Functor.id_map, Category.assoc,
     Iso.inv_hom_id, Category.comp_id]
   dsimp only [Iso.app_inv]
   rw [CategoryTheory.Functor.mapHomologicalComplexCompHomologyFunctorIso_id_inv_app,
@@ -450,5 +626,21 @@ theorem rightDerivedPrecompIso_app_hom (F'' : C' ⥤ D) [F''.Additive]
   congr 2
   ext j
   simp
+
+/-- In degree zero `rightDerivedPrecompIso` is compatible with the canonical maps to the zeroth
+right derived functors: `F(X) ⟶ R⁰F(X) ≅ R⁰F''(H'(X))` is `F(X) ≅ F''(H'(X)) ⟶ R⁰F''(H'(X))`. -/
+@[reassoc]
+theorem toRightDerivedZero_app_comp_rightDerivedPrecompIso_hom_app (F'' : C' ⥤ D)
+    [F''.Additive] (e' : F ≅ H' ⋙ F'') (X : C) :
+    F.toRightDerivedZero.app X ≫ (rightDerivedPrecompIso F H' F'' e' 0).hom.app X =
+      e'.hom.app X ≫ F''.toRightDerivedZero.app (H'.obj X) := by
+  rw [rightDerivedPrecompIso_hom_app]
+  have hunitor : (Functor.rightUnitor F ≪≫ e').hom.app X = e'.hom.app X := by
+    rw [Iso.trans_hom, NatTrans.comp_app, Functor.rightUnitor_hom_app]
+    exact Category.id_comp _
+  simpa only [Functor.id_map, hunitor]
+    using map_toRightDerivedZero_app_comp_rightDerivedCompIso_hom_app F (𝟭 D) H' F''
+      (Functor.rightUnitor F ≪≫ e') X
+
 end Component
 end CategoryTheory.Functor

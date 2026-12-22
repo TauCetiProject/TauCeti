@@ -26,7 +26,7 @@ pinned root-subgroup equation
 F (x_i(u)) = x_i(u ^ (p ^ k))
 ```
 
-for every Bourbaki-numbered raising or lowering generator, and it raises every coordinate of the
+for every numbered raising or lowering generator, and it raises every coordinate of the
 split spin weight torus by the same exponent. Its fixed points are exactly the points of the same
 carrier over the Frobenius-fixed subring of `A`.
 
@@ -99,6 +99,15 @@ theorem frobenius_eq_map :
     frobenius n hn p k A =
       (pointsPresentation n hn A).map (pointsPresentation n hn A) (iterateFrobenius A p k) := by
   rw [frobenius]
+
+/-- The spin carrier Frobenius commutes with the point map induced by a coefficient homomorphism. -/
+theorem map_comp_frobenius {B : Type*} [CommRing B] [ExpChar B p] (f : A →+* B) :
+    ((pointsPresentation n hn A).map (pointsPresentation n hn B) f).comp
+        (frobenius n hn p k A) =
+      (frobenius n hn p k B).comp
+        ((pointsPresentation n hn A).map (pointsPresentation n hn B) f) := by
+  rw [frobenius_eq_map, frobenius_eq_map, ← GeneralLinear.IntegralPointsPresentation.map_comp,
+    ← GeneralLinear.IntegralPointsPresentation.map_comp, RingHom.iterateFrobenius_comm]
 
 /-- Entrywise, the Frobenius endomorphism raises each matrix coefficient to its `p ^ k`-th
 power. -/

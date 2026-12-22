@@ -79,7 +79,7 @@ private noncomputable def fiberMap :
   map_smul' r a := by
     rw [RingHom.id_apply, Finset.smul_sum]
     refine Finset.sum_congr rfl fun g _ ↦ ?_
-    rw [← algebraMap_smul L r a, map_smul, Finsupp.smul_apply, smul_eq_mul, map_mul,
+    rw [← algebraMap_smul L r a, map_smul, smul_apply, smul_eq_mul, map_mul,
       ← IsScalarTower.algebraMap_apply, mul_smul, algebraMap_smul]
 
 variable {f hf c}
@@ -95,7 +95,7 @@ private theorem fiberMap_smul_basis [DecidableEq (L ≃ₐ[K] L)] (σ : L ≃ₐ
   refine Finset.sum_congr rfl fun g _ ↦ ?_
   rw [map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
     Finsupp.single_apply]
-  by_cases h : f g = σ <;> simp [h, Ne.symm]
+  by_cases h : f g = σ <;> simp [h]
 
 /-- The multiplication rule behind the matrix decomposition: sandwiching `u'_y` between two images
 of `fiberMap` is `fiberMap` of the product sandwiching the trace of `y`. -/
@@ -197,9 +197,9 @@ private theorem matrixLinearMap_one [IsGalois K M] : matrixLinearMap f hf c m 1 
       ∑ i, m.traceDual i * g (m i) = if g = 1 then 1 else 0 := by
     have hfix (x : L) : g (algebraMap L M x) = algebraMap L M x := by
       simpa only [hg, AlgEquiv.one_apply, IsScalarTower.coe_toAlgHom'] using (hf g x).symm
-    have h1 : AlgEquiv.ofRingEquiv (f := g.toRingEquiv) hfix = 1 ↔ g = 1 := by
+    have h1 : AlgEquiv.ofCommutes (e := g.toRingEquiv) hfix = 1 ↔ g = 1 := by
       simp [AlgEquiv.ext_iff]
-    simpa [h1] using m.sum_traceDual_mul_apply (AlgEquiv.ofRingEquiv (f := g.toRingEquiv) hfix)
+    simpa [h1] using m.sum_traceDual_mul_apply (AlgEquiv.ofCommutes (e := g.toRingEquiv) hfix)
   set F := Finset.univ.filter (fun g : M ≃ₐ[K] M ↦ f g = 1)
   set z := algebraMap L M (((c.toFun 1 1)⁻¹ : Lˣ) : L)
   calc matrixLinearMap f hf c m 1

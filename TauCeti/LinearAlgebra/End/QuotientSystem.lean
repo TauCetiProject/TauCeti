@@ -13,6 +13,9 @@ public import Mathlib.Topology.Compactness.Compact
 public import Mathlib.Topology.Constructions
 public import Mathlib.Topology.Separation.Hausdorff
 
+import TauCeti.LinearAlgebra.End.Basic
+import TauCeti.LinearAlgebra.Quotient.Basic
+
 /-!
 # Finite quotient systems adapted to an endomorphism
 
@@ -32,6 +35,8 @@ systems have to respect them.
 
 * `Module.End.FiniteQuotientSystem U ι`: a finite quotient system for `(M, U)` indexed by `ι`.
 * `Module.End.FiniteQuotientSystem.mapQ`: the endomorphism of `M ⧸ J i` induced by `U`.
+* `Module.End.FiniteQuotientSystem.ofLeComap`: the same system, regarded as one for another
+  endomorphism preserving each `J i`.
 * `Module.End.FiniteQuotientSystem.limit`: the inverse limit `lim_i M ⧸ J i`, as the submodule of
   compatible families in `Π i, M ⧸ J i`.
 * `Module.End.FiniteQuotientSystem.limitEquiv`: the isomorphism `M ≃ lim_i M ⧸ J i`.
@@ -57,6 +62,10 @@ systems have to respect them.
   compact and Hausdorff for the inverse-limit topology.
 * `Module.End.FiniteQuotientSystem.continuous`: `U` is continuous for it; more generally a linear
   map respecting two systems is continuous (`continuous_of_forall_exists_le_comap`).
+* `Module.End.FiniteQuotientSystem.le_comap_sub_algebraMap`,
+  `Module.End.FiniteQuotientSystem.mapQ_ofLeComap_sub_algebraMap`: every `J i` is stable under
+  `U - c`, and the system regarded as one for `U - c` induces on `M ⧸ J i` the endomorphism
+  induced by `U`, minus `c`.
 * `Module.End.FiniteQuotientSystem.isEmpty_of_infinite`: a nonzero module over an infinite
   division ring has no finite quotient system.
 
@@ -138,6 +147,37 @@ theorem factor_mapQ {i j : ι} (hij : h.submodule i ≤ h.submodule j) (z : M �
     factor hij (h.mapQ i z) = h.mapQ j (factor hij z) := by
   induction z using Submodule.Quotient.induction_on with
   | H x => simp
+
+/-- A finite quotient system for `U` is one for every endomorphism `V` preserving each of its
+members: `U` enters the data only through the stability of the `J i`. The body is exposed so
+that the quotients `M ⧸ J i` of the two systems are definitionally the same. -/
+@[expose] def ofLeComap (V : Module.End R M) (hV : ∀ i, h.submodule i ≤ (h.submodule i).comap V) :
+    V.FiniteQuotientSystem ι where
+  submodule := h.submodule
+  directed := h.directed
+  le_comap := hV
+  finite_quotient := h.finite_quotient
+  iInf_eq_bot := h.iInf_eq_bot
+  exists_sModEq := h.exists_sModEq
+
+@[simp]
+theorem ofLeComap_submodule (V : Module.End R M)
+    (hV : ∀ i, h.submodule i ≤ (h.submodule i).comap V) :
+    (h.ofLeComap V hV).submodule = h.submodule :=
+  (rfl)
+
+/-- The endomorphism of `M ⧸ J i` that the system for `V` induces is the one induced by `V`. -/
+@[simp]
+theorem ofLeComap_mapQ (V : Module.End R M) (hV : ∀ i, h.submodule i ≤ (h.submodule i).comap V)
+    (i : ι) : (h.ofLeComap V hV).mapQ i = (h.submodule i).mapQ (h.submodule i) V (hV i) :=
+  (rfl)
+
+/-- The endomorphisms of `M ⧸ J i` induced by `U` and by an endomorphism `V` commuting with `U`
+commute. -/
+theorem commute_mapQ_of_commute {V : Module.End R M}
+    (hV : ∀ i, h.submodule i ≤ (h.submodule i).comap V) (hUV : Commute U V) (i : ι) :
+    Commute (h.mapQ i) ((h.submodule i).mapQ (h.submodule i) V (hV i)) :=
+  Submodule.commute_mapQ (h.le_comap i) (hV i) hUV
 
 /-- The inverse limit `lim_i M ⧸ J i`, realised as the submodule of `Π i, M ⧸ J i` of families
 compatible with the transition maps `M ⧸ J i → M ⧸ J j` for `J i ≤ J j`. -/
@@ -386,6 +426,21 @@ theorem ofModuleFinite_submodule (I : Ideal R) (hI : I.FG) [_root_.Finite (R ⧸
     [Module.Finite R M] [IsAdicComplete I M] (U : Module.End R M) (n : ℕ) :
     (ofModuleFinite I hI U).submodule n = I ^ n • ⊤ :=
   (rfl)
+
+variable {U : Module.End R M} {ι : Type*} (h : U.FiniteQuotientSystem ι) (c : R)
+
+/-- Every member of a finite quotient system for `U` is stable under `U - c`. -/
+theorem le_comap_sub_algebraMap (i : ι) :
+    h.submodule i ≤ (h.submodule i).comap (U - algebraMap R (Module.End R M) c) :=
+  Submodule.le_comap_sub_algebraMap (h.le_comap i) c
+
+/-- The endomorphism of `M ⧸ J i` that the system regarded as one for `U - c` induces is the one
+induced by `U`, minus `c`. -/
+theorem mapQ_ofLeComap_sub_algebraMap (i : ι) :
+    (h.ofLeComap _ (h.le_comap_sub_algebraMap c)).mapQ i =
+      h.mapQ i - algebraMap R (Module.End R (M ⧸ h.submodule i)) c := by
+  rw [ofLeComap_mapQ, mapQ]
+  exact Submodule.mapQ_sub_algebraMap (h.le_comap i) c
 
 end FiniteQuotientSystem
 

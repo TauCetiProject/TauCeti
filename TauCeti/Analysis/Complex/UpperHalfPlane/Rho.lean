@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Complex.UpperHalfPlane.Basic
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 
 /-!
-# The elliptic points `i`, `ρ` and `ρ + 1` on the fundamental domain boundary
+# The elliptic points `i`, `ρ`, `ρ + 1` and the interior point `2 i`
 
 Mathlib gives `ρ` its square (`UpperHalfPlane.ρ_sq`) and its norm (`UpperHalfPlane.norm_ρ`).
 This file adds how `ρ` behaves under the inversion `z ↦ -1/z`, which is what the two `ρ`-corners
@@ -24,6 +24,9 @@ real part of `ρ`, the pairwise distinctness of the three points, their common u
 coercion identity for the translated corner, and the unit-circle/real-part characterizations
 that classify a boundary point as one of the three.
 
+The file also names the interior point `2 i`, which lies in the open fundamental domain `𝒟ᵒ`
+and serves as a fixed test point of `𝒟ᵒ` and as the Dirichlet-domain centre.
+
 ## Main results
 
 * `UpperHalfPlane.neg_one_div_ρ`: the inversion carries `ρ` to `ρ + 1`.
@@ -36,6 +39,7 @@ that classify a boundary point as one of the three.
 * `UpperHalfPlane.eq_I_of_re_eq_zero`, `UpperHalfPlane.eq_ρ_of_re_eq_neg_half`,
   `UpperHalfPlane.eq_vadd_one_ρ_of_re_eq_half`: a unit-circle point of `ℍ` with real part
   `0`, `-1/2`, `1/2` is `i`, `ρ`, `ρ + 1` respectively.
+* `UpperHalfPlane.twoI`: the point `2 i`, with its coercion, real part and imaginary part.
 -/
 
 public section
@@ -84,12 +88,12 @@ lemma re_ρ : ρ.re = -(1 / 2) := by
 
 /-- The elliptic points `i` and `ρ` are distinct. -/
 @[simp]
-lemma I_ne_ρ : (I : ℍ) ≠ ρ :=
+lemma I_ne_ρ : (UpperHalfPlane.I : ℍ) ≠ ρ :=
   ne_of_apply_ne UpperHalfPlane.re (by norm_num)
 
 /-- The elliptic points `i` and `ρ + 1` are distinct. -/
 @[simp]
-lemma I_ne_vadd_ρ : (I : ℍ) ≠ (1 : ℝ) +ᵥ ρ :=
+lemma I_ne_vadd_ρ : (UpperHalfPlane.I : ℍ) ≠ (1 : ℝ) +ᵥ ρ :=
   ne_of_apply_ne UpperHalfPlane.re (by norm_num)
 
 /-- The elliptic points `ρ` and `ρ + 1` are distinct. -/
@@ -107,7 +111,7 @@ lemma coe_vadd_one_ρ : (((1 : ℝ) +ᵥ ρ : ℍ) : ℂ) = (ρ : ℂ) + 1 := by
 
 /-- A point of the unit circle with real part `0` is the elliptic point `i`. -/
 lemma eq_I_of_re_eq_zero {p : ℍ} (hnorm : ‖(p : ℂ)‖ = 1) (hre : (p : ℂ).re = 0) :
-    p = I :=
+    p = UpperHalfPlane.I :=
   eq_of_re_of_norm (by simpa using hre) (by simpa using hnorm)
 
 /-- A point of the unit circle with real part `-1/2` is the corner `ρ`. -/
@@ -127,5 +131,17 @@ lemma norm_eq_one_of_mem_ellipticPoints {z : ℂ}
     (hz : z ∈ ({Complex.I, (ρ : ℂ), (ρ : ℂ) + 1} : Finset ℂ)) : ‖z‖ = 1 := by
   simp only [Finset.mem_insert, Finset.mem_singleton] at hz
   rcases hz with rfl | rfl | rfl <;> simp [norm_ρ]
+
+/-- The point `2 i` of the upper half-plane. -/
+def twoI : ℍ := ⟨2 * Complex.I, by simp⟩
+
+@[simp]
+lemma coe_twoI : (twoI : ℂ) = 2 * Complex.I := by simp [twoI]
+
+@[simp]
+lemma twoI_re : twoI.re = 0 := by simp [twoI, UpperHalfPlane.re]
+
+@[simp]
+lemma twoI_im : twoI.im = 2 := by simp [twoI, UpperHalfPlane.im]
 
 end UpperHalfPlane

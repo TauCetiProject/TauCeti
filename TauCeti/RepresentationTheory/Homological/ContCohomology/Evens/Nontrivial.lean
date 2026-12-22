@@ -29,9 +29,6 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 attribute [local instance] TopRep.distribMulAction TopRep.smulCommClass
 
-local instance continuousSMul_trivialF2_nontrivial : ContinuousSMul G (trivialF2 G).V :=
-  (isSmoothDiscrete_trivialF2 G).continuousSMul
-
 /-- If an involution detected by a character is fixed by conjugation by an element outside an
 index-two subgroup, its choice-free Evens graph class is nonzero. -/
 theorem explicitGraphClass_ne_zero_of_involution_of_conj (U : OpenSubgroup G)
@@ -87,10 +84,9 @@ theorem graphClass_ne_zero_of_explicitGraphClass [LocallyCompactSpace G] (U : Op
     (hα : Continuous α) (hne : explicitGraphClass U hU α hα ≠ 0) :
     graphClass U hU α hα ≠ 0 := by
   rw [graphClass_eq_explicitGraphClass]
-  exact addEquiv_eqToHom_ne_zero
-    (congrArg (continuousCohomology 2) (ofDiscreteModule_trivialF2 G))
-    (explicitH2AddEquivContinuousCohomology G (trivialF2 G).V)
-    (explicitGraphClass U hU α hα) hne
+  -- Take the comparison from the goal: elaborating it here picks the `CommRing` route to the
+  -- additive structure of `(trivialF2 G).V`, and unifying that with the goal is very slow.
+  exact addEquiv_eqToHom_ne_zero _ _ _ hne
 
 /-- An involution detected by a character and fixed by conjugation by an element outside the
 index-two subgroup makes the canonical continuous Evens graph class nonzero. -/

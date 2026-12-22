@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
+public import Mathlib.Topology.ContinuousMap.Bounded.Normed
 public import TauCeti.MeasureTheory.Integral.OuterIntegral.LIntegral
 
 import Mathlib.Basic.Real.Pointwise
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import TauCeti.Basic.ENNReal.Real
+import TauCeti.MeasureTheory.Integral.Bochner.Finset
 import TauCeti.MeasureTheory.Measure.AEMeasurable
 import TauCeti.Order.Filter.Group
 
@@ -44,6 +46,11 @@ real-valued function `f : α → ℝ`, the outer integral `TauCeti.outerIntegral
 * `TauCeti.outerIntegral_add_le`, `TauCeti.outerIntegral_const_mul`,
   `TauCeti.innerIntegral_le_outerIntegral`, and `TauCeti.abs_outerIntegral_sub_le`: subadditivity,
   positive homogeneity, inner-outer comparison, and the triangle inequality.
+* `TauCeti.outerIntegral_le_of_le_add_sum_indicator`: a step function `c + ∑ aⱼ 1_{Sⱼ}` above `f`
+  bounds its outer integral by `c μ(univ) + ∑ aⱼ μ(Sⱼ)`, with outer measures.
+* `TauCeti.abs_outerIntegral_sub_outerIntegral_le_of_lipschitzWith`: for a bounded `K`-Lipschitz
+  `f`, the outer integrals of `f ∘ Y` and `f ∘ X` differ by at most
+  `K η + 2 ‖f‖ μ(η ≤ dist Y X)`.
 
 ## References
 
@@ -54,7 +61,7 @@ real-valued function `f : α → ℝ`, the outer integral `TauCeti.outerIntegral
 public section
 
 open Filter MeasureTheory Set Topology
-open scoped ENNReal
+open scoped ENNReal BoundedContinuousFunction
 
 namespace TauCeti
 
@@ -386,6 +393,15 @@ theorem outerIntegral_eq_integral_of_aemeasurable {μ : Measure α} [IsFiniteMea
       hf_int (integrable_of_aemeasurable_of_bddBelow hf hu_meas hu_int hfu hbdd)
   · exact outerIntegral_eq_zero_of_not_exists hu'
 
+/-- Under a finite measure, the outer integral of `f ∘ Y` for a bounded continuous `f` and an
+almost everywhere measurable `Y` is the integral. -/
+theorem outerIntegral_comp_eq_integral {E : Type*} [TopologicalSpace E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {ν : Measure α} [IsFiniteMeasure ν] {Y : α → E}
+    (hY : AEMeasurable Y ν) (f : E →ᵇ ℝ) :
+    outerIntegral ν (fun ω ↦ f (Y ω)) = ∫ ω, f (Y ω) ∂ν :=
+  outerIntegral_eq_integral_of_aemeasurable (f.continuous.measurable.comp_aemeasurable hY)
+    ⟨fun _ ↦ ‖f‖, measurable_const, fun ω ↦ (le_abs_self _).trans (f.norm_coe_le_norm (Y ω))⟩
+
 /-- If `0 ≤ᵐ[μ] f`, then `0 ≤ outerIntegral μ f` (including when the majorant set is empty). -/
 theorem outerIntegral_nonneg {μ : Measure α} {f : α → ℝ} (hf : 0 ≤ᵐ[μ] f) :
     0 ≤ outerIntegral μ f := by
@@ -688,6 +704,71 @@ theorem abs_outerIntegral_sub_le {μ : Measure α} {f g : α → ℝ}
   rw [abs_le]
   exact ⟨by linarith, by linarith⟩
 
+/-- **Step-function bound with outer measures.** If `f ≤ c + ∑ⱼ aⱼ 1_{Sⱼ}` pointwise, with
+nonnegative weights `aⱼ` and arbitrary (not necessarily measurable) sets `Sⱼ`, then under a finite
+measure the outer integral of `f` is at most `c μ(univ) + ∑ⱼ aⱼ μ(Sⱼ)`, where `μ(Sⱼ)` is the outer
+measure. -/
+theorem outerIntegral_le_of_le_add_sum_indicator {ι : Type*} {μ : Measure α} [IsFiniteMeasure μ]
+    {f : α → ℝ} (hl : ∃ l, Integrable l μ ∧ l ≤ᵐ[μ] f) (c : ℝ) (s : Finset ι) {a : ι → ℝ}
+    (ha : ∀ j ∈ s, 0 ≤ a j) (S : ι → Set α)
+    (hf : ∀ ω, f ω ≤ c + ∑ j ∈ s, a j * (S j).indicator 1 ω) :
+    outerIntegral μ f ≤ c * μ.real univ + ∑ j ∈ s, a j * μ.real (S j) := by
+  -- Replace each `S j` by a measurable cover, which has the same outer measure.
+  have hS : ∀ j ∈ s, MeasurableSet (toMeasurable μ (S j)) := fun j _ ↦
+    measurableSet_toMeasurable μ (S j)
+  calc outerIntegral μ f
+      ≤ ∫ ω, (c + ∑ j ∈ s, a j * (toMeasurable μ (S j)).indicator 1 ω) ∂μ := by
+        refine outerIntegral_le_integral (measurable_const_add_sum_mul_indicator c s a hS)
+          (integrable_const_add_sum_mul_indicator μ c s a hS) (fun ω ↦ (hf ω).trans ?_) hl
+        gcongr with j hj
+        · exact ha j hj
+        · exact zero_le_one
+        · exact subset_toMeasurable μ (S j)
+    _ = c * μ.real univ + ∑ j ∈ s, a j * μ.real (S j) := by
+        rw [integral_const_add_sum_mul_indicator μ c s a hS]
+        simp only [measureReal_def, measure_toMeasurable]
+
+/-- Under a finite measure, the constant `‖f‖` is a measurable integrable upper envelope of
+`f ∘ Z` for a bounded continuous `f` and an arbitrary (not necessarily measurable) map `Z`. -/
+theorem _root_.BoundedContinuousFunction.exists_comp_le {E : Type*} [TopologicalSpace E]
+    (f : E →ᵇ ℝ) (μ : Measure α) [IsFiniteMeasure μ] (Z : α → E) :
+    ∃ u, Measurable u ∧ Integrable u μ ∧ (fun ω ↦ f (Z ω)) ≤ u :=
+  ⟨fun _ ↦ ‖f‖, measurable_const, integrable_const _, fun _ ↦ f.apply_le_norm _⟩
+
+/-- Under a finite measure, the constant `-‖f‖` is a measurable integrable lower envelope of
+`f ∘ Z` for a bounded continuous `f` and an arbitrary (not necessarily measurable) map `Z`. -/
+theorem _root_.BoundedContinuousFunction.exists_le_comp {E : Type*} [TopologicalSpace E]
+    (f : E →ᵇ ℝ) (μ : Measure α) [IsFiniteMeasure μ] (Z : α → E) :
+    ∃ l, Measurable l ∧ Integrable l μ ∧ l ≤ (fun ω ↦ f (Z ω)) :=
+  ⟨fun _ ↦ -‖f‖, measurable_const, integrable_const _, fun _ ↦ f.neg_norm_le_apply _⟩
+
+/-- **Lipschitz coupling estimate for outer integrals.** For a bounded `K`-Lipschitz `f` and
+arbitrary (not necessarily measurable) maps `X Y` under a probability measure, the outer integrals
+of `f ∘ Y` and `f ∘ X` differ by at most `K η + 2 ‖f‖ μ(η ≤ dist Y X)` for every `η ≥ 0`, where
+`μ(η ≤ dist Y X)` is the outer probability. -/
+theorem abs_outerIntegral_sub_outerIntegral_le_of_lipschitzWith {E : Type*} [PseudoMetricSpace E]
+    {μ : Measure α} [IsProbabilityMeasure μ] (f : E →ᵇ ℝ) {K : NNReal} (hf : LipschitzWith K f)
+    (X Y : α → E) {η : ℝ} (hη : 0 ≤ η) :
+    |outerIntegral μ (fun ω ↦ f (Y ω)) - outerIntegral μ (fun ω ↦ f (X ω))| ≤
+      K * η + 2 * ‖f‖ * μ.real {ω | η ≤ dist (Y ω) (X ω)} := by
+  refine (abs_outerIntegral_sub_le (f.exists_comp_le μ Y) (f.exists_le_comp μ Y)
+    (f.exists_comp_le μ X) (f.exists_le_comp μ X)).trans ?_
+  -- Off the set where `Y` and `X` are `η`-apart the integrand is at most `K η`, and on it at most
+  -- the oscillation `2 ‖f‖` of `f`.
+  have := outerIntegral_le_of_le_add_sum_indicator (μ := μ)
+    (f := fun ω ↦ |f (Y ω) - f (X ω)|)
+    ⟨0, integrable_zero _ _ _, ae_of_all _ fun _ ↦ abs_nonneg _⟩ (K * η) {()}
+    (a := fun _ ↦ 2 * ‖f‖) (fun _ _ ↦ by positivity) (fun _ ↦ {ω | η ≤ dist (Y ω) (X ω)})
+    fun ω ↦ ?_
+  · simpa using this
+  simp only [Finset.sum_singleton]
+  by_cases hω : η ≤ dist (Y ω) (X ω)
+  · rw [indicator_of_mem hω, Pi.one_apply, mul_one, ← Real.dist_eq]
+    have : 0 ≤ (K : ℝ) * η := by positivity
+    linarith [f.dist_le_two_norm (Y ω) (X ω)]
+  · rw [indicator_of_notMem hω, mul_zero, add_zero, ← Real.dist_eq]
+    exact (hf.dist_le_mul _ _).trans (mul_le_mul_of_nonneg_left (not_le.1 hω).le K.coe_nonneg)
+
 end OuterIntegral
 
 /-! ### Real-valued inner integral -/
@@ -903,6 +984,15 @@ theorem innerIntegral_eq_integral_of_aemeasurable {μ : Measure α} [IsFiniteMea
   rw [innerIntegral_def,
     outerIntegral_eq_integral_of_aemeasurable hf.neg (exists_measurable_ge_neg hl)]
   simp [Pi.neg_apply, integral_neg]
+
+/-- Under a finite measure, the inner integral of `f ∘ Y` for a bounded continuous `f` and an
+almost everywhere measurable `Y` is the integral. -/
+theorem innerIntegral_comp_eq_integral {E : Type*} [TopologicalSpace E]
+    [MeasurableSpace E] [OpensMeasurableSpace E] {ν : Measure α} [IsFiniteMeasure ν] {Y : α → E}
+    (hY : AEMeasurable Y ν) (f : E →ᵇ ℝ) :
+    innerIntegral ν (fun ω ↦ f (Y ω)) = ∫ ω, f (Y ω) ∂ν :=
+  innerIntegral_eq_integral_of_aemeasurable (f.continuous.measurable.comp_aemeasurable hY)
+    ⟨fun _ ↦ -‖f‖, measurable_const, fun ω ↦ f.neg_norm_le_apply (Y ω)⟩
 
 /-- If `0 ≤ᵐ[μ] f`, then `0 ≤ innerIntegral μ f` (with no majorant or finiteness hypotheses). -/
 theorem innerIntegral_nonneg {μ : Measure α} {f : α → ℝ} (hf : 0 ≤ᵐ[μ] f) :

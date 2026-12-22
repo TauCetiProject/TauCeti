@@ -56,7 +56,12 @@ is the bundled object.
   `TauCeti.WittGroup.coordinateHopfAlgebra_comul_X`,
   `TauCeti.WittGroup.coordinateHopfAlgebra_counit_X` and
   `TauCeti.WittGroup.coordinateHopfAlgebra_antipode_X`, and algebra maps out of it are
-  determined by these coordinates (`TauCeti.WittGroup.coordinateHopfAlgebra_algHom_ext`).
+  determined by these coordinates (`TauCeti.WittGroup.coordinateHopfAlgebra_algHom_ext`), as
+  are Hopf algebra morphisms out of it (`TauCeti.WittGroup.coordinateHopfAlgebra_hom_ext`).
+* `TauCeti.WittGroup.map_comp_comulAlgHom_of_coeff_add`: an algebra map between the coordinate
+  algebras of `W_n` and `W_m` is compatible with the comultiplications once the sum of the Witt
+  vectors `(φ(X_j) ⊗ 1)_j` and `(1 ⊗ φ(X_j))_j` has the comultiplications of the `φ(X_i)` as
+  coordinates.
 * `TauCeti.WittGroup.pointsMulEquiv`: its convolution group of `A`-valued points is the additive
   group of `W_n(A)`, naturally in `A` (`TauCeti.WittGroup.pointsMulEquiv_mapValue`).
 
@@ -309,6 +314,16 @@ theorem coordinateHopfAlgebra_algHom_ext {T : Type v} [Semiring T] [Algebra R T]
   (AlgHom.cancel_right (coordinateAlgEquiv p n R).surjective).mp <|
     MvPolynomial.algHom_ext (f := f.comp (coordinateAlgEquiv p n R).toAlgHom) h
 
+/-- Two morphisms of commutative Hopf algebras out of the coordinate Hopf algebra of `W_n` are
+equal as soon as they agree on the coordinates `X₀, …, X_{n-1}`. -/
+@[ext]
+theorem coordinateHopfAlgebra_hom_ext {K : CommHopfAlgCat.{u} R}
+    {f g : coordinateHopfAlgebra p n R ⟶ K}
+    (h : ∀ i, f.hom (coordinateAlgEquiv p n R (X i)) = g.hom (coordinateAlgEquiv p n R (X i))) :
+    f = g :=
+  CommHopfAlgCat.hom_ext <| BialgHom.coe_toAlgHom_injective <|
+    coordinateHopfAlgebra_algHom_ext p n R h
+
 /-- The comultiplication of the bundled coordinate Hopf algebra sends the coordinate `X_i` to the
 `i`-th coordinate of the sum of the two generic Witt vectors `(X_j ⊗ 1)_j` and `(1 ⊗ X_j)_j`. -/
 @[simp]
@@ -318,6 +333,23 @@ theorem coordinateHopfAlgebra_comul_X (i : Fin n) :
         TruncatedWittVector.mk p (fun j ↦ 1 ⊗ₜ[R] coordinateAlgEquiv p n R (X j))).coeff i := by
   rw [coordinateHopfAlgebra_comul_apply, ← AlgHom.comp_apply,
     ← TruncatedWittVector.coeff_algHomEquiv p n R, algHomEquiv_comp_comul]
+  congr 2 <;> ext j <;> simp
+
+/-- An algebra map `φ` between the coordinate algebras of `W_n` and `W_m` is compatible with the
+comultiplications as soon as, for every `i`, the `i`-th coordinate of the sum of the Witt vectors
+`(φ(X_j) ⊗ 1)_j` and `(1 ⊗ φ(X_j))_j` is the comultiplication of `φ(X_i)`. -/
+theorem map_comp_comulAlgHom_of_coeff_add {m : ℕ}
+    (φ : coordinateHopfAlgebra p n R →ₐ[R] coordinateHopfAlgebra p m R)
+    (h : ∀ i, (TruncatedWittVector.mk p (fun j ↦ φ (coordinateAlgEquiv p n R (X j)) ⊗ₜ[R] 1) +
+        TruncatedWittVector.mk p (fun j ↦ 1 ⊗ₜ[R] φ (coordinateAlgEquiv p n R (X j)))).coeff i =
+      Bialgebra.comulAlgHom R _ (φ (coordinateAlgEquiv p n R (X i)))) :
+    (Algebra.TensorProduct.map φ φ).comp
+        (Bialgebra.comulAlgHom R (coordinateHopfAlgebra p n R)) =
+      (Bialgebra.comulAlgHom R (coordinateHopfAlgebra p m R)).comp φ := by
+  refine coordinateHopfAlgebra_algHom_ext p n R fun i ↦ ?_
+  rw [AlgHom.comp_apply, AlgHom.comp_apply, ← h, Bialgebra.comulAlgHom_apply,
+    coordinateHopfAlgebra_comul_X, ← AlgHom.coe_toRingHom, ← TruncatedWittVector.map_coeff,
+    map_add]
   congr 2 <;> ext j <;> simp
 
 /-- The counit of the bundled coordinate Hopf algebra sends every coordinate to zero. -/

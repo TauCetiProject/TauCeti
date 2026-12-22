@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 import TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.Curvature

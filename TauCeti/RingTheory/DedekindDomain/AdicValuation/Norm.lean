@@ -71,7 +71,6 @@ theorem norm_adicCompletionExtension
       natCard_residueField_adicCompletion_eq_pow_inertiaDeg (K := K) (L := L) v w
   rw [finrank_adicCompletion, FinitePlace.norm_def, FinitePlace.norm_def,
     valued_adicCompletionExtension, map_pow,
-    Ideal.ramificationIdx'_eq_ramificationIdx v.asIdeal w.asIdeal v.ne_bot,
     WithZeroMulInt.toNNReal_neg_apply _ (by simpa using hx),
     WithZeroMulInt.toNNReal_neg_apply _ (by simpa using hx)]
   simp only [hcard, Nat.cast_pow, NNReal.coe_zpow,
@@ -113,8 +112,8 @@ noncomputable def adicCompletionExtensionEquiv
     (v : HeightOneSpectrum R) (w : HeightOneSpectrum B) [w.asIdeal.LiesOver v.asIdeal]
     (h : Module.finrank (v.adicCompletion K) (w.adicCompletion L) = 1) :
     v.adicCompletion K ≃A[v.adicCompletion K] w.adicCompletion L where
-  toAlgEquiv := AlgEquiv.ofRingEquiv
-    (f := .ofBijective _ (adicCompletionExtension_bijective_of_finrank_eq_one v w h))
+  toAlgEquiv := AlgEquiv.ofCommutes
+    (e := .ofBijective _ (adicCompletionExtension_bijective_of_finrank_eq_one v w h))
     fun x ↦ by simp
   continuous_toFun := continuous_adicCompletionExtension K L v w
   continuous_invFun := by
@@ -132,7 +131,7 @@ theorem coe_adicCompletionExtensionEquiv
   funext x
   unfold adicCompletionExtensionEquiv
   exact (congr_fun (ContinuousAlgEquiv.coe_mk _ _ _) x).trans <|
-    (AlgEquiv.ofRingEquiv_apply _ x).trans (RingEquiv.ofBijective_apply _ _ x)
+    (AlgEquiv.ofCommutes_apply _ _ x).trans (RingEquiv.ofBijective_apply _ _ x)
 
 /-- The inverse of `adicCompletionExtensionEquiv` sends the image of `x ∈ K_v` under the
 canonical map `K_v → L_w` back to `x`. -/

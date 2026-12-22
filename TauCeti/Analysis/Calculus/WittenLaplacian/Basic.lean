@@ -58,7 +58,8 @@ second derivatives of `C²` maps.
 ## Main results
 
 * `TauCeti.euclideanWittenExtDeriv_apply_eq_exp_smul`: the conjugation formula
-  `d_t = e^{-tf} d e^{tf}`.
+  `d_t = e^{-tf} d e^{tf}`, and its coordinate form `TauCeti.exp_mul_euclideanWittenExtDeriv_apply`:
+  the `dx^s`-coefficient of `e^{tf} d_t φ` is `∑_{i ∈ s} ε(i, s) ∂ᵢ (e^{tf} φ)_{s ∖ {i}}`.
 * `TauCeti.euclideanWittenExtDeriv_euclideanWittenExtDeriv_apply`: `d_t d_t = 0` on `C²` forms.
 * `Filter.EventuallyEq.euclideanWittenLaplacian`: the Witten Laplacian is a local operator.
 * `TauCeti.euclideanWittenLaplacian_comp_add_right`, `TauCeti.euclideanWittenLaplacian_const_add`:
@@ -140,6 +141,20 @@ theorem euclideanWittenCodifferential_zero_apply (f : (ι → ℝ) → ℝ) (φ 
       -∑ i, (Pi.basisFun ℝ ι).exteriorContraction i (fderiv ℝ φ x (Pi.single i 1)) := by
   simp only [euclideanWittenCodifferential_apply, zero_mul, zero_smul, add_zero, map_neg,
     Finset.sum_neg_distrib]
+
+/-- The Witten differential of the zero form is zero. -/
+@[simp]
+theorem euclideanWittenExtDeriv_zero_right (f : (ι → ℝ) → ℝ) (t : ℝ) :
+    euclideanWittenExtDeriv f t (0 : (ι → ℝ) → Finset ι → ℝ) = 0 := by
+  funext x
+  simp [euclideanWittenExtDeriv_apply]
+
+/-- The Witten codifferential of the zero form is zero. -/
+@[simp]
+theorem euclideanWittenCodifferential_zero_right (f : (ι → ℝ) → ℝ) (t : ℝ) :
+    euclideanWittenCodifferential f t (0 : (ι → ℝ) → Finset ι → ℝ) = 0 := by
+  funext x
+  simp [euclideanWittenCodifferential_apply]
 
 theorem euclideanWittenExtDeriv_add_apply (f : (ι → ℝ) → ℝ) (t : ℝ) {φ ψ : (ι → ℝ) → Finset ι → ℝ}
     {x : ι → ℝ} (hφ : DifferentiableAt ℝ φ x) (hψ : DifferentiableAt ℝ ψ x) :
@@ -274,6 +289,28 @@ theorem euclideanWittenExtDeriv_apply_eq_exp_smul {f : (ι → ℝ) → ℝ} {φ
     ContinuousLinearMap.smulRight_apply, smul_add, smul_smul, smul_eq_mul, ← mul_assoc,
     ← Real.exp_add, neg_add_cancel, Real.exp_zero, one_mul, one_smul]
 
+/-- The weighted Witten differential is exact: `e^{tf} d_t φ = d (e^{tf} φ)`, so the
+`dx^s`-coefficient of `e^{tf} d_t φ` is the signed sum over `i ∈ s` of the partial derivatives
+`∂ᵢ` of the `dx^{s ∖ {i}}`-coefficients of `e^{tf} φ`. -/
+theorem exp_mul_euclideanWittenExtDeriv_apply {f : (ι → ℝ) → ℝ} {φ : (ι → ℝ) → Finset ι → ℝ}
+    {x : ι → ℝ} (hf : DifferentiableAt ℝ f x) (hφ : DifferentiableAt ℝ φ x) (t : ℝ)
+    (s : Finset ι) :
+    Real.exp (t * f x) * euclideanWittenExtDeriv f t φ x s =
+      ∑ i ∈ s, ((ExteriorAlgebra.basisEraseSign i s : ℤ) : ℝ) *
+        fderiv ℝ (fun y ↦ Real.exp (t * f y) * φ y (s.erase i)) x (Pi.single i 1) := by
+  set G : (ι → ℝ) → Finset ι → ℝ := fun y ↦ Real.exp (t * f y) • φ y
+  have hG : DifferentiableAt ℝ G x := ((hf.const_mul t).exp).smul hφ
+  rw [euclideanWittenExtDeriv_apply_eq_exp_smul hf hφ]
+  simp only [euclideanWittenExtDeriv_zero_apply, Pi.smul_apply, smul_eq_mul, ← mul_assoc,
+    ← Real.exp_add, add_neg_cancel, Real.exp_zero, one_mul, Finset.sum_apply]
+  rw [← Finset.sum_subset (Finset.subset_univ s) fun i _ hi ↦ by
+    simp [Module.Basis.exteriorCreation_apply, hi]]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  have h := fderiv_apply hG (s.erase i)
+  simp only [G, Pi.smul_apply, smul_eq_mul] at h
+  simp only [Module.Basis.exteriorCreation_apply, hi, ↓reduceIte, Units.smul_def, zsmul_eq_mul, h,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
+
 /-- **The Lagrange identity: `d_t^*` is the formal adjoint of `d_t`.** For forms `φ`, `ψ`
 differentiable at `x`, the pointwise pairings `⟨d_t φ, ψ⟩` and `⟨φ, d_t^* ψ⟩` differ by the
 divergence `∑ᵢ ∂ᵢ ⟨φ, ιᵢ ψ⟩`, whose integral vanishes for compactly supported forms. -/
@@ -326,43 +363,6 @@ theorem sum_euclideanWittenExtDeriv_mul_sub_sum_mul_euclideanWittenCodifferentia
 
 section FrameFormula
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-omit [LinearOrder ι] in
-/-- The derivative of one summand `c ∂ᵥ φ + t ∂ᵥ f · φ` of a Witten operator, by the product
-rule. -/
-private theorem hasFDerivAt_wittenSummand {f : (ι → ℝ) → ℝ} {φ : (ι → ℝ) → F} {x : ι → ℝ}
-    (hf : ContDiffAt ℝ 2 f x) (hφ : ContDiffAt ℝ 2 φ x) (t c : ℝ) (v : ι → ℝ) :
-    HasFDerivAt (fun y ↦ c • fderiv ℝ φ y v + (t * fderiv ℝ f y v) • φ y)
-      (c • (ContinuousLinearMap.apply ℝ F v).comp (fderiv ℝ (fderiv ℝ φ) x) +
-        ((t * fderiv ℝ f x v) • fderiv ℝ φ x +
-          (t • (ContinuousLinearMap.apply ℝ ℝ v).comp (fderiv ℝ (fderiv ℝ f) x)).smulRight
-            (φ x))) x := by
-  have hφ' : DifferentiableAt ℝ (fderiv ℝ φ) x :=
-    (hφ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
-  have hf' : DifferentiableAt ℝ (fderiv ℝ f) x :=
-    (hf.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
-  have h₁ : HasFDerivAt (fun y ↦ fderiv ℝ φ y v)
-      ((ContinuousLinearMap.apply ℝ F v).comp (fderiv ℝ (fderiv ℝ φ) x)) x :=
-    (ContinuousLinearMap.apply ℝ F v).hasFDerivAt.comp x hφ'.hasFDerivAt
-  have h₂ : HasFDerivAt (fun y ↦ t * fderiv ℝ f y v)
-      (t • (ContinuousLinearMap.apply ℝ ℝ v).comp (fderiv ℝ (fderiv ℝ f) x)) x :=
-    ((ContinuousLinearMap.apply ℝ ℝ v).hasFDerivAt.comp x hf'.hasFDerivAt).const_mul t
-  exact (h₁.const_smul c).add (h₂.smul (hφ.differentiableAt (by norm_num)).hasFDerivAt)
-
-omit [LinearOrder ι] in
-/-- The derivative of one summand of a Witten operator, evaluated on a vector. -/
-private theorem fderiv_wittenSummand_apply {f : (ι → ℝ) → ℝ} {φ : (ι → ℝ) → F} {x : ι → ℝ}
-    (hf : ContDiffAt ℝ 2 f x) (hφ : ContDiffAt ℝ 2 φ x) (t c : ℝ) (v w : ι → ℝ) :
-    fderiv ℝ (fun y ↦ c • fderiv ℝ φ y v + (t * fderiv ℝ f y v) • φ y) x w =
-      c • fderiv ℝ (fderiv ℝ φ) x w v + (t * fderiv ℝ (fderiv ℝ f) x w v) • φ x +
-        (t * fderiv ℝ f x v) • fderiv ℝ φ x w := by
-  rw [(hasFDerivAt_wittenSummand hf hφ t c v).fderiv]
-  simp only [add_apply, smul_apply,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_apply,
-    ContinuousLinearMap.smulRight_apply, smul_eq_mul]
-  abel
-
 /-- The derivative of a sum `∑ᵢ Lᵢ (c ∂ᵢ φ + t ∂ᵢ f · φ)` of summands of a Witten operator, for
 fixed linear maps `Lᵢ` of the coefficient space. -/
 private theorem fderiv_sum_wittenSummand_apply {f : (ι → ℝ) → ℝ} {φ : (ι → ℝ) → Finset ι → ℝ}
@@ -373,17 +373,9 @@ private theorem fderiv_sum_wittenSummand_apply {f : (ι → ℝ) → ℝ} {φ : 
       ∑ i, L i (c • fderiv ℝ (fderiv ℝ φ) x w (Pi.single i 1) +
         (t * fderiv ℝ (fderiv ℝ f) x w (Pi.single i 1)) • φ x +
           (t * fderiv ℝ f x (Pi.single i 1)) • fderiv ℝ φ x w) := by
-  have h : ∀ i, HasFDerivAt (fun y ↦ LinearMap.toContinuousLinearMap (L i)
-      (c • fderiv ℝ φ y (Pi.single i 1) + (t * fderiv ℝ f y (Pi.single i 1)) • φ y))
-      ((LinearMap.toContinuousLinearMap (L i)).comp
-        (fderiv ℝ (fun y ↦ c • fderiv ℝ φ y (Pi.single i 1) +
-          (t * fderiv ℝ f y (Pi.single i 1)) • φ y) x)) x := fun i ↦
-    (LinearMap.toContinuousLinearMap (L i)).hasFDerivAt.comp x
-      (hasFDerivAt_wittenSummand hf hφ t c (Pi.single i 1)).differentiableAt.hasFDerivAt
-  simp only [LinearMap.coe_toContinuousLinearMap'] at h
-  rw [(HasFDerivAt.fun_sum fun i _ ↦ h i).fderiv]
-  simp only [FunLike.coe_sum, Finset.sum_apply, ContinuousLinearMap.comp_apply,
-    LinearMap.coe_toContinuousLinearMap', fderiv_wittenSummand_apply hf hφ]
+  simpa only [LinearMap.coe_toContinuousLinearMap'] using
+    fderiv_sum_comp_smul_fderiv_add_mul_fderiv_smul_apply
+      (fun i ↦ LinearMap.toContinuousLinearMap (L i)) (fun i ↦ Pi.single i 1) hf hφ t c w
 
 /-- **The Witten differential squares to zero**: `d_t d_t φ = 0` at `x` for `f` and `φ` that are
 `C²` at `x`. -/

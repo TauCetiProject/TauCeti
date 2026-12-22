@@ -10,6 +10,8 @@ public import TauCeti.AlgebraicGeometry.Modules.Gluing
 public import Mathlib.CategoryTheory.Sites.Descent.IsStack
 import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Restriction
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Basic
+import TauCeti.AlgebraicGeometry.Sites.Fpqc
+import TauCeti.CategoryTheory.Sites.Descent.DescentData
 import Mathlib.AlgebraicGeometry.Morphisms.OpenImmersion
 import Mathlib.CategoryTheory.Sites.Descent.Precoverage
 
@@ -60,27 +62,16 @@ private def underlyingDatum (D : qcohPseudofunctor.DescentData p) :
   hom_comp Y q i j k a b c ha hb hc := congrArg (fun f ↦ f.hom)
     (D.hom_comp q a b c ha hb hc)
 
-private def moduleDatumIsoComponent {D E : modulesPseudofunctor.DescentData p}
-    (e : D ≅ E) (i : ι) : (D.obj i : (X i).Modules) ≅ (E.obj i : (X i).Modules) where
-  hom := e.hom.hom i
-  inv := e.inv.hom i
-  hom_inv_id := by
-    simpa only [Pseudofunctor.DescentData.comp_hom, Pseudofunctor.DescentData.id_hom] using
-      congrArg (fun φ ↦ φ.hom i) e.hom_inv_id
-  inv_hom_id := by
-    simpa only [Pseudofunctor.DescentData.comp_hom, Pseudofunctor.DescentData.id_hom] using
-      congrArg (fun φ ↦ φ.hom i) e.inv_hom_id
-
 private def liftDatumIso (D : qcohPseudofunctor.DescentData p) (M : QuasicoherentSheaf S)
     (e : Pseudofunctor.DescentData.ofObj (F := modulesPseudofunctor) (f := p) M.obj ≅
       underlyingDatum p D) :
     Pseudofunctor.DescentData.ofObj (F := qcohPseudofunctor) (f := p) M ≅ D :=
   Pseudofunctor.DescentData.isoMk
-    (fun i ↦ ObjectProperty.isoMk _ (moduleDatumIsoComponent p e i))
+    (fun i ↦ ObjectProperty.isoMk _ (Pseudofunctor.DescentData.isoApp e i))
     (by
       intro Y q i j a b ha hb
       apply ObjectProperty.hom_ext
-      exact e.hom.comm q a b ha hb)
+      exact Pseudofunctor.DescentData.isoApp_hom_comm e q a b ha hb)
 
 -- These typed presentations keep pullback coherence in the native module categories.
 -- Repeatedly unfolding the Cat-valued presentations in the comparison proofs is expensive.
@@ -551,13 +542,6 @@ theorem exists_quasicoherentSheaf_descentIso
     (fun U ↦ (D.obj U).property) hcover
   exact ⟨⟨M, hM⟩, ⟨liftDatumIso (family P) D ⟨M, hM⟩ e⟩⟩
 
-private def openCover
-    (hcover : iSup (fun U : Index P ↦ U.val) = (⊤ : X.Opens)) : X.OpenCover :=
-  Scheme.Cover.mkOfCovers (Index P) (fun U ↦ U.val.toScheme) (family P) (fun x ↦ by
-    have hx : x ∈ ⨆ U : Index P, U.val := by rw [hcover]; trivial
-    obtain ⟨U, hx⟩ := TopologicalSpace.Opens.mem_iSup.mp hx
-    exact ⟨U, ⟨x, hx⟩, rfl⟩)
-
 /-- Restriction to a covering lower set of open subschemes is an equivalence with native
 quasi-coherent descent data. -/
 theorem isEquivalence_toDescentData_of_iSup_eq_top
@@ -565,7 +549,7 @@ theorem isEquivalence_toDescentData_of_iSup_eq_top
     (qcohPseudofunctor.toDescentData
       (fun U : {U : X.Opens // U ∈ P} ↦ U.val.ι)).IsEquivalence := by
   have h := qcohPseudofunctor.fullyFaithfulToDescentData (family P)
-    (Scheme.zariskiTopology_le_fpqcTopology X (openCover P hcover).mem_grothendieckTopology)
+    (Scheme.ofArrows_opens_mem_fpqcTopology (fun U : Index P ↦ U.val) hcover)
   have := h.full
   have := h.faithful
   have : (qcohPseudofunctor.toDescentData (family P)).EssSurj :=
@@ -609,7 +593,7 @@ instance isStack_zariskiTopology :
     apply Pseudofunctor.DescentData.isEquivalence_toDescentData_of_sieve_le qcohPseudofunctor
       (J := Scheme.fpqcTopology)
       (f' := family P)
-      (Scheme.zariskiTopology_le_fpqcTopology X (openCover P hcover).mem_grothendieckTopology)
+      (Scheme.ofArrows_opens_mem_fpqcTopology (fun U : Index P ↦ U.val) hcover)
     rw [Sieve.ofArrows_category, Sieve.ofArrows, Sieve.generate_le_iff]
     rintro _ _ ⟨U⟩
     exact U.property

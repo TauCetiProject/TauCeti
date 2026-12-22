@@ -88,7 +88,7 @@ private theorem mextDeriv_smul_hamiltonianVectorField (hσ : σ.IsNondegenerate)
     {θ : SmoothForm I M ℝ 1} {K : M → ℝ} {x : M} (hdθ : mextDeriv θ.val x = -σ.val x) (a : ℝ)
     (u : TangentSpace I x) :
     mextDeriv θ.val x ![a • σ.hamiltonianVectorField K x, u] = -(a * mvfderiv I K x u) := by
-  rw [hdθ, ContinuousAlternatingMap.neg_apply, ← SmoothBundleForm.eval₂_apply,
+  rw [hdθ, _root_.neg_apply, ← SmoothBundleForm.eval₂_apply,
     SmoothBundleForm.eval₂_smul_left, hσ.eval₂_hamiltonianVectorField, smul_eq_mul]
 
 omit [IsManifold J 2 S] in
@@ -138,7 +138,7 @@ theorem IsNondegenerate.apply_hamiltonianVectorField_ne_zero (hσ : σ.IsNondege
     ext u
     obtain ⟨w, rfl⟩ := hsurj u
     have h2 := hα.mextDeriv_reebVectorField_left s w
-    rw [SmoothForm.mextDeriv_mpullback_apply_two, hdθ, ContinuousAlternatingMap.neg_apply,
+    rw [SmoothForm.mextDeriv_mpullback_apply_two, hdθ, _root_.neg_apply,
       ← SmoothBundleForm.eval₂_apply, neg_eq_zero] at h2
     rw [SmoothTwoForm.flat_apply]
     simpa using h2

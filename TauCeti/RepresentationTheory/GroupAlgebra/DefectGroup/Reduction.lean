@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Nakayama
+public import TauCeti.RepresentationTheory.GroupAlgebra.Block.Lift
 public import TauCeti.RepresentationTheory.GroupAlgebra.DefectGroup.Basic
 public import TauCeti.RepresentationTheory.GroupAlgebra.OrbitSum
 
@@ -29,6 +30,16 @@ subgroups of `π(b)` (`TauCeti.isDefectGroup_iff_minimal`), are exactly the subg
 with `b ∈ Tr_D^G(R[G]^D)` (`TauCeti.isDefectGroup_conjInvariantsMap_iff_minimal`; Webb, §12.3,
 p. 235, and Theorem 12.4.5, p. 241).
 
+When `R` is Henselian along `ker π`, reduction is a bijection from the blocks of `R[G]` onto those
+of `S[G]` (`TauCeti.bijOn_centerMapRingHom_isBlockIdempotent`). Reading the defect groups of a
+block of `R[G]` through its reduction, it restricts to a bijection between the blocks with
+defect group `D` (`TauCeti.blockReductionEquiv`).
+
+## Main definitions
+
+* `TauCeti.blockReductionEquiv`: reduction, a bijection from the blocks of `R[G]` with defect group
+  `D` onto those of `S[G]`.
+
 ## Main results
 
 * `TauCeti.mem_relTraceIdeal_iff_conjInvariantsMap_mem`: a central idempotent is a trace from `P`
@@ -36,6 +47,8 @@ p. 235, and Theorem 12.4.5, p. 241).
 * `TauCeti.isDefectGroup_conjInvariantsMap_iff_minimal`: the defect groups of the reduction of a
   central idempotent with primitive reduction are the minimal subgroups `D` with
   `b ∈ Tr_D^G(R[G]^D)`.
+* `TauCeti.bijOn_centerMapRingHom_isBlockIdempotent_isDefectGroup`: reduction is a bijection
+  between the blocks with defect group `D`, for `R` Henselian along `ker π`.
 
 ## References
 
@@ -111,5 +124,51 @@ theorem isDefectGroup_conjInvariantsMap_iff_minimal [IsArtinianRing S] {p : ℕ}
       Minimal (fun Q : Subgroup G => b ∈ relTraceIdeal R (le_top : Q ≤ ⊤)) D := by
   rw [isDefectGroup_iff_minimal he]
   simp only [mem_relTraceIdeal_iff_conjInvariantsMap_mem hπ hker hb]
+
+section BlockReduction
+
+variable (I : Ideal R) [HenselianRing R I] (p : ℕ) (D : Subgroup G)
+
+/-- **Reduction is a bijection between the blocks with defect group `D`.** If `R` is Henselian
+along the kernel `I` of a surjection `π : R → S`, reduction maps the blocks of `R[G]` whose
+reductions have defect group `D` bijectively onto the blocks of `S[G]` with defect group `D`. -/
+theorem bijOn_centerMapRingHom_isBlockIdempotent_isDefectGroup (hπ : Function.Surjective π)
+    (hker : RingHom.ker π = I) :
+    Set.BijOn (centerMapRingHom G π)
+      {b | IsBlockIdempotent b ∧
+        IsDefectGroup S p (centerMapRingHom G π b : MonoidAlgebra S G) D}
+      {c | IsBlockIdempotent c ∧ IsDefectGroup S p (c : MonoidAlgebra S G) D} :=
+  (bijOn_centerMapRingHom_isBlockIdempotent (G := G) I hπ hker).inter_mapsTo
+    (Set.mapsTo_preimage _
+      {c : Subalgebra.center S (MonoidAlgebra S G) | IsDefectGroup S p (c : MonoidAlgebra S G) D})
+    Set.inter_subset_right
+
+/-- Reduction, as a bijection from the blocks of `R[G]` with defect group `D` (the defect groups of
+their reductions) onto the blocks of `S[G]` with defect group `D`. -/
+noncomputable def blockReductionEquiv (hπ : Function.Surjective π) (hker : RingHom.ker π = I) :
+    {b : Subalgebra.center R (MonoidAlgebra R G) // IsBlockIdempotent b ∧
+        IsDefectGroup S p (centerMapRingHom G π b : MonoidAlgebra S G) D} ≃
+      {c : Subalgebra.center S (MonoidAlgebra S G) // IsBlockIdempotent c ∧
+        IsDefectGroup S p (c : MonoidAlgebra S G) D} :=
+  (bijOn_centerMapRingHom_isBlockIdempotent_isDefectGroup I p D hπ hker).equiv _
+
+@[simp]
+theorem coe_blockReductionEquiv_apply (hπ : Function.Surjective π) (hker : RingHom.ker π = I)
+    (b : {b : Subalgebra.center R (MonoidAlgebra R G) // IsBlockIdempotent b ∧
+        IsDefectGroup S p (centerMapRingHom G π b : MonoidAlgebra S G) D}) :
+    (blockReductionEquiv I p D hπ hker b : Subalgebra.center S (MonoidAlgebra S G)) =
+      centerMapRingHom G π b :=
+  (rfl)
+
+/-- The inverse of `blockReductionEquiv` lifts: its value reduces to the given block. -/
+@[simp]
+theorem centerMapRingHom_blockReductionEquiv_symm_apply (hπ : Function.Surjective π)
+    (hker : RingHom.ker π = I)
+    (c : {c : Subalgebra.center S (MonoidAlgebra S G) // IsBlockIdempotent c ∧
+        IsDefectGroup S p (c : MonoidAlgebra S G) D}) :
+    centerMapRingHom G π ((blockReductionEquiv I p D hπ hker).symm c).val = c := by
+  rw [← coe_blockReductionEquiv_apply I p D hπ hker, Equiv.apply_symm_apply]
+
+end BlockReduction
 
 end TauCeti

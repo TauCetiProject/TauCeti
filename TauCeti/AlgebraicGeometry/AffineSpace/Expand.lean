@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.FlatRank
 public import Mathlib.AlgebraicGeometry.Morphisms.UnderlyingMap
 public import TauCeti.RingTheory.MvPolynomial.Expand
+import TauCeti.RingTheory.Polynomial.ExpandBasis
 import TauCeti.RingTheory.Spectrum.Prime.Topology
 
 /-!
@@ -25,6 +26,9 @@ the affine space `Spec R[x_i]` is `Spec` of `MvPolynomial.expand n`. It is domin
   `AlgebraicGeometry.isFinite_SpecMap_expand`: the power map is dominant and flat, and finite for
   finitely many variables.
 * `AlgebraicGeometry.finrank_SpecMap_expand`: its rank is `n ^ |σ|` at every point.
+* `AlgebraicGeometry.isFinite_SpecMap_polynomialExpand`,
+  `AlgebraicGeometry.flat_SpecMap_polynomialExpand` and
+  `AlgebraicGeometry.finrank_SpecMap_polynomialExpand`: the univariate forms.
 -/
 
 public section
@@ -66,5 +70,44 @@ theorem finrank_SpecMap_expand :
   have hn := Nat.pos_of_neZero n
   exact (Scheme.Hom.finrank_SpecMap_eq_finrank (TauCeti.MvPolynomial.finite_expand hn)
     (TauCeti.MvPolynomial.flat_expand hn)).trans (TauCeti.MvPolynomial.finrank_expand hn)
+
+end AlgebraicGeometry
+
+namespace AlgebraicGeometry
+
+universe u
+
+variable (R : Type u) [CommRing R]
+
+variable (n : ℕ) [NeZero n]
+
+/-- The positive power map of the affine line, in univariate coordinates, is finite. -/
+instance isFinite_SpecMap_polynomialExpand :
+    IsFinite (Spec.map (CommRingCat.ofHom (Polynomial.expand R n).toRingHom)) := by
+  let : Module (Polynomial R) (Polynomial R) := (Polynomial.expand R n).toRingHom.toAlgebra.toModule
+  exact (IsFinite.SpecMap_iff _).2
+    (Module.Finite.of_basis (TauCeti.Polynomial.expandBasis R (Nat.pos_of_neZero n)))
+
+/-- The positive power map of the affine line, in univariate coordinates, is flat. -/
+instance flat_SpecMap_polynomialExpand :
+    Flat (Spec.map (CommRingCat.ofHom (Polynomial.expand R n).toRingHom)) :=
+  Flat.SpecMap_iff.2 (TauCeti.Polynomial.flat_expand R (Nat.pos_of_neZero n))
+
+/-- The positive power map of the affine line has rank equal to its exponent at every point. -/
+theorem finrank_SpecMap_polynomialExpand
+    (q : Spec (CommRingCat.of (Polynomial R))) :
+    (Spec.map (CommRingCat.ofHom (Polynomial.expand R n).toRingHom)).finrank q = n := by
+  let : Module (Polynomial R) (Polynomial R) := (Polynomial.expand R n).toRingHom.toAlgebra.toModule
+  let b := TauCeti.Polynomial.expandBasis R (Nat.pos_of_neZero n)
+  have hf : (Polynomial.expand R n).toRingHom.Finite := Module.Finite.of_basis b
+  have : Module.Free (Polynomial R) (Polynomial R) := Module.Free.of_basis b
+  have : Nontrivial (Polynomial R) := q.nontrivial
+  rw [Scheme.Hom.finrank_SpecMap_eq_finrank hf
+    (TauCeti.Polynomial.flat_expand R (Nat.pos_of_neZero n)), CommRingCat.hom_ofHom]
+  -- The ring-map rank uses the module structure induced by expansion.
+  let p : PrimeSpectrum (Polynomial R) := q
+  change Module.rankAtStalk (R := Polynomial R) (M := Polynomial R) p = n
+  rw [Module.rankAtStalk_eq_finrank_of_free, Pi.natCast_apply, Nat.cast_id,
+    Module.finrank_eq_card_basis b, Fintype.card_fin]
 
 end AlgebraicGeometry

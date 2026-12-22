@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.Grid.Commutation.InitialPentagon.Overlap.PentagonInitial.Basic
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # Mixed partners of initial-side pentagon--rectangle self-pairs

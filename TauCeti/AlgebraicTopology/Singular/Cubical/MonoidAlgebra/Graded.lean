@@ -181,6 +181,19 @@ variable (G : Type*) [Monoid G] [TopologicalSpace G] [ContinuousMul G] (R : Type
 instance : Ring (normalizedCubicalChainAlgebra G R) :=
   DirectSum.ring (fun n : ℕ ↦ NormalizedCubicalChain G R n)
 
+/-- Scalars of `R` pass out of the left factor of a product. Instance search does not identify the
+module scalar action of the direct sum with the scalar action of `DirectSum.instAlgebra`, so this
+is not found from `IsScalarTower.right`; it is `Algebra.smul_mul_assoc`. -/
+instance :
+    IsScalarTower R (normalizedCubicalChainAlgebra G R) (normalizedCubicalChainAlgebra G R) :=
+  ⟨fun r p q ↦ Algebra.smul_mul_assoc r p q⟩
+
+/-- Scalars of `R` pass out of the right factor of a product. As for the `IsScalarTower` instance,
+this is not found from `Algebra.to_smulCommClass`; it is `Algebra.mul_smul_comm`. -/
+instance :
+    SMulCommClass R (normalizedCubicalChainAlgebra G R) (normalizedCubicalChainAlgebra G R) :=
+  ⟨fun r p q ↦ (Algebra.mul_smul_comm r p q).symm⟩
+
 /-- The product of homogeneous chains in the graded algebra is their Pontryagin product. -/
 theorem cubicalChainLof_mul {p q : ℕ} (a : NormalizedCubicalChain G R p)
     (b : NormalizedCubicalChain G R q) :

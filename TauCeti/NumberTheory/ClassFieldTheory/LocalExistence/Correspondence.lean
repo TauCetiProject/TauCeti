@@ -160,7 +160,7 @@ theorem localClassFieldCorrespondence_apply [CharZero K] (N : LocalNormSubgroups
 @[simp]
 theorem localClassFieldCorrespondence_symm_apply [CharZero K]
     (V : AbelianLayer (AbsoluteGaloisGroup K)) :
-    localClassFieldCorrespondence.symm V = localNormOpenSubgroup K V.val := by
+    (localClassFieldCorrespondence (K := K)).symm V = localNormOpenSubgroup K V.val := by
   unfold localClassFieldCorrespondence
   rfl
 
@@ -264,7 +264,7 @@ def localClassFieldCorrespondencePrimeToResidueCharacteristic
 @[simp]
 theorem localClassFieldCorrespondencePrimeToResidueCharacteristic_apply
     (p : ℕ) [CharP 𝓀[K] p] (N : LocalNormSubgroupsPrimeTo K p) :
-    localClassFieldCorrespondencePrimeToResidueCharacteristic p N =
+    localClassFieldCorrespondencePrimeToResidueCharacteristic (K := K) p N =
       localClassFieldPrimeToResidueCharacteristic p N := by
   unfold localClassFieldCorrespondencePrimeToResidueCharacteristic
   rfl

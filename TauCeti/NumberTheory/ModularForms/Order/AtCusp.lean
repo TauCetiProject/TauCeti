@@ -33,6 +33,8 @@ weight.
 * `TauCeti.qExpansionOrderAtCusp_nat_mul`: linear rescaling in the width.
 * `TauCeti.orderAtCusp`: the `ℚ`-valued cusp order — the doubled-width exponent halved,
   the conventional half-integral order at irregular cusps.
+* `TauCeti.ModularForm.qExpansion_ne_zero` gives a nonzero expansion at each positive strict
+  period of a nonzero modular form.
 * `TauCeti.ModularForm.qExpansionOrderAtCusp_eq_zero_iff`: for a nonzero modular form, order zero
   is a nonzero constant term (the class-level interface lives in `TauCeti.ModularForm`).
 * `TauCeti.qExpansionOrderAtCusp_mul`: additivity on products (with `qExpansionOrderAtCusp_pow` and
@@ -85,12 +87,9 @@ lemma qExpansionOrderAtCusp_eq_analyticOrderAt (hg : AnalyticAt ℂ (cuspFunctio
 hypothesis: the constant coefficient of the `q`-expansion is the value at `0`. -/
 lemma qExpansionOrderAtCusp_eq_zero_of_cuspFunction_ne_zero (h0 : cuspFunction h g 0 ≠ 0) :
     qExpansionOrderAtCusp h g = 0 := by
-  rw [qExpansionOrderAtCusp_def, Int.natCast_eq_zero, ENat.toNat_eq_zero]
-  left
-  by_contra hne
-  exact h0 (by
-    simpa [← PowerSeries.coeff_zero_eq_constantCoeff, qExpansion_coeff, iteratedDeriv_zero]
-      using PowerSeries.order_ne_zero_iff_constCoeff_eq_zero.mp hne)
+  simp only [qExpansionOrderAtCusp_def,
+    TauCeti.UpperHalfPlane.qExpansion_order_eq_zero_of_cuspFunction_ne_zero h0,
+    ENat.toNat_zero, Nat.cast_zero]
 
 /-- The cusp order is additive on products. The finiteness hypotheses exclude an
 identically vanishing factor, where the junk value `0` would break additivity. -/
@@ -137,13 +136,8 @@ lemma qExpansionOrderAtCusp_const (h : ℝ) (c : ℂ) : qExpansionOrderAtCusp h 
 /-- At width `0` the cusp function is constant, so the cusp order is the junk value `0`. -/
 @[simp]
 lemma qExpansionOrderAtCusp_zero_width : qExpansionOrderAtCusp 0 g = 0 := by
-  -- off `q = 0` the inverse `q`-parameter at width `0` is `0`, so `g` and the constant function
-  -- `g (ofComplex 0)` have the same cusp function, and the order of the latter is `0`
-  have hq : qExpansion 0 g = qExpansion 0 (fun _ : ℍ ↦ g (ofComplex 0)) :=
-    UpperHalfPlane.qExpansion_congr <| eventually_nhdsWithin_of_forall fun q hq ↦ by
-      simp [UpperHalfPlane.cuspFunction, Function.Periodic.cuspFunction_eq_of_ne_zero _ _ hq,
-        Function.Periodic.invQParam]
-  rw [qExpansionOrderAtCusp_def, hq, ← qExpansionOrderAtCusp_def, qExpansionOrderAtCusp_const]
+  rw [qExpansionOrderAtCusp_def, TauCeti.UpperHalfPlane.qExpansion_of_nonpos le_rfl,
+    ← qExpansionOrderAtCusp_def, qExpansionOrderAtCusp_const]
 
 /-- The cusp order rescales linearly in the width. For a modular form the periodicity,
 boundedness, and holomorphy are `SlashInvariantFormClass.periodic_comp_ofComplex`,
@@ -353,6 +347,14 @@ lemma analyticOrderAt_cuspFunction_ne_top [ModularFormClass F Γ k] (hh : 0 < h)
     analyticOrderAt (cuspFunction h ⇑f) 0 ≠ ⊤ := by
   simp only [ne_eq, analyticOrderAt_eq_top]
   exact cuspFunction_not_eventually_zero hh hΓ hf
+
+/-- The `q`-expansion of a nonzero modular form is nonzero at any positive strict period. -/
+lemma qExpansion_ne_zero [ModularFormClass F Γ k] (hh : 0 < h)
+    (hΓ : h ∈ Γ.strictPeriods) (hf : (⇑f : ℍ → ℂ) ≠ 0) :
+    qExpansion h ⇑f ≠ 0 := by
+  rw [Ne, ← PowerSeries.order_eq_top, qExpansion_order_eq_analyticOrderAt_cuspFunction
+    (ModularFormClass.analyticAt_cuspFunction_zero f hh hΓ)]
+  exact analyticOrderAt_cuspFunction_ne_top hh hΓ hf
 
 /-- For a nonzero modular form the exponent vanishes iff the constant term is nonzero. -/
 @[simp]

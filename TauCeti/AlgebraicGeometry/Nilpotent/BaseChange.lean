@@ -60,7 +60,8 @@ theorem nilpotentConeBaseChangeIso_inv_fst :
   apply CommRingCat.hom_ext
   apply RingHom.ext
   intro a
-  exact (e).commutes a
+  -- `e` maps `a ⊗ 1` to the class of `a ⊗ 1`, which is the algebra map of `a`.
+  exact Algebra.TensorProduct.tensorQuotientEquiv_apply_tmul (R := k) A P A I a 1
 
 /-- In the polynomial presentation of the Lie algebra, the other projection followed by the
 cone inclusion evaluates polynomials modulo the extended ideal. -/

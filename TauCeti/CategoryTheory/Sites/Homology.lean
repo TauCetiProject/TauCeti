@@ -5,11 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.Functor
+public import Mathlib.Algebra.Homology.HomologicalComplexAbelian
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 
+import Mathlib.Algebra.Homology.HomologySequenceLemmas
+import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+
 /-!
 # Homology of complexes of sheaves
+
+With only zero morphisms in the coefficient category, `J.complexToPresheaf A c`
+regards a complex of sheaves of any shape as its presheaf of section complexes.
+The abbreviation `HomologicalComplex.sheafPresheaf` and its characteristic equations
+retain the caller's section functors and degreewise sheaves.
 
 Let `A` be an abelian category and `(C, J)` a site on which `A`-valued presheaves can be
 sheafified. Homology in the abelian category of `A`-valued sheaves is not computed objectwise:
@@ -25,6 +35,11 @@ In the same way, the last term of a short exact sequence `0 ⟶ F₁ ⟶ F₂ �
 sheafification of the presheaf cokernel of `F₁ ⟶ F₂`
 (`CategoryTheory.ShortComplex.ShortExact.isIso_presheafToSheaf_map_cokernelDesc`), although
 `F₂ ⟶ F₃` need not be surjective on sections.
+
+Conversely, the presheaf cokernel of a monomorphism and quasi-isomorphism of complexes of sheaves
+has homology presheaves with zero sheafification
+(`HomologicalComplex.isZero_presheafToSheaf_obj_homology_cokernel`), although it need not be
+acyclic.
 -/
 
 public section
@@ -32,6 +47,27 @@ public section
 open CategoryTheory Limits
 
 namespace CategoryTheory.GrothendieckTopology
+
+section SectionComplexes
+
+variable {C : Type*} [Category* C] (J : GrothendieckTopology C)
+  (A : Type*) [Category* A] [HasZeroMorphisms A] {ι : Type*} (c : ComplexShape ι)
+
+/-- Complexes of sheaves give presheaves of section complexes, functorially in the complex.
+This composes the existing forgetful and complex-of-functors functors. Its components use the
+underlying section objects definitionally. -/
+@[expose]
+def complexToPresheaf : HomologicalComplex (Sheaf J A) c ⥤
+    Cᵒᵖ ⥤ HomologicalComplex A c :=
+  (sheafToPresheaf J A).mapHomologicalComplex c ⋙
+    HomologicalComplex.complexOfFunctorsToFunctorToComplex
+
+/-- The induced map on section complexes evaluates the original sheaf map in each degree. -/
+lemma complexToPresheaf_map_app_f {K L : HomologicalComplex (Sheaf J A) c}
+    (f : K ⟶ L) (U : Cᵒᵖ) (q : ι) :
+    (((J.complexToPresheaf A c).map f).app U).f q = (f.f q).hom.app U := (rfl)
+
+end SectionComplexes
 
 variable {C : Type*} [Category* C] (J : GrothendieckTopology C)
   (A : Type*) [Category* A] [Abelian A] [HasSheafify J A] {ι : Type*} (c : ComplexShape ι) (i : ι)
@@ -51,6 +87,38 @@ noncomputable def homologyFunctorIsoSheafify :
     Functor.isoWhiskerLeft _ ((presheafToSheaf J A).mapHomologicalComplexCompHomologyFunctorIso c i)
 
 end CategoryTheory.GrothendieckTopology
+
+namespace HomologicalComplex
+
+variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
+  {A : Type*} [Category* A] [HasZeroMorphisms A] {ι : Type*} {c : ComplexShape ι}
+
+/-- The presheaf of section complexes of a complex of sheaves on an arbitrary site. -/
+abbrev sheafPresheaf (K : HomologicalComplex (Sheaf J A) c) :
+    Cᵒᵖ ⥤ HomologicalComplex A c :=
+  (J.complexToPresheaf A c).obj K
+
+/-- The section complex is obtained by applying the native sheaf-sections functor. -/
+@[simp]
+lemma sheafPresheaf_obj (K : HomologicalComplex (Sheaf J A) c) (U : Cᵒᵖ) :
+    (sheafPresheaf K).obj U = (((sheafSections J A).obj U).mapHomologicalComplex c).obj K := by
+  rw [sheafPresheaf, GrothendieckTopology.complexToPresheaf]
+  rfl
+
+/-- Evaluation in one degree recovers precisely the caller's sheaf in that degree. -/
+@[simp]
+lemma sheafPresheaf_comp_eval (K : HomologicalComplex (Sheaf J A) c) (q : ι) :
+    sheafPresheaf K ⋙ HomologicalComplex.eval A c q = (K.X q).obj := by
+  rw [sheafPresheaf, GrothendieckTopology.complexToPresheaf]
+  rfl
+
+/-- A zero term of a complex of sheaves has zero sections over every object of the site. -/
+lemma isZero_sheafPresheaf_obj_X (K : HomologicalComplex (Sheaf J A) c) (q : ι)
+    (h : IsZero (K.X q)) (U : Cᵒᵖ) : IsZero ((K.sheafPresheaf.obj U).X q) := by
+  rw [sheafPresheaf_obj]
+  exact ((sheafSections J A).obj U).map_isZero h
+
+end HomologicalComplex
 
 namespace CategoryTheory.ShortComplex.ShortExact
 
@@ -88,3 +156,30 @@ theorem isIso_presheafToSheaf_map_cokernelDesc (hS : S.ShortExact) :
   exact IsIso.of_isIso_comp_right (a.map c) (ε.app S.X₃)
 
 end CategoryTheory.ShortComplex.ShortExact
+
+namespace HomologicalComplex
+
+variable {C : Type*} [Category* C] {J : GrothendieckTopology C}
+  {A : Type*} [Category* A] [Abelian A] [HasSheafify J A] {ι : Type*} {c : ComplexShape ι}
+
+/-- **The presheaf cokernel of a monic quasi-isomorphism of sheaf complexes is locally
+acyclic.** For a monomorphism and quasi-isomorphism `f` of complexes of sheaves, the cokernel of
+the underlying map of complexes of presheaves has homology presheaves with zero sheafification:
+sheafification is exact and recovers `f` from its underlying map of presheaves. -/
+theorem isZero_presheafToSheaf_obj_homology_cokernel {K L : HomologicalComplex (Sheaf J A) c}
+    (f : K ⟶ L) [Mono f] [QuasiIso f] (i : ι) :
+    IsZero ((presheafToSheaf J A).obj ((ShortComplex.cokernelSequence
+      (((sheafToPresheaf J A).mapHomologicalComplex c).map f)).X₃.homology i)) := by
+  let a := (presheafToSheaf J A).mapHomologicalComplex c
+  let S := ShortComplex.cokernelSequence (((sheafToPresheaf J A).mapHomologicalComplex c).map f)
+  -- sheafifying the underlying presheaf map recovers `f`, up to the counit isomorphism
+  let e := Functor.mapHomologicalComplexCompIso (Iso.refl _) c ≪≫
+    NatIso.mapHomologicalComplex (asIso (sheafificationAdjunction J A).counit) c ≪≫
+    Functor.mapHomologicalComplexIdIso _ c
+  have : QuasiIso (S.map a).f :=
+    quasiIso_of_arrow_mk_iso f _ (Arrow.isoMk (e.app K) (e.app L) (e.hom.naturality f).symm).symm
+  exact ((exactAt_iff_isZero_homology _ _).1
+    (((TauCeti.cokernelSequence_shortExact _).map_of_exact a).acyclic_X₃ this i)).of_iso
+      (((presheafToSheaf J A).mapHomologicalComplexCompHomologyFunctorIso c i).app S.X₃).symm
+
+end HomologicalComplex

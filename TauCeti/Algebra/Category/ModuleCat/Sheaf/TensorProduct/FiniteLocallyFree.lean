@@ -44,8 +44,7 @@ theorem isFiniteLocallyFree_ihom_free (I : Type u) [Finite I]
     (N : _root_.SheafOfModules.{u} (ringCatSheaf R))
     (hN : isFiniteLocallyFree (ringCatSheaf R) N) :
     isFiniteLocallyFree (ringCatSheaf R) ((ihom (free I)).obj N) := by
-  have hfree : isFiniteLocallyFree (ringCatSheaf R) (free I) :=
-    ⟨inferInstance, isFinitePresentation_free I⟩
+  have hfree : isFiniteLocallyFree (ringCatSheaf R) (free I) := isFiniteLocallyFree_free I
   have htensor : isFiniteLocallyFree (ringCatSheaf R) (free I ⊗ N) :=
     (isFiniteLocallyFree (ringCatSheaf R)).prop_tensor hfree hN
   exact (isFiniteLocallyFree (ringCatSheaf R)).prop_of_iso (ihomFreeIso I N).symm htensor
@@ -58,7 +57,6 @@ theorem isFiniteLocallyFree_ihom_of_iso_free (I : Type u) [Finite I]
     isFiniteLocallyFree (ringCatSheaf R) ((ihom M).obj N) := by
   have hfree : isFiniteLocallyFree (ringCatSheaf R) ((ihom (free I)).obj N) :=
     isFiniteLocallyFree_ihom_free I N hN
-  have : IsIso (MonoidalClosed.pre e.hom) := MonoidalClosed.pre_isIso e
   exact (isFiniteLocallyFree (ringCatSheaf R)).prop_of_iso
     (asIso ((MonoidalClosed.pre e.hom).app N)).symm hfree
 

@@ -67,8 +67,10 @@ function when `1 ≤ n ≤ ∞`; taking `n = ∞` recovers the smooth Morse lemm
 The operators are a definite choice: the canonical congruence `TauCeti.morseCongruence B₀ B`
 is the square root near the identity of `B₀⁻¹ ∘ B`. It is a congruence for every pair of symmetric
 forms near a pair `(B₀, B₀)` with `B₀` invertible (`TauCeti.eventually_morseCongruence_apply`),
-and it depends smoothly on both forms, so the reference form may vary too. Being canonical, it
-is compatible with linear changes of coordinates, exactly and for all forms
+and more generally for every such pair of forms with a common symmetry `B w w' = ε * B w' w`,
+skew-symmetric forms included (`TauCeti.eventually_morseCongruence_apply_of_eq_mul`), and it
+depends smoothly on both forms, so the reference form may vary too. Being canonical, it is
+compatible with linear changes of coordinates, exactly and for all forms
 (`TauCeti.morseCongruence_bilinearComp`), which is what the parametric Morse lemma on a vector
 bundle needs to glue local normal forms.
 
@@ -90,6 +92,7 @@ differentiability order, including order zero.
   change of variables.
 * `TauCeti.morseCongruence`: the canonical congruence `√(B₀⁻¹ ∘ B)` comparing a form `B` with a
   reference form `B₀`, with `TauCeti.eventually_morseCongruence_apply` (it is a congruence),
+  `TauCeti.eventually_morseCongruence_apply_of_eq_mul` (also for skew-symmetric forms),
   `TauCeti.eventually_contDiffAt_morseCongruence` (it is smooth in both forms),
   `TauCeti.tendsto_morseCongruence`, `TauCeti.eventually_morseCongruence_eq_of_tendsto` (it is
   the unique square root near the identity) and `TauCeti.morseCongruence_bilinearComp` (it is
@@ -364,9 +367,11 @@ theorem eventually_contDiffAt_morseCongruence (hB₀ : B₀.IsInvertible) {n : �
     contDiffAt_snd)
 
 /-- **The canonical congruence is a congruence.** Near a pair of equal invertible forms, if both
-forms are symmetric then `B₀ (R w) (R w') = B w w'` for `R = morseCongruence B₀ B`. -/
-theorem eventually_morseCongruence_apply (hB₀ : B₀.IsInvertible) :
-    ∀ᶠ p in 𝓝 (B₀, B₀), (∀ w w', p.1 w w' = p.1 w' w) → (∀ w w', p.2 w w' = p.2 w' w) →
+forms have the same symmetry, `B w w' = ε * B w' w` for one scalar `ε`, then
+`B₀ (R w) (R w') = B w w'` for `R = morseCongruence B₀ B`. The cases `ε = 1` and `ε = -1` are
+symmetric forms (`TauCeti.eventually_morseCongruence_apply`) and skew-symmetric forms. -/
+theorem eventually_morseCongruence_apply_of_eq_mul (hB₀ : B₀.IsInvertible) (ε : ℝ) :
+    ∀ᶠ p in 𝓝 (B₀, B₀), (∀ w w', p.1 w w' = ε * p.1 w' w) → (∀ w w', p.2 w w' = ε * p.2 w' w) →
       ∀ w w', p.1 (morseCongruence p.1 p.2 w) (morseCongruence p.1 p.2 w') = p.2 w w' := by
   -- The square root `R` of `C = B₀⁻¹ ∘ B` is self-adjoint for the pairing `B₀`: its adjoint is a
   -- square root of the adjoint of `C`, which is `C` itself, and both are close to the identity.
@@ -384,13 +389,22 @@ theorem eventually_morseCongruence_apply (hB₀ : B₀.IsInvertible) :
   have hC (w w' : E) : B₁ ((B₁.inverse ∘L B) w) w' = B w w' := by
     simp [hp₁.self_apply_inverse]
   have hCadj : ContinuousLinearMap.pairingAdjoint B₁ (B₁.inverse ∘L B) = B₁.inverse ∘L B :=
-    hp₁.ext_of_pairing fun w w' ↦ by rw [hp₁.pairingAdjoint_apply, h₁, hC, hC, h₂]
+    hp₁.ext_of_pairing fun w w' ↦ by rw [hp₁.pairingAdjoint_apply, h₁ w, hC, hC, h₂ w w']
   -- Hence so is its square root `R`.
   have hR : ContinuousLinearMap.pairingAdjoint B₁ R = R := by
     rw [← hu, ← hp₁.pairingAdjoint_mul, hsq, hCadj, hRdef, morseCongruence_def]
   calc B₁ (R w) (R w') = B₁ (ContinuousLinearMap.pairingAdjoint B₁ R w) (R w') := by rw [hR]
     _ = B₁ w ((R * R) w') := by rw [hp₁.pairingAdjoint_apply, mul_apply_eq_comp]
-    _ = B w w' := by rw [hsq, h₁, hC, h₂]
+    _ = B w w' := by rw [hsq, h₁ w, hC, h₂ w w']
+
+/-- **The canonical congruence of symmetric forms is a congruence.** Near a pair of equal
+invertible forms, if both forms are symmetric then `B₀ (R w) (R w') = B w w'` for
+`R = morseCongruence B₀ B`. -/
+theorem eventually_morseCongruence_apply (hB₀ : B₀.IsInvertible) :
+    ∀ᶠ p in 𝓝 (B₀, B₀), (∀ w w', p.1 w w' = p.1 w' w) → (∀ w w', p.2 w w' = p.2 w' w) →
+      ∀ w w', p.1 (morseCongruence p.1 p.2 w) (morseCongruence p.1 p.2 w') = p.2 w w' := by
+  filter_upwards [eventually_morseCongruence_apply_of_eq_mul hB₀ 1] with p hp h₁ h₂
+  exact hp (by simpa using h₁) (by simpa using h₂)
 
 /-- **Uniqueness of the canonical congruence.** Along any filter, a family of operators tending
 to the identity that eventually squares to the comparison operator `B₁⁻¹ ∘ B` is eventually the

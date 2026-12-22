@@ -48,7 +48,7 @@ private def limActionEnd : (G ⋙ forget GrpCat).sections →* Module.End R F.li
     (by
       intro k
       ext x
-      simp only [LinearMap.comp_apply, LinearEquiv.coe_coe]
+      simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
       have hg : G.map (homOfLE (Nat.le_succ k)).op (g.val (op (k + 1))) =
           g.val (op k) := g.property (homOfLE (Nat.le_succ k)).op
       rw [hρ, hg]

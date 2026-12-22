@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Normed.Module.TensorProduct.Associator
 public import TauCeti.Topology.VectorBundle.Dual
 public import TauCeti.Topology.VectorBundle.Hom
 public import TauCeti.Topology.VectorBundle.TensorProduct.Basic
+import TauCeti.Algebra.Module.Equiv.SpanSingleton
+import TauCeti.LinearAlgebra.TensorProduct.Cyclic
 
 /-!
 # Categorical operations and dual-tensor-hom isomorphism for tensor-product bundles
@@ -64,7 +66,7 @@ variable [∀ x, IsTopologicalAddGroup (E₂ x)] [∀ x, ContinuousSMul 𝕜 (E�
 /-- Canonical fibrewise contraction `StrongDual 𝕜 (E₁ x) ⊗[𝕜] E₂ x →L[𝕜] (E₁ x →L[𝕜] E₂ x)`,
 sending `φ ⊗ₜ w` to `v ↦ φ v • w`. -/
 def bundleDualTensorHom (x : B) : StrongDual 𝕜 (E₁ x) ⊗[𝕜] E₂ x →L[𝕜] (E₁ x →L[𝕜] E₂ x) :=
-  -- `ContinuousLinearMap.smulRightLₗ` assumes `[IsNormableSpace 𝕜 (E₂ x)]`.
+  -- `StrongDual.smulRightL` assumes `[IsNormableSpace 𝕜 (E₂ x)]`.
   ⟨_root_.TensorProduct.lift
     { toFun := ContinuousLinearMap.smulRightₗ
       map_add' := fun _ _ ↦ by ext; simp [add_smul]
@@ -110,6 +112,11 @@ def bundleTensorCongr (x : B) : (E₁ x ⊗[𝕜] E₂ x) ≃L[𝕜] (E₁' x �
     simp [bundleTensorCongr, bundleTensorMap]
 @[simp] theorem bundleTensorCongr_tmul (x : B) (v : E₁ x) (w : E₂ x) :
     bundleTensorCongr e₁ e₂ x (v ⊗ₜ[𝕜] w) = e₁ x v ⊗ₜ[𝕜] e₂ x w := by simp [bundleTensorCongr]
+/-- On each fibre, `bundleTensorCongr` is the tensor product of the two linear equivalences. -/
+theorem bundleTensorCongr_apply (x : B) (t : E₁ x ⊗[𝕜] E₂ x) :
+    bundleTensorCongr e₁ e₂ x t =
+      _root_.TensorProduct.congr (e₁ x).toLinearEquiv (e₂ x).toLinearEquiv t :=
+  congrFun (LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology _) t
 @[simp] theorem bundleTensorCongr_symm (x : B) : (bundleTensorCongr e₁ e₂ x).symm =
     bundleTensorCongr (fun y ↦ (e₁ y).symm) (fun y ↦ (e₂ y).symm) x := by simp [bundleTensorCongr]
 end MapFiber
@@ -542,5 +549,40 @@ def bundleDualTensorHomHomeomorph : TotalSpace PDual TDual ≃ₜ TotalSpace (F�
   rw [bundleDualTensorHomHomeomorph, bundleHomeomorph_symm_apply]
 end DualTensorHomBundle
 end BundleOperations
+
+section TensorCoordinates
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  {X : Type*} [TopologicalSpace X]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  {E : X → Type*} [TopologicalSpace (TotalSpace F E)] [∀ z, TopologicalSpace (E z)]
+  [FiberBundle F E] [∀ z, AddCommGroup (E z)] [∀ z, Module 𝕜 (E z)] [VectorBundle 𝕜 F E]
+
+local notation "PF" => ProjectiveTensor 𝕜 F 𝕜
+
+variable {L : X → Type*}
+  [∀ z, TopologicalSpace (L z)] [TopologicalSpace (TotalSpace 𝕜 L)] [FiberBundle 𝕜 L]
+  [∀ z, AddCommGroup (L z)] [∀ z, Module 𝕜 (L z)] [VectorBundle 𝕜 𝕜 L]
+  [FiniteDimensional 𝕜 F] [∀ z, TopologicalSpace (E z ⊗[𝕜] L z)]
+  [∀ z, IsModuleTopology 𝕜 (E z ⊗[𝕜] L z)]
+
+local notation "EL" => (fun z : X ↦ E z ⊗[𝕜] L z)
+
+/-- A coordinate formula on pure tensors determines the map on the entire tensor fibre
+when the second bundle is a line. -/
+theorem trivializationAt_tensorProduct_eq_rid_of_tmul {a z : X}
+    (hz : z ∈ (trivializationAt PF EL a).baseSet) (f : EL z → F)
+    (h : ∀ (v : E z) (c : L z), f (v ⊗ₜ[𝕜] c) =
+      (trivializationAt 𝕜 L a ⟨z, c⟩).2 • (trivializationAt F E a ⟨z, v⟩).2) (w : EL z) :
+    f w = ProjectiveTensor.rid 𝕜 F (trivializationAt PF EL a ⟨z, w⟩).2 := by
+  rw [tensorProduct_trivializationAt_baseSet] at hz
+  let e := (trivializationAt 𝕜 L a).linearEquivAt 𝕜 z hz.2
+  obtain ⟨v, rfl⟩ := TensorProduct.exists_eq_tmul_of_span_singleton_eq_top
+    (e.symm.span_singleton_apply_eq_top_iff.2 Ideal.span_singleton_one) w
+  simp only [h, tensorProduct_trivializationAt_apply,
+    TensorProduct.inCoordinates_tmul_of_mem hz.1 hz.2, ProjectiveTensor.rid_tmul]
+
+end TensorCoordinates
+
 end TauCeti
 end

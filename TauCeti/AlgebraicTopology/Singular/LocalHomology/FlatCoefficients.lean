@@ -53,7 +53,7 @@ theorem finrank_singularChains_homology_eq_one (k : Type) [CommRing k] [StrongRa
     [Module.Flat ℤ k] :
     finrank k (((singularChains k).obj (TopCat.of M)).homology n) = 1 := by
   let e : ℤ ≃ₗ[ℤ] ((singularChains ℤ).obj (TopCat.of M)).homology n :=
-    (o.fundamentalClassEquiv hE).trans (uliftIntHomologyIso (TopCat.of M) n).toLinearEquiv
+    o.intFundamentalClassEquiv hE
   have : Module.Free ℤ (((singularChains ℤ).obj (TopCat.of M)).homology n) := .of_equiv e
   rw [← (singularHomologyTensorIso ℤ k (TopCat.of M) n).toLinearEquiv.finrank_eq,
     Module.finrank_baseChange, ← e.finrank_eq, finrank_self]

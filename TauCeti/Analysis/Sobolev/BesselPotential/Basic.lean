@@ -8,9 +8,10 @@ module
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import Mathlib.Analysis.Distribution.Sobolev
 public import TauCeti.Analysis.Distribution.Sobolev
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Lp
 import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
 import TauCeti.Analysis.Sobolev.WeakDeriv.TemperedDistribution
-import TauCeti.Analysis.Sobolev.Wkp.LineDeriv
+import TauCeti.Analysis.Sobolev.Wkp.LineDeriv.Basic
 import TauCeti.MeasureTheory.Function.Lp.CastMeasure
 
 /-!
@@ -216,6 +217,16 @@ theorem fderiv_apply_mem_realSobolevFunctions {p : ℝ≥0∞} [Fact (1 ≤ p)] 
   refine mem_realSobolevFunctions.2 ⟨u', ?_, hu' ▸ hd⟩
   simpa only [Opens.coe_top, Measure.restrict_univ, (hdiff _).lineDeriv_eq_fderiv] using hae
 
+/-- **Classical derivatives of Sobolev functions are `Lᵖ`.** For `1 < p < ∞` and `s ≥ 1`, each
+classical directional derivative of a real `C¹` function in `H^{s,p}` lies in `Lᵖ`. -/
+theorem memLp_fderiv_apply_of_mem_realSobolevFunctions {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p)
+    (hp_top : p ≠ ∞) {s : ℝ} (hs : 1 ≤ s) {f : E → ℝ} (hf : ContDiff ℝ 1 f)
+    (hmem : f ∈ realSobolevFunctions E s p) (v : E) :
+    MemLp (fun x ↦ fderiv ℝ f x v) p volume :=
+  memLp_of_mem_realSobolevFunctions
+    (fderiv_apply_mem_realSobolevFunctions hp hp_top (sub_nonneg.2 hs) hf
+      (by rwa [sub_add_cancel]) v)
+
 /-- **Sobolev regularity from classical derivatives.** For `1 < p < ∞`, a real `C¹` function in
 `H^{s,p}` whose classical directional derivatives all lie in `H^{s,p}` lies in `H^{s+1,p}`: the
 classical derivatives are weak derivatives, hence the distributional ones. This is the converse of
@@ -239,10 +250,9 @@ theorem mem_realSobolevFunctions_natCast_of_memLp_iteratedFDeriv {p : ℝ≥0∞
     (hp : 1 < p) (hp_top : p ≠ ∞) :
     ∀ {k : ℕ} {f : E → ℝ}, ContDiff ℝ k f → (∀ i ≤ k, MemLp (iteratedFDeriv ℝ i f) p volume) →
       f ∈ realSobolevFunctions E k p
-  | 0, f, hf, hmem => by
+  | 0, f, _, hmem => by
     rw [Nat.cast_zero, mem_realSobolevFunctions_zero_iff]
-    exact (hmem 0 le_rfl).congr_norm hf.continuous.aestronglyMeasurable
-      (.of_forall fun _ ↦ norm_iteratedFDeriv_zero)
+    exact memLp_iteratedFDeriv_zero_iff.1 (hmem 0 le_rfl)
   | k + 1, f, hf, hmem => by
     have hDf : ContDiff ℝ k (fderiv ℝ f) := hf.fderiv_right (by push_cast; rfl)
     push_cast

@@ -140,7 +140,7 @@ private noncomputable def tensorInducedTrivialF2DiscreteIso :
   exact
     { hom := fe.toLinearMap.intertwiningMap_of_isIntertwiningMap TI.ρ AG.ρ hfe
       inv := fe.symm.toLinearMap.intertwiningMap_of_isIntertwiningMap AG.ρ TI.ρ fun g x ↦
-        fe.injective (by simp only [LinearEquiv.coe_coe, hfe, LinearEquiv.apply_symm_apply])
+        fe.injective (by simp only [LinearEquiv.coe_toLinearMap, hfe, LinearEquiv.apply_symm_apply])
       hom_inv_id := Representation.IntertwiningMap.ext (LinearMap.ext fe.symm_apply_apply)
       inv_hom_id := Representation.IntertwiningMap.ext (LinearMap.ext fe.apply_symm_apply) }
 

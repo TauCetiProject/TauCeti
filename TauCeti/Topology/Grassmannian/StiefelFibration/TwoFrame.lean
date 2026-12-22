@@ -86,7 +86,7 @@ private abbrev forgetSecond (N : ℕ) :
 /-- The first vector of an orthonormal two-frame, as a point of the unit sphere. -/
 private abbrev firstVector (N : ℕ) :
     C(finiteOrthonormalFrame ℝ 2 N, sphere (0 : EuclideanSpace ℝ (Fin N)) 1) :=
-  (sphereHomeomorph ℝ N : C(finiteOrthonormalFrame ℝ 1 N, _)).comp (forgetSecond N)
+  (sphereHomeomorph ℝ N).toContinuousMap.comp (forgetSecond N)
 
 /-- The second vector of an orthonormal two-frame, as a point of the unit sphere. -/
 private def secondVector (N : ℕ) :

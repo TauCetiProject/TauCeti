@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.HeckeRing.Associativity
 import Mathlib.Tactic.Group
+import TauCeti.NumberTheory.HeckeRing.Multiplicity.Equiv
 
 /-!
 # Hecke rings: commutativity via an anti-involution
@@ -22,10 +23,13 @@ restricts to one of the datum via `HeckeAntiInvolution.ofAmbient`. The classical
 the transpose on `GL₂(ℚ)`, which fixes the double cosets of `M₂(ℤ)`-integral matrices by the
 elementary divisor theorem.
 
-The symmetry of the multiplicity is proved through the one-sided count
+The symmetry comes from a transport law that holds for every anti-involution, fixing double
+cosets or not: `m(g₁, g₂; d) = m(ι g₂, ι g₁; ι d)`. It is proved through the one-sided count
 `DoubleCoset.multiplicity_eq_card_filter`: the anti-involution induces an injection between
 the two count sets by transporting the representative decomposition of `(σᵢ g₁)⁻¹ d` through
-`ι` (Shimura's change of variables), and the two opposite injections give equality.
+`ι` (Shimura's change of variables), and applying it to `ι g₂, ι g₁, ι d` gives the reverse
+inequality. When `ι` fixes every double coset, the multiplicity depends on its arguments only
+through their double cosets, so the transport law becomes the symmetry.
 
 Checking the fixing hypothesis for a concrete datum is the work in any application, so the file
 also records two reductions that fixing a *single* double coset survives: it may be tested at
@@ -52,6 +56,10 @@ Atkin-Lehner anti-involution of `Γ₀(N)`, and the conjugation one is proved by
 
 ## Main results
 
+* `HeckeAntiInvolution.onHeckeCoset_onHeckeCoset` and `HeckeAntiInvolution.onHeckeCoset_one`:
+  the action on double cosets is an involution fixing the identity double coset.
+* `HeckeAntiInvolution.multiplicity_bar`: an anti-involution transports Shimura's multiplicity,
+  exchanging its two factors.
 * `HeckeAntiInvolution.multiplicity_comm`: Shimura's multiplicity is symmetric when the
   anti-involution fixes every double coset.
 * `HeckeAntiInvolution.bar_mem_doubleCoset_self_of_mem`: whether it fixes one double coset can
@@ -182,6 +190,34 @@ noncomputable def onHeckeCoset (D : HeckeCoset Δ H H) : HeckeCoset Δ H H :=
     rw [ι.onHeckeCoset_mk, ι.onHeckeCoset_mk]
     exact congrArg (HeckeCoset.mk H H) (Subtype.ext (ι.bar_bar g.property _))
 
+/-- The action of an anti-involution on double cosets is involutive. -/
+theorem onHeckeCoset_involutive [IsHeckeTriple Δ H H] : Function.Involutive ι.onHeckeCoset :=
+  ι.onHeckeCoset_onHeckeCoset
+
+/-- An anti-involution fixes the identity double coset `H`. -/
+@[simp]
+theorem onHeckeCoset_one [IsHeckeTriple Δ H H] : ι.onHeckeCoset 1 = 1 := by
+  rw [HeckeCoset.one_def, ι.onHeckeCoset_mk]
+  exact HeckeCoset.mk_congr_val (ι.bar_one _)
+
+/-- The chosen representative of `ι.onHeckeCoset D` lies in the double coset of `ι` applied to
+the chosen representative of `D`. -/
+theorem rep_onHeckeCoset_mem_doubleCoset [IsHeckeTriple Δ H H] (D : HeckeCoset Δ H H) :
+    ((ι.onHeckeCoset D).rep : G) ∈
+      doubleCoset (ι.bar (D.rep : G) D.rep.property) (H : Set G) H := by
+  have h := HeckeCoset.rep_mk_mem_doubleCoset (H₁ := H) (H₂ := H)
+    (⟨ι.bar (D.rep : G) D.rep.property, ι.bar_mem_Δ _ D.rep.property⟩ : Δ)
+  rwa [← ι.onHeckeCoset_mk, HeckeCoset.mk_rep] at h
+
+/-- `ι` applied to the chosen representative of `ι.onHeckeCoset D` lies in the double coset of the
+chosen representative of `D`. -/
+theorem bar_rep_onHeckeCoset_mem_doubleCoset [IsHeckeTriple Δ H H] (D : HeckeCoset Δ H H) :
+    ι.bar ((ι.onHeckeCoset D).rep : G) (ι.onHeckeCoset D).rep.property ∈
+      doubleCoset (D.rep : G) (H : Set G) H := by
+  have h := ι.bar_mem_doubleCoset (ι.bar_mem_Δ _ D.rep.property)
+    (ι.onHeckeCoset D).rep.property (ι.rep_onHeckeCoset_mem_doubleCoset D)
+  rwa [ι.bar_bar] at h
+
 /-- When the anti-involution fixes every double coset, `bar g` lies in the double coset of
 `g` for every `g ∈ Δ`. -/
 lemma bar_mem_doubleCoset_self [IsHeckeTriple Δ H H]
@@ -227,17 +263,6 @@ lemma bar_mem_doubleCoset_self_mul_of_mem_centralizer {s g : G} (hs : s ∈ Δ) 
   rw [ι.bar_mul hs hg (mul_mem hs hg), hbar, heq]
   simp only [mul_assoc, (hsg.mul_right hsh).eq]
 
-/-- Decompose `bar x` through the double coset of `g` when `x ∈ HgH`. -/
-private lemma exists_bar_eq [IsHeckeTriple Δ H H]
-    (h_fix : ∀ D : HeckeCoset Δ H H, ι.onHeckeCoset D = D) {g : Δ} {x : G}
-    (hx : x ∈ doubleCoset (g : G) (H : Set G) H) :
-    ∃ a ∈ H, ∃ b ∈ H,
-      ι.bar x (IsHeckeTriple.mem_of_mem_doubleCoset g.property hx) = a * (g : G) * b := by
-  have hbar := ι.bar_mem_doubleCoset g.property (IsHeckeTriple.mem_of_mem_doubleCoset g.property hx)
-      hx
-  rw [doubleCoset_eq_of_mem (ι.bar_mem_doubleCoset_self h_fix g)] at hbar
-  exact mem_doubleCoset.mp hbar
-
 /-- Membership in the one-sided count set is invariant under replacing a representative of
 a class in `DecompQuotient H H g₂` by the canonical `out`. -/
 private lemma out_mul_inv_mul_mem {g₁ g₂ d : G} {u : G} (hu : u ∈ H)
@@ -258,173 +283,128 @@ private lemma out_mul_inv_mul_mem {g₁ g₂ d : G} {u : G} (hu : u ∈ H)
     _ = (g₂⁻¹ * (n : G)⁻¹ * g₂) * (h₁ * g₁ * h₂) := by rw [heq]
     _ = g₂⁻¹ * (n : G)⁻¹ * g₂ * h₁ * g₁ * h₂ := by group
 
-/-- **Shimura's change of variables, as a double-coset membership.** Given barred decompositions
-`bar d = a_D d b_D` and `bar g₁ = a₁ g₁ b₁`, and a decomposition `bar ((σᵢ g₁)⁻¹ d) = a g₂ b` of
-the barred `i`-th one-sided term, the element `a_D⁻¹ a g₂` witnesses the transported term: its
-own one-sided expression lies in `H g₁ H`.
+/-- **Shimura's change of variables, as a double-coset membership.** Write `d = x y` with
+`x = u g₁` and `y = x⁻¹ d`. Given a decomposition `bar y = a g₂' b` with `b ∈ H`, barring gives
+`bar d = bar y · bar x = a g₂' b · bar g₁ · bar u`, so the transported one-sided term
+`(a g₂')⁻¹ bar d` lies in `H (bar g₁) H`.
 
-Only the ambient monoid is needed: `H ≤ Δ` places the coset representative in `Δ`, and the
-one-sided term is assumed to lie there. `g₂` is an arbitrary group element — nothing here
-constrains it to `Δ`. -/
-private lemma inv_mul_mul_inv_mul_mem_doubleCoset_of_bar_eq (hHΔ : H.toSubmonoid ≤ Δ)
-    (g₁ d : Δ) g₂ {aD bD : G}
-    (hbD : bD ∈ H) (hbarD : ι.bar (d : G) d.property = aD * (d : G) * bD)
-    {a₁ b₁ : G} (ha₁ : a₁ ∈ H) (hb₁ : b₁ ∈ H)
-    (hbar₁ : ι.bar (g₁ : G) g₁.property = a₁ * (g₁ : G) * b₁)
-    {i : DecompQuotient H H (g₁ : G)}
-    (hxΔ : ((i.out : G) * g₁)⁻¹ * (d : G) ∈ Δ)
-    {a b : G} (hb : b ∈ H)
-    (hbar : ι.bar (((i.out : G) * g₁)⁻¹ * (d : G)) hxΔ = a * g₂ * b) :
-    (aD⁻¹ * a * g₂)⁻¹ * (d : G) ∈ doubleCoset (g₁ : G) (H : Set G) H := by
-  have houtΔ : ((i.out : H) : G) ∈ Δ := hHΔ (i.out : H).property
-  have houtg₁Δ : (i.out : G) * (g₁ : G) ∈ Δ := mul_mem houtΔ g₁.property
-  have hd : (d : G) = (i.out : G) * (g₁ : G) * (((i.out : G) * g₁)⁻¹ * (d : G)) := by
-    group
-  have h2 : ι.bar (d : G) d.property =
-      ι.bar (((i.out : G) * g₁)⁻¹ * (d : G)) hxΔ *
-        (ι.bar (g₁ : G) g₁.property * ι.bar (i.out : G) houtΔ) := by
-    rw [ι.bar_congr hd d.property (mul_mem houtg₁Δ hxΔ), ι.bar_mul houtg₁Δ hxΔ,
-      ι.bar_mul houtΔ g₁.property]
-  have hkey : aD * (d : G) * bD =
-      a * g₂ * b * (a₁ * (g₁ : G) * b₁) * ι.bar (i.out : G) houtΔ := by
-    rw [← hbarD, ← hbar, ← hbar₁, h2]
-    group
-  refine mem_doubleCoset.mpr ⟨b * a₁, H.mul_mem hb ha₁,
-    b₁ * ι.bar (i.out : G) houtΔ * bD⁻¹,
-    H.mul_mem (H.mul_mem hb₁ (ι.bar_mem_H houtΔ (i.out : H).property)) (H.inv_mem hbD), ?_⟩
-  have hADd : aD * (d : G) =
-      a * g₂ * (b * a₁ * (g₁ : G) * (b₁ * ι.bar (i.out : G) houtΔ * bD⁻¹)) := by
-    calc aD * (d : G) = aD * (d : G) * bD * bD⁻¹ := by group
-      _ = a * g₂ * b * (a₁ * (g₁ : G) * b₁) * ι.bar (i.out : G) houtΔ * bD⁻¹ := by
-        rw [hkey]
-      _ = a * g₂ * (b * a₁ * (g₁ : G) * (b₁ * ι.bar (i.out : G) houtΔ * bD⁻¹)) := by
-        group
-  calc (aD⁻¹ * a * g₂)⁻¹ * (d : G)
-      = (g₂)⁻¹ * a⁻¹ * (aD * (d : G)) := by group
-    _ = (g₂)⁻¹ * a⁻¹ *
-          (a * g₂ * (b * a₁ * (g₁ : G) * (b₁ * ι.bar (i.out : G) houtΔ * bD⁻¹))) := by
-        rw [hADd]
-    _ = b * a₁ * (g₁ : G) * (b₁ * ι.bar (i.out : G) houtΔ * bD⁻¹) := by group
+Only the ambient monoid is needed: `H ≤ Δ` places `u` in `Δ`, and `y` is assumed to lie there. -/
+private lemma inv_mul_bar_mem_doubleCoset [IsHeckeTriple Δ H H] {g₁ d u : G} (hg₁ : g₁ ∈ Δ)
+    (hd : d ∈ Δ) (hu : u ∈ H) (hy : (u * g₁)⁻¹ * d ∈ Δ) {a b g₂' : G} (hb : b ∈ H)
+    (hbar : ι.bar ((u * g₁)⁻¹ * d) hy = a * g₂' * b) :
+    (a * g₂')⁻¹ * ι.bar d hd ∈ doubleCoset (ι.bar g₁ hg₁) (H : Set G) H := by
+  have huΔ : u ∈ Δ := IsHeckeTriple.mem_of_mem_left (Δ := Δ) H hu
+  have hxΔ : u * g₁ ∈ Δ := mul_mem huΔ hg₁
+  have hbard : ι.bar d hd = ι.bar ((u * g₁)⁻¹ * d) hy * (ι.bar g₁ hg₁ * ι.bar u huΔ) := by
+    rw [ι.bar_congr (by group : d = u * g₁ * ((u * g₁)⁻¹ * d)) hd (mul_mem hxΔ hy),
+      ι.bar_mul hxΔ hy, ι.bar_mul huΔ hg₁]
+  refine mem_doubleCoset.mpr ⟨b, hb, ι.bar u huΔ, ι.bar_mem_H huΔ hu, ?_⟩
+  rw [hbard, hbar]
+  group
 
-open Classical in
-/-- Shimura's change of variables: the anti-involution transports a member of the one-sided
-count set of `m(g₁, g₂; d)` to a member of the one-sided count set of `m(g₂, g₁; d)`. -/
-private noncomputable def commFwdMap [IsHeckeTriple Δ H H]
-    (h_fix : ∀ D : HeckeCoset Δ H H, ι.onHeckeCoset D = D)
-    (g₁ g₂ d : Δ) {aD bD : G} (haD : aD ∈ H) (hbD : bD ∈ H)
-    (hbarD : ι.bar (d : G) d.property = aD * (d : G) * bD)
-    {a₁ b₁ : G} (ha₁ : a₁ ∈ H) (hb₁ : b₁ ∈ H)
-    (hbar₁ : ι.bar (g₁ : G) g₁.property = a₁ * (g₁ : G) * b₁)
+/-- A chosen decomposition `bar y = a · bar g₂ · b`, with `a, b ∈ H`, of the image of an element
+`y` of `H g₂ H` (`bar_eq_barDecomp`). -/
+private noncomputable def barDecomp [IsHeckeTriple Δ H H] (g₂ : Δ) {y : G}
+    (hy : y ∈ doubleCoset (g₂ : G) (H : Set G) H) : H × H :=
+  have h := mem_doubleCoset.mp (ι.bar_mem_doubleCoset g₂.property
+    (IsHeckeTriple.mem_of_mem_doubleCoset g₂.property hy) hy)
+  (⟨h.choose, h.choose_spec.1⟩, ⟨h.choose_spec.2.choose, h.choose_spec.2.choose_spec.1⟩)
+
+/-- The defining property of `barDecomp`. -/
+private lemma bar_eq_barDecomp [IsHeckeTriple Δ H H] (g₂ : Δ) {y : G}
+    (hy : y ∈ doubleCoset (g₂ : G) (H : Set G) H) :
+    ι.bar y (IsHeckeTriple.mem_of_mem_doubleCoset g₂.property hy) =
+      ((ι.barDecomp g₂ hy).1 : G) * ι.bar (g₂ : G) g₂.property * (ι.barDecomp g₂ hy).2 :=
+  (mem_doubleCoset.mp (ι.bar_mem_doubleCoset g₂.property
+    (IsHeckeTriple.mem_of_mem_doubleCoset g₂.property hy) hy)).choose_spec.2.choose_spec.2
+
+/-- Shimura's change of variables: the anti-involution transports a member `σᵢ` of the
+one-sided count set of `m(g₁, g₂; d)` to a member of the one-sided count set of
+`m(bar g₂, bar g₁; bar d)`, namely the left coset of `bar g₂` containing `bar ((σᵢ g₁)⁻¹ d)`. -/
+private noncomputable def barFwdMap [IsHeckeTriple Δ H H] (g₁ g₂ d : Δ)
     (p : {i : DecompQuotient H H (g₁ : G) |
       ((i.out : G) * g₁)⁻¹ * (d : G) ∈ doubleCoset (g₂ : G) (H : Set G) H}) :
-    {j : DecompQuotient H H (g₂ : G) |
-      ((j.out : G) * g₂)⁻¹ * (d : G) ∈ doubleCoset (g₁ : G) (H : Set G) H} :=
-  have hx : ∃ a ∈ H, ∃ b ∈ H,
-      ι.bar (((p.val.out : G) * g₁)⁻¹ * (d : G))
-        (IsHeckeTriple.mem_of_mem_doubleCoset g₂.property p.property) = a * (g₂ : G) * b :=
-    ι.exists_bar_eq h_fix p.property
-  ⟨QuotientGroup.mk ⟨aD⁻¹ * hx.choose, H.mul_mem (H.inv_mem haD) hx.choose_spec.1⟩,
-    out_mul_inv_mul_mem _
-      (inv_mul_mul_inv_mul_mem_doubleCoset_of_bar_eq ι
-        (fun {_} hy ↦ IsHeckeTriple.mem_of_mem_left (Δ := Δ) H hy)
-        g₁ d (g₂ : G) hbD hbarD ha₁ hb₁ hbar₁
-        (IsHeckeTriple.mem_of_mem_doubleCoset g₂.property p.property)
-        hx.choose_spec.2.choose_spec.1 hx.choose_spec.2.choose_spec.2)⟩
+    {j : DecompQuotient H H (ι.bar (g₂ : G) g₂.property) |
+      ((j.out : G) * ι.bar (g₂ : G) g₂.property)⁻¹ * ι.bar (d : G) d.property ∈
+        doubleCoset (ι.bar (g₁ : G) g₁.property) (H : Set G) H} :=
+  ⟨QuotientGroup.mk (ι.barDecomp g₂ p.property).1,
+    out_mul_inv_mul_mem _ (ι.inv_mul_bar_mem_doubleCoset g₁.property d.property
+      (p.val.out : H).property _ (ι.barDecomp g₂ p.property).2.property
+      (ι.bar_eq_barDecomp g₂ p.property))⟩
 
-/-- Transport back through the anti-involution: two elements of `Δ` whose barred
-decompositions share the middle `g₂` with stabilizer-related left parts differ by an element
-of `H`. The proof expands the involution through the two decompositions, staying inside `Δ`
-throughout — `bar` is never applied to an inverse. -/
-private lemma bar_diff_mem [IsHeckeTriple Δ H H] {x₁ x₂ : G} (hx₁ : x₁ ∈ Δ) (hx₂ : x₂ ∈ Δ)
-    {g₂ : Δ} {a₁' b₁' a₂' b₂' : G} (ha₁' : a₁' ∈ H) (hb₁' : b₁' ∈ H) (hb₂' : b₂' ∈ H)
-    (hbar₁' : ι.bar x₁ hx₁ = a₁' * (g₂ : G) * b₁')
-    (hbar₂' : ι.bar x₂ hx₂ = a₂' * (g₂ : G) * b₂')
-    (hconj : (g₂ : G)⁻¹ * (a₁'⁻¹ * a₂') * g₂ ∈ H) : x₂ * x₁⁻¹ ∈ H := by
-  set m : G := (g₂ : G)⁻¹ * (a₁'⁻¹ * a₂') * g₂ with hm
-  -- rewrite the second decomposition through the stabilizer relation to share `a₁'`
-  have hx₂eq : ι.bar x₂ hx₂ = a₁' * (g₂ : G) * (m * b₂') := by rw [hbar₂', hm]; group
-  have ha₁'Δ : a₁' ∈ Δ := IsHeckeTriple.mem_of_mem_left (Δ := Δ) H ha₁'
-  have hb₁'Δ : b₁' ∈ Δ := IsHeckeTriple.mem_of_mem_left (Δ := Δ) H hb₁'
-  have hmb₂'Δ : m * b₂' ∈ Δ := mul_mem (IsHeckeTriple.mem_of_mem_left (Δ := Δ) H hconj)
-    (IsHeckeTriple.mem_of_mem_left (Δ := Δ) H hb₂')
-  have ha₁g₂Δ : a₁' * (g₂ : G) ∈ Δ := mul_mem ha₁'Δ g₂.property
-  -- expand the involution through the two decompositions
-  have hx₁' : x₁ = ι.bar b₁' hb₁'Δ * (ι.bar (g₂ : G) g₂.property * ι.bar a₁' ha₁'Δ) := by
-    have h := (ι.bar_bar hx₁ (ι.bar_mem_Δ x₁ hx₁)).symm
-    rw [ι.bar_congr hbar₁' (ι.bar_mem_Δ x₁ hx₁) (mul_mem ha₁g₂Δ hb₁'Δ),
-      ι.bar_mul ha₁g₂Δ hb₁'Δ, ι.bar_mul ha₁'Δ g₂.property] at h
-    exact h
-  have hx₂' : x₂ = ι.bar (m * b₂') hmb₂'Δ * (ι.bar (g₂ : G) g₂.property * ι.bar a₁' ha₁'Δ) := by
-    have h := (ι.bar_bar hx₂ (ι.bar_mem_Δ x₂ hx₂)).symm
-    rw [ι.bar_congr hx₂eq (ι.bar_mem_Δ x₂ hx₂) (mul_mem ha₁g₂Δ hmb₂'Δ),
-      ι.bar_mul ha₁g₂Δ hmb₂'Δ, ι.bar_mul ha₁'Δ g₂.property] at h
-    exact h
-  -- the common right factor cancels
-  have hcalc : x₂ * x₁⁻¹ = ι.bar (m * b₂') hmb₂'Δ * (ι.bar b₁' hb₁'Δ)⁻¹ := by
-    rw [hx₁', hx₂']; group
-  rw [hcalc]
-  exact H.mul_mem (ι.bar_mem_H hmb₂'Δ (H.mul_mem hconj hb₂'))
-    (H.inv_mem (ι.bar_mem_H hb₁'Δ hb₁'))
+/-- `barFwdMap` sends `σᵢ` to the class of the left factor of `barDecomp`. -/
+private lemma barFwdMap_val [IsHeckeTriple Δ H H] (g₁ g₂ d : Δ)
+    (p : {i : DecompQuotient H H (g₁ : G) |
+      ((i.out : G) * g₁)⁻¹ * (d : G) ∈ doubleCoset (g₂ : G) (H : Set G) H}) :
+    (ι.barFwdMap g₁ g₂ d p).val = QuotientGroup.mk (ι.barDecomp g₂ p.property).1 :=
+  (rfl)
 
-/-- The transported class determines the original: two members of the count set with barred
-decompositions sharing the middle `g₂` and stabilizer-related left parts differ by `H` on
-the left of `g₁`. -/
-private lemma commFwdMap_injective [IsHeckeTriple Δ H H]
-    (h_fix : ∀ D : HeckeCoset Δ H H, ι.onHeckeCoset D = D)
-    (g₁ g₂ d : Δ) {aD bD : G} (haD : aD ∈ H) (hbD : bD ∈ H)
-    (hbarD : ι.bar (d : G) d.property = aD * (d : G) * bD)
-    {a₁ b₁ : G} (ha₁ : a₁ ∈ H) (hb₁ : b₁ ∈ H)
-    (hbar₁ : ι.bar (g₁ : G) g₁.property = a₁ * (g₁ : G) * b₁) :
-    Function.Injective (ι.commFwdMap h_fix g₁ g₂ d haD hbD hbarD ha₁ hb₁ hbar₁) := by
+/-- The transported class determines the original. If `bar y₁` and `bar y₂`, for
+`yₖ = (σₖ g₁)⁻¹ d`, lie in the same left coset of `bar g₂`, then `bar y₂ = bar y₁ c` with
+`c ∈ H`; barring again gives `y₂ = bar c · y₁`, so `σ₁ g₁ H = σ₂ g₁ H`. -/
+private lemma barFwdMap_injective [IsHeckeTriple Δ H H] (g₁ g₂ d : Δ) :
+    Function.Injective (ι.barFwdMap g₁ g₂ d) := by
   intro p₁ p₂ heq
-  have hx₁ : ∃ a ∈ H, ∃ b ∈ H,
-      ι.bar (((p₁.val.out : G) * g₁)⁻¹ * (d : G))
-        (IsHeckeTriple.mem_of_mem_doubleCoset g₂.property p₁.property) = a * (g₂ : G) * b :=
-    ι.exists_bar_eq h_fix p₁.property
-  have hx₂ : ∃ a ∈ H, ∃ b ∈ H,
-      ι.bar (((p₂.val.out : G) * g₁)⁻¹ * (d : G))
-        (IsHeckeTriple.mem_of_mem_doubleCoset g₂.property p₂.property) = a * (g₂ : G) * b :=
-    ι.exists_bar_eq h_fix p₂.property
-  have hmk : (QuotientGroup.mk ⟨aD⁻¹ * hx₁.choose,
-        H.mul_mem (H.inv_mem haD) hx₁.choose_spec.1⟩ : DecompQuotient H H (g₂ : G)) =
-      QuotientGroup.mk ⟨aD⁻¹ * hx₂.choose,
-        H.mul_mem (H.inv_mem haD) hx₂.choose_spec.1⟩ :=
-    congrArg Subtype.val heq
-  have hconj := conj_mem_of_mk_eq (g₂ : G) hmk
-  -- the conjugation relation transfers to the chosen left parts, since `aD` cancels
-  have hconj' : ((g₂ : G))⁻¹ * (hx₁.choose⁻¹ * hx₂.choose) * g₂ ∈ H := by
-    simpa [mul_assoc] using hconj
-  -- transport back through the anti-involution: the two count-set elements differ by `H`
-  have hdiff : (((p₂.val.out : G) * g₁)⁻¹ * (d : G)) *
-      ((((p₁.val.out : G) * g₁)⁻¹ * (d : G)))⁻¹ ∈ H :=
-    ι.bar_diff_mem (IsHeckeTriple.mem_of_mem_doubleCoset g₂.property p₁.property)
-      (IsHeckeTriple.mem_of_mem_doubleCoset g₂.property p₂.property)
-      hx₁.choose_spec.1 hx₁.choose_spec.2.choose_spec.1 hx₂.choose_spec.2.choose_spec.1
-      hx₁.choose_spec.2.choose_spec.2 hx₂.choose_spec.2.choose_spec.2 hconj'
-  -- conclude equality in the decomposition quotient through the coset injectivity
-  have hcoset : (((p₂.val.out : G) * g₁ : G) : G ⧸ H) = (((p₁.val.out : G) * g₁ : G) : G ⧸ H) := by
+  have hmk : (QuotientGroup.mk (ι.barDecomp g₂ p₁.property).1 :
+      DecompQuotient H H (ι.bar (g₂ : G) g₂.property)) =
+        QuotientGroup.mk (ι.barDecomp g₂ p₂.property).1 := by
+    rw [← barFwdMap_val, ← barFwdMap_val, heq]
+  have hconj := conj_mem_of_mk_eq _ hmk
+  have hbar₁ := ι.bar_eq_barDecomp g₂ p₁.property
+  have hbar₂ := ι.bar_eq_barDecomp g₂ p₂.property
+  generalize ι.barDecomp g₂ p₁.property = q₁ at hbar₁ hconj
+  generalize ι.barDecomp g₂ p₂.property = q₂ at hbar₂ hconj
+  obtain ⟨⟨a₁, ha₁⟩, ⟨b₁, hb₁⟩⟩ := q₁
+  obtain ⟨⟨a₂, ha₂⟩, ⟨b₂, hb₂⟩⟩ := q₂
+  set g₂' := ι.bar (g₂ : G) g₂.property
+  set x₁ : G := (p₁.val.out : G) * g₁
+  set x₂ : G := (p₂.val.out : G) * g₁
+  have hy₁ : x₁⁻¹ * (d : G) ∈ Δ := IsHeckeTriple.mem_of_mem_doubleCoset g₂.property p₁.property
+  have hy₂ : x₂⁻¹ * (d : G) ∈ Δ := IsHeckeTriple.mem_of_mem_doubleCoset g₂.property p₂.property
+  -- `bar y₂ = bar y₁ * c` for an element `c` of `H`
+  set c : G := b₁⁻¹ * (g₂'⁻¹ * (a₁⁻¹ * a₂) * g₂') * b₂ with hc
+  have hcH : c ∈ H := H.mul_mem (H.mul_mem (H.inv_mem hb₁) hconj) hb₂
+  have hcΔ : c ∈ Δ := IsHeckeTriple.mem_of_mem_left (Δ := Δ) H hcH
+  have hbar : ι.bar (x₂⁻¹ * (d : G)) hy₂ = ι.bar (x₁⁻¹ * (d : G)) hy₁ * c := by
+    rw [hbar₂, hbar₁, hc]
+    group
+  -- barring again: `y₂ = bar c * y₁`
+  have hy : x₂⁻¹ * (d : G) = ι.bar c hcΔ * (x₁⁻¹ * (d : G)) := by
+    have h := (ι.bar_bar hy₂ (ι.bar_mem_Δ _ hy₂)).symm
+    rwa [ι.bar_congr hbar (ι.bar_mem_Δ _ hy₂) (mul_mem (ι.bar_mem_Δ _ hy₁) hcΔ),
+      ι.bar_mul (ι.bar_mem_Δ _ hy₁) hcΔ, ι.bar_bar] at h
+  have hcoset : (x₁ : G ⧸ H) = (x₂ : G ⧸ H) := by
     rw [QuotientGroup.eq]
-    have : (((p₂.val.out : G) * g₁)⁻¹ * (d : G)) *
-        ((((p₁.val.out : G) * g₁)⁻¹ * (d : G)))⁻¹ =
-        ((p₂.val.out : G) * g₁)⁻¹ * ((p₁.val.out : G) * g₁) := by group
-    exact this ▸ hdiff
-  exact Subtype.ext (mk_out_mul_injective H H (g₁ : G) hcoset.symm)
+    have : x₁⁻¹ * x₂ = (x₂⁻¹ * (d : G) * (x₁⁻¹ * (d : G))⁻¹)⁻¹ := by group
+    rw [this, hy, mul_inv_cancel_right]
+    exact H.inv_mem (ι.bar_mem_H hcΔ hcH)
+  exact Subtype.ext (mk_out_mul_injective H H (g₁ : G) hcoset)
 
-/-- One direction of the symmetry of Shimura's multiplicity under an anti-involution fixing
-every double coset. -/
-private lemma multiplicity_le_comm [IsHeckeTriple Δ H H]
-    (h_fix : ∀ D : HeckeCoset Δ H H, ι.onHeckeCoset D = D) (g₁ g₂ d : Δ) :
+/-- One direction of `HeckeAntiInvolution.multiplicity_bar`. -/
+private lemma multiplicity_le_bar [IsHeckeTriple Δ H H] (g₁ g₂ d : Δ) :
     multiplicity H H H (g₁ : G) (g₂ : G) (d : G) ≤
-      multiplicity H H H (g₂ : G) (g₁ : G) (d : G) := by
-  classical
-  obtain ⟨aD, haD, bD, hbD, hbarD⟩ :=
-    ι.exists_bar_eq h_fix (mem_doubleCoset_self H H (d : G))
-  obtain ⟨a₁, ha₁, b₁, hb₁, hbar₁⟩ :=
-    ι.exists_bar_eq h_fix (mem_doubleCoset_self H H (g₁ : G))
+      multiplicity H H H (ι.bar (g₂ : G) g₂.property) (ι.bar (g₁ : G) g₁.property)
+        (ι.bar (d : G) d.property) := by
+  -- the target count set is finite: `bar g₂` lies in `Δ`, so its decomposition quotient is
+  have : Fintype (DecompQuotient H H (ι.bar (g₂ : G) g₂.property)) :=
+    Subgroup.fintypeOfIndexNeZero (IsHeckeTriple.commensurable_conjAct_right (Δ := Δ)
+      ⟨_, ι.bar_mem_Δ _ g₂.property⟩).1.relIndex_ne_zero
   rw [multiplicity_eq_card_filter, multiplicity_eq_card_filter]
-  exact Nat.card_le_card_of_injective
-    (ι.commFwdMap h_fix g₁ g₂ d haD hbD hbarD ha₁ hb₁ hbar₁)
-    (ι.commFwdMap_injective h_fix g₁ g₂ d haD hbD hbarD ha₁ hb₁ hbar₁)
+  exact Nat.card_le_card_of_injective (ι.barFwdMap g₁ g₂ d) (ι.barFwdMap_injective g₁ g₂ d)
+
+/-- **An anti-involution transports Shimura's multiplicity**, exchanging the two factors:
+`m(g₁, g₂; d) = m(bar g₂, bar g₁; bar d)`. The anti-involution carries a decomposition
+`d = x y` with `x ∈ H g₁ H` and `y ∈ H g₂ H` to `bar d = bar y · bar x`, and the left-coset count
+defining the multiplicity is matched with the one for the barred elements. No condition on the
+action of the anti-involution on double cosets is needed. -/
+theorem multiplicity_bar [IsHeckeTriple Δ H H] (g₁ g₂ d : Δ) :
+    multiplicity H H H (ι.bar (g₂ : G) g₂.property) (ι.bar (g₁ : G) g₁.property)
+        (ι.bar (d : G) d.property) =
+      multiplicity H H H (g₁ : G) (g₂ : G) (d : G) := by
+  refine le_antisymm ?_ (ι.multiplicity_le_bar g₁ g₂ d)
+  have h := ι.multiplicity_le_bar ⟨_, ι.bar_mem_Δ _ g₂.property⟩ ⟨_, ι.bar_mem_Δ _ g₁.property⟩
+    ⟨_, ι.bar_mem_Δ _ d.property⟩
+  simpa only [ι.bar_bar] using h
 
 /-- **Shimura's multiplicity is symmetric under an anti-involution** (Proposition 3.8 of
 [Shimura][shimura1971]): when the anti-involution fixes every double coset,
@@ -432,8 +412,11 @@ private lemma multiplicity_le_comm [IsHeckeTriple Δ H H]
 theorem multiplicity_comm [IsHeckeTriple Δ H H]
     (h_fix : ∀ D : HeckeCoset Δ H H, ι.onHeckeCoset D = D) (g₁ g₂ d : Δ) :
     multiplicity H H H (g₁ : G) (g₂ : G) (d : G) =
-      multiplicity H H H (g₂ : G) (g₁ : G) (d : G) :=
-  le_antisymm (ι.multiplicity_le_comm h_fix g₁ g₂ d) (ι.multiplicity_le_comm h_fix g₂ g₁ d)
+      multiplicity H H H (g₂ : G) (g₁ : G) (d : G) := by
+  rw [← ι.multiplicity_bar, multiplicity_doubleCoset_congr_first H H H _ _
+      (ι.bar_mem_doubleCoset_self h_fix g₂),
+    multiplicity_doubleCoset_congr_second H H H _ _ (ι.bar_mem_doubleCoset_self h_fix g₁),
+    multiplicity_doubleCoset_congr _ _ (ι.bar_mem_doubleCoset_self h_fix d)]
 
 end HeckeAntiInvolution
 

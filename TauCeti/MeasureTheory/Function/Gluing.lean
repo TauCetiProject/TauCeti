@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Restrict
 public import Mathlib.Topology.Bases
+public import Mathlib.Topology.Sets.Opens
 public import TauCeti.MeasureTheory.Measure.OpenPos
 public import TauCeti.Topology.MetricSpace.Holder
 
@@ -17,6 +18,10 @@ Functions prescribed on a sequence of measurable sets, which agree almost everyw
 pairwise intersections, come from a single function. This is the step which glues local limits,
 obtained on each member of a compact exhaustion, into one function, as in the diagonal argument
 for sequential compactness in `Lᵖ_loc`.
+
+When the functions need not agree on overlaps, one can still choose between them measurably: a
+countable family of measurable functions, each with a measurable set, has a measurable selector on
+the union of the sets, whose value at each point is that of a function whose set contains the point.
 
 In a second-countable space, a property holding almost everywhere on each member of an open cover
 of a set holds almost everywhere on that set, even if the cover is uncountable: Mathlib's
@@ -38,7 +43,12 @@ interior and up to the boundary, into global ones.
 
 * `TauCeti.exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter`: functions on a sequence of
   measurable sets which agree almost everywhere on the pairwise intersections glue to a single
-  function.
+  function. The functions may be dependent, such as sections of a bundle.
+* `TauCeti.exists_measurable_eq_of_mem_iUnion`: a countable family of measurable functions on
+  measurable sets has a measurable selector on the union of the sets, with no compatibility required
+  on overlaps.
+* `TauCeti.exists_ae_eq_restrict_iSup_of_local`: fields characterized by a local property on
+  the members of an open cover glue to one field on the union.
 * `TauCeti.ae_restrict_of_subset_iUnion_isOpen`: almost-everywhere statements on the members of an
   open cover hold almost everywhere on the covered set.
 * `IsLindelof.exists_ae_eq_and_eqOn_of_forall_ae_eq_continuousOn`: continuous local
@@ -59,13 +69,36 @@ open scoped NNReal
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X}
 
+/-- A nonempty countable family of measurable functions admits a measurable function whose
+value at each point of the union of measurable sets is the value of one of the functions
+whose set contains that point. No agreement on overlaps is required. -/
+theorem exists_measurable_eq_of_mem_iUnion {α β ι : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    [Countable ι] [Nonempty ι]
+    {S : ι → Set α} {f : ι → α → β} (hS : ∀ i, MeasurableSet (S i))
+    (hf : ∀ i, Measurable (f i)) :
+    ∃ g : α → β, Measurable g ∧
+      ∀ x ∈ ⋃ i, S i, ∃ i, x ∈ S i ∧ g x = f i x := by
+  classical
+  obtain ⟨s, hs⟩ := exists_surjective_nat ι
+  have hw (x : α) : ∃ n, x ∈ S (s n) ∨ x ∉ ⋃ i, S i := by
+    by_cases hx : x ∈ ⋃ i, S i
+    · obtain ⟨i, hi⟩ := mem_iUnion.mp hx
+      obtain ⟨n, rfl⟩ := hs i
+      exact ⟨n, Or.inl hi⟩
+    · exact ⟨0, Or.inr hx⟩
+  let g (x : α) := f (s (Nat.find (hw x))) x
+  refine ⟨g, Measurable.find (fun n ↦ hf (s n))
+    (fun n ↦ (hS (s n)).union (MeasurableSet.iUnion hS).compl) hw, ?_⟩
+  exact fun x hx ↦ ⟨s (Nat.find (hw x)), (Nat.find_spec (hw x)).resolve_right (fun h ↦ h hx), rfl⟩
+
 /-- **Gluing along a sequence of sets.** If `L` is a sequence of measurable sets and the functions
 `a m` are compatible, in the sense that `a k = a m` almost everywhere on `L k ∩ L m`, then a single
-function agrees almost everywhere on each `L m` with `a m`. -/
-theorem exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter {Y : Type*} {L : ℕ → Set X}
-    (hL : ∀ m, MeasurableSet (L m)) {a : ℕ → X → Y}
-    (ha : ∀ k m, a k =ᵐ[μ.restrict (L k ∩ L m)] a m) :
-    ∃ v : X → Y, ∀ m, v =ᵐ[μ.restrict (L m)] a m := by
+function agrees almost everywhere on each `L m` with `a m`. The functions may be dependent, such as
+sections of a bundle. -/
+theorem exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter {Y : X → Type*} {L : ℕ → Set X}
+    (hL : ∀ m, MeasurableSet (L m)) {a : ℕ → ∀ x, Y x}
+    (ha : ∀ k m, ∀ᵐ x ∂μ.restrict (L k ∩ L m), a k x = a m x) :
+    ∃ v : ∀ x, Y x, ∀ m, ∀ᵐ x ∂μ.restrict (L m), v x = a m x := by
   classical
   -- On the points of `⋃ k, L k`, take `v = a k` for the least `k` with the point in `L k`.
   refine ⟨fun y => if h : ∃ m, y ∈ L m then a (Nat.find h) y else a 0 y, fun m => ?_⟩
@@ -77,6 +110,45 @@ theorem exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter {Y : Type*} {L : �
   have h : ∃ m, y ∈ L m := ⟨m, hym⟩
   rw [dite_eq_left h]
   exact hy _ (Nat.find_spec h)
+
+/-- **Gluing fields characterized locally on an open cover.** In a second-countable space, let
+`P Ω w` be a property of fields `w` on open sets `Ω` that restricts to smaller open sets,
+determines the field almost everywhere, respects changes on null sets, and satisfies the
+open-cover locality law for a fixed field. Then fields satisfying `P` on the members of an open
+cover glue to one field satisfying `P` on the union, agreeing almost everywhere with each of them.
+The cover may be uncountable or empty. -/
+theorem exists_ae_eq_restrict_iSup_of_local [TopologicalSpace X] [SecondCountableTopology X]
+    [OpensMeasurableSpace X] {G : Type*} [Zero G] (P : TopologicalSpace.Opens X → (X → G) → Prop)
+    (mono : ∀ {Ω Ω' : TopologicalSpace.Opens X} {w : X → G}, P Ω w → Ω' ≤ Ω → P Ω' w)
+    (ae_eq : ∀ {Ω : TopologicalSpace.Opens X} {w w' : X → G}, P Ω w → P Ω w' →
+      w =ᵐ[μ.restrict Ω] w')
+    (congr : ∀ {Ω : TopologicalSpace.Opens X} {w w' : X → G}, P Ω w →
+      w =ᵐ[μ.restrict Ω] w' → P Ω w')
+    (iSup : ∀ {κ : Type} (V : κ → TopologicalSpace.Opens X) (w : X → G), (∀ i, P (V i) w) →
+      P (⨆ i, V i) w)
+    {ι : Type*} (V : ι → TopologicalSpace.Opens X) (w : ι → X → G) (h : ∀ i, P (V i) (w i)) :
+    ∃ w' : X → G, P (⨆ i, V i) w' ∧ ∀ i, w' =ᵐ[μ.restrict (V i)] w i := by
+  classical
+  obtain ⟨T, hTc, hT⟩ := TopologicalSpace.isOpen_iUnion_countable (fun i ↦ (V i : Set X))
+    (fun i ↦ (V i).isOpen)
+  have hex : ∃ w' : X → G, P (⨆ i, V i) w' := by
+    by_cases hne : T.Nonempty
+    · obtain ⟨f, hf⟩ := hTc.exists_eq_range hne
+      have hcover : (⨆ n, V (f n)) = ⨆ i, V i := by
+        apply SetLike.coe_injective
+        simpa only [TopologicalSpace.Opens.coe_iSup, hf, biUnion_range] using hT
+      obtain ⟨w', hw'⟩ := exists_forall_ae_eq_restrict_of_ae_eq_restrict_inter
+        (fun n ↦ (V (f n)).isOpen.measurableSet) (a := fun n ↦ w (f n))
+        (fun k m ↦ ae_eq (mono (h (f k)) (Ω' := V (f k) ⊓ V (f m)) inf_le_left)
+          (mono (h (f m)) inf_le_right))
+      exact ⟨w', hcover ▸ iSup (fun n ↦ V (f n)) w' fun n ↦
+        congr (h (f n)) (Filter.EventuallyEq.symm (hw' n))⟩
+    · have hempty : (⨆ i, V i : TopologicalSpace.Opens X) = ⨆ i : Empty, ⊥ := by
+        apply SetLike.coe_injective
+        simpa [TopologicalSpace.Opens.coe_iSup, not_nonempty_iff_eq_empty.mp hne] using hT.symm
+      exact ⟨0, hempty ▸ iSup (fun _ : Empty ↦ ⊥) 0 fun i ↦ i.elim⟩
+  obtain ⟨w', hw'⟩ := hex
+  exact ⟨w', hw', fun i ↦ ae_eq (mono hw' (le_iSup V i)) (h i)⟩
 
 /-- **Almost everywhere along an open cover.** In a second-countable space, a property holding
 almost everywhere on each member of a family of open sets covering `s` holds almost everywhere on

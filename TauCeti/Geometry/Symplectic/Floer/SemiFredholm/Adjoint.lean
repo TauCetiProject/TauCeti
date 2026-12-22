@@ -614,26 +614,6 @@ private theorem continuous_adjointCoeff_of_isCylindricalNearEnds (ω : Symplecti
         (fun z _ ↦ hcyl.contDiffAt_almostComplex z) (fun z _ ↦ hcyl.contDiffAt_hamiltonianS z)
         (fun z _ ↦ hcyl.contDiffAt_hamiltonianT z) fun _ _ ↦ hu.contDiffAt))
 
-/-- Beyond `R`, the data agree near every point with the data of the positive end. -/
-private theorem eventually_atTop_of_isCylindricalNearEnds
-    (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u) :
-    ∀ᶠ s in atTop, ∀ t, ∀ᶠ w in 𝓝 (s, t), J w = Jp w.2 ∧ Ks w = 0 ∧ Kt w = Hp w.2 := by
-  filter_upwards [eventually_gt_atTop R] with s hs t
-  filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
-    (show R < (s, t).1 from hs)] with w hw
-  exact ⟨hcyl.almostComplex_eq_of_le w hw.le,
-    hcyl.hamiltonianS_eq_zero w fun h ↦ h.2.not_ge hw.le, hcyl.hamiltonianT_eq_of_le w hw.le⟩
-
-/-- Below `-R`, the data agree near every point with the data of the negative end. -/
-private theorem eventually_atBot_of_isCylindricalNearEnds
-    (hcyl : Floer.IsCylindricalNearEnds J Ks Kt Jm Jp Hm Hp R u) :
-    ∀ᶠ s in atBot, ∀ t, ∀ᶠ w in 𝓝 (s, t), J w = Jm w.2 ∧ Ks w = 0 ∧ Kt w = Hm w.2 := by
-  filter_upwards [eventually_lt_atBot (-R)] with s hs t
-  filter_upwards [(isOpen_lt continuous_fst continuous_const).mem_nhds
-    (show (s, t).1 < -R from hs)] with w hw
-  exact ⟨hcyl.almostComplex_eq_of_le_neg w hw.le,
-    hcyl.hamiltonianS_eq_zero w fun h ↦ h.1.not_ge hw.le, hcyl.hamiltonianT_eq_of_le_neg w hw.le⟩
-
 end Cylindrical
 
 /-! ### The semi-Fredholm estimate of the formal adjoint -/
@@ -688,8 +668,8 @@ theorem exists_forall_setIntegral_le_mul_setIntegral_floerLinearizationAdjoint_a
             ∫ z in Icc (-T) T ×ˢ Icc (0 : ℝ) 1, ‖η z‖ ^ 2) := by
   have hJu₁ := contDiff_almostComplex_of_isCylindricalNearEnds hcyl hu
   have hAc := continuous_adjointCoeff_of_isCylindricalNearEnds ω hcyl hu
-  have hagp := eventually_atTop_of_isCylindricalNearEnds hcyl
-  have hagm := eventually_atBot_of_isCylindricalNearEnds hcyl
+  have hagp := hcyl.eventually_atTop
+  have hagm := hcyl.eventually_atBot
   -- The ends of the reflected operator: its positive end is the negative end of `u`.
   have hud {l : Filter ℝ} : ∀ᶠ s in l, ∀ t, DifferentiableAt ℝ u (s, t) :=
     .of_forall fun _ _ ↦ hu.differentiable one_ne_zero _
@@ -1205,7 +1185,8 @@ theorem exists_forall_setIntegral_sobolevDensity_le_mul_integral_floerLinearizat
     nlinarith [mul_nonneg (mul_nonneg (inv_pos.2 hm).le hC₁) hX, mul_nonneg (inv_pos.2 hm).le hY]
   calc _ ≤ ∫ z in K, sobolevDensity η₀ z :=
         setIntegral_sobolevDensity_le_of_eventuallyEq_one
-          (isCompact_setOf_norm_equivRealProdCLM_symm_le a).measurableSet hK
+          (s := {z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ a})
+          hK
           (ofPred_subset_ofPred.2 fun _ hz ↦ hz.trans hab.le) hβ1 (hη₀.of_le one_le_two)
     _ ≤ C₀ * (m⁻¹ * (∫ z, w z * ‖ω.floerLinearizationAdjoint J' Ks Kt u η₀ z‖ ^ 2) +
           ∫ z in K, ‖η₀ z‖ ^ 2) :=
@@ -1304,7 +1285,8 @@ theorem
     ((hDc hη).norm.pow 2).add (hη.continuous.norm.pow 2).continuousOn
   calc _ ≤ _ :=
         setIntegral_sobolevDensity_le_of_eventuallyEq_one
-          (isCompact_setOf_norm_equivRealProdCLM_symm_le a).measurableSet hK
+          (s := {z : ℝ × ℝ | ‖Complex.equivRealProdCLM.symm z‖ ≤ a})
+          hK
           (ofPred_subset_ofPred.2 fun _ hz ↦ hz.trans hab.le) hβ1 (hη₀.of_le one_le_two)
     _ ≤ C₀ * ∫ z in K, (‖ω.floerLinearizationAdjoint J' Ks Kt u η₀ z‖ ^ 2 + ‖η₀ z‖ ^ 2) :=
         hint hη₀ hη₀K

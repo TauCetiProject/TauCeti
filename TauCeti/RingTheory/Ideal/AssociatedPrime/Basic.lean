@@ -8,21 +8,22 @@ module
 public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.Ideal.AssociatedPrime.Basic
 public import Mathlib.RingTheory.Ideal.AssociatedPrime.Finiteness
-public import Mathlib.RingTheory.KrullDimension.Module
-public import Mathlib.RingTheory.KrullDimension.NonZeroDivisors
 public import Mathlib.RingTheory.Nakayama
 public import Mathlib.RingTheory.QuotSMulTop
 public import Mathlib.RingTheory.Regular.IsSMulRegular
 public import TauCeti.RingTheory.Ideal.Colon
+import Mathlib.Algebra.Module.LocalizedModule.Basic
+import Mathlib.GroupTheory.CosetCover
+import Mathlib.RingTheory.Nilpotent.Lemmas
+import TauCeti.Algebra.Module.Torsion.PrimaryComponent
+import TauCeti.Algebra.Module.Torsion.QuotientLinearMap
 
 /-!
-# Associated primes, dimension, and quotients by a regular element
+# Associated primes and regular elements
 
-Facts about the associated primes of a module `M` over a commutative ring `R`. The first two are
-used to bound the depth of `M` by the dimensions `dim (R ⧸ p)` of its associated primes `p`:
+Facts about the associated primes of a module `M` over a commutative ring `R`. The first is used
+to bound the depth of `M` by the dimensions `dim (R ⧸ p)` of its associated primes `p`:
 
-* `IsAssociatedPrime.ringKrullDim_quotient_le_supportDim`: for an associated prime `p` of `M`, the
-  dimension of `R ⧸ p` is at most the dimension of the support of `M`.
 * `IsAssociatedPrime.exists_le_isAssociatedPrime_quotSMulTop`: if `R` is Noetherian, `M` is
   finite, and `x` is `M`-regular and lies in the Jacobson radical of the annihilator of `M`, then
   every associated prime of `M` lies in an associated prime of `M ⧸ x M`. This comes from
@@ -47,6 +48,21 @@ Over a Noetherian ring, prime avoidance characterises the ideals containing a re
   `Ideal.exists_mem_isSMulRegular_iff`: an ideal `I` contains an `M`-regular element if and only if
   it lies in no associated prime of `M`, for `M` with finitely many associated primes, in
   particular for `M` finite (Stacks, Tag 00LL).
+* `Submodule.exists_mem_isSMulRegular_iff_of_finite_associatedPrimes`: if `R` is an algebra over
+  an infinite field `K`, a `K`-subspace `F` of `R` contains an `M`-regular element if and only if
+  it lies in no associated prime of `M`, for `M` with finitely many associated primes, since `F` is
+  not a finite union of proper subspaces.
+
+For a finitely generated ideal over an arbitrary commutative ring, associatedness still admits
+direct annihilator and linear-map characterizations without assuming the ring is Noetherian:
+
+* `Ideal.FG.isAssociatedPrime_iff`: a finitely generated prime ideal is an associated prime of `M`
+  if and only if it is the exact annihilator of some element of `M` (weakening
+  `[IsNoetherianRing R]` in Mathlib's `isAssociatedPrime_iff`).
+* `Ideal.FG.isAssociatedPrime_iff_exists_smul_eq_zero`: a finitely generated maximal ideal is an
+  associated prime of `M` if and only if it annihilates a nonzero element of `M`.
+* `Ideal.FG.isAssociatedPrime_iff_nontrivial_linearMap`: a finitely generated maximal ideal `m` is
+  an associated prime of `M` if and only if `(R ⧸ m) →ₗ[R] M` is nontrivial.
 
 ## References
 
@@ -87,18 +103,6 @@ end CommSemiring
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {p : Ideal R}
 
 namespace IsAssociatedPrime
-
-/-- The quotient by an associated prime of `M` has dimension at most the dimension of the support
-of `M`: every prime containing an associated prime lies in the support. -/
-theorem ringKrullDim_quotient_le_supportDim (hp : IsAssociatedPrime p M) :
-    ringKrullDim (R ⧸ p) ≤ Module.supportDim R M := by
-  obtain ⟨-, z, rfl⟩ := hp
-  rw [ringKrullDim_quotient, Module.supportDim]
-  refine Order.krullDim_le_of_strictMono (fun q ↦ ⟨q.val,
-    Module.mem_support_iff_exists_annihilator.2 ⟨z, ?_⟩⟩) fun _ _ h ↦ h
-  rw [← Submodule.bot_colon']
-  exact Ideal.le_radical.trans (SetLike.coe_subset_coe.1 ((PrimeSpectrum.mem_zeroLocus _ _).1
-      q.property))
 
 /-- Let `M` be a finite module over a Noetherian ring and `x` an `M`-regular element of the
 Jacobson radical of the annihilator of `M`. Every associated prime of `M` is contained in an
@@ -171,6 +175,36 @@ theorem Ideal.exists_mem_isSMulRegular_iff (I : Ideal R) :
     (∃ a ∈ I, IsSMulRegular M a) ↔ ∀ p ∈ associatedPrimes R M, ¬ I ≤ p :=
   I.exists_mem_isSMulRegular_iff_of_finite_associatedPrimes (associatedPrimes.finite R M)
 
+omit [Module.Finite R M] in
+/-- **Prime avoidance for regular elements of a subspace.** Let `R` be a Noetherian algebra over
+an infinite field `K`, and `M` an `R`-module with finitely many associated primes. A `K`-subspace
+`F` of `R` contains an `M`-regular element if and only if `F` lies in no associated prime of `M`.
+-/
+theorem Submodule.exists_mem_isSMulRegular_iff_of_finite_associatedPrimes {K : Type*} [Field K]
+    [Infinite K] [Algebra K R] (hfin : (associatedPrimes R M).Finite) (F : Submodule K R) :
+    (∃ a ∈ F, IsSMulRegular M a) ↔ ∀ p ∈ associatedPrimes R M, ¬ F ≤ p.restrictScalars K := by
+  classical
+  have hzd := biUnion_associatedPrimes_eq_compl_regular R M
+  refine ⟨fun ⟨a, ha, reg⟩ p hp hle ↦ ?_, fun h ↦ ?_⟩
+  · have hmem : a ∈ ⋃ p ∈ associatedPrimes R M, (p : Set R) := Set.mem_biUnion hp (hle ha)
+    rw [hzd] at hmem
+    exact hmem reg
+  · -- Otherwise `F` is the union of its finitely many proper subspaces `F ∩ p`.
+    by_contra! hreg
+    refine Subspace.biUnion_ne_univ_of_top_notMem (k := K) (E := F)
+      (s := hfin.toFinset.image fun p ↦ (p.restrictScalars K).comap F.subtype) ?_ ?_
+    · simp only [Finset.mem_image, Set.Finite.mem_toFinset, Submodule.comap_subtype_eq_top,
+        not_exists, not_and]
+      exact h
+    · refine Set.eq_univ_of_forall fun a ↦ ?_
+      have ha : (a : R) ∈ ⋃ p ∈ associatedPrimes R M, (p : Set R) := by
+        rw [hzd]
+        exact hreg a a.property
+      obtain ⟨p, hp, hap⟩ := Set.mem_iUnion₂.1 ha
+      simp only [Finset.mem_image, Set.Finite.mem_toFinset, Set.mem_iUnion, SetLike.mem_coe,
+        exists_prop, exists_exists_and_eq_and]
+      exact ⟨p, hp, hap⟩
+
 end RegularElements
 
 section Algebra
@@ -201,12 +235,105 @@ theorem exists_isAssociatedPrime_comap_eq [IsNoetherianRing S] {p : Ideal R} [hm
   obtain ⟨q, hq, hle⟩ := exists_le_isAssociatedPrime_of_isNoetherianRing S x hx
   have := hq.isPrime
   -- The contraction of `q` is a prime containing the annihilator of `x` in `R`, hence `p`.
-  refine ⟨q, hq, (hmax.eq_of_le (Ideal.comap_isPrime _ q).ne_top ?_).symm⟩
+  refine ⟨q, hq, (hmax.eq_of_le (Ideal.comap_isPrime q _).ne_top ?_).symm⟩
   have hcolon := Submodule.comap_colon_singleton (R := R) (⊥ : Submodule S M) x
   rw [Submodule.restrictScalars_bot] at hcolon
   rw [hpx, ← hcolon]
-  exact (Ideal.comap_isPrime _ q).radical_le_iff.2 (Ideal.comap_mono hle)
+  exact (Ideal.comap_isPrime q _).radical_le_iff.2 (Ideal.comap_mono hle)
 
 end IsAssociatedPrime
 
 end Algebra
+
+namespace Ideal.FG
+
+section AddCommMonoid
+
+variable {R M : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+
+/-- A finitely generated prime ideal is an associated prime of `M` if and only if it is the exact
+annihilator of some element of `M`. This weakens `[IsNoetherianRing R]` in Mathlib's
+`isAssociatedPrime_iff` to `p.FG`. -/
+theorem isAssociatedPrime_iff {p : Ideal R} (hp : p.FG) :
+    IsAssociatedPrime p M ↔ p.IsPrime ∧ ∃ x : M, p = (⊥ : Submodule R M).colon {x} := by
+  refine ⟨fun ⟨hp', x, hx⟩ ↦ ⟨hp', ?_⟩, fun ⟨hp', x, hx⟩ ↦ ⟨hp', x, by rw [← hx, hp'.radical]⟩⟩
+  classical
+  let Mₚ := LocalizedModule p.primeCompl M
+  let f : M →ₗ[R] Mₚ := LocalizedModule.mkLinearMap p.primeCompl M
+  -- `f x` is nonzero in `Mₚ` and killed by a power of `p`, so `p.primaryComponent Mₚ ≠ ⊥`.
+  obtain ⟨n, hn⟩ := Ideal.exists_pow_le_of_le_radical_of_fg hx.le hp
+  have hx0 : f x ≠ 0 := by
+    rw [ne_eq, IsLocalizedModule.eq_zero_iff p.primeCompl f]
+    rintro ⟨s, hs⟩
+    exact s.property (hx ▸ Ideal.le_radical
+      (Submodule.mem_colon_singleton.2 (by simpa [Submonoid.smul_def] using hs)))
+  have hxmem : f x ∈ p.primaryComponent Mₚ := by
+    rw [Ideal.primaryComponent_mem]
+    refine ⟨n, (Submodule.mem_torsionBySet_iff _ _).2 fun r ↦ ?_⟩
+    rw [← map_smul, (Submodule.mem_bot R).1 (Submodule.mem_colon_singleton.1 (hn r.property)),
+      map_zero]
+  have hne : Submodule.torsionBySet R Mₚ p ≠ ⊥ := by
+    rw [ne_eq, ← Ideal.primaryComponent_eq_bot_iff_torsionBySet_eq_bot]
+    exact fun h ↦ hx0 ((Submodule.mem_bot R).1 (h ▸ hxmem))
+  obtain ⟨w, hw, hw0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hne
+  obtain ⟨⟨y, t⟩, hwt⟩ := IsLocalizedModule.surj p.primeCompl f w
+  dsimp only at hwt
+  -- Clear denominators on a finite generating set `G` of `p`.
+  obtain ⟨G, hG⟩ := hp
+  have hkill : ∀ g ∈ G, ∃ s : p.primeCompl, (s : R) • (g • y) = 0 := fun g hg ↦ by
+    have hgw : g • w = 0 :=
+      (Submodule.mem_torsionBySet_iff _ _).1 hw ⟨g, hG ▸ Ideal.subset_span hg⟩
+    have hgy : f (g • y) = 0 := by
+      rw [map_smul, ← hwt, Submonoid.smul_def, smul_comm, hgw, smul_zero]
+    exact (IsLocalizedModule.eq_zero_iff p.primeCompl f).1 hgy
+  choose s hs using hkill
+  let u : p.primeCompl := ∏ g ∈ G.attach, s g.val g.property
+  refine ⟨(u : R) • y, le_antisymm ?_ ?_⟩
+  · refine hG.ge.trans (Ideal.span_le.2 fun g hg ↦ ?_)
+    rw [SetLike.mem_coe, Submodule.mem_colon_singleton, Submodule.mem_bot]
+    have hsplit : u = s g hg * ∏ g' ∈ G.attach.erase ⟨g, hg⟩, s g'.val g'.property :=
+      (Finset.mul_prod_erase G.attach (fun g' ↦ s g'.val g'.property)
+        (Finset.mem_attach G ⟨g, hg⟩)).symm
+    rw [hsplit, Submonoid.coe_mul, smul_comm, mul_smul, smul_comm (s g hg : R),
+      hs g hg, smul_zero]
+  · intro r hr
+    by_contra hrp
+    have hfy : f y = 0 := (IsLocalizedModule.eq_zero_iff p.primeCompl f).2 ⟨⟨r, hrp⟩ * u, by
+      rw [Submonoid.smul_def, Submonoid.coe_mul, mul_smul]
+      exact (Submodule.mem_bot R).1 (Submodule.mem_colon_singleton.1 hr)⟩
+    have htw : (t : R) • w = 0 := by rw [← Submonoid.smul_def, hwt, hfy]
+    exact hw0 <| ((Module.End.isUnit_iff _).1 (IsLocalizedModule.map_units f t)).1 (by
+      simpa [Module.algebraMap_end_apply] using htw)
+
+/-- A finitely generated maximal ideal is an associated prime of `M` if and only if some nonzero
+element of `M` is annihilated by it. -/
+theorem isAssociatedPrime_iff_exists_smul_eq_zero {m : Ideal R} [m.IsMaximal] (hm : m.FG) :
+    IsAssociatedPrime m M ↔ ∃ x : M, x ≠ 0 ∧ ∀ r ∈ m, r • x = 0 := by
+  rw [hm.isAssociatedPrime_iff, and_iff_right (Ideal.IsMaximal.isPrime ‹_›)]
+  refine ⟨fun ⟨x, hx⟩ ↦ ⟨x, fun hx0 ↦ Ideal.IsMaximal.ne_top ‹_› (by simp [hx, hx0]),
+      fun r hr ↦ by simpa [Submodule.mem_colon_singleton] using hx.le hr⟩,
+    fun ⟨x, hx0, hmx⟩ ↦ ⟨x, Ideal.IsMaximal.eq_of_le ‹_› (fun h ↦ hx0 <| by
+      have h1 : (1 : R) ∈ (⊥ : Submodule R M).colon {x} := h ▸ Submodule.mem_top
+      simpa [Submodule.mem_colon_singleton] using h1)
+      fun r hr ↦ Submodule.mem_colon_singleton.2 (by simp [hmx r hr])⟩⟩
+
+end AddCommMonoid
+
+section AddCommGroup
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+
+/-- A finitely generated maximal ideal `m` is an associated prime of `M` if and only if there is a
+nonzero `R`-linear map `R ⧸ m →ₗ[R] M`. -/
+theorem isAssociatedPrime_iff_nontrivial_linearMap {m : Ideal R} [m.IsMaximal] (hm : m.FG) :
+    IsAssociatedPrime m M ↔ Nontrivial ((R ⧸ m) →ₗ[R] M) := by
+  rw [(m.quotientLinearMapEquivTorsionBySet M).nontrivial_congr, nontrivial_iff_exists_ne 0,
+    hm.isAssociatedPrime_iff_exists_smul_eq_zero]
+  exact ⟨fun ⟨x, hx0, hmx⟩ ↦
+      ⟨⟨x, (Submodule.mem_torsionBySet_iff _ _).2 fun r ↦ hmx r r.property⟩, by simpa using hx0⟩,
+    fun ⟨⟨x, hx⟩, hx0⟩ ↦ ⟨x, by simpa using hx0, fun r hr ↦
+      (Submodule.mem_torsionBySet_iff _ _).1 hx ⟨r, hr⟩⟩⟩
+
+end AddCommGroup
+
+end Ideal.FG

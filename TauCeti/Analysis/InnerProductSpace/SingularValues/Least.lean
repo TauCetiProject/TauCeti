@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors, Codex
 module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-public import TauCeti.Analysis.InnerProductSpace.NormDet
+public import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 public import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 import TauCeti.Topology.Algebra.Module.FiniteDimension
 
@@ -40,7 +40,8 @@ unit vectors therefore assume `Nontrivial E`.
 * `LinearMap.isLeast_minimalStretch`: `ℓ(A)` is the least value of `‖A v‖` on the unit sphere.
 * `LinearMap.minimalStretch_le_norm`, `LinearMap.minimalStretch_eq_norm_iff`: `ℓ(A) ≤ ‖A‖`, with
   equality if and only if `A = 0` or `A` is conformal.
-* `LinearMap.minimalStretch_pos_iff`: `0 < ℓ(A)` if and only if `A` is injective.
+* `LinearMap.minimalStretch_pos_iff`: `0 < ℓ(A)` if and only if `A` is injective;
+  `LinearMap.minimalStretch_eq_zero_of_not_injective`: `ℓ(A) = 0` when `A` is not injective.
 * `LinearMap.minimalStretch_mul_norm_symm`: `ℓ(A) ‖A⁻¹‖ = 1` for a linear equivalence `A`.
 * `LinearMap.minimalStretch_mul_le_minimalStretch_comp`: `ℓ(B) ℓ(A) ≤ ℓ(B ∘ A)`.
 * `LinearMap.minimalStretch_pow_le_normDet`: `ℓ(A)ⁿ ≤ normDet(A)`; the upper bound
@@ -52,9 +53,12 @@ unit vectors therefore assume `Nontrivial E`.
 * `LinearMap.minimalStretch_smul`, `LinearMap.minimalStretch_linearIsometry_comp`,
   `LinearMap.minimalStretch_comp_linearIsometryEquiv`: `ℓ(c A) = ‖c‖ ℓ(A)`, and `ℓ` is unchanged
   by linear isometries on the left and isometric isomorphisms on the right.
+* `LinearMap.minimalStretch_adjoint`: `ℓ(A†) = ℓ(A)` when `dim E = dim F`.
 * `LinearMap.lipschitzWith_minimalStretch`: `ℓ` is `1`-Lipschitz for the operator norm, by
   Weyl's perturbation bound `LinearMap.abs_singularValues_sub_singularValues_le`; hence it is
   continuous and Borel measurable.
+* `Submodule.minimalStretch_starProjection_eq_zero`: the orthogonal projection onto a proper
+  subspace has minimal stretch `0`.
 
 ## References
 
@@ -167,6 +171,12 @@ theorem minimalStretch_pos_iff [Nontrivial E] (A : E →ₗ[𝕜] F) :
   exact hAv ▸ norm_pos_iff.mpr
     ((map_ne_zero_iff A h).mpr (ne_zero_of_mem_sphere one_ne_zero ⟨v, hv⟩))
 
+/-- A linear map that is not injective has minimal stretch `0`. -/
+theorem minimalStretch_eq_zero_of_not_injective (A : E →ₗ[𝕜] F)
+    (h : ¬ Function.Injective A) : A.minimalStretch = 0 := by
+  nontriviality E
+  exact le_antisymm (not_lt.1 (mt A.minimalStretch_pos_iff.1 h)) A.minimalStretch_nonneg
+
 /-- On a nonzero space, the minimal stretch of a linear equivalence is the reciprocal of the
 operator norm of its inverse: `ℓ(A) ‖A⁻¹‖ = 1`. -/
 theorem minimalStretch_mul_norm_symm [Nontrivial E] (A : E ≃ₗ[𝕜] F) :
@@ -182,7 +192,8 @@ theorem minimalStretch_mul_norm_symm [Nontrivial E] (A : E ≃ₗ[𝕜] F) :
   · -- A unit vector `v` with `‖A v‖ = ℓ` gives `1 = ‖A⁻¹ (A v)‖ ≤ ‖A⁻¹‖ ℓ`.
     obtain ⟨v, hv, hAv⟩ := (A : E →ₗ[𝕜] F).exists_mem_sphere_norm_apply_eq_minimalStretch
     have h := (toContinuousLinearMap (A.symm : F →ₗ[𝕜] E)).le_opNorm (A v)
-    simp only [coe_toContinuousLinearMap', LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply,
+    simp only [coe_toContinuousLinearMap', LinearEquiv.coe_toLinearMap,
+        LinearEquiv.symm_apply_apply,
       mem_sphere_zero_iff_norm.mp hv] at h hAv
     rwa [hAv, mul_comm] at h
 
@@ -276,6 +287,13 @@ theorem minimalStretch_comp_linearIsometryEquiv (A : E →ₗ[𝕜] F) (U : G �
     (A ∘ₗ (U : G →ₗ[𝕜] E)).minimalStretch = A.minimalStretch := by
   simp [minimalStretch_def, U.toLinearEquiv.finrank_eq]
 
+/-- Between spaces of the same dimension, a map and its adjoint have the same minimal stretch;
+in particular a square matrix and its conjugate transpose have the same least singular value. -/
+@[simp]
+theorem minimalStretch_adjoint (A : E →ₗ[𝕜] F) (h : finrank 𝕜 E = finrank 𝕜 F) :
+    (adjoint A).minimalStretch = A.minimalStretch := by
+  rw [minimalStretch_def, minimalStretch_def, singularValues_adjoint, h]
+
 /-- **Perturbation bound.** The minimal stretch is a `1`-Lipschitz function of a continuous
 linear map: `|ℓ(A) - ℓ(B)| ≤ ‖A - B‖`. -/
 theorem lipschitzWith_minimalStretch :
@@ -296,3 +314,18 @@ theorem measurable_minimalStretch [MeasurableSpace (E →L[𝕜] F)]
   continuous_minimalStretch.measurable
 
 end LinearMap
+
+namespace Submodule
+
+variable {𝕜 E : Type*} [RCLike 𝕜]
+  [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] [FiniteDimensional 𝕜 E] {V : Submodule 𝕜 E}
+
+/-- The orthogonal projection onto a proper subspace `V` has minimal stretch zero: it is not
+injective. -/
+theorem minimalStretch_starProjection_eq_zero (hV : V ≠ ⊤) :
+    ((V.starProjection : E →L[𝕜] E) : E →ₗ[𝕜] E).minimalStretch = 0 :=
+  LinearMap.minimalStretch_eq_zero_of_not_injective _ <| by
+    rw [← LinearMap.ker_eq_bot]
+    exact V.ker_starProjection.trans_ne (orthogonal_eq_bot_iff.not.2 hV)
+
+end Submodule

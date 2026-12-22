@@ -33,12 +33,26 @@ index is `CZ(Ψ) - 2 μ(Φ)`, where `μ` is the Maslov index of loops
 periodic orbit this is the change of the index under a change of the trivialization along the
 orbit; the loop axiom alone covers only loops based at the identity.
 
+Both indices are also natural under reindexing the coordinates: if `γ'` is pointwise the
+reindexing of a path `γ` of symplectic matrices on `n ⊕ n` along an equivalence `e : m ≃ n` acting
+on both summands, then `CZ(γ') = CZ(γ)`
+(`TauCeti.GLSymplectic.conleyZehnderIndex_eq_of_coe_eq_submatrix`), and likewise for the Maslov
+index of loops (`TauCeti.GLSymplectic.maslovIndex_eq_of_coe_eq_submatrix`). Reindexing carries
+the graph of each matrix to the graph of the reindexed matrix and the diagonal straightening to
+itself (`Matrix.graphFrame_submatrix`, `TauCeti.diagonalStraightening_submatrix`), so the
+reindexed unitary graph frames of `γ` frame the straightened graphs of `γ'`, and reindexing frames
+does not change the Maslov index of a path of frames
+(`Matrix.UnitaryGroup.maslovIndex_eq_of_coe_eq_submatrix`). This lets the indices be read in a
+symplectic basis indexed by any finite type.
+
 ## Main results
 
 * `TauCeti.GLSymplectic.conleyZehnderIndex_map_conj`: naturality under conjugation by a constant
   symplectic matrix.
 * `TauCeti.GLSymplectic.conleyZehnderIndex_mul_mul_refl_inv`: the change of the index under a
   change of symplectic trivialization along a loop.
+* `TauCeti.GLSymplectic.conleyZehnderIndex_eq_of_coe_eq_submatrix`,
+  `TauCeti.GLSymplectic.maslovIndex_eq_of_coe_eq_submatrix`: naturality under reindexing.
 
 ## References
 
@@ -101,5 +115,52 @@ theorem conleyZehnderIndex_mul_mul_refl_inv {P : GLSymplectic n ℝ} (Φ : Path 
   rw [conleyZehnderIndex_congr _
       (φ.mul (γ.map (f := fun X ↦ P * X * P⁻¹) (by fun_prop))) fun t ↦ by simp [φ, mul_assoc],
     conleyZehnderIndex_mul, conleyZehnderIndex_map_conj, hφ]
+
+section Reindex
+
+variable {m : Type*} [Fintype m] [DecidableEq m]
+
+/-- **Naturality under reindexing.** A path `γ'` of symplectic matrices on the coordinates
+`m ⊕ m` that is pointwise the reindexing of a path `γ` on the coordinates `n ⊕ n` along an
+equivalence `e : m ≃ n`, acting on both summands, has the same Conley–Zehnder index. -/
+theorem conleyZehnderIndex_eq_of_coe_eq_submatrix {A B : GLSymplectic n ℝ}
+    {A' B' : GLSymplectic m ℝ} (γ : Path A B) (γ' : Path A' B') (e : m ≃ n)
+    (h : ∀ t, ((γ' t : GL (m ⊕ m) ℝ) : Matrix (m ⊕ m) (m ⊕ m) ℝ) =
+      ((γ t : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ).submatrix (e.sumCongr e)
+        (e.sumCongr e)) :
+    conleyZehnderIndex γ' = conleyZehnderIndex γ := by
+  -- The reindexed unitary graph frames of `γ` frame the straightened graphs of `γ'`.
+  let δ := (γ.map continuous_graphUnitaryFrame).map
+    (map_continuous (unitaryReindexContinuousMulEquiv ℂ (e.sumCongr e).symm))
+  have hδ (t : I) : (δ t : Matrix (m ⊕ m) (m ⊕ m) ℂ) =
+      (graphUnitaryFrame (γ t) : Matrix (n ⊕ n) (n ⊕ n) ℂ).submatrix (e.sumCongr e)
+        (e.sumCongr e) := by
+    simp only [δ, Path.map_coe, Function.comp_apply, coe_unitaryReindexContinuousMulEquiv_apply,
+      reindex_apply, Equiv.symm_symm]
+  have hframe (t : I) : realImage (δ t : Matrix (m ⊕ m) (m ⊕ m) ℂ) =
+      realImage (diagonalStraightening m *
+        graphFrame ((γ' t : GL (m ⊕ m) ℝ) : Matrix (m ⊕ m) (m ⊕ m) ℝ)) := by
+    rw [hδ t, h t, graphFrame_submatrix, ← diagonalStraightening_submatrix e, submatrix_mul_equiv,
+      realImage_submatrix, realImage_submatrix, realImage_graphUnitaryFrame]
+  rw [conleyZehnderIndex_eq_neg_maslovIndex γ' δ hframe, conleyZehnderIndex_def,
+    Matrix.UnitaryGroup.maslovIndex_eq_of_coe_eq_submatrix (γ.map continuous_graphUnitaryFrame) δ
+      (e.sumCongr e) hδ]
+
+/-- **Naturality of the Maslov index under reindexing.** A loop `γ'` of symplectic matrices on
+the coordinates `m ⊕ m` that is pointwise the reindexing of a loop `γ` on the coordinates `n ⊕ n`
+along an equivalence `e : m ≃ n`, acting on both summands, has the same Maslov index. -/
+theorem maslovIndex_eq_of_coe_eq_submatrix {A : GLSymplectic n ℝ} {A' : GLSymplectic m ℝ}
+    (γ : Path A A) (γ' : Path A' A') (e : m ≃ n)
+    (h : ∀ t, ((γ' t : GL (m ⊕ m) ℝ) : Matrix (m ⊕ m) (m ⊕ m) ℝ) =
+      ((γ t : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ).submatrix (e.sumCongr e)
+        (e.sumCongr e)) :
+    maslovIndex γ' = maslovIndex γ := by
+  -- On loops the Conley–Zehnder index is `-2 μ`.
+  have hCZ := conleyZehnderIndex_eq_of_coe_eq_submatrix γ γ' e h
+  rw [conleyZehnderIndex_eq_neg_two_mul_maslovIndex,
+    conleyZehnderIndex_eq_neg_two_mul_maslovIndex] at hCZ
+  exact_mod_cast (by linarith : (maslovIndex γ' : ℝ) = maslovIndex γ)
+
+end Reindex
 
 end TauCeti.GLSymplectic

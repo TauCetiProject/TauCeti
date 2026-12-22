@@ -37,8 +37,11 @@ This is motivated by Taubes's reconstruction of curves from limits of Seiberg–
 the limiting curve lives in the total space of the normal bundle `N_C` with the structure `J_N`,
 and its components are either projected with positive degree to `C` or vertical, contained in one
 normal fibre. A vertical component lies over one point of `C`, hence in a single trivialized chart
-`ℂ × ℂ` of `N_C`. Concluding that `N_C` has no compact nonconstant vertical component needs the
-normal bundle `N_C` carrying `J_N` as an almost complex manifold, which is not formalized here.
+`ℂ × ℂ` of `N_C`. For an embedded square-zero torus, whose normal line is a flat line
+`TauCeti.FlatLine ψ`, `J_N` with lattice-equivariant coefficients `ν` and `μ` is
+`TauCeti.FlatLine.smoothNormalModelStructure` on the total space of `N_C`, and its compact vertical
+curves are constant
+(`TauCeti.FlatLine.apply_eq_of_isPseudoholomorphicAt_smoothNormalModelStructure_of_proj_eq`).
 
 ## References
 

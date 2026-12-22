@@ -75,7 +75,8 @@ variable (R') in
 /-- The `R'`-algebra homomorphism out of the pushout `S'` extending an `R`-algebra homomorphism
 `f : S →ₐ[R] A` along `S → S'`. -/
 noncomputable def lift (f : S →ₐ[R] A) : S' →ₐ[R'] A :=
-  { pushoutDesc S' f (IsScalarTower.toAlgHom R R' A) fun x y ↦ (Algebra.commutes y (f x)).symm with
+  { (pushoutDesc S' f (IsScalarTower.toAlgHom R R' A) fun x y ↦
+      (Algebra.commutes y (f x)).symm).toRingHom with
     commutes' := pushoutDesc_right S' f _ _ }
 
 /-- `lift R' f` restricts to `f` on `S`. -/

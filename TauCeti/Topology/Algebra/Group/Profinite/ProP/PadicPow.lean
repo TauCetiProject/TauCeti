@@ -11,7 +11,7 @@ public import TauCeti.Topology.Algebra.Group.Subgroup
 public import TauCeti.Topology.Algebra.Group.Profinite.Limit
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Basic
 public import TauCeti.Topology.Algebra.GroupAction.TypeTags
-import Mathlib.Topology.Separation.Connected
+public import Mathlib.Topology.Separation.Connected
 
 /-!
 # Exponentiation of a pro-`p` group by the `p`-adic integers
@@ -427,7 +427,7 @@ theorem mk_padicPow_quotient (hA : IsProP p A) (N : Subgroup A) [N.Normal]
 quotient by its kernel**: if `χ : A →ₜ* B` is a continuous homomorphism of pro-`p` groups with
 `χ b = (χ a) ^ l`, then `b = a ^ l` in `A ⧸ ker χ`. -/
 theorem mk_eq_padicPow_mk_of_apply_eq_padicPow {B : Type v} [Group B] [TopologicalSpace B]
-    [IsTopologicalGroup B] [CompactSpace B] [TotallyDisconnectedSpace B] [T1Space B]
+    [IsTopologicalGroup B] [CompactSpace B] [TotallyDisconnectedSpace B]
     (hA : IsProP p A) (hB : IsProP p B) (χ : A →ₜ* B) {a b : A} {l : ℤ_[p]}
     (h : χ b = hB.padicPow (χ a) l) :
     haveI := χ.isClosed_ker

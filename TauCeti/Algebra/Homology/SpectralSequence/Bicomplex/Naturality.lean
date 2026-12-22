@@ -207,9 +207,9 @@ lemma rowFiltrationSpectralObjectMap_abutment_naturality (n : ℕ) :
       (K.rowFiltrationAbutmentIso n).hom ≫
         HomologicalComplex.homologyMap (total.map φ (down ℕ)) n := by
   rw [rowFiltrationAbutmentIso_hom, rowFiltrationAbutmentIso_hom, rowFiltrationSpectralObjectMap,
-    rowFiltrationFunctorMap,
-    spectralObjectMap_filtrationFunctorMap_hom_app_comp_filtrationAbutmentIso_hom_assoc,
-    Category.assoc, HomologicalComplex.extendHomologyIso_hom_naturality]
+    rowFiltrationFunctorMap]
+  simpa only [Iso.trans_hom] using
+    filtrationAbutmentIso_trans_extendHomologyIso_hom_naturality _ _ _ _
 
 /-- **Naturality on the abutment of the column filtration.** Through
 `HomologicalComplex₂.columnFiltrationAbutmentIso`, the morphism of spectral objects of the column

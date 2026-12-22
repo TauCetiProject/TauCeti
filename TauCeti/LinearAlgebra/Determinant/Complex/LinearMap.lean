@@ -271,7 +271,7 @@ theorem detLineRestrictScalarsEquiv_detLineCongrKerCoker (z : (f.restrictScalars
       exact LinearEquiv.ext fun _ ↦ by
         simp only [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply]
     · refine LinearMap.ext fun w ↦ ?_
-      simp only [LinearEquiv.dualMap_apply, comp_apply, LinearEquiv.coe_coe]
+      simp only [LinearEquiv.dualMap_apply, comp_apply, LinearEquiv.coe_toLinearMap]
       congr 1
       rw [← LinearEquiv.trans_apply, ← LinearEquiv.trans_apply, LinearEquiv.detLineCongr_symm,
         LinearEquiv.detLineCongr_symm, ← LinearEquiv.detLineCongr_trans,
@@ -382,7 +382,7 @@ theorem IsComplexPositiveDetLine.detLineCongr {z : (f.restrictScalars ℝ).detLi
   refine hz.detLineCongrKerCoker (fun x y hxy ↦ ?_) (fun y y' hy ↦ ?_)
   · simp only [LinearEquiv.ofSubmodules_apply] at hxy ⊢
     rw [hxy, he₁]
-  · simp only [Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_coe,
+  · simp only [Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap,
       Submodule.Quotient.eq, LinearMap.mem_range, restrictScalars_apply] at hy ⊢
     obtain ⟨m, hm⟩ := hy
     exact ⟨I • m, by rw [map_smul, hm, he₂, smul_sub]⟩
@@ -437,7 +437,7 @@ theorem isComplexPositiveDetLine_iff_of_surjective (hf : Function.Surjective f)
       Ψ (f.detLineRestrictScalarsEquiv.symm (x ⊗ₜ φ)) = φ e • x := by
     rw [LinearEquiv.trans_apply, detLineRestrictScalarsEquiv_symm_tmul,
       detLineEquivOfSurjective_tmul_ιMulti (f := f.restrictScalars ℝ) hf _ _ w,
-      LinearMap.comp_apply, LinearEquiv.coe_coe, LinearEquiv.detLineCongr_ιMulti, map_smul,
+      LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.detLineCongr_ιMulti, map_smul,
       ← LinearEquiv.detLineCongr_symm, LinearEquiv.symm_apply_apply]
   rw [isComplexPositiveDetLine_iff, ← LinearEquiv.trans_apply]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩

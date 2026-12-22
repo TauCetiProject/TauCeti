@@ -31,8 +31,8 @@ public section
 
 namespace TauCeti
 
-open Complex Metric Set
-open scoped ComplexConjugate
+open Complex Filter Metric Set
+open scoped ComplexConjugate Topology
 
 /-- **Chain rule for the Schwarz--Pick conjugate at the origin.** The Schwarz--Pick conjugate
 `schwarzPickConjugate f z` sandwiches `f` between the unit-disc Moebius factors centred at `-z`
@@ -93,6 +93,67 @@ private lemma norm_deriv_schwarzPickConjugate_zero {f : ℂ → ℂ} {df z : ℂ
   rw [(hasDerivAt_schwarzPickConjugate_zero hp_outer hf).deriv, norm_div, norm_mul,
     norm_one_sub_conj_mul_self_of_norm_le_one hz,
     norm_one_sub_conj_mul_self_of_norm_le_one hfz]
+
+/-- A Schwarz–Pick conjugate centered at zero with nonzero derivative at zero recovers
+`f` near zero by the inverse Möbius formula, whose denominator is nonzero near zero. -/
+private lemma eventuallyEq_inv_schwarzPickConjugate_zero_of_deriv_ne_zero {f : ℂ → ℂ}
+    (h : deriv (schwarzPickConjugate f 0) 0 ≠ 0) :
+    (f =ᶠ[𝓝 0] fun w ↦
+      (schwarzPickConjugate f 0 w + f 0) /
+        (1 + (starRingEnd ℂ) (f 0) * schwarzPickConjugate f 0 w)) ∧
+    (∀ᶠ w in 𝓝 0, 1 + (starRingEnd ℂ) (f 0) * schwarzPickConjugate f 0 w ≠ 0) := by
+  let g := schwarzPickConjugate f 0
+  let c := (starRingEnd ℂ) (f 0)
+  have hg₀ : g 0 = 0 := schwarzPickConjugate_apply_zero f 0
+  have hd : HasDerivAt g (deriv g 0) 0 :=
+    (differentiableAt_of_deriv_ne_zero h).hasDerivAt
+  have hn : (1 + c * g 0) ≠ 0 := by
+    simpa only [hg₀, mul_zero, add_zero] using (one_ne_zero : (1 : ℂ) ≠ 0)
+  have hnear : ∀ᶠ w in 𝓝 0, 1 + c * g w ≠ 0 :=
+    (hd.continuousAt.const_mul c |>.const_add 1).eventually_ne hn
+  refine ⟨?_, hnear⟩
+  apply eventuallyEq_nhds_of_eventuallyEq_nhdsNE
+  · filter_upwards [hd.tendsto_slope.eventually_ne h, hnear.filter_mono nhdsWithin_le_nhds]
+      with w hw hw'
+    have hgw (heq : g w = 0) : False :=
+      hw (by simp only [slope_def_field, hg₀, heq, sub_self, zero_div])
+    have hden : 1 - c * f w ≠ 0 := fun heq ↦
+      hgw ((schwarzPickConjugate_zero_apply f w).trans (div_eq_zero_iff.mpr (Or.inr heq)))
+    rw [eq_div_iff hw']
+    linear_combination -((eq_div_iff hden).mp (schwarzPickConjugate_zero_apply f w))
+  · simp only [schwarzPickConjugate_apply_zero, zero_add, mul_zero, add_zero, div_one]
+
+/-- At source center zero, the derivative of the Schwarz–Pick conjugate at zero is the
+normalized derivative of `f`. This holds for totalized derivatives: a nonzero conjugate
+derivative gives a local inverse Möbius formula, even without a differentiability hypothesis
+on `f`. -/
+lemma deriv_schwarzPickConjugate_zero_center (f : ℂ → ℂ) :
+    deriv (schwarzPickConjugate f 0) 0 = deriv f 0 / (1 - (starRingEnd ℂ) (f 0) * f 0) := by
+  let g := schwarzPickConjugate f 0
+  let c := (starRingEnd ℂ) (f 0)
+  by_cases hf : (1 - c * f 0 ≠ 0) ∧ DifferentiableAt ℂ f 0
+  · -- With a nonzero denominator and a differentiable input, use the chain rule.
+    simpa only [mul_zero, sub_zero, mul_one] using
+      (hasDerivAt_schwarzPickConjugate_zero hf.1 hf.2.hasDerivAt).deriv
+  by_cases h : deriv g 0 = 0
+  · -- The normalized derivative is also zero: its denominator or numerator vanishes.
+    rw [h]
+    by_cases hden : 1 - c * f 0 = 0
+    · exact (div_eq_zero_iff.mpr (Or.inr hden)).symm
+    · simp only [deriv_zero_of_not_differentiableAt (fun hd ↦ hf ⟨hden, hd⟩), zero_div]
+  -- The inverse makes `f` differentiable; a zero denominator would make `g` locally zero.
+  have hd := (differentiableAt_of_deriv_ne_zero h).hasDerivAt
+  obtain ⟨hlocal, hnear⟩ := eventuallyEq_inv_schwarzPickConjugate_zero_of_deriv_ne_zero h
+  have hder := (hd.add_const (f 0)).div ((hd.const_mul c).const_add 1) hnear.self_of_nhds
+  refine (hf ⟨?_, (hder.congr_of_eventuallyEq hlocal).differentiableAt⟩).elim
+  intro heq
+  have hvanish : g =ᶠ[𝓝 0] 0 := by
+    filter_upwards [hlocal, hnear] with w hw hwden
+    have he : f w = f 0 := by
+      rw [hw, div_eq_iff hwden]
+      linear_combination g w * heq
+    simp only [g, schwarzPickConjugate_zero_apply, he, sub_self, zero_div, Pi.zero_apply]
+  exact h (hvanish.deriv_eq.trans (congrFun deriv_zero 0))
 
 /-- **The infinitesimal Schwarz--Pick inequality.** A holomorphic self-map `f` of the open
 unit disc contracts the Poincaré metric: at every point `z` of the disc,

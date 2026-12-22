@@ -206,8 +206,8 @@ theorem norm_restrictedMap_le_of_norm_le [∀ i, Fact (0 < c i)] (hφ1 : ∀ a, 
 @[simp]
 theorem norm_restrictedMap [∀ i, Fact (0 < c i)] (hφ' : ∀ r, ‖φ r‖ = ‖r‖)
     (f : IsRestricted.subring (R := R) c) :
-    ‖restrictedMap φ hφ f‖ = ‖f‖ := by
-  simp only [norm_eq_gaussNorm, gaussNorm, coe_restrictedMap, coeff_map, hφ']
+    ‖restrictedMap φ hφ f‖ = ‖f‖ :=
+  norm_eq_of_norm_coeff_eq fun t ↦ by rw [coeff_restrictedMap, hφ']
 
 /-- A norm-preserving coefficient map is an isometry for the Gauss norms. -/
 theorem isometry_restrictedMap [∀ i, Fact (0 < c i)] (hφ' : ∀ r, ‖φ r‖ = ‖r‖) :

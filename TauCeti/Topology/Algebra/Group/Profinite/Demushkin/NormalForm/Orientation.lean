@@ -8,7 +8,7 @@ public import TauCeti.NumberTheory.Padics.GeneratedClosedSubgroups
 public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.Demushkin.NormalForm.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicUnits
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The orientations of the Demushkin normal forms

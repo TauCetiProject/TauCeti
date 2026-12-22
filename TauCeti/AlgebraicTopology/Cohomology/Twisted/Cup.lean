@@ -68,8 +68,6 @@ lemma ιTwistedChainComplex_cupCochain (p q n : ℕ) (h : p + q = n)
       (fun _ _ hij hi ↦ TauCeti.ChainComplex.ιTensorObj_tensorCochain_of_ne_left _ _ _ hij hi),
     TauCeti.ChainComplex.ιTensorObj_tensorCochain, tensorHom_comp_tensorHom_assoc]
   simp only [Category.assoc]
-  -- The two sides differ only in the proofs of the subinterval bounds.
-  rfl
 
 /-- The cup product of twisted cohomology classes, with dual chain coefficient systems and
 the pairing `μ` of their values. -/

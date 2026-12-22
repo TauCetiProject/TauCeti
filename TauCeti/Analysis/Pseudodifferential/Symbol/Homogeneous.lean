@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Basic
+public import TauCeti.Analysis.Pseudodifferential.Frequency.Cutoff
+public import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Deriv
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Smoothing
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
+import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.Cutoff
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 
 /-!
@@ -17,7 +20,11 @@ The terms `a_{m-j}` of a classical symbol `a ∼ ∑ⱼ χ(ξ) a_{m-j}(x, ξ)` a
 singular at `ξ = 0`; multiplying by a frequency cutoff `χ` turns each of them into a symbol of
 its degree. For a homogeneous symbol `a` of degree `m` on `ℝⁿ`,
 `TauCeti.HomogeneousSymbol.cutoffSymbol χ a` is the symbol `χ(ξ) a(x, ξ)` of order `m`, linear
-in `a`. Its symbol estimates are those of the cut-off term
+in `a`. It vanishes for `‖ξ‖ ≤ 1`
+(`TauCeti.HomogeneousSymbol.coefficient_cutoffSymbol_of_norm_le_one`) and has the same mixed
+derivatives as `a` for `‖ξ‖ > 2`
+(`TauCeti.HomogeneousSymbol.mixedDeriv_coefficient_cutoffSymbol_of_two_lt_norm`). Its symbol
+estimates are those of the cut-off term
 (`TauCeti.HomogeneousSymbol.exists_norm_iteratedFDeriv_smul_coefficient_le`), read on the
 coordinate directions through `TauCeti.mixedDeriv_eq_iteratedFDeriv_append`.
 
@@ -28,10 +35,13 @@ The main results are:
 * `TauCeti.HomogeneousSymbol.spatialDeriv_cutoffSymbol` and
   `HomogeneousSymbol.isSmoothing_frequencyDeriv_cutoffSymbol_sub_cutoffSymbol_frequencyDeriv`:
   differentiating the cut-off term differentiates the homogeneous symbol, exactly in the position
-  and up to a smoothing symbol in the frequency;
+  and up to a smoothing symbol in the frequency, exactly again at frequencies of norm greater than
+  `2` (`TauCeti.HomogeneousSymbol.coefficient_frequencyDeriv_cutoffSymbol_of_two_lt_norm`);
 * `TauCeti.HomogeneousSymbol.eq_zero_of_coefficient_eq_cutoffSymbol`: the cut-off term has no
   order below `m` unless `a = 0`, since homogeneity transports any extra decay at large
-  frequencies to every frequency;
+  frequencies to every frequency; in particular `cutoffSymbol χ` is injective
+  (`TauCeti.HomogeneousSymbol.cutoffSymbol_injective`), so the homogeneous terms of a classical
+  expansion are determined by the symbol;
 * `TauCeti.Symbol.ofContDiffHomogeneous`: a coefficient that is smooth on all of `ℝⁿ × ℝⁿ` and
   homogeneous of degree `m` away from `ξ = 0` is a symbol of order `m`, since it agrees with its
   cut-off term at large frequencies;
@@ -127,6 +137,20 @@ theorem spatialDeriv_cutoffSymbol (j : Fin n)
       (a.differentiableAt_coefficient (p := (x, ξ)) hξ).comp x (by fun_prop)
     rw [fderiv_fun_const_smul hd, smul_apply, coefficient_spatialDeriv _ _]
 
+/-- At frequencies of norm greater than `2`, where the cutoff is identically `1`, a frequency
+derivative of the cut-off term is the frequency derivative of the homogeneous symbol. -/
+theorem coefficient_frequencyDeriv_cutoffSymbol_of_two_lt_norm (j : Fin n)
+    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) {x ξ : CoordinateSpace n}
+    (hξ : 2 < ‖ξ‖) :
+    (Symbol.frequencyDeriv j (cutoffSymbol χ a)).coefficient (x, ξ) =
+      (a.frequencyDeriv (EuclideanSpace.single j 1)).coefficient (x, ξ) := by
+  have hev : (fun η => χ η • a.coefficient (x, η)) =ᶠ[𝓝 ξ] fun η => a.coefficient (x, η) := by
+    filter_upwards [χ.eventuallyEq_one_of_two_lt_norm hξ] with η hη
+    rw [hη, Pi.one_apply, one_smul]
+  simp only [Symbol.coefficient_frequencyDeriv, coefficient_cutoffSymbol, coordinateDeriv_cons,
+    coordinateDeriv_nil]
+  rw [hev.fderiv_eq, coefficient_frequencyDeriv _ _ (norm_pos_iff.1 (by linarith))]
+
 /-- A frequency derivative of the cut-off term is the cut-off term of the frequency derivative, up
 to a smoothing symbol: the two agree at all frequencies of norm greater than `2`, where the cutoff
 is identically `1`. -/
@@ -138,14 +162,9 @@ theorem isSmoothing_frequencyDeriv_cutoffSymbol_sub_cutoffSymbol_frequencyDeriv 
     cutoffSymbol χ (a.frequencyDeriv (EuclideanSpace.single j 1))
   have hR : ∀ x ξ, 3 ≤ ‖ξ‖ → d.coefficient (x, ξ) = 0 := fun x ξ hξ => by
     have hξ2 : 2 < ‖ξ‖ := by linarith
-    have hξ0 : ξ ≠ 0 := norm_pos_iff.1 (by linarith)
-    have hev : (fun η => χ η • a.coefficient (x, η)) =ᶠ[𝓝 ξ] fun η => a.coefficient (x, η) := by
-      filter_upwards [χ.eventuallyEq_one_of_two_lt_norm hξ2] with η hη
-      rw [hη, Pi.one_apply, one_smul]
-    simp only [d, Symbol.coefficient_sub, Pi.sub_apply, Symbol.coefficient_frequencyDeriv,
-      coefficient_cutoffSymbol, coordinateDeriv_cons, coordinateDeriv_nil]
-    rw [hev.fderiv_eq, χ.apply_eq_one_of_two_le_norm hξ2.le, one_smul,
-      coefficient_frequencyDeriv _ _ hξ0, sub_self]
+    simp only [d, Symbol.coefficient_sub, Pi.sub_apply,
+      coefficient_frequencyDeriv_cutoffSymbol_of_two_lt_norm χ j a hξ2,
+      coefficient_cutoffSymbol_of_two_le_norm χ _ hξ2.le, sub_self]
   rw [← Symbol.ext (Symbol.coefficient_ofBoundedFrequencySupport (m := m - 1) _
     d.contDiff_coefficient 3 hR)]
   exact Symbol.isSmoothing_ofBoundedFrequencySupport _ _ 3 hR
@@ -162,6 +181,31 @@ theorem eq_zero_of_coefficient_eq_cutoffSymbol {m' : ℝ} (hm : m' < m)
   have h := hbC x rfl η
   rwa [mixedDeriv_nil_nil, hb, coefficient_cutoffSymbol_of_two_le_norm χ a hη, List.length_nil,
     Nat.cast_zero, sub_zero] at h
+
+/-- A homogeneous symbol is determined by its cut-off term. -/
+theorem cutoffSymbol_injective :
+    Function.Injective (cutoffSymbol χ :
+      HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m →ₗ[ℂ] Symbol n V W m) :=
+  (injective_iff_map_eq_zero _).2 fun a ha =>
+    eq_zero_of_coefficient_eq_cutoffSymbol χ (sub_one_lt m) (a := a) (0 : Symbol n V W (m - 1))
+      (by rw [ha, Symbol.coefficient_zero, Symbol.coefficient_zero])
+
+/-- For `‖ξ‖ ≤ 1` the cut-off term vanishes. -/
+theorem coefficient_cutoffSymbol_of_norm_le_one
+    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) (x : CoordinateSpace n)
+    {ξ : CoordinateSpace n} (hξ : ‖ξ‖ ≤ 1) : (cutoffSymbol χ a).coefficient (x, ξ) = 0 := by
+  simp [χ.apply_eq_zero_of_norm_le_one hξ]
+
+/-- Beyond the transition annulus of the cutoff, the cut-off term has the same mixed derivatives
+as the homogeneous symbol. -/
+theorem mixedDeriv_coefficient_cutoffSymbol_of_two_lt_norm
+    (a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m) (α β : List (Fin n))
+    (x : CoordinateSpace n) {ξ : CoordinateSpace n} (hξ : 2 < ‖ξ‖) :
+    mixedDeriv α β (cutoffSymbol χ a).coefficient x ξ = mixedDeriv α β a.coefficient x ξ := by
+  refine Filter.EventuallyEq.mixedDeriv_eq ?_ α β
+  filter_upwards [(continuous_snd.tendsto (x, ξ)).eventually
+    (χ.eventuallyEq_one_of_two_lt_norm hξ)] with p hp
+  rw [coefficient_cutoffSymbol, hp, Pi.one_apply, one_smul]
 
 end HomogeneousSymbol
 
@@ -215,6 +259,22 @@ theorem isHomogeneousAbove_iff {a : Symbol n V W m} :
 theorem IsHomogeneousAbove.mono {a : Symbol n V W m} (ha : a.IsHomogeneousAbove μ R)
     (h : R ≤ R') : a.IsHomogeneousAbove μ R' :=
   fun x ξ hξ => ha x ξ (h.trans hξ)
+
+/-- Homogeneity above a radius transports along an equality of degrees, for instance when the
+degree is rewritten into a form that is equal but not syntactically so. -/
+theorem IsHomogeneousAbove.congr_degree {μ' : ℝ} {a : Symbol n V W m}
+    (ha : a.IsHomogeneousAbove μ R) (h : μ = μ') : a.IsHomogeneousAbove μ' R :=
+  h ▸ ha
+
+/-- Homogeneity above a radius does not depend on the order in which the symbol is read. -/
+@[simp]
+theorem isHomogeneousAbove_inclusion_iff {m' : ℝ} {a : Symbol n V W m} (h : m ≤ m') :
+    (inclusion h a).IsHomogeneousAbove μ R ↔ a.IsHomogeneousAbove μ R := by
+  simp only [isHomogeneousAbove_iff, coefficient_inclusion]
+
+theorem IsHomogeneousAbove.inclusion {m' : ℝ} {a : Symbol n V W m}
+    (ha : a.IsHomogeneousAbove μ R) (h : m ≤ m') : (inclusion h a).IsHomogeneousAbove μ R :=
+  (isHomogeneousAbove_inclusion_iff h).2 ha
 
 /-- The cut-off term `χ(ξ) a(x, ξ)` of a homogeneous symbol of degree `m` is homogeneous of degree
 `m` above the radius `2`, where the cutoff is `1`. -/

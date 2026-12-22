@@ -125,7 +125,8 @@ def preimageThomPairIso :
 theorem preimageThomPairIso_hom_fst_apply
     (v : (TopPair.ofSubset (liftHom F E ι ⁻¹' zeroSectionCompl F E)).fst) :
     TopPair.Hom.fst (preimageThomPairIso F E ι).hom v = v := by
-  simp only [preimageThomPairIso, TopPair.ofSubsetIso_hom, Homeomorph.coe_refl, TopCat.ofHom_id,
+  simp only [preimageThomPairIso, TopPair.ofSubsetIso_hom, Homeomorph.toContinuousMap_refl,
+      TopCat.ofHom_id,
     TopPair.ofSubsetMap_fst_apply, TopCat.hom_id, ContinuousMap.coe_id]
   exact id_eq v
 
@@ -419,8 +420,7 @@ def thomPairSingularHomologyEquivTwistedHomology :
     ((homologyThomMapDeckEquiv (E := E) hι ω hg h).trans
       (IsCoveringMap.signHomologyLinearEquiv (E := TopCat.of (VectorBundleOrientationCover F E ι))
         (p := TopCat.ofHom projection) (isCoveringMap_proj hι) K
-        (σ := (deck (F := F) (E := E) (ι := ι) :
-          C(VectorBundleOrientationCover F E ι, VectorBundleOrientationCover F E ι)))
+        (σ := (deck (F := F) (E := E) (ι := ι)).toContinuousMap)
         proj_comp_deck (fun q ↦ deck_deck q) (isQuotientCoveringMap_proj hι).finite_fiber p).symm)
 
 /-- **The twisted Thom isomorphism read on the orientation cover.** Reading a class of
@@ -432,8 +432,7 @@ theorem signHomologyToCover_thomPairSingularHomologyEquivTwistedHomology
     (x : ((thomPair F E).singularHomology (ModuleCat.of K K) m : ModuleCat.{w} K)) :
     (IsCoveringMap.signHomologyToCover (E := TopCat.of (VectorBundleOrientationCover F E ι))
         (p := TopCat.ofHom projection) (isCoveringMap_proj hι) K
-        (σ := (deck (F := F) (E := E) (ι := ι) :
-          C(VectorBundleOrientationCover F E ι, VectorBundleOrientationCover F E ι)))
+        (σ := (deck (F := F) (E := E) (ι := ι)).toContinuousMap)
         proj_comp_deck (isQuotientCoveringMap_proj hι).finite_fiber p).hom
         (thomPairSingularHomologyEquivTwistedHomology hι ω hg h x) =
       (homologyThomMap F ((projection : C(VectorBundleOrientationCover F E ι, B)) *ᵖ E)
@@ -445,8 +444,7 @@ theorem signHomologyToCover_thomPairSingularHomologyEquivTwistedHomology
   (IsCoveringMap.coe_signHomologyLinearEquiv_apply
     (E := TopCat.of (VectorBundleOrientationCover F E ι)) (p := TopCat.ofHom projection)
     (isCoveringMap_proj hι) K
-    (σ := (deck (F := F) (E := E) (ι := ι) :
-      C(VectorBundleOrientationCover F E ι, VectorBundleOrientationCover F E ι)))
+    (σ := (deck (F := F) (E := E) (ι := ι)).toContinuousMap)
     proj_comp_deck (fun q ↦ deck_deck q) (isQuotientCoveringMap_proj hι).finite_fiber p
     _).symm.trans
     ((congrArg Subtype.val (LinearEquiv.apply_symm_apply _ _)).trans

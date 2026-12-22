@@ -40,7 +40,7 @@ reads `2 bar∂ξ + C ξ = 0`.
   construction lives in `TauCeti.Analysis.Complex.Wirtinger.Similarity.Transported`, which this
   file imports.
 * Orders of zeros. `z²` has an isolated zero of order `2` at `0`, and by
-  `TauCeti.eq_of_eventually_mul_eq_sub_pow_mul` the exponent of every local factorization
+  `ContinuousAt.eq_of_eventually_smul_eq_sub_zpow_smul` the exponent of every local factorization
   `e^{-conj z} z² = zᵐ v`, with `v` continuous and nonzero at `0`, is `2`.
 
 ## Main declarations
@@ -146,11 +146,11 @@ example : analyticOrderAt (fun w : ℂ ↦ w ^ 2) 0 = 2 ∧ ∀ᶠ w in 𝓝[≠
 `wᵐ v w`, with `v` continuous and nonzero at `0`, is `2`. -/
 theorem eq_two_of_eventually_cexp_neg_conj_mul_sq_eq {v : ℂ → ℂ} {m : ℕ} (hv : ContinuousAt v 0)
     (hv₀ : v 0 ≠ 0) (h : ∀ᶠ w in 𝓝 0, cexp (-conj w) * w ^ 2 = w ^ m * v w) : m = 2 :=
-  eq_of_eventually_mul_eq_sub_pow_mul (Φ := fun w ↦ cexp (-conj w)) (σ := fun w ↦ w ^ 2)
-    (by fun_prop) (exp_ne_zero _)
+  Int.ofNat_inj.mp <| ContinuousAt.eq_of_eventually_smul_eq_sub_zpow_smul
+    (Φ := fun w ↦ cexp (-conj w)) (σ := fun w ↦ w ^ 2) (by fun_prop) (exp_ne_zero _)
     (analyticAt_id.pow 2)
     (by simpa [Pi.pow_def] using analyticOrderAt_centeredMonomial (z₀ := (0 : ℂ)) (n := 2))
-    hv hv₀ (by simpa using h)
+    hv hv₀ (by simpa using h.filter_mono nhdsWithin_le_nhds)
 
 /-! ### A flat solution with a non-integrable coefficient -/
 

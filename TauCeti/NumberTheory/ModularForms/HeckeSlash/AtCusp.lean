@@ -282,7 +282,7 @@ theorem exists_qExpansion_coeff_translate_heckeTNat [NeZero N] (hp : p.Prime)
       (hper δ₁) (ModularFormClass.holo _) (hbdd δ₁) τ).add
       (scaleRep_def p ▸ TauCeti.hasSum_slash_natDiagGL_d_one k hN (hper δ₂)
         (ModularFormClass.holo _) (hbdd δ₂) τ)
-  exact (TauCeti.UpperHalfPlane.qExpansion_coeff_unique hN'
+  exact (UpperHalfPlane.qExpansion_coeff_unique hN'
     (ModularFormClass.analyticAt_cuspFunction_zero (translate (heckeTNat k p f) (mapGL ℝ γ))
       hN' (hNδ γ)) hsum n).symm
 

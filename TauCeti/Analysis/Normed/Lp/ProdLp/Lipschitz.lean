@@ -15,6 +15,10 @@ For `1 ≤ p ≤ ∞`, the componentwise map `(x, y) ↦ (f x, g y)` of a `K₁`
 (`LipschitzWith.withLpProdMap`). This is the Lipschitz counterpart of Mathlib's
 `Isometry.withLpProdMap`. A typical instance is a map of `WithLp 2 (ℝ × E)` that keeps the first
 coordinate and moves the second by a Lipschitz map of `E`, with constant `max 1 K`.
+
+The two coordinate projections of `WithLp p (α × β)` are `1`-Lipschitz
+(`WithLp.prod_lipschitzWith_fst`, `WithLp.prod_lipschitzWith_snd`), the projection counterparts of
+Mathlib's `WithLp.prod_lipschitzWith_ofLp`.
 -/
 
 public section
@@ -23,6 +27,14 @@ open scoped ENNReal NNReal
 
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)] {α β α' β' : Type*} [PseudoEMetricSpace α]
   [PseudoEMetricSpace β] [PseudoEMetricSpace α'] [PseudoEMetricSpace β']
+
+/-- The projection of `WithLp p (α × β)` onto its first factor is `1`-Lipschitz. -/
+theorem WithLp.prod_lipschitzWith_fst : LipschitzWith 1 (WithLp.fst : WithLp p (α × β) → α) :=
+  LipschitzWith.of_edist_le WithLp.edist_fst_le
+
+/-- The projection of `WithLp p (α × β)` onto its second factor is `1`-Lipschitz. -/
+theorem WithLp.prod_lipschitzWith_snd : LipschitzWith 1 (WithLp.snd : WithLp p (α × β) → β) :=
+  LipschitzWith.of_edist_le WithLp.edist_snd_le
 
 /-- The componentwise map `(x, y) ↦ (f x, g y)` of a `K₁`-Lipschitz map `f` and a `K₂`-Lipschitz
 map `g` is `max K₁ K₂`-Lipschitz on the `ℓ^p` products. -/

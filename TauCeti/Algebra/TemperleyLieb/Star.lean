@@ -47,6 +47,7 @@ The hypothesis on `δ` is the instance argument `Fact (IsSelfAdjoint δ)`; for a
 * `TauCeti.TemperleyLieb.map_star_iff`: the universal property as a star algebra.
 * `TauCeti.TemperleyLieb.strandIncl_star`, `TauCeti.TemperleyLieb.aug_star`: the strand inclusion
   and the augmentation preserve the star structure.
+* `TauCeti.TemperleyLieb.strandShift_star` gives the first-strand analogue of `strandIncl_star`.
 * `TauCeti.TemperleyLieb.isSelfAdjoint_loop_of_reverse`: even without involutivity, a
   conjugate-linear product reversal fixing the two-strand generator forces self-adjoint `δ`.
 * `TauCeti.TemperleyLieb.isSelfAdjoint_of_star_e`: the specialization to a star structure.
@@ -173,11 +174,30 @@ theorem strandIncl_star (x : TemperleyLieb R δ (n + 1)) :
     strandIncl (star x) = star (strandIncl x) :=
   map_star_iff.mpr (fun i ↦ by simpa using isSelfAdjoint_e (δ := δ) (n := n + 2) i.castSucc) x
 
+/-- Adding a straight strand at any level `n ≥ 0` commutes with the analytic adjoint. -/
+@[simp]
+theorem strandInclAll_star (n : ℕ) (x : TemperleyLieb R δ n) :
+    strandInclAll n (star x) = star (strandInclAll n x) := by
+  cases n with
+  | zero =>
+    rw [eq_algebraMap_aug_of_le_one (Nat.zero_le 1) x]
+    simp [Algebra.algebraMap_eq_smul_one]
+  | succ _ => rw [strandInclAll_succ, strandIncl_star]
+
 /-- The augmentation conjugates: on at most one strand, where the algebra is the base ring, the
 analytic adjoint is the star of `R`. -/
 @[simp]
 theorem aug_star (x : TemperleyLieb R δ n) : aug (star x) = star (aug x) :=
   map_star_iff.mpr (fun i ↦ by simp [IsSelfAdjoint]) x
+
+/-- The first-strand shift preserves the analytic adjoint. -/
+@[simp]
+theorem strandShift_star (n : ℕ)
+    (x : TemperleyLieb R δ n) : strandShift n (star x) = star (strandShift n x) := by
+  apply map_star_iff.mpr _ x
+  cases n with
+  | zero => exact fun i ↦ Fin.elim0 i
+  | succ n => intro i; rw [strandShift_e]; exact isSelfAdjoint_e _
 
 end Construction
 

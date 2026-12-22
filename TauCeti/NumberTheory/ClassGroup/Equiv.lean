@@ -27,12 +27,16 @@ computed on ideal classes.
   the class of a unit fractional ideal over the canonical fraction field.
 * `ClassGroup.mulEquiv_mk`: the same computation over arbitrary fraction fields, as an `rw`-form
   with the target fraction field explicit.
+* `FractionalIdeal.ringEquivOfRingEquiv_toPrincipalIdeal`: transporting a principal fractional
+  ideal `(u)` gives the principal fractional ideal of the transported unit.
 * `ClassGroup.mulEquiv_refl`: the identity ring equivalence induces the identity on class groups.
 * `ClassGroup.mulEquiv_trans`: induced equivalences respect composition.
 * `ClassGroup.mulEquiv_symm`: the inverse induced equivalence comes from the inverse ring
   equivalence.
 * `ClassGroup.mulEquivHom`: the induced action bundled as a monoid homomorphism
   `(R ≃+* R) →* MulAut (ClassGroup R)`.
+* `ClassGroup.mulEquiv_pow`: powers of a ring automorphism induce powers of its class-group
+  automorphism.
 * `ClassGroup.mulEquiv_involutive`: an involutive ring equivalence acts involutively on the class
   group.
 * `ClassGroup.mulEquiv_apply_eq_inv_of_isPrincipal_mul_map`: if `I · (Ideal.map f I)` is principal
@@ -112,6 +116,22 @@ theorem mulEquiv_mk {K : Type*} (L : Type*) [Field K] [Field L] [Algebra R K]
     FractionalIdeal.canonicalEquiv_eq_ringEquivOfRingEquiv, MonoidHom.coe_ofClass,
     RingEquiv.toMulEquiv_eq_coe, RingEquiv.coe_toMulEquiv] using key I
 
+/-- `FractionalIdeal.ringEquivOfRingEquiv f` sends the principal fractional ideal of a unit `u` to
+the principal fractional ideal of its image under `IsFractionRing.ringEquivOfRingEquiv f`. This is
+Mathlib's `FractionalIdeal.ringEquivOfRingEquiv_spanSingleton` on units, the form in which the
+classes of principal ideals enter `ClassGroup.mulEquiv_mk`. -/
+theorem _root_.FractionalIdeal.ringEquivOfRingEquiv_toPrincipalIdeal {K : Type*} (L : Type*)
+    [Field K] [Field L] [Algebra R K] [Algebra S L] [IsFractionRing R K] [IsFractionRing S L]
+    (f : R ≃+* S) (u : Kˣ) :
+    Units.mapEquiv (FractionalIdeal.ringEquivOfRingEquiv K L f).toMulEquiv
+        (toPrincipalIdeal R K u) =
+      toPrincipalIdeal S L
+        (Units.mapEquiv (IsFractionRing.ringEquivOfRingEquiv f).toMulEquiv u) := by
+  refine Units.ext ?_
+  simp only [Units.coe_mapEquiv, coe_toPrincipalIdeal, RingEquiv.toMulEquiv_eq_coe,
+    RingEquiv.coe_toMulEquiv]
+  exact FractionalIdeal.ringEquivOfRingEquiv_spanSingleton K L f (u : K)
+
 /-- The identity ring equivalence induces the identity class-group equivalence. -/
 @[simp] theorem mulEquiv_refl :
     ClassGroup.mulEquiv (RingEquiv.refl R) = MulEquiv.refl (ClassGroup R) := by
@@ -182,6 +202,12 @@ noncomputable def mulEquivHom : (R ≃+* R) →* MulAut (ClassGroup R) where
 @[simp] theorem mulEquivHom_apply (f : R ≃+* R) :
     mulEquivHom f = ClassGroup.mulEquiv f := by
   simp [mulEquivHom]
+
+/-- The `n`-th power of a ring automorphism induces the `n`-th power of its class-group
+automorphism. -/
+@[simp] theorem mulEquiv_pow (f : R ≃+* R) (n : ℕ) :
+    ClassGroup.mulEquiv (f ^ n) = ClassGroup.mulEquiv f ^ n := by
+  rw [← mulEquivHom_apply, map_pow, mulEquivHom_apply]
 
 /-- An involutive ring equivalence induces an involution on the class group. This is the form
 used for quadratic conjugation; it is the pointwise specialization of `ClassGroup.mulEquivHom`

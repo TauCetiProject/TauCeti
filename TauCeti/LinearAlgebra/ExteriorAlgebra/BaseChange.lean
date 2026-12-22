@@ -45,17 +45,9 @@ theorem baseChangeEquiv_symm_ι (x : A ⊗[R] M) :
   | tmul a m => exact baseChangeEquiv_symm_apply R M A a m
   | add x y hx hy => simp only [map_add, hx, hy]
 
-/-- On wedges of pure tensors the scalar coefficients multiply. -/
-@[simp]
-theorem baseChangeEquiv_symm_ιMulti_tmul {n : ℕ} (a : Fin n → A) (m : Fin n → M) :
-    (baseChangeEquiv R M A).symm (ιMulti A n fun i ↦ a i ⊗ₜ[R] m i) =
-      (∏ i, a i) ⊗ₜ[R] ιMulti R n m := by
-  induction n with
-  | zero => simp [ιMulti_zero_apply, Algebra.TensorProduct.one_def]
-  | succ n ih =>
-      simp only [ιMulti_succ_apply, map_mul, baseChangeEquiv_symm_ι, LinearMap.baseChange_tmul,
-        Matrix.vecTail, Function.comp_def, ih, Algebra.TensorProduct.tmul_mul_tmul,
-        Fin.prod_univ_succ]
+-- Mathlib's `ExteriorAlgebra.baseChangeEquiv_symm_ιMulti_tmul` is not a simp lemma; TauCeti's
+-- copy was.
+attribute [simp] baseChangeEquiv_symm_ιMulti_tmul
 
 /-- The inverse base-change comparison is natural in the module. -/
 @[simp]

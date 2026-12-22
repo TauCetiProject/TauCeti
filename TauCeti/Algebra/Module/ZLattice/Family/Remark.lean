@@ -94,7 +94,7 @@ theorem torusFamilyRemarkCommSq :
     letI := periodAddAction fun y ↦ (P y).comp α.toLinearMap
     letI := periodAddAction P
     CommSq
-      (TopCat.ofHom (torusFamilyRemarkHomeomorph P α : C(_, _)))
+      (TopCat.ofHom (torusFamilyRemarkHomeomorph P α).toContinuousMap)
       (TopCat.ofHom ⟨torusFamilyProjection fun y ↦ (P y).comp α.toLinearMap,
         continuous_torusFamilyProjection _⟩)
       (TopCat.ofHom ⟨torusFamilyProjection P, continuous_torusFamilyProjection P⟩)

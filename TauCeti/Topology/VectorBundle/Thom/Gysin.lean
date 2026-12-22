@@ -44,7 +44,9 @@ inverse of the Thom map (`TauCeti.exact_singularCup_eulerClass_singularCohomolog
 `TauCeti.exact_singularCohomologyMap_gysinδ`, `TauCeti.exact_gysinδ_singularCup_eulerClass`). Each
 statement asks for the bijectivity, or only the surjectivity, of the Thom map in the single degree
 that it uses. Below the rank, where these degrees do not exist, the sequences of the Thom pair
-above apply directly.
+above apply directly. When the Euler class vanishes, the cup products with `e(u) = 0` that form the
+kernel of the pullback along `π₀` all vanish, so this pullback is injective
+(`TauCeti.injective_singularCohomologyMap_zeroSectionComplProjHom_of_eulerClass_eq_zero`).
 
 When the fibre norm is continuous on the total space, for instance for a continuous Riemannian
 bundle, the inclusion `S(E) → E₀` of the sphere bundle (`TauCeti.sphereBundleInclusion`) is a
@@ -66,6 +68,8 @@ and the connecting map
 * `TauCeti.exact_singularCup_eulerClass_singularCohomologyMap`,
   `TauCeti.exact_singularCohomologyMap_gysinδ`, `TauCeti.exact_gysinδ_singularCup_eulerClass`:
   the Gysin sequence of a class whose Thom map is bijective.
+* `TauCeti.injective_singularCohomologyMap_zeroSectionComplProjHom_of_eulerClass_eq_zero`: a
+  vanishing Euler class makes the pullback to `E₀` injective.
 * `TauCeti.exact_singularCup_eulerClass_singularCohomologyMap_sphereBundleProj`,
   `TauCeti.exact_singularCohomologyMap_sphereBundleProj_sphereGysinδ`,
   `TauCeti.exact_sphereGysinδ_singularCup_eulerClass`: the Gysin sequence of the sphere bundle.
@@ -107,7 +111,6 @@ def gysinδ {n q l m : ℕ} (hl : l + 1 = m) (h : q + n = m)
 
 /-- The Thom map sends the Gysin connecting map to the connecting morphism of the pair `(E, E₀)`:
 `π^*(gysinδ y) ⌣ u = δ y`. -/
-@[simp]
 theorem thomMap_gysinδ {n q l m : ℕ} (hl : l + 1 = m) (h : q + n = m)
     (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
     (hu : Function.Bijective (thomMap F E M n q m h u))
@@ -183,10 +186,24 @@ theorem exact_gysinδ_singularCup_eulerClass {n q l m : ℕ} (hl : l + 1 = m) (h
   exact ⟨fun ⟨y, hy⟩ ↦ ⟨y, (gysinδ_eq_iff F E M hl h u hu y a).2 hy.symm⟩,
     fun ⟨y, hy⟩ ↦ ⟨y, ((gysinδ_eq_iff F E M hl h u hu y a).1 hy).symm⟩⟩
 
+/-- **A vanishing Euler class makes the pullback to `E₀` injective.** If the Thom map of
+`u ∈ Hⁿ(E, E₀; K)` is surjective in degree `p` and the Euler class of `u` vanishes, then the
+pullback `Hᵐ(B; M) ⟶ Hᵐ(E₀; M)` along `π₀ : E₀ → B` is injective, for `p + n = m`. -/
+theorem injective_singularCohomologyMap_zeroSectionComplProjHom_of_eulerClass_eq_zero
+    {n p m : ℕ} (h : p + n = m)
+    (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
+    (hu : Function.Surjective (thomMap F E M n p m h u))
+    (he : eulerClass (ModuleCat.of K K) K (ModuleCat.of K K) F E n u = 0) :
+    Function.Injective (TopCat.singularCohomologyMap (R := ModuleCat.of K K) (k := K) (M := M)
+      (zeroSectionComplProjHom F E) m) := by
+  refine (injective_iff_map_eq_zero _).2 fun y hy ↦ ?_
+  obtain ⟨a, rfl⟩ := (exact_singularCup_eulerClass_singularCohomologyMap F E M h u hu y).1 hy
+  rw [he]
+  exact LinearMap.congr_fun (map_zero _) a
+
 variable {F E M}
 
 /-- The cup product with the Euler class followed by the pullback along `π₀ : E₀ → B` is zero. -/
-@[simp]
 theorem singularCohomologyMap_zeroSectionComplProjHom_singularCup_eulerClass {n p m : ℕ}
     (h : p + n = m)
     (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
@@ -199,7 +216,6 @@ theorem singularCohomologyMap_zeroSectionComplProjHom_singularCup_eulerClass {n 
     m).apply_apply_eq_zero _
 
 /-- The pullback along `π₀ : E₀ → B` followed by the Gysin connecting map is zero. -/
-@[simp]
 theorem gysinδ_singularCohomologyMap_zeroSectionComplProjHom {n q l m : ℕ} (hl : l + 1 = m)
     (h : q + n = m)
     (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
@@ -209,7 +225,6 @@ theorem gysinδ_singularCohomologyMap_zeroSectionComplProjHom {n q l m : ℕ} (h
   (exact_singularCohomologyMap_gysinδ F E M hl h u hu).apply_apply_eq_zero x
 
 /-- The Gysin connecting map followed by the cup product with the Euler class is zero. -/
-@[simp]
 theorem singularCup_gysinδ_eulerClass {n q l m : ℕ} (hl : l + 1 = m) (h : q + n = m)
     (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
     (hu : Function.Bijective (thomMap F E M n q m h u))
@@ -268,7 +283,6 @@ theorem sphereGysinδ_eq_iff {n q l m : ℕ} (hl : l + 1 = m) (h : q + n = m)
 
 /-- The Gysin connecting map of the sphere bundle on the restriction of a class of `E₀` is the
 Gysin connecting map of `E₀`. -/
-@[simp]
 theorem sphereGysinδ_singularCohomologyMap {n q l m : ℕ} (hl : l + 1 = m) (h : q + n = m)
     (u : (thomPair F E).singularCohomology (ModuleCat.of K K) K (ModuleCat.of K K) n)
     (hu : Function.Bijective (thomMap F E M n q m h u))

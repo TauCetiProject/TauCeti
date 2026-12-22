@@ -93,7 +93,7 @@ theorem ordFrac_norm_eq_coe_of_length_eq {b : B} (hb : b ≠ 0) {n : ℕ}
       LinearMap.range ((φ.restrictScalars A).restrict hφM) := by
     ext ⟨x, hx⟩
     simp only [Submodule.mem_map, Submodule.restrictScalars_mem, Ideal.mem_span_singleton',
-      LinearMap.mem_range, Subtype.ext_iff, LinearEquiv.coe_coe, Subtype.exists]
+      LinearMap.mem_range, Subtype.ext_iff, LinearEquiv.coe_toLinearMap, Subtype.exists]
     constructor
     · rintro ⟨_, ⟨a, rfl⟩, rfl⟩
       exact ⟨f a, ⟨a, rfl⟩, by rw [LinearEquiv.ofInjective_apply]; simp [φ, f, mul_comm]⟩
@@ -225,7 +225,7 @@ theorem ordFrac_norm_eq_finprod_of_isLocalization {r : L} (hr : r ≠ 0) :
     ((e m).toRingHom.comp (algebraMap B (Localization.AtPrime m.asIdeal))).toAlgebra
   have (m : MaximalSpectrum B) : IsLocalization.AtPrime (R m) m.asIdeal :=
     IsLocalization.isLocalization_of_algEquiv m.asIdeal.primeCompl
-      (AlgEquiv.ofRingEquiv (f := (e m).toRingEquiv) fun _ ↦ rfl)
+      (AlgEquiv.ofCommutes (e := (e m).toRingEquiv) fun _ ↦ rfl)
   have (m : MaximalSpectrum B) : IsScalarTower B (R m) L := .of_algebraMap_eq' <|
     IsLocalization.ringHom_ext S <| RingHom.ext fun x ↦ by
       simp +zetaDelta [RingHom.algebraMap_toAlgebra, ← IsScalarTower.algebraMap_apply]

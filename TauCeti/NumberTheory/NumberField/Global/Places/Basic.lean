@@ -55,7 +55,15 @@ products over the places give absolute heights.
   has normalized absolute value `1` at all but finitely many places.
 * `TauCeti.GlobalNumberFields.finprod_normalizedAbsValue_eq_one`: the product formula, as a single
   product over all places of `K`; `TauCeti.GlobalNumberFields.finprod_normAbs_eq_one` is its
-  degree-normalized form.
+  degree-normalized form, and `TauCeti.GlobalNumberFields.prod_rpow_mul_finprod_rpow_eq_one`
+  splits it into the infinite places and the finite places, with norms in the completions.
+* `TauCeti.GlobalNumberFields.inv_abs_norm_le_prod_normalizedAbsValue_inl`: for an algebraic
+  integer `x` and a finite set `S` of finite places, `|N_{K/ℚ}(x)|⁻¹ ≤ ∏_{v ∈ S} ‖x‖_v`.
+* `NumberField.prod_inv_finitePlace_le_prod_infinitePlace`: the product formula bounds the
+  inverse product over a finite set of finite places when the element is integral elsewhere.
+* `TauCeti.GlobalNumberFields.finprod_eq_prod_sum_infinitePlace`: a product over the places
+  that is supported on a finite set `S` of finite places and the infinite places is a finite
+  product indexed by `S ⊕ InfinitePlace K`.
 * `TauCeti.GlobalNumberFields.hasFiniteMulSupport_iSup_normalizedAbsValue`: a nonzero tuple has
   largest normalized absolute value `1` at all but finitely many places.
 * `TauCeti.GlobalNumberFields.one_lt_prod_infinitePlace_pow_mult`: a nonzero algebraic integer
@@ -222,6 +230,21 @@ theorem finprod_normalizedAbsValue_inl (hx : x ≠ 0) :
       (f := fun w : FinitePlace K ↦ w x),
     FinitePlace.prod_eq_inv_abs_norm hx]
 
+/-- For an algebraic integer `x` and a finite set `S` of finite places of `K`, the product of the
+normalized absolute values `‖x‖_v` over `S` is at least `|N_{K/ℚ}(x)|⁻¹`, which for `x ≠ 0` is the
+product over all finite places: the factors outside `S` are at most `1`. For `x = 0` the left
+side is `0⁻¹ = 0`. -/
+theorem inv_abs_norm_le_prod_normalizedAbsValue_inl (x : 𝓞 K)
+    (S : Finset (HeightOneSpectrum (𝓞 K))) :
+    ((|Algebra.norm ℚ (algebraMap (𝓞 K) K x)|⁻¹ : ℚ) : ℝ) ≤
+      ∏ v ∈ S, normalizedAbsValue (.inl v) (algebraMap (𝓞 K) K x) := by
+  rcases eq_or_ne (algebraMap (𝓞 K) K x) 0 with hx' | hx'
+  · simp [hx']
+  rw [← finprod_normalizedAbsValue_inl hx']
+  exact Finset.finprod_le_prod_of_le_one₀ S
+    (by simpa only [normalizedAbsValue_inl] using hasFiniteMulSupport_adicAbv hx')
+    (fun v ↦ normalizedAbsValue_nonneg _ _) fun v _ ↦ normalizedAbsValue_inl_algebraMap_le_one v x
+
 /-- **The product formula** for a number field, as a single product over all of its places, finite
 and infinite, of the normalized absolute values. -/
 theorem finprod_normalizedAbsValue_eq_one (hx : x ≠ 0) :
@@ -328,6 +351,38 @@ theorem finprod_normAbs_eq_one (hx : x ≠ 0) : ∏ᶠ v : Place K, normAbs v x 
   simp_rw [normAbs_pow_finrank]
   exact finprod_normalizedAbsValue_eq_one hx
 
+/-- **The product formula** for the degree-normalized absolute values, split into a finite product
+over the infinite places and a product over the finite places, with the finite factors written as
+norms in the completions `v.adicCompletion K`. -/
+theorem prod_rpow_mul_finprod_rpow_eq_one (hx : x ≠ 0) :
+    (∏ w : InfinitePlace K, w x ^ ((w.mult : ℝ) / Module.finrank ℚ K)) *
+      ∏ᶠ v : HeightOneSpectrum (𝓞 K),
+        ‖algebraMap K (v.adicCompletion K) x‖ ^ ((1 : ℝ) / Module.finrank ℚ K) = 1 := by
+  have h := finprod_normAbs_eq_one hx
+  rw [finprod_sum_type _ ((hasFiniteMulSupport_normAbs hx).comp_of_injective
+    Sum.inl_injective) (Set.toFinite _),
+    finprod_eq_prod_of_fintype (fun w : InfinitePlace K ↦ normAbs (.inr w) x)] at h
+  simp only [normAbs_inl, normAbs_inr] at h
+  rw [mul_comm]
+  refine Eq.trans ?_ h
+  congr 1
+  refine finprod_congr fun v ↦ ?_
+  rw [FinitePlace.norm_algebraMap_adicCompletion_eq_adicAbv]
+
+/-- A function on the places which is `1` at every finite place outside a finite set `S` has
+product over all places equal to its product over the places of `S` and the infinite places. -/
+theorem finprod_eq_prod_sum_infinitePlace {M : Type*} [CommMonoid M]
+    (S : Finset (HeightOneSpectrum (𝓞 K))) (f : Place K → M)
+    (hf : ∀ v ∉ S, f (Sum.inl v) = 1) :
+    ∏ᶠ v, f v = ∏ v : S ⊕ InfinitePlace K, f (v.map Subtype.val id) := by
+  classical
+  rw [finprod_eq_prod_of_mulSupport_subset f (s := S.disjSum Finset.univ) ?_,
+    Finset.prod_disjSum, Fintype.prod_sum_type, ← S.prod_coe_sort]
+  · simp
+  · rintro (v | v) hv
+    · exact Finset.inl_mem_disjSum.mpr (by_contra fun h ↦ hv (hf v h))
+    · simp
+
 /-- A nonzero algebraic integer `π` that is not a unit has `∏ u, u π ^ mult u > 1` over the
 infinite places `u`: the product is the absolute value of the norm of `π`, a nonzero integer
 other than `±1`. -/
@@ -341,3 +396,19 @@ theorem one_lt_prod_infinitePlace_pow_mult {π : 𝓞 K} (hπ0 : π ≠ 0) (hπ 
   exact_mod_cast (Int.one_le_abs h0).lt_of_ne h1.symm
 
 end TauCeti.GlobalNumberFields
+
+namespace NumberField
+
+variable {K : Type*} [Field K] [NumberField K]
+
+/-- For an element integral outside `T`, the inverse product of its finite absolute values
+at `T` is bounded by the archimedean product, with the complex places counted twice. -/
+theorem prod_inv_finitePlace_le_prod_infinitePlace {T : Finset (FinitePlace K)} {y : K}
+    (hy : y ≠ 0) (hT : ∀ v ∉ T, v y ≤ 1) :
+    ∏ v ∈ T, (v y)⁻¹ ≤ ∏ v : InfinitePlace K, v y ^ v.mult := by
+  rw [← inv_eq_of_mul_eq_one_left (prod_abs_eq_one hy), ← finprod_inv_distrib]
+  exact T.prod_le_finprod_of_one_le₀ ((FinitePlace.hasFiniteMulSupport hy).fun_comp inv_one)
+    (fun v _ ↦ inv_nonneg.mpr (apply_nonneg v y))
+    (fun v hv ↦ (one_le_inv₀ (map_pos_of_ne_zero v hy)).mpr (hT v hv))
+
+end NumberField

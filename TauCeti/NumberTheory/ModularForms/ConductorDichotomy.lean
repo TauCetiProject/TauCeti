@@ -169,7 +169,7 @@ private theorem exists_apply_ne_and_eq_T_zpow_mul_conjScale_mul_T_zpow {l : ℕ}
   -- the lower-right entries are the unit values, so the coset congruence is one between them
   have hdvd_e : Nl ∣ gamma0TwistOfUnit u 1 1 - gamma0TwistOfUnit u' 1 1 := by
     rw [gamma0TwistOfUnit_apply_one_one, gamma0TwistOfUnit_apply_one_one]
-    exact ZMod.natCast_dvd_val_sub_of_unitsMap_eq (Nat.div_dvd_of_dvd hlN) _ _ hcoset.symm
+    exact ZMod.natCast_dvd_val_sub_of_unitsMap_eq hcoset.symm
   obtain ⟨i, hi⟩ := dvd_sub_of_dvd_sub_of_det (hdet u) (hdet u') hdvd_e
   obtain ⟨j, hj⟩ := hdvd_e
   refine ⟨i, j, u', hne, Subtype.ext ?_⟩

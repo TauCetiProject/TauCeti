@@ -9,8 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 public import Mathlib.Topology.OpenPartialHomeomorph.Composition
 public import Mathlib.Topology.OpenPartialHomeomorph.Constructions
 
-import Mathlib.Analysis.Calculus.ContDiff.RCLike
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
+import TauCeti.Analysis.Calculus.InverseFunctionTheorem.Comp
 import TauCeti.Analysis.Normed.Module.Ball.Homeomorph
 
 /-!
@@ -236,18 +235,8 @@ theorem fderiv_comp_radialContraction_self {F : Type*} [NormedAddCommGroup F] [N
       ((ContinuousLinearEquiv.refl ℝ E : E ≃L[ℝ] E) : E →L[ℝ] E) c := by
     exact hρ.hasStrictFDerivAt (hasFDerivAt_radialContraction_self c κ) one_ne_zero
   have hd : ¬ DifferentiableAt ℝ (h ∘ radialContraction c κ) c := by
-    intro hd
-    obtain ⟨g, hg, hgc, hginv⟩ : ∃ g : E → E, DifferentiableAt ℝ g c ∧ g c = c ∧
-        ∀ᶠ y in nhds c, radialContraction c κ (g y) = y :=
-      ⟨_, by simpa only [radialContraction_self] using hs.to_localInverse.differentiableAt,
-        by simpa only [radialContraction_self] using hs.localInverse_apply_image,
-        by simpa only [radialContraction_self] using hs.eventually_right_inverse⟩
-    have hd' : DifferentiableAt ℝ (h ∘ radialContraction c κ) (g c) := by
-      rw [hgc]
-      exact hd
-    refine hh ((hd'.comp c hg).congr_of_eventuallyEq ?_)
-    filter_upwards [hginv] with y hy
-    simp only [Function.comp_apply, hy]
+    rw [hs.differentiableAt_comp_iff, radialContraction_self]
+    exact hh
   rw [fderiv_zero_of_not_differentiableAt hh, fderiv_zero_of_not_differentiableAt hd]
 
 end TauCeti

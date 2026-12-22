@@ -47,6 +47,8 @@ the places themselves.
 
 ## Main results
 
+* `TauCeti.Divisor.degree_principal_eq_finsum`: `deg(div z) = Σ_P ord_P(z) deg(P)`, the sum over
+  all places, of which only finitely many contribute.
 * `TauCeti.Divisor.zeros_sub_poles`: `div z = (z)₀ - (z)_∞`, with both parts effective.
 * `TauCeti.Divisor.poles_pow`: `(zⁿ)_∞ = n (z)_∞`.
 * `TauCeti.Divisor.poles_eq_natCast_zsmul_ofPoint_of_ord_eq_neg`: a function with a single pole,
@@ -130,7 +132,7 @@ namespace Divisor
 field, in its additivized form (Stichtenoth, Definition 1.4.2). -/
 noncomputable def principalHom (hF : IsFunctionField k F) :
     Additive Fˣ →+ Divisor k F :=
-  (Place.orderSystem hF).principalHom
+  (Place.orderSystem hF).principalDivisor
 
 /-- **The principal divisor** `div z = ∑_P ord_P z · P` of a nonzero function (Stichtenoth,
 Definition 1.4.2). -/
@@ -150,12 +152,18 @@ theorem principalHom_apply (hF : IsFunctionField k F) (z : Additive Fˣ) :
 @[simp]
 theorem coeff_principal (hF : IsFunctionField k F) (z : Fˣ) (P : Place k F) :
     (principal hF z).coeff P = P.ord (z : F) := by
-  rw [principal, principalHom, WeilDivisor.OrderSystem.principalHom_apply,
-    WeilDivisor.OrderSystem.coeff_principalDivisor, Place.orderSystem_ord]
+  rw [principal, principalHom, WeilDivisor.OrderSystem.coeff_principalDivisor,
+    Place.orderSystem_ord]
 
 theorem mem_support_principal_iff (hF : IsFunctionField k F) {z : Fˣ} {P : Place k F} :
     P ∈ (principal hF z).support ↔ P.ord (z : F) ≠ 0 := by
   rw [WeilDivisor.mem_support_iff, coeff_principal]
+
+/-- The degree of `div z` is `Σ_P ord_P(z) deg(P)`, the sum over all places `P`, of which only the
+finitely many in the support of `div z` contribute. -/
+theorem degree_principal_eq_finsum (hF : IsFunctionField k F) (z : Fˣ) :
+    degree (principal hF z) = ∑ᶠ P : Place k F, P.ord (z : F) * P.degree := by
+  simp only [degree_eq_finsum, coeff_principal]
 
 @[simp]
 theorem principal_one (hF : IsFunctionField k F) : principal hF (1 : Fˣ) = 0 :=
@@ -182,7 +190,7 @@ theorem principal_zpow (hF : IsFunctionField k F) (z : Fˣ) (n : ℤ) :
 places of `F / k`. -/
 theorem principalDivisor_eq (hF : IsFunctionField k F) (z : Additive Fˣ) :
     (Place.orderSystem hF).principalDivisor z = principal hF (Additive.toMul z) := by
-  rw [principal, principalHom, WeilDivisor.OrderSystem.principalHom_apply, ofMul_toMul]
+  rw [principal, principalHom, ofMul_toMul]
 
 /-- A divisor belongs to the principal subgroup exactly when it is the divisor of a nonzero
 function. -/

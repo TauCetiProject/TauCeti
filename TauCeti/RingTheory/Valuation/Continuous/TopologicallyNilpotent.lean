@@ -223,7 +223,7 @@ theorem exists_pow_lt_of_isIntegral {v : Valuation S Γ₀}
     {c : S} (hc : v c ≠ 0) : ∃ N : ℕ, v (algebraMap R S ϖ) ^ N < v c := by
   set ι := algebraMap R S
   -- contracting `supp v ⊊ supp v + cS` to `R` stays strict, as `S` is integral over `R`
-  obtain ⟨a, ha, haq⟩ := IsConcreteLE.exists_of_lt <| Ideal.under_lt_under_of_integral_mem_sdiff
+  obtain ⟨a, ha, haq⟩ := exists_mem_notMem_of_lt <| Ideal.under_lt_under_of_integral_mem_sdiff
     (R := R) (le_sup_left : v.supp ≤ v.supp ⊔ Ideal.span {c})
     ⟨Ideal.mem_sup_right (Ideal.mem_span_singleton_self c), mt (v.mem_supp_iff c).mp hc⟩
     (Algebra.IsIntegral.isIntegral c)
@@ -275,7 +275,7 @@ theorem isTopologicallyNilpotent_of_valuation_lt_one [MulArchimedean (ValueGroup
   obtain ⟨n, hn⟩ := exists_pow_lt₀ hx γ
   filter_upwards [eventually_ge_atTop n] with m hm
   rw [map_pow]
-  exact (pow_le_pow_right_of_le_one' hx.le hm).trans_lt hn
+  exact (pow_le_pow_right_of_le_one hx.le hm).trans_lt hn
 
 /-- **Topological nilpotence is the open unit ball** of a valuative topology with archimedean
 value group. -/

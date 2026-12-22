@@ -57,7 +57,7 @@ private lemma evalOrigin_mk (a : MvPolynomial (Fin 2) k) :
   Ideal.Quotient.liftₐ_apply _ _ _ _
 
 /-- The maximal ideal of the origin. -/
-private abbrev origin : Ideal (CuspRing k) := RingHom.ker (evalOrigin k)
+private abbrev origin : Ideal (CuspRing k) := RingHom.ker (evalOrigin k : CuspRing k →+* k)
 
 private lemma origin_isMaximal : (origin k).IsMaximal :=
   RingHom.ker_isMaximal_of_surjective _ fun c ↦ ⟨algebraMap k _ c, by simp⟩
@@ -81,7 +81,7 @@ theorem not_smooth : ¬ Algebra.Smooth k (CuspRing k) := by
   rw [Fintype.card_fin, Nat.add_one_sub_one] at h
   rw [h, Ideal.map_le_iff_le_comap, Ideal.span_le]
   rintro _ ⟨i, rfl⟩
-  simp only [SetLike.mem_coe, Ideal.mem_comap, RingHom.mem_ker, evalOrigin_mk]
+  simp only [SetLike.mem_coe, Ideal.mem_comap, RingHom.mem_ker, RingHom.coe_coe, evalOrigin_mk]
   fin_cases i <;> simp [mvPolynomialBasis_repr_D]
 
 /-- The structure morphism of `Spec` of the coordinate ring of the cusp. -/

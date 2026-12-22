@@ -5,8 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.SpecificGroups.CFSG.Index
+public import TauCeti.GroupTheory.SpecificGroups.CFSG.TrialityD4.Index
+public import TauCeti.GroupTheory.SpecificGroups.CFSG.TwistedE6.Index
+public import TauCeti.GroupTheory.SpecificGroups.CFSG.TypeA.Index
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.TypeB.Index
+public import TauCeti.GroupTheory.SpecificGroups.CFSG.TypeC.Index
+public import TauCeti.GroupTheory.SpecificGroups.CFSG.TypeE6.Index
 public import TauCeti.GroupTheory.SpecificGroups.CFSG.TypeE7.Index
 public import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.Basic
 
@@ -15,7 +19,7 @@ public import TauCeti.LinearAlgebra.RootSystem.DiagramPermutations.Basic
 
 The Steinberg endomorphism of a finite group of Lie type that is not of Suzuki--Ree type is the
 field Frobenius composed with a graph automorphism `γ` of the underlying pinned Chevalley group.
-That automorphism is determined by a permutation of the Bourbaki-numbered simple roots, and this
+That automorphism is determined by a permutation of the numbered simple roots, and this
 file attaches that permutation to every index it can occur for, namely to every
 `TauCeti.GraphTwistedIndex`.
 
@@ -37,7 +41,7 @@ pinned group; and its order is the superscript in the printed family name, recor
 
 ## Main definitions
 
-* `TauCeti.GraphTwistedIndex.diagramPerm`: the permutation of Bourbaki-numbered simple roots that
+* `TauCeti.GraphTwistedIndex.diagramPerm`: the permutation of numbered simple roots that
   the Steinberg map of a graph-twisted index composes with the field Frobenius.
 * `TauCeti.GraphTwistedIndex.twistOrder`: the order of that permutation, which is the superscript
   in the family name.
@@ -82,7 +86,8 @@ pinned group; and its order is the superscript in the printed family name, recor
 This file transcribes the table of families and diagram permutations; the equations
 `γ (x_α(t)) = x_{γ α}(t)` on the simple root subgroups are not proved here.
 The conventions follow Carter, *Finite Groups of Lie Type: Conjugacy Classes and Complex
-Characters*, and the Bourbaki numbering of the Dynkin diagrams.
+Characters*, and the node numbering of `TauCeti.DynkinType`: Bourbaki's, except that type `D`
+follows `CartanMatrix.D`.
 -/
 
 public section
@@ -94,7 +99,7 @@ namespace GraphTwistedIndex
 open LieTypeIndex (two_le_of_twistedA_inStandardRange four_le_of_twistedD_inStandardRange
   usesHalfFrobenius_iff)
 
-/-- The permutation `γ` of the Bourbaki-numbered simple roots that the Steinberg map of a
+/-- The permutation `γ` of the numbered simple roots that the Steinberg map of a
 graph-twisted index composes with the field Frobenius.
 
 It is the identity on the untwisted families, the chain reversal `TauCeti.graphPermA` on `²Aₙ`, the
@@ -560,7 +565,7 @@ namespace TypeTrialityD4LieIndex
 
 /-- **The diagram permutation of the triality-twisted family `³D₄(q)` is
 `TauCeti.trialityPermD4`**, the order-three symmetry of the `D₄` diagram, read in the index's own
-copy `Fin d.1.rank` of the Bourbaki index type. It is the permutation of the simple-root subgroups
+copy `Fin d.1.rank` of the node index type. It is the permutation of the simple-root subgroups
 that the Steinberg map `γ₃ ∘ Frob_q` of the family realizes. -/
 @[simp]
 theorem diagramPerm_toGraphTwistedIndex (d : TypeTrialityD4LieIndex) (i : Fin d.val.rank) :

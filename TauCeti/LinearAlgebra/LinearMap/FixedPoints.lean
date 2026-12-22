@@ -18,11 +18,18 @@ and `σ` is surjective, `F` maps the span onto itself, and the induced map on th
 injective. This is how fixed vectors of Frobenius-semilinear maps are shown to span: a fixed vector
 of the quotient lifts to an almost fixed vector.
 
+A linear map `f` intertwining two linear endomorphisms, `f ∘ₗ T = T' ∘ₗ f`, intertwines `T - 1`
+and `T' - 1`, so it maps the fixed vectors `ker (T - 1)` of `T` and the range of `T - 1` into
+those of `T'`.
+
 ## Main results
 
 * `LinearMap.span_fixedPoints_le_comap`: the span of the fixed vectors is `F`-stable.
 * `LinearMap.injective_mapQ_span_fixedPoints`: for `F` injective and `σ` surjective, the map
   induced on the quotient by that span is injective.
+* `Module.End.ker_sub_one_le_comap_of_comp_eq_comp` and
+  `Module.End.range_sub_one_le_comap_of_comp_eq_comp`: a linear map intertwining `T` and `T'`
+  maps the kernel and the range of `T - 1` into those of `T' - 1`.
 -/
 
 public section
@@ -66,3 +73,29 @@ theorem injective_mapQ_span_fixedPoints (hσ : Surjective σ) {F : M →ₛₗ[�
 end Ring
 
 end LinearMap
+
+namespace Module.End
+
+/-! ### Maps intertwining two endomorphisms -/
+
+variable {R M N : Type*} [Semiring R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
+  {T : Module.End R M} {T' : Module.End R N} {f : M →ₗ[R] N}
+
+/-- A linear map intertwining `T` and `T'` intertwines `T - 1` and `T' - 1`. -/
+theorem sub_one_apply_of_comp_eq_comp (hf : f ∘ₗ T = T' ∘ₗ f) (x : M) :
+    (T' - 1) (f x) = f ((T - 1) x) := by
+  simpa using congr($hf x).symm
+
+/-- A linear map intertwining `T` and `T'` maps `ker (T - 1)` into `ker (T' - 1)`. -/
+theorem ker_sub_one_le_comap_of_comp_eq_comp (hf : f ∘ₗ T = T' ∘ₗ f) :
+    LinearMap.ker (T - 1) ≤ (LinearMap.ker (T' - 1)).comap f := fun x hx ↦ by
+  rw [Submodule.mem_comap, LinearMap.mem_ker, sub_one_apply_of_comp_eq_comp hf,
+    LinearMap.mem_ker.1 hx, map_zero]
+
+/-- A linear map intertwining `T` and `T'` maps `range (T - 1)` into `range (T' - 1)`. -/
+theorem range_sub_one_le_comap_of_comp_eq_comp (hf : f ∘ₗ T = T' ∘ₗ f) :
+    LinearMap.range (T - 1) ≤ (LinearMap.range (T' - 1)).comap f := by
+  rintro _ ⟨x, rfl⟩
+  exact ⟨f x, sub_one_apply_of_comp_eq_comp hf x⟩
+
+end Module.End

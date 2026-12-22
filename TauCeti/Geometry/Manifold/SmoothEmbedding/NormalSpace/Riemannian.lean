@@ -9,7 +9,7 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Representati
 public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 public import Mathlib.Analysis.Normed.Group.Quotient
 public import Mathlib.Topology.VectorBundle.Riemannian
-public import TauCeti.Geometry.Manifold.Riemannian.Immersion.NormalBundle
+public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Normal.Bundle
 
 /-!
 # Orthogonal representatives of normal classes
@@ -18,7 +18,9 @@ For a smooth embedding into a manifold whose tangent spaces carry a Riemannian m
 intrinsic normal class has a unique representative orthogonal to the tangent space of the
 embedded submanifold. This identifies the intrinsic normal space with the orthogonal complement
 of the embedded tangent space, as the complement representatives
-(`TauCeti.SmoothEmbedding.complementRepresentative`) of the orthogonal complement.
+(`TauCeti.SmoothEmbedding.complementRepresentative`) of the orthogonal complement. Together with the
+differential it splits the ambient tangent space orthogonally as `T_x M × (N_f)_x ≃ T_(f x) N`,
+`(v, ν) ↦ df_x v + r(ν)` (`TauCeti.SmoothEmbedding.tangentProdNormalEquiv`).
 
 The metric also induces a quotient norm on each normal space
 (`TauCeti.SmoothEmbedding.normalSpaceNormedAddCommGroup`), whose topology is the quotient topology.
@@ -152,6 +154,42 @@ theorem inner_normalRepresentative_mfderiv
     ((f.isImmersion.mem_tangentRange_iff x hn _).2 ⟨w, rfl⟩)
     (f.normalRepresentative_mem_orthogonal x hn v)
 
+/-- **The orthogonal splitting of the ambient tangent space along an embedding**: the isomorphism
+`T_x M × (N_f)_x ≃ T_(f x) N`, `(v, ν) ↦ df_x v + r(ν)`, where `r(ν)` is the representative of the
+normal class `ν` orthogonal to the tangent range `df_x(T_x M)`. -/
+def tangentProdNormalEquiv (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x : M) :
+    (TangentSpace I x × f.isImmersion.NormalSpace x hn) ≃L[ℝ] TangentSpace J (f x) :=
+  ((f.isImmersion.tangentSpaceEquivTangentRange x hn).prodCongr
+    (f.normalSpaceOrthogonalComplementEquiv x hn)).trans
+    (Submodule.prodEquivOfIsTopCompl _ _ (isTopCompl_tangentRange_orthogonal f x hn))
+
+/-- The orthogonal splitting takes `(v, ν)` to `df_x v + r(ν)`. -/
+@[simp]
+theorem tangentProdNormalEquiv_apply (f : SmoothEmbedding I J n M N) (hn : n ≠ 0) (x : M)
+    (p : TangentSpace I x × f.isImmersion.NormalSpace x hn) :
+    f.tangentProdNormalEquiv hn x p = mfderiv I J f x p.1 + f.normalRepresentative x hn p.2 := by
+  simp [tangentProdNormalEquiv, Submodule.prodEquivOfIsTopCompl_apply, normalRepresentative_apply]
+
+/-- The normal component of the inverse splitting of an ambient tangent vector is its normal
+class. -/
+@[simp]
+theorem snd_tangentProdNormalEquiv_symm_apply (f : SmoothEmbedding I J n M N) (hn : n ≠ 0)
+    (x : M) (w : TangentSpace J (f x)) :
+    ((f.tangentProdNormalEquiv hn x).symm w).2 = f.isImmersion.normalClass x hn w := by
+  obtain ⟨p, rfl⟩ := (f.tangentProdNormalEquiv hn x).surjective w
+  rw [ContinuousLinearEquiv.symm_apply_apply]
+  simp
+
+/-- The differential of the tangent component of the inverse splitting of an ambient tangent
+vector `w` is `w` minus the orthogonal representative of its normal class. -/
+@[simp]
+theorem mfderiv_fst_tangentProdNormalEquiv_symm_apply (f : SmoothEmbedding I J n M N)
+    (hn : n ≠ 0) (x : M) (w : TangentSpace J (f x)) :
+    mfderiv I J f x ((f.tangentProdNormalEquiv hn x).symm w).1 =
+      w - f.normalRepresentative x hn (f.isImmersion.normalClass x hn w) := by
+  rw [eq_sub_iff_add_eq, ← snd_tangentProdNormalEquiv_symm_apply, ← tangentProdNormalEquiv_apply,
+    ContinuousLinearEquiv.apply_symm_apply]
+
 omit [FiniteDimensional ℝ V] in
 /-- The orthogonal complement of the tangent range of an embedding is its normal space
 `TauCeti.orthogonalNormalSpace` as an immersion. -/
@@ -161,6 +199,19 @@ theorem orthogonal_tangentRange_eq_orthogonalNormalSpace (f : SmoothEmbedding I 
   refine congrArg _ (Submodule.ext fun v ↦ ?_)
   simp only [Manifold.IsImmersion.mem_tangentRange_iff, LinearMap.mem_range,
       ContinuousLinearMap.coe_coe]
+
+omit [FiniteDimensional ℝ V] in
+/-- A nonzero ambient tangent vector orthogonal to the differential of every tangent vector has
+nonzero normal class. -/
+theorem normalClass_ne_zero_of_orthogonal (f : SmoothEmbedding I J n M N) (x : M) (hn : n ≠ 0)
+    {v : TangentSpace J (f x)} (hv : v ≠ 0)
+    (horth : ∀ u : TangentSpace I x, inner ℝ v (mfderiv I J f x u) = 0) :
+    f.isImmersion.normalClass x hn v ≠ 0 := by
+  have hmem : v ∈ (f.isImmersion.tangentRange x hn)ᗮ := by
+    rw [orthogonal_tangentRange_eq_orthogonalNormalSpace, mem_orthogonalNormalSpace_iff]
+    exact fun u ↦ (real_inner_comm _ _).trans (horth u)
+  rw [ne_eq, f.isImmersion.normalClass_eq_zero_iff]
+  exact fun h ↦ hv (Submodule.disjoint_def.mp (Submodule.orthogonal_disjoint _) v h hmem)
 
 /-- The orthogonal representative of the normal class of an ambient vector is its orthogonal
 projection onto the normal space `TauCeti.orthogonalNormalSpace`. -/

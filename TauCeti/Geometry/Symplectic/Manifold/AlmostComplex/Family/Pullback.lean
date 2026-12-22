@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Family.Chart
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Pulling back domain-dependent almost complex structures along diffeomorphisms
@@ -37,7 +38,7 @@ and the chart `g ≫ ψ` of `M`, the pulled-back structure is the original one r
 * `TauCeti.ContMDiffAlmostComplexStructureFamily.chartField_pullback`,
   `TauCeti.ContMDiffAlmostComplexStructureFamily.chartField_pullback_trans`: `g^* J` read in a
   chart `χ = ψ ∘ g` of `M`, such as `g ≫ ψ`, is `J` read in `ψ`. No differentiability of the
-  charts is needed, by the chain rules `Diffeomorph.mfderiv_comp_diffeomorph` and
+  charts is needed, by the chain rules `IsLocalDiffeomorphAt.mfderiv_comp` and
   `Diffeomorph.mfderiv_diffeomorph_comp`.
 
 ## References
@@ -171,7 +172,7 @@ theorem chartField_pullback (φ : OpenPartialHomeomorph P D) {χ : OpenPartialHo
   -- The chain rules hold without differentiability of the charts, since `g` is a diffeomorphism.
   have h1 (u : TangentSpace I y) : mfderiv I 𝓘(ℝ, G) (ψ ∘ g) y u =
       mfderiv I' 𝓘(ℝ, G) ψ (g y) (mfderiv I I' g y u) := by
-    rw [g.mfderiv_comp_diffeomorph hr]; rfl
+    rw [(g.isLocalDiffeomorph y).mfderiv_comp hr]; rfl
   have h2 (u : TangentSpace 𝓘(ℝ, G) v) : mfderiv 𝓘(ℝ, G) I (g.symm ∘ ψ.symm) v u =
       mfderiv I' I g.symm (ψ.symm v) (mfderiv 𝓘(ℝ, G) I' ψ.symm v u) := by
     rw [g.symm.mfderiv_diffeomorph_comp hr]; rfl

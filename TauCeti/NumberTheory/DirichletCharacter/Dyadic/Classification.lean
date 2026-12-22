@@ -31,6 +31,8 @@ commutative monoid with zero.
 * `DirichletCharacter.eq_one_or_eq_χ₄_of_isQuadratic`,
   `DirichletCharacter.eq_one_or_eq_χ₄_or_eq_χ₈_or_eq_χ₈'_of_isQuadratic`: the quadratic
   characters at levels `4` and `8`.
+* `DirichletCharacter.eq_one_or_eq_χ₄`: over a ring without zero divisors, every character modulo
+  `4` is principal or `χ₄`.
 * `DirichletCharacter.isQuadratic_iff_of_level_two_pow`: the quadratic characters at level
   `2 ^ k`.
 * `DirichletCharacter.conductor_eq_one_or_four_or_eight_of_sq_eq_one`,
@@ -68,7 +70,7 @@ theorem conductor_eq_one_or_four_or_eight_of_sq_eq_one {R : Type*} [CommMonoidWi
   obtain ⟨j, -, hj⟩ := (Nat.dvd_prime_pow Nat.prime_two).mp χ.conductor_dvd_level
   have hfac :=
     χ.primitiveCharacter_isPrimitive.factorization_two_eq_zero_or_two_or_three_of_sq_eq_one
-      (primitiveCharacter_pow_eq_one hχ)
+      ((primitiveCharacter_pow_eq_one_iff χ 2).mpr hχ)
   rw [hj, Nat.factorization_pow_self Nat.prime_two] at hfac
   rcases hfac with rfl | rfl | rfl <;> simp [hj]
 
@@ -86,6 +88,12 @@ theorem eq_one_or_eq_χ₄_of_isQuadratic {χ : DirichletCharacter R 4} (hχ : �
   · refine Or.inr (ext_of_level_four ?_)
     rw [h3, MulChar.ringHomComp_intCast_apply_of_apply_eq χ₄ (a := 3) (b := -1) (by decide),
       Int.cast_neg, Int.cast_one]
+
+/-- **The characters modulo four.** Over a commutative ring without zero divisors every character
+modulo four is quadratic, so it is the principal character or `χ₄`. -/
+theorem eq_one_or_eq_χ₄ [NoZeroDivisors R] (χ : DirichletCharacter R 4) :
+    χ = 1 ∨ χ = χ₄.ringHomComp (Int.castRingHom R) :=
+  eq_one_or_eq_χ₄_of_isQuadratic (isQuadratic_of_totient_eq_two (by decide) χ)
 
 /-- The quadratic characters of level eight: the principal character, the lift of `χ₄`, `χ₈`
 and `χ₈'`. -/

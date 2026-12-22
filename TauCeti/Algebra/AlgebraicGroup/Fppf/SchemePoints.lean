@@ -27,6 +27,8 @@ convolution points of `H` to `(CommAlgCat.pointsSheaf Y).obj`.
   natural transformations `HopfAlgebra.pointsPresheaf H ⋙ uliftFunctor ⟶ (pointsSheaf Y).obj`.
 * `CommHopfAlgCat.over_hom_ext_of_mapMulEquiv`: extensionality for `R`-scheme morphisms
   `Spec H ⟶ Y` along `Spec.mapMulEquiv` on convolution points.
+* `CommHopfAlgCat.tensor_hom_ext_of_mapMulEquiv`: the same for `R`-scheme morphisms out of
+  `Spec H ⊗ W`.
 
 ## References
 
@@ -145,6 +147,25 @@ theorem over_hom_ext_of_mapMulEquiv {H : _root_.CommHopfAlgCat.{u} R}
   apply (specPointsHomEquiv H Y).injective; ext A ⟨g⟩
   exact (specPointsHomEquiv_apply_app_apply H q₁ A g).trans <|
     congrArg ULift.up (h A.unop.unop g) |>.trans (specPointsHomEquiv_apply_app_apply H q₂ A g).symm
+
+omit H in
+open MonoidalCategory CartesianMonoidalCategory in
+/-- Two `R`-scheme morphisms `Spec H ⊗ W ⟶ Z` are equal when they agree on the affine points
+`lift (Spec.mapMulEquiv x) z`, since every affine point of `Spec H` is `Spec.mapMulEquiv x` for a
+convolution point `x` of `H`. -/
+theorem tensor_hom_ext_of_mapMulEquiv {H : _root_.CommHopfAlgCat.{u} R}
+    {W Z : Over (Spec (CommRingCat.of R))}
+    {f₁ f₂ : (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)) ⊗ W ⟶ Z}
+    (h : ∀ (A : CommAlgCat.{u} R) (x : HopfAlgebra.points (R := R) (H := H) A)
+      (z : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶ W),
+      lift (Spec.mapMulEquiv x) z ≫ f₁ = lift (Spec.mapMulEquiv x) z ≫ f₂) :
+    f₁ = f₂ :=
+  CommAlgCat.over_hom_ext_of_spec fun A p ↦ by
+    obtain ⟨x, hx⟩ := Spec.mapMulEquiv.surjective (p ≫ fst _ _)
+    have hp : p = lift (Spec.mapMulEquiv x) (p ≫ snd _ _) :=
+      CartesianMonoidalCategory.hom_ext _ _ (by rw [hx, lift_fst]) (lift_snd _ _).symm
+    rw [hp]
+    exact h A x _
 
 end
 

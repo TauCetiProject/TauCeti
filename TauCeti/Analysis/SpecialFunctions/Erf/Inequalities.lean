@@ -239,8 +239,7 @@ private theorem millsRatio_le_one_div_add_sqrt {x : ℝ} (hx : 0 ≤ x) :
       have hNy : N y ≤ 0 := by
         by_contra! hpos
         exact h.not_gt (mul_pos (Real.exp_pos _) (div_pos hpos (hq0 y hy.le)))
-      have hmono := (Real.strictMonoOn_mul_sqrt_sq_add_sub hc).monotoneOn (mem_Ici.mpr hy.le)
-        (mem_Ici.mpr (hy.le.trans hyz)) hyz
+      have hmono := (Real.strictMono_mul_sqrt_sq_add_sub hc).monotone hyz
       have hNz : N z ≤ N y := by
         beta_reduce at hmono
         simp only [hN]

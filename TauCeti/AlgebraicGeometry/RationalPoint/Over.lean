@@ -1,0 +1,87 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Axel Delaval, Jie Xu, Shitan Xu
+-/
+module
+
+public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
+public import Mathlib.CategoryTheory.Monoidal.Cartesian.Over
+public import TauCeti.CategoryTheory.Monoidal.Grp.Translation
+
+/-!
+# Rational points in the slice over a field
+
+Global points of a scheme over a field are morphisms from the monoidal unit of the slice.
+Over an algebraically closed field, closed points of a locally finite-type scheme give rational
+points, and the value at the closed point of the field spectrum determines a rational point.
+-/
+
+public section
+
+open AlgebraicGeometry CategoryTheory MonoidalCategory CartesianMonoidalCategory
+
+universe u
+
+variable {k : Type u} [Field k]
+
+local notation "pt" => IsLocalRing.closedPoint k
+
+/-- Evaluate a composite of a rational point and a morphism. -/
+theorem CategoryTheory.Over.Hom.point_comp_apply {A B : Over (Spec (.of k))}
+    (f : A ⟶ B) (a : 𝟙_ (Over (Spec (.of k))) ⟶ A) :
+    (a ≫ f).left pt = f.left (a.left pt) := by
+  rw [Over.comp_left]
+  exact a.left.comp_apply f.left pt
+
+/-- Left translation by a rational point evaluated at another is right translation by the
+second point evaluated at the first. -/
+theorem CategoryTheory.Over.Hom.leftTranslation_apply_point {G : Over (Spec (.of k))}
+    [GrpObj G] (a b : 𝟙_ (Over (Spec (.of k))) ⟶ G) :
+    (TauCeti.leftTranslation a).hom.left (b.left pt) =
+      (GrpObj.mulRight b).hom.left (a.left pt) := by
+  rw [← Over.Hom.point_comp_apply, TauCeti.comp_leftTranslation_hom_eq_comp_mulRight,
+    Over.Hom.point_comp_apply]
+
+/-- Evaluate the section that fixes the left factor at a rational point. -/
+theorem CategoryTheory.Over.Hom.point_lift_const_left_apply {A B : Over (Spec (.of k))}
+    (a : 𝟙_ (Over (Spec (.of k))) ⟶ A) (b : 𝟙_ (Over (Spec (.of k))) ⟶ B) :
+    (lift (toUnit B ≫ a) (𝟙 B)).left (b.left pt) = (lift a b).left pt := by
+  rw [← Over.Hom.point_comp_apply, comp_lift]
+  simp
+
+/-- Evaluate the section that fixes the right factor at a rational point. -/
+theorem CategoryTheory.Over.Hom.point_lift_const_right_apply {A B : Over (Spec (.of k))}
+    (a : 𝟙_ (Over (Spec (.of k))) ⟶ A) (b : 𝟙_ (Over (Spec (.of k))) ⟶ B) :
+    (lift (𝟙 A) (toUnit A ≫ b)).left (a.left pt) = (lift a b).left pt := by
+  rw [← Over.Hom.point_comp_apply, comp_lift]
+  simp
+
+namespace TauCeti.RationalPoint
+
+variable [IsAlgClosed k]
+
+/-- The rational point over an algebraically closed field at a closed point. -/
+noncomputable def pointOfClosedPoint {A : Over (Spec (.of k))} [LocallyOfFiniteType A.hom]
+    (x : A.left) (hx : IsClosed {x}) : 𝟙_ (Over (Spec (.of k))) ⟶ A :=
+  Over.homMk (AlgebraicGeometry.pointOfClosedPoint A.hom x hx) (pointOfClosedPoint_comp A.hom x hx)
+
+/-- The underlying scheme morphism of a rational point constructed from a closed point. -/
+@[simp]
+theorem pointOfClosedPoint_left {A : Over (Spec (.of k))} [LocallyOfFiniteType A.hom]
+    (x : A.left) (hx : IsClosed {x}) :
+    (pointOfClosedPoint x hx).left = AlgebraicGeometry.pointOfClosedPoint A.hom x hx :=
+  (rfl)
+
+/-- The rational point associated to a closed point evaluates to that point. -/
+theorem pointOfClosedPoint_apply {A : Over (Spec (.of k))} [LocallyOfFiniteType A.hom]
+    (x : A.left) (hx : IsClosed {x}) (z : (𝟙_ (Over (Spec (.of k)))).left) :
+    (pointOfClosedPoint x hx).left z = x :=
+  AlgebraicGeometry.pointOfClosedPoint_apply A.hom x hx z
+
+/-- Rational points of a locally finite-type scheme are determined by their image points. -/
+theorem point_ext {A : Over (Spec (.of k))} [LocallyOfFiniteType A.hom]
+    {x y : 𝟙_ (Over (Spec (.of k))) ⟶ A} (h : x.left pt = y.left pt) : x = y :=
+  Over.OverMorphism.ext (ext_of_apply_closedPoint_eq A.hom x.w y.w h)
+
+end TauCeti.RationalPoint

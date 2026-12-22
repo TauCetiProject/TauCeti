@@ -17,13 +17,18 @@ Mathlib identifies `OnePoint K` with `ℙ K (Fin 2 → K)` by `OnePoint.equivPro
 `t ↦ [t : 1]` and `∞ ↦ [1 : 0]`. This file describes, in terms of `OnePoint K`, which points land
 in the two standard affine opens `Projectivization.affineOpen i`: the affine open of the
 coordinate `1` consists of the finite points, and the affine open of the coordinate `0` consists
-of the points other than `0`. Over a field, two points with homogeneous coordinates `v` and `w`
-coincide exactly when the matrix with rows `v` and `w` has determinant zero.
+of the points other than `0`, and the only point outside the affine open of the coordinate `1`
+corresponds to `∞`. Over a field, two points with homogeneous coordinates `v` and `w` coincide
+exactly when the matrix with rows `v` and `w` has determinant zero.
 
 ## Main declarations
 
+* `OnePoint.equivProjectivization_apply_zero`, `OnePoint.equivProjectivization_apply_one`,
+  `OnePoint.equivProjectivization_apply_infinity_eq_mk_single`: the points `0`, `1`, `∞` are
+  `[0 : 1]`, `[1 : 1]` and `[1 : 0]`, written with the standard basis vectors.
 * `OnePoint.equivProjectivization_mem_affineOpen_one_iff`
 * `OnePoint.equivProjectivization_mem_affineOpen_zero_iff`
+* `OnePoint.equivProjectivization_symm_eq_infty_iff`
 * `OnePoint.eq_iff_det_eq_zero`
 -/
 
@@ -50,6 +55,40 @@ open of the coordinate `0` exactly when `x` is not `0`. -/
 theorem equivProjectivization_mem_affineOpen_zero_iff (x : OnePoint K) :
     equivProjectivization K x ∈ Projectivization.affineOpen 0 ↔ x ≠ ((0 : K) : OnePoint K) := by
   induction x using OnePoint.rec <;> simp
+
+/-- The only point of `ℙ K (Fin 2 → K)` outside the standard affine open of the coordinate `1`
+corresponds to `∞`. -/
+@[simp]
+theorem equivProjectivization_symm_eq_infty_iff (x : ℙ K (Fin 2 → K)) :
+    (equivProjectivization K).symm x = (∞ : OnePoint K) ↔ x ∉ Projectivization.affineOpen 1 := by
+  rw [← (equivProjectivization K).apply_symm_apply x, equivProjectivization_mem_affineOpen_one_iff,
+    Equiv.symm_apply_apply, not_not]
+
+/-- The point `0` of the projective line is `[0 : 1]`, the class of the second basis vector. -/
+theorem equivProjectivization_apply_zero :
+    equivProjectivization K ((0 : K) : OnePoint K) =
+      Projectivization.mk K (Pi.single 1 1) (by simp) := by
+  rw [equivProjectivization_apply_coe]
+  congr 1
+  ext i
+  fin_cases i <;> simp
+
+/-- The point `1` of the projective line is `[1 : 1]`. -/
+theorem equivProjectivization_apply_one :
+    equivProjectivization K ((1 : K) : OnePoint K) = Projectivization.mk K 1 one_ne_zero := by
+  rw [equivProjectivization_apply_coe]
+  congr 1
+  ext i
+  fin_cases i <;> simp
+
+/-- The point `∞` of the projective line is `[1 : 0]`, the class of the first basis vector. -/
+theorem equivProjectivization_apply_infinity_eq_mk_single :
+    equivProjectivization K (∞ : OnePoint K) =
+      Projectivization.mk K (Pi.single 0 1) (by simp) := by
+  rw [equivProjectivization_apply_infinity]
+  congr 1
+  ext i
+  fin_cases i <;> simp
 
 end DivisionRing
 

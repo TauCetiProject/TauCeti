@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NewtonPolygon.Entire
 public import TauCeti.NumberTheory.NewtonPolygon.Slopes
 import Mathlib.Data.Set.Card.Arithmetic
+import TauCeti.NumberTheory.NewtonPolygon.ActiveFace
 import TauCeti.NumberTheory.NewtonPolygon.Roots
 
 /-!
@@ -62,6 +63,8 @@ multiplicities are the slope multiplicities of their Newton polygons.
 * `PowerSeries.newtonSlopeMultiplicity_X_sub_C_pow`: the power `(X - C x) ^ h` has the slope
   `-v x` with multiplicity `h`.
 * `PowerSeries.IsEntire.newtonSlopeMultiplicity_mul`: multiplicities add under multiplication.
+* `PowerSeries.newtonSlopeMultiplicity_mul_of_lt_radius`: multiplicities add for series bounded
+  on a common disc of radius `s` at slopes `σ` with `b ^ σ < s`.
 
 ## References
 
@@ -212,6 +215,33 @@ theorem IsEntire.newtonSlopeMultiplicity_mul (hf : f.IsEntire) (hg : g.IsEntire)
   omega
 
 end Entire
+
+/-- At a slope `σ` satisfying `b ^ σ < s`, slope multiplicities add under multiplication of
+nonzero power series on a common disc of radius `s`. Here `b > 1` and the norm agrees with the
+valuation by `‖x‖ = b ^ (-(v x).untop₀)` for nonzero `x`; it suffices that both series have
+bounded weighted coefficients at `s`, as is the case for restricted series. See Lazard, §1,
+Proposition 1. -/
+theorem newtonSlopeMultiplicity_mul_of_lt_radius {K : Type*} [NormedDivisionRing K]
+    (f : K⟦X⟧) (v : AddValuation K (WithTop ℝ)) {g : K⟦X⟧} {b s σ : ℝ} (hb : 1 < b)
+    (hv : ∀ x ≠ 0, ‖x‖ = b ^ (-(v x).untop₀))
+    (hf : f.HasGaussNorm norm s) (hg : g.HasGaussNorm norm s)
+    (hf0 : f ≠ 0) (hg0 : g ≠ 0) (hσ : b ^ σ < s) :
+    (f * g).newtonSlopeMultiplicity v σ =
+      f.newtonSlopeMultiplicity v σ + g.newtonSlopeMultiplicity v σ := by
+  have hs : 0 < s := (Real.rpow_pos_of_pos (zero_lt_one.trans hb) σ).trans hσ
+  have hr : b ^ Real.logb b s = s := Real.rpow_logb (zero_lt_one.trans hb) hb.ne' hs
+  have hστ : σ < Real.logb b s := (Real.rpow_lt_rpow_left_iff hb).mp (hr.symm ▸ hσ)
+  obtain ⟨l, u, hfσ⟩ :=
+    f.exists_isFiniteFace_newtonPolygon_of_hasGaussNorm v hb hv (hr.symm ▸ hf) hf0 hστ
+  obtain ⟨l', u', hgσ⟩ :=
+    g.exists_isFiniteFace_newtonPolygon_of_hasGaussNorm v hb hv (hr.symm ▸ hg) hg0 hστ
+  have hfgσ : TauCeti.IsFiniteFace ((f * g).newtonPolygon v) σ (l + l') (u + u') :=
+    isFiniteFace_newtonPolygon_mul v hfσ hgσ
+  rw [newtonSlopeMultiplicity_eq_of_isFiniteFace hfgσ,
+    newtonSlopeMultiplicity_eq_of_isFiniteFace hfσ, newtonSlopeMultiplicity_eq_of_isFiniteFace hgσ]
+  have hle : l ≤ u := hfσ.left_le_right
+  have hle' : l' ≤ u' := hgσ.left_le_right
+  omega
 
 end PowerSeries
 

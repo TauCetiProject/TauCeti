@@ -213,40 +213,12 @@ theorem IsInsertionBound.sum_insertionTaylor_one {α : A} {T : ℕ}
   simp only [insertionTaylor_succ_apply_one, hsum, insertionTaylor_zero, LinearMap.comp_apply,
     reducedProjection_one, map_zero, add_zero]
 
-variable (𝒜) in
-/-- The coderivation of the coaugmented bar construction whose Taylor map is the Taylor map of `𝒜`
-after inserting `v` copies of `α`.  It is the extension of the reduced coderivation of the
-positive-arity part, together with the twisted insertion of the arity-zero part `b(α ⋯ α)`. -/
-private noncomputable def insertionCoderiv (α : A) (v : ℕ) :
-    TensorWords R A →ₗ[R] TensorWords R A :=
-  extendReduced (ReducedTensorWords.gradedCoderiv (𝒜.grading.shift 1)
-      (𝒜.insertionTaylor α v ∘ₗ reducedInclusion R A) 1) +
-    twistedInsert R ((𝒜.grading.shift 1).koszulTwist 1) (𝒜.insertionTaylor α v 1)
-
-private theorem isGradedCoderivation_insertionCoderiv (α : A) (v : ℕ) :
-    IsGradedCoderivation (𝒜.grading.shift 1) 1 (𝒜.insertionCoderiv α v) :=
-  (isGradedCoderivation_extendReduced
-    (ReducedTensorWords.isGradedCoderivation_gradedCoderiv _ _ 1)).add
-    (isGradedCoderivation_twistedInsert _ 1 _)
-
-private theorem letter_reducedProjection_insertionCoderiv (α : A) (v : ℕ) (w : TensorWords R A) :
-    ReducedTensorWords.letter R A (reducedProjection R A (𝒜.insertionCoderiv α v w)) =
-      𝒜.insertionTaylor α v w := by
-  -- The reduced coderivation contributes the positive-arity part of the Taylor map.
-  have hred (z : ReducedTensorWords R A) :
-      ReducedTensorWords.letter R A (ReducedTensorWords.gradedCoderiv (𝒜.grading.shift 1)
-        (𝒜.insertionTaylor α v ∘ₗ reducedInclusion R A) 1 z) =
-        𝒜.insertionTaylor α v (reducedInclusion R A z) :=
-    LinearMap.congr_fun (ReducedTensorWords.letter_comp_gradedCoderiv ..) z
-  conv_rhs => rw [← reducedInclusion_reducedProjection_add_algebraMap_counit R A w]
-  simp [insertionCoderiv, hred, Algebra.algebraMap_eq_smul_one]
-
-/-- The insertion coderivations vanish beyond an insertion bound. -/
-private theorem IsInsertionBound.insertionCoderiv_eq_zero {α : A} {T : ℕ}
-    (hT : 𝒜.IsInsertionBound α T) {v : ℕ} (hv : T ≤ v) : 𝒜.insertionCoderiv α v = 0 := by
-  rw [insertionCoderiv, hT v hv, LinearMap.zero_comp, ReducedTensorWords.gradedCoderiv_zero_left,
-    LinearMap.zero_apply, map_zero, add_zero]
-  exact LinearMap.ext fun w ↦ by simp
+/-- The insertion coderivations, the coderivations whose Taylor maps are the Taylor map of `𝒜`
+after inserting `v` copies of `α`, vanish beyond an insertion bound. -/
+private theorem IsInsertionBound.gradedCoderiv_insertionTaylor_eq_zero {α : A} {T : ℕ}
+    (hT : 𝒜.IsInsertionBound α T) {v : ℕ} (hv : T ≤ v) :
+    gradedCoderiv (𝒜.grading.shift 1) (𝒜.insertionTaylor α v) 1 = 0 := by
+  rw [hT v hv, gradedCoderiv_zero_left]
 
 /-- **The twisted Taylor map satisfies the bar equation**: for a Maurer--Cartan element `α` with an
 insertion bound, the twisted Taylor map vanishes after its own graded Taylor expansion. -/
@@ -254,33 +226,36 @@ theorem twistTaylor_comp_gradedCoderiv_twistTaylor {α : A} (hα : 𝒜.IsMaurer
     (hT : 𝒜.IsInsertionBound α T) :
     𝒜.twistTaylor α T ∘ₗ
         ReducedTensorWords.gradedCoderiv (𝒜.grading.shift 1) (𝒜.twistTaylor α T) 1 = 0 := by
-  set E := 𝒜.insertionCoderiv α with hEdef
+  -- The insertion coderivations: their Taylor maps insert `v` copies of `α`.
+  set E : ℕ → TensorWords R A →ₗ[R] TensorWords R A :=
+    fun v ↦ gradedCoderiv (𝒜.grading.shift 1) (𝒜.insertionTaylor α v) 1 with hEdef
   have ha : (𝒜.grading.shift 1).koszulTwist 1 α = α :=
     (𝒜.grading.shift 1).koszulTwist_apply_of_mem_zero
       (by rw [InternalGrading.shift_piece, zero_add]; exact hα.mem_piece_one) 1
   -- The bar differential passes through the insertions.
   have key := 𝒜.isGradedCoderivation_coaugmentedBarDifferential.comp_insertions ha
-    (isGradedCoderivation_insertionCoderiv α) fun v w ↦
-      (letter_reducedProjection_insertionCoderiv α v w).trans
+    (fun v ↦ isGradedCoderivation_gradedCoderiv _ (𝒜.insertionTaylor α v) 1) fun v w ↦
+      (letter_reducedProjection_gradedCoderiv _ (𝒜.insertionTaylor α v) 1 w).trans
         (𝒜.letter_reducedProjection_coaugmentedBarDifferential _).symm
   -- The twisted bar differential is the sum of the insertion coderivations.
   have hcod (z : ReducedTensorWords R A) :
       reducedInclusion R A (ReducedTensorWords.gradedCoderiv (𝒜.grading.shift 1)
           (𝒜.twistTaylor α T) 1 z) =
         ∑ v ∈ Finset.range T, E v (reducedInclusion R A z) := by
-    have hc := hT.sum_insertionTaylor_one hα
-    simp only [twistTaylor, ReducedTensorWords.gradedCoderiv_sum, LinearMap.sum_apply, map_sum,
-      hEdef, insertionCoderiv, LinearMap.add_apply, extendReduced_reducedInclusion,
-      Finset.sum_add_distrib]
-    rw [← LinearMap.sum_apply, ← map_sum (twistedInsert R ((𝒜.grading.shift 1).koszulTwist 1)), hc,
-      map_zero, LinearMap.zero_apply, add_zero]
+    -- The summed Taylor map has no constant coefficient, by the Maurer--Cartan equation.
+    have hc : (∑ v ∈ Finset.range T, 𝒜.insertionTaylor α v) 1 = 0 := by
+      rw [LinearMap.sum_apply, hT.sum_insertionTaylor_one hα]
+    rw [hEdef, ← LinearMap.sum_apply, ← gradedCoderiv_sum, gradedCoderiv_of_map_one_eq_zero _ hc,
+      extendReduced_reducedInclusion]
+    congr 3
+    exact LinearMap.ext fun w ↦ by simp [twistTaylor_apply]
   refine LinearMap.ext fun z ↦ ?_
   rw [LinearMap.comp_apply, twistTaylor_apply, hcod, LinearMap.zero_apply]
   set x := reducedInclusion R A z
   set g : ℕ → ℕ → A := fun u v ↦ 𝒜.insertionTaylor α u (E v x) with hg
   have hgu (u v : ℕ) (hu : T ≤ u) : g u v = 0 := by rw [hg]; simp [hT u hu]
   have hgv (u v : ℕ) (hv : T ≤ v) : g u v = 0 := by
-    rw [hg]; simp [hEdef, hT.insertionCoderiv_eq_zero hv]
+    rw [hg]; simp [hEdef, hT.gradedCoderiv_insertionTaylor_eq_zero hv]
   -- Reorganise the double sum by the total number of inserted letters.
   have hsum : ∑ u ∈ Finset.range T, 𝒜.insertionTaylor α u (∑ v ∈ Finset.range T, E v x) =
       ∑ k ∈ Finset.range (2 * T), ∑ p ∈ Finset.antidiagonal k, g p.1 p.2 := by

@@ -39,32 +39,21 @@ namespace TauCeti.IntegralLattice
 
 open Module DynkinType
 
-private noncomputable def e7Basis : Basis (Fin 7) ℤ typeE₇RootLattice :=
-  (ofGramMatrix.basis (Pi.basisFun ℚ (Fin 7)) (CartanMatrix.E 7)
-    (CartanMatrix.E_isSymm 7)).map
-      (LinearEquiv.ofEq _ _ (by
-        ext x
-        rw [mem_typeE₇RootLattice_carrier_iff, mem_ofGramMatrix_basisFun_carrier_iff]))
-
 private theorem simpleRoot_eq_basisFun (i : Fin 7) :
     typeE₇SimpleRoot i = Pi.basisFun ℚ (Fin 7) i := by
   ext j
   simp [typeE₇SimpleRoot_apply, Pi.basisFun_apply, Pi.single_apply]
 
-private theorem coe_e7Basis (i : Fin 7) : (e7Basis i : Fin 7 → ℚ) = typeE₇SimpleRoot i := by
-  simp only [e7Basis, Basis.map_apply, LinearEquiv.coe_ofEq_apply, ofGramMatrix.coe_basis,
-    simpleRoot_eq_basisFun]
-
 /-- The dual E₇ lattice identified with fundamental-weight coordinates by simple-root pairing. -/
 noncomputable def typeE₇DualWeightEquiv : typeE₇RootLattice.dualCarrier ≃ₗ[ℤ] (Fin 7 → ℤ) :=
-  typeE₇RootLattice.dualPairingEquiv.trans e7Basis.dualBasis.equivFun
+  typeE₇RootLattice.dualPairingEquiv.trans typeE₇SimpleRootBasis.dualBasis.equivFun
 
 /-- Fundamental-weight coordinates are the integral pairings with the simple roots. -/
 @[simp]
 theorem typeE₇DualWeightEquiv_apply (x : typeE₇RootLattice.dualCarrier) (i : Fin 7) :
     (typeE₇DualWeightEquiv x i : ℚ) = typeE₇RootLattice.form x (typeE₇SimpleRoot i) := by
   simp only [typeE₇DualWeightEquiv, LinearEquiv.trans_apply, Basis.dualBasis_equivFun,
-    dualPairingEquiv_cast, coe_e7Basis]
+    dualPairingEquiv_cast, coe_typeE₇SimpleRootBasis_apply]
 
 /-- The 56 minuscule weights, realized as vectors of the literal dual E₇ lattice. -/
 noncomputable def typeE₇MinusculeDual (a : Fin 56) : typeE₇RootLattice.dualCarrier :=
@@ -101,15 +90,16 @@ theorem typeE₇MinusculeDual_zero : typeE₇MinusculeDual 0 = typeE₇Minuscule
   simp [Pi.single_apply]
 
 private noncomputable def e7SimpleDual (i : Fin 7) : typeE₇RootLattice.dualCarrier :=
-  ⟨e7Basis i, typeE₇RootLattice.le_dualCarrier (e7Basis i).property⟩
+  ⟨typeE₇SimpleRootBasis i,
+    typeE₇RootLattice.le_dualCarrier (typeE₇SimpleRootBasis i).property⟩
 
 private theorem weight_e7SimpleDual (i : Fin 7) :
     typeE₇DualWeightEquiv (e7SimpleDual i) = CartanMatrix.E 7 i := by
   ext j
   apply Int.cast_injective (α := ℚ)
   rw [typeE₇DualWeightEquiv_apply]
-  exact (congrArg (fun x ↦ typeE₇RootLattice.form x (typeE₇SimpleRoot j)) (coe_e7Basis i)).trans
-    (form_typeE₇SimpleRoot_typeE₇SimpleRoot i j)
+  exact (congrArg (fun x ↦ typeE₇RootLattice.form x (typeE₇SimpleRoot j))
+    (coe_typeE₇SimpleRootBasis_apply i)).trans (form_typeE₇SimpleRoot_typeE₇SimpleRoot i j)
 
 private theorem minusculeDual_reflection (i : Fin 7) (a : Fin 56) :
     typeE₇MinusculeDual (e7MinusculeReflection i a) =
@@ -125,7 +115,7 @@ theorem typeE₇MinusculeDual_reflection (i : Fin 7) (a : Fin 56) :
       (typeE₇MinusculeDual a : Fin 7 → ℚ) -
         (e7MinusculeWeight a i : ℚ) • typeE₇SimpleRoot i := by
   rw [minusculeDual_reflection]
-  simp only [Submodule.coe_sub, SetLike.val_smul, e7SimpleDual, coe_e7Basis,
+  simp only [Submodule.coe_sub, SetLike.val_smul, e7SimpleDual, coe_typeE₇SimpleRootBasis_apply,
     Int.cast_smul_eq_zsmul]
 
 private theorem norm_minusculeDual_reflection (i : Fin 7) (a : Fin 56) :
@@ -145,7 +135,7 @@ private theorem mk_minusculeDual_reflection (i : Fin 7) (a : Fin 56) :
         typeE₇RootLattice.DiscriminantGroup) =
       Submodule.Quotient.mk (typeE₇MinusculeDual a) := by
   have hi : (Submodule.Quotient.mk (e7SimpleDual i) : typeE₇RootLattice.DiscriminantGroup) = 0 :=
-    (typeE₇RootLattice.discriminantGroup_mk_eq_zero_iff _).mpr (e7Basis i).property
+    (typeE₇RootLattice.discriminantGroup_mk_eq_zero_iff _).mpr (typeE₇SimpleRootBasis i).property
   simp [minusculeDual_reflection, Submodule.Quotient.mk_sub, Submodule.Quotient.mk_smul, hi]
 
 private theorem minusculeDual_norm_and_class (a : Fin 56) :

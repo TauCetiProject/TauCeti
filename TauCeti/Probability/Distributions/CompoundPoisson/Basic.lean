@@ -36,6 +36,8 @@ arbitrary measurable additive monoid: the convolution powers satisfy
 
 * `TauCeti.Probability.compoundPoissonMeasure_conv_compoundPoissonMeasure` — rates add under
   convolution at a fixed jump law;
+* `TauCeti.Probability.convolutionPower_compoundPoissonMeasure` — the `n`-th convolution power
+  multiplies the rate by `n`;
 * `ProbabilityTheory.HasLaw.map_compoundPoissonMeasure` — additive homomorphisms act on the jump
   law of a compound Poisson random variable;
 * `ProbabilityTheory.HasLaw.neg_compoundPoissonMeasure` — negating a random variable negates its
@@ -95,8 +97,8 @@ instance isProbabilityMeasure_compoundPoissonMeasure (r : ℝ≥0) (μ : Measure
   exact MeasureTheory.isProbabilityMeasure_bind Measurable.of_discrete.aemeasurable
     (ae_of_all _ fun n => inferInstance)
 
-/-- A compound Poisson law with an s-finite jump measure is s-finite. -/
-instance sfinite_compoundPoissonMeasure (r : ℝ≥0) (μ : Measure α) [SFinite μ] :
+/-- A compound Poisson law is s-finite, whatever its jump measure. -/
+instance sfinite_compoundPoissonMeasure (r : ℝ≥0) (μ : Measure α) :
     SFinite (compoundPoissonMeasure r μ) := by
   rw [compoundPoissonMeasure_eq_sum]
   infer_instance
@@ -197,10 +199,22 @@ theorem compoundPoissonMeasure_dirac [MeasurableAdd₂ α] (r : ℝ≥0) (x : α
 
 /-- Compound Poisson laws with the same jump law convolve by adding their rates. -/
 theorem compoundPoissonMeasure_conv_compoundPoissonMeasure [MeasurableAdd₂ α] (r s : ℝ≥0)
-    (μ : Measure α) [SFinite μ] :
+    (μ : Measure α) :
     compoundPoissonMeasure r μ ∗ compoundPoissonMeasure s μ = compoundPoissonMeasure (r + s) μ := by
   simp only [compoundPoissonMeasure_def]
   rw [Measure.bind_conv_bind (Measure.convolutionPower_add μ), poissonMeasure_conv_poissonMeasure]
+
+/-- The `n`-th convolution power of the compound Poisson law with rate `r` and jump measure `μ`
+is the compound Poisson law with rate `n • r` and the same jump measure. -/
+@[simp]
+theorem convolutionPower_compoundPoissonMeasure [MeasurableAdd₂ α] (r : ℝ≥0) (μ : Measure α)
+    (n : ℕ) :
+    (compoundPoissonMeasure r μ).convolutionPower n = compoundPoissonMeasure (n • r) μ := by
+  induction n with
+  | zero => rw [Measure.convolutionPower_zero, zero_nsmul, compoundPoissonMeasure_zero]
+  | succ n ih =>
+    rw [Measure.convolutionPower_succ, ih, compoundPoissonMeasure_conv_compoundPoissonMeasure,
+      succ_nsmul]
 
 /-- Pushing a compound Poisson law forward along a measurable additive monoid homomorphism
 pushes its jump law forward and keeps its rate. -/
@@ -245,7 +259,7 @@ theorem _root_.ProbabilityTheory.HasLaw.neg_compoundPoissonMeasure
 and a common jump law `μ` is compound Poisson with rate `r + s` and jump law `μ`. -/
 theorem _root_.ProbabilityTheory.IndepFun.hasLaw_add_compoundPoissonMeasure {Ω : Type*}
     [MeasurableSpace Ω] {P : Measure Ω} [IsFiniteMeasure P] [MeasurableAdd₂ α] {r s : ℝ≥0}
-    {μ : Measure α} [SFinite μ] {X Y : Ω → α}
+    {μ : Measure α} {X Y : Ω → α}
     (hXY : IndepFun X Y P) (hX : HasLaw X (compoundPoissonMeasure r μ) P)
     (hY : HasLaw Y (compoundPoissonMeasure s μ) P) :
     HasLaw (X + Y) (compoundPoissonMeasure (r + s) μ) P := by

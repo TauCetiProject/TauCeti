@@ -197,16 +197,16 @@ theorem isQuasiIso_restrictScalars_of_apply_eq
     (cubicalChainModuleLinearMap R e.invFun ∘ₗ ε.toLinearMap) (cubicalChainModuleHomotopy R e)
     (ε.symm.toLinearMap ∘ₗ cubicalChainModuleHomotopy (G := G') R e.symm ∘ₗ ε.toLinearMap)
     (fun y ↦ ?_) (fun x ↦ ?_) (fun y ↦ ?_)
-  · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hd]
+  · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hd]
     exact cubicalChainModuleDifferential_linearMap e.invFun (ε y)
   -- The chains pushed forward along `e` are read with the phantom monoid `G'`, those in
   -- `cubicalChainModuleHomotopy_spec` with `G`; both composites are the push-forward along
   -- `e.invFun ∘ e.toFun` (and similarly for `e.symm`).
-  · simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, hφ]
+  · simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hφ]
     rw [cubicalChainModuleLinearMap_linearMap, ← cubicalChainModuleLinearMap_linearMap (G' := G)]
     exact cubicalChainModuleHomotopy_spec R e x
   · apply ε.injective
-    simp only [map_add, hφ, LinearMap.comp_apply, LinearEquiv.coe_coe, hd,
+    simp only [map_add, hφ, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hd,
       LinearEquiv.apply_symm_apply]
     rw [cubicalChainModuleLinearMap_linearMap, ← cubicalChainModuleLinearMap_linearMap (G' := G')]
     exact cubicalChainModuleHomotopy_spec R e.symm (ε y)

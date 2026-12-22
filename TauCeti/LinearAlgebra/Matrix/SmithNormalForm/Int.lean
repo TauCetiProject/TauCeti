@@ -8,6 +8,8 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
 import Mathlib.Algebra.EuclideanDomain.Int
+-- `TauCeti.coe_sign_mul_coe_sign_of_ne_zero`, used only inside a proof below.
+import TauCeti.Data.SignType.Basic
 -- `dvd_mul_mul_apply`, `dvd_diag_of_dvd_entries` and the minor divisibility of
 -- `prod_castLE_mul_prod_castLE_dvd_of_mul_diagonal_mul_diagonal_mul_eq`, used only inside proofs
 -- below.
@@ -148,17 +150,11 @@ private lemma exists_involution_isUnit_det_mul_diagonal_pos {ι R : Type*} [Fint
     (ha_ne : ∀ i, a i ≠ 0) :
     ∃ (s : Matrix ι ι R) (d : ι → R), (∀ i, 0 < d i) ∧ s * s = 1 ∧
       IsUnit s.det ∧ diagonal a = s * diagonal d := by
-  set sv := fun i ↦ ((SignType.sign (a i) : SignType) : R) with hsv_def
-  have hsv_sq : ∀ i, sv i * sv i = 1 := fun i ↦ by
-    have h : SignType.sign (a i) * SignType.sign (a i) = 1 := by
-      simpa [pow_two] using
-        SignType.pow_even (SignType.sign (a i)) (by decide : Even 2)
-          (sign_ne_zero.mpr (ha_ne i))
-    simp only [hsv_def, ← SignType.coe_mul, h, SignType.coe_one]
+  set sv := fun i ↦ ((SignType.sign (a i) : SignType) : R)
   have hss : diagonal sv * diagonal sv = 1 := by
     rw [diagonal_mul_diagonal, diagonal_eq_one]
     ext i
-    exact hsv_sq i
+    exact TauCeti.coe_sign_mul_coe_sign_of_ne_zero (ha_ne i)
   refine ⟨diagonal sv, fun i ↦ |a i|, fun i ↦ abs_pos.mpr (ha_ne i), hss,
     isUnit_det_of_right_inverse hss, ?_⟩
   · rw [diagonal_mul_diagonal]

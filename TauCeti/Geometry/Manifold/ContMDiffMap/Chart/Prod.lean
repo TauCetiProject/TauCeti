@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Algebra.SmoothFunctions
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Topology
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Prod
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
@@ -36,6 +37,9 @@ subtraction of maps into an additive Lie group, are continuous.
 * `ContMDiffMap.iteratedFDerivWithin_extChartAt_prodMk`: a coordinate derivative of a pair of maps,
   read in the product chart, is the pair of the coordinate derivatives.
 * `ContMDiffMap.continuous_prodMk_manifoldWeakWhitney`: pairing is jointly continuous.
+* `ContMDiffMap.continuous_prodMkSpace_manifoldWeakWhitney`: so is pairing of vector-valued maps
+  into the product normed space `F × F'` with its own model, when the source model is locally
+  compact.
 * `ContMDiffMap.continuous_div_manifoldWeakWhitney_of_lieGroup`,
   `ContMDiffMap.continuous_sub_manifoldWeakWhitney_of_lieAddGroup`: pointwise division of maps
   into a Lie group, and subtraction of maps into an additive Lie group, are jointly continuous.
@@ -147,6 +151,34 @@ theorem continuous_prodMk_manifoldWeakWhitney :
   exact (((ContinuousMultilinearMap.prodL 𝕜 (fun _ : Fin m ↦ E) F F').dist_map (_, _) (_, _)).trans
     Prod.dist_eq).trans_lt (max_lt (hf w hw).2 (hg w hw).2)
 
+section ProdMkSpace
+
+variable [LocallyCompactSpace E]
+
+variable (I M) in
+/-- **Pairing into the product normed space is continuous.** The pair `x ↦ (f x, f' x)` of two
+vector-valued `C^n` maps, as a map into the normed space `F × F'`, depends continuously on the two
+maps in the weak Whitney topologies, when the model of `M` is locally compact. -/
+theorem continuous_prodMkSpace_manifoldWeakWhitney :
+    Continuous (fun f : C^n⟮I, M; 𝓘(𝕜, F), F⟯ × C^n⟮I, M; 𝓘(𝕜, F'), F'⟯ ↦
+      f.1.prodMkSpace f.2) := by
+  -- The pair is `inl ∘ f - (-inr) ∘ f'`, built from postcompositions and a difference.
+  let L₁ : C^n⟮𝓘(𝕜, F), F; 𝓘(𝕜, F × F'), F × F'⟯ :=
+    ⟨ContinuousLinearMap.inl 𝕜 F F', (ContinuousLinearMap.inl 𝕜 F F').contDiff.contMDiff⟩
+  let L₂ : C^n⟮𝓘(𝕜, F'), F'; 𝓘(𝕜, F × F'), F × F'⟯ :=
+    ⟨-ContinuousLinearMap.inr 𝕜 F F', (-ContinuousLinearMap.inr 𝕜 F F').contDiff.contMDiff⟩
+  have hc := continuous_sub_manifoldWeakWhitney.comp
+    (((continuous_postcomp_manifoldWeakWhitney (I := I) (M := M) L₁).comp continuous_fst).prodMk
+      ((continuous_postcomp_manifoldWeakWhitney (I := I) (M := M) L₂).comp continuous_snd))
+  refine hc.congr fun f ↦ ContMDiffMap.ext fun x ↦ ?_
+  rw [prodMkSpace_apply]
+  -- The values of the postcompositions by `L₁` and `L₂` are those of the linear maps; `simp` does
+  -- not see through the subtype coercions of the bundled maps.
+  change ContinuousLinearMap.inl 𝕜 F F' (f.1 x) - -ContinuousLinearMap.inr 𝕜 F F' (f.2 x) =
+    (f.1 x, f.2 x)
+  simp
+
+end ProdMkSpace
 
 /-- Pointwise division of `C^n` maps into a Lie group is jointly continuous for the manifold weak
 Whitney topologies, provided the models of the source and of the Lie group are locally compact:

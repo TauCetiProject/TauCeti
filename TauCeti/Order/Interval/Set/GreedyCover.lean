@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
+public import Mathlib.Data.Finset.Max
 public import Mathlib.Data.Set.Finite.Lemmas
 public import Mathlib.Order.ConditionallyCompleteLattice.Basic
 public import Mathlib.Order.Interval.Set.Basic
@@ -36,6 +37,12 @@ bound. The abstract form, `Set.exists_finset_card_le_of_not_exists_chain`, takes
 exactly what one step of the greedy procedure needs: an approximate least point of every nonempty
 subset.
 
+Conversely, a gap principle produces growth chains. If a weight `a` on a finite index set has
+fewer than `N` indices `j ≠ i` with `a i ≤ a j ≤ q a i` for every `i`, then ordering the indices
+by weight, the weight grows by a factor `q` within every `N` steps. This counts indices rather
+than values, so it applies when distinct indices share a weight, as distinct points of a
+Mordell–Weil group differing by torsion share a Néron–Tate height.
+
 ## Main results
 
 * `Set.exists_finset_card_le_of_not_exists_chain`: the greedy cover, for any choice of approximate
@@ -44,6 +51,10 @@ subset.
   `m + 1` points is covered by the blocks `[t, f t)` of at most `m` of its own points.
 * `Finset.card_le_mul_of_not_exists_chain`: if moreover each such block holds at most `B` points,
   the set has at most `m * B` points.
+* `Finset.exists_fin_chain_mul_le_of_card_filter_lt`: in a finite set with a nonnegative weight
+  `a` whose gap sets `{j ≠ i | a i ≤ a j ≤ q a i}` have fewer than `N` elements, a point `x` with
+  at least `k M N + 1` points of weight at least `a x` starts a chain of length `k + 1` along
+  which the weight grows by a factor at least `c ≤ q ^ M`.
 * `Set.exists_forall_mem_Ico_of_not_exists_chain`: the cover by windows `[t, ρ' t)` in a
   conditionally complete ordered field.
 -/
@@ -117,6 +128,79 @@ theorem card_le_mul_of_not_exists_chain {s : Finset α} {f : α → α} {m B : �
           exact mem_biUnion.2 ⟨t, ht, mem_filter.2 ⟨hx, hxt⟩⟩
     _ ≤ T.card * B := card_biUnion_le_card_mul _ _ _ fun t ht ↦ hblock t (hTs ht)
     _ ≤ m * B := Nat.mul_le_mul_right B hTcard
+
+section GapChain
+
+variable {I R : Type*} [DecidableEq I] [Semiring R] [LinearOrder R] [IsOrderedRing R]
+  {s : Finset I} {a : I → R} {q : R} {N : ℕ}
+
+omit [IsOrderedRing R] in
+/-- One step of the gap argument: if fewer than `N` points `j ≠ i` of `s` have
+`a i ≤ a j ≤ q a i`, and at least `N + 1` points of `s` have weight at least `a x`, then some
+`y ∈ s` has `q a x < a y` and loses at most `N` of those points. -/
+private theorem exists_mul_lt_of_card_filter_lt
+    (hgap : ∀ i ∈ s, #{j ∈ s | j ≠ i ∧ a i ≤ a j ∧ a j ≤ q * a i} < N) {x : I} (hx : x ∈ s)
+    (hN : N + 1 ≤ #{j ∈ s | a x ≤ a j}) :
+    ∃ y ∈ s, q * a x < a y ∧ #{j ∈ s | a x ≤ a j} ≤ #{j ∈ s | a y ≤ a j} + N := by
+  set U := {j ∈ s | a x ≤ a j}
+  -- The points of `U` of weight at most `q a x` are `x` and points of its gap set.
+  have hB : #{j ∈ U | a j ≤ q * a x} ≤ N := by
+    refine (card_le_card fun j hj ↦ ?_).trans
+      ((card_insert_le x {j ∈ s | j ≠ x ∧ a x ≤ a j ∧ a j ≤ q * a x}).trans (hgap x hx))
+    simp only [U, mem_filter] at hj
+    by_cases hjx : j = x
+    · simp [hjx]
+    · simp [hjx, hj]
+  have hsplit := card_filter_add_card_filter_not (s := U) (fun j ↦ a j ≤ q * a x)
+  -- The remaining points of `U` have weight more than `q a x`; take one of least weight.
+  obtain ⟨y, hy, hymin⟩ := exists_min_image {j ∈ U | ¬a j ≤ q * a x} a
+    (card_pos.1 (by omega))
+  simp only [U, mem_filter, not_le] at hy
+  refine ⟨y, hy.1.1, hy.2, ?_⟩
+  have hsub : {j ∈ U | ¬a j ≤ q * a x} ⊆ {j ∈ s | a y ≤ a j} := fun j hj ↦
+    mem_filter.2 ⟨(mem_filter.1 (mem_filter.1 hj).1).1, hymin j hj⟩
+  have := card_le_card hsub
+  omega
+
+/-- Iterating `exists_mul_lt_of_card_filter_lt`: `t` steps multiply the weight by `q ^ t` and
+lose at most `t N` points. -/
+private theorem exists_pow_mul_le_of_card_filter_lt (hq : 0 ≤ q)
+    (hgap : ∀ i ∈ s, #{j ∈ s | j ≠ i ∧ a i ≤ a j ∧ a j ≤ q * a i} < N) :
+    ∀ (t : ℕ) (x : I), x ∈ s → t * N + 1 ≤ #{j ∈ s | a x ≤ a j} →
+      ∃ y ∈ s, q ^ t * a x ≤ a y ∧ #{j ∈ s | a x ≤ a j} ≤ #{j ∈ s | a y ≤ a j} + t * N
+  | 0, x, hx, _ => ⟨x, hx, by simp⟩
+  | t + 1, x, hx, h => by
+    have ht : (t + 1) * N = t * N + N := add_one_mul t N
+    obtain ⟨y, hy, hxy, hU⟩ := exists_mul_lt_of_card_filter_lt hgap hx (by omega)
+    obtain ⟨z, hz, hyz, hU'⟩ :=
+      exists_pow_mul_le_of_card_filter_lt hq hgap t y hy (by omega)
+    refine ⟨z, hz, ?_, by omega⟩
+    calc q ^ (t + 1) * a x = q ^ t * (q * a x) := by rw [pow_succ, mul_assoc]
+      _ ≤ q ^ t * a y := mul_le_mul_of_nonneg_left hxy.le (pow_nonneg hq t)
+      _ ≤ a z := hyz
+
+/-- **Growth chains from a gap principle.** Let `a` be a nonnegative weight, with values in a
+linearly ordered semiring, on a finite set `s`, and `q ≥ 0`, `c` with `c ≤ q ^ M`. Suppose that
+for every `i ∈ s` fewer than `N` points `j ≠ i` of `s` satisfy `a i ≤ a j ≤ q a i`. If at least
+`k M N + 1` points of `s` have weight at least `a x`, for some `x ∈ s`, then there are points
+`x = v 0, v 1, …, v k` of `s` with `c a (v l) ≤ a (v (l + 1))` for every `l < k`. -/
+theorem exists_fin_chain_mul_le_of_card_filter_lt {c : R} {M : ℕ} (hq : 0 ≤ q)
+    (hcM : c ≤ q ^ M) (ha : ∀ i ∈ s, 0 ≤ a i)
+    (hgap : ∀ i ∈ s, #{j ∈ s | j ≠ i ∧ a i ≤ a j ∧ a j ≤ q * a i} < N) :
+    ∀ (k : ℕ) {x : I}, x ∈ s → k * M * N + 1 ≤ #{j ∈ s | a x ≤ a j} →
+      ∃ v : Fin (k + 1) → I, v 0 = x ∧ (∀ l, v l ∈ s) ∧
+        ∀ l : Fin k, c * a (v l.castSucc) ≤ a (v l.succ)
+  | 0, x, hx, _ => ⟨fun _ ↦ x, rfl, fun _ ↦ hx, fun l ↦ l.elim0⟩
+  | k + 1, x, hx, h => by
+    have hk : (k + 1) * M * N = k * M * N + M * N := by rw [add_one_mul, add_mul]
+    obtain ⟨y, hy, hxy, hU⟩ := exists_pow_mul_le_of_card_filter_lt hq hgap M x hx (by omega)
+    obtain ⟨v, hv0, hvs, hv⟩ :=
+      exists_fin_chain_mul_le_of_card_filter_lt hq hcM ha hgap k hy (by omega)
+    refine ⟨Fin.cons x v, rfl, Fin.cases hx hvs, Fin.cases ?_ fun l ↦ ?_⟩
+    · simpa [hv0] using (mul_le_mul_of_nonneg_right hcM (ha x hx)).trans hxy
+    · simpa [← Fin.succ_castSucc] using hv l
+
+end GapChain
 
 end Finset
 

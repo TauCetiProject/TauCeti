@@ -19,8 +19,8 @@ compatible with the embeddings of the pieces and with the inclusions `F_q H^n �
 `abutmentGradedMap φ q n` on the graded pieces `F_{q+1} H^n / F_q H^n`.
 
 The convergence data of the spectral sequence are natural in `φ`, with the morphism of spectral
-sequences `spectralSequencePageXMap coreE₂Cohomological φ` on the pages and `EMap φ` on the limit
-objects `E^n(⊥ ≤ q ≤ q + 1 ≤ ⊤)`:
+sequences `spectralSequencePageXMap coreE₂Cohomological φ` on the pages and `EInftyMap φ q n`, the
+map `EMap φ` on the limit objects `E^n(⊥ ≤ q ≤ q + 1 ≤ ⊤)`:
 
 * the identification of `E^n(⊥ ≤ q ≤ q + 1 ≤ ⊤)` with the graded piece
   (`EInftyIsoCokernel_hom_naturality`);
@@ -31,6 +31,8 @@ objects `E^n(⊥ ≤ q ≤ q + 1 ≤ ⊤)`:
 
 ## Main definitions
 
+* `CategoryTheory.Abelian.SpectralObject.EInftyMap φ q n`: the map
+  `X.EInfty q n ⟶ Y.EInfty q n` on the limit objects.
 * `CategoryTheory.Abelian.SpectralObject.abutmentGradedMap φ q n`: the map
   `F_{q+1} H^n / F_q H^n ⟶ F_{q+1} H^n / F_q H^n` on the graded pieces of the abutments.
 
@@ -105,14 +107,18 @@ lemma abutmentGradedMap_comp (q n : ℤ) :
     abutmentGradedMap (φ ≫ ψ) q n = abutmentGradedMap φ q n ≫ abutmentGradedMap ψ q n :=
   coequalizer.hom_ext (by simp)
 
+/-- The map `X.EInfty q n ⟶ Y.EInfty q n` on the limit objects `E^n(⊥ ≤ q ≤ q + 1 ≤ ⊤)` induced
+by a morphism of spectral objects. -/
+noncomputable abbrev EInftyMap (q n : ℤ) : X.EInfty q n ⟶ Y.EInfty q n :=
+  EMap φ (homOfLE (bot_le : (⊥ : EInt) ≤ q)) (homOfLE (coe_le_coe_add_one q))
+    (homOfLE (le_top : ((q + 1 : ℤ) : EInt) ≤ ⊤)) (n - 1) n (n + 1) (sub_add_cancel n 1) rfl
+
 /-- **`E∞` is naturally the graded piece of the abutment.** Through `EInftyIsoCokernel`, the map
 induced by `φ` on `E^n(⊥ ≤ q ≤ q + 1 ≤ ⊤)` is the map on the graded pieces
 `F_{q+1} H^n / F_q H^n`. -/
 @[reassoc]
 lemma EInftyIsoCokernel_hom_naturality (q n : ℤ) :
-    EMap φ (homOfLE (bot_le : (⊥ : EInt) ≤ q)) (homOfLE (coe_le_coe_add_one q))
-        (homOfLE (le_top : ((q + 1 : ℤ) : EInt) ≤ ⊤)) (n - 1) n (n + 1) (sub_add_cancel n 1)
-        rfl ≫ (Y.EInftyIsoCokernel q n).hom =
+    EInftyMap φ q n ≫ (Y.EInftyIsoCokernel q n).hom =
       (X.EInftyIsoCokernel q n).hom ≫ abutmentGradedMap φ q n := by
   rw [← cancel_epi (X.opcyclesToE (homOfLE (bot_le : (⊥ : EInt) ≤ q))
       (homOfLE (coe_le_coe_add_one q)) (homOfLE (le_top : ((q + 1 : ℤ) : EInt) ≤ ⊤))
@@ -161,10 +167,7 @@ lemma spectralSequencePageXToEInfty_naturality
       (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ((pq.2 - r + 2 : ℤ) : EInt)))))) :
     spectralSequencePageXMap coreE₂Cohomological φ r hr pq ≫
         Y.spectralSequencePageXToEInfty r hr pq n hn hY₀ =
-      X.spectralSequencePageXToEInfty r hr pq n hn hX₀ ≫
-        EMap φ (homOfLE (bot_le : (⊥ : EInt) ≤ pq.2)) (homOfLE (coe_le_coe_add_one pq.2))
-          (homOfLE (le_top : ((pq.2 + 1 : ℤ) : EInt) ≤ ⊤)) (n - 1) n (n + 1)
-          (sub_add_cancel n 1) rfl := by
+      X.spectralSequencePageXToEInfty r hr pq n hn hX₀ ≫ EInftyMap φ pq.2 n := by
   rw [spectralSequencePageXToEInfty_def, spectralSequencePageXToEInfty_def,
     spectralSequencePageXIsoEBot_hom_naturality_assoc φ r hr pq n hn hX₀ hY₀, Category.assoc,
     map_EMap]

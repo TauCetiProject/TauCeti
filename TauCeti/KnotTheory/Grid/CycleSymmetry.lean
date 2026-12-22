@@ -66,7 +66,7 @@ theorem fullyBlockedCycles_transpose :
     Submodule.map (GridChain.transposeEquiv (ZMod 2) n : _ →ₗ[ZMod 2] _) G.fullyBlockedCycles =
       G.transpose.fullyBlockedCycles := by
   rw [G.fullyBlockedCycles_eq_ker, G.transpose.fullyBlockedCycles_eq_ker]
-  exact LinearEquiv.map_ker_of_intertwine _ _ _ G.fullyBlockedDifferential_transpose_apply
+  exact LinearEquiv.map_ker_of_intertwine _ _ _ _ G.fullyBlockedDifferential_transpose_apply
 
 /-- The transpose chain relabeling carries the fully blocked boundaries of `G` onto those of
 `G.transpose`. -/
@@ -74,7 +74,7 @@ theorem fullyBlockedBoundaries_transpose :
     Submodule.map (GridChain.transposeEquiv (ZMod 2) n : _ →ₗ[ZMod 2] _) G.fullyBlockedBoundaries =
       G.transpose.fullyBlockedBoundaries := by
   rw [G.fullyBlockedBoundaries_eq_range, G.transpose.fullyBlockedBoundaries_eq_range]
-  exact LinearEquiv.map_range_of_intertwine _ _ _ G.fullyBlockedDifferential_transpose_apply
+  exact LinearEquiv.map_range_of_intertwine _ _ _ _ G.fullyBlockedDifferential_transpose_apply
 
 /-- Swapping the `O` and `X` markings leaves the fully blocked cycle submodule unchanged, since
 it fixes the differential. -/

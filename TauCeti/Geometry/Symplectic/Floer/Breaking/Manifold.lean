@@ -16,7 +16,7 @@ import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Stationary
 import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import TauCeti.MeasureTheory.Integral.Rectangle
-import TauCeti.MeasureTheory.Measure.Haar.Prod
+import TauCeti.MeasureTheory.Measure.Haar.Prod.Basic
 import TauCeti.Topology.Compactness.Compact
 /-!
 # Limits of translated Floer cylinders in a manifold
@@ -544,21 +544,12 @@ private theorem IsNondegenerate.mfderiv_eq_of_tendsto_mfderiv_comp_add (hω : ω
     mfderiv 𝓘(ℝ, ℝ × ℝ) I v z stdComplexLineReal = 0 ∧
       mfderiv 𝓘(ℝ, ℝ × ℝ) I v z stdComplexLineImag = ω.hamiltonianVectorField (H z.2) (v z) := by
   have hstat := hω.eq_of_tendsto_mfderiv_comp_add hH hU hu hDU hfloer hfin hs hW hv hdu hJ hJt
-  have hs0 : mfderiv 𝓘(ℝ, ℝ × ℝ) I v z stdComplexLineReal = 0 := by
-    rw [stdComplexLineReal_eq]
-    exact Manifold.mfderiv_apply_one_zero_eq_zero_of_apply_eq
-      ((hv z).mdifferentiableAt one_ne_zero) fun q ↦ hstat q z.2 hz.2
-  refine ⟨hs0, ?_⟩
-  -- The Floer equation `∂_s v + J (∂_t v - X) = 0` with `∂_s v = 0` gives `J (∂_t v - X) = 0`, and
-  -- an almost complex structure is injective, since `J (J w) = -w`.
-  have hF := (ω.isComplexLinearMap_perturbedMFDeriv_iff _ _ v z _).1
+  obtain ⟨a, t⟩ := z
+  exact mfderiv_eq_of_isComplexLinearMap_perturbedMFDeriv_of_apply_eq
+    ((hv _).mdifferentiableAt one_ne_zero)
     (isComplexLinearMap_perturbedMFDeriv_of_tendsto_mfderiv_comp_add hω hH hfloer
-      (eventually_add_mem_of_eventually_Icc_prod_subset hW)
-      hdu hJ z hz)
-  rw [hs0, hamiltonianVectorField_const, Pi.zero_apply, sub_zero, zero_add] at hF
-  have h' := congrArg (J z.2 (v z)) hF
-  rw [AlmostComplexStructure.apply_apply, map_zero, neg_eq_zero] at h'
-  exact sub_eq_zero.1 h'
+      (eventually_add_mem_of_eventually_Icc_prod_subset hW) hdu hJ _ hz)
+    fun r ↦ (hstat r t hz.2).trans (hstat a t hz.2).symm
 
 /-- **The limit of translated Floer cylinders is a Hamiltonian orbit segment.** Under the
 hypotheses of `TauCeti.SmoothTwoForm.IsNondegenerate.eq_of_tendsto_mfderiv_comp_add`, the curve

@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 import Mathlib.Algebra.GCDMonoid.Nat
 import TauCeti.LinearAlgebra.Matrix.Divisibility
+import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 
 /-!
 # Positive definite real forms and their similarity classes
@@ -94,6 +95,11 @@ theorem pairing_comm (A : PosDefForm n) (x y : Fin n → ℝ) : A.pairing x y = 
   have h : A.valᵀ = A.val := by simpa using A.prop.isHermitian.eq
   rw [pairing_apply, pairing_apply, dotProduct_comm, dotProduct_mulVec, ← mulVec_transpose, h]
 
+/-- The pairing `xᵀAy` is the dot product of `Ax` with `y`. -/
+theorem pairing_eq_mulVec_dotProduct (A : PosDefForm n) (x y : Fin n → ℝ) :
+    A.pairing x y = (A.val *ᵥ x) ⬝ᵥ y := by
+  rw [pairing_comm, pairing_apply, dotProduct_comm]
+
 /-- **Polarization.** `(x + y)ᵀA(x + y) = xᵀAx + yᵀAy + 2 xᵀAy`. -/
 theorem eval_add (A : PosDefForm n) (x y : Fin n → ℝ) :
     A.eval (x + y) = A.eval x + A.eval y + 2 * A.pairing x y := by
@@ -112,6 +118,11 @@ theorem eval_nonneg (A : PosDefForm n) (x : Fin n → ℝ) : 0 ≤ A.eval x :=
 @[simp]
 theorem eval_eq_zero_iff (A : PosDefForm n) {x : Fin n → ℝ} : A.eval x = 0 ↔ x = 0 :=
   A.posDef_eval.anisotropic.eq_zero_iff
+
+/-- The value of a form at the `i`-th standard basis vector is the diagonal entry `A i i`. -/
+@[simp]
+theorem eval_single (A : PosDefForm n) (i : Fin n) : A.eval (Pi.single i 1) = A.val i i :=
+  A.val.toQuadraticForm'_single i
 
 /-! ### The action of `GL_n(ℤ)` -/
 
@@ -198,6 +209,11 @@ theorem eval_smulPos (c : ℝ) (hc : 0 < c) (A : PosDefForm n) (x : Fin n → �
     (smulPos c hc A).eval x = c * A.eval x := by
   rw [← pairing_self, pairing_smulPos, pairing_self]
 
+/-- Scaling a form of rank `n` by `c > 0` multiplies its determinant by `cⁿ`. -/
+theorem det_smulPos (c : ℝ) (hc : 0 < c) (A : PosDefForm n) :
+    (smulPos c hc A).val.det = c ^ n * A.val.det := by
+  rw [coe_smulPos, det_smul, Fintype.card_fin]
+
 @[simp]
 theorem smulPos_one (A : PosDefForm n) : smulPos 1 one_pos A = A :=
   Subtype.ext <| one_smul ℝ A.val
@@ -256,6 +272,11 @@ theorem similar_equivalence : Equivalence (Similar (n := n)) :=
 /-- A form is *integral* when its entries are integers. -/
 def IsIntegralForm (A : PosDefForm n) : Prop :=
   ∃ M : Matrix (Fin n) (Fin n) ℤ, M.map ((↑) : ℤ → ℝ) = A.val
+
+/-- An integral form is the real cast of an integer matrix. -/
+theorem isIntegralForm_iff_exists_matrix {A : PosDefForm n} :
+    A.IsIntegralForm ↔ ∃ M : Matrix (Fin n) (Fin n) ℤ, M.map (Int.cast : ℤ → ℝ) = A.val :=
+  Iff.rfl
 
 /-- A form is *primitive* when it is integral and its entries have gcd `1`. In rank zero the gcd
 of the empty family of entries is `0`, so no form of rank zero is primitive. -/

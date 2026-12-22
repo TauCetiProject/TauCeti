@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.NumberTheory.ModularForms.CongruenceSubgroups
 public import Mathlib.Topology.Compactification.OnePoint.ProjectiveLine
 public import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.FinTwo
-public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ
+public import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ConjJ.Basic
 public import TauCeti.NumberTheory.Modular.FareySymbol.Basic
 public import TauCeti.NumberTheory.Modular.Generators
 import Mathlib.LinearAlgebra.Matrix.FixedDetMatrices
@@ -21,7 +21,7 @@ import TauCeti.LinearAlgebra.Matrix.ProjectiveSpecialLinearGroup.OrderOf
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ModularGroup
 import TauCeti.LinearAlgebra.Matrix.Trace.FinTwo
-import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
 /-!
 # Modular generators attached to a Farey symbol
@@ -807,7 +807,7 @@ theorem group_reflect (F : FareySymbol) :
     have h := Subgroup.map_mono (f := φ.toMonoidHom) (hle F.reflect)
     rw [reflect_reflect, Subgroup.map_map] at h
     have hφ_comp : φ.toMonoidHom.comp φ.toMonoidHom = MonoidHom.id _ := by
-      ext A; simp [QuotientGroup.mk'_apply, hφ_mk]
+      ext <;> simp [QuotientGroup.mk'_apply, hφ_mk]
     rwa [hφ_comp, Subgroup.map_id] at h
   intro G; rw [group_def, Subgroup.closure_le]
   rintro x ⟨i, ⟨hi, rfl⟩ | ⟨hi, rfl⟩ | ⟨j, l, hne, hi, hj, rfl⟩⟩

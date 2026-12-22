@@ -59,6 +59,9 @@ its determinant twist `(1, 0, -1)` both carry exactly `8` patterns.
 * `TauCeti.GTPattern.card_topRow_three`: the `GL 3` count as a double sum, and
   `TauCeti.GTPattern.card_topRow_three_two_one_zero`,
   `TauCeti.GTPattern.card_topRow_three_one_zero_neg_one`: two worked `GL 3` examples.
+* `TauCeti.mem_interlacingWeights_of_rowLen_split`: splitting the columns of a Young diagram `μ`
+  into `γ` (losing a box) and `κ'` (keeping a box) produces an interlacing shifted highest weight
+  in `interlacingWeights`.
 
 ## References
 
@@ -75,7 +78,7 @@ variable {n : ℕ}
 
 /-- The sequences interlacing `l`, collected into a `Finset`.
 
-`TauCeti.Interlaces l m` bounds `m i` between `l i.succ` and `l i.castSucc` and says nothing else,
+`TauCeti.Interlaces m l` bounds `m i` between `l i.succ` and `l i.castSucc` and says nothing else,
 so the interlacing sequences are exactly the points of an interval of the pointwise order on
 `Fin n → ℤ`; `TauCeti.mem_interlacingFinset` is that identification.  For a dominant `l` this is
 the index set of the constituents of `V_l` restricted along `GL n ↪ GL (n + 1)`. -/
@@ -87,8 +90,8 @@ two bounds defining the interval are the two interlacing inequalities, read at e
 once. -/
 @[simp]
 theorem mem_interlacingFinset {l : Fin (n + 1) → ℤ} {m : Fin n → ℤ} :
-    m ∈ interlacingFinset l ↔ Interlaces l m := by
-  simp only [interlacingFinset, Finset.mem_Icc, Pi.le_def, interlaces_iff, forall_and]
+    m ∈ interlacingFinset l ↔ Interlaces m l := by
+  simp only [interlacingFinset, Finset.mem_Icc, Pi.le_def, interlaces_succ_iff, forall_and]
   exact and_comm
 
 /-- **How many sequences interlace `l`**: the two-sided bounds are independent from index to
@@ -114,7 +117,7 @@ theorem sum_interlacingFinset_three {M : Type*} [AddCommMonoid M] (l : Fin 3 →
     exact Finset.mem_product.mpr ⟨Finset.mem_Icc.mpr ⟨hm.succ_le 0, hm.le_castSucc 0⟩,
       Finset.mem_Icc.mpr ⟨hm.succ_le 1, hm.le_castSucc 1⟩⟩
   · intro p hp; obtain ⟨hp₀, hp₁⟩ := Finset.mem_product.mp hp; rw [Finset.mem_Icc] at hp₀ hp₁
-    refine mem_interlacingFinset.mpr (interlaces_iff.mpr fun i => ?_)
+    refine mem_interlacingFinset.mpr (interlaces_succ_iff.mpr fun i => ?_)
     fin_cases i; exacts [⟨hp₀.2, hp₀.1⟩, ⟨hp₁.2, hp₁.1⟩]
 
 /-- The dominant weights interlacing a dominant weight `l`, as a `Finset`.
@@ -130,8 +133,33 @@ noncomputable def interlacingWeights (l : DominantWeight (n + 1)) : Finset (Domi
 `l`. -/
 @[simp]
 theorem mem_interlacingWeights {l : DominantWeight (n + 1)} {m : DominantWeight n} :
-    m ∈ interlacingWeights l ↔ Interlaces l.val m.val := by
+    m ∈ interlacingWeights l ↔ Interlaces m.val l.val := by
   rw [interlacingWeights, Finset.mem_preimage, mem_interlacingFinset]
+
+/-- **Interlacing from column splitting.** If `μ` has row lengths `γ.rowLen i + κ'.rowLen i` for
+`i < n + 1` and `μ₀` satisfies `μ₀.rowLen i + d = γ.rowLen (i + 1) + κ'.rowLen i` for `i < n`,
+then the shifted dominant weight `(weightOfShape n μ₀).shift (e + d)` interlaces
+`(weightOfShape (n + 1) μ).shift e`. -/
+theorem mem_interlacingWeights_of_rowLen_split {μ μ₀ γ κ' : YoungDiagram} {e : ℤ} {d : ℕ}
+    (hμ : ∀ i : Fin (n + 1), μ.rowLen i = γ.rowLen i + κ'.rowLen i)
+    (hμ₀ : ∀ i : Fin n, μ₀.rowLen i + d = γ.rowLen (i + 1) + κ'.rowLen i) :
+    (weightOfShape n μ₀).shift (e + d) ∈
+      interlacingWeights ((weightOfShape (n + 1) μ).shift e) := by
+  rw [mem_interlacingWeights, interlaces_iff]
+  refine ⟨Nat.le_succ n, fun i j hij ↦ ?_, fun i j hij ↦ ?_⟩
+  · have h1 := hμ j
+    have h0 := hμ₀ i
+    have hγ : γ.rowLen (i + 1) ≤ γ.rowLen i := γ.rowLen_anti i (i + 1) (Nat.le_succ i)
+    rw [hij] at h1
+    simp only [DominantWeight.shift_apply, weightOfShape_apply, hij]
+    omega
+  · have h2 := hμ j
+    have h0 := hμ₀ i
+    have hj : (j : ℕ) = i + 1 := by omega
+    have hκ' : κ'.rowLen (i + 1) ≤ κ'.rowLen i := κ'.rowLen_anti i (i + 1) (Nat.le_succ i)
+    rw [hj] at h2
+    simp only [DominantWeight.shift_apply, weightOfShape_apply, hj]
+    omega
 
 namespace GTPattern
 
@@ -269,8 +297,8 @@ theorem nonempty_topRow_eq_iff (l : Fin n → ℤ) :
     intro hl
     obtain ⟨⟨Q, hQ⟩⟩ := ih (fun i => l i.castSucc)
       fun _ _ hij => hl (Fin.castSucc_le_castSucc_iff.mpr hij)
-    have h : Interlaces l Q.topRow :=
-      interlaces_iff.mpr fun i => by rw [hQ]; exact ⟨le_rfl, hl i.castSucc_le_succ⟩
+    have h : Interlaces Q.topRow l :=
+      interlaces_succ_iff.mpr fun i => by rw [hQ]; exact ⟨le_rfl, hl i.castSucc_le_succ⟩
     exact ⟨⟨extend Q l h, topRow_extend _ _ _⟩⟩
 
 /-- **A top row is counted at least once exactly when it is weakly decreasing.**  The `Nat.card`

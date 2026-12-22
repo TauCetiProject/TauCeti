@@ -116,11 +116,8 @@ open scoped Matrix.Norms.L2Operator in
 at most the dimension times the absolute value of the coefficient. -/
 theorem l2_opNorm_hermitianOffDiagonal_le [RCLike 𝕜] (c : 𝕜) (n : ℕ) :
     ‖hermitianOffDiagonal c n‖ ≤ n * ‖c‖ := by
-  rw [Matrix.l2_opNorm_def]
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦ ?_
-  simpa only [LinearEquiv.trans_apply, LinearMap.coe_toContinuousLinearMap', Fintype.card_fin]
-    using Matrix.norm_toEuclideanLin_le_of_entry_le_square
-      (norm_hermitianOffDiagonal_apply_le c n) x
+  simpa only [Fintype.card_fin] using
+    Matrix.l2_opNorm_le_card_mul_of_norm_apply_le (norm_hermitianOffDiagonal_apply_le c n)
 
 variable [RCLike 𝕜]
 
@@ -149,7 +146,7 @@ private theorem rank_blockApproximation_le (c : 𝕜) (n d : ℕ) :
         exact Nat.le_zero.mp (h ▸ Nat.div_le_div_right (c := d + 1) j.isLt.le))
       simp [blockApproximation, hi, hj]
     simp [heq, h]
-  · exact ((rank_submatrix_le _ _ _).trans (rank_le_card_width _)).trans (by
+  · exact ((rank_submatrix_le_of_finite_width _ _ _).trans (rank_le_card_width _)).trans (by
       simp only [Fintype.card_fin]
       omega)
 

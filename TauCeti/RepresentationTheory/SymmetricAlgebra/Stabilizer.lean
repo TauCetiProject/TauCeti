@@ -14,13 +14,13 @@ public import TauCeti.RingTheory.AdicCompletion.AlgHom
 public import TauCeti.RingTheory.Ideal.LiesOver
 import Mathlib.Algebra.CharZero.Infinite
 import Mathlib.LinearAlgebra.Dual.Lemmas
-import Mathlib.RingTheory.RegularLocalRing.Polynomial
 import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.RepresentationTheory.SymmetricAlgebra.FiniteType
 import TauCeti.RepresentationTheory.SymmetricAlgebra.ShephardTodd
 import TauCeti.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.Invariant.AdicCompletion
+import TauCeti.RingTheory.RegularLocalRing.MvPolynomial
 
 /-!
 # Completed-local comparison at a vector and Steinberg's stabilizer theorem
@@ -109,10 +109,11 @@ theorem eval_comp_dual_stabilizer (v : M) (h : ρ.stabilizer v) :
 /-- Every element fixing `f : M →ₗ[R] R` under `ρ.dual` stabilizes `RingHom.ker (lift f)`. -/
 theorem stabilizer_dual_le_stabilizer_ker_lift (f : M →ₗ[R] R) :
     letI := ρ.symmetricAlgebraMulSemiringAction
-    ρ.dual.stabilizer f ≤ MulAction.stabilizer G (RingHom.ker (SymmetricAlgebra.lift f)) := by
+    ρ.dual.stabilizer f ≤ MulAction.stabilizer G
+      (RingHom.ker (SymmetricAlgebra.lift f : SymmetricAlgebra R M →+* R)) := by
   let := ρ.symmetricAlgebraMulSemiringAction
   intro g hg; rw [MulAction.mem_stabilizer_iff]; ext p
-  rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem, RingHom.mem_ker, RingHom.mem_ker,
+  rw [Ideal.mem_pointwise_smul_iff_inv_smul_mem, RingHom.mem_ker, RingHom.mem_ker, RingHom.coe_coe,
     symmetricAlgebraMulSemiringAction_smul, ρ.lift_symmetricAlgebra_eq_lift_dual_inv, inv_inv,
     mem_stabilizer.mp hg]
 
@@ -120,7 +121,8 @@ theorem stabilizer_dual_le_stabilizer_ker_lift (f : M →ₗ[R] R) :
 theorem stabilizer_le_stabilizer_ker_lift_eval (v : M) :
     letI := ρ.dual.symmetricAlgebraMulSemiringAction
     ρ.stabilizer v ≤
-      MulAction.stabilizer G (RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval R M v))) := by
+      MulAction.stabilizer G (RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval R M v) :
+          SymmetricAlgebra R (Module.Dual R M) →+* R)) := by
   refine le_trans (fun g hg ↦ ?_)
     (ρ.dual.stabilizer_dual_le_stabilizer_ker_lift (Module.Dual.eval R M v))
   rw [mem_stabilizer]; ext φ; simp [dual_apply, Module.Dual.transpose_apply, mem_stabilizer.mp hg]
@@ -136,15 +138,16 @@ variable {R G M : Type*} [CommRing R] [Group G] [AddCommMonoid M] [Module R M]
 stabilizer in `G` of `RingHom.ker (SymmetricAlgebra.lift f)` equals `ρ.dual.stabilizer f`. -/
 theorem stabilizer_ker_lift (f : M →ₗ[R] R) :
     letI := ρ.symmetricAlgebraMulSemiringAction
-    MulAction.stabilizer G (RingHom.ker (SymmetricAlgebra.lift f)) = ρ.dual.stabilizer f := by
+    MulAction.stabilizer G (RingHom.ker (SymmetricAlgebra.lift f : SymmetricAlgebra R M →+* R)) =
+      ρ.dual.stabilizer f := by
   let := ρ.symmetricAlgebraMulSemiringAction
   refine le_antisymm (fun g hg ↦ ?_) (ρ.stabilizer_dual_le_stabilizer_ker_lift f)
   rw [mem_stabilizer]; ext m
-  set 𝔪 := RingHom.ker (SymmetricAlgebra.lift f)
+  set 𝔪 := RingHom.ker (SymmetricAlgebra.lift f : SymmetricAlgebra R M →+* R)
   set p : SymmetricAlgebra R M := SymmetricAlgebra.ι R M m - algebraMap R _ (f m)
   have hginv := MulAction.mem_stabilizer_iff.mp ((MulAction.stabilizer G 𝔪).inv_mem hg)
   have hgp : g⁻¹ • p ∈ 𝔪 := hginv ▸ Ideal.smul_mem_pointwise_smul g⁻¹ p 𝔪 (by simp [𝔪, p])
-  rwa [RingHom.mem_ker, symmetricAlgebraMulSemiringAction_smul,
+  rwa [RingHom.mem_ker, RingHom.coe_coe, symmetricAlgebraMulSemiringAction_smul,
     ρ.lift_symmetricAlgebra_eq_lift_dual_inv, inv_inv, map_sub, SymmetricAlgebra.lift_ι_apply,
     AlgHom.commutes, sub_eq_zero] at hgp
 
@@ -160,7 +163,8 @@ for any vector space over a field), the stabilizer in `G` of
 `RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval R M v))` equals `ρ.stabilizer v`. -/
 theorem stabilizer_ker_lift_eval [Module.Projective R M] (v : M) :
     letI := ρ.dual.symmetricAlgebraMulSemiringAction
-    MulAction.stabilizer G (RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval R M v))) =
+    MulAction.stabilizer G (RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval R M v) :
+        SymmetricAlgebra R (Module.Dual R M) →+* R)) =
       ρ.stabilizer v := by
   let := ρ.dual.symmetricAlgebraMulSemiringAction
   rw [ρ.dual.stabilizer_ker_lift (Module.Dual.eval R M v)]; ext g
@@ -183,9 +187,11 @@ contains `ρ.stabilizer v`, then completing `Sym(V*)^G → Sym(V*)^H` along the 
 evaluation maximal ideal `ker (lift (eval v))` is bijective. -/
 theorem mapₐ_inclusion_under_ker_lift_eval_bijective_of_stabilizer_le {v : V} {H : Subgroup G}
     (hH : ρ.stabilizer v ≤ H)
-    (hle : (RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v))).under
+    (hle : (RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v) :
+        SymmetricAlgebra K (Module.Dual K V) →+* K)).under
         ρ.dual.symmetricAlgebraInvariants ≤
-      ((RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v))).under
+      ((RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v) :
+          SymmetricAlgebra K (Module.Dual K V) →+* K)).under
         (dual (ρ.comp H.subtype)).symmetricAlgebraInvariants).comap
         (Subalgebra.inclusion (ρ.symmetricAlgebraInvariants_dual_le_comp_subtype H)) :=
       (Ideal.comap_inclusion_under (ρ.symmetricAlgebraInvariants_dual_le_comp_subtype H) _).ge) :
@@ -209,7 +215,8 @@ theorem mapₐ_inclusion_under_ker_lift_eval_bijective_of_stabilizer_le {v : V} 
   set S := SymmetricAlgebra K (Module.Dual K V)
   set A := ρ.dual.symmetricAlgebraInvariants
   set B := (dual (ρ.comp H.subtype)).symmetricAlgebraInvariants
-  set 𝔪 := RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v))
+  set 𝔪 := RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v) :
+      SymmetricAlgebra K (Module.Dual K V) →+* K)
   let : Algebra A B :=
     (Subalgebra.inclusion (ρ.symmetricAlgebraInvariants_dual_le_comp_subtype H)).toRingHom.toAlgebra
   have : IsScalarTower A B S := IsScalarTower.of_algebraMap_eq fun _ ↦ rfl
@@ -232,7 +239,8 @@ completion of `Sym(V*)^G` at `ker (lift (eval v)) ∩ Sym(V*)^G` with the comple
 `Sym(V*)^{G_v}` at its homogeneous irrelevant ideal. -/
 noncomputable def adicCompletionUnderKerLiftEvalEquiv (v : V) :
     AdicCompletion
-      ((RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v))).under
+      ((RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v) :
+          SymmetricAlgebra K (Module.Dual K V) →+* K)).under
         ρ.dual.symmetricAlgebraInvariants) ρ.dual.symmetricAlgebraInvariants ≃ₐ[K]
     AdicCompletion
       ((HomogeneousIdeal.irrelevant (homogeneousSubmodule K (Module.Dual K V))).toIdeal.under
@@ -257,7 +265,8 @@ noncomputable def adicCompletionUnderKerLiftEvalEquiv (v : V) :
 `Subalgebra.inclusion` with `AdicCompletion.congrₐ` of
 `translationSymmetricAlgebraInvariantsEquiv`. -/
 theorem adicCompletionUnderKerLiftEvalEquiv_apply (v : V)
-    (x : AdicCompletion ((RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v))).under
+    (x : AdicCompletion ((RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v) :
+        SymmetricAlgebra K (Module.Dual K V) →+* K)).under
       ρ.dual.symmetricAlgebraInvariants) ρ.dual.symmetricAlgebraInvariants) :
     ρ.adicCompletionUnderKerLiftEvalEquiv v x =
       AdicCompletion.congrₐ
@@ -291,17 +300,20 @@ characteristic), `Sym(V*)^G` is locally regular at `v` if and only if `Sym(V*)^{
 regular at its homogeneous irrelevant ideal. -/
 theorem isRegularLocalRing_atPrime_under_ker_lift_eval_iff (v : V) :
     IsRegularLocalRing (Localization.AtPrime
-      ((RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v))).under
+      ((RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v) :
+          SymmetricAlgebra K (Module.Dual K V) →+* K)).under
         ρ.dual.symmetricAlgebraInvariants)) ↔
     IsRegularLocalRing (Localization.AtPrime
       ((HomogeneousIdeal.irrelevant (homogeneousSubmodule K (Module.Dual K V))).toIdeal.under
         (dual (ρ.comp (ρ.stabilizer v).subtype)).symmetricAlgebraInvariants)) := by
-  let 𝔭 := (RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v))).under
+  let 𝔭 := (RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v) :
+      SymmetricAlgebra K (Module.Dual K V) →+* K)).under
     ρ.dual.symmetricAlgebraInvariants
   let 𝔮 := (HomogeneousIdeal.irrelevant (homogeneousSubmodule K (Module.Dual K V))).toIdeal.under
     (dual (ρ.comp (ρ.stabilizer v).subtype)).symmetricAlgebraInvariants
   have : 𝔭.IsMaximal := Ideal.isMaximal_under_of_isIntegral_of_isMaximal
-    (RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v)))
+    (RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v) :
+        SymmetricAlgebra K (Module.Dual K V) →+* K))
   have : 𝔮.IsMaximal := Ideal.isMaximal_under_of_isIntegral_of_isMaximal
     (HomogeneousIdeal.irrelevant (homogeneousSubmodule K (Module.Dual K V))).toIdeal
   have : IsNoetherianRing ρ.dual.symmetricAlgebraInvariants :=
@@ -318,7 +330,8 @@ field `K`, if `Sym(V*)^G` is locally regular at `v`, then `Sym(V*)^{G_v}` is a p
 `finrank K V` homogeneous invariants of positive degree. -/
 theorem exists_bijective_aeval_symmetricAlgebraInvariants_dual_stabilizer_of_isRegularLocalRing
     (v : V) [IsRegularLocalRing (Localization.AtPrime
-      ((RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v))).under
+      ((RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v) :
+          SymmetricAlgebra K (Module.Dual K V) →+* K)).under
         ρ.dual.symmetricAlgebraInvariants))] :
     ∃ f : Fin (Module.finrank K V) →
         (dual (ρ.comp (ρ.stabilizer v).subtype)).symmetricAlgebraInvariants,
@@ -342,7 +355,8 @@ theorem exists_bijective_aeval_symmetricAlgebraInvariants_dual_stabilizer_of_isR
         (f i : SymmetricAlgebra K (Module.Dual K V)) ∈ homogeneousSubmodule K (Module.Dual K V) d) ∧
         Function.Bijective (MvPolynomial.aeval (R := K) f) := by
   have := IsRegularRing.isRegularLocalRing_localization
-    ((RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v))).under
+    ((RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v) :
+        SymmetricAlgebra K (Module.Dual K V) →+* K)).under
       ρ.dual.symmetricAlgebraInvariants)
   exact ρ.exists_bijective_aeval_symmetricAlgebraInvariants_dual_stabilizer_of_isRegularLocalRing v
 
@@ -364,22 +378,23 @@ theorem pseudoreflectionSubgroup_stabilizer_eq_top_iff_isRegularLocalRing
     (hρ : Function.Injective ρ) (v : V) :
     pseudoreflectionSubgroup (ρ.comp (ρ.stabilizer v).subtype) = ⊤ ↔
       IsRegularLocalRing (Localization.AtPrime
-        ((RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v))).under
+        ((RingHom.ker (SymmetricAlgebra.lift (Module.Dual.eval K V v) :
+            SymmetricAlgebra K (Module.Dual K V) →+* K)).under
           ρ.dual.symmetricAlgebraInvariants)) := by
   have hρ_sub : Function.Injective (ρ.comp (ρ.stabilizer v).subtype) :=
     hρ.comp Subtype.val_injective
   refine ⟨fun hstab ↦ ?_, fun _ ↦ ?_⟩
   · obtain ⟨f, _, hbij⟩ :=
-      (pseudoreflectionSubgroup_eq_top_iff_exists_bijective_aeval_symmetricAlgebraInvariants_dual
+      (pseudoreflectionSubgroup_eq_top_iff_exists_homogeneous_bijective_aeval
         (ρ.comp (ρ.stabilizer v).subtype) hρ_sub).mp hstab
     have : IsRegularRing (dual (ρ.comp (ρ.stabilizer v).subtype)).symmetricAlgebraInvariants :=
-      IsRegularRing.of_ringEquiv (AlgEquiv.ofBijective _ hbij).toRingEquiv
+      TauCeti.isRegularRing_of_bijective_aeval hbij
     exact (ρ.isRegularLocalRing_atPrime_under_ker_lift_eval_iff v).mpr
       (IsRegularRing.isRegularLocalRing_localization _)
   · obtain ⟨f, hf, hbij⟩ :=
       ρ.exists_bijective_aeval_symmetricAlgebraInvariants_dual_stabilizer_of_isRegularLocalRing v
     exact
-      (pseudoreflectionSubgroup_eq_top_iff_exists_bijective_aeval_symmetricAlgebraInvariants_dual
+      (pseudoreflectionSubgroup_eq_top_iff_exists_homogeneous_bijective_aeval
         (ρ.comp (ρ.stabilizer v).subtype) hρ_sub).mpr ⟨f, hf, hbij⟩
 
 /-- **Steinberg's theorem.** For a faithful finite linear group `G` over a field of characteristic
@@ -389,10 +404,10 @@ theorem pseudoreflectionSubgroup_stabilizer_eq_top_of_pseudoreflectionSubgroup_e
     (hρ : Function.Injective ρ) (hG : ρ.pseudoreflectionSubgroup = ⊤) (v : V) :
     pseudoreflectionSubgroup (ρ.comp (ρ.stabilizer v).subtype) = ⊤ := by
   obtain ⟨f, _, hbij⟩ :=
-    (ρ.pseudoreflectionSubgroup_eq_top_iff_exists_bijective_aeval_symmetricAlgebraInvariants_dual
+    (ρ.pseudoreflectionSubgroup_eq_top_iff_exists_homogeneous_bijective_aeval
       hρ).mp hG
   have : IsRegularRing ρ.dual.symmetricAlgebraInvariants :=
-    IsRegularRing.of_ringEquiv (AlgEquiv.ofBijective _ hbij).toRingEquiv
+    TauCeti.isRegularRing_of_bijective_aeval hbij
   exact (ρ.pseudoreflectionSubgroup_stabilizer_eq_top_iff_isRegularLocalRing hρ v).mpr
     (IsRegularRing.isRegularLocalRing_localization _)
 

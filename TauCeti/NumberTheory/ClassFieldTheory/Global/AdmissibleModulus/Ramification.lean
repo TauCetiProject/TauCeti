@@ -58,7 +58,9 @@ a ramified prime of `L` lies in the support of every admissible modulus
 (`IsAdmissibleModulus.mem_support_of_ramified`). Equivalently, the support of an admissible
 modulus contains the primes dividing the relative discriminant
 (`IsAdmissibleModulus.ramifiedSupport_subset_support`); this applies in particular to the conductor
-`abelianConductor K L`, which is admissible.
+`abelianConductor K L`, which is admissible. Conversely, at a place `v` unramified in `L` the
+conductor exponent of `L_w/K_v` vanishes, so the support of the conductor consists exactly of the
+ramified places (`notMem_support_abelianConductor_iff`).
 
 At an infinite place `v` of `K` outside the real places of `𝔪`, the idele class that is `-1` at
 `v` lies in the ray subgroup of `𝔪`, hence is a norm, so its global Artin symbol vanishes. By
@@ -118,6 +120,8 @@ whole idele class group, so the trivial modulus is admissible for it, although `
   same, for every prime of `L` above a prime ideal of `K` prime to `𝔪`.
 * `TauCeti.ClassFieldTheory.IsAdmissibleModulus.ramifiedSupport_subset_support`: the ramified
   support of `L/K` is contained in the support of every admissible modulus.
+* `TauCeti.ClassFieldTheory.notMem_support_abelianConductor_iff`: a finite place lies outside the
+  support of the conductor of `L/K` exactly when it is unramified in `L`.
 * `TauCeti.ClassFieldTheory.IsAdmissibleModulus.isUnramified_of_forall_ne`: an infinite place of
   `L` over an infinite place outside the real places of an admissible modulus is unramified.
 * `TauCeti.ClassFieldTheory.ofCompletion_mem_range_ideleClassNormMap_of_isUnramifiedIn`: the class
@@ -322,6 +326,25 @@ theorem isUnramified_of_forall_ne (h : IsAdmissibleModulus K L 𝔪) {v : Infini
   norm_num at hArt
 
 end IsAdmissibleModulus
+
+/-- **The conductor is supported at the ramified primes.** For an abelian extension `L/K`, a
+finite place `v` of `K` lies outside the support of the conductor `abelianConductor K L` exactly
+when every prime of `L` above `v` is unramified over `K`. -/
+theorem notMem_support_abelianConductor_iff {v : HeightOneSpectrum (𝓞 K)} :
+    v ∉ (abelianConductor K L).support ↔ Algebra.IsUnramifiedIn (𝓞 L) v.asIdeal := by
+  refine ⟨fun hv Q _ _ ↦ (isAdmissibleModulus_abelianConductor K L).isUnramifiedAway v hv Q,
+    fun h ↦ ?_⟩
+  -- The exponent of `v` is the conductor exponent of `L_w / K_v` at a prime `w` above `v`, and
+  -- it vanishes because `w` is unramified.
+  obtain ⟨Q, hQ, hQv⟩ := Ideal.exists_maximal_ideal_liesOver_of_isIntegral (S := 𝓞 L) v.asIdeal
+  let w : HeightOneSpectrum (𝓞 L) :=
+    ⟨Q, hQ.isPrime, Ideal.ne_bot_of_liesOver_of_ne_bot v.ne_bot Q⟩
+  have : w.asIdeal.LiesOver v.asIdeal := hQv
+  have : Algebra.IsUnramifiedAt (𝓞 K) w.asIdeal := h Q hQ.isPrime hQv
+  rw [Modulus.mem_support_iff_exponent_ne_zero, not_not, exponent_abelianConductor v w,
+    conductorExponent_eq_zero_iff, isUnramified_iff_ramificationIndex_eq_one,
+    HeightOneSpectrum.ramificationIndex_adicCompletion]
+  exact Ideal.ramificationIdx_eq_one_iff.2 this
 
 /-! ### Unramified extensions -/
 

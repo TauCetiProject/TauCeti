@@ -13,7 +13,7 @@ import TauCeti.Algebra.Module.Projective.Semilinear
 import TauCeti.Algebra.MonoidAlgebra.Exactness
 import TauCeti.LinearAlgebra.LinearEquiv.Basic
 import TauCeti.NumberTheory.LocalField.FiniteExtension.Basic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 import TauCeti.NumberTheory.Padics.RingHoms
 
 /-!
@@ -155,8 +155,8 @@ theorem nonempty_of_isZero {L K : Type} [Field L] [Field K] [Algebra K L]
 On every subgroup its Tate cohomology vanishes in every degree; this is the input of
 `TauCeti.LayerTateModule.nonempty_of_isZero` in
 `TauCeti.LayerTateModule.nonempty_of_tateHypotheses`. -/
-private theorem isZero_res_splittingModule_of_tateHypotheses {L K : Type} [Field L] [Field K]
-    [Algebra K L] [Algebra ℚ_[p] L] [Module.Finite ℚ_[p] L] [Finite (L ≃ₐ[K] L)]
+private theorem isZero_res_splittingModule_of_tateHypotheses {L K : Type} [CommSemiring L]
+    [CommSemiring K] [Algebra K L] [Finite (L ≃ₐ[K] L)]
     (u : groupCohomology (Rep.of (padicCompletionUnitsRepresentation p L K)) 2)
     (h1 : ∀ S : Subgroup (L ≃ₐ[K] L), IsPGroup p S →
       IsZero (groupCohomology
@@ -205,8 +205,8 @@ private theorem isZero_res_splittingModule_of_tateHypotheses {L K : Type} [Field
 /-- The splitting module of a degree-two class `u` of `A(L)` is an extension
 `0 → A(L) → Y → I_G → 0` of `ℤ_p[Gal(L/K)]`-modules: the inclusion `ι` is injective, the projection
 `π` to the augmentation ideal is surjective, and the sequence is exact. -/
-private theorem exists_exact_splittingModule {L K : Type} [Field L] [Field K] [Algebra K L]
-    (u : groupCohomology (Rep.of (padicCompletionUnitsRepresentation p L K)) 2) :
+private theorem exists_exact_splittingModule {L K : Type} [CommSemiring L] [CommSemiring K]
+    [Algebra K L] (u : groupCohomology (Rep.of (padicCompletionUnitsRepresentation p L K)) 2) :
     ∃ (ι : Additive ↑(padicCompletionUnits p L) →ₗ[MonoidAlgebra ℤ_[p] (L ≃ₐ[K] L)]
         (Rep.splittingModule (Rep.of (padicCompletionUnitsRepresentation p L K)) u).ρ.asModule)
       (π : (Rep.splittingModule (Rep.of (padicCompletionUnitsRepresentation p L K)) u).ρ.asModule
@@ -223,15 +223,10 @@ private theorem exists_exact_splittingModule {L K : Type} [Field L] [Field K] [A
     Representation.ofMulActionSelfAsModuleEquiv.toLinearMap ∘ₗ
       Representation.IntertwiningMap.equivLinearMapAsModule _ _
         (Rep.splittingModuleProj A u ≫ Rep.augmentationι ℤ_[p] (L ≃ₐ[K] L)).hom
-  have hπΛ (y : (Rep.splittingModule A u).ρ.asModule) :
-      πΛ y = (Rep.augmentationι ℤ_[p] (L ≃ₐ[K] L)).hom (Rep.splittingModuleProj A u y) :=
-    rfl
+  -- `πΛ y` is the augmentation-ideal inclusion applied to the projection of `y`, by definition.
   have hmem (y : (Rep.splittingModule A u).ρ.asModule) :
-      πΛ y ∈ RingHom.ker (MonoidAlgebra.augmentation ℤ_[p] (L ≃ₐ[K] L)) := by
-    rw [RingHom.mem_ker, hπΛ, ← Rep.augmentation_hom_apply, ← ConcreteCategory.comp_apply,
-      Rep.augmentationι_comp_augmentation]
-    -- The zero morphism of representations evaluates to `0`.
-    rfl
+      πΛ y ∈ RingHom.ker (MonoidAlgebra.augmentation ℤ_[p] (L ≃ₐ[K] L)) :=
+    Rep.augmentationι_hom_mem_ker _ _ (Rep.splittingModuleProj A u y)
   let π : (Rep.splittingModule A u).ρ.asModule →ₗ[MonoidAlgebra ℤ_[p] (L ≃ₐ[K] L)]
       RingHom.ker (MonoidAlgebra.augmentation ℤ_[p] (L ≃ₐ[K] L)) :=
     πΛ.codRestrict _ hmem
@@ -241,13 +236,8 @@ private theorem exists_exact_splittingModule {L K : Type} [Field L] [Field K] [A
   have hι : Function.Injective ι := (Rep.mono_iff_injective _).1 hse.mono_f
   have hπ : Function.Surjective π := by
     rintro ⟨x, hx⟩
-    have haug := Rep.augmentationSES_shortExact ℤ_[p] (L ≃ₐ[K] L)
-    rw [Rep.augmentationSES_def] at haug
-    have hexact := haug.exact.map (forget₂ (Rep ℤ_[p] (L ≃ₐ[K] L)) (ModuleCat ℤ_[p]))
-    rw [ShortComplex.ShortExact.moduleCat_exact_iff_function_exact] at hexact
-    obtain ⟨z, hz⟩ : ∃ z : Rep.augmentationIdeal ℤ_[p] (L ≃ₐ[K] L),
-        (Rep.augmentationι ℤ_[p] (L ≃ₐ[K] L)).hom z = x :=
-      (hexact x).1 ((Rep.augmentation_hom_apply _ _ x).trans hx)
+    obtain ⟨z, hz⟩ := (TauCeti.AugmentationIdeal.exact_augmentationι_augmentation _ _ x).1
+      ((Rep.augmentation_hom_apply _ _ x).trans hx)
     obtain ⟨y, rfl⟩ := (Rep.epi_iff_surjective _).1 hse.epi_g z
     exact ⟨y, Subtype.ext hz⟩
   have hιπ : Function.Exact ι π := by

@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Probability.Distributions.NoncentralChiSquared.Convolution
-public import TauCeti.Probability.StochasticOrder
+public import TauCeti.Probability.StochasticOrder.Basic
 
 /-!
 # Stochastic comparison of noncentral chi-squared laws

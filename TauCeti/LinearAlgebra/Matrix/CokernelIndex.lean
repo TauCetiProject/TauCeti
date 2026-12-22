@@ -55,6 +55,12 @@ finite-index subrings of finite products of principal ideal domains:
   `Matrix.card_quotient_range_mulVecLin_map_mk_of_finite`: cokernel invariance modulo a finite
   ideal.
 * `Matrix.cokernelMapRingEquiv`: additive equivalence of cokernels induced by a ring equivalence.
+* `Matrix.subsingleton_quotient_range_mulVecLin_of_isUnit_det`: the cokernel of a square matrix
+  with unit determinant is trivial.
+* `Matrix.cardQuot_range_mulVecLin_ne_zero`: `C R^ι` has finite index if `(det C)` has.
+* `Matrix.relIndex_comap_mulVecLin_map_eq_cardQuot`: along an injective algebra `R ⊆ T`, for `C`
+  over `R` invertible over `T`, the index of `R^ι` in `{y : C y ∈ R^ι}` is the order of the
+  cokernel of `C` over `R`.
 * `Matrix.finite_quotient_range_mulVecLin_subring_iff`,
   `Matrix.card_quotient_range_mulVecLin_subring`: cokernel comparison along a finite-index subring.
 * `Matrix.cokernelPiLinearEquiv`: coordinatewise decomposition of a matrix cokernel over `∏ k, R k`.
@@ -202,6 +208,95 @@ theorem cokernelMapRingEquiv_symm_mk (e : R₁ ≃+* R₂) (A : Matrix m n R₁)
   (rfl)
 
 end RingEquiv
+
+/-- The cokernel `R^ι ⧸ A R^ι` of a square matrix `A` over a commutative ring with unit
+determinant is trivial, since `A` is then invertible. -/
+theorem subsingleton_quotient_range_mulVecLin_of_isUnit_det {R ι : Type*} [CommRing R]
+    [Fintype ι] [DecidableEq ι] {A : Matrix ι ι R} (hA : IsUnit A.det) :
+    Subsingleton ((ι → R) ⧸ LinearMap.range A.mulVecLin) :=
+  Submodule.Quotient.subsingleton_iff.2 <| LinearMap.range_eq_top.2 <|
+    mulVec_surjective_iff_isUnit.2 <| (isUnit_iff_isUnit_det A).2 hA
+
+/-- If the ideal `(det C)` of a commutative ring `R` has finite index, then so has the image
+`C R^ι` of the square matrix `C`: it contains `(det C) R^ι` by Cramer's rule. -/
+theorem cardQuot_range_mulVecLin_ne_zero {R ι : Type*} [CommRing R] [Fintype ι] [DecidableEq ι]
+    {C : Matrix ι ι R} (h : (Ideal.span {C.det}).cardQuot ≠ 0) :
+    (LinearMap.range C.mulVecLin).cardQuot ≠ 0 := by
+  set I := Ideal.span {C.det}
+  have hle :
+      (Ideal.pi fun _ : ι ↦ I).toAddSubgroup ≤ (LinearMap.range C.mulVecLin).toAddSubgroup := by
+    intro x hx
+    choose y hy using fun i ↦ Ideal.mem_span_singleton'.1 (hx i)
+    refine ⟨C.cramer y, funext fun i ↦ ?_⟩
+    rw [mulVecLin_apply, mulVec_cramer, Pi.smul_apply, smul_eq_mul, mul_comm, hy]
+  -- `(det C) R^ι` is the product of copies of `(det C)`
+  have hpi :
+      (Ideal.pi fun _ : ι ↦ I).toAddSubgroup = AddSubgroup.pi Set.univ fun _ ↦ I.toAddSubgroup := by
+    ext x
+    simp [Ideal.mem_pi, AddSubgroup.mem_pi]
+  rw [Submodule.cardQuot] at h ⊢
+  refine ne_zero_of_dvd_ne_zero ?_ (AddSubgroup.index_dvd_of_le hle)
+  rw [hpi, AddSubgroup.index_pi]
+  exact Finset.prod_ne_zero_iff.2 fun _ _ ↦ h
+
+section Algebra
+
+variable {R T ι : Type*} [CommRing R] [CommRing T] [Algebra R T] [Fintype ι] [DecidableEq ι]
+
+/-- Let `R ⊆ T` be an injective algebra and `C` a square matrix over `R` that is invertible over
+`T`. The index of `R^ι` in `{y ∈ T^ι : C y ∈ R^ι}` is the order of the cokernel of `C` over `R`:
+multiplication by `C` maps the pair onto `(R^ι, C R^ι)`. -/
+theorem relIndex_comap_mulVecLin_map_eq_cardQuot (hf : Function.Injective (algebraMap R T))
+    {C : Matrix ι ι R} (hC : IsUnit (C.map (algebraMap R T)).det) :
+    (LinearMap.range ((Algebra.linearMap R T).compLeft ι)).toAddSubgroup.relIndex
+      ((LinearMap.range ((Algebra.linearMap R T).compLeft ι)).comap
+        ((C.map (algebraMap R T)).mulVecLin.restrictScalars R)).toAddSubgroup =
+      (LinearMap.range C.mulVecLin).cardQuot := by
+  set C' := C.map (algebraMap R T)
+  set Y := ((LinearMap.range ((Algebra.linearMap R T).compLeft ι)).comap
+    (C'.mulVecLin.restrictScalars R)).toAddSubgroup
+  let ψ : (ι → T) →+ (ι → T) := C'.mulVecLin.toAddMonoidHom
+  let ιv : (ι → R) →+ (ι → T) := ((Algebra.linearMap R T).compLeft ι).toAddMonoidHom
+  have hψ_apply (y : ι → T) : ψ y = C' *ᵥ y := by
+    rw [LinearMap.toAddMonoidHom_coe, mulVecLin_apply]
+  have hιv_apply (w : ι → R) : ιv w = algebraMap R T ∘ w := funext fun i ↦ by
+    simp [ιv, Algebra.linearMap_apply]
+  -- multiplication by `C'` is bijective, and `R^ι → T^ι` is injective
+  have hC' : IsUnit C' := (Matrix.isUnit_iff_isUnit_det C').2 hC
+  have hψ : Function.Injective ψ := fun x y h ↦
+    Matrix.mulVec_injective_of_isUnit hC' (by rwa [hψ_apply, hψ_apply] at h)
+  have hψ_surj : Function.Surjective ψ := fun y ↦
+    (Matrix.mulVec_surjective_iff_isUnit.2 hC' y).imp fun x hx ↦ by rw [hψ_apply, hx]
+  have hιv : Function.Injective ιv := fun x y h ↦
+    hf.comp_left (by rwa [hιv_apply, hιv_apply] at h)
+  -- the commuting square `C' ∘ ιv = ιv ∘ C`
+  have h_comp : ψ.comp ιv = ιv.comp C.mulVecLin.toAddMonoidHom := AddMonoidHom.ext fun w ↦ by
+    rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply, hψ_apply, hιv_apply, hιv_apply,
+      LinearMap.toAddMonoidHom_coe, mulVecLin_apply]
+    exact funext fun i ↦ (RingHom.map_mulVec (algebraMap R T) C w i).symm
+  -- `Y = {y : C' y ∈ R^ι}` is the preimage of `R^ι` under `ψ`, so `ψ` maps it onto `R^ι`
+  have h_pre : Y = ιv.range.comap ψ := by
+    ext y
+    rw [Submodule.mem_toAddSubgroup, Submodule.mem_comap, AddSubgroup.mem_comap,
+      LinearMap.restrictScalars_apply, hψ_apply, ← mulVecLin_apply, ← Submodule.mem_toAddSubgroup,
+      LinearMap.range_toAddSubgroup]
+  have h_Y : Y.map ψ = ιv.range := by
+    rw [h_pre]
+    exact AddSubgroup.map_comap_eq_self_of_surjective hψ_surj _
+  -- `ψ` maps `R^ι` onto the image of `C R^ι` in `T^ι`
+  have h_R : ιv.range.map ψ = (C.mulVecLin.toAddMonoidHom.range).map ιv := by
+    rw [AddMonoidHom.map_range, h_comp, ← AddMonoidHom.map_range]
+  calc (LinearMap.range ((Algebra.linearMap R T).compLeft ι)).toAddSubgroup.relIndex Y
+    _ = (ιv.range.map ψ).relIndex (Y.map ψ) := by
+      rw [LinearMap.range_toAddSubgroup, AddSubgroup.relIndex_map_map_of_injective _ _ hψ]
+    _ = (C.mulVecLin.toAddMonoidHom.range.map ιv).relIndex ((⊤ : AddSubgroup (ι → R)).map ιv) := by
+      rw [h_R, h_Y, AddMonoidHom.range_eq_map ιv]
+    _ = C.mulVecLin.toAddMonoidHom.range.relIndex ⊤ :=
+      AddSubgroup.relIndex_map_map_of_injective _ _ hιv
+    _ = (LinearMap.range C.mulVecLin).cardQuot := by
+      rw [AddSubgroup.relIndex_top_right, Submodule.cardQuot, LinearMap.range_toAddSubgroup]
+
+end Algebra
 
 section Subring
 

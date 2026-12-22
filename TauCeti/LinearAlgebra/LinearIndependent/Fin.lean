@@ -7,17 +7,20 @@ module
 
 public import Mathlib.LinearAlgebra.LinearIndependent.Basic
 public import Mathlib.Data.Fin.Tuple.Basic
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import Mathlib.LinearAlgebra.Dimension.Finite
+public import Mathlib.LinearAlgebra.Pi
 
 /-!
 # Concatenating independent finite families
 
 These are the finite-tuple versions of the sum-type span and independence
 criteria. They allow bases with a common initial block to be used with
-Plücker coordinates, whose row indices are `Fin` types.
+Plücker coordinates, whose row indices are `Fin` types. In a product `Πⱼ U j`, a family of the
+`a`th factor followed by an independent family vanishing at `a` is independent
+(`TauCeti.linearIndependent_fin_append_single`).
 
-Over a division ring, lifting a basis of the range of a linear map `p` gives a family indexed by
-`Fin (finrank (range p))` whose images under `p` are independent
+Over a semiring, a linear map `p` admits a family indexed by `Fin (finrank K (range p))`
+whose images under `p` are independent
 (`LinearMap.exists_linearIndependent_comp`, and
 `LinearMap.exists_linearIndependent_comp_of_surjective` for a surjective `p`). Together with
 `LinearIndependent.fin_append_of_linearIndependent_comp`, this builds independent concatenations
@@ -55,9 +58,47 @@ theorem linearIndependent_fin_append [Ring R] [AddCommMonoid V] [Module R V]
   erw [Fin.append_comp_sumElim]
   simp only [linearIndependent_sum, Sum.elim_comp_inl, Sum.elim_comp_inr]
 
+/-- A linearly independent family `u` of `U a`, pushed into `Πⱼ U j` by the inclusion of the `a`th
+factor and followed by a linearly independent family `v` of `Πⱼ U j` vanishing at `a`, is linearly
+independent: the two families lie in complementary factors. -/
+theorem linearIndependent_fin_append_single [Ring R] {ι : Type*} [DecidableEq ι] {U : ι → Type*}
+    [∀ i, AddCommGroup (U i)] [∀ i, Module R (U i)] {a : ι} {m N : ℕ} {u : Fin m → U a}
+    (hu : LinearIndependent R u) {v : Fin N → ((i : ι) → U i)} (hv : LinearIndependent R v)
+    (hva : ∀ k, v k a = 0) : LinearIndependent R (Fin.append (LinearMap.single R U a ∘ u) v) := by
+  refine linearIndependent_fin_append.2 ⟨hu.map'
+    _ (LinearMap.ker_eq_bot.2 fun x y hxy ↦ by simpa using congrFun hxy a), hv, ?_⟩
+  -- The first block lies in the `a`th factor, the second vanishes at `a`.
+  have h₁ : Submodule.span R (Set.range (LinearMap.single R U a ∘ u)) ≤
+      LinearMap.range (LinearMap.single R U a) :=
+    Submodule.span_le.2 (Set.range_subset_iff.2 fun k ↦ LinearMap.mem_range_self _ _)
+  have h₂ : Submodule.span R (Set.range v) ≤ LinearMap.ker (LinearMap.proj a) :=
+    Submodule.span_le.2 (Set.range_subset_iff.2 hva)
+  refine Submodule.disjoint_def.2 fun x hx hx' ↦ ?_
+  obtain ⟨y, rfl⟩ := h₁ hx
+  have hy : y = 0 := by simpa using h₂ hx'
+  simp [hy]
+
 end TauCeti
 
 namespace LinearIndependent
+
+/-- Eliminate the first vector when right multiplication by its pivot is injective. -/
+theorem fin_succ_smul_sub_smul {K E : Type*} [Ring K] [AddCommGroup E]
+    [Module K E] {d : ℕ} {f : Fin (d + 1) → E} (hf : LinearIndependent K f)
+    (l : E →ₗ[K] K) (h : IsRightRegular (l (f 0))) :
+    LinearIndependent K (fun i : Fin d ↦ l (f 0) • f i.succ - l (f i.succ) • f 0) := by
+  let w : Fin (d + 1) → K := Fin.cons 1 fun _ ↦ l (f 0)
+  have hw : ∀ i, IsRightRegular (w i) := by
+    intro i
+    cases i using Fin.cases with
+    | zero => exact isRegular_one.right
+    | succ i => exact h
+  let c : Fin (d + 1) → K := Fin.cons 0 fun i ↦ -l (f i.succ)
+  have hi := (linearIndependent_add_smul_iff (c := c) (i := 0) (by simp [c])).2
+    (hf.smul_of_isRightRegular hw)
+  convert hi.comp Fin.succ (Fin.succ_injective d) using 1
+  funext i
+  simp [w, c, sub_eq_add_neg]
 
 open TauCeti
 
@@ -106,26 +147,22 @@ namespace LinearMap
 
 open Module
 
-variable {K W : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
+variable {K W : Type*} [Semiring K] [AddCommMonoid V] [Module K V] [AddCommMonoid W] [Module K W]
 
-/-- Lifts along a linear map `p` of a basis of its range: a family of `dim (range p)` vectors whose
-images under `p` are linearly independent. -/
-theorem exists_linearIndependent_comp (p : V →ₗ[K] W) [FiniteDimensional K (range p)] :
-    ∃ a : Fin (finrank K (range p)) → V, LinearIndependent K (p ∘ a) := by
-  choose a ha using fun i ↦ p.surjective_rangeRestrict (Module.finBasis K (range p) i)
-  refine ⟨a, ?_⟩
-  have : ⇑p ∘ a = Subtype.val ∘ Module.finBasis K (range p) :=
-    funext fun i ↦ congrArg Subtype.val (ha i)
-  rw [this]
-  exact (Module.finBasis K _).linearIndependent.map' _ (Submodule.ker_subtype _)
-
-/-- Lifts along a surjective linear map `p` of a basis of its target: a family of `dim W` vectors
-whose images under `p` are linearly independent. -/
-theorem exists_linearIndependent_comp_of_surjective [FiniteDimensional K W] {p : V →ₗ[K] W}
+/-- A surjection onto `W` lifts a linearly independent family of size `finrank K W`.
+When `W` has infinite rank, this family is empty. -/
+theorem exists_linearIndependent_comp_of_surjective {p : V →ₗ[K] W}
     (hp : Function.Surjective p) :
     ∃ a : Fin (finrank K W) → V, LinearIndependent K (p ∘ a) := by
-  choose a ha using fun i ↦ hp (Module.finBasis K W i)
-  exact ⟨a, by rw [show ⇑p ∘ a = Module.finBasis K W from funext ha]; exact
-    (Module.finBasis K W).linearIndependent⟩
+  obtain ⟨b, hb⟩ := exists_linearIndependent_of_le_finrank (R := K) (M := W) le_rfl
+  obtain ⟨a, rfl⟩ := hp.comp_left b
+  exact ⟨a, hb⟩
+
+/-- A linear map `p` admits a family of size `finrank K (range p)` with linearly independent
+images. When the range has infinite rank, this family is empty. -/
+theorem exists_linearIndependent_comp (p : V →ₗ[K] W) :
+    ∃ a : Fin (finrank K (range p)) → V, LinearIndependent K (p ∘ a) := by
+  obtain ⟨a, ha⟩ := exists_linearIndependent_comp_of_surjective p.surjective_rangeRestrict
+  exact ⟨a, ha.map_injOn (range p).subtype (Submodule.subtype_injective _).injOn⟩
 
 end LinearMap

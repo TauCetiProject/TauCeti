@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.LinearMap
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.Analysis.Calculus.GraphFlattening.Direction
 import Mathlib.Analysis.Calculus.BumpFunction.FiniteDimension
@@ -32,6 +33,9 @@ facts about a half-space to such a region, near a point of an open set `V`.
   closed region with a map that is `Cᵏ` on all of `E`. After the shear and a linear identification
   `E ≃ ℝ × ν^⊥`, this is the higher-order reflection across a hyperplane,
   `TauCeti.HalfSpaceExtension.exists_local_contDiff_extension_halfSpace`.
+
+Both go through the flattening coordinates `χ : ℝ × ν^⊥ → E` and `ψ = χ⁻¹`, `Cᵏ` when `γ` is,
+in which the first coordinate is the height above the graph (`TauCeti.exists_contDiff_flattening`).
 
 These are the local steps by which a function on the closure of a domain with `C^k` boundary
 is shown to be `C^k` up to the boundary, and then to be the restriction of a `C^k` function on the
@@ -120,6 +124,30 @@ theorem hasFDerivWithinAt_setOf_le_inner_of_hasFDerivAt (hν : ‖ν‖ = 1) (h�
     ContinuousLinearMap.comp_id, show (f ∘ φ) ∘ ψ = f from funext fun y => by simp [hφψ]] at hcomp
   exact hcomp
 
+/-- **Flattening coordinates of a graph.** Let `‖ν‖ = 1` and let `γ` be `Cᵏ` and invariant along
+`ν`. There are `Cᵏ` maps `χ : ℝ × ν^⊥ → E` and `ψ : E → ℝ × ν^⊥`, with `χ ∘ ψ = id`, such that the
+first coordinate of `ψ x` is the height `⟪x, ν⟫ - γ x` of `x` above the graph of `γ` and the height
+of `χ y` is the first coordinate of `y`. So `χ` maps the closed upper half-space `{0 ≤ t}` into the
+closed region `{γ ≤ ⟪·, ν⟫}` on or above the graph, and the hyperplane `t = 0` onto the graph. -/
+theorem exists_contDiff_flattening {k : WithTop ℕ∞} (hν : ‖ν‖ = 1) (hγ : ContDiff ℝ k γ)
+    (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x) :
+    ∃ (χ : ℝ × LinearMap.ker ((innerSL ℝ ν : E →L[ℝ] ℝ) : E →ₗ[ℝ] ℝ) → E)
+      (ψ : E → ℝ × LinearMap.ker ((innerSL ℝ ν : E →L[ℝ] ℝ) : E →ₗ[ℝ] ℝ)),
+      ContDiff ℝ k χ ∧ ContDiff ℝ k ψ ∧ (∀ x, χ (ψ x) = x) ∧ (∀ x, (ψ x).1 = ⟪x, ν⟫_ℝ - γ x) ∧
+      ∀ y, ⟪χ y, ν⟫_ℝ - γ (χ y) = y.1 := by
+  -- The coordinates `E ≃ ℝ × ν^⊥`, `x ↦ (⟪ν, x⟫, x - ⟪ν, x⟫ ν)`.
+  have hright : Function.RightInverse (ContinuousLinearMap.toSpanSingleton ℝ ν) (innerSL ℝ ν) :=
+    fun t => by simp [hν]
+  set T := ContinuousLinearEquiv.equivOfRightInverse _ _ hright
+  have hT (x : E) : (T x).1 = ⟪x, ν⟫_ℝ := by
+    rw [ContinuousLinearEquiv.fst_equivOfRightInverse, innerSL_apply_apply, real_inner_comm]
+  refine ⟨fun y => shearAlong γ ν (T.symm y), fun x => T (shearAlong (-γ) ν x),
+    (contDiff_shearAlong hγ).comp T.symm.contDiff, T.contDiff.comp (contDiff_shearAlong hγ.neg),
+    fun x => ?_, fun x => ?_, fun y => ?_⟩
+  · simp only [ContinuousLinearEquiv.symm_apply_apply, shearAlong_shearAlong_neg hγν]
+  · rw [hT, inner_shearAlong_neg hν]
+  · rw [real_inner_shearAlong_sub hν hγν, ← hT, ContinuousLinearEquiv.apply_symm_apply]
+
 /-- **Extension across a graph.** Let `‖ν‖ = 1`, let `γ` be `Cᵏ` and invariant along `ν`, and let
 `u` be `Cᵏ` on the part `V ∩ {γ ≤ ⟪·, ν⟫}` of an open set `V` on or above the graph of `γ`. Then
 near every point `z` of `V` on the graph, `u` agrees on the closed region `{γ ≤ ⟪·, ν⟫}` with a map
@@ -131,23 +159,7 @@ theorem exists_contDiff_eventually_eq_of_contDiffOn_setOf_le_inner [FiniteDimens
     {V : Set E} (hV : IsOpen V) {u : E → F} (hu : ContDiffOn ℝ k u (V ∩ {x | γ x ≤ ⟪x, ν⟫_ℝ}))
     {z : E} (hzV : z ∈ V) (hz : ⟪z, ν⟫_ℝ = γ z) :
     ∃ g : E → F, ContDiff ℝ k g ∧ ∀ᶠ x in 𝓝 z, γ x ≤ ⟪x, ν⟫_ℝ → g x = u x := by
-  -- The coordinates `E ≃ ℝ × ν^⊥`, `x ↦ (⟪ν, x⟫, x - ⟪ν, x⟫ ν)`.
-  have hright : Function.RightInverse (ContinuousLinearMap.toSpanSingleton ℝ ν) (innerSL ℝ ν) :=
-    fun t => by simp [hν]
-  set T := ContinuousLinearEquiv.equivOfRightInverse _ _ hright
-  have hT (x : E) : (T x).1 = ⟪x, ν⟫_ℝ := by
-    rw [ContinuousLinearEquiv.fst_equivOfRightInverse, innerSL_apply_apply, real_inner_comm]
-  -- `χ` maps the closed upper half-space onto the closed region, with inverse `ψ`.
-  set χ := fun y => shearAlong γ ν (T.symm y)
-  set ψ := fun x => T (shearAlong (-γ) ν x)
-  have hχψ (x : E) : χ (ψ x) = x := by
-    simp only [χ, ψ, ContinuousLinearEquiv.symm_apply_apply, shearAlong_shearAlong_neg hγν]
-  have hψ1 (x : E) : (ψ x).1 = ⟪x, ν⟫_ℝ - γ x := by
-    rw [hT, inner_shearAlong_neg hν]
-  have hχ1 (y) : ⟪χ y, ν⟫_ℝ - γ (χ y) = y.1 := by
-    rw [real_inner_shearAlong_sub hν hγν, ← hT, ContinuousLinearEquiv.apply_symm_apply]
-  have hχc : ContDiff ℝ k χ := (contDiff_shearAlong hγ).comp T.symm.contDiff
-  have hψc : ContDiff ℝ k ψ := T.contDiff.comp (contDiff_shearAlong hγ.neg)
+  obtain ⟨χ, ψ, hχc, hψc, hχψ, hψ1, hχ1⟩ := exists_contDiff_flattening hν hγ hγν
   have hv : ContDiffOn ℝ k (u ∘ χ)
       (HalfSpaceExtension.upperHalfSpace _ ∩ χ ⁻¹' V) := by
     refine hu.comp hχc.contDiffOn fun y hy => ⟨hy.2, ?_⟩

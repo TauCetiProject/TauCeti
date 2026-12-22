@@ -42,6 +42,11 @@ The objective is the total width over variables and rows.
   graph point lies in the initial box. The converse fails: a feasible program need not have an
   enclosed graph point.
 
+* `TauCeti.AffineBoundTightening.unique_full_width_optimum_of_within`: the shared joint-width
+  maximum and entire-assignment uniqueness argument from feasible endpoint containment.
+* `TauCeti.AffineBoundTightening.unique_full_width_optimum_of_isFixedPt`: unique entire-assignment
+  joint-width maximization at an ordered fixed starting box.
+
 ## References
 
 * P. Belotti, S. Cafieri, J. Lee, and L. Liberti, *Feasibility-Based Bounds Tightening via Fixed
@@ -164,6 +169,19 @@ structure IsFeasible (A : Matrix (Fin m) (Fin n) ℝ) (q₀ : Raw n m) (p : Assi
     p.endpoints.2 (.inl j) ≤
       (p.endpoints.1 (.inr i) - ∑ k ∈ Finset.univ.erase j, p.zU i k) / A i j
 
+/-- A row lower image above its initial upper endpoint excludes every feasible assignment. -/
+theorem not_exists_isFeasible_of_imageLo_gt_snd
+    {A : Matrix (Fin m) (Fin n) ℝ} {q₀ : Raw n m} {i : Fin m}
+    (h : q₀.2 (.inr i) < imageLo A q₀ i) : ¬ ∃ p, IsFeasible A q₀ p := by
+  rintro ⟨p, hp⟩
+  have hbound : imageLo A q₀ i ≤ q₀.2 (.inr i) := calc
+    imageLo A q₀ i ≤ imageLo A p.endpoints i := hp.within.imageLo_le i
+    _ = ∑ j, p.zL i j := by simp only [imageLo_def, hp.zL_eq]
+    _ ≤ p.endpoints.1 (.inr i) := hp.sum_zL_le i
+    _ ≤ p.endpoints.2 (.inr i) := hp.fst_le_snd (.inr i)
+    _ ≤ q₀.2 (.inr i) := hp.within.le_snd (.inr i)
+  exact (not_lt_of_ge hbound) h
+
 /-- The feasible set of the bound-tightening linear program. -/
 def feasibleSet (A : Matrix (Fin m) (Fin n) ℝ) (q₀ : Raw n m) : Set (Assignment n m) :=
   {p | IsFeasible A q₀ p}
@@ -264,6 +282,40 @@ theorem isFeasible_canonical_iff {A : Matrix (Fin m) (Fin n) ℝ} {q₀ q : Raw 
     · simpa [restLo_def] using (hhi i j).1
     · simpa [restLo_def] using (hlo i j).2
     · simpa [restHi_def] using (hhi i j).2
+
+/-- A feasible canonical assignment whose endpoints contain every feasible endpoint tuple is
+maximal for the joint width objective and is its unique maximizing entire assignment. -/
+theorem unique_full_width_optimum_of_within (A : Matrix (Fin m) (Fin n) ℝ) (q₀ q : Raw n m)
+    (hfeas : IsFeasible A q₀ (canonical A q))
+    (hw : ∀ p, IsFeasible A q₀ p → Within p.endpoints q) :
+    IsMaxOn objective (feasibleSet A q₀) (canonical A q) ∧
+    (∀ p, IsFeasible A q₀ p → IsMaxOn objective (feasibleSet A q₀) p →
+      p = canonical A q) := by
+  constructor
+  · apply isMaxOn_iff.mpr
+    intro p hp
+    simpa only [objective_def, canonical_endpoints] using
+      (hw p (mem_feasibleSet.mp hp)).width_le
+  · intro p hp hmax
+    have hle : width q ≤ width p.endpoints := by
+      simpa only [objective_def, canonical_endpoints] using
+        (isMaxOn_iff.mp hmax) _ (mem_feasibleSet.mpr hfeas)
+    have he : p.endpoints = q :=
+      eq_of_within_of_width_eq (hw p hp) (le_antisymm (hw p hp).width_le hle)
+    rw [hp.eq_canonical, he]
+
+/-- If the ordered starting box is already fixed, its canonical assignment is the unique entire
+assignment maximizing the joint variable-and-row width. -/
+theorem unique_full_width_optimum_of_isFixedPt (A : Matrix (Fin m) (Fin n) ℝ) (q₀ : Raw n m)
+    (hord : q₀.1 ≤ q₀.2) (hfix : Function.IsFixedPt (step A q₀) q₀) :
+    IsFeasible A q₀ (canonical A q₀) ∧
+    IsMaxOn objective (feasibleSet A q₀) (canonical A q₀) ∧
+    (∀ p, IsFeasible A q₀ p → IsMaxOn objective (feasibleSet A q₀) p →
+      p = canonical A q₀) := by
+  have hfeas : IsFeasible A q₀ (canonical A q₀) :=
+    isFeasible_canonical_iff.mpr ⟨hord, hfix⟩
+  exact ⟨hfeas,
+    unique_full_width_optimum_of_within A q₀ q₀ hfeas (fun _ hp => hp.within)⟩
 
 /-- **Feasibility is ordered fixedness.** An assignment satisfies the scalar constraints exactly
 when it is the canonical assignment of ordered endpoints fixed by `step A q₀`. -/

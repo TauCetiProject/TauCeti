@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
+public import TauCeti.Geometry.Manifold.DeRham.CompactSupport
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Measure
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Total
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Operations
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
+import TauCeti.Geometry.Manifold.Density.TopForm
+import TauCeti.Geometry.Manifold.Riemannian.FormMetric
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Density
 
 /-!
 # Integrating against the Riemannian volume form
@@ -28,14 +31,15 @@ de Rham classes, thereby become statements about integrals against the Riemannia
 Riemannian measure is also the measure `|dV|` of the volume form
 (`TauCeti.measure_riemannianVolumeForm`).
 
-In the chart at `α`, with model basis `b` the standard basis `Module.finBasis` reindexed, the
-coefficient `dV(∂₁, …, ∂ₙ)` of the volume form is `±√(det g)`, the chart volume density
-`TauCeti.chartVolumeDensity` up to sign (`TauCeti.abs_inChartAt_riemannianVolumeForm`). The
-integral of `f dV` is a sum of chart integrals of these coefficients times `f`, each multiplied by
-the chart sign of the orientation; the signs cancel against the sign of the coefficient
-(`TauCeti.signBasis_mul_signAt_mul_riemannianVolumeForm_chartLocalFrame`), so each such signed
-integrand is `f √(det g)`, which is the integrand of the Riemannian measure in that chart. This
-holds in every dimension, including dimension `0`.
+The identity is the oriented case of the orientation-free identity `∫ f d(vol_g) = ∫ f ρ_g` for
+the Riemannian density `ρ_g` (`TauCeti.integral_riemannianVolume_eq_integralDensity`): the integral
+of a top form is the integral of its density (`TauCeti.integralTopForm_eq_integralDensity`), and the
+density of `f dV` is `f ρ_g` (`TauCeti.toDensity_riemannianVolumeForm`). In the chart at `α`, with
+model basis `b` the standard basis `Module.finBasis` reindexed, the coefficient `dV(∂₁, …, ∂ₙ)` of
+the volume form is `±√(det g)`, the chart volume density `TauCeti.chartVolumeDensity` up to sign
+(`TauCeti.abs_inChartAt_riemannianVolumeForm`); with the chart sign of the orientation the signs
+cancel (`TauCeti.signBasis_mul_signedInChartAt_smul_riemannianVolumeForm`). This holds in every
+dimension, including dimension `0`.
 
 ## Main results
 
@@ -49,6 +53,9 @@ holds in every dimension, including dimension `0`.
   compactly supported `f`.
 * `TauCeti.integralTopForm_riemannianVolumeForm`: on a compact manifold, `∫_M dV` is the total
   Riemannian volume.
+* `TauCeti.SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm`: the energy
+  `∫_M |φ|² dV` of a compactly supported smooth form is its energy against the Riemannian
+  measure.
 
 ## References
 
@@ -80,19 +87,8 @@ private theorem inChartAt_riemannianVolumeForm (o : Manifold.Orientation I M (Fi
       riemannianVolumeForm o ((extChartAt I α).symm y)
         (fun i ↦ Riemannian.Tensor.chartLocalFrame (I := I) α (σ.symm i)
           ((extChartAt I α).symm y)) := by
-  have hx : (extChartAt I α).symm y ∈ (chartAt H α).source := by
-    simpa only [extChartAt_source] using (extChartAt I α).map_target hy
-  -- The derivative of the inverse chart sends the model basis to the coordinate frame.
-  have hframe : (fun i ↦ mfderivWithin 𝓘(ℝ, E) I (extChartAt I α).symm (range I) y
-      ((finBasis ℝ E).reindex σ i)) =
-      fun i ↦
-        Riemannian.Tensor.chartLocalFrame (I := I) α (σ.symm i) ((extChartAt I α).symm y) := by
-    funext i
-    rw [Riemannian.Tensor.chartLocalFrame_eq_symmL, TangentBundle.symmL_trivializationAt hx,
-      (extChartAt I α).right_inv hy, Module.Basis.reindex_apply]
-    -- The two sides differ only in the base point named in the type of the tangent space.
-    rfl
-  rw [RoughForm.inChartAt_apply, hframe]
+  rw [RoughForm.inChartAt_apply, funext
+    (Riemannian.Tensor.mfderivWithin_extChartAt_symm_finBasis_reindex_eq_chartLocalFrame σ α hy)]
 
 /-- **The volume form in a chart.** In the chart at `α` and the reindexed standard model basis,
 the coefficient of the Riemannian volume form is `±√(det g)`: its absolute value is the chart
@@ -155,45 +151,11 @@ theorem integralTopForm_smul_riemannianVolumeForm
     (hc : HasCompactSupport f) :
     integralTopForm o (fun x ↦ f x • riemannianVolumeForm o x) =
       ∫ x, f x ∂riemannianVolume I M := by
-  have : LocallyCompactSpace H := I.locallyCompactSpace
-  obtain ⟨l, rfl⟩ := o.exists_lift
-  have hm : finrank ℝ E = m := by simpa using l.card_eq.symm
-  set σ : Fin (finrank ℝ E) ≃ Fin m := finCongr hm
-  set b := (finBasis ℝ E).reindex σ
-  set φ : RoughForm I M ℝ m := fun x ↦ f x • riemannianVolumeForm (Manifold.Orientation.mk l) x
-  -- `f dV` is a continuous top form supported in the support of `f`.
-  have : IsManifold I (0 + 1) M := by simpa using (inferInstance : IsManifold I 1 M)
-  have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
-    IsContinuousRiemannianBundle.toIsContMDiffZero
-  have hφ : IsSmoothForm I 0 φ :=
-    (isSmoothForm_riemannianVolumeForm _).fun_smul (contMDiff_zero_iff.2 hf)
-  have hsupp : _root_.tsupport (α := E [⋀^Fin m]→L[ℝ] ℝ) φ ⊆ tsupport f :=
-    -- `simp` leaves the zero of the fibre at `x` against the value at `x` of the zero form.
-    closure_mono fun x hx ↦ Function.mem_support.2 fun h ↦ hx (by simp [φ, h]; rfl)
-  have hi : IntegrableTopForm φ :=
-    hφ.integrableTopForm (hc.of_isClosed_subset isClosed_closure hsupp) b
-  -- Compute both integrals on the disjointed pieces of a chart cover of the support of `f`.
-  obtain ⟨n, α, u, _, hu, hcover⟩ := exists_finite_precompact_chart_cover (I := I) hc
-  have hpiece (i : Fin n) : disjointed u i ⊆ (extChartAt I (α i)).source :=
-    (disjointed_subset u i).trans (hu i).2.1
-  have hmeas (i : Fin n) : MeasurableSet (disjointed u i) := by
-    rw [disjointed_apply, Finset.sup_set_eq_biUnion]
-    exact (hu i).1.measurableSet.diff
-      (Finset.measurableSet_biUnion _ fun j _ ↦ (hu j).1.measurableSet)
-  rw [integralTopForm_eq_sum_disjointed_chart_integrals l φ hi b α u (fun i ↦ (hu i).1)
-    (fun i ↦ (hu i).2.1) (hsupp.trans hcover), Finset.mul_sum,
-    ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := ⋃ i, disjointed u i) fun x hx ↦
-      image_eq_zero_of_notMem_tsupport fun h ↦ hx (by rw [iUnion_disjointed]; exact hcover h),
-    integral_iUnion_fintype hmeas (disjoint_disjointed u)
-      fun i ↦ (hf.integrable_of_hasCompactSupport hc).integrableOn]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [setIntegral_riemannianVolume_of_subset (by simpa only [extChartAt_source] using hpiece i)
-    (hmeas i), ← integral_const_mul, Basis.addHaar_reindex]
-  refine setIntegral_congr_fun ((hmeas i).image_extChartAt (α i) (hpiece i)) ?_
-  rintro _ ⟨x, hx, rfl⟩
-  dsimp only
-  rw [(extChartAt I (α i)).left_inv (hpiece i hx), smul_eq_mul]
-  exact signBasis_mul_signedInChartAt_smul_riemannianVolumeForm l σ f (α i) (hpiece i hx)
+  obtain ⟨l, -⟩ := o.exists_lift
+  have : Fact (finrank ℝ E = m) := ⟨by simpa using l.card_eq.symm⟩
+  rw [integralTopForm_eq_integralDensity, RoughForm.toDensity_fun_smul,
+    toDensity_riemannianVolumeForm,
+    integral_riemannianVolume_eq_integralDensity (m := m) hf hc]
 
 omit [LindelofSpace M] in
 /-- **The integral of the volume form is the total volume.** On a compact oriented manifold with a
@@ -206,6 +168,28 @@ theorem integralTopForm_riemannianVolumeForm [CompactSpace M]
     (HasCompactSupport.of_compactSpace _)
   simp only [one_smul, integral_const, smul_eq_mul, mul_one] at h
   rw [h, riemannianTotalVolume_def]
+
+/-- **The energy against the Riemannian measure.** On an oriented manifold with a continuous
+Riemannian metric, the energy `∫_M |φ|² dV` of a compactly supported smooth `k`-form `φ` is the
+integral of the continuous function `|φ|² = ⟨φ, φ⟩` against the Riemannian volume measure. -/
+theorem SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm
+    (o : Manifold.Orientation I M (Fin m)) {k : ℕ} {φ : SmoothForm I M ℝ k}
+    (hφ : φ ∈ compactlySupportedForms I M k) :
+    integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (φ.val x) (φ.val x) •
+        riemannianVolumeForm o x) =
+      ∫ x, alternatingFormInner (TangentSpace I x) k (φ.val x) (φ.val x) ∂riemannianVolume I M := by
+  -- The energy density of a `C^0` form for a `C^0` metric is continuous.
+  have := IsContinuousRiemannianBundle.toIsContMDiffZero (IB := I) (F := E)
+    (V := fun x : M ↦ TangentSpace I x)
+  -- `contMDiff_alternatingFormInner` asks for `C^(0 + 1)` charts.
+  have : IsManifold I (0 + 1) M := by simpa using (inferInstance : IsManifold I 1 M)
+  have hφ₀ := φ.isSmoothForm.of_le (m := 0) zero_le
+  -- It has compact support, since `φ` has.
+  exact integralTopForm_smul_riemannianVolumeForm o
+    (hφ₀.contMDiff_alternatingFormInner hφ₀).continuous
+    (by
+      simpa only [formMetric_inner] using (formMetric I M k).hasCompactSupport_inner
+        (η := φ.val) (.inl ((mem_compactlySupportedForms I).mp hφ)))
 
 end Integral
 

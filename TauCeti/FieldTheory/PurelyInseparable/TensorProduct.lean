@@ -108,10 +108,11 @@ theorem isDomain_tensorProduct (R : Type*) [CommRing R] [Algebra K R] [IsDomain 
   · exact .inl (IsReduced.eq_zero a ⟨m, by rw [← hc, pow_eq_zero_iff hn.ne' |>.mp h, map_zero]⟩)
   · exact .inr (IsReduced.eq_zero b ⟨n, by rw [← hd, pow_eq_zero_iff hm.ne' |>.mp h, map_zero]⟩)
 
-/-- Let `L / K` be a purely inseparable extension of fields over `k`, and let `A` be a commutative
-`k`-algebra. If `K ⊗[k] A` is a domain and `L ⊗[k] A` is reduced, then `L ⊗[k] A` is a domain. -/
-theorem isDomain_tensorProduct_of_isDomain_tensorProduct {k : Type*} [CommRing k] [Algebra k K]
-    [Algebra k L] [IsScalarTower k K L] (A : Type*) [CommRing A] [Algebra k A]
+/-- Let `L / K` be a purely inseparable extension of fields over a commutative semiring `k`, and
+let `A` be a commutative `k`-algebra, which need only be a semiring. If `K ⊗[k] A` is a domain
+and `L ⊗[k] A` is reduced, then `L ⊗[k] A` is a domain. -/
+theorem isDomain_tensorProduct_of_isDomain_tensorProduct {k : Type*} [CommSemiring k]
+    [Algebra k K] [Algebra k L] [IsScalarTower k K L] (A : Type*) [CommSemiring A] [Algebra k A]
     [hK : IsDomain (K ⊗[k] A)] [IsReduced (L ⊗[k] A)] : IsDomain (L ⊗[k] A) := by
   -- `L ⊗[k] A = (K ⊗[k] A) ⊗[K] L`
   let e := (Algebra.TensorProduct.cancelBaseChange k K K L A).symm.trans

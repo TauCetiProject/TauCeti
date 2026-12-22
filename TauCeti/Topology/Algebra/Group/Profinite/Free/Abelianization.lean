@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Profinite.Free.ProP
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
-public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization
+public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Basic
 public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.ContinuousDual
 import TauCeti.Topology.Algebra.Group.Profinite.Free.Rank
@@ -241,15 +241,15 @@ noncomputable def abelianizationEquiv :
     classical
     obtain ⟨y, rfl⟩ := QuotientGroup.mk_surjective x
     have h : (abelianizationInv p X).comp ((TopologicalAbelianization.lift (exponentSum p X)).comp
-        (Subgroup.quotientMkContinuousMonoidHom _)) = Subgroup.quotientMkContinuousMonoidHom _ :=
+        (QuotientTopGroup.mk _)) = QuotientTopGroup.mk _ :=
       hom_ext fun x ↦ by
         simp only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
-          Subgroup.quotientMkContinuousMonoidHom_apply, TopologicalAbelianization.lift_mk,
+          QuotientTopGroup.mk_apply, TopologicalAbelianization.lift_mk,
             exponentSum_of,
           abelianizationInv_ofAdd_single]
     have := DFunLike.congr_fun h y
     simpa only [ContinuousMonoidHom.coe_comp, Function.comp_apply,
-      Subgroup.quotientMkContinuousMonoidHom_apply] using this
+      QuotientTopGroup.mk_apply] using this
   right_inv u := by
     classical
     have h : (TopologicalAbelianization.lift (exponentSum p X)).comp (abelianizationInv p X) =
@@ -373,10 +373,9 @@ lemma abelianizationEquiv_padicPow_class (r : freeProP p X) (l : ℤ_[p]) :
       ofAdd (exponentSum p X r).toAdd := by
     rw [abelianizationEquiv_mk, ofAdd_toAdd]
   have h := (isProP_freeProP p X).topologicalAbelianization_self.map_padicPow_pi
-    (abelianizationEquiv p X : TopologicalAbelianization
-      (freeProP p X) →ₜ* Multiplicative (X → ℤ_[p]))
+    (abelianizationEquiv p X).toContinuousMonoidHom
     (r : TopologicalAbelianization (freeProP p X)) l
-  rwa [ContinuousMonoidHom.coe_coe, hερ, toAdd_ofAdd] at h
+  rwa [ContinuousMulEquiv.coe_toContinuousMonoidHom, hερ, toAdd_ofAdd] at h
 
 end freeProP
 

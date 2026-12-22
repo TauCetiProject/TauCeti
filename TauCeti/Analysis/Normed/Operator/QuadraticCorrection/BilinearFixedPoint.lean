@@ -45,6 +45,10 @@ equations, from a bilinear estimate on the Duhamel term.
 * **The lemma in its usual form.** Under the pointwise bound `‖B x y‖ ≤ η ‖x‖ ‖y‖` and
   `4 η ‖a‖ < 1`, there is a solution with `‖x‖ ≤ 2 ‖a‖`, and it is the only solution with
   `2 η ‖x‖ < 1` (`ContinuousLinearMap.exists_add_apply_apply_eq`).
+* **Smallness in a seminorm.** Let `p` be a continuous seminorm such that `B x y` is bounded by
+  `η p(x) p(y)` in the seminorm, and by both `η p(x) ‖y‖` and `η ‖x‖ p(y)` in the norm. Then
+  `4 η p(a) < 1` gives a solution, whatever the norm of `a`
+  (`ContinuousLinearMap.exists_add_apply_apply_eq_of_seminorm`).
 * **Lipschitz dependence.** For `4 η r < 1` the solution map is Lipschitz on the closed ball of
   radius `r` with constant `(1 - 4 η r)^(-1/2)`
   (`ContinuousLinearMap.lipschitzOnWith_bilinearFixedPoint`).
@@ -239,6 +243,60 @@ theorem exists_add_apply_apply_eq (hη : 0 ≤ η) (hB : ∀ x y, ‖B x y‖ �
   have hB' : ‖B‖ ≤ η := opNorm_le_bound₂ B hη hB
   exact ⟨B.bilinearFixedPoint a, B.isFixedPt_bilinearFixedPoint hB' ha,
     B.norm_bilinearFixedPoint_le_two_mul hB' ha, fun _ hy hyη ↦ eq_bilinearFixedPoint hB' ha hy hyη⟩
+
+/-- **The bilinear fixed-point lemma with smallness in a seminorm.** Let `p` be a continuous
+seminorm on `X`, and suppose that `p (B x y) ≤ η p(x) p(y)`, `‖B x y‖ ≤ η p(x) ‖y‖` and
+`‖B x y‖ ≤ η ‖x‖ p(y)` for all `x y`, with `0 ≤ η`. If `4 η p(a) < 1`, then `x = a + B x x` has a
+solution with `p(x) ≤ 2 p(a)` and `‖x‖ ≤ 2 ‖a‖`, and it is the only solution with `2 η p(x) < 1`.
+The norm of `a` need not be small. -/
+theorem exists_add_apply_apply_eq_of_seminorm {p : Seminorm 𝕜 X} (hp : Continuous p) (hη : 0 ≤ η)
+    (hBp : ∀ x y, p (B x y) ≤ η * p x * p y) (hBl : ∀ x y, ‖B x y‖ ≤ η * p x * ‖y‖)
+    (hBr : ∀ x y, ‖B x y‖ ≤ η * ‖x‖ * p y) (ha : 4 * η * p a < 1) :
+    ∃ x, a + B x x = x ∧ p x ≤ 2 * p a ∧ ‖x‖ ≤ 2 * ‖a‖ ∧
+      ∀ y, a + B y y = y → 2 * η * p y < 1 → y = x := by
+  have hpa : 0 ≤ p a := apply_nonneg p a
+  -- The quadratic map is Lipschitz for the norm, with a constant controlled by the seminorm.
+  have hsub (x y : X) : ‖B x x - B y y‖ ≤ η * (p x + p y) * ‖x - y‖ := by
+    have h : B x x - B y y = B x (x - y) + B (x - y) y := by
+      simp only [map_sub, sub_apply]
+      abel
+    calc ‖B x x - B y y‖ ≤ η * p x * ‖x - y‖ + η * ‖x - y‖ * p y :=
+          h ▸ (norm_add_le _ _).trans (add_le_add (hBl _ _) (hBr _ _))
+      _ = η * (p x + p y) * ‖x - y‖ := by ring
+  set s : Set X := {x | p x ≤ 2 * p a}
+  have hs : IsClosed s := isClosed_le hp continuous_const
+  have hmaps : MapsTo (fun x ↦ a + B x x) s s := by
+    intro x (hx : p x ≤ 2 * p a)
+    calc p (a + B x x) ≤ p a + η * p x * p x :=
+          (map_add_le_add p _ _).trans (by gcongr; exact hBp x x)
+      _ ≤ p a + η * (2 * p a) * (2 * p a) := by gcongr
+      _ ≤ 2 * p a := by nlinarith
+  have hlip : LipschitzOnWith (Real.toNNReal (4 * η * p a)) (fun x ↦ a + B x x) s :=
+    LipschitzOnWith.of_dist_le_mul fun x (hx : p x ≤ 2 * p a) y (hy : p y ≤ 2 * p a) ↦ by
+      rw [dist_eq_norm, dist_eq_norm, add_sub_add_left_eq_sub,
+        Real.coe_toNNReal _ (by positivity)]
+      calc ‖B x x - B y y‖ ≤ η * (p x + p y) * ‖x - y‖ := hsub x y
+        _ ≤ η * (2 * p a + 2 * p a) * ‖x - y‖ := by gcongr
+        _ = 4 * η * p a * ‖x - y‖ := by ring
+  have hK : ContractingWith (Real.toNNReal (4 * η * p a)) (hmaps.restrict _ _ _) :=
+    ⟨Real.toNNReal_lt_one.2 ha, hlip.mapsToRestrict hmaps⟩
+  have has : a ∈ s := by
+    simp only [s, Set.mem_ofPred_eq]
+    linarith
+  obtain ⟨x, hxs, hfix, -⟩ := hK.exists_fixedPoint' hs.isComplete hmaps has (edist_ne_top _ _)
+  have hfix' : a + B x x = x := hfix
+  have hxs' : p x ≤ 2 * p a := hxs
+  have hηx : 2 * η * p x < 1 := lt_of_le_of_lt (by nlinarith) ha
+  refine ⟨x, hfix', hxs', ?_, fun y hy hyη ↦ ?_⟩
+  · have h : ‖x‖ ≤ ‖a‖ + η * p x * ‖x‖ := by
+      nth_rw 1 [← hfix']
+      exact (norm_add_le _ _).trans (by gcongr; exact hBl x x)
+    nlinarith [norm_nonneg x]
+  · have h : ‖y - x‖ ≤ η * (p y + p x) * ‖y - x‖ := by
+      nth_rw 1 [← hy, ← hfix', add_sub_add_left_eq_sub]
+      exact hsub y x
+    have h₀ : ‖y - x‖ ≤ 0 := by nlinarith [norm_nonneg (y - x)]
+    exact sub_eq_zero.1 (norm_le_zero_iff.1 h₀)
 
 /-- **Lipschitz dependence on the data.** If `‖B‖ ≤ η` and `4 η r < 1`, the solution map
 `a ↦ B.bilinearFixedPoint a` is Lipschitz on the closed ball of radius `r`, with constant

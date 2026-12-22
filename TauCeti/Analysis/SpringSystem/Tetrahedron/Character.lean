@@ -75,7 +75,7 @@ theorem tetrahedronSymmetryRep_apply (σ : Perm (Fin 4)) (x : Fin 3 → ℝ) :
 /-- The character of the symmetry representation is the trace of `R_σ`. -/
 theorem char_tetrahedronSymmetryRep (σ : Perm (Fin 4)) :
     tetrahedronSymmetryRep.character σ = (tetrahedronSymmetryMatrix σ).trace :=
-  Matrix.trace_toLin'_eq _
+  Matrix.trace_mulVecLin_eq _
 
 /-! ### The frame map from the standard representation -/
 
@@ -125,7 +125,7 @@ on the sum-zero vectors of `ℝ[Fin 4]` to the symmetry representation on `ℝ³
 noncomputable def tetrahedronStandardEquiv :
     (standardRepresentation ℝ (Fin 4)).Equiv tetrahedronSymmetryRep :=
   .mk tetrahedronStandardLinearEquiv fun σ ↦ LinearMap.ext fun v ↦ by
-    simp only [LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+    simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
       tetrahedronSymmetryRep_apply, tetrahedronStandardLinearEquiv_apply,
       coe_standardRepresentation_apply, Representation.coeff_ofMulAction, Matrix.mulVec_sum,
       Matrix.mulVec_smul, tetrahedronSymmetryMatrix_mulVec]

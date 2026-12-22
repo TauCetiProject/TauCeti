@@ -20,7 +20,7 @@ Let `S` be a scheme and `F` an `𝒪_S`-module. On the big site `Over S`, the as
 semilinear along `f^♯ : Γ(T', 𝒪) ⟶ Γ(T, 𝒪)`. For quasi-coherent `F` this is the presheaf of
 modules underlying the big-site module `F^a` (Stacks, Section 35.8), whose sheaf property for the
 fpqc topology is Stacks, Lemma 35.8.1; that sheaf property is proved in
-`TauCeti.AlgebraicGeometry.Sites.Big.Sheaf`, which defines `F^a` as
+`TauCeti.AlgebraicGeometry.Sites.Big.Sheaf.Basic`, which defines `F^a` as
 `AlgebraicGeometry.Scheme.Modules.bigSheaf F`.
 
 The restriction maps are compatible with identities and composition because global sections of
@@ -39,6 +39,9 @@ pseudofunctor is a prestack, this presheaf of sets is a sheaf.
 * `AlgebraicGeometry.Scheme.Modules.bigSectionsRestrictLE`: the restriction map of local sections
   `Γ(h^* F, U) ⟶ Γ(h'^* F, U')` along a morphism of `S`-schemes, which along the inclusion of an
   open `V` identifies sections over `V` with the global sections of the `S`-scheme `V`.
+* `AlgebraicGeometry.Scheme.Modules.bigOpenAddEquiv`: for an open `W` of an `S`-scheme `(T, h)`,
+  the sections of `h^* F` over `W` are additively the global sections of the pullback of `F` to
+  the `S`-scheme `W`.
 * `AlgebraicGeometry.Scheme.Modules.bigPresheaf`: the presheaf of modules
   `(T, h) ↦ Γ(T, h^* F)` over `bigRingCatSheaf S`.
 * `AlgebraicGeometry.Scheme.bigPresheafFunctor`: `F ↦ bigPresheaf F` as a functor on `𝒪_S`-modules.
@@ -144,23 +147,6 @@ lemma bigSectionsRestrict_comp {T T' T'' : Over S} (f : T ⟶ T') (g : T' ⟶ T'
       T.hom).symm.trans
         (by rw [← bigSectionsEquiv_bigSectionsRestrict, ← bigSectionsEquiv_bigSectionsRestrict])))
 
-variable {F} in
-/-- Restriction on the big site commutes with the maps induced by a morphism of modules. -/
-lemma bigSectionsRestrict_naturality {G : S.Modules} (φ : F ⟶ G) {T T' : Over S} (f : T ⟶ T')
-    (s : Γ((pullback T'.hom).obj F, ⊤)) :
-    bigSectionsRestrict G f (((pullback T'.hom).map φ).app ⊤ s) =
-      ((pullback T.hom).map φ).app ⊤ (bigSectionsRestrict F f s) := by
-  have h₁ := (pullbackComp f.left T'.hom).hom.naturality φ
-  have h₂ := (pullbackCongr (Over.w f)).hom.naturality φ
-  dsimp only [Functor.comp_map] at h₁ h₂
-  have h : (pullback f.left).map ((pullback T'.hom).map φ) ≫
-      (pullbackComp f.left T'.hom).hom.app G ≫ (pullbackCongr (Over.w f)).hom.app G =
-      ((pullbackComp f.left T'.hom).hom.app F ≫ (pullbackCongr (Over.w f)).hom.app F) ≫
-        (pullback T.hom).map φ := by
-    rw [reassoc_of% h₁, h₂, Category.assoc]
-  rw [bigSectionsRestrict_apply, bigSectionsRestrict_apply, ← Hom.pullbackSections_naturality]
-  exact congr($(h).app ⊤ (f.left.pullbackSections _ ⊤ s))
-
 /-- The restriction map of local sections along a morphism `b : X' ⟶ X` of `S`-schemes, with
 structure morphisms `h` and `h' = b ≫ h`: a section of `h^* F` over `U ⊆ X` is pulled back along
 `b` to a section of `b^* h^* F` over `U' ⊆ b⁻¹ U` and then read in `h'^* F ≅ b^* h^* F`. On global
@@ -187,6 +173,33 @@ lemma bigSectionsRestrict_eq_bigSectionsRestrictLE {T T' : Over S} (f : T ⟶ T'
     bigSectionsRestrict F f s = bigSectionsRestrictLE F f.left (Over.w f) ⊤ ⊤ (by simp) s := by
   rw [bigSectionsRestrict_apply, bigSectionsRestrictLE_apply]
   exact congrArg _ (Hom.pullbackSectionsLE_self _ _ _ s).symm
+
+variable {F} in
+/-- Local restriction on the big site commutes with the maps induced by a morphism of modules. -/
+lemma bigSectionsRestrictLE_naturality {G : S.Modules} (φ : F ⟶ G) {X X' : Scheme.{u}}
+    {h : X ⟶ S} {h' : X' ⟶ S} (b : X' ⟶ X) (w : b ≫ h = h') (U : X.Opens) (U' : X'.Opens)
+    (hU : U' ≤ b ⁻¹ᵁ U) (s : Γ((pullback h).obj F, U)) :
+    bigSectionsRestrictLE G b w U U' hU (((pullback h).map φ).app U s) =
+      ((pullback h').map φ).app U' (bigSectionsRestrictLE F b w U U' hU s) := by
+  have h₁ := (pullbackComp b h).hom.naturality φ
+  have h₂ := (pullbackCongr w).hom.naturality φ
+  dsimp only [Functor.comp_map] at h₁ h₂
+  have key : (pullback b).map ((pullback h).map φ) ≫
+      (pullbackComp b h).hom.app G ≫ (pullbackCongr w).hom.app G =
+      ((pullbackComp b h).hom.app F ≫ (pullbackCongr w).hom.app F) ≫ (pullback h').map φ := by
+    rw [reassoc_of% h₁, h₂, Category.assoc]
+  rw [bigSectionsRestrictLE_apply, bigSectionsRestrictLE_apply,
+    ← Hom.pullbackSectionsLE_naturality]
+  exact congr($(key).app U' (b.pullbackSectionsLE _ U U' hU s))
+
+variable {F} in
+/-- Restriction on the big site commutes with the maps induced by a morphism of modules. -/
+lemma bigSectionsRestrict_naturality {G : S.Modules} (φ : F ⟶ G) {T T' : Over S} (f : T ⟶ T')
+    (s : Γ((pullback T'.hom).obj F, ⊤)) :
+    bigSectionsRestrict G f (((pullback T'.hom).map φ).app ⊤ s) =
+      ((pullback T.hom).map φ).app ⊤ (bigSectionsRestrict F f s) := by
+  rw [bigSectionsRestrict_eq_bigSectionsRestrictLE, bigSectionsRestrict_eq_bigSectionsRestrictLE]
+  exact bigSectionsRestrictLE_naturality φ f.left (Over.w f) ⊤ ⊤ _ s
 
 /-- Restricting a section to a smaller open before restricting it along `b` changes nothing. -/
 lemma bigSectionsRestrictLE_map {X X' : Scheme.{u}} {h : X ⟶ S} {h' : X' ⟶ S}
@@ -269,22 +282,32 @@ lemma bigSectionsRestrict_homMk_homOfLE (T : Over S) {V W : T.left.Opens} (hWV :
   rw [bigSectionsRestrictLE_map]
 
 variable {F} in
-/-- Local restriction along `b` commutes with a morphism `φ : h^* F ⟶ h^* G`, which acts on the
-restricted sections through its pullback `pullHom φ b` along `b`. -/
-lemma bigSectionsRestrictLE_app {G : S.Modules} {X X' : Scheme.{u}} {h : X ⟶ S} {h' : X' ⟶ S}
-    (b : X' ⟶ X) (w : b ≫ h = h') (φ : (pullback h).obj F ⟶ (pullback h).obj G)
-    (U : X.Opens) (U' : X'.Opens) (hU : U' ≤ b ⁻¹ᵁ U) (s : Γ((pullback h).obj F, U)) :
-    bigSectionsRestrictLE G b w U U' hU (φ.app U s) =
-      (pullHom (F := modulesPseudofunctor) (M₁ := F) (M₂ := G) (f₁ := h) (f₂ := h) φ b h' h'
-        w w).app U' (bigSectionsRestrictLE F b w U U' hU s) := by
-  rw [modulesPseudofunctor_pullHom, bigSectionsRestrictLE_apply, bigSectionsRestrictLE_apply,
-    ← Hom.pullbackSectionsLE_naturality]
-  have key : ((pullbackComp b h).hom.app F ≫ (pullbackCongr w).hom.app F) ≫
-      (pullbackCongr w).inv.app F ≫ (pullbackComp b h).inv.app F ≫ (pullback b).map φ ≫
-        (pullbackComp b h).hom.app G ≫ (pullbackCongr w).hom.app G =
-      (pullback b).map φ ≫ (pullbackComp b h).hom.app G ≫ (pullbackCongr w).hom.app G := by
+/-- Local restriction along `b` commutes with a morphism `φ : h₁^* F ⟶ h₂^* G`, which acts on the
+restricted sections through its pullback `pullHom φ b` along `b`, read as a morphism
+`h₁'^* F ⟶ h₂'^* G` of sheaves of modules (`modulesPullHom`). -/
+lemma bigSectionsRestrictLE_app {G : S.Modules} {X X' : Scheme.{u}} {h₁ h₂ : X ⟶ S}
+    {h₁' h₂' : X' ⟶ S} (b : X' ⟶ X) (w₁ : b ≫ h₁ = h₁') (w₂ : b ≫ h₂ = h₂')
+    (φ : (pullback h₁).obj F ⟶ (pullback h₂).obj G) (U : X.Opens) (U' : X'.Opens)
+    (hU : U' ≤ b ⁻¹ᵁ U) (s : Γ((pullback h₁).obj F, U)) :
+    bigSectionsRestrictLE G b w₂ U U' hU (φ.app U s) =
+      (modulesPullHom φ b h₁' h₂' w₁ w₂).app U' (bigSectionsRestrictLE F b w₁ U U' hU s) := by
+  rw [modulesPullHom_eq_pullHom, modulesPseudofunctor_pullHom, bigSectionsRestrictLE_apply,
+    bigSectionsRestrictLE_apply, ← Hom.pullbackSectionsLE_naturality]
+  have key : ((pullbackComp b h₁).hom.app F ≫ (pullbackCongr w₁).hom.app F) ≫
+      (pullbackCongr w₁).inv.app F ≫ (pullbackComp b h₁).inv.app F ≫ (pullback b).map φ ≫
+        (pullbackComp b h₂).hom.app G ≫ (pullbackCongr w₂).hom.app G =
+      (pullback b).map φ ≫ (pullbackComp b h₂).hom.app G ≫ (pullbackCongr w₂).hom.app G := by
     simp
-  exact congr($(key).app U' (b.pullbackSectionsLE ((pullback h).obj F) U U' hU s)).symm
+  exact congr($(key).app U' (b.pullbackSectionsLE ((pullback h₁).obj F) U U' hU s)).symm
+
+/-- Undoing the identification `b^* h^* F ≅ (b ≫ h)^* F` in a local restriction along `b` gives
+back the pulled-back section. -/
+lemma pullbackComp_inv_app_bigSectionsRestrictLE {X X' : Scheme.{u}} (h : X ⟶ S) (b : X' ⟶ X)
+    (U : X.Opens) (U' : X'.Opens) (hU : U' ≤ b ⁻¹ᵁ U) (s : Γ((pullback h).obj F, U)) :
+    ((pullbackComp b h).inv.app F).app U' (bigSectionsRestrictLE F b rfl U U' hU s) =
+      b.pullbackSectionsLE ((pullback h).obj F) U U' hU s := by
+  rw [bigSectionsRestrictLE_apply, pullbackCongr_refl, Iso.refl_hom, NatTrans.id_app,
+    Category.comp_id, ← Iso.app_hom, ← Iso.app_inv, Iso.modules_hom_inv_id_app_apply]
 
 variable {F} in
 /-- Restriction on the big site along `f : T ⟶ T'` commutes with a morphism
@@ -295,7 +318,11 @@ lemma bigSectionsRestrict_app {G : S.Modules} {T T' : Over S} (f : T ⟶ T')
       (pullHom (F := modulesPseudofunctor) (M₁ := F) (M₂ := G) (f₁ := T'.hom) (f₂ := T'.hom) φ
         f.left T.hom T.hom (Over.w f) (Over.w f)).app ⊤ (bigSectionsRestrict F f s) := by
   rw [bigSectionsRestrict_eq_bigSectionsRestrictLE, bigSectionsRestrict_eq_bigSectionsRestrictLE]
-  exact bigSectionsRestrictLE_app f.left (Over.w f) φ ⊤ ⊤ _ s
+  rw [bigSectionsRestrictLE_app f.left (Over.w f) (Over.w f) φ ⊤ ⊤ _ s,
+    modulesPullHom_eq_pullHom]
+  -- Morphisms in the categories of `modulesPseudofunctor` are, by definition, morphisms of
+  -- sheaves of modules.
+  rfl
 
 /-- Local restriction along `b` of the pullback along `h` of a section of `F` is its pullback along
 `h' = b ≫ h`. -/
@@ -315,6 +342,25 @@ lemma bigSectionsRestrict_pullbackSectionsLE {T T' : Over S} (f : T ⟶ T') (U :
       T.hom.pullbackSectionsLE F U ⊤ hU' s := by
   rw [bigSectionsRestrict_eq_bigSectionsRestrictLE]
   exact bigSectionsRestrictLE_pullbackSectionsLE F f.left (Over.w f) U ⊤ ⊤ hU _ hU' s
+
+/-- For an `S`-scheme `(T, h)` and an open `W` of `T`, the sections of `h^* F` over `W` are
+additively identified with the global sections of the pullback of `F` to the `S`-scheme `W`. -/
+noncomputable def bigOpenAddEquiv (T : Over S) (W : T.left.Opens) :
+    Γ((pullback T.hom).obj F, W) ≃+ Γ((pullback (W.ι ≫ T.hom)).obj F, ⊤) :=
+  AddEquiv.ofBijective (AddMonoidHom.mk' (bigSectionsRestrictLE F W.ι rfl W ⊤ (by simp))
+      fun s s' ↦ by simp only [bigSectionsRestrictLE_apply, map_add])
+    (bijective_bigSectionsRestrictLE_ι F T.hom W rfl)
+
+lemma bigOpenAddEquiv_apply (T : Over S) (W : T.left.Opens)
+    (s : Γ((pullback T.hom).obj F, W)) :
+    bigOpenAddEquiv F T W s = bigSectionsRestrictLE F W.ι rfl W ⊤ (by simp) s :=
+  (rfl)
+
+lemma bigOpenAddEquiv_smul (T : Over S) (W : T.left.Opens) (r : Γ(T.left, W))
+    (s : Γ((pullback T.hom).obj F, W)) :
+    bigOpenAddEquiv F T W (r • s) =
+      (W.ι.appLE W ⊤ (by simp)).hom r • bigOpenAddEquiv F T W s := by
+  simp only [bigOpenAddEquiv_apply, bigSectionsRestrictLE_apply, map_smulₛₗ, Hom.app_smul]
 
 /-- Restricting the section `(h'^* 𝒪_S ≅ 𝒪_{T'})⁻¹ 1` of the big site along `f : T ⟶ T'` gives
 the section `(h^* 𝒪_S ≅ 𝒪_T)⁻¹ 1`. -/

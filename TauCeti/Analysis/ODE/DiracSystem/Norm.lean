@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.DiracSystem.Basic
+import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.ODE.DiracSystem.Constant
 
 /-!
 # The norm of the Dirac fundamental matrix
@@ -13,14 +15,14 @@ public import TauCeti.Analysis.ODE.DiracSystem.Basic
 In the Euclidean operator norm of `EuclideanSpace ℂ (Fin 2)`, the Dirac coefficient satisfies
 `‖-Ω(z - Q_q(s))‖ ≤ |z| + |q(s)|` (`TauCeti.norm_toEuclideanCLM_diracCoeff_le`), so the
 fundamental matrix satisfies `‖M_q(t, z)‖ ≤ exp(t|z| + ∫₀ᵗ |q|)` for `t ≥ 0`
-(`TauCeti.norm_toEuclideanCLM_diracFundamentalMatrix_le`).
+(`TauCeti.norm_toEuclideanCLM_diracFundamentalMatrix_le`). Hence every entry of `M_q(t, z)` is
+bounded by the same exponential (`TauCeti.norm_diracFundamentalMatrix_apply_le`).
 
 The bound is attained for a constant potential `q = c` at `z = 0`. There the coefficient is the
 constant matrix `K = Ω Q_c = [[Re c, -Im c], [-Im c, -Re c]]`, with `K² = |c|²`, and
-`M_c(t, 0) = cosh(t|c|) + (sinh(t|c|)/|c|) K` (`TauCeti.diracFundamentalMatrix_const_zero`, from
-`TauCeti.propagator_const_eq_cosh_add_sinh`). An eigenvector of `K` for the eigenvalue `|c|` is
-multiplied by `e^{t|c|}`, so `‖M_c(t, 0)‖ = e^{t|c|}`
-(`TauCeti.norm_toEuclideanCLM_diracFundamentalMatrix_const_zero`).
+`M_c(t, 0) = cosh(t|c|) + (sinh(t|c|)/|c|) K` (`TauCeti.diracFundamentalMatrix_const_zero`).
+An eigenvector of `K` for the eigenvalue `|c|` is multiplied by `e^{t|c|}`, so
+`‖M_c(t, 0)‖ = e^{t|c|}` (`TauCeti.norm_toEuclideanCLM_diracFundamentalMatrix_const_zero`).
 
 ## References
 
@@ -55,26 +57,14 @@ theorem norm_toEuclideanCLM_diracFundamentalMatrix_le (hq : IntegrableOn q (Icc 
   simp only [intervalIntegral.integral_const, sub_zero, smul_eq_mul]
   rw [abs_of_nonneg (add_nonneg (by positivity) hint)]
 
-/-- **A constant potential at `z = 0`.** For a constant `c`,
-`M_c(t, 0) = cosh(t|c|) + (sinh(t|c|)/|c|) Ω Q_c`, with
-`Ω Q_c = [[Re c, -Im c], [-Im c, -Re c]]`; for `c = 0` both sides are `1`. -/
-theorem diracFundamentalMatrix_const_zero (c : ℂ) (t : ℝ) :
-    diracFundamentalMatrix (fun _ ↦ c) t 0 =
-      (Real.cosh (t * ‖c‖) : ℂ) • 1 + ((Real.sinh (t * ‖c‖) / ‖c‖ : ℝ) : ℂ) •
-        !![(c.re : ℂ), -(c.im : ℂ); -(c.im : ℂ), -(c.re : ℂ)] := by
-  rcases eq_or_ne c 0 with rfl | hc
-  · simp [← Pi.zero_def, diracFundamentalMatrix_zero_potential, ← Matrix.one_fin_two]
-  have hP : (fun s ↦ toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracCoeff (fun _ ↦ c) 0 s)) =
-      fun _ ↦ toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracCoeff (fun _ ↦ c) 0 0) := by
-    simp only [diracCoeff_const_zero]
-  have hKK : toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracCoeff (fun _ ↦ c) 0 0) *
-      toEuclideanCLM (n := Fin 2) (𝕜 := ℂ) (diracCoeff (fun _ ↦ c) 0 0) = (‖c‖ : ℂ) ^ 2 • 1 := by
-    rw [← map_mul, diracCoeff_zero_mul_self, map_smul, map_one]
-  apply EquivLike.injective (toEuclideanCLM (n := Fin 2) (𝕜 := ℂ))
-  rw [toEuclideanCLM_diracFundamentalMatrix, hP,
-    propagator_const_eq_cosh_add_sinh (norm_ne_zero_iff.2 hc) hKK, diracCoeff_const_zero]
-  simp only [map_add, map_smul, map_one, sub_zero]
-  norm_cast
+open scoped Matrix.Norms.L2Operator in
+/-- **Entries of the fundamental matrix.** If `q` is integrable on `[0, t]` and `t ≥ 0`, every
+entry of `M_q(t, z)` has modulus at most `exp(t|z| + ∫₀ᵗ |q|)`. -/
+theorem norm_diracFundamentalMatrix_apply_le (hq : IntegrableOn q (Icc 0 t)) (ht : 0 ≤ t)
+    (z : ℂ) (i j : Fin 2) :
+    ‖diracFundamentalMatrix q t z i j‖ ≤ Real.exp (t * ‖z‖ + ∫ s in (0 : ℝ)..t, ‖q s‖) :=
+  ((norm_apply_le_l2_opNorm _ i j).trans_eq (cstar_norm_def _)).trans
+    (norm_toEuclideanCLM_diracFundamentalMatrix_le hq ht z)
 
 /-- An eigenvector of `Ω Q_c` for the eigenvalue `|c|`. -/
 private theorem exists_mulVec_eq_norm_smul (c : ℂ) :
@@ -85,7 +75,7 @@ private theorem exists_mulVec_eq_norm_smul (c : ℂ) :
   -- nonzero, since `|c| + Ω Q_c` has trace `2|c| ≠ 0`.
   have hK : diracCoeff (fun _ ↦ c) 0 0 * ((‖c‖ : ℂ) • 1 + diracCoeff (fun _ ↦ c) 0 0) =
       (‖c‖ : ℂ) • ((‖c‖ : ℂ) • 1 + diracCoeff (fun _ ↦ c) 0 0) := by
-    rw [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_one, diracCoeff_zero_mul_self]
+    rw [Matrix.mul_add, Matrix.mul_smul, Matrix.mul_one, diracCoeff_mul_self]
     module
   obtain ⟨j, hj⟩ : ∃ j, ((‖c‖ : ℂ) • 1 + diracCoeff (fun _ ↦ c) 0 0) *ᵥ Pi.single j 1 ≠ 0 := by
     by_contra! h

@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
-public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
-public import TauCeti.AlgebraicGeometry.LineBundle.BaseChange
-public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.Basic
+public import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.BaseChange
 
 /-!
 # `Pic⁰_{X/S}` at field-valued points, and its torsion
@@ -21,9 +19,10 @@ value of the degree-zero subfunctor `Pic⁰_{X/S}` at `g` inside it.
 When `f` is quasi-compact and quasi-separated, a geometric point `Spec Ω ⟶ Spec L` only extends the
 ground field of `X_L`, which does not change the Euler-characteristic degree of a line bundle
 (`TauCeti.AlgebraicGeometry.LineBundleClass.eulerDegree_pullback`). So the fibre degree of a
-class on `X_L` at every geometric point is its degree over `L`, and the class lies in
-`Pic⁰_{X/S}` at `g` exactly when its degree over `L` is zero. The field `L` is arbitrary; it need
-not be perfect or algebraically closed.
+class on `X_L` at every geometric point is its degree over `L`
+(`TauCeti.AlgebraicGeometry.relativePicardFiberDegree_mk_eq_eulerDegree`, in `PicZero.BaseChange`),
+and the class lies in `Pic⁰_{X/S}` at `g` exactly when its degree over `L` is zero. The field `L`
+is arbitrary; it need not be perfect or algebraically closed.
 
 For a smooth proper geometrically connected family of curves, the `n`-torsion of `Pic⁰_{X/S}(T)`
 is the `n`-torsion of `Pic(X_T) / Pic(T)` for every nonzero integer `n`
@@ -38,8 +37,6 @@ at `Spec L`.
 
 ## Main declarations
 
-* `TauCeti.AlgebraicGeometry.relativePicardFiberDegree_mk_eq_eulerDegree`: at a point of
-  `Spec L`, the fibre degree of a class on `X_L` is its degree over `L`;
 * `TauCeti.AlgebraicGeometry.mem_relativePicardDegreeZeroSubfunctor_obj_iff_eulerDegree_eq_zero`:
   a section at `Spec L` lies in `Pic⁰_{X/S}` exactly when its class on `X_L` has degree zero.
 
@@ -72,40 +69,6 @@ section FieldPoint
 variable [QuasiCompact f] [QuasiSeparated f] {L : Type u} [Field L]
   (g : Spec (.of L) ⟶ S)
 
-/-- **At a field-valued point, the fibre degree is the degree on the fibre.** For `f`
-quasi-compact and quasi-separated and a point `g : Spec L ⟶ S`, the degree of a line-bundle
-class on `X_L = Spec L ×_S X` on the fibre over any point `Spec Ω ⟶ Spec L` is its degree over
-`L`: extending the ground field does not change the degree. -/
-theorem relativePicardFiberDegree_mk_eq_eulerDegree {Ω : Type u} [Field Ω]
-    (ξ : Spec (.of Ω) ⟶ Spec (.of L)) (a : LineBundleClass (pullback g f)) :
-    relativePicardFiberDegree f (T := op (Over.mk g)) ξ (QuotientGroup.mk a) =
-      letI : (pullback g f).Over (Spec (.of L)) := ⟨pullback.fst g f⟩
-      LineBundleClass.eulerDegree L a := by
-  let _ : (pullback g f).Over (Spec (.of L)) := ⟨pullback.fst g f⟩
-  -- The fibre over `ξ`, written as in `relativePicardFiberDegree_mk`, is a scheme over `Ω`.
-  let _ : (pullback (ξ ≫ (op (Over.mk g)).unop.hom) f).Over (Spec (.of Ω)) := ⟨pullback.fst _ _⟩
-  -- Make `ξ` the morphism of spectra of a field extension `L → Ω`.
-  let _ : Algebra L Ω := (Spec.preimage ξ).hom.toAlgebra
-  have hξ : Spec.map (CommRingCat.ofHom (algebraMap L Ω)) = ξ := by
-    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom, Spec.map_preimage]
-  -- `X_L` is quasi-compact and quasi-separated, as a base change of `f`.
-  have : CompactSpace ↥(pullback g f) :=
-    (quasiCompact_iff_compactSpace (pullback.fst g f)).mp inferInstance
-  have : QuasiSeparatedSpace ↥(pullback g f) :=
-    quasiSeparatedSpace_of_quasiSeparated (pullback.fst g f)
-  -- The fibre over `ξ` is the base change of `X_L` along `ξ`.
-  have hsnd : pullback.map (ξ ≫ g) f g f ξ (𝟙 X) (𝟙 S) (by simp) (by simp) ≫ pullback.snd g f =
-      pullback.snd (ξ ≫ g) f := by
-    simp
-  have H : IsPullback (pullback.map (ξ ≫ g) f g f ξ (𝟙 X) (𝟙 S) (by simp) (by simp))
-      (pullback.fst (ξ ≫ g) f) (pullback.fst g f)
-      (Spec.map (CommRingCat.ofHom (algebraMap L Ω))) := by
-    rw [hξ]
-    exact IsPullback.of_right (by rw [hsnd]; exact (IsPullback.of_hasPullback (ξ ≫ g) f).flip)
-      (by simp) (IsPullback.of_hasPullback g f).flip
-  exact (relativePicardFiberDegree_mk f (T := op (Over.mk g)) ξ a).trans
-    (LineBundleClass.eulerDegree_pullback H a)
-
 /-- **`Pic⁰_{X/S}` at a field-valued point.** For `f` quasi-compact and quasi-separated and a
 point `g : Spec L ⟶ S`, a section of `Pic(X_L) / Pic(Spec L) = Pic(X_L)` at `g`, with
 `X_L = Spec L ×_S X`, lies in `Pic⁰_{X/S}` exactly when its line-bundle class on `X_L` has degree
@@ -118,22 +81,17 @@ theorem mem_relativePicardDegreeZeroSubfunctor_obj_iff_eulerDegree_eq_zero
         inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of L))))
       LineBundleClass.eulerDegree L (X := pullback g f)
         (relativePicardPresheafObjMulEquiv f (op (Over.mk g)) c) = 0 := by
+  -- `X_L` is quasi-compact and quasi-separated, as a base change of `f`.
+  have : CompactSpace ↥(pullback g f) :=
+    (quasiCompact_iff_compactSpace (pullback.fst g f)).mp inferInstance
+  have : QuasiSeparatedSpace ↥(pullback g f) :=
+    quasiSeparatedSpace_of_quasiSeparated (pullback.fst g f)
   have : Subsingleton (LineBundleClass (op (Over.mk g)).unop.left) :=
     inferInstanceAs (Subsingleton (LineBundleClass (Spec (.of L))))
   obtain ⟨a, rfl⟩ := (relativePicardPresheafObjMulEquiv f (op (Over.mk g))).symm.surjective c
-  -- Every fibre degree of `a` is its degree over `L`.
-  have key (Ω : Type u) [Field Ω] (ξ : Spec (.of Ω) ⟶ Spec (.of L)) :
-      relativePicardFiberDegree f ξ
-          ((relativePicardPresheafObjMulEquiv f (op (Over.mk g))).symm a) =
-        letI : (pullback g f).Over (Spec (.of L)) := ⟨pullback.fst g f⟩
-        LineBundleClass.eulerDegree L (X := pullback g f) a :=
-    (congrArg (relativePicardFiberDegree f ξ)
-      (relativePicardPresheafObjMulEquiv_symm_apply f _ a)).trans
-        (relativePicardFiberDegree_mk_eq_eulerDegree f g ξ a)
-  rw [mem_relativePicardDegreeZeroSubfunctor_obj_iff, MulEquiv.apply_symm_apply]
-  simp only [key]
-  exact ⟨fun h ↦ h (AlgebraicClosure L)
-    (Spec.map (CommRingCat.ofHom (algebraMap L (AlgebraicClosure L)))), fun h _ _ _ _ ↦ h⟩
+  rw [mem_relativePicardDegreeZeroSubfunctor_obj_iff, MulEquiv.apply_symm_apply,
+    relativePicardPresheafObjMulEquiv_symm_apply]
+  exact forall_relativePicardFiberDegree_mk_eq_iff_eulerDegree_eq f g a
 
 end FieldPoint
 

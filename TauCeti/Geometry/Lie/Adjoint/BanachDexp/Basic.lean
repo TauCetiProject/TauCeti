@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.OperatorExponential
 public import TauCeti.Analysis.Normed.Algebra.OneSubExpNegDivSelf.Basic
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # The Banach-algebra dexp factor
@@ -94,8 +95,7 @@ exponential rewritten as concrete conjugation. -/
 theorem banachDexpFactor_continuousCommutator_apply (x y : R) :
     banachDexpFactor x (continuousCommutator ℝ x y) =
       y - exp (-x) * y * exp x := by
-  rw [← mul_apply_eq_comp,
-    ← (commute_continuousCommutator_banachDexpFactor x).eq, mul_apply_eq_comp]
+  rw [← (commute_continuousCommutator_banachDexpFactor x).apply_apply]
   exact continuousCommutator_banachDexpFactor_apply x y
 
 end TauCeti.Lie

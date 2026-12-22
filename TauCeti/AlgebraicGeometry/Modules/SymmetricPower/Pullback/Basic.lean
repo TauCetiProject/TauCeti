@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
-public import TauCeti.Algebra.Category.ModuleCat.Sheaf.SymmetricPower.Pullback
+public import TauCeti.Algebra.Category.ModuleCat.Sheaf.SymmetricPower.Pullback.Stalk
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 
 /-!
@@ -14,19 +14,18 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 
 For a morphism of schemes `f : X ⟶ Y`, this file specializes the sheaf-theoretic comparison to
 the canonical natural map `f^* (Symⁿ M) ⟶ Symⁿ (f^* M)`. Its transpose is characterized by the
-pullback--pushforward adjunction equation. In degree one the comparison is an isomorphism. In
-degree zero it is the identification `f^* 𝒪_Y ≅ 𝒪_X` of `SheafOfModules.pullbackObjUnitToUnit`,
-so it is an isomorphism at every module, quasi-coherent or not.
+pullback--pushforward adjunction equation. It is an isomorphism at every module in every degree,
+quasi-coherent or not, by the stalkwise computation on ringed spaces
+(`SheafOfModules.isIso_pullbackSymmetricPowerComparison`). In degree one it is the identity under
+the degree-one identifications, and in degree zero it is the identification `f^* 𝒪_Y ≅ 𝒪_X` of
+`SheafOfModules.pullbackObjUnitToUnit`.
 
-The comparison is the input for proving that symmetric powers commute with pullback on
-quasicoherent modules. That stronger invertibility statement in arbitrary degree requires the
-affine calculation and descent; it is proved in
-`TauCeti.AlgebraicGeometry.Modules.SymmetricPower.Pullback.Quasicoherent`.
-
-## Main declaration
+## Main declarations
 
 * `AlgebraicGeometry.Scheme.Modules.pullbackSymmetricPowerComparison`: the canonical comparison
-  between pullback and symmetric power.
+  between pullback and symmetric power;
+* `AlgebraicGeometry.Scheme.Modules.isIso_pullbackSymmetricPowerComparison`: it is a natural
+  isomorphism.
 
 ## References
 
@@ -57,6 +56,19 @@ theorem pullbackSymmetricPowerComparison_eq (n : ℕ) :
     pullbackSymmetricPowerComparison f n =
       SheafOfModules.pullbackSymmetricPowerComparison (pullbackPushforwardAdjunction f) n :=
   (rfl)
+
+/-- The canonical symmetric-power pullback comparison for modules on schemes is a natural
+isomorphism in every degree. -/
+instance isIso_pullbackSymmetricPowerComparison (n : ℕ) :
+    IsIso (pullbackSymmetricPowerComparison f n) := by
+  rw [pullbackSymmetricPowerComparison_eq]
+  exact SheafOfModules.isIso_pullbackSymmetricPowerComparison f.toRingCatSheafHom n
+
+/-- The component of the canonical symmetric-power comparison at any scheme module is an
+isomorphism. -/
+instance isIso_pullbackSymmetricPowerComparison_app (n : ℕ) (M : Y.Modules) :
+    IsIso ((pullbackSymmetricPowerComparison f n).app M) :=
+  NatIso.isIso_app_of_isIso (pullbackSymmetricPowerComparison f n) M
 
 /-- The mate of the scheme comparison under the pullback--pushforward adjunction is the
 pushforward comparison along `f.toRingCatSheafHom`. -/
@@ -89,11 +101,6 @@ theorem pullbackSymmetricPowerComparison_app_comp_symmetricPowerOneIso (M : Y.Mo
   SheafOfModules.pullbackSymmetricPowerComparison_app_comp_symmetricPowerOneIso
     (pullbackPushforwardAdjunction f) M
 
-/-- The pullback comparison for modules on schemes is an isomorphism in degree one. -/
-instance isIso_pullbackSymmetricPowerComparison_one :
-    IsIso (pullbackSymmetricPowerComparison f 1) :=
-  SheafOfModules.isIso_pullbackSymmetricPowerComparison_one (pullbackPushforwardAdjunction f)
-
 /-- In degree zero, the pullback comparison for modules on schemes is the identification
 `f^* 𝒪_Y ⟶ 𝒪_X` of `SheafOfModules.pullbackObjUnitToUnit`, read through the identifications
 `Sym⁰ M ≅ 𝒪`. -/
@@ -105,14 +112,6 @@ theorem pullbackSymmetricPowerComparison_app_comp_symmetricPowerZeroIso (M : Y.M
         SheafOfModules.pullbackObjUnitToUnit f.toRingCatSheafHom :=
   SheafOfModules.pullbackSymmetricPowerComparison_app_comp_symmetricPowerZeroIso
     (pullbackPushforwardAdjunction f) M
-
-/-- The pullback comparison for modules on schemes is an isomorphism in degree zero, at every
-module and not only at quasi-coherent ones. -/
-instance isIso_pullbackSymmetricPowerComparison_zero :
-    IsIso (pullbackSymmetricPowerComparison f 0) :=
-  -- Instance search does not find Mathlib's `IsIso` instance for `pullbackObjUnitToUnit`.
-  SheafOfModules.isIso_pullbackSymmetricPowerComparison_zero (pullbackPushforwardAdjunction f)
-    (SheafOfModules.instIsIsoPullbackObjUnitToUnitOfFinal _)
 
 end
 

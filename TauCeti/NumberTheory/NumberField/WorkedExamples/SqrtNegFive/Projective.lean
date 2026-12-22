@@ -130,7 +130,6 @@ theorem ne_bot : primeAboveTwo ≠ ⊥ :=
 
 /-- `𝔭 = (2, 1 + √-5) = (2, √-5 - 1)` is a maximal ideal. -/
 instance isMaximal : primeAboveTwo.IsMaximal := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   rw [eq_span_two_omega_sub_one]
   simpa using isMaximal_span_natCast_omega_sub (p := 2) (a := -5) (b := 0) (r := 1)
     (by norm_num)
@@ -411,7 +410,6 @@ theorem classOf_ne_zero : classOf (QuadraticAlgebra ℤ (-5) 0) primeAboveTwo 1 
 /-- **The reduced class `[𝔭] - [A]` has order two** in projective `K₀(ℤ[√-5])`. -/
 theorem addOrderOf_classOf :
     addOrderOf (classOf (QuadraticAlgebra ℤ (-5) 0) primeAboveTwo 1) = 2 :=
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   addOrderOf_eq_prime two_nsmul_classOf classOf_ne_zero
 
 /-- **`[𝔭] - [A]` is invisible locally**: it maps to zero in projective `K₀` of every local

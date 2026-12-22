@@ -16,8 +16,8 @@ Morse incidence at the pole `0` and a negative (output) cylindrical end at `∞`
 is proved with the *capping families*, which glue a negative plane into an input `q ∈ {0, 1}` of
 the pair of pants along a neck of length `L`. The Hamiltonian perturbations of these domains are
 `TauCeti.Floer.negativePlanePerturbation` and the plumbed perturbations of
-`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping`. This file constructs the matching
-domain-dependent almost complex structures.
+`TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping.Perturbation`. This file constructs the
+matching domain-dependent almost complex structures.
 
 Fix an `ω`-compatible base structure `J₀` and a family `J(t, x)` of `ω`-tame structures on the
 end. The negative plane structure `TauCeti.Floer.negativePlaneAlmostComplex` is the inverse Cayley

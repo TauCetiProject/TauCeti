@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Operations
+public import Mathlib.GroupTheory.Index
 public import Mathlib.RingTheory.Finiteness.Basic
 public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.LinearAlgebra.Quotient.Basic
@@ -32,6 +33,7 @@ scalar-restriction version of Mathlib's `Module.Finite.of_submodule_quotient`.
 Finitely generated submodules can be lifted and split: one inside the range of a linear map is
 the image of a finitely generated submodule, one inside `B ⊔ C` lies in `B ⊔ C'` for a finitely
 generated `C' ≤ C`, and one inside `I • N` lies in `I • W` for a finitely generated `W ≤ N`.
+One below the supremum of a directed family of submodules lies below a single member.
 
 ## Main declarations
 
@@ -41,11 +43,16 @@ generated `C' ≤ C`, and one inside `I • N` lies in `I • W` for a finitely 
   over a compatible semiring implies finiteness of the ambient module.
 * `Module.Finite.of_isCompl`: a complement of a submodule of a finitely generated module is
   finitely generated.
+* `Module.Finite.span_image`: the span of the image of a finite set is finitely generated.
 * `iSupIndep.finite_ne_bot_of_fg`: an independent family of submodules with finitely generated
   supremum has finite support.
 * `Submodule.FG.exists_fg_map_eq_of_le_range`, `Submodule.FG.exists_fg_le_sup`,
   `Submodule.FG.exists_fg_le_smul`: a finitely generated submodule of a range, a supremum or an
   ideal multiple is controlled by a finitely generated submodule of the relevant piece.
+* `Submodule.FG.exists_le_of_le_iSup`: a finitely generated submodule below a directed supremum
+  lies below one member.
+* `Submodule.fg_comap_subtype_iff`: the pullback of `N` into a submodule `P` is finitely
+  generated exactly when `P ⊓ N` is.
 * `TauCeti.instModuleFiniteToAddSubgroup`: a finitely generated `ℤ`-submodule stays finitely
   generated when read as an additive subgroup.
 -/
@@ -68,6 +75,12 @@ instance instModuleFiniteToAddSubgroup {M : Type*} [AddCommGroup M] (p : Submodu
   inferInstanceAs (Module.Finite ℤ p)
 
 end TauCeti
+
+/-- If the relative index of `L` in `N` is finite, then so is `N / (L ∩ N)`. -/
+instance Submodule.finite_quotient_submoduleOf {R V : Type*} [Ring R] [AddCommGroup V]
+    [Module R V] (L N : Submodule R V) [L.toAddSubgroup.IsFiniteRelIndex N.toAddSubgroup] :
+    Finite (N ⧸ (L.submoduleOf N).toAddSubgroup) :=
+  inferInstanceAs (Finite (N.toAddSubgroup ⧸ L.toAddSubgroup.addSubgroupOf N.toAddSubgroup))
 
 /-- An `R`-submodule is a finite module over a compatible scalar semiring `A` exactly when its
 restriction of scalars to `A` is finitely generated. -/
@@ -117,6 +130,11 @@ theorem Module.Finite.of_isCompl {R M : Type*} [Ring R] [AddCommGroup M] [Module
     [Module.Finite R M] {T T' : Submodule R M} (hcompl : IsCompl T T') : Module.Finite R T :=
   Module.Finite.of_surjective (T.projectionOnto T' hcompl) (T.projectionOnto_surjective hcompl)
 
+/-- The vectors `f i` with `i` in a finite set `s` span a finitely generated submodule. -/
+instance Module.Finite.span_image {ι R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    (f : ι → M) (s : Set ι) [Finite s] : Module.Finite R (Submodule.span R (f '' s)) :=
+  Module.Finite.span_of_finite R ((Set.toFinite s).image f)
+
 namespace Submodule
 
 variable {R M M' : Type*} [AddCommMonoid M] [AddCommMonoid M']
@@ -154,6 +172,20 @@ theorem FG.exists_fg_le_sup {A B C : Submodule R M} (hA : A.FG) (h : A ≤ B ⊔
     exact ⟨C₁ ⊔ C₂, hC₁.sup hC₂, sup_le hC₁C hC₂C,
       sup_le (hA₁.trans (sup_le_sup_left le_sup_left _))
         (hA₂.trans (sup_le_sup_left le_sup_right _))⟩
+
+/-- A finitely generated submodule below the supremum of a nonempty directed family of submodules
+lies below one member of the family: it is a compact element of the lattice of submodules. -/
+theorem FG.exists_le_of_le_iSup {ι : Type*} [Nonempty ι] {N : ι → Submodule R M}
+    (hN : Directed (· ≤ ·) N) {A : Submodule R M} (hA : A.FG) (h : A ≤ ⨆ i, N i) :
+    ∃ i, A ≤ N i := by
+  obtain ⟨_, ⟨i, rfl⟩, hi⟩ := (isCompactElement_iff_le_of_directed_sSup_le _).1
+    ((fg_iff_compact A).1 hA) (Set.range N) (Set.range_nonempty N) hN.directedOn_range
+    (by rwa [sSup_range])
+  exact ⟨i, hi⟩
+
+/-- The pullback of `N` into a submodule `P` is finitely generated exactly when `P ⊓ N` is. -/
+theorem fg_comap_subtype_iff {P N : Submodule R M} : (N.comap P.subtype).FG ↔ (P ⊓ N).FG := by
+  rw [← fg_map_iff P.subtype P.injective_subtype, map_comap_subtype]
 
 end Semiring
 

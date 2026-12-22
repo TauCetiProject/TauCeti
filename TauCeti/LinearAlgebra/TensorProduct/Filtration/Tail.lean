@@ -126,7 +126,7 @@ theorem comm_mem_tensorFiltrationTail (n : ℕ) {x : M ⊗[R] N}
   have h : tensorFiltrationTail F G n ≤
       (tensorFiltrationTail G F n).comap (TensorProduct.comm R M N).toLinearMap := by
     refine (tensorFiltrationTail_le_iff F G).mpr fun a b hab x hx y hy => ?_
-    simpa only [Submodule.mem_comap, LinearEquiv.coe_coe, TensorProduct.comm_tmul] using
+    simpa only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, TensorProduct.comm_tmul] using
       tmul_mem_tensorFiltrationTail G F (by omega) hy hx
   exact h hx
 
@@ -140,7 +140,7 @@ theorem tensorFiltrationTail_comap_comm (n : ℕ) :
   · intro hx
     have h := comm_mem_tensorFiltrationTail G F n hx
     rw [← TensorProduct.comm_symm R M N] at h
-    simpa only [LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply] using h
+    simpa only [LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply] using h
   · exact comm_mem_tensorFiltrationTail F G n
 
 end TauCeti

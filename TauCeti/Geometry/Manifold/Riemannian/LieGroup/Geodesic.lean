@@ -61,8 +61,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
-private noncomputable local instance : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-
 variable
   (hL : ∀ (g : G) (a b : TangentSpace I (1 : G)),
     inner ℝ (mulInvariantVectorField a g) (mulInvariantVectorField b g) = inner ℝ a b)

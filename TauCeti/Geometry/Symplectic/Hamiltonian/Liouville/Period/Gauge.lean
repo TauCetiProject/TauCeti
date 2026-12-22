@@ -9,18 +9,20 @@ public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import Mathlib.Analysis.Convex.Star
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.GlobalActionAngle
 import Mathlib.Analysis.Convex.Contractible
-import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
+import TauCeti.Analysis.Calculus.DifferentialForm.SimplyConnected
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Lift
 import TauCeti.Geometry.Manifold.Instances.AddCircle.Torus
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
 # The angle gauge of global action–angle coordinates is a gradient
 
 Let `σ` be a symplectic form on a boundaryless manifold `M`, let `π : M → B` be a regular
 Lagrangian torus fibration (`TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`)
-and let `p > 0`. Two global action–angle charts `Φ, Φ' : M → T*(ι → ℝ/pℤ)` with actions `a ∘ π`
-and `a' ∘ π`, over a preconnected base, differ by an integral affine change of the actions and an
-angle gauge: `a' = P a + b₀` with `P ∈ GL(ι, ℤ)`, and at a point with `Φ x = κ(θ, a(π x))`,
+and let `p > 0`. Two action–angle charts `Φ, Φ' : M → T*(ι → ℝ/pℤ)` with actions `a ∘ π`
+and `a' ∘ π`, injective on the fibres of `π` over a preconnected base, differ by an integral affine
+change of the actions and an angle gauge: `a' = P a + b₀` with `P ∈ GL(ι, ℤ)`,
+and at a point with `Φ x = κ(θ, a(π x))`,
 
 `Φ' x = κ(θ P⁻¹ + g(π x), a'(π x))`,
 
@@ -36,15 +38,23 @@ uniqueness statement in the form `(θ, I) ↦ (P⁻ᵀ θ + ∇S(I'), P I + b₀
   condition holds for this real lift, since the projection `ℝ^ι → (ℝ/pℤ)^ι` has the identity as
   differential
   (`exists_eq_mulVec_add_and_apply_eq_actionAngleCover_of_actionAngle_of_simplyConnectedSpace`).
-* **Gradient gauge.** Over a star-convex set of actions `a'(B)`, a ball of actions for instance,
-  the gauge is the gradient of a smooth function `S` of the actions:
-  `g(b) = ∇S(a'(b))`, that is, `Φ' x = κ(θ P⁻¹ + ∇S(a'(π x)), a'(π x))`
+* **Gradient gauge.** If `Φ'` is injective and the base is simply connected, the gauge is the
+  gradient of a smooth function `S` of the actions. Thus `g(b) = ∇S(a'(b))` and
+  `Φ' x = κ(θ P⁻¹ + ∇S(a'(π x)), a'(π x))`
   (`exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle`). The actions `a'`
-  are a homeomorphism of the base onto `a'(B)`, with smooth inverse `c ↦ π(Φ'⁻¹(κ(0, c)))`, so the
-  base is contractible and the real gauge exists. Read on `a'(B)` through this inverse, the
-  closedness condition says that the derivative of `g ∘ a'⁻¹` is symmetric, and the Poincaré
-  lemma on the star-convex open set `a'(B)`
-  (`StarConvex.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_dotProduct_comm`) gives `S`.
+  are a homeomorphism of the base onto the open set `a'(B)`, with smooth inverse
+  `c ↦ π(Φ'⁻¹(κ(0, c)))`, so `a'(B)` is simply connected. Read on `a'(B)` through this inverse,
+  the closedness condition says that the derivative of `g ∘ a'⁻¹` is symmetric, and the Poincaré
+  lemma on the simply connected open set `a'(B)`
+  (`IsSimplyConnected.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_dotProduct_comm`) gives `S`.
+  This applies in particular over a star-convex set of actions, a ball of actions for instance,
+  for then the base is contractible
+  (`exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle_of_starConvex`).
+
+Simple connectivity cannot be dropped from the gradient form. Over an annulus of actions in
+`ℝ²`, the angle form `(-c₂, c₁) / ‖c‖²` is a closed real gauge, smooth in the actions, which is not
+the gradient of any function on the annulus; in general the gauge is only a closed one-form of the
+actions modulo the lattice.
 
 In the conventions of Duistermaat, writing `θ' = P⁻ᵀ (θ + ∇φ(I))` with `φ(I) = S(P I + b₀)`, this
 is the change of coordinates `(θ, I) ↦ (P⁻ᵀ (θ + ∇φ(I)), P I + b₀)`: the integral affine change
@@ -56,11 +66,12 @@ the actions.
 All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration`.
 
 * `exists_eq_mulVec_add_and_apply_eq_actionAngleCover_of_actionAngle_of_simplyConnectedSpace`:
-  over a simply connected base, two global action–angle charts differ by an integral affine
+  over a simply connected base, two fibrewise injective charts differ by an integral affine
   change and a smooth real angle gauge `g` with `∑ i, dg_i ∧ da'_i = 0`.
-* `exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle`: over a
-  star-convex set of actions, the angle gauge is the gradient `∇S` of a smooth function `S` of
-  the actions.
+* `exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle`: over a simply
+  connected base with `Φ'` injective, the angle gauge is the gradient of a function of the actions.
+* `exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle_of_starConvex`: the
+  same over a star-convex set of actions.
 
 ## References
 
@@ -83,10 +94,10 @@ namespace TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration
 open CotangentBundle Matrix
 
 variable {E H M F H' B : Type*}
-  [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [TopologicalSpace H]
+  [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M]
-  [T2Space M] [BoundarylessManifold I M] [I.Boundaryless]
-  [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F] [TopologicalSpace H']
+  [T2Space M] [I.Boundaryless]
+  [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace H']
   {J : ModelWithCorners ℝ F H'} [TopologicalSpace B] [ChartedSpace H' B] [IsManifold J ∞ B]
   [T2Space B]
   {σ : SmoothTwoForm I M} {hσ : σ.IsNondegenerate} {π : M → B}
@@ -107,17 +118,19 @@ variable (h : hσ.IsLagrangianTorusFibration J π)
       σ)
   (hΦ'a : ∀ y, torusActions p (Φ' y) = a' (π y))
 
-include h hΦ hΦσ hΦa hΦ' hΦ'σ hΦ'a in
-/-- **Uniqueness of global action–angle coordinates over a simply connected base.** Let `Φ` and
-`Φ'` be global action–angle coordinates with period `p` for the same fibration over a simply
-connected base, with actions `a ∘ π` and `a' ∘ π`. Then there are `P ∈ GL(ι, ℤ)`, `b₀ : ι → ℝ` and
+include h hΦσ hΦa hΦ'σ hΦ'a
+
+/-- **Uniqueness of action–angle coordinates over a simply connected base.** Let `Φ` and `Φ'` be
+fibrewise injective action–angle charts with period `p` and actions `a ∘ π` and `a' ∘ π` for the
+same fibration over a simply connected base. Then there are `P ∈ GL(ι, ℤ)`, `b₀ : ι → ℝ` and
 a smooth real angle gauge `g : B → ℝ^ι` such that `a' = P a + b₀`, the gauge is closed in the
 actions, `dg(v) ⬝ᵥ da'(w) = dg(w) ⬝ᵥ da'(v)`, that is `∑ i, dg_i ∧ da'_i = 0`, and at every point
 with coordinates `Φ x = κ(θ, a(π x))`,
 
 `Φ' x = κ(θ P⁻¹ + g(π x), a'(π x))`. -/
 theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_of_actionAngle_of_simplyConnectedSpace
-    [SimplyConnectedSpace B] (hΦi : Injective Φ) (hΦ'i : Injective Φ') :
+    [SimplyConnectedSpace B] (hΦi : ∀ b, InjOn Φ (π ⁻¹' {b}))
+    (hΦ'i : ∀ b, InjOn Φ' (π ⁻¹' {b})) :
     ∃ (P : GL ι ℤ) (b₀ : ι → ℝ) (g : B → ι → ℝ),
       (∀ b, a' b = (P : Matrix ι ι ℤ).map (↑) *ᵥ a b + b₀) ∧
       ContMDiff J 𝓘(ℝ, ι → ℝ) ∞ g ∧
@@ -139,7 +152,7 @@ theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_of_actionAngle_of_sim
         mfderiv J 𝓘(ℝ, ι → ℝ) g b v := by
     have hd : HasMFDerivAt J (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
         (fun b i ↦ (g₀ b i : AddCircle p)) b (mfderiv J 𝓘(ℝ, ι → ℝ) g b) :=
-      ((AddCircle.hasMFDerivAt_coe_pi p (g b)).comp b
+      ((AddCircle.hasMFDerivAt_coe_pi (fun _ ↦ p) (g b)).comp b
         ((hg b).mdifferentiableAt (by simp)).hasMFDerivAt).congr_of_eventuallyEq
         (Filter.Eventually.of_forall fun b ↦ (hgg₀ b).symm)
     rw [hd.mfderiv]
@@ -151,41 +164,19 @@ theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_of_actionAngle_of_sim
   simp only [Pi.add_apply, AddCircle.coe_add]
   rw [← congrFun (hgg₀ (π x)) i]
 
-include h hΦ' hΦ'σ hΦ'a in
-/-- If the set of actions `a'(B)` of global action–angle coordinates `Φ'` is star-convex, then the
-base is contractible: the actions are a homeomorphism of `B` onto `a'(B)`. -/
-private theorem contractibleSpace_of_actionAngle [Nonempty B] {c₀ : ι → ℝ}
-    (hst : StarConvex ℝ c₀ (range a')) (hΦ'i : Injective Φ') : ContractibleSpace B := by
-  obtain ⟨b₁⟩ := (inferInstance : Nonempty B)
-  have : Nonempty M := (h.isConnected_preimage_singleton b₁).nonempty.to_subtype.map (↑)
-  obtain ⟨-, e, he, hea'⟩ :=
-    h.isOpen_range_and_exists_contMDiffOn_apply_eq_of_actionAngle p hΦ' hΦ'σ hΦ'a hΦ'i
-  let eB : B ≃ₜ range a' :=
-    { toFun := fun b ↦ ⟨a' b, b, rfl⟩
-      invFun := fun c ↦ e c
-      left_inv := hea'
-      right_inv := by
-        rintro ⟨_, b, rfl⟩
-        exact Subtype.ext (congrArg a' (hea' b))
-      continuous_toFun := (h.contMDiff_of_actionAngle p hΦ' hΦ'a).continuous.subtype_mk _
-      continuous_invFun := continuousOn_iff_continuous_domRestrict.1 he.continuousOn }
-  have : ContractibleSpace (range a') := hst.contractibleSpace ⟨a' b₁, b₁, rfl⟩
-  exact eB.contractibleSpace
-
-include h hΦ hΦσ hΦa hΦ' hΦ'σ hΦ'a in
-/-- **Uniqueness of global action–angle coordinates over a ball of actions.** Let `Φ` and `Φ'` be
-global action–angle coordinates with period `p` for the same fibration, with actions `a ∘ π` and
-`a' ∘ π`, such that the set of actions `a'(B)` is star-convex, for instance a ball. Then there are
-`P ∈ GL(ι, ℤ)`, `b₀ : ι → ℝ` and a smooth function `S` of the actions such that `a' = P a + b₀`
-and, at every point with coordinates `Φ x = κ(θ, a(π x))`,
+/-- **Gradient gauge over a simply connected base.** Let `Φ` and `Φ'` be action–angle charts with
+period `p` and actions `a ∘ π` and `a' ∘ π` over a simply connected base. Assume `Φ` is fibrewise
+injective and `Φ'` is injective. Then there are `P ∈ GL(ι, ℤ)`, `b₀ : ι → ℝ` and
+a smooth function `S` of the actions such that `a' = P a + b₀` and, at every point with
+coordinates `Φ x = κ(θ, a(π x))`,
 
 `Φ' x = κ(θ P⁻¹ + ∇S(a'(π x)), a'(π x))`,
 
 that is, `(θ, I) ↦ (P⁻ᵀ θ + ∇S(I'), P I + b₀)` in action–angle coordinates, where
 `∇S(c) = (∂S/∂cᵢ)ᵢ`: an integral affine change of the actions and the angle gauge of a function of
 the actions. -/
-theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle {c₀ : ι → ℝ}
-    (hst : StarConvex ℝ c₀ (range a')) (hΦi : Injective Φ) (hΦ'i : Injective Φ') :
+theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle
+    [SimplyConnectedSpace B] (hΦi : ∀ b, InjOn Φ (π ⁻¹' {b})) (hΦ'i : Injective Φ') :
     ∃ (P : GL ι ℤ) (b₀ : ι → ℝ) (S : (ι → ℝ) → ℝ),
       (∀ b, a' b = (P : Matrix ι ι ℤ).map (↑) *ᵥ a b + b₀) ∧
       ContDiffOn ℝ ∞ S (range a') ∧
@@ -193,17 +184,19 @@ theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle
         Φ' x = actionAngleCover p
           (θ ᵥ* ((P⁻¹ : GL ι ℤ) : Matrix ι ι ℤ).map (↑) +
             (fun i ↦ fderiv ℝ S (a' (π x)) (Pi.single i 1)), a' (π x)) := by
-  rcases isEmpty_or_nonempty B with hB | hB
-  · exact ⟨1, 0, 0, isEmptyElim, by simp [range_eq_empty], fun x ↦ isEmptyElim (π x)⟩
-  have : Nonempty M := (h.isConnected_preimage_singleton hB.some).nonempty.to_subtype.map (↑)
-  have ha' := h.contMDiff_of_actionAngle p hΦ' hΦ'a
+  have : Nonempty M := h.surjective.nonempty
+  have ha' := h.isSubmersion.contMDiff_of_actionAngle p hΦ'a h.surjective hΦ'.contMDiff
   obtain ⟨hVo, e, he, hea'⟩ :=
-    h.isOpen_range_and_exists_contMDiffOn_apply_eq_of_actionAngle p hΦ' hΦ'σ hΦ'a hΦ'i
-  have : ContractibleSpace B :=
-    h.contractibleSpace_of_actionAngle p hΦ' hΦ'σ hΦ'a hst hΦ'i
+    h.isOpen_range_and_exists_contMDiffOn_apply_eq_of_actionAngle p hΦ' hΦ'a h.surjective
+      h.isCompact_preimage_singleton hΦ'i
+  -- The set of actions is homeomorphic to the base, hence simply connected.
+  let eB := (h.isOpenEmbedding_of_actionAngle p hΦ' hΦ'a h.surjective
+    h.isCompact_preimage_singleton hΦ'i).toIsEmbedding.toHomeomorph
+  -- `IsSimplyConnected s` is by definition `SimplyConnectedSpace s`.
+  have hsc : IsSimplyConnected (range a') := eB.symm.toHomotopyEquiv.simplyConnectedSpace
   obtain ⟨P, b₀, g, hP, hg, hsym, hΦ'x⟩ :=
     h.exists_eq_mulVec_add_and_apply_eq_actionAngleCover_of_actionAngle_of_simplyConnectedSpace p
-      hΦ hΦσ hΦa hΦ' hΦ'σ hΦ'a hΦi hΦ'i
+      hΦ hΦσ hΦa hΦ' hΦ'σ hΦ'a hΦi fun _ ↦ hΦ'i.injOn
   -- Read the gauge on `a'(B)` through the inverse of the actions.
   have hge : ContDiffOn ℝ ∞ (g ∘ e) (range a') :=
     contMDiffOn_iff_contDiffOn.1 (hg.comp_contMDiffOn he)
@@ -214,19 +207,20 @@ theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle
     have hd : DifferentiableAt ℝ (g ∘ e) (a' b) :=
       (hge.differentiableOn (by simp) (a' b) ⟨b, rfl⟩).differentiableAt
         (hVo.mem_nhds ⟨b, rfl⟩)
-    have hcomp := mfderiv_comp_apply (I' := 𝓘(ℝ, ι → ℝ)) b hd.mdifferentiableAt
-      ((ha' b).mdifferentiableAt (by simp)) v
-    rw [hgea', mfderiv_eq_fderiv] at hcomp
-    exact hcomp.symm
+    have hcomp := mvfderiv_comp_apply_of_differentiableAt hd ((ha' b).mdifferentiableAt (by simp)) v
+    rw [hgea'] at hcomp
+    simpa only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply] using hcomp.symm
   have hsym' : ∀ c ∈ range a', ∀ v w,
       fderiv ℝ (g ∘ e) c v ⬝ᵥ w = fderiv ℝ (g ∘ e) c w ⬝ᵥ v := by
     rintro _ ⟨b, rfl⟩ v w
-    obtain ⟨v, rfl⟩ := (h.bijective_mfderiv_of_actionAngle p hΦ' hΦ'a b).2 v
-    obtain ⟨w, rfl⟩ := (h.bijective_mfderiv_of_actionAngle p hΦ' hΦ'a b).2 w
+    have hb := (h.bijective_mfderiv_of_actionAngle p hΦ' hΦ'a b (h.surjective b)).2
+    obtain ⟨v, rfl⟩ := hb v
+    obtain ⟨w, rfl⟩ := hb w
     rw [hdge, hdge]
     exact hsym b v w
-  -- The Poincaré lemma on the star-convex open set `a'(B)`.
-  obtain ⟨S, hS, hSd⟩ := hst.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_dotProduct_comm hVo
+  -- The Poincaré lemma on the simply connected open set `a'(B)`.
+  obtain ⟨S, hS, hSd⟩ := hsc.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_dotProduct_comm hVo
     (r := ⊤) le_top hge hsym'
   refine ⟨P, b₀, S, hP, by simpa using hS, fun x θ hx ↦ ?_⟩
   have hgrad : (fun i ↦ fderiv ℝ S (a' (π x)) (Pi.single i 1)) = g (π x) := by
@@ -235,5 +229,36 @@ theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle
     simp [Pi.single_apply, hea']
   rw [hgrad]
   exact hΦ'x x θ hx
+
+/-- **Gradient gauge over a ball of actions.** Let `Φ` and `Φ'` be action–angle charts with period
+`p` and actions `a ∘ π` and `a' ∘ π` for the same fibration. Assume `Φ` is fibrewise injective,
+`Φ'` is injective and `a'(B)` is star-convex, for instance a ball. Then there are
+`P ∈ GL(ι, ℤ)`, `b₀ : ι → ℝ` and a smooth function `S` of the actions such that `a' = P a + b₀`
+and, at every point with coordinates `Φ x = κ(θ, a(π x))`,
+
+`Φ' x = κ(θ P⁻¹ + ∇S(a'(π x)), a'(π x))`,
+
+that is, `(θ, I) ↦ (P⁻ᵀ θ + ∇S(I'), P I + b₀)` in action–angle coordinates, where
+`∇S(c) = (∂S/∂cᵢ)ᵢ`: an integral affine change of the actions and the angle gauge of a function of
+the actions. -/
+theorem exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle_of_starConvex
+    {c₀ : ι → ℝ} (hst : StarConvex ℝ c₀ (range a'))
+    (hΦi : ∀ b, InjOn Φ (π ⁻¹' {b})) (hΦ'i : Injective Φ') :
+    ∃ (P : GL ι ℤ) (b₀ : ι → ℝ) (S : (ι → ℝ) → ℝ),
+      (∀ b, a' b = (P : Matrix ι ι ℤ).map (↑) *ᵥ a b + b₀) ∧
+      ContDiffOn ℝ ∞ S (range a') ∧
+      ∀ x θ, Φ x = actionAngleCover p (θ, a (π x)) →
+        Φ' x = actionAngleCover p
+          (θ ᵥ* ((P⁻¹ : GL ι ℤ) : Matrix ι ι ℤ).map (↑) +
+            (fun i ↦ fderiv ℝ S (a' (π x)) (Pi.single i 1)), a' (π x)) := by
+  rcases isEmpty_or_nonempty B with hB | hB
+  · exact ⟨1, 0, 0, isEmptyElim, by simp [range_eq_empty], fun x ↦ isEmptyElim (π x)⟩
+  -- A nonempty star-convex set of actions is contractible, and the base is homeomorphic to it.
+  let eB := (h.isOpenEmbedding_of_actionAngle p hΦ' hΦ'a h.surjective
+    h.isCompact_preimage_singleton hΦ'i).toIsEmbedding.toHomeomorph
+  have : ContractibleSpace (range a') := hst.contractibleSpace ⟨a' hB.some, hB.some, rfl⟩
+  have : SimplyConnectedSpace B := eB.toHomotopyEquiv.simplyConnectedSpace
+  exact h.exists_eq_mulVec_add_and_apply_eq_actionAngleCover_fderiv_of_actionAngle p
+    hΦ hΦσ hΦa hΦ' hΦ'σ hΦ'a hΦi hΦ'i
 
 end TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFibration

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.BigOperators.Finset.Filter
 public import TauCeti.Algebra.Polynomial.Eval.OneSided
 public import TauCeti.Algebra.Polynomial.Sturm.Tarski
+import TauCeti.Data.SignType.Basic
 
 /-! # Sturm–Tarski with one-sided endpoints
 
@@ -76,6 +77,24 @@ theorem signVariationsRight_def (cs : List R[X]) (a : R) :
 
 theorem signVariationsLeft_def (cs : List R[X]) (a : R) :
     signVariationsLeft cs a = List.signVariations (cs.map (·.derivSignLeft a)) := (rfl)
+
+/-- Prepending a polynomial contributes one right-hand variation exactly when its right-hand sign
+is opposite to the first nonzero right-hand sign of the remaining entries. -/
+theorem signVariationsRight_cons (cs : List R[X]) {p : R[X]} {a : R} :
+    signVariationsRight (p :: cs) a =
+      (if p.derivSignRight a * List.firstSign (cs.map (·.derivSignRight a)) = -1
+        then 1 else 0) + signVariationsRight cs a := by
+  rw [signVariationsRight_def, List.map_cons, List.signVariations_cons,
+    signVariationsRight_def, SignType.sign_eq_self]
+
+/-- Prepending a polynomial contributes one left-hand variation exactly when its left-hand sign
+is opposite to the first nonzero left-hand sign of the remaining entries. -/
+theorem signVariationsLeft_cons (cs : List R[X]) {p : R[X]} {a : R} :
+    signVariationsLeft (p :: cs) a =
+      (if p.derivSignLeft a * List.firstSign (cs.map (·.derivSignLeft a)) = -1
+        then 1 else 0) + signVariationsLeft cs a := by
+  rw [signVariationsLeft_def, List.map_cons, List.signVariations_cons,
+    signVariationsLeft_def, SignType.sign_eq_self]
 
 @[simp, grind =]
 theorem signVariationsRight_nil (a : R) : signVariationsRight ([] : List R[X]) a = 0 := by
@@ -182,8 +201,8 @@ theorem signVariationsRight_append_cons_of_ne_zero (cs ds : List R[X]) {p : R[X]
     (a : R) :
     signVariationsRight (cs ++ p :: ds) a =
       signVariationsRight (cs ++ [p]) a + signVariationsRight (p :: ds) a := by
-  simpa only [signVariationsRight_def, List.map_append, List.map_cons, List.map_nil] using
-    List.signVariations_append_cons_of_ne_zero _ _ ((derivSignRight_eq_zero_iff p a).not.2 hp)
+  simpa [signVariationsRight_def] using
+    List.signVariations_append_cons_of_ne_zero _ _ (signRight_eq_zero_iff.not.2 hp)
 
 /-- The left-hand variations at `a` split at any nonzero entry. -/
 theorem signVariationsLeft_append_cons_of_ne_zero (cs ds : List R[X]) {p : R[X]} (hp : p ≠ 0)
@@ -213,9 +232,9 @@ theorem signVariationsLeft_filter_ne_zero (cs : List R[X]) (a : R) :
 variations at any point, even one where that polynomial vanishes. -/
 theorem signVariationsRight_map_mul (cs : List R[X]) {d : R[X]} (hd : d ≠ 0) (a : R) :
     signVariationsRight (cs.map (d * ·)) a = signVariationsRight cs a := by
-  simpa only [signVariationsRight_def, List.map_map, Function.comp_def, derivSignRight_mul] using
-    List.signVariations_map_signType_mul_left (cs.map (·.derivSignRight a))
-      ((derivSignRight_eq_zero_iff d a).not.2 hd)
+  simpa [signVariationsRight_def, Function.comp_def, signRight_mul] using
+    List.signVariations_map_signType_mul_left (cs.map (signRight a))
+      (signRight_eq_zero_iff.not.2 hd)
 
 /-- Multiplying every entry by a common nonzero polynomial does not change the left-hand
 variations at any point, even one where that polynomial vanishes. -/

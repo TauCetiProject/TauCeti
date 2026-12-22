@@ -111,7 +111,7 @@ theorem sigmaAdjHomEquiv_symm_apply (p : {p : V × V // D.Adj p.1 p.2}) :
 
 /-- Consecutive vertices of a walk along the adjacency arrow family are adjacent. -/
 theorem isChain_vertices (p : ArrowWalk D.AdjHom s t) : p.vertices.IsChain D.Adj := by
-  simpa using p.isChain_vertices
+  simpa using @Quiver.Path.isChain_vertices V ⟨D.AdjHom⟩ _ _ p
 
 variable (D) in
 /-- The walks along the adjacency arrow family from `s` to `t` are the lists of vertices starting

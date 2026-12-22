@@ -5,46 +5,56 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.BrownianMotion.Integral.Integrable
 public import TauCeti.Probability.BrownianMotion.Integral.Ito.Basic
+public import TauCeti.Probability.BrownianMotion.Integral.Simple
 import TauCeti.MeasureTheory.Function.Lp.Norm
-import TauCeti.Probability.BrownianMotion.Integral.Energy.Basic
-import TauCeti.Probability.BrownianMotion.Martingale
-import TauCeti.Probability.Finance.SimpleStrategy.Approximation
-import TauCeti.Probability.Finance.SimpleStrategy.Refinement
+import TauCeti.Probability.BrownianMotion.Integral.Process
+import TauCeti.Probability.Finance.SimpleStrategy.Energy
 import TauCeti.Probability.Martingale.ContinuousLimit
-import TauCeti.Probability.Martingale.LpLimit
 
 /-!
 # Existence of the Itô integral for square-integrable integrands and the Itô isometry
 
 For a pre-Brownian motion `W` relative to a filtration and a predictable integrand `H` with
 finite expected square energy on every finite horizon (`TauCeti.BrownianIntegrable`), this file
-constructs the Itô integral of `H` against `W` and proves the Itô isometry.
+constructs the Itô integral of `H` against `W`, identifies it with the terminal `L²` integral
+`TauCeti.Probability.IsFilteredPreBrownianReal.l2Integral`, and proves the Itô isometry.
 
-* `TauCeti.BrownianIntegrable.exists_isItoIntegral`: when `W` has almost surely continuous paths,
-  `H` has an Itô integral which is a predictable martingale.
+* `TauCeti.BrownianIntegrable.exists_isItoIntegral_approx` and
+  `TauCeti.BrownianIntegrable.exists_isItoIntegral`: when `W` has almost surely continuous paths,
+  `H` has an Itô integral which is a predictable martingale, approximated simultaneously on every
+  finite horizon by one sequence of bounded simple strategies in `L²`, uniformly in probability on
+  `[0, T]`, and along a subsequence a.s. uniformly on `[0, T]`.
+* `TauCeti.Probability.IsItoIntegral.ae_eq_l2Integral`,
+  `TauCeti.Probability.IsItoIntegral.toLp_eq_l2Integral`,
+  `TauCeti.Probability.IsFilteredPreBrownianReal.isItoIntegral_iff_ae_eq_l2Integral`, and
+  `TauCeti.Probability.IsFilteredPreBrownianReal.ae_eq_mul_sub_of_isItoIntegral_indicator_Ioc`:
+  every Itô integral of `H` agrees almost surely (and in `L²(P)`) at each horizon `T` with
+  `hW.l2Integral T`, characterizing `IsItoIntegral` for `BrownianIntegrable` integrands, together
+  with the fixed-time `L²` `ℱ s`-measurable multiplier rule on `(s, u]`.
 * `TauCeti.Probability.IsItoIntegral.martingale`: every adapted Itô integral of `H` is a
   martingale.
-* `TauCeti.Probability.IsItoIntegral.memLp`, `TauCeti.Probability.IsItoIntegral.eLpNorm_eq` and
-  `TauCeti.Probability.IsItoIntegral.integral_sq`: every Itô integral `I` of `H` is square
-  integrable at each time `t`, with `E[I_t²] = E ∫_(0,t] H_s² ds`.
+* `TauCeti.Probability.IsItoIntegral.memLp`, `TauCeti.Probability.IsItoIntegral.eLpNorm_eq`,
+  `TauCeti.Probability.IsItoIntegral.integral_sq`, `eLpNorm_sub_eq`,
+  `eLpNorm_simpleGains_sub_eq`, `integral_mul`, `integral_sub_sq`: `L²(P)` membership, the Itô
+  isometry (in `L²` norm, Bochner square, polarized, `(s, t]`-increment, and elementary-strategy
+  comparison forms).
 
 The integral is the limit of the elementary integrals of bounded simple holdings approximating
-`H` in `L²` of Lebesgue time times `P` on every finite horizon. By the elementary isometry
-`TauCeti.Probability.IsFilteredPreBrownianReal.eLpNorm_simpleGains`, these elementary integrals
-are Cauchy in `L²(P)` at every time. Their fixed-time limit is a martingale, and, when `W` has
-continuous paths, the continuous martingale completion
-`MeasureTheory.exists_continuous_martingale_of_cauchySeq_Lp` selects a predictable version with
-almost surely continuous paths. Any Itô integral agrees almost surely at each time with this
-fixed-time limit, by `TauCeti.Probability.IsItoIntegral.ae_eq_of_tendstoInMeasure`, which gives
-the martingale property and the isometry for every Itô integral.
+`H` in `L²` of the trimmed predictable measure on every finite horizon, identified via
+`hW.l2Integral`. Their elementary integrals converge in `L²(P)` at every time to `hW.l2Integral`,
+and, when `W` has continuous paths, `MeasureTheory.exists_continuous_martingale_of_cauchySeq_Lp`
+selects a predictable version with almost surely continuous paths and uniform approximation on
+compact horizons. Any Itô integral agrees almost surely at each time with `hW.l2Integral` by
+`TauCeti.Probability.IsItoIntegral.ae_eq_of_tendstoInMeasure`, which yields the isometry and,
+combined with `TauCeti.Probability.IsFilteredPreBrownianReal.exists_martingale_l2Integral`
+for an adapted limit, the martingale property.
 
 Neither usual conditions on the filtration nor path continuity of `W` are needed for the
-isometry and the martingale property; only existence uses continuous paths. Adaptedness is
-needed for the martingale property because an Itô integral is determined only up to
-indistinguishability, and an arbitrary indistinguishable version need not be adapted to a raw
-filtration.
+isometry, `l2Integral` identification, and martingale property; only existence uses continuous
+paths. Adaptedness is needed for the martingale property because an Itô integral is determined
+only up to indistinguishability, and an arbitrary indistinguishable version need not be adapted to
+a raw filtration.
 
 ## References
 
@@ -57,108 +67,82 @@ public section
 noncomputable section
 
 open MeasureTheory Filter Set ProbabilityTheory
-open scoped ENNReal NNReal Topology
+open scoped ENNReal NNReal Topology InnerProductSpace
 
 namespace TauCeti.Probability
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {ℱ : Filtration ℝ≥0 mΩ} {P : Measure Ω}
   {W H I : ℝ≥0 → Ω → ℝ}
 
-/-- The elementary isometry for the difference of two simple holdings with bounded heights:
-the `L²(P)` distance of their elementary integrals at `t` is the `L²` distance of the holdings
-for Lebesgue time on `(0,t]` times `P`. -/
-private theorem eLpNorm_simpleGains_sub (hW : IsFilteredPreBrownianReal ℱ W P)
-    {τ σ : ℕ → ℝ≥0} {n m : ℕ} {a b : ℕ → Ω → ℝ} {C D : ℝ}
-    (hτ : MonotoneOn τ (Iic n)) (hσ : MonotoneOn σ (Iic m))
-    (ha : ∀ j < n, StronglyMeasurable[ℱ (τ j)] (a j))
-    (hb : ∀ j < m, StronglyMeasurable[ℱ (σ j)] (b j))
-    (haC : ∀ j < n, ∀ ω, ‖a j ω‖ ≤ C) (hbD : ∀ j < m, ∀ ω, ‖b j ω‖ ≤ D) (t : ℝ≥0) :
-    eLpNorm (Finance.simpleGains τ n a W t - Finance.simpleGains σ m b W t) 2 P =
-      eLpNorm (Function.uncurry (Finance.simpleHolding τ n a) -
-        Function.uncurry (Finance.simpleHolding σ m b)) 2 ((timeMeasure t).prod P) := by
-  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨N, ρ, c, -, hρ, hc, hhold, hgain⟩ :=
-    Finance.exists_simpleHolding_simpleGains_eq_sub ℱ hτ hσ ha hb
-  -- Each height on the common grid is a value of the difference of the two holdings.
-  have hc₂ (j : ℕ) (hj : j < N) : MemLp (c j) 2 P := by
-    refine MemLp.of_bound ((hc j hj).mono (ℱ.le _)).aestronglyMeasurable (max C 0 + max D 0)
-      (ae_of_all _ fun ω ↦ ?_)
-    have hmem : ρ (j + 1) ∈ Ioc (ρ j) (ρ (j + 1)) :=
-      ⟨hρ (mem_Iic.mpr hj.le) (mem_Iic.mpr hj) (Nat.lt_succ_self j), le_rfl⟩
-    rw [← Finance.simpleHolding_of_mem_Ioc (a := c) hρ.monotoneOn hj hmem ω, hhold]
-    exact (norm_sub_le _ _).trans
-      (add_le_add (Finance.norm_simpleHolding_le hτ _ ω fun j hj ↦ haC j hj ω)
-        (Finance.norm_simpleHolding_le hσ _ ω fun j hj ↦ hbD j hj ω))
-  have hG : Finance.simpleGains τ n a W t - Finance.simpleGains σ m b W t =
-      Finance.simpleGains ρ N c W t := funext fun ω ↦ (hgain W t ω).symm
-  have hK : Function.uncurry (Finance.simpleHolding τ n a) -
-      Function.uncurry (Finance.simpleHolding σ m b) =
-        Function.uncurry (Finance.simpleHolding ρ N c) := funext fun p ↦ (hhold p.1 p.2).symm
-  rw [hG, hK]
-  exact hW.eLpNorm_simpleGains hρ.monotoneOn hc hc₂ t
+private structure ItoIntegralApprox {Ω : Type*} {mΩ : MeasurableSpace Ω}
+    (ℱ : Filtration ℝ≥0 mΩ) (P : Measure Ω) (W H : ℝ≥0 → Ω → ℝ)
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hH : BrownianIntegrable ℱ P H) where
+  I : ℝ≥0 → Ω → ℝ
+  approx : SimpleHoldingApprox ℱ P W H hW hH
+  isItoIntegral : IsItoIntegral ℱ P W H I
+  isStronglyPredictable : IsStronglyPredictable ℱ I
+  martingale : Martingale I ℱ P
+  tendsto_l2_gains : ∀ T : ℝ≥0, Tendsto (fun m ↦
+    eLpNorm ((approx.elem m).integral W T - I T) 2 P) atTop (𝓝 0)
+  tendsto_unif_inMeasure : ∀ (T : ℝ≥0) (ε : ℝ≥0), 0 < ε → Tendsto (fun m ↦ P {ω | ∃ t ≤ T,
+    (ε : ℝ) < ‖(approx.elem m).integral W t ω - I t ω‖}) atTop (𝓝 0)
+  subseq : ℕ → ℕ
+  strictMono_subseq : StrictMono subseq
+  ae_tendstoUniformlyOn : ∀ᵐ ω ∂P, ∀ T : ℝ≥0, TendstoUniformlyOn (fun m t ↦
+    (approx.elem (subseq m)).integral W t ω) (fun t ↦ I t ω) atTop (Iic T)
 
-/-- Bounded simple holdings approximating a Brownian-integrable integrand on every finite
-horizon have elementary martingales which are Cauchy in `L²(P)` at every time, with `L²(P)`
-norms equal to the `L²` norms of their holdings. -/
-private theorem _root_.TauCeti.BrownianIntegrable.exists_simpleGains_cauchySeq
-    (hH : BrownianIntegrable ℱ P H) (hW : IsFilteredPreBrownianReal ℱ W P) :
-    ∃ (n : ℕ → ℕ) (τ : ℕ → ℕ → ℝ≥0) (a : ℕ → ℕ → Ω → ℝ)
-      (hmem : ∀ k t, MemLp (Finance.simpleGains (τ k) (n k) (a k) W t) 2 P),
-      (∀ k, MonotoneOn (τ k) (Iic (n k))) ∧
-      (∀ k j, j < n k → StronglyMeasurable[ℱ (τ k j)] (a k j)) ∧
-      (∀ k, Martingale (Finance.simpleGains (τ k) (n k) (a k) W) ℱ P) ∧
-      (∀ t, CauchySeq fun k ↦ (hmem k t).toLp (Finance.simpleGains (τ k) (n k) (a k) W t)) ∧
-      (∀ t, Tendsto (fun k ↦ eLpNorm (Function.uncurry (Finance.simpleHolding (τ k) (n k) (a k))
-        - Function.uncurry H) 2 ((timeMeasure t).prod P)) atTop (𝓝 0)) ∧
-      ∀ k t, eLpNorm (Finance.simpleGains (τ k) (n k) (a k) W t) 2 P =
-        eLpNorm (Function.uncurry (Finance.simpleHolding (τ k) (n k) (a k))) 2
-          ((timeMeasure t).prod P) := by
-  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨n, τ, a, C, -, hτ, ha, haC, hKH⟩ := hH.exists_seq_simpleHolding_tendsto_eLpNorm
-  have ha₂ (k j : ℕ) (hj : j < n k) : MemLp (a k j) 2 P :=
-    MemLp.of_bound ((ha k j hj).mono (ℱ.le _)).aestronglyMeasurable (C k)
-      (ae_of_all _ (haC k j hj))
-  have hmem (k : ℕ) (t : ℝ≥0) : MemLp (Finance.simpleGains (τ k) (n k) (a k) W t) 2 P :=
-    hW.memLp_simpleGains (hτ k).monotoneOn (ha k) (ha₂ k) t
-  have hK (k : ℕ) (t : ℝ≥0) : MemLp (Function.uncurry (Finance.simpleHolding (τ k) (n k) (a k)))
-      2 ((timeMeasure t).prod P) :=
-    MemLp.of_bound (((Finance.isStronglyPredictable_simpleHolding (ha k)).mono
-        ℱ.predictable_le_prod).aestronglyMeasurable) (max (C k) 0)
-      (ae_of_all _ fun p ↦
-        Finance.norm_simpleHolding_le (hτ k).monotoneOn p.1 p.2 fun j hj ↦ haC k j hj p.2)
-  refine ⟨n, τ, a, hmem, fun k ↦ (hτ k).monotoneOn, ha, fun k ↦ ?_, fun t ↦ ?_, hKH,
-    fun k t ↦ hW.eLpNorm_simpleGains (hτ k).monotoneOn (ha k) (ha₂ k) t⟩
-  · exact hW.martingale.simpleGains_of_bdd (hτ k).monotoneOn (ha k)
-      fun j hj ↦ ⟨C k, ae_of_all _ fun ω ↦ by simpa using haC k j hj ω⟩
-  · -- The elementary integrals at `t` are exactly as far apart as their holdings.
-    have hH₂ := hH.memLp_timeMeasure t
-    have hconv : Tendsto (fun k ↦ (hK k t).toLp _) atTop (𝓝 (hH₂.toLp _)) :=
-      (Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ (fun k ↦ hK k t) _ hH₂).2 (hKH t)
-    have hdist (k l : ℕ) : dist ((hmem k t).toLp _) ((hmem l t).toLp _) =
-        dist ((hK k t).toLp _) ((hK l t).toLp _) := by
-      rw [dist_eq_norm, dist_eq_norm, ← MemLp.toLp_sub, ← MemLp.toLp_sub, Lp.norm_toLp,
-        Lp.norm_toLp, eLpNorm_simpleGains_sub hW (hτ k).monotoneOn (hτ l).monotoneOn (ha k)
-          (ha l) (haC k) (haC l) t]
-    have hcau := hconv.cauchySeq
-    rw [Metric.cauchySeq_iff] at hcau ⊢
-    intro ε hε
-    obtain ⟨N, hN⟩ := hcau ε hε
-    exact ⟨N, fun k hk l hl ↦ hdist k l ▸ hN k hk l hl⟩
+private theorem isItoIntegral_of_tendstoInMeasure
+    {hW : IsFilteredPreBrownianReal ℱ W P} {hH : BrownianIntegrable ℱ P H}
+    (h : SimpleHoldingApprox ℱ P W H hW hH) (hIcont : ∀ᵐ ω ∂P, Continuous fun t ↦ I t ω)
+    (hT : ∀ T : ℝ≥0, TendstoInMeasure P (fun m ↦ Finance.simpleGains (h.elem m).dates
+      (h.elem m).n (h.elem m).positions W T) atTop (I T)) :
+    IsItoIntegral ℱ P W H I :=
+  ⟨hH.isStronglyPredictable, hIcont, fun T ↦
+    ⟨fun m ↦ (h.elem m).n, fun m ↦ (h.elem m).dates, fun m ↦ (h.elem m).positions,
+      fun m ↦ (h.strictMonoOn_dates m).monotoneOn, fun m ↦ (h.elem m).measurable_positions,
+      fun ε hε ↦ by
+        simpa only [ElementaryIntegrand.toProcess_eq_simpleHolding] using h.tendsto_energy T ε hε,
+      hT T⟩⟩
 
-/-- The pathwise square energies of the approximating holdings of
-`TauCeti.BrownianIntegrable.exists_simpleGains_cauchySeq` converge in probability. -/
-private theorem tendsto_measure_le_lintegral_simpleHolding_sub [SFinite P]
-    (hH : IsStronglyPredictable ℱ H) {n : ℕ → ℕ} {τ : ℕ → ℕ → ℝ≥0} {a : ℕ → ℕ → Ω → ℝ}
-    (ha : ∀ k j, j < n k → StronglyMeasurable[ℱ (τ k j)] (a k j)) {t : ℝ≥0}
-    (hKH : Tendsto (fun k ↦ eLpNorm (Function.uncurry (Finance.simpleHolding (τ k) (n k) (a k))
-        - Function.uncurry H) 2 ((timeMeasure t).prod P)) atTop (𝓝 0))
-    (ε : ℝ≥0∞) (hε : 0 < ε) :
-    Tendsto (fun k ↦ P {ω | ε ≤ ∫⁻ s,
-      ‖Finance.simpleHolding (τ k) (n k) (a k) s ω - H s ω‖ₑ ^ 2 ∂timeMeasure t})
-        atTop (𝓝 0) :=
-  tendsto_measure_le_lintegral_enorm_sq_of_tendsto_eLpNorm
-    (fun k ↦ (((Finance.isStronglyPredictable_simpleHolding (ha k)).sub hH).mono
-      ℱ.predictable_le_prod).aestronglyMeasurable) hKH hε
+private theorem exists_itoIntegralApprox
+    (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))
+    (hH : BrownianIntegrable ℱ P H) :
+    Nonempty (ItoIntegralApprox ℱ P W H hW hH) := by
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  obtain ⟨h⟩ := hW.exists_simpleHoldingApprox hH
+  obtain ⟨I, hIm, hIp, hIlim, hIunif, φ, hφ, hIpath⟩ :=
+    exists_continuous_martingale_of_cauchySeq_Lp h.martingale
+      (fun m ↦ hcont.mono fun _ hω ↦ (h.elem m).continuous_integral hω)
+      h.memLp fun T ↦ (h.tendsto_l2Integral T).cauchySeq
+  have hIto : IsItoIntegral ℱ P W H I :=
+    isItoIntegral_of_tendstoInMeasure h (hIpath.mono fun _ hpath ↦ hpath.1) fun t ↦ by
+      simpa only [ElementaryIntegrand.integral_eq_simpleGains] using
+        tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero (hIlim t).2
+  exact ⟨⟨I, h, hIto, hIp, hIm, fun T ↦ (hIlim T).2, hIunif, φ, hφ,
+    hIpath.mono fun _ hpath ↦ hpath.2⟩⟩
+
+/-- **Existence and uniform approximation of the `L²` Brownian Itô integral**: every
+`BrownianIntegrable` integrand against a filtered pre-Brownian motion `W` with a.s. continuous
+paths admits a predictable continuous martingale Itô integral `I` on the raw filtration, together
+with a `SimpleHoldingApprox` sequence approximating `I` in `L²(P)` at every horizon `T`,
+uniformly in probability on `[0, T]`, and along a subsequence a.s. uniformly on `[0, T]`. -/
+theorem _root_.TauCeti.BrownianIntegrable.exists_isItoIntegral_approx
+    (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ W t ω))
+    (hH : BrownianIntegrable ℱ P H) :
+    ∃ (I : ℝ≥0 → Ω → ℝ) (h : SimpleHoldingApprox ℱ P W H hW hH),
+      IsItoIntegral ℱ P W H I ∧ IsStronglyPredictable ℱ I ∧ Martingale I ℱ P ∧
+      (∀ T : ℝ≥0, Tendsto (fun m ↦ eLpNorm ((h.elem m).integral W T - I T) 2 P) atTop (𝓝 0)) ∧
+      (∀ (T : ℝ≥0) (ε : ℝ≥0), 0 < ε → Tendsto (fun m ↦
+        P {ω | ∃ t ≤ T, (ε : ℝ) < ‖(h.elem m).integral W t ω - I t ω‖}) atTop (𝓝 0)) ∧
+      ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∀ᵐ ω ∂P, ∀ T : ℝ≥0,
+        TendstoUniformlyOn (fun m t ↦ (h.elem (φ m)).integral W t ω)
+          (fun t ↦ I t ω) atTop (Iic T) := by
+  obtain ⟨h⟩ := exists_itoIntegralApprox hW hcont hH
+  exact ⟨h.I, h.approx, h.isItoIntegral, h.isStronglyPredictable, h.martingale,
+    h.tendsto_l2_gains, h.tendsto_unif_inMeasure, h.subseq, h.strictMono_subseq,
+    h.ae_tendstoUniformlyOn⟩
 
 /-- **Existence of the Itô integral for square-integrable integrands.** Against a pre-Brownian
 motion relative to the filtration with almost surely continuous paths, every predictable
@@ -167,41 +151,60 @@ is a predictable martingale. No usual conditions on the filtration are assumed. 
 theorem _root_.TauCeti.BrownianIntegrable.exists_isItoIntegral (hH : BrownianIntegrable ℱ P H)
     (hW : IsFilteredPreBrownianReal ℱ W P) (hWc : ∀ᵐ ω ∂P, Continuous fun t ↦ W t ω) :
     ∃ I, IsItoIntegral ℱ P W H I ∧ IsStronglyPredictable ℱ I ∧ Martingale I ℱ P := by
-  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨n, τ, a, hmem, hτ, ha, hmart, hcau, hKH, -⟩ := hH.exists_simpleGains_cauchySeq hW
-  obtain ⟨I, hI, hIp, hIlim, -, _, -, hIc⟩ := exists_continuous_martingale_of_cauchySeq_Lp hmart
-    (fun k ↦ hWc.mono fun ω hω ↦ Finance.continuous_simpleGains hω) hmem hcau
-  refine ⟨I, ⟨hH.isStronglyPredictable, hIc.mono fun ω hω ↦ hω.1, fun t ↦ ⟨n, τ, a, hτ, ha,
-    tendsto_measure_le_lintegral_simpleHolding_sub hH.isStronglyPredictable ha (hKH t), ?_⟩⟩,
-    hIp, hI⟩
-  exact tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero (hIlim t).2
+  obtain ⟨h⟩ := exists_itoIntegralApprox hW hWc hH
+  exact ⟨h.I, h.isItoIntegral, h.isStronglyPredictable, h.martingale⟩
 
-/-- Every Itô integral of a Brownian-integrable integrand agrees almost surely at each time with
-a martingale whose `L²(P)` norm at time `t` is the `L²` norm of the integrand for Lebesgue time
-on `(0,t]` times `P`. -/
-private theorem IsItoIntegral.exists_martingale_ae_eq (hI : IsItoIntegral ℱ P W H I)
-    (hW : IsFilteredPreBrownianReal ℱ W P) (hH : BrownianIntegrable ℱ P H) :
-    ∃ Z : ℝ≥0 → Ω → ℝ, Martingale Z ℱ P ∧ ∀ t, I t =ᵐ[P] Z t ∧ MemLp (Z t) 2 P ∧
-      eLpNorm (Z t) 2 P = eLpNorm (Function.uncurry H) 2 ((timeMeasure t).prod P) := by
+/-- Every Itô integral of a `BrownianIntegrable` integrand agrees `P`-a.s. at horizon `T`
+with `hW.l2Integral T`, without assuming path continuity of `W`. -/
+theorem IsItoIntegral.ae_eq_l2Integral (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hH : BrownianIntegrable ℱ P H) (hI : IsItoIntegral ℱ P W H I) (T : ℝ≥0) :
+    I T =ᵐ[P] hW.l2Integral T ((hH.memLp_predictableMeasure T).toLp (Function.uncurry H)) := by
   have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
-  obtain ⟨n, τ, a, hmem, hτ, ha, hmart, hcau, hKH, hiso⟩ := hH.exists_simpleGains_cauchySeq hW
-  obtain ⟨Z, hZ, hZlim⟩ := exists_martingale_of_cauchySeq_Lp hmart hmem hcau
-  refine ⟨Z, hZ, fun t ↦ ⟨?_, (hZlim t).1, ?_⟩⟩
-  · exact hI.ae_eq_of_tendstoInMeasure hW hτ ha
-      (tendsto_measure_le_lintegral_simpleHolding_sub hH.isStronglyPredictable ha (hKH t))
-      (tendstoInMeasure_of_tendsto_eLpNorm two_ne_zero (hZlim t).2)
-  · -- Pass to the limit in the elementary isometry, in both `L²` spaces.
-    have hH₂ := hH.memLp_timeMeasure t
-    have hK (k : ℕ) : MemLp (Function.uncurry (Finance.simpleHolding (τ k) (n k) (a k))) 2
-        ((timeMeasure t).prod P) := by
-      rw [memLp_iff, ← hiso k t]
-      exact (hmem k t).eLpNorm_lt_top
-    have hKlim := ((Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ hK _ hH₂).2 (hKH t)).norm
-    have hGlim := ((Lp.tendsto_Lp_iff_tendsto_eLpNorm'' _ (fun k ↦ hmem k t) _ (hZlim t).1).2
-      (hZlim t).2).norm
-    simp only [Lp.norm_toLp, hiso] at hKlim hGlim
-    exact (ENNReal.toReal_eq_toReal_iff' (hZlim t).1.eLpNorm_ne_top hH₂.eLpNorm_ne_top).1
-      (tendsto_nhds_unique hGlim hKlim)
+  obtain ⟨h⟩ := hW.exists_simpleHoldingApprox hH
+  exact hI.ae_eq_of_tendstoInMeasure hW (fun m ↦ (h.strictMonoOn_dates m).monotoneOn)
+    (fun m ↦ (h.elem m).measurable_positions)
+    (fun ε hε ↦ by
+      simpa only [ElementaryIntegrand.toProcess_eq_simpleHolding] using h.tendsto_energy T ε hε)
+    (by
+      simpa only [ElementaryIntegrand.integral_eq_simpleGains] using
+        h.tendstoInMeasure_l2Integral T)
+
+/-- **Multiplier rule on `(s, u]` (fixed-time `L²` form).** For a square-integrable
+`ℱ s`-measurable random variable `ξ` (in particular any bounded `ℱ s`-measurable random variable),
+any Itô integral of `(Ioc s u).indicator (fun _ ↦ ξ ω)` agrees almost surely at each time `t`
+with `ξ * (W (min u t) - W (min s t))`. Path continuity of `W` is not required. -/
+theorem IsFilteredPreBrownianReal.ae_eq_mul_sub_of_isItoIntegral_indicator_Ioc
+    (hW : IsFilteredPreBrownianReal ℱ W P)
+    {s u : ℝ≥0} (hsu : s ≤ u) {ξ : Ω → ℝ} (hξ : StronglyMeasurable[ℱ s] ξ)
+    (hξ₂ : MemLp ξ 2 P)
+    (hI : IsItoIntegral ℱ P W (fun t ω ↦ (Ioc s u).indicator (fun _ ↦ ξ ω) t) I) (t : ℝ≥0) :
+    I t =ᵐ[P] fun ω ↦ ξ ω * (W (min u t) ω - W (min s t) ω) := by
+  have := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hbi := TauCeti.brownianIntegrable_indicator_Ioc hξ hξ₂ (ℱ := ℱ) (P := P) (s := s) (u := u)
+  have hL := (hI.ae_eq_l2Integral hW hbi t).trans
+    (hW.coeFn_l2Integral_indicator_Ioc t s u hξ (hbi.memLp_predictableMeasure t))
+  filter_upwards [hL] with ω hω
+  rw [hω]
+  by_cases hst : s ≤ t
+  · simp [min_eq_left hst, max_eq_right (le_min hsu hst)]
+  · have hts : t ≤ s := (not_le.mp hst).le
+    simp [min_eq_right hts, min_eq_right (hts.trans hsu), max_eq_left hts]
+
+/-- **L² characterization of Itô integrals.** For a Brownian-integrable integrand `H`, an almost
+surely continuous process `I` is an Itô integral of `H` if and only if `I T` agrees almost surely
+with the terminal `L²` integral `hW.l2Integral T` at every horizon `T`. Path continuity of `W` is
+not required. -/
+theorem IsFilteredPreBrownianReal.isItoIntegral_iff_ae_eq_l2Integral
+    (hW : IsFilteredPreBrownianReal ℱ W P) (hH : BrownianIntegrable ℱ P H)
+    (hIcont : ∀ᵐ ω ∂P, Continuous (fun t ↦ I t ω)) :
+    IsItoIntegral ℱ P W H I ↔
+      ∀ T : ℝ≥0, I T =ᵐ[P]
+        hW.l2Integral T ((hH.memLp_predictableMeasure T).toLp (Function.uncurry H)) := by
+  refine ⟨fun hI T ↦ hI.ae_eq_l2Integral hW hH T, fun hT ↦ ?_⟩
+  obtain ⟨h⟩ := hW.exists_simpleHoldingApprox hH
+  exact isItoIntegral_of_tendstoInMeasure h hIcont fun T ↦ by
+    simpa only [ElementaryIntegrand.integral_eq_simpleGains] using
+      (h.tendstoInMeasure_l2Integral T).congr_right (hT T).symm
 
 /-- **The martingale property of the Itô integral.** Against a pre-Brownian motion relative to
 the filtration, an adapted Itô integral of a Brownian-integrable integrand is a martingale.
@@ -209,16 +212,17 @@ Neither path continuity of the integrator nor usual conditions on the filtration
 theorem IsItoIntegral.martingale (hI : IsItoIntegral ℱ P W H I)
     (hW : IsFilteredPreBrownianReal ℱ W P) (hH : BrownianIntegrable ℱ P H)
     (hIa : StronglyAdapted ℱ I) : Martingale I ℱ P := by
-  obtain ⟨Z, hZ, hIZ⟩ := hI.exists_martingale_ae_eq hW hH
-  exact hZ.congr hIa fun t ↦ (hIZ t).1.symm
+  obtain ⟨Z, hZ, hZL, -⟩ :=
+    hW.exists_martingale_l2Integral fun t ↦ hH.memLp_predictableMeasure t
+  exact hZ.congr hIa fun t ↦ (hZL t).trans (hI.ae_eq_l2Integral hW hH t).symm
 
 /-- An Itô integral of a Brownian-integrable integrand against a pre-Brownian motion relative to
 the filtration is square integrable at every time. -/
 theorem IsItoIntegral.memLp (hI : IsItoIntegral ℱ P W H I)
     (hW : IsFilteredPreBrownianReal ℱ W P) (hH : BrownianIntegrable ℱ P H) (t : ℝ≥0) :
     MemLp (I t) 2 P := by
-  obtain ⟨Z, -, hIZ⟩ := hI.exists_martingale_ae_eq hW hH
-  exact (hIZ t).2.1.ae_eq (hIZ t).1.symm
+  have : IsProbabilityMeasure P := (hW.hasLaw_eval 0).isProbabilityMeasure
+  exact (Lp.memLp _).ae_eq (hI.ae_eq_l2Integral hW hH t).symm
 
 /-- **The Itô isometry**, in `L²` norms. Against a pre-Brownian motion relative to the
 filtration, the `L²(P)` norm at time `t` of an Itô integral of a Brownian-integrable integrand is
@@ -226,8 +230,8 @@ the `L²` norm of the integrand for Lebesgue time on `(0,t]` times `P`. -/
 theorem IsItoIntegral.eLpNorm_eq (hI : IsItoIntegral ℱ P W H I)
     (hW : IsFilteredPreBrownianReal ℱ W P) (hH : BrownianIntegrable ℱ P H) (t : ℝ≥0) :
     eLpNorm (I t) 2 P = eLpNorm (Function.uncurry H) 2 ((timeMeasure t).prod P) := by
-  obtain ⟨Z, -, hIZ⟩ := hI.exists_martingale_ae_eq hW hH
-  rw [eLpNorm_congr_ae (hIZ t).1, (hIZ t).2.2]
+  rw [eLpNorm_congr_ae (hI.ae_eq_l2Integral hW hH t)]
+  exact hW.eLpNorm_l2Integral t hH.isStronglyPredictable (hH.memLp_predictableMeasure t)
 
 /-- **The Itô isometry.** Against a pre-Brownian motion relative to the filtration, an Itô
 integral `I` of a Brownian-integrable integrand `H` satisfies `E[I_t²] = E ∫_(0,t] H_s² ds`. -/
@@ -240,5 +244,86 @@ theorem IsItoIntegral.integral_sq (hI : IsItoIntegral ℱ P W H I)
   simp only [← integral_norm_sq_eq_toReal_eLpNorm_sq (hI.memLp hW hH t).aestronglyMeasurable,
     ← integral_norm_sq_eq_toReal_eLpNorm_sq hH₂, Real.norm_eq_abs, sq_abs] at h
   exact h
+
+namespace IsItoIntegral
+
+variable {K J : ℝ≥0 → Ω → ℝ}
+
+/-- At every horizon `T`, the `L²(P)` class of `I T` equals `hW.l2Integral T` applied to `H`,
+without assuming path continuity of `W`. -/
+theorem toLp_eq_l2Integral (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hH : BrownianIntegrable ℱ P H) (hI : IsItoIntegral ℱ P W H I) (T : ℝ≥0) :
+    (hI.memLp hW hH T).toLp (I T) =
+      hW.l2Integral T ((hH.memLp_predictableMeasure T).toLp (Function.uncurry H)) :=
+  Lp.ext ((hI.memLp hW hH T).coeFn_toLp.trans (hI.ae_eq_l2Integral hW hH T))
+
+/-- **`(s, t]`-increment `L²`-seminorm Itô isometry**: for `s ≤ t`, `eLpNorm (I t - I s) 2 P` equals
+the `L²((timeMeasure t).prod P)` seminorm of `H · 1_{(s, t]}`, without path continuity of `W`. -/
+theorem eLpNorm_sub_eq (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hH : BrownianIntegrable ℱ P H) (hI : IsItoIntegral ℱ P W H I) {s t : ℝ≥0} (hst : s ≤ t) :
+    eLpNorm (I t - I s) 2 P =
+      eLpNorm (fun p : ℝ≥0 × Ω ↦ (Ioc s t).indicator (H · p.2) p.1) 2
+        ((timeMeasure t).prod P) := by
+  let := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have hsub : eLpNorm (I t - I s) 2 P =
+      eLpNorm (fun p : ℝ≥0 × Ω ↦ (Ioi s).indicator (H · p.2) p.1) 2 ((timeMeasure t).prod P) := by
+    simpa only [Pi.sub_def, Function.uncurry_def, min_eq_left hst] using
+      (hI.indicator_Ioi hW s).eLpNorm_eq hW (hH.indicator_Ioi s) t
+  exact hsub.trans (eLpNorm_congr_ae (indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod H s t))
+
+/-- The `L²(P)` distance between the elementary gains of a left-measurable `L²` simple strategy on
+a nondecreasing grid and an Itô integral of `K` equals the `L²((timeMeasure T).prod P)` distance
+between their integrands, without assuming path continuity of `W`. -/
+theorem eLpNorm_simpleGains_sub_eq (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hK : BrownianIntegrable ℱ P K) (hI : IsItoIntegral ℱ P W K I)
+    {n : ℕ} {γ : ℕ → ℝ≥0} {a : ℕ → Ω → ℝ} (hγ : MonotoneOn γ (Iic n))
+    (ha : ∀ j < n, StronglyMeasurable[ℱ (γ j)] (a j))
+    (ha₂ : ∀ j < n, MemLp (a j) 2 P) (T : ℝ≥0) :
+    eLpNorm (Finance.simpleGains γ n a W T - I T) 2 P =
+      eLpNorm (fun p ↦ Finance.simpleHolding γ n a p.1 p.2 - K p.1 p.2) 2
+        ((timeMeasure T).prod P) := by
+  let := (hW.hasLaw_eval 0).isProbabilityMeasure
+  let hHm := Finance.memLp_simpleHolding_predictableMeasure ha ha₂ T
+  rw [eLpNorm_congr_ae
+    ((hW.coeFn_l2Integral_simpleHolding hγ ha T hHm).symm.sub
+      (hI.ae_eq_l2Integral hW hK T))]
+  simpa only [Function.uncurry_def, Pi.sub_def] using
+    hW.eLpNorm_l2Integral_sub T (Finance.isStronglyPredictable_simpleHolding ha)
+      hK.isStronglyPredictable hHm (hK.memLp_predictableMeasure T)
+
+/-- **Polarized Itô isometry**: `E[I T · J T] = E[∫_{(0, T]} H K]` for `BrownianIntegrable`
+integrands `H` and `K`, without assuming path continuity of `W`. -/
+theorem integral_mul (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hH : BrownianIntegrable ℱ P H) (hK : BrownianIntegrable ℱ P K)
+    (hI : IsItoIntegral ℱ P W H I) (hJ : IsItoIntegral ℱ P W K J) (T : ℝ≥0) :
+    ∫ ω, I T ω * J T ω ∂P = ∫ p, H p.1 p.2 * K p.1 p.2 ∂(timeMeasure T).prod P := by
+  have hmap := (hW.l2Integral T).inner_map_map
+    ((hK.memLp_predictableMeasure T).toLp (Function.uncurry K))
+    ((hH.memLp_predictableMeasure T).toLp (Function.uncurry H))
+  rw [← hJ.toLp_eq_l2Integral hW hK T, ← hI.toLp_eq_l2Integral hW hH T,
+    L2.inner_def, L2.inner_def] at hmap
+  simp only [RCLike.inner_apply, conj_trivial] at hmap
+  rw [← integral_congr_ae (((hI.memLp hW hH T).coeFn_toLp.and (hJ.memLp hW hK T).coeFn_toLp).mono
+      fun _ ⟨h1, h2⟩ ↦ congrArg₂ (· * ·) h1 h2), hmap,
+    integral_congr_ae (((hH.memLp_predictableMeasure T).coeFn_toLp.and
+      (hK.memLp_predictableMeasure T).coeFn_toLp).mono fun _ ⟨h1, h2⟩ ↦ congrArg₂ (· * ·) h1 h2)]
+  exact ℱ.integral_predictableMeasure P (hH.isStronglyPredictable.mul hK.isStronglyPredictable) T
+
+/-- **`(s, t]`-increment Bochner-integral Itô isometry**: for `s ≤ t`,
+`E[(I t - I s)²] = E[∫_{(s, t]} H²]`, without assuming path continuity of `W`. -/
+theorem integral_sub_sq (hW : IsFilteredPreBrownianReal ℱ W P)
+    (hH : BrownianIntegrable ℱ P H) (hI : IsItoIntegral ℱ P W H I) {s t : ℝ≥0} (hst : s ≤ t) :
+    ∫ ω, (I t ω - I s ω) ^ 2 ∂P =
+      ∫ p, (Ioc s t).indicator (H · p.2) p.1 ^ 2 ∂(timeMeasure t).prod P := by
+  let := (hW.hasLaw_eval 0).isProbabilityMeasure
+  have heq : ∫ ω, (I t ω - I s ω) ^ 2 ∂P =
+      ∫ p, (Ioi s).indicator (H · p.2) p.1 ^ 2 ∂(timeMeasure t).prod P := by
+    simpa only [min_eq_left hst] using
+      (hI.indicator_Ioi hW s).integral_sq hW (hH.indicator_Ioi s) t
+  exact heq.trans (integral_congr_ae
+    ((indicator_Ioi_ae_eq_indicator_Ioc_timeMeasure_prod H s t).mono fun _ hp ↦
+      congrArg (· ^ 2) hp))
+
+end IsItoIntegral
 
 end TauCeti.Probability

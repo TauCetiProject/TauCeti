@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Defs
 public import Mathlib.Algebra.Module.LinearMap.Defs
 
 /-!
 # Composites of semilinear maps
 
-Forgetting scalar compatibility commutes with composition of semilinear maps
+Forgetting scalar compatibility maps `LinearMap.id` to `AddMonoidHom.id`
+(`LinearMap.toAddMonoidHom_id`) and commutes with composition of semilinear maps
 (`LinearMap.toAddMonoidHom_comp`). Composites of injective or surjective semilinear maps are
 injective or surjective (`LinearMap.injective_comp`, `LinearMap.surjective_comp`); these restate
 `Function.Injective.comp` and `Function.Surjective.comp` for the coercion of `g.comp f`, so that
@@ -21,7 +23,12 @@ Pasting a commutative square onto a factorization gives a factorization
 (`LinearMap.comp_comp_eq_comp_comp_of_comp_eq`).
 A homotopy between maps of modules with square-zero differentials transfers the property of
 commuting with the differentials from one map to the other
-(`LinearMap.comp_eq_comp_of_comp_add_comp_eq_add`).
+(`LinearMap.comp_eq_comp_of_comp_add_comp_eq_add`, and
+`LinearMap.comp_eq_comp_of_comp_add_comp_eq_sub` when the homotopy identity is a difference).
+It also provides the identity and composition laws for integer linearization of additive
+homomorphisms (`AddMonoidHom.toIntLinearMap_id` and `AddMonoidHom.toIntLinearMap_comp`), and the
+factorization of the inclusion of a subgroup through a larger subgroup, as `ℤ`-linear maps of the
+additive groups (`Subgroup.toIntLinearMap_subtype_comp_inclusion`).
 -/
 
 public section
@@ -32,6 +39,10 @@ variable {R S T M N P : Type*} [Semiring R] [Semiring S] [Semiring T]
   [AddCommMonoid M] [AddCommMonoid N] [AddCommMonoid P]
   [Module R M] [Module S N] [Module T P]
   {σ : R →+* S} {τ : S →+* T} {υ : R →+* T} [RingHomCompTriple σ τ υ]
+
+/-- The additive map underlying the identity linear map is the identity additive map. -/
+@[simp] theorem toAddMonoidHom_id :
+    (LinearMap.id : M →ₗ[R] M).toAddMonoidHom = AddMonoidHom.id M := rfl
 
 /-- The additive map underlying a composite is the composite of the underlying additive maps. -/
 @[simp] theorem toAddMonoidHom_comp (g : N →ₛₗ[τ] P) (f : M →ₛₗ[σ] N) :
@@ -93,6 +104,47 @@ theorem comp_eq_comp_of_comp_add_comp_eq_add {d₀ : V →ₗ[R] V} {d₁ : W �
   rw [comp_sub, sub_comp, comp_add, add_comp, ← comp_assoc K d₁ d₁, h₁, zero_comp,
     comp_assoc d₀ d₀ K, h₀, comp_zero, zero_add, add_zero, hF, comp_assoc]
 
+/-- **A homotopy transfers the chain-map property, signed form.** Let `d₀` and `d₁` be
+differentials, `d₀ ∘ d₀ = 0` and `d₁ ∘ d₁ = 0`, and let `F` commute with them. If
+`d₁ ∘ K + K ∘ d₀ = F - G` for some `K`, then `G` commutes with them as well. -/
+theorem comp_eq_comp_of_comp_add_comp_eq_sub {d₀ : V →ₗ[R] V} {d₁ : W →ₗ[R] W}
+    (h₀ : d₀ ∘ₗ d₀ = 0) (h₁ : d₁ ∘ₗ d₁ = 0) {K F G : V →ₗ[R] W} (hF : d₁ ∘ₗ F = F ∘ₗ d₀)
+    (hK : d₁ ∘ₗ K + K ∘ₗ d₀ = F - G) : d₁ ∘ₗ G = G ∘ₗ d₀ := by
+  -- This is the `+ G` form applied to `-G`.
+  simpa [comp_neg, neg_comp] using
+    comp_eq_comp_of_comp_add_comp_eq_add h₀ h₁ hF (hK.trans (sub_eq_add_neg F G))
+
 end Homotopy
 
 end LinearMap
+
+namespace AddMonoidHom
+
+/-- Viewing the identity additive homomorphism as a `ℤ`-linear map gives the identity linear map. -/
+@[simp]
+theorem toIntLinearMap_id (M : Type*) [AddCommGroup M] :
+    (AddMonoidHom.id M).toIntLinearMap = LinearMap.id :=
+  LinearMap.ext fun _ ↦ by simp
+
+/-- Viewing a composite of additive homomorphisms as a `ℤ`-linear map gives the composite of
+their `ℤ`-linear maps. -/
+@[simp]
+theorem toIntLinearMap_comp {M N P : Type*} [AddCommGroup M] [AddCommGroup N] [AddCommGroup P]
+    (g : N →+ P) (f : M →+ N) :
+    (g.comp f).toIntLinearMap = g.toIntLinearMap ∘ₗ f.toIntLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
+end AddMonoidHom
+
+namespace Subgroup
+
+/-- As `ℤ`-linear maps of additive groups, the inclusion of a subgroup `S` factors through the
+inclusion of a larger subgroup `T`. -/
+@[simp]
+theorem toIntLinearMap_subtype_comp_inclusion {G : Type*} [CommGroup G] (S T : Subgroup G)
+    (h : S ≤ T) :
+    T.subtype.toAdditive.toIntLinearMap ∘ₗ (Subgroup.inclusion h).toAdditive.toIntLinearMap =
+      S.subtype.toAdditive.toIntLinearMap :=
+  LinearMap.ext fun _ ↦ by simp
+
+end Subgroup

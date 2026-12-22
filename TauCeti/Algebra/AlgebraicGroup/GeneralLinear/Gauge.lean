@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Adjoint.Basic
-public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
 public import TauCeti.RingTheory.Derivation.Matrix
 
 /-!

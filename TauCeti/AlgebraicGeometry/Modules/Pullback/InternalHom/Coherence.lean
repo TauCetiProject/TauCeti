@@ -131,10 +131,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Hom.isIso_pullback_ihomComparison_app_co
     IsIso (((Scheme.Modules.pullback (f ≫ g)).ihomComparison M).app N) ↔
       IsIso ((Scheme.Modules.pullback f).map
         (((Scheme.Modules.pullback g).ihomComparison M).app N)) := by
-  have hpre := pre_isIso ((Scheme.Modules.pullbackComp f g).app M)
-  have : IsIso ((pre ((Scheme.Modules.pullbackComp f g).hom.app M)).app
-      ((Scheme.Modules.pullback (f ≫ g)).obj N)) :=
-    (NatTrans.isIso_iff_isIso_app _).mp hpre _
   have h := congrArg IsIso (pullback_ihomComparison_comp f g M N)
   simpa only [isIso_comp_left_iff, isIso_comp_right_iff] using (Iff.of_eq h).symm
 

@@ -33,24 +33,24 @@ variable [SuccOrder α] [SuccOrder β] [NoMaxOrder α]
 
 /-- When `α` has no maximal element, successors in `α ⊕ₗ β` are computed inside the summands. -/
 instance succOrder : SuccOrder (α ⊕ₗ β) where
-  succ x := Sum.elim (fun a => toLex (inl (succ a))) (fun b => toLex (inr (succ b))) (ofLex x)
-  le_succ x := by
-    rcases x with a | b
-    · exact inl_le_inl_iff.mpr (le_succ a)
-    · exact inr_le_inr_iff.mpr (le_succ b)
+  succ x := toLex (Sum.map succ succ (ofLex x))
+  le_succ := by simp [le_succ]
   max_of_succ_le {x} h := by
+    cases x with | h x => ?_
     rcases x with a | b
-    · exact (not_isMax a (max_of_succ_le (inl_le_inl_iff.mp h))).elim
-    · intro y hy
-      rcases y with c | c
-      · exact (not_inr_le_inl hy).elim
-      · exact inr_le_inr_iff.mpr (max_of_succ_le (inr_le_inr_iff.mp h) (inr_le_inr_iff.mp hy))
+    · -- `succ a ≤ a` would make `a` maximal in `α`
+      simp at h
+    · -- `succ b ≤ b` makes `b` maximal in `β`, and every element of `α` lies below `inr b`
+      have hb : IsMax b := by simpa using h
+      intro y hy
+      cases y with | h y => ?_
+      rcases y with a | c
+      · exact inl_le_inr a b
+      · exact inr_le_inr_iff.mpr (hb (inr_le_inr_iff.mp hy))
   succ_le_of_lt {x y} h := by
-    rcases x with a | b <;> rcases y with c | c
-    · exact inl_le_inl_iff.mpr (succ_le_of_lt (inl_lt_inl_iff.mp h))
-    · exact inl_le_inr _ _
-    · exact (not_inr_lt_inl h).elim
-    · exact inr_le_inr_iff.mpr (succ_le_of_lt (inr_lt_inr_iff.mp h))
+    cases x with | h x => ?_
+    cases y with | h y => ?_
+    rcases x with a | b <;> rcases y with c | c <;> simp_all [succ_le_of_lt]
 
 /-- The successor of an element of the left summand is its successor there. -/
 @[simp]
@@ -68,24 +68,24 @@ variable [PredOrder α] [PredOrder β] [NoMinOrder β]
 
 /-- When `β` has no minimal element, predecessors in `α ⊕ₗ β` are computed inside the summands. -/
 instance predOrder : PredOrder (α ⊕ₗ β) where
-  pred x := Sum.elim (fun a => toLex (inl (pred a))) (fun b => toLex (inr (pred b))) (ofLex x)
-  pred_le x := by
-    rcases x with a | b
-    · exact inl_le_inl_iff.mpr (pred_le a)
-    · exact inr_le_inr_iff.mpr (pred_le b)
+  pred x := toLex (Sum.map pred pred (ofLex x))
+  pred_le := by simp [pred_le]
   min_of_le_pred {x} h := by
+    cases x with | h x => ?_
     rcases x with a | b
-    · intro y hy
-      rcases y with c | c
-      · exact inl_le_inl_iff.mpr (min_of_le_pred (inl_le_inl_iff.mp h) (inl_le_inl_iff.mp hy))
-      · exact (not_inr_le_inl hy).elim
-    · exact (not_isMin b (min_of_le_pred (inr_le_inr_iff.mp h))).elim
+    · -- `a ≤ pred a` makes `a` minimal in `α`, and every element of `β` lies above `inl a`
+      have ha : IsMin a := by simpa using h
+      intro y hy
+      cases y with | h y => ?_
+      rcases y with c | b
+      · exact inl_le_inl_iff.mpr (ha (inl_le_inl_iff.mp hy))
+      · exact inl_le_inr a b
+    · -- `b ≤ pred b` would make `b` minimal in `β`
+      simp at h
   le_pred_of_lt {x y} h := by
-    rcases x with a | b <;> rcases y with c | c
-    · exact inl_le_inl_iff.mpr (le_pred_of_lt (inl_lt_inl_iff.mp h))
-    · exact inl_le_inr _ _
-    · exact (not_inr_lt_inl h).elim
-    · exact inr_le_inr_iff.mpr (le_pred_of_lt (inr_lt_inr_iff.mp h))
+    cases x with | h x => ?_
+    cases y with | h y => ?_
+    rcases x with a | b <;> rcases y with c | c <;> simp_all [le_pred_of_lt]
 
 /-- The predecessor of an element of the left summand is its predecessor there. -/
 @[simp]

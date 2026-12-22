@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.ModelTheory.Infinitary.Sublanguage
-public import TauCeti.ModelTheory.Infinitary.SubstBounds
+public import TauCeti.ModelTheory.Infinitary.Subst.Bounds
 public import TauCeti.ModelTheory.Infinitary.Substitution
 public import TauCeti.ModelTheory.Infinitary.ConstantAbstraction
 public import TauCeti.ModelTheory.Infinitary.Theory

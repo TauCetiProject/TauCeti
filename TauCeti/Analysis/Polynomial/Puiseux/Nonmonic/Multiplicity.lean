@@ -202,6 +202,6 @@ theorem eventually_rootMultiplicity_eq_of_finite_laurent_limits
     hnorm hlead hdiscr hscale hw hLaurent
   have hmult := eventually_rootMultiplicity_eq_of_roots_eq_map hroots.self_of_nhds
     hroots hlimits
-  exact hmult.mono fun x hx i hei ↦ hx i (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hei⟩)
+  exact hmult.mono fun x hx i hei ↦ hx i (by simpa using hei)
 
 end TauCeti

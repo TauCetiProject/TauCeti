@@ -44,6 +44,8 @@ require `q < ∞`:
   exponent.
 * `TauCeti.exists_mul_lt_and_lt_mul_and_sub_div_eq`: every exponent below `1` at an integer
   margin.
+* `TauCeti.toNNReal_natCast_sub_div_pos`, `TauCeti.toNNReal_natCast_sub_div_le_one`: the Morrey
+  exponent `k - n/p` is positive when `n < k p`, and at most `1` when `(k - 1) p ≤ n`.
 
 ## References
 
@@ -256,5 +258,20 @@ theorem exists_mul_lt_and_lt_mul_and_sub_div_eq {n k : ℕ} {p : ℝ≥0∞} {β
     rw [hp₀]
     field_simp
     ring
+
+/-- Under Morrey's condition `n < k p`, the Morrey exponent `k - n/p` is positive. -/
+theorem toNNReal_natCast_sub_div_pos {n k : ℕ} {p : ℝ≥0∞} (hkp : (n : ℝ≥0∞) < k * p) :
+    0 < ((k : ℝ≥0∞) - n / p).toNNReal :=
+  ENNReal.toNNReal_pos (tsub_pos_of_lt (ENNReal.div_lt_of_lt_mul hkp)).ne'
+    (ne_top_of_le_ne_top (ENNReal.natCast_ne_top k) tsub_le_self)
+
+/-- If `(k - 1) p ≤ n`, the Morrey exponent `k - n/p` is at most `1`. -/
+theorem toNNReal_natCast_sub_div_le_one {n k : ℕ} {p : ℝ≥0∞} (hp : p ≠ 0)
+    (hk : ((k - 1 : ℕ) : ℝ≥0∞) * p ≤ n) : ((k : ℝ≥0∞) - n / p).toNNReal ≤ 1 := by
+  have h₁ : ((k - 1 : ℕ) : ℝ≥0∞) ≤ n / p :=
+    (ENNReal.le_div_iff_mul_le (Or.inl hp) (Or.inr (ENNReal.natCast_ne_top n))).2 hk
+  have h₂ : (k : ℝ≥0∞) ≤ ((k - 1 : ℕ) : ℝ≥0∞) + 1 := by exact_mod_cast (by omega : k ≤ k - 1 + 1)
+  simpa using ENNReal.toNNReal_mono ENNReal.one_ne_top
+    (tsub_le_iff_right.2 (h₂.trans ((add_le_add h₁ le_rfl).trans_eq (add_comm _ _))))
 
 end TauCeti

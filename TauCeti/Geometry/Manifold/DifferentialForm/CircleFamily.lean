@@ -65,6 +65,8 @@ direction in which the normalized angle is constant, fixes the extension.
 * `TauCeti.CircleFamily.totalForm_apply_ne_zero`: the total form vanishes nowhere.
 * `TauCeti.CircleFamily.eval₂_totalForm_mfderiv_mk`: on a fiber, the total form is
   `dp(u) * dt_p(w)`.
+* `TauCeti.CircleFamily.eval₂_totalForm_eq_mul`: read through the normalization, the total form
+  is `p` times the coordinate area form of `ℝ_{>0} × AddCircle 1`.
 -/
 
 public section
@@ -141,7 +143,7 @@ theorem mpullback_mk_timeForm (p : PositivePeriod) :
   have hx := DFunLike.congr_fun (congrFun (congrArg Subtype.val h) x) v
   simp only [SmoothForm.coe_mpullback, mpullback_apply] at hx ⊢
   rw [timeForm_apply, hx]
-  simp only [SetLike.val_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  simp only [SetLike.val_smul, Pi.smul_apply, _root_.smul_apply, smul_eq_mul]
   field_simp [(p.property.ne' : (p : ℝ) ≠ 0)]
 
 /-- The exterior derivative of the time form is `dp ∧ β`. -/
@@ -158,7 +160,7 @@ theorem mextDeriv_timeForm :
     (angleForm.mdifferentiableAt z) v
   rw [(SmoothForm.isClosed_iff_forall_mextDeriv_apply_eq_zero angleForm).mp
     isClosed_angleForm z] at h
-  simp only [Nat.reduceAdd, Fin.cast_refl, CompTriple.comp_eq, ContinuousAlternatingMap.coe_zero,
+  simp only [Nat.reduceAdd, Fin.cast_refl, CompTriple.comp_eq, FunLike.coe_zero,
     Pi.zero_apply, mul_zero, add_zero] at h
   -- `timeForm.1` is `fun z ↦ z.period • angleForm.1 z` by definition.
   exact h
@@ -178,7 +180,7 @@ theorem not_isClosed_timeForm : ¬ timeForm.IsClosed := by
     simp [g]
   have hangle : angle ∘ g = Prod.snd :=
     funext fun w ↦ congrArg Prod.snd ((normalization ∞).apply_symm_apply w)
-  rw [mpullback_zero, mpullback_wedge, mpullback_mextDeriv_ofFunction hg
+  rw [map_zero, mpullback_wedge, mpullback_mextDeriv_ofFunction hg
       (contMDiff_periodReal (n := 1).mdifferentiable one_ne_zero), hp, angleForm,
     SmoothForm.coe_mpullback, ← mpullback_comp hg (contMDiff_angle.mdifferentiable (by simp)),
     hangle] at h0
@@ -298,10 +300,10 @@ theorem mpullback_representative_mextDeriv_timeForm :
   funext z
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
-  rw [hv, ContinuousAlternatingMap.smul_apply, RoughForm.wedge_apply_one_one,
+  rw [hv, _root_.smul_apply, RoughForm.wedge_apply_one_one,
     RoughForm.wedge_apply_one_one, mextDeriv_ofFunction_snd_eq_mul]
   have hp : (z.1 : ℝ) ≠ 0 := z.1.property.ne'
-  simp only [ContinuousAlternatingMap.add_apply, ContinuousAlternatingMap.smul_apply, smul_eq_mul]
+  simp only [_root_.add_apply, _root_.smul_apply, smul_eq_mul]
   field_simp
   ring
 
@@ -335,14 +337,14 @@ theorem mpullback_representative_totalForm :
         (mextDeriv (RoughForm.ofFunction (𝓘(ℝ).prod 𝓘(ℝ))
           fun z : PositivePeriod × ℝ ↦ z.2)) := by
   have hQ := (contMDiff_representative (n := ∞)).mdifferentiable (by simp)
-  rw [coe_totalForm, mpullback_wedge, mpullback_mextDeriv_ofFunction hQ
+  rw [coe_totalForm, mpullback_wedge (k := 1) (l := 1), mpullback_mextDeriv_ofFunction hQ
     (contMDiff_periodReal (n := 1).mdifferentiable one_ne_zero), mpullback_representative_timeForm,
     period_comp_representative]
   funext z
   refine ContinuousAlternatingMap.ext fun v ↦ ?_
   have hv : v = ![v 0, v 1] := (FinVec.etaExpand_eq v).symm
   rw [hv, RoughForm.wedge_apply_one_one, RoughForm.wedge_apply_one_one]
-  simp only [Pi.sub_apply, ContinuousAlternatingMap.sub_apply, ContinuousAlternatingMap.smul_apply,
+  simp only [Pi.sub_apply, _root_.sub_apply, _root_.smul_apply,
     smul_eq_mul]
   ring
 
@@ -401,6 +403,49 @@ theorem eval₂_totalForm_mfderiv_mk (p : PositivePeriod) (x : AddCircle (p : �
     exact hc.symm
   rw [SmoothBundleForm.eval₂_apply, coe_totalForm, RoughForm.wedge_apply_one_one, hη, hp,
     zero_mul, sub_zero]
+
+/-- **The total form in normalized coordinates.** Read through the normalization
+`N : C → ℝ_{>0} × AddCircle 1`, whose tangent spaces are `ℝ × ℝ`, the total form `dp ∧ η` at a
+point of period `p` is `p` times the coordinate area form: it pairs `v` and `w` to
+`p * (a.1 * b.2 - b.1 * a.2)`, where `a = dN(v)` and `b = dN(w)`. -/
+theorem eval₂_totalForm_eq_mul (n : ℕ∞ω) (z : CircleFamily)
+    (v w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) z) :
+    SmoothBundleForm.eval₂ totalForm z v w =
+      z.period * ((mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) (normalization n) z v).1 *
+          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) (normalization n) z w).2 -
+        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) (normalization n) z w).1 *
+          (mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) (normalization n) z v).2) := by
+  rw [coe_normalization n ∞]
+  have hN : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) (normalization ∞) z :=
+    (normalization ∞).contMDiff.mdifferentiableAt (by simp)
+  -- The period is the first normalized coordinate.
+  have hp (u : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) z) :
+      mextDeriv (RoughForm.ofFunction (𝓘(ℝ).prod 𝓘(ℝ))
+          fun z : CircleFamily ↦ (z.period : ℝ)) z ![u] =
+        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) (normalization ∞) z u).1 := by
+    have hfst : (fun z : CircleFamily ↦ (z.period : ℝ)) =
+        (fun q : PositivePeriod × AddCircle (1 : ℝ) ↦ (q.1 : ℝ)) ∘ normalization ∞ := by
+      funext z
+      simp
+    have hg : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ, ℝ)
+        (fun q : PositivePeriod × AddCircle (1 : ℝ) ↦ (q.1 : ℝ)) (normalization ∞ z) :=
+      (contMDiff_subtypeVal.comp contMDiff_fst).mdifferentiableAt (n := 1) one_ne_zero
+    rw [mextDeriv_ofFunction_apply, hfst]
+    refine (mfderiv_comp_apply z hg hN u).trans ?_
+    rw [← mextDeriv_ofFunction_apply, mextDeriv_ofFunction_coe_fst_apply]
+  -- The angle form is the differential of the second normalized coordinate.
+  have hβ (u : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) z) :
+      angleForm.val z ![u] =
+        (mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) (normalization ∞) z u).2 := by
+    rw [angleForm_apply]
+    have hsnd : (fun z : CircleFamily ↦ (normalization ∞ z).2) = Prod.snd ∘ normalization ∞ :=
+      (rfl)
+    rw [hsnd, mfderiv_comp_apply z mdifferentiableAt_snd hN, mfderiv_snd]
+    -- Tangent vectors of the product are pairs.
+    rfl
+  rw [SmoothBundleForm.eval₂_apply, coe_totalForm, RoughForm.wedge_apply_one_one, hp, hp,
+    timeForm_apply, timeForm_apply, hβ, hβ]
+  ring
 
 end CircleFamily
 

@@ -70,20 +70,13 @@ variable {n : ℕ} {F : Type} [Field F]
 `μₙ = KummerCoeff F n`. -/
 private def explicitTr (tr : continuousCohomology 2 (muNRep n F) ≃+ ZMod n) :
     H2 (AbsoluteGaloisGroup F) (KummerCoeff F n) ≃+ ZMod n :=
-  ((explicitMap2Equiv _ _ _ _ (absoluteGaloisGroupRestrictEquiv F) (kummerCoeffEquivMuNRep n F)
-    continuous_of_discreteTopology continuous_of_discreteTopology
-    (kummerCoeffEquivMuNRep_smul n F)).trans
-    (muNRep n F).explicitH2AddEquivContinuousCohomologyOfDiscrete).trans tr
+  (galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n)).trans tr
 
-/-- `explicitTr` applies the explicit pullback before `tr`. -/
+/-- `explicitTr` applies `galRepOfModuleH2Equiv` before `tr`. -/
 private theorem explicitTr_apply (tr : continuousCohomology 2 (muNRep n F) ≃+ ZMod n)
     (z : H2 (AbsoluteGaloisGroup F) (KummerCoeff F n)) :
-    explicitTr tr z = tr ((muNRep n F).explicitH2AddEquivContinuousCohomologyOfDiscrete
-      (explicitMap2 _ _ _ _ (absoluteGaloisGroupRestrictEquiv F)
-        (kummerCoeffEquivMuNRep n F).toAddMonoidHom continuous_of_discreteTopology
-        (kummerCoeffEquivMuNRep_smul n F) z)) :=
-  congrArg (fun w => tr ((muNRep n F).explicitH2AddEquivContinuousCohomologyOfDiscrete w))
-    (explicitMap2Equiv_apply _ _ _ _ _ _ _ _ _ z)
+    explicitTr tr z = tr (galRepOfModuleH2Equiv (ZMod n) F (KummerCoeff F n) z) :=
+  (rfl)
 
 variable [ValuativeRel F] [TopologicalSpace F] [IsNonarchimedeanLocalField F]
   (hn : IsUnit (n : F)) (A : GalRep n F) [DiscreteTopology A.V] [Finite A.V]
@@ -159,7 +152,7 @@ private theorem flip_perfect_one_one (hij : 1 + 1 = 2) :
     (neg_involutive.bijective.comp
       ((AddEquiv.bijective (AddEquiv.addMonoidHomCongrRight (explicitTr (F := F) tr))).comp
         (dualityMap1_kummerCoeff_bijective hn A.V (ZModModule.char_nsmul_eq_zero n)))) fun x y => ?_
-  simp only [AddMonoidHom.neg_apply, AddMonoidHom.comp_apply, AddMonoidHom.compHom_apply_apply,
+  simp only [neg_apply, AddMonoidHom.comp_apply, AddMonoidHom.compHom_apply_apply,
     AddEquiv.coe_toAddMonoidHom]
   rw [dualityMap1_eq_neg_explicitDualityPairing11, map_neg, neg_neg, explicitTr_apply]
   -- As in degrees `(0, 2)`, `convert` matches the equivalences with their underlying maps.

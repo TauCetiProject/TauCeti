@@ -11,6 +11,8 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Smooth
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 public import TauCeti.AlgebraicGeometry.Restrict
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
+import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
+import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
 import TauCeti.AlgebraicGeometry.Morphisms.Syntomic.Descent
@@ -35,6 +37,14 @@ smooth of relative dimension `n`. For `n = 1`, such as the smooth locus of a nod
 this is the hypothesis under which a section through the smooth locus is a relative effective
 Cartier divisor.
 
+For a smooth morphism whose fibres are irreducible, such as a smooth morphism with geometrically
+connected fibres, the fibre dimension is a locally constant function on the target. Near a point
+of the source the morphism is smooth of some relative dimension `n`, and an irreducible fibre
+meeting that open has a nonempty open part of pure dimension `n`, hence dimension `n`; smooth
+morphisms are open, so the fibres over a neighbourhood of every point of the target have the same
+dimension. Such a morphism is smooth of relative dimension `n` exactly when every fibre has
+dimension `n`.
+
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension`:
@@ -46,6 +56,11 @@ Cartier divisor.
   relative dimension `m + n`, then `f` is smooth of relative dimension `n`.
 * `AlgebraicGeometry.SmoothOfRelativeDimension.descendsAlong_surjective_inf_flat_inf_quasiCompact`:
   being smooth of relative dimension `n` descends along flat, surjective, quasi-compact morphisms.
+* `TauCeti.AlgebraicGeometry.isLocallyConstant_topologicalKrullDim_fiber`: for a smooth morphism
+  with irreducible fibres, the fibre dimension is locally constant on the target, and finite
+  (`TauCeti.AlgebraicGeometry.exists_topologicalKrullDim_fiber_eq_natCast`).
+* `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_iff_forall_topologicalKrullDim_fiber_eq`:
+  such a morphism is smooth of relative dimension `n` exactly when all fibres have dimension `n`.
 -/
 
 public section
@@ -71,6 +86,51 @@ theorem smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension {n : ℕ}
     exact ⟨V, hx, hk⟩
   exact IsZariskiLocalAtSource.of_forall_exists_ι_comp key
 
+section IrreducibleFibers
+
+variable {X Y : Scheme.{u}} (f : X ⟶ Y) [Smooth f] [∀ y, IrreducibleSpace (f.fiber y)]
+
+/-- A smooth morphism with irreducible fibres is smooth of relative dimension `n` if and only if
+every fibre has dimension `n`. -/
+theorem smoothOfRelativeDimension_iff_forall_topologicalKrullDim_fiber_eq {n : ℕ} :
+    SmoothOfRelativeDimension n f ↔ ∀ y, topologicalKrullDim (f.fiber y) = n := by
+  simp only [smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension,
+    pureRelativeDimension_iff_relativeDimensionLE_and_isPureDimensional_fiber,
+    isPureDimensional_iff_topologicalKrullDim_eq, and_iff_right ‹Smooth f›]
+  exact ⟨fun h ↦ h.2, fun h ↦ ⟨⟨fun y ↦ (h y).le⟩, h⟩⟩
+
+/-- For a smooth morphism with irreducible fibres, every point `x` of the source has an open
+neighbourhood `U` of `f x` over which all fibres have the same finite dimension. -/
+theorem exists_isOpen_forall_topologicalKrullDim_fiber_eq (x : X) :
+    ∃ (U : Set Y) (n : ℕ), IsOpen U ∧ f x ∈ U ∧
+      ∀ y ∈ U, topologicalKrullDim (f.fiber y) = n := by
+  -- Near `x`, `f` is smooth of some relative dimension `n` on an open `V`, and every fibre
+  -- meeting `V` is irreducible with a nonempty open part of pure dimension `n`.
+  obtain ⟨V, n, hx, hn⟩ := f.exists_smoothOfRelativeDimension_ι_comp_of_smooth x
+  refine ⟨f '' V, n, f.isOpenMap _ V.isOpen, ⟨x, hx, rfl⟩, ?_⟩
+  rintro _ ⟨v, hv, rfl⟩
+  exact topologicalKrullDim_fiber_eq_of_pureRelativeDimension_comp V.ι f ⟨v, hv⟩ rfl
+
+/-- Every fibre of a smooth morphism with irreducible fibres has finite Krull dimension. -/
+theorem exists_topologicalKrullDim_fiber_eq_natCast (y : Y) :
+    ∃ n : ℕ, topologicalKrullDim (f.fiber y) = n := by
+  obtain ⟨p⟩ : Nonempty (f.fiber y) := inferInstance
+  obtain ⟨U, n, -, hU, h⟩ := exists_isOpen_forall_topologicalKrullDim_fiber_eq f (f.fiberHomeo y p)
+  exact ⟨n, (f.fiberHomeo y p).property ▸ h _ hU⟩
+
+/-- **The fibre dimension of a smooth morphism with irreducible fibres is locally constant** on
+the target. -/
+theorem isLocallyConstant_topologicalKrullDim_fiber :
+    IsLocallyConstant fun y ↦ topologicalKrullDim (f.fiber y) := by
+  refine (IsLocallyConstant.iff_exists_open _).mpr fun y ↦ ?_
+  obtain ⟨p⟩ : Nonempty (f.fiber y) := inferInstance
+  obtain ⟨U, n, hUo, hU, h⟩ := exists_isOpen_forall_topologicalKrullDim_fiber_eq f
+    (f.fiberHomeo y p)
+  rw [(f.fiberHomeo y p).property] at hU
+  exact ⟨U, hUo, hU, fun y' hy' ↦ (h y' hy').trans (h y hU).symm⟩
+
+end IrreducibleFibers
+
 end TauCeti.AlgebraicGeometry
 
 namespace AlgebraicGeometry.Scheme.Hom
@@ -84,6 +144,22 @@ instance smoothOfRelativeDimension_smoothLocus_ι_comp {n : ℕ} {X Y : Scheme.{
     SmoothOfRelativeDimension n (f.smoothLocus.ι ≫ f) :=
   (TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension
     _).mpr ⟨inferInstance, inferInstance⟩
+
+/-- Smooth relative dimensions on neighbourhoods of a point and its image along an étale
+morphism agree. -/
+theorem relativeDimension_eq_of_etale {Y X S : Scheme.{u}} {n₁ n₂ : ℕ}
+    (u : Y ⟶ X) (g : X ⟶ S) [Etale u] {U₁ : X.Opens} {W₂ : Y.Opens}
+    (hn₁ : SmoothOfRelativeDimension n₁ (U₁.ι ≫ g))
+    (hn₂ : SmoothOfRelativeDimension n₂ (W₂.ι ≫ u ≫ g)) {z : Y} (hzW : z ∈ W₂)
+    (hzU : u z ∈ U₁) : n₁ = n₂ := by
+  have : SmoothOfRelativeDimension 0 (u ∣_ U₁) := IsZariskiLocalAtTarget.restrict
+    (inferInstanceAs (SmoothOfRelativeDimension 0 u)) U₁
+  have hn₁' : SmoothOfRelativeDimension n₁ ((u ⁻¹ᵁ U₁).ι ≫ u ≫ g) := by
+    rw [← morphismRestrict_ι_assoc, ← zero_add n₁]
+    infer_instance
+  have : Smooth ((u ⁻¹ᵁ U₁).ι ≫ u ≫ g) := SmoothOfRelativeDimension.smooth n₁ _
+  have : Smooth (W₂.ι ≫ u ≫ g) := SmoothOfRelativeDimension.smooth n₂ _
+  exact (u ≫ g).relativeDimension_eq_of_mem (n₁ := n₁) (n₂ := n₂) (u.mem_preimage.mpr hzU) hzW
 
 end AlgebraicGeometry.Scheme.Hom
 
@@ -133,5 +209,29 @@ instance descendsAlong_surjective_inf_flat_inf_quasiCompact (n : ℕ) :
   have : SyntomicOfRelativeDimension n g := of_isPullback_of_descendsAlong h hf inferInstance
   exact (smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension g).mpr
     ⟨inferInstance, inferInstance⟩
+
+/-- A smooth relative dimension on an étale chart descends to its open image. -/
+theorem exists_smoothOfRelativeDimension_etale_image {X Y S : Scheme.{u}}
+    (u : Y ⟶ X) [Etale u] (W : Y.Opens) (f : X ⟶ S) {d : ℕ}
+    (hdW : SmoothOfRelativeDimension d (W.ι ≫ u ≫ f)) :
+    ∃ U : X.Opens, (U : Set X) = Set.range (W.ι ≫ u) ∧
+      SmoothOfRelativeDimension d (U.ι ≫ f) := by
+  let g := W.ι ≫ u
+  have : Etale g := inferInstanceAs (Etale (W.ι ≫ u))
+  let U : X.Opens := ⟨Set.range g, g.isOpenMap.isOpen_range⟩
+  have h : W ≤ u ⁻¹ᵁ U := fun w hw ↦ ⟨⟨w, hw⟩, rfl⟩
+  let p := u.resLE U W h
+  have : Etale p := inferInstanceAs (Etale (u.resLE U W h))
+  have : Surjective p := ⟨fun z ↦ by
+    obtain ⟨w, hw⟩ : z.val ∈ Set.range g := z.property
+    exact ⟨w, Subtype.ext ((u.coe_resLE_apply h w).trans hw)⟩⟩
+  have hd : SmoothOfRelativeDimension d (p ≫ U.ι ≫ f) := by
+    rw [← Category.assoc, u.resLE_comp_ι h, Category.assoc]
+    exact hdW
+  have : Smooth (p ≫ U.ι ≫ f) := SmoothOfRelativeDimension.smooth d _
+  have : LocallyOfFinitePresentation (U.ι ≫ f) :=
+    LocallyOfFinitePresentation.of_comp_surjective p (U.ι ≫ f)
+  have : SmoothOfRelativeDimension (0 + d) (p ≫ U.ι ≫ f) := by rwa [zero_add]
+  exact ⟨U, rfl, SmoothOfRelativeDimension.of_comp_surjective (m := 0) p (U.ι ≫ f)⟩
 
 end AlgebraicGeometry.SmoothOfRelativeDimension

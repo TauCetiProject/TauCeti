@@ -61,7 +61,7 @@ theorem mono_iff_injective {G : Type v} [Monoid G] [TopologicalSpace G]
     exact hxy
   have h := congr(($hi).hom.hom ⟨x - y, hxy'⟩)
   simp only [i, ObjectProperty.homMk_hom, ObjectProperty.zero_hom, TopRep.hom_zero,
-    ContIntertwiningMap.zero_apply] at h
+    zero_apply] at h
   rw [TopRep.kerι_apply] at h
   exact sub_eq_zero.1 h
 
@@ -82,7 +82,7 @@ theorem epi_iff_surjective {G : Type v} [Group G] [TopologicalSpace G] [Separate
   have hp : p = 0 := (cancel_epi f).1 <| ObjectProperty.hom_ext _ (by simp [p])
   have h := congr(($hp).hom.hom b)
   rw [ObjectProperty.homMk_hom, TopRep.cokerπ_apply, ObjectProperty.zero_hom, TopRep.hom_zero,
-    ContIntertwiningMap.zero_apply, Submodule.Quotient.mk_eq_zero] at h
+    zero_apply, Submodule.Quotient.mk_eq_zero] at h
   exact h
 
 end SmoothDiscreteTopRep

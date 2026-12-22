@@ -8,6 +8,7 @@ module
 public import Mathlib.GroupTheory.GroupAction.DomAct.Basic
 public import Mathlib.Algebra.Ring.Action.Basic
 public import Mathlib.Algebra.Ring.Pi
+public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 
 /-!
 # Domain actions on function semirings
@@ -16,6 +17,9 @@ The domain action preserves pointwise addition and multiplication, so it acts by
 endomorphisms. Pulling this action back along the double-opposite map gives right translation
 on functions on a monoid. The action is opt-in, to avoid ambiguity with the pointwise action
 on the codomain.
+
+The domain action of a group on functions on a finite type permutes the arguments, so it does not
+change the product of the values (`DomMulAct.prod_smul_apply`).
 -/
 
 public section
@@ -27,6 +31,14 @@ instance instMulSemiringAction {M X R : Type*} [Monoid M] [MulAction M X] [Semir
     MulSemiringAction (DomMulAct M) (X → R) :=
   { (inferInstance : DistribMulAction (DomMulAct M) (X → R)),
     (inferInstance : MulDistribMulAction (DomMulAct M) (X → R)) with }
+
+/-- **The domain action of a group permutes the arguments**, so it does not change a product over
+them: `∏ₐ φ ((c • f) a) = ∏ₐ φ (f a)`. -/
+theorem prod_smul_apply {G α β M : Type*} [Group G] [MulAction G α] [Fintype α] [CommMonoid M]
+    (c : Gᵈᵐᵃ) (f : α → β) (φ : β → M) : ∏ a, φ ((c • f) a) = ∏ a, φ (f a) := by
+  simp only [smul_apply]
+  exact Fintype.prod_equiv (MulAction.toPerm (mk.symm c)) _ _ fun a ↦ by
+    rw [MulAction.toPerm_apply]
 
 end DomMulAct
 

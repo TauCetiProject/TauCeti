@@ -41,6 +41,8 @@ compare the two fields in the infinitesimal adjoint calculation.
 * `contMDiff_mulRightInvariantVectorField_modelSpace`: jointly `C^m` in the generator and group
   point when multiplication is `C^n` and `m + 1 ≤ n`.
 * `contMDiff_mulRightInvariantVectorField_infty`: a right-invariant field is smooth.
+* `contMDiff_mulRightInvariantVectorField_comp`: along a `C^m` curve `a` of generators, the
+  time-dependent field `(t, g) ↦ (a t)^R g` is jointly `C^m`.
 * `contMDiff_mvfderiv_mulRightInvariantVectorField`: differentiating a smooth vector-valued
   function along a right-invariant field gives a smooth function.
 * `rightInvariantDerivative`: right-invariant differentiation bundled as a smooth scalar function.
@@ -271,6 +273,18 @@ theorem contMDiff_mulRightInvariantVectorField_infty
     (I := I) (G := G) (m := ∞) (n := ∞) (by simp)
   exact h.comp (contMDiff_const.prodMk contMDiff_id)
 
+/-- For a `C^m` curve `a` in the Lie algebra and multiplication of class `C^n`, `m + 1 ≤ n`, the
+time-dependent vector field `(t, g) ↦ (a t)^R g` is jointly `C^m`. -/
+theorem contMDiff_mulRightInvariantVectorField_comp {m n : ℕ∞ω} [ContMDiffMul I n G]
+    (hmn : m + 1 ≤ n) {a : 𝕜 → E} (ha : ContDiff 𝕜 m a) :
+    let _ : IsManifold I 1 G := IsManifold.of_le (le_add_self.trans hmn)
+    ContMDiff (𝓘(𝕜, 𝕜).prod I) I.tangent m
+      (fun p : 𝕜 × G ↦
+        (⟨p.2, mulRightInvariantVectorField (I := I) (a p.1) p.2⟩ : TangentBundle I G)) := by
+  intro
+  exact (contMDiff_mulRightInvariantVectorField_modelSpace hmn).comp
+    ((ha.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
+
 /-- Differentiating a smooth vector-valued function along a right-invariant vector field gives a
 smooth function. -/
 theorem contMDiff_mvfderiv_mulRightInvariantVectorField
@@ -379,7 +393,7 @@ theorem mlieBracket_mulRightInvariantVectorField [CompleteSpace E] (v w : GroupL
     ((ContMDiffAt.neg_section (contMDiffAt_mulRightInvariantVectorField w)).mdifferentiableAt
       (lt_of_lt_of_le (by simp) le_minSmoothness).ne')
     (hrel v) (hrel w)
-  rw [← mulInvariantVector_mlieBracket, ← GroupLieAlgebra.bracket_def,
+  rw [← mulInvariantVectorField_mlieBracket, ← GroupLieAlgebra.bracket_def,
     mfderiv_inv_mulInvariantVectorField, VectorField.mlieBracket_neg_left,
     VectorField.mlieBracket_neg_right, neg_neg, inv_inv] at h
   exact h.symm

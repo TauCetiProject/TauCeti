@@ -225,8 +225,10 @@ theorem waveFrontSet_ofFun_one_map_graph (hf : ContDiff ℝ ∞ f) (Ω : Opens E
   rw [ofFun_one_map_graph_eq_compCLMOfOpenPartialHomeomorph hf Ω,
     waveFrontSet_compCLMOfOpenPartialHomeomorph, waveFrontSet_ofFun_one_map_subtype]
   ext ⟨x, ξ⟩
-  simp only [mem_ofPred_eq, mem_prod, mem_inter_iff, Opens.coe_top, mem_univ, true_and,
-    mem_sdiff, SetLike.mem_coe, mem_singleton_iff]
+  simp only [(straighten hf).mem_covectorPullback_iff (contDiffOn_straighten hf)
+    (contDiffOn_straighten_symm hf) (by simp [straighten_source]), mem_ofPred_eq, mem_prod,
+    mem_inter_iff, Opens.coe_top, mem_univ, true_and, mem_sdiff, SetLike.mem_coe,
+    mem_singleton_iff]
   refine and_congr_right fun hx ↦ ⟨fun ⟨hV, hξV, hξ0⟩ ↦ ?_, fun ⟨v, hv, hξ0, hξ⟩ ↦ ?_⟩
   · obtain ⟨v, rfl⟩ := (straighten_mem_iff hf x).1 hV
     rw [straighten_add] at hξV hξ0
@@ -247,7 +249,8 @@ the surface measure of the graph with respect to it, does not change its wave fr
 still the conormal bundle of the graph. -/
 theorem waveFrontSet_smulLeftCLM_ofFun_one_map_graph (hf : ContDiff ℝ ∞ f) (Ω : Opens E)
     {ρ : E → ℝ} (hρ : ContDiff ℝ ∞ ρ) (hρ0 : ∀ v : V, (v : E) + f v ∈ Ω → ρ ((v : E) + f v) ≠ 0) :
-    (smulLeftCLM hρ (ofFun Ω (1 : E → ℂ) (volume.map fun v : V ↦ (v : E) + f v) ⊤)).waveFrontSet =
+    (smulLeftCLM Ω ℂ ⊤ ρ
+      (ofFun Ω (1 : E → ℂ) (volume.map fun v : V ↦ (v : E) + f v) ⊤)).waveFrontSet =
       {p : E × E | p.1 ∈ Ω ∧ ∃ v : V, (v : E) + f v = p.1 ∧ p.2 ≠ 0 ∧
         ∀ u : V, ⟪p.2, (u : E) + fderiv ℝ f v u⟫ = 0} := by
   rw [waveFrontSet_smulLeftCLM_of_forall_mem_ne_zero _ hρ fun p hp ↦ ?_,

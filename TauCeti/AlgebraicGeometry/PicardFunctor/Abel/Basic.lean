@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Functor
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Functor.Basic
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Graph
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 public import TauCeti.AlgebraicGeometry.PicardFunctor.Relative
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 
 /-!
 # The Abel map from divisors to the relative Picard presheaf
@@ -42,7 +44,7 @@ so the source of the Abel map is `Div_{X/S}` composed with `uliftFunctor`.
 
 public section
 
-open CategoryTheory Limits
+open CategoryTheory Limits Opposite
 
 namespace TauCeti
 
@@ -99,6 +101,49 @@ lemma abelMap_app_apply {T : (Over S)ᵒᵖ}
       (QuotientGroup.mk (LineBundleClass.mk ((mem_relativeEffectiveCartierSubfunctor_obj_iff f).mp
         D.property).isEffectiveCartier.toInvertibleSheaf)⁻¹ : (relativePicardPresheaf f).obj T) :=
   (rfl)
+
+/-- The line-bundle class of the ideal of the graph of a point. -/
+def graphDivisorIdealClass [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+    {T : Over S} (x : T ⟶ Over.mk f) : LineBundleClass (pullback T.hom f) :=
+  LineBundleClass.mk (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
+    (graphSection_fst x)).isEffectiveCartier.toInvertibleSheaf
+
+/-- The graph ideal class is represented by the invertible sheaf of its Cartier ideal. -/
+theorem graphDivisorIdealClass_def [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+    {T : Over S} (x : T ⟶ Over.mk f) :
+    graphDivisorIdealClass f x = LineBundleClass.mk
+      (Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
+        (graphSection_fst x)).isEffectiveCartier.toInvertibleSheaf :=
+  (rfl)
+
+/-- The iterated pullback comparison identifies the ideal classes of the two graphs. -/
+theorem pullback_graphDivisorIdealClass [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+    {S' : Scheme.{u}} (g : S' ⟶ S) {T : Over S'}
+    (x : T ⟶ Over.mk (pullback.fst g f)) :
+    LineBundleClass.pullback (pullbackRightPullbackFstIso g f T.hom).inv
+        (graphDivisorIdealClass (pullback.fst g f) x) =
+      graphDivisorIdealClass f (baseChangePointToBase f g x) := by
+  have h := Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
+    (graphSection_fst x)
+  have h' := Scheme.Hom.isRelativeEffectiveCartier_ker_of_smoothOfRelativeDimension _
+    (graphSection_fst (baseChangePointToBase f g x))
+  have hk := ker_graphSection_baseChangePointToBase g x
+  have hPull : Scheme.IdealSheafData.IsEffectiveCartier
+      ((graphSection x).ker.comap (pullbackRightPullbackFstIso g f T.hom).inv) :=
+    hk ▸ h'.isEffectiveCartier
+  exact (Scheme.IdealSheafData.IsEffectiveCartier.pullback_mk_toInvertibleSheaf
+    h.isEffectiveCartier hPull).trans
+      (LineBundleClass.mk_toInvertibleSheaf_congr hPull h'.isEffectiveCartier hk.symm)
+
+/-- The Abel map sends the graph divisor of a point to the inverse of its graph ideal class
+modulo base classes. -/
+lemma abelMap_app_graphDivisor [IsSeparated f] [SmoothOfRelativeDimension 1 f]
+    {T : Over S} (x : T ⟶ Over.mk f) :
+    (abelMap f).app (op T) (ULift.up ((graphDivisor f).app (op T) x)) =
+      (QuotientGroup.mk (graphDivisorIdealClass f x)⁻¹ :
+        (relativePicardPresheaf f).obj (op T)) := by
+  rw [abelMap_app_apply, graphDivisorIdealClass_def,
+    LineBundleClass.mk_toInvertibleSheaf_congr _ _ (graphDivisor_app_apply_val x)]
 
 /-- The Abel map sends the empty divisor to the identity: `𝒪(∅) = 𝒪`. -/
 lemma abelMap_app_top (T : (Over S)ᵒᵖ) :

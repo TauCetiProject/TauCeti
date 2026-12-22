@@ -45,8 +45,8 @@ theorem mgf_sum_sq_sub_integral_le (hindep : iIndepFun X P)
   have hYm (i : ι) : AEMeasurable (Y i) P :=
     ((hX i).aemeasurable.pow_const 2).sub_const _
   refine ⟨?_, ?_⟩
-  · exact hY.integrable_exp_mul_sum_of_aemeasurable
-      (s := Finset.univ) (fun i _ ↦ hYm i) (fun i _ ↦ ((hX i).mgf_sq_sub_integral_le hθ).1)
+  · exact hY.integrable_exp_mul_fun_sum
+      (s := Finset.univ) (fun i _ ↦ ((hX i).mgf_sq_sub_integral_le hθ).1)
   · simpa only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul,
       mul_left_comm, mul_assoc] using hY.mgf_sum_le_exp_sum
       (s := Finset.univ) (fun i _ ↦ hYm i) (fun i _ ↦ ((hX i).mgf_sq_sub_integral_le hθ).2)

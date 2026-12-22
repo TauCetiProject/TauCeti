@@ -59,7 +59,7 @@ variable {p q r : ℕ} (R : Type*) [CommSemiring R]
 associator of the spaces and the reindexing `p + (q + r) = (p + q) + r`. -/
 theorem crossProduct_assoc (a : CubicalChain X R p) (b : CubicalChain Y R q)
     (c : CubicalChain Z R r) :
-    map R (Homeomorph.prodAssoc X Y Z : C((X × Y) × Z, X × Y × Z)) (p + q + r)
+    map R (Homeomorph.prodAssoc X Y Z).toContinuousMap (p + q + r)
         (crossProduct (X × Y) Z R (p + q) r (crossProduct X Y R p q a b) c) =
       cast R (Nat.add_assoc p q r).symm
         (crossProduct X (Y × Z) R p (q + r) a (crossProduct Y Z R q r b c)) := by
@@ -155,7 +155,7 @@ variable {p q r : ℕ} (R : Type*) [CommRing R]
 the spaces and the reindexing `p + (q + r) = (p + q) + r`. -/
 theorem crossProduct_assoc (a : NormalizedCubicalChain X R p) (b : NormalizedCubicalChain Y R q)
     (c : NormalizedCubicalChain Z R r) :
-    map R (Homeomorph.prodAssoc X Y Z : C((X × Y) × Z, X × Y × Z)) (p + q + r)
+    map R (Homeomorph.prodAssoc X Y Z).toContinuousMap (p + q + r)
         (crossProduct (X × Y) Z R (p + q) r (crossProduct X Y R p q a b) c) =
       cast R (Nat.add_assoc p q r).symm
         (crossProduct X (Y × Z) R p (q + r) a (crossProduct Y Z R q r b c)) := by
@@ -176,7 +176,7 @@ theorem map_crossProduct_map_assoc {U W V : Type*} [TopologicalSpace U] [Topolog
     {g' : C(X × W, V)}
     (h : g.comp (f.prodMap (ContinuousMap.id Z)) =
       g'.comp (((ContinuousMap.id X).prodMap f').comp
-        (Homeomorph.prodAssoc X Y Z : C((X × Y) × Z, X × Y × Z))))
+        (Homeomorph.prodAssoc X Y Z).toContinuousMap))
     (a : NormalizedCubicalChain X R p) (b : NormalizedCubicalChain Y R q)
     (c : NormalizedCubicalChain Z R r) :
     cast R (Nat.add_assoc p q r) (map R g (p + q + r)
@@ -186,7 +186,7 @@ theorem map_crossProduct_map_assoc {U W V : Type*} [TopologicalSpace U] [Topolog
   -- `a × (b × c)` is the reindexed push-forward of `(a × b) × c` along the associator.
   have hW : crossProduct X (Y × Z) R p (q + r) a (crossProduct Y Z R q r b c) =
       cast R (Nat.add_assoc p q r)
-        (map R (Homeomorph.prodAssoc X Y Z : C((X × Y) × Z, X × Y × Z)) (p + q + r)
+        (map R (Homeomorph.prodAssoc X Y Z).toContinuousMap (p + q + r)
           (crossProduct (X × Y) Z R (p + q) r (crossProduct X Y R p q a b) c)) := by
     rw [crossProduct_assoc, cast_cast, cast_rfl]
   -- Push the inner push-forwards out of the cross products.

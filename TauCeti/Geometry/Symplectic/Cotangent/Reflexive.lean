@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 public import TauCeti.Geometry.Manifold.TwoForm.Closed
 public import TauCeti.Geometry.Symplectic.Cotangent.StrongDual
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
 public import TauCeti.Geometry.Symplectic.Manifold.StronglyNondegenerate
 public import TauCeti.Topology.ContinuousMap.ZeroAtInfty.Reflexive
 

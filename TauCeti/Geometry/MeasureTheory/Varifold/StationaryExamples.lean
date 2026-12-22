@@ -91,7 +91,7 @@ theorem firstVariation_map_affinePlane_eq_zero (S : Submodule ℝ E) (a : E) (ν
       S.isClosed_of_finiteDimensional.isClosedEmbedding_subtypeVal
   have := Measure.isFiniteMeasureOnCompacts_map_of_isProperMap ν hg.isProperMap
   ext X
-  rw [firstVariation_map_apply _ (TauCeti.isProperMap_prodMk_right P), zero_apply]
+  rw [firstVariation_map_apply _ (isClosed_singleton (x := P)).isProperMap_prodMk_right, zero_apply]
   refine (integral_subtype_comap W.isOpen.measurableSet
     (fun x => tangentialDivergence X x P)).trans ?_
   rw [setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx =>

@@ -14,10 +14,21 @@ import TauCeti.Analysis.Normed.Operator.Basic
 # Norming sets for continuous linear maps
 
 Finite-dimensional subspaces of continuous linear maps admit finite norming sets in the
-domain unit ball, with any prescribed loss greater than one. Norm-separable sets
+domain unit ball, with any prescribed loss greater than one. Every map has a sequence in
+that ball along which its values approach its norm
+(`ContinuousLinearMap.exists_seq_norm_apply_tendsto_opNorm`), and norm-separable sets
 of maps admit countable sets in that ball which recover their norms exactly.
+For a separable domain, a single sequence in its unit ball norms all continuous linear maps,
+even when their family is not norm-separable.
+Dually, on a separable normed space every norming set of functionals, and every set of
+functionals separating points, contains a countable subset with the same property
+(`TauCeti.exists_countable_norming_subset`, `TauCeti.exists_countable_separating_subset`).
+The same holds for functionals separating the points of a separable linear subspace of an
+arbitrary normed space (`Submodule.exists_countable_separating_subset`).
 Tests uniformly norming an increasing sequence of operator subspaces separate points
-in the closure of their union.
+in the closure of their union. Over a densely normed field, `ρ ‖f‖` is the supremum of `‖f h‖`
+over the closed ball of radius `ρ > 0`
+(`ContinuousLinearMap.exists_norm_le_mul_lt_apply_of_lt_opNorm`).
 
 For scalar-valued maps these are predual norming sets. In particular, applying these
 results with a continuous dual as the domain gives
@@ -26,9 +37,11 @@ evaluations at elements of the original dual. Unlike arbitrary functionals on th
 bidual, these evaluations are weak-star continuous. Such norming sets are used in
 separable reductions for weak compactness.
 
-The proofs use Mathlib's operator-norm supremum formulas and compactness of the
-finite-dimensional unit sphere; no separability or completeness of the domain
-is required.
+The operator results use Mathlib's operator-norm supremum formulas and compactness of the
+finite-dimensional unit sphere. The finite-dimensional and norm-separable-family results
+require neither separability nor completeness of the domain. The countable subsets of
+functionals are extracted from a dense sequence and from the Lindelöf property of the
+separable space.
 
 ## References
 
@@ -94,7 +107,21 @@ section Countable
 
 variable {𝕜 E F : Type*} [DenselyNormedField 𝕜]
   [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- A continuous linear map admits a sequence in the domain unit ball along which the norms
+of its values tend to its operator norm. -/
+theorem ContinuousLinearMap.exists_seq_norm_apply_tendsto_opNorm (f : E →L[𝕜] F) :
+    ∃ v : ℕ → E, (∀ n, ‖v n‖ ≤ 1) ∧ Tendsto (fun n ↦ ‖f (v n)‖) atTop (𝓝 ‖f‖) := by
+  have hb : BddAbove ((fun x ↦ ‖f x‖) '' ball 0 1) := by
+    refine ⟨‖f‖, ?_⟩
+    rintro _ ⟨x, hx, rfl⟩
+    exact f.unit_le_opNorm x (mem_ball_zero_iff.mp hx).le
+  obtain ⟨a, -, ha, hamem⟩ := exists_seq_tendsto_sSup
+    ((nonempty_ball.mpr zero_lt_one).image (fun x ↦ ‖f x‖)) hb
+  choose v hv hav using hamem
+  refine ⟨v, fun n ↦ (mem_ball_zero_iff.mp (hv n)).le, ?_⟩
+  simpa only [hav, f.sSup_unit_ball_eq_norm] using ha
 
 /-- A norm-separable set of continuous linear maps admits a countable norming set in
 the domain unit ball. The same set recovers the norm of every map in the
@@ -106,18 +133,7 @@ theorem TopologicalSpace.IsSeparable.exists_countable_norming
   obtain ⟨d, -, hd, hsd⟩ := hs.exists_countable_dense_subset
   obtain ⟨v, hv⟩ := (hd.insert 0).exists_eq_range (insert_nonempty 0 d)
   -- Choose countably many near-norming vectors for each member of a dense sequence.
-  have hseq (n : ℕ) : ∃ u : ℕ → E, (∀ m, ‖u m‖ ≤ 1) ∧
-      Tendsto (fun m ↦ ‖v n (u m)‖) atTop (𝓝 ‖v n‖) := by
-    have hb : BddAbove ((fun x ↦ ‖v n x‖) '' ball 0 1) := by
-      refine ⟨‖v n‖, ?_⟩
-      rintro _ ⟨x, hx, rfl⟩
-      exact (v n).unit_le_opNorm x (mem_ball_zero_iff.mp hx).le
-    obtain ⟨a, -, ha, hamem⟩ := exists_seq_tendsto_sSup
-      ((nonempty_ball.mpr zero_lt_one).image (fun x ↦ ‖v n x‖)) hb
-    choose u hu hua using hamem
-    refine ⟨u, fun m ↦ (mem_ball_zero_iff.mp (hu m)).le, ?_⟩
-    simpa only [hua, (v n).sSup_unit_ball_eq_norm] using ha
-  choose u hu hlim using hseq
+  choose u hu hlim using fun n ↦ (v n).exists_seq_norm_apply_tendsto_opNorm
   let t : Set E := range (fun p : ℕ × ℕ ↦ u p.1 p.2)
   have ht (n m : ℕ) : u n m ∈ t := mem_range_self (n, m)
   have htunit : ∀ x ∈ t, ‖x‖ ≤ 1 := by
@@ -152,6 +168,146 @@ theorem TopologicalSpace.IsSeparable.exists_countable_norming
     exact f.unit_le_opNorm x (htunit x hx)))
 
 end Countable
+
+section Ball
+
+variable {𝕜 𝕜₂ E F : Type*} [DenselyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F] {σ₁₂ : 𝕜 →+* 𝕜₂}
+
+/-- Over a densely normed field, `ρ ‖f‖` is the supremum of `‖f h‖` over the closed ball
+`‖h‖ ≤ ρ` of radius `ρ > 0`: every `a < ‖f‖` has some `h` with `‖h‖ ≤ ρ` and `a ρ < ‖f h‖`.
+No isometry assumption on `σ₁₂` is needed: when `0 < ‖f‖`, the bounded semilinear map `f` has a
+nonzero value, which forces `‖σ₁₂ c‖ = ‖c‖`. -/
+theorem ContinuousLinearMap.exists_norm_le_mul_lt_apply_of_lt_opNorm (f : E →SL[σ₁₂] F) {ρ a : ℝ}
+    (hρ : 0 < ρ) (ha : a < ‖f‖) : ∃ h : E, ‖h‖ ≤ ρ ∧ a * ρ < ‖f h‖ := by
+  rcases lt_or_ge a 0 with ha0 | ha0
+  · exact ⟨0, by simpa using hρ.le, by simpa using mul_neg_of_neg_of_pos ha0 hρ⟩
+  -- `0 < ‖f‖`, so `f` has a bound `C`, and some `y` has `a ‖y‖ < ‖f y‖`
+  have hbdd : BddBelow {c | 0 ≤ c ∧ ∀ x, ‖f x‖ ≤ c * ‖x‖} := ⟨0, fun _ hc ↦ hc.1⟩
+  obtain ⟨C, -, hC⟩ : ∃ C, 0 ≤ C ∧ ∀ x, ‖f x‖ ≤ C * ‖x‖ := by
+    by_contra h
+    have hS : {c | 0 ≤ c ∧ ∀ x, ‖f x‖ ≤ c * ‖x‖} = ∅ :=
+      eq_empty_iff_forall_notMem.2 fun c hc ↦ h ⟨c, hc⟩
+    rw [f.norm_def, hS, Real.sInf_empty] at ha
+    linarith
+  obtain ⟨y, hy⟩ : ∃ y, a * ‖y‖ < ‖f y‖ := by
+    by_contra! h
+    exact ha.not_ge (f.norm_def ▸ csInf_le hbdd ⟨ha0, h⟩)
+  have hfy : 0 < ‖f y‖ := (mul_nonneg ha0 (norm_nonneg y)).trans_lt hy
+  have := f.toLinearMap.ringHomIsometric_of_bound hC hfy.ne'
+  have hy0 : 0 < ‖y‖ := (norm_nonneg y).lt_of_ne fun h ↦ by
+    have := f.le_opNorm y
+    rw [← h, mul_zero] at this
+    linarith
+  -- a multiple `c y` with `a ρ / ‖f y‖ < ‖c‖ < ρ / ‖y‖`
+  obtain ⟨c, hc1, hc2⟩ := NormedField.exists_lt_norm_lt 𝕜 (by positivity)
+    ((div_lt_div_iff₀ hfy hy0).2 (by nlinarith) : a * ρ / ‖f y‖ < ρ / ‖y‖)
+  rw [div_lt_iff₀ hfy] at hc1
+  rw [lt_div_iff₀ hy0] at hc2
+  exact ⟨c • y, by rw [norm_smul]; exact hc2.le, by
+    rwa [map_smulₛₗ, norm_smul, RingHomIsometric.norm_map]⟩
+
+end Ball
+
+section SeparableDomain
+
+variable {𝕜 E F : Type*} [DenselyNormedField 𝕜]
+  [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- On a separable domain, one sequence in the closed unit ball recovers the norm of
+every continuous linear map, with no separability assumption on the family of maps. -/
+theorem ContinuousLinearMap.exists_seq_norming [SeparableSpace E] :
+    ∃ v : ℕ → E, (∀ n, ‖v n‖ ≤ 1) ∧
+      ∀ f : E →L[𝕜] F, IsLUB (range fun n ↦ ‖f (v n)‖) ‖f‖ := by
+  let B := closedBall (0 : E) 1
+  let : Nonempty B := ⟨⟨0, by simp [B]⟩⟩
+  let u := denseSeq B
+  refine ⟨fun n ↦ (u n : E), fun n ↦ mem_closedBall_zero_iff.mp (u n).property, ?_⟩
+  intro f
+  have hb : BddAbove ((fun x ↦ ‖f x‖) '' B) := by
+    refine ⟨‖f‖, ?_⟩
+    rintro _ ⟨x, hx, rfl⟩
+    exact f.unit_le_opNorm x (mem_closedBall_zero_iff.mp hx)
+  have hsup : IsLUB ((fun x ↦ ‖f x‖) '' B) ‖f‖ := by
+    rw [← f.sSup_unitClosedBall_eq_norm]
+    exact isLUB_csSup ((nonempty_closedBall.mpr zero_le_one).image _) hb
+  have hrange : (range fun x : B ↦ ‖f (x : E)‖) = (fun x ↦ ‖f x‖) '' B := by
+    ext r
+    simp
+  have hdense : Dense (range u) := denseRange_denseSeq B
+  have hd := hdense.upperBounds_image
+    (f.continuous.comp continuous_subtypeVal).norm
+  simp only [← range_comp, Function.comp_def, hrange] at hd
+  exact (isLUB_congr hd).mpr hsup
+
+end SeparableDomain
+
+/-- A set `Y` of functionals separating the points of a separable linear subspace `E` contains a
+countable subset that still separates the points of `E`. Neither `E` nor the ambient space need
+be complete, and the ambient space need not be separable. -/
+theorem Submodule.exists_countable_separating_subset {𝕜 X : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup X] [NormedSpace 𝕜 X] (E : Submodule 𝕜 X) [SeparableSpace E]
+    {Y : Set (StrongDual 𝕜 X)} (hY : ∀ x ∈ E, (∀ x' ∈ Y, x' x = 0) → x = 0) :
+    ∃ Y₀ ⊆ Y, Y₀.Countable ∧ ∀ x ∈ E, (∀ x' ∈ Y₀, x' x = 0) → x = 0 := by
+  -- The sets `{e | x' e ≠ 0}`, `x' ∈ Y`, cover `{e | e ≠ 0}` in `E`; extract a countable subcover.
+  obtain ⟨Y₀, hY₀Y, hY₀c, hY₀⟩ := isOpen_biUnion_countable Y (fun x' ↦ {e : E | x' e ≠ 0})
+    fun x' _ ↦ isOpen_ne_fun (x'.continuous.comp continuous_subtypeVal) continuous_const
+  refine ⟨Y₀, hY₀Y, hY₀c, fun x hx h0 ↦ by_contra fun hne ↦ ?_⟩
+  obtain ⟨x', hx'Y, hx'⟩ : ∃ x' ∈ Y, x' x ≠ 0 := by
+    by_contra! h
+    exact hne (hY x hx h)
+  have hmem : (⟨x, hx⟩ : E) ∈ ⋃ x' ∈ Y, {e : E | x' e ≠ 0} := mem_biUnion hx'Y hx'
+  rw [← hY₀] at hmem
+  obtain ⟨i, hi, hix⟩ := mem_iUnion₂.1 hmem
+  exact hix (h0 i hi)
+
+namespace TauCeti
+
+section CountableDual
+
+variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [SeparableSpace X]
+
+/-- On a separable normed space, a norming set `T` of functionals, in the sense that `‖x‖` is the
+supremum of `‖x' x‖` over the members of `T` of norm at most one, contains a countable norming
+subset all of whose members have norm at most one. -/
+theorem exists_countable_norming_subset {T : Set (StrongDual 𝕜 X)}
+    (hT : ∀ x : X, ∀ r < ‖x‖, ∃ x' ∈ T, ‖x'‖ ≤ 1 ∧ r < ‖x' x‖) :
+    ∃ T₀ ⊆ T, T₀.Countable ∧ (∀ x' ∈ T₀, ‖x'‖ ≤ 1) ∧ ∀ x : X, ∀ r < ‖x‖, ∃ x' ∈ T₀, r < ‖x' x‖ := by
+  obtain ⟨d, hd⟩ := exists_dense_seq X
+  -- Countably many tests nearly attain the norms of the points of a dense sequence.
+  have hchoice (p : ℕ × ℕ) : ∃ x' ∈ T, ‖x'‖ ≤ 1 ∧ ‖d p.1‖ - 1 / (p.2 + 1) < ‖x' (d p.1)‖ :=
+    hT (d p.1) _ (sub_lt_self _ Nat.one_div_pos_of_nat)
+  choose g hgT hg1 hgd using hchoice
+  refine ⟨range g, range_subset_iff.2 hgT, countable_range g, forall_mem_range.2 hg1,
+    fun x r hr ↦ ?_⟩
+  -- These tests recover the norm of every point, up to three small errors.
+  obtain ⟨n, hn⟩ := hd.exists_dist_lt x (by linarith : 0 < (‖x‖ - r) / 3)
+  obtain ⟨k, hk⟩ := exists_nat_one_div_lt (by linarith : 0 < (‖x‖ - r) / 3)
+  refine ⟨g (n, k), mem_range_self _, ?_⟩
+  have h1 : ‖g (n, k) (x - d n)‖ ≤ ‖x - d n‖ :=
+    (g (n, k)).le_of_opNorm_le (hg1 _) _ |>.trans_eq (one_mul _)
+  have h2 : ‖g (n, k) (d n)‖ ≤ ‖g (n, k) x‖ + ‖g (n, k) (x - d n)‖ := by
+    rw [map_sub, norm_sub_rev]
+    exact norm_le_insert' _ _
+  have h3 : ‖x‖ ≤ ‖d n‖ + ‖x - d n‖ := norm_le_insert' _ _
+  rw [dist_eq_norm] at hn
+  linarith [hgd (n, k)]
+
+/-- On a separable normed space, a set `T` of functionals separating points contains a countable
+subset that still separates points. -/
+theorem exists_countable_separating_subset {T : Set (StrongDual 𝕜 X)}
+    (hT : ∀ x : X, (∀ x' ∈ T, x' x = 0) → x = 0) :
+    ∃ T₀ ⊆ T, T₀.Countable ∧ ∀ x : X, (∀ x' ∈ T₀, x' x = 0) → x = 0 := by
+  obtain ⟨T₀, hT₀T, hT₀c, hT₀⟩ := (⊤ : Submodule 𝕜 X).exists_countable_separating_subset
+    fun x _ ↦ hT x
+  exact ⟨T₀, hT₀T, hT₀c, fun x ↦ hT₀ x trivial⟩
+
+end CountableDual
+
+end TauCeti
 
 /-- Tests uniformly norming an increasing sequence of operator subspaces separate points
 in the closure of their union. -/

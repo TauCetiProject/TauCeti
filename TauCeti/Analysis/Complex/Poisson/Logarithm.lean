@@ -9,7 +9,7 @@ public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.Analysis.Complex.Poisson
 import TauCeti.Analysis.Calculus.LogDeriv
 import TauCeti.Analysis.Complex.BranchLogRoot
-import TauCeti.Analysis.Complex.Herglotz
+import TauCeti.Analysis.Complex.Herglotz.Basic
 import TauCeti.Analysis.Complex.Poisson.Basic
 import TauCeti.Analysis.Complex.Poisson.InverseSquare
 import TauCeti.MeasureTheory.Integral.Circle.Prod

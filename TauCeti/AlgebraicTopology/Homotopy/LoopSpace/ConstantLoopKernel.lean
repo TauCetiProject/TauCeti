@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ReducedHomology
 public import TauCeti.AlgebraicTopology.Singular.Contractible
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
 public import TauCeti.Topology.MappingSpace.Sphere.Basic
-public import TauCeti.Topology.MappingSpace.Sphere.Moore
+public import TauCeti.Topology.MappingSpace.Sphere.Moore.Basic
 public import TauCeti.Topology.PathSpace.Moore.From
 
 /-!
@@ -57,6 +57,11 @@ it.
   is all that Proposition 5.11 is needed for when the map `π ∘ φ` has degree `±1`. For aspherical
   `Q` the kernel vanishes with any coefficient ring
   (`TauCeti.IsAspherical.injective_singularHomologyMap_basedConstContractibleMoorePathsInclusion`).
+* On ordinary singular homology, with any coefficients, the constant loops `Q → 𝓛₀Q` are split
+  injective for every `Q`, since evaluation at the basepoint is a retraction
+  (`TauCeti.isSplitMono_constContractibleLoop`). So the nonzero kernel above is
+  a feature of the coefficients of the path fibration: with coefficients pulled back along the
+  augmentation of the loop chains, the kernel of `i_{Q*}` vanishes.
 * For aspherical `Q` the constant loops `Q → 𝓛₀Q` are moreover a weak homotopy equivalence, so
   they induce isomorphisms on ordinary singular homology
   (`TauCeti.IsAspherical.isIso_singularHomologyMap_constContractibleLoop`). For a torus, this is
@@ -78,6 +83,16 @@ open scoped Topology Topology.Homotopy ContinuousMap
 namespace TauCeti
 
 universe w v u
+
+/-- **The constant loops `i_Q : Q → 𝓛₀Q` are a split monomorphism of spaces**: evaluation at the
+basepoint is a retraction. So every functor sends `i_Q` to a split monomorphism; in particular
+`i_{Q*}` is split injective on singular homology with any coefficients, the homology with
+coefficients pulled back along the augmentation of the loop chains, and its kernel there vanishes
+for every space `Q`. -/
+instance isSplitMono_constContractibleLoop {Q : Type*} [TopologicalSpace Q] :
+    IsSplitMono (TopCat.ofHom (constContractibleLoop (Q := Q))) :=
+  .mk' ⟨TopCat.ofHom basepointContractibleLoop, by
+    rw [← TopCat.ofHom_comp, basepointContractibleLoop_comp_constContractibleLoop, TopCat.ofHom_id]⟩
 
 section Kernel
 

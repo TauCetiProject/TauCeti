@@ -7,14 +7,22 @@ module
 
 public import Mathlib.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 public import TauCeti.Topology.Algebra.Module.Spaces.UniformConvergenceCLM
+import Mathlib.Topology.Algebra.Module.UniformConvergence
 
 /-!
-# Evaluation of precomposition and postcomposition for compact convergence
+# Compact convergence: evaluation of compositions and scalars acting on the codomain
 
 The native pre/postcomposition operators preserve the topology of uniform convergence on compact
 sets. Their generated application rules return a continuous semilinear map through a native type
 copy; the pointwise rules here evaluate that map without unfolding those copies at call sites.
 They are intended for explicit rewriting: the generated map-valued rules fire first under `simp`.
+
+Mathlib makes `E →SL_c[σ] F` a topological vector space over the field `𝕜₂` of `F` for which the
+maps are semilinear (`CompactConvergenceCLM.continuousSMul`). Scalars of any other normed field
+`𝕜` acting continuously on `F`, and commuting with `𝕜₂`, act continuously as well
+(`CompactConvergenceCLM.instContinuousSMul`), since a continuous map sends a compact set to a
+compact, hence bounded, set. For instance the complex distributions `𝓓'(Ω, ℂ)`, which are real
+linear maps on real test functions, form a complex topological vector space.
 -/
 
 public section
@@ -47,3 +55,23 @@ theorem postcompCompactConvergenceCLM_apply_apply
   rfl
 
 end ContinuousLinearMap
+
+namespace CompactConvergenceCLM
+
+variable {𝕜₁ 𝕜₂ : Type*} [NormedField 𝕜₁] [NormedField 𝕜₂] {σ : 𝕜₁ →+* 𝕜₂}
+  {E F : Type*} [AddCommGroup E] [Module 𝕜₁ E] [TopologicalSpace E] [AddCommGroup F]
+  [Module 𝕜₂ F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+  (𝕜 : Type*) [NormedField 𝕜] [Module 𝕜 F] [SMulCommClass 𝕜₂ 𝕜 F] [ContinuousSMul 𝕜 F]
+
+/-- **Scalars acting on the codomain act continuously for compact convergence.** If a normed field
+`𝕜` acts continuously on `F`, commuting with the scalars of the semilinear maps, then
+`E →SL_c[σ] F` is a topological vector space over `𝕜`: the image of a compact set under a
+continuous map is compact, hence von Neumann bounded over `𝕜`. -/
+instance instContinuousSMul : ContinuousSMul 𝕜 (E →SL_c[σ] F) := by
+  let : UniformSpace F := IsTopologicalAddGroup.rightUniformSpace F
+  have : IsUniformAddGroup F := isUniformAddGroup_of_addCommGroup
+  let φ : (E →SL_c[σ] F) →ₗ[𝕜] E → F := ⟨⟨DFunLike.coe, fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+  exact UniformOnFun.continuousSMul_induced_of_image_bounded 𝕜 E F (E →SL_c[σ] F) φ ⟨rfl⟩
+    fun u s hs ↦ (hs.image u.continuous).isVonNBounded 𝕜
+
+end CompactConvergenceCLM

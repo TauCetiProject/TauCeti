@@ -5,29 +5,40 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Constructions.Projective
 public import Mathlib.MeasureTheory.Measure.NullMeasurable
 public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import Mathlib.Probability.Independence.Basic
+public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
-import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import TauCeti.Probability.HasLaw
 
 /-!
 # Joint Gaussianity of independent Gaussian processes
 
 Complements `Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence`:
-independent Gaussian processes are jointly Gaussian (on sigma, product, and `Sum` index types),
-`IsGaussianProcess` is preserved by finite continuous linear combinations and measure completion,
+independent Gaussian processes are jointly Gaussian (on sigma, product, and `Sum` index types), as
+are independent Gaussian random variables indexed by any type
+(`ProbabilityTheory.iIndepFun.isGaussianProcess_of_hasGaussianLaw`);
+`IsGaussianProcess` is preserved by finite continuous linear combinations, by taking differences
+`X (f s) - X (g s)` of its values (`ProbabilityTheory.IsGaussianProcess.sub_comp`), and by measure
+completion,
 and independence of jointly Gaussian processes is equivalent to vanishing cross-covariances.
+`IsGaussianProcess.comp_left_of_measurable` also handles fibrewise measurable continuous linear
+maps without requiring the source measurable space to be Borel.
+A Gaussian process indexed by a finite type has a Gaussian law as a random vector
+(`ProbabilityTheory.IsGaussianProcess.hasGaussianLaw_pi`).
 The finite-dimensional laws of a real Gaussian process are the multivariate Gaussian laws with the
 means and covariances of the process
-(`ProbabilityTheory.IsGaussianProcess.map_toLp_eq_multivariateGaussian`).
+(`ProbabilityTheory.IsGaussianProcess.map_toLp_eq_multivariateGaussian`). For an almost everywhere
+measurable path map, its law is the projective limit of these finite-dimensional laws
+(`ProbabilityTheory.IsGaussianProcess.isProjectiveLimit_map_multivariateGaussian`).
 
 ## References
 
@@ -41,6 +52,26 @@ open MeasureTheory Finset InnerProductSpace
 open scoped RealInnerProductSpace
 
 namespace ProbabilityTheory
+
+/-- Applying a measurable continuous linear map at each index preserves Gaussianity of a process.
+The target is second-countable with measurable opens; the source need not be Borel. -/
+theorem IsGaussianProcess.comp_left_of_measurable {T Ω E F : Type*} [MeasurableSpace Ω]
+    [TopologicalSpace E] [AddCommMonoid E] [Module ℝ E] [MeasurableSpace E]
+    [TopologicalSpace F] [AddCommMonoid F] [Module ℝ F] [MeasurableSpace F]
+    [OpensMeasurableSpace F] [SecondCountableTopology F] {X : T → Ω → E} {P : Measure Ω}
+    (hX : IsGaussianProcess X P) (L : T → E →L[ℝ] F) (hL : ∀ t, Measurable (L t)) :
+    IsGaussianProcess (fun t ω ↦ L t (X t ω)) P where
+  hasGaussianLaw I := by
+    let K : (I → E) →L[ℝ] (I → F) :=
+      ContinuousLinearMap.pi fun i ↦ (L i).comp (ContinuousLinearMap.proj i)
+    have hK : Measurable K := Measurable.of_eval fun i ↦ (hL i).comp (measurable_pi_apply i)
+    have heq : K ∘ (fun ω ↦ I.restrict (X · ω)) =
+        (fun ω ↦ I.restrict (fun t ↦ L t (X t ω))) := by
+      funext ω i
+      simp only [Function.comp_apply, K, ContinuousLinearMap.pi_apply,
+        ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply, Finset.restrict_def]
+    rw [← heq]
+    exact (hX.hasGaussianLaw I).map_of_measurable K hK
 
 /-- Completing the ambient measure preserves `IsGaussianProcess`. -/
 theorem IsGaussianProcess.completion {T Ω E : Type*} [MeasurableSpace Ω] {P : Measure Ω}
@@ -56,6 +87,12 @@ variable {T Ω E : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω}
 section Independence
 
 variable [NormedSpace ℝ E] [CompleteSpace E]
+
+/-- Mutually independent random variables with Gaussian laws, indexed by an arbitrary type, form a
+Gaussian process. -/
+theorem iIndepFun.isGaussianProcess_of_hasGaussianLaw {X : T → Ω → E}
+    (hX : ∀ t, HasGaussianLaw (X t) P) (hindep : iIndepFun X P) : IsGaussianProcess X P where
+  hasGaussianLaw _ := (hindep.precomp Subtype.val_injective).hasGaussianLaw fun i ↦ hX i
 
 /-- Mutually independent Gaussian processes `X t : S t → Ω → E` are jointly Gaussian. -/
 theorem iIndepFun.isGaussianProcess {S : T → Type*} {X : (t : T) → S t → Ω → E}
@@ -103,6 +140,17 @@ end Independence
 
 namespace IsGaussianProcess
 
+/-- A Gaussian process indexed by a finite type has a Gaussian law as a random vector. -/
+theorem hasGaussianLaw_pi [NormedSpace ℝ E] [Finite T] {X : T → Ω → E}
+    (hX : IsGaussianProcess X P) : HasGaussianLaw (fun ω t ↦ X t ω) P := by
+  have := Fintype.ofFinite T
+  let L : (↥(univ : Finset T) → E) →L[ℝ] (T → E) :=
+    { toFun y t := y ⟨t, mem_univ t⟩
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl
+      cont := by fun_prop }
+  exact (hX.hasGaussianLaw univ).map L
+
 /-- The finite-dimensional laws of a real Gaussian process: the values at finitely many times
 `s i`, collected into a Euclidean vector, have the multivariate Gaussian law whose mean and
 covariance matrix are those of the process. The times need not be distinct. -/
@@ -134,6 +182,26 @@ theorem map_toLp_eq_multivariateGaussian {X : T → Ω → ℝ} (hX : IsGaussian
     rw [TauCeti.covMatrix_apply, covariance_map (by fun_prop) (by fun_prop) hV]
     simp [Function.comp_def]
 
+/-- The law on `T → ℝ` of a real Gaussian process with almost everywhere measurable paths is the
+projective limit of the multivariate Gaussian laws whose means and covariance matrices are those
+of the process. -/
+theorem isProjectiveLimit_map_multivariateGaussian [DecidableEq T] {Z : T → Ω → ℝ}
+    (hZm : AEMeasurable (fun ω t ↦ Z t ω) P) (hZ : IsGaussianProcess Z P) :
+    IsProjectiveLimit (P.map fun ω t ↦ Z t ω)
+      (TauCeti.Probability.gaussianProjectiveFamily (fun t ↦ P[Z t])
+        (fun s t ↦ cov[Z s, Z t; P])) := by
+  intro I
+  rw [TauCeti.Probability.gaussianProjectiveFamily_def]
+  conv_rhs => simp only [Finset.restrict_def, Matrix.submatrix, Matrix.of_apply]
+  have hR : AEMeasurable (fun ω ↦ WithLp.toLp 2 fun i : I ↦ Z i ω) P :=
+    (EuclideanSpace.equiv I ℝ).symm.continuous.measurable.comp_aemeasurable
+      (hZ.hasGaussianLaw I).aemeasurable
+  rw [← hZ.map_toLp_eq_multivariateGaussian (fun i : I ↦ (i : T)),
+    AEMeasurable.map_map_of_aemeasurable (EuclideanSpace.equiv I ℝ).continuous.aemeasurable hR,
+    AEMeasurable.map_map_of_aemeasurable I.measurable_restrict.aemeasurable hZm]
+  -- Both compositions evaluate the path at the coordinates in I; the equivalence removes toLp.
+  rfl
+
 /-- Finite sums of pointwise continuous linear images preserve `IsGaussianProcess`. -/
 theorem sum_comp_left [NormedSpace ℝ E] {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     [MeasurableSpace F] [BorelSpace F] [SecondCountableTopology F] {X : ι → T → Ω → E}
@@ -147,6 +215,17 @@ theorem sum_comp_left [NormedSpace ℝ E] {ι F : Type*} [NormedAddCommGroup F] 
       map_add' _ _ := by simp [sum_add_distrib], map_smul' _ _ := by simp [smul_sum]
       cont := by fun_prop }, fun ω ↦ by
     simpa [restrict_def] using (sum_attach s fun i ↦ L i t (X i t ω)).symm⟩
+
+/-- Differences `X (f s) - X (g s)` of values of a Gaussian process, such as its increments, form a
+Gaussian process. -/
+theorem sub_comp [NormedSpace ℝ E] {S : Type*} {X : T → Ω → E} (hX : IsGaussianProcess X P)
+    (f g : S → T) : IsGaussianProcess (fun s ω ↦ X (f s) ω - X (g s) ω) P := by
+  classical
+  exact hX.of_isGaussianProcess fun s ↦ ⟨{f s, g s},
+    { toFun x := x ⟨f s, by simp⟩ - x ⟨g s, by simp⟩
+      map_add' x y := by simp only [Pi.add_apply]; abel
+      map_smul' a x := by simp only [Pi.smul_apply, RingHom.id_apply, smul_sub]
+      cont := by fun_prop }, by simp⟩
 
 /-- Finite pointwise linear combinations of jointly Gaussian scalar processes are Gaussian. -/
 theorem sum_smul {ι F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [MeasurableSpace F]

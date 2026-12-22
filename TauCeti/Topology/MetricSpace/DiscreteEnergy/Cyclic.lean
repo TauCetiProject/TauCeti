@@ -29,8 +29,10 @@ closed-loop analogue of the fixed-endpoint discrete energy `TauCeti.discreteEner
 
 * **Cutting open at the base vertex.** The cyclic energy of `q` is the fixed-endpoint energy of the
   chain `(q₀, q₁, …, qₙ, q₀)` at any times whose steps are the cyclic steps, the closing step last
-  (`TauCeti.cyclicDiscreteEnergy_eq_discreteEnergy_snoc`). It does not depend on which vertex is
-  called the base vertex (`TauCeti.cyclicDiscreteEnergy_rotate`).
+  (`TauCeti.cyclicDiscreteEnergy_eq_discreteEnergy_snoc`); in other words, the cyclic energy of
+  the first `n + 1` vertices of a chain whose last vertex repeats its first is the energy of the
+  whole chain (`TauCeti.cyclicDiscreteEnergy_init_eq_discreteEnergy`). It does not depend on which
+  vertex is called the base vertex (`TauCeti.cyclicDiscreteEnergy_rotate`).
 * **Estimates.** For positive steps, Cauchy–Schwarz bounds the total edge length by
   `√(2 T E)`, with `T = ∑ τᵢ` the period, so every vertex lies within `√(2 T E)` of `q₀`; each
   edge satisfies `dist(q (i - 1), q i)² ≤ 2 E τᵢ`. So a closed chain of energy at most `c` lies in
@@ -129,6 +131,16 @@ theorem cyclicDiscreteEnergy_eq_discreteEnergy_snoc {τ : Fin (n + 1) → ℝ}
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   rw [Equiv.coe_addRight, add_sub_cancel_right, Fin.snoc_castSucc, Fin.snoc_self_zero_succ, ht,
     dist_comm]
+
+/-- **A closed chain whose last vertex repeats its first.** For vertices `(q₀, …, qₙ₊₁)` with
+`qₙ₊₁ = q₀`, the cyclic energy of `(q₀, …, qₙ)` is the fixed-endpoint discrete energy of
+`(q₀, …, qₙ₊₁)` at any times whose steps are the cyclic steps, the closing step last. -/
+theorem cyclicDiscreteEnergy_init_eq_discreteEnergy {τ : Fin (n + 1) → ℝ}
+    {t : Fin (n + 2) → ℝ} (ht : ∀ k : Fin (n + 1), t k.succ - t k.castSucc = τ (k + 1))
+    {q : Fin (n + 2) → X} (hq : q (Fin.last (n + 1)) = q 0) :
+    cyclicDiscreteEnergy τ (Fin.init q) = discreteEnergy t q := by
+  have h0 : Fin.init q 0 = q (Fin.last (n + 1)) := by simp [Fin.init, hq]
+  rw [cyclicDiscreteEnergy_eq_discreteEnergy_snoc ht, h0, Fin.snoc_init_self]
 
 /-! ### Estimates -/
 

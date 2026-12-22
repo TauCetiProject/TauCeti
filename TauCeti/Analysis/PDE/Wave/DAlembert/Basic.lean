@@ -420,20 +420,17 @@ section Energy
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H]
 
 /-- The energy of the superposition `A(x + t) + B(x - t)` of two travelling waves, written in terms
-of the a.e. strongly measurable profiles `A'`, `B'` of their derivatives: since
+of the profiles `A'`, `B'` of their derivatives, with `A'` a.e. strongly measurable: since
 `∂ₜu = A'(x + t) - B'(x - t)` and `∂ₓu = A'(x + t) + B'(x - t)`, it equals
 `2 ∫ ‖A'‖² + 2 ∫ ‖B'‖²` and does not depend on `t`. -/
 theorem lintegral_enorm_sub_sq_add_enorm_add_sq {A' B' : ℝ → H} (hA : AEStronglyMeasurable A')
-    (hB : AEStronglyMeasurable B') (t : ℝ) :
+    (t : ℝ) :
     ∫⁻ x, (‖A' (x + t) - B' (x - t)‖ₑ ^ 2 + ‖A' (x + t) + B' (x - t)‖ₑ ^ 2) =
       2 * (∫⁻ z, ‖A' z‖ₑ ^ 2) + 2 * ∫⁻ z, ‖B' z‖ₑ ^ 2 := by
-  simp_rw [add_comm (‖_ - _‖ₑ ^ 2), parallelogram_law_with_enorm ℝ, mul_add]
-  have hA' : AEMeasurable fun x ↦ ‖A' (x + t)‖ₑ ^ 2 :=
-    (hA.comp_measurePreserving (measurePreserving_add_right volume t)).eNorm.pow_const 2
-  have hB' : AEMeasurable fun x ↦ ‖B' (x - t)‖ₑ ^ 2 :=
-    (hB.comp_measurePreserving (measurePreserving_sub_right volume t)).eNorm.pow_const 2
-  rw [lintegral_add_left' (hA'.const_mul 2), lintegral_const_mul'' _ hA',
-    lintegral_const_mul'' _ hB', lintegral_add_right_eq_self (fun z ↦ ‖A' z‖ₑ ^ 2),
+  simp_rw [add_comm (‖_ - _‖ₑ ^ 2)]
+  rw [lintegral_enorm_add_sq_add_enorm_sub_sq ℝ (f := fun x ↦ A' (x + t)) (g := fun x ↦ B' (x - t))
+      (hA.comp_measurePreserving (measurePreserving_add_right volume t)),
+    lintegral_add_right_eq_self (fun z ↦ ‖A' z‖ₑ ^ 2),
     lintegral_sub_right_eq_self (fun z ↦ ‖B' z‖ₑ ^ 2)]
 
 /-- **Conservation of energy.** For a `C²` solution `u` of the wave equation with values in a
@@ -450,13 +447,7 @@ theorem lintegral_enorm_deriv_sq_add_enorm_deriv_sq_eq [CompleteSpace H] {u : �
   have hrep : u = dAlembert f g :=
     funext fun t ↦ funext (eq_dAlembert_of_deriv_deriv_eq hu hwave t)
   have hf : ContDiff ℝ 1 f := (hu.comp (contDiff_const.prodMk contDiff_id)).of_le (by norm_num)
-  have hg : Continuous g := by
-    have : g = fun y ↦ fderiv ℝ (uncurry u) (0, y) (1, 0) :=
-      funext fun y ↦
-        (hasDerivAt_parameterCurve_uncurry (hu.differentiable (by norm_num) (0, y))).deriv
-    have hD := hu.continuous_fderiv (by norm_num)
-    rw [this]
-    fun_prop
+  have hg : Continuous g := (contDiff_deriv_slice_left (n := 1) hu 0).continuous
   have hf' : Continuous (deriv f) := hf.continuous_deriv_one
   have hfd : Differentiable ℝ f := hf.differentiable (by norm_num)
   have key : ∀ t, ∫⁻ x, (‖deriv (fun s ↦ u s x) t‖ₑ ^ 2 + ‖deriv (u t) x‖ₑ ^ 2) =
@@ -465,8 +456,8 @@ theorem lintegral_enorm_deriv_sq_add_enorm_deriv_sq_eq [CompleteSpace H] {u : �
     rw [hrep]
     simp_rw [(hasDerivAt_dAlembert_time hfd hg t _).deriv,
       (hasDerivAt_dAlembert_space hfd hg t _).deriv]
-    exact lintegral_enorm_sub_sq_add_enorm_add_sq ((hf'.add hg).const_smul _).aestronglyMeasurable
-      ((hf'.sub hg).const_smul _).aestronglyMeasurable t
+    exact lintegral_enorm_sub_sq_add_enorm_add_sq (B' := fun z ↦ (2 : ℝ)⁻¹ • (deriv f z - g z))
+      ((hf'.add hg).const_smul _).aestronglyMeasurable t
   rw [key, key]
 
 end Energy

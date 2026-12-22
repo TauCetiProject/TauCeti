@@ -136,14 +136,14 @@ def commonRefinementFst (M N : Model R K C toK) :
     commonRefinement M N ⟶ M :=
   { hom := commonRefinementι M N ≫ pullback.fst M.toBase N.toBase
     overBase := by simp
-    genericFiber := baseChangeHom_genericFiberIso_hom_left _ (by simp) (by simp) }
+    genericFiber := genericFiberMapOfHom_genericFiberIso_hom_left _ (by simp) (by simp) }
 
 /-- The projection of the common refinement to the second model, fixing the generic fibre. -/
 def commonRefinementSnd (M N : Model R K C toK) :
     commonRefinement M N ⟶ N :=
   { hom := commonRefinementι M N ≫ pullback.snd M.toBase N.toBase
     overBase := by simp
-    genericFiber := baseChangeHom_genericFiberIso_hom_left _ (by simp) (by simp) }
+    genericFiber := genericFiberMapOfHom_genericFiberIso_hom_left _ (by simp) (by simp) }
 
 /-- The underlying map of the first projection. -/
 @[simp]
@@ -184,7 +184,7 @@ def commonRefinementLift {M N P : Model R K C toK}
   have hb : k ≫ (commonRefinement M N).toBase = P.toBase := by
     rw [← commonRefinementι_fst_toBase, ← Category.assoc, hk]
     simp
-  refine ⟨k, hb, baseChangeHom_genericFiberIso_hom_left _ hb ?_⟩
+  refine ⟨k, hb, genericFiberMapOfHom_genericFiberIso_hom_left _ hb ?_⟩
   rw [← cancel_mono (commonRefinementι M N), Category.assoc, hk,
     genericι_commonRefinementι]
   apply pullback.hom_ext <;> simp

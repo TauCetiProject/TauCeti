@@ -50,7 +50,7 @@ theorem toMatrixAlgEquiv_expAd {ι : Type*} [Fintype ι] [DecidableEq ι]
     ext y
     have hy : (ad K L (t • e) ^ d) y = 0 := by
       rw [map_smul, smul_pow, hd, smul_zero, LinearMap.zero_apply]
-    simp only [LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv, LinearMap.sum_apply,
+    simp only [LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv, LinearMap.sum_apply,
       expAd_apply_eq_sum ht.exists_pow_apply_eq_zero hy]
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     have hq := ratCast_smul_eq ℚ K ((k.factorial : ℚ)⁻¹) (((t • ad K L e) ^ k) y)

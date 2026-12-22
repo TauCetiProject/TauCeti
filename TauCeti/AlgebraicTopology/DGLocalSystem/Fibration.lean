@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.DGLocalSystem.Basic
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Action
+public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.TrivialAction
 public import TauCeti.Topology.PathSpace.Moore.Replacement.Basic
 
 /-!
@@ -24,6 +25,12 @@ When `p` comes with a transitive lifting function `Φ`, the Moore loops act stri
 transport `F' → F`, `(e, γ) ↦ Φ (e, γ)(end)`, is strictly equivariant, so it induces a **strict**
 morphism of DG local systems `C_*(F') → C_*(F)_Φ`.
 
+For the projection `B × F → B` of a trivial fibration, with the lifting function pairing a path
+with a constant path (`TauCeti.MooreLiftingFunction.fst`), the loops act trivially on the fibre, so
+the chains on the loops act on `C_*(F)_Φ` through their augmentation
+(`TauCeti.op_smul_liftingLocalSystem_fst`). Through transport, the DG local system of a trivial
+fibration is therefore quasi-isomorphic to the chains on the fibre acted on trivially.
+
 ## Main definitions
 
 * `TauCeti.fibrationLocalSystem R p b`: the DG local system `C_*(F')` on `(B, b)`.
@@ -36,6 +43,8 @@ morphism of DG local systems `C_*(F') → C_*(F)_Φ`.
 ## Main results
 
 * `TauCeti.fibrationLocalSystemMap_id`, `TauCeti.fibrationLocalSystemMap_comp`: functoriality.
+* `TauCeti.op_smul_liftingLocalSystem_fst`: the chains on the loops act on the DG local system of
+  the lifting function of a product projection through their augmentation.
 
 ## References
 
@@ -128,6 +137,22 @@ theorem transportLocalSystemHom_apply {p : C(E, B)} {Φ : MooreLiftingFunction p
   letI := hΦ.mulAction b
   letI := hΦ.continuousSMul b
   cubicalChainModuleMap_apply (Φ.transport b) (fun ω x ↦ hΦ.transport_act b x ω) x
+
+/-- **The DG local system of a product projection is acted on trivially**: for the lifting function
+of `B × F → B`, which pairs a path with a constant path, a chain `a` on the Moore loops acts on the
+chains of the fibre as multiplication by its augmentation `ε(a)`. -/
+theorem op_smul_liftingLocalSystem_fst {F : Type u} [TopologicalSpace F] (b : B)
+    (a : loopChainAlgebra B b R)
+    (x : cubicalChainModule {e // (ContinuousMap.fst : C(B × F, B)) e = b} (MooreLoopSpace B b) R) :
+    letI := (MooreLiftingFunction.isTransitive_fst (F := F) (B := B)).mulAction b
+    letI := (MooreLiftingFunction.isTransitive_fst (F := F) (B := B)).continuousSMul b
+    op a • x = loopChainAugmentation B b R a • x := by
+  let := (MooreLiftingFunction.isTransitive_fst (F := F) (B := B)).mulAction b
+  let := (MooreLiftingFunction.isTransitive_fst (F := F) (B := B)).continuousSMul b
+  rw [loopChainAugmentation_def]
+  exact op_smul_cubicalChainModule_of_forall_op_smul_eq (fun ω f ↦ by
+    rw [MooreLiftingFunction.IsTransitive.op_smul_eq_fiberAct,
+      MooreLiftingFunction.fiberAct_fst]) a x
 
 end LocalSystem
 

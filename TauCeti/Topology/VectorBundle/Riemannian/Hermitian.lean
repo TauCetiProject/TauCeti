@@ -6,10 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Dual
+public import Mathlib.Analysis.Normed.Module.Normalize
 public import Mathlib.Topology.VectorBundle.Hom
 public import TauCeti.Topology.VectorBundle.Pullback
 public import TauCeti.Topology.VectorBundle.Riemannian.Basic
+import Mathlib.Analysis.Normed.Group.Bounded
 import Mathlib.Analysis.RCLike.Lemmas
+import Mathlib.Topology.Algebra.Support
+import TauCeti.Topology.FiberBundle.Trivialization
+import TauCeti.Topology.VectorBundle.Smul
+import TauCeti.Topology.VectorBundle.Trivialization
 
 /-!
 # Continuous Hermitian metrics on vector bundles
@@ -40,11 +46,26 @@ vector bundle.
 
 * `ContinuousWithinAt.norm_bundle_of_continuousFiberNorm`: the fibre norm of a continuous map
   into the fibres is continuous, with `ContinuousAt`, `ContinuousOn` and `Continuous` versions.
+* `ContinuousWithinAt.normalize_bundle_of_continuousFiberNorm`: normalizing a continuous map into
+  the fibres to unit length, `v ↦ ‖v‖⁻¹ • v`, keeps it continuous where it does not vanish, with
+  `ContinuousAt`, `ContinuousOn` and `Continuous` versions. For instance a nowhere vanishing
+  continuous vector field normalizes to a continuous field of unit vectors.
+* `Bundle.Trivialization.continuousAt_inner_symm_of_continuousFiberNorm`,
+  `Bundle.Trivialization.continuousWithinAt_inner_of_continuousFiberNorm`: at points of the base
+  set of a linear trivialization, inner products of fixed model coordinates are continuous, and
+  inner products of continuous maps into the fibres are continuous requiring only separately
+  continuous addition on the model fibre.
 * `ContinuousWithinAt.inner_bundle_of_continuousFiberNorm`: inner products of continuous maps into
-  the fibres are continuous, with `ContinuousAt`, `ContinuousOn` and `Continuous` versions.
+  the fibres of a vector bundle are continuous, with `ContinuousAt`, `ContinuousOn` and
+  `Continuous` versions.
 * `Bundle.Trivialization.exists_norm_symm_le_and_norm_le_of_isCompact`: with a finite-dimensional
   model fibre, the fibre norms are uniformly comparable to the norm of the model fibre over each
   compact subset of the base set of a linear trivialization.
+* `Bundle.Trivialization.exists_norm_mul_norm_continuousLinearMapAt_le`: over a linear
+  trivialization, a continuous linear map of the coordinates, cut off by a continuous compactly
+  supported function, is bounded by a constant times the fibre norm.
+* `Bundle.Trivialization.exists_eventually_norm_le_mul_norm_symm`: the local version of the lower
+  bound, near each point of the base set, with no compactness assumption.
 * `TauCeti.continuous_bundleToDual`: for a finite-dimensional model fibre and a continuous fibre
   norm, the fibrewise Riesz isomorphism is continuous from the total space of `E` to that of its
   dual bundle.
@@ -125,6 +146,49 @@ theorem Continuous.norm_bundle_of_continuousFiberNorm
 
 end Norm
 
+section Normalize
+
+variable [NormedSpace ℝ F] [∀ x, NormedSpace ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
+  [ContinuousFiberNorm F E] {X : Type*} [TopologicalSpace X] {b : X → B} {v : ∀ y, E (b y)}
+  {s : Set X} {x : X}
+
+/-- Given a map into the fibres of a bundle with a continuous fibre norm, continuous within `s` at
+`x` and nonzero at `x`, its normalization `y ↦ ‖v y‖⁻¹ • v y` to unit length is continuous within
+`s` at `x`. -/
+theorem ContinuousWithinAt.normalize_bundle_of_continuousFiberNorm
+    (hv : ContinuousWithinAt (fun y ↦ (v y : TotalSpace F E)) s x) (hx : v x ≠ 0) :
+    ContinuousWithinAt (fun y ↦ ((NormedSpace.normalize (v y) : E (b y)) : TotalSpace F E)) s x :=
+  -- `NormedSpace.normalize w` is `‖w‖⁻¹ • w` by definition, a fibrewise rescaling of `v`.
+  (VectorBundle.continuous_smul ℝ F E).continuousAt.comp_continuousWithinAt
+    (f := fun y ↦ (‖v y‖⁻¹, (v y : TotalSpace F E)))
+    ((hv.norm_bundle_of_continuousFiberNorm.inv₀ (norm_ne_zero_iff.2 hx)).prodMk hv)
+
+/-- Given a map into the fibres of a bundle with a continuous fibre norm, continuous at `x` and
+nonzero at `x`, its normalization `y ↦ ‖v y‖⁻¹ • v y` to unit length is continuous at `x`. -/
+theorem ContinuousAt.normalize_bundle_of_continuousFiberNorm
+    (hv : ContinuousAt (fun y ↦ (v y : TotalSpace F E)) x) (hx : v x ≠ 0) :
+    ContinuousAt (fun y ↦ ((NormedSpace.normalize (v y) : E (b y)) : TotalSpace F E)) x := by
+  rw [← continuousWithinAt_univ] at hv ⊢
+  exact hv.normalize_bundle_of_continuousFiberNorm hx
+
+/-- Given a map into the fibres of a bundle with a continuous fibre norm, continuous on `s` and
+nonzero on `s`, its normalization `y ↦ ‖v y‖⁻¹ • v y` to unit length is continuous on `s`. -/
+theorem ContinuousOn.normalize_bundle_of_continuousFiberNorm
+    (hv : ContinuousOn (fun y ↦ (v y : TotalSpace F E)) s) (hs : ∀ y ∈ s, v y ≠ 0) :
+    ContinuousOn (fun y ↦ ((NormedSpace.normalize (v y) : E (b y)) : TotalSpace F E)) s :=
+  fun y hy ↦ (hv y hy).normalize_bundle_of_continuousFiberNorm (hs y hy)
+
+/-- **Normalizing a nowhere vanishing section.** Given a continuous map into the fibres of a bundle
+with a continuous fibre norm which vanishes nowhere, its normalization `y ↦ ‖v y‖⁻¹ • v y` is a
+continuous map into the unit vectors of the fibres. -/
+theorem Continuous.normalize_bundle_of_continuousFiberNorm
+    (hv : Continuous fun y ↦ (v y : TotalSpace F E)) (h : ∀ y, v y ≠ 0) :
+    Continuous fun y ↦ ((NormedSpace.normalize (v y) : E (b y)) : TotalSpace F E) :=
+  continuous_iff_continuousAt.2 fun y ↦
+    hv.continuousAt.normalize_bundle_of_continuousFiberNorm (h y)
+
+end Normalize
+
 section Compact
 
 variable {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 F] [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E]
@@ -184,9 +248,158 @@ theorem exists_norm_symm_le_and_norm_le_of_isCompact (e : Trivialization F (π F
   exact ⟨h₁.trans (by gcongr; exact C.le_coe_toNNReal),
     h₂.trans (by gcongr; exact m⁻¹.le_coe_toNNReal)⟩
 
+/-- **Cut-off coordinates are bounded by the fibre norm.** Let `ρ` be a continuous compactly
+supported function whose support lies in the base set of a linear trivialization `e` over any
+`RCLike` field, and `ℓ` a continuous linear map on the model fibre. Then `|ρ x| ‖ℓ(eₓ v)‖` is
+bounded by a constant times the fibre norm of `v`, uniformly in `x` and `v`. -/
+theorem exists_norm_mul_norm_continuousLinearMapAt_le (e : Trivialization F (π F E))
+    [e.IsLinear 𝕜] {ρ : B → ℝ} (hρ : Continuous ρ) (hρc : HasCompactSupport ρ)
+    (hρe : tsupport ρ ⊆ e.baseSet) {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
+    (ℓ : F →L[𝕜] G) :
+    ∃ D : NNReal, ∀ (x : B) (v : E x), ‖ρ x‖ * ‖ℓ (e.continuousLinearMapAt 𝕜 x v)‖ ≤ D * ‖v‖ := by
+  obtain ⟨_, C', hC'⟩ := e.exists_norm_symm_le_and_norm_le_of_isCompact 𝕜 hρc hρe
+  obtain ⟨A, hA⟩ := hρ.bounded_above_of_compact_support hρc
+  refine ⟨A.toNNReal * ‖ℓ‖₊ * C', fun x v ↦ ?_⟩
+  by_cases hx : x ∈ tsupport ρ
+  · have h1 := (hC' x hx (e.continuousLinearMapAt 𝕜 x v)).2
+    rw [← e.symmL_apply (R := 𝕜) (hρe hx), e.symmL_continuousLinearMapAt (hρe hx)] at h1
+    calc ‖ρ x‖ * ‖ℓ (e.continuousLinearMapAt 𝕜 x v)‖
+        ≤ A.toNNReal * (‖ℓ‖ * ‖e.continuousLinearMapAt 𝕜 x v‖) :=
+          mul_le_mul ((hA x).trans A.le_coe_toNNReal) (ℓ.le_opNorm _) (norm_nonneg _)
+            (NNReal.coe_nonneg _)
+      _ ≤ A.toNNReal * (‖ℓ‖ * (C' * ‖v‖)) := by gcongr
+      _ = _ := by push_cast; ring
+  · rw [image_eq_zero_of_notMem_tsupport hx, norm_zero, zero_mul]
+    positivity
+
+variable (𝕜) in
+/-- **Local lower bound of the fibre norms.** For a linear trivialization `e` of a vector bundle
+with finite-dimensional model fibre `F` and continuous fibre norm, near each point `x₀` of the base
+set the norm of `F` is bounded by a fixed multiple of the fibre norm: `‖v‖ ≤ C ‖e.symm x v‖` for
+all `v : F` and all `x` near `x₀`. Compactness of the base is not needed, unlike for the comparison
+`Bundle.Trivialization.exists_norm_symm_le_and_norm_le_of_isCompact` on a compact set. -/
+theorem exists_eventually_norm_le_mul_norm_symm (e : Trivialization F (π F E)) [e.IsLinear 𝕜]
+    {x₀ : B} (hx₀ : x₀ ∈ e.baseSet) :
+    ∃ C : ℝ, ∀ᶠ x in 𝓝 x₀, ∀ v : F, ‖v‖ ≤ C * ‖e.symm x v‖ := by
+  have := FiniteDimensional.proper_rclike 𝕜 F
+  -- At `x₀` itself, the comparison on the compact set `{x₀}` gives `‖v‖ ≤ C' ‖e.symm x₀ v‖`.
+  obtain ⟨_, C', hC'⟩ := e.exists_norm_symm_le_and_norm_le_of_isCompact 𝕜 isCompact_singleton
+    (singleton_subset_iff.2 hx₀)
+  refine ⟨C' + 1, ?_⟩
+  have hφ : ContinuousOn (fun z : B × F ↦ ‖e.symm z.1 z.2‖) (e.baseSet ×ˢ univ) :=
+    e.continuousOn_symm.norm_bundle_of_continuousFiberNorm
+  -- On the compact unit sphere, the strict lower bound at `x₀` persists near `x₀`.
+  have hsphere : ∀ᶠ x in 𝓝 x₀, ∀ u ∈ Metric.sphere (0 : F) 1, 1 < (C' + 1) * ‖e.symm x u‖ := by
+    refine (isCompact_sphere (0 : F) 1).eventually_forall_of_forall_eventually fun u hu ↦ ?_
+    have hcont : ContinuousAt (fun z : B × F ↦ ‖e.symm z.1 z.2‖) (x₀, u) :=
+      hφ.continuousAt (prod_mem_nhds (e.open_baseSet.mem_nhds hx₀) univ_mem)
+    have h₀ : 1 < (C' + 1) * ‖e.symm x₀ u‖ := by
+      have h₁ := (hC' x₀ rfl u).2
+      rw [mem_sphere_zero_iff_norm.1 hu] at h₁
+      have h₂ : (0 : ℝ) ≤ C' := C'.val_nonneg
+      nlinarith [norm_nonneg (e.symm x₀ u)]
+    exact ((continuous_const.mul continuous_id).continuousAt.comp hcont).eventually
+      (lt_mem_nhds h₀)
+  filter_upwards [hsphere, e.open_baseSet.mem_nhds hx₀] with x hx hxe v
+  rcases eq_or_ne v 0 with rfl | hv
+  · simpa using by positivity
+  -- Writing `v = ‖v‖ • u` with `‖u‖ = 1`, linearity of `e.symm x` reduces the bound to `u`.
+  have hv' : ‖v‖ ≠ 0 := norm_ne_zero_iff.2 hv
+  set u : F := ((‖v‖⁻¹ : ℝ) : 𝕜) • v
+  have hu : u ∈ Metric.sphere (0 : F) 1 := by simp [u, norm_smul, hv']
+  have hnorm : ‖e.symm x u‖ = ‖v‖⁻¹ * ‖e.symm x v‖ := by
+    rw [← e.symmL_apply (R := 𝕜) hxe, ← e.symmL_apply (R := 𝕜) hxe, map_smul, norm_smul]
+    simp
+  have h := hx u hu
+  rw [hnorm, ← mul_assoc, mul_comm _ ‖v‖⁻¹, mul_assoc] at h
+  calc ‖v‖ = ‖v‖ * 1 := (mul_one _).symm
+    _ ≤ ‖v‖ * (‖v‖⁻¹ * ((C' + 1) * ‖e.symm x v‖)) := by gcongr
+    _ = (C' + 1) * ‖e.symm x v‖ := by field_simp
+
 end Bundle.Trivialization
 
 end Compact
+
+namespace Bundle.Trivialization
+
+section Inner
+
+variable {𝕜 : Type*} [RCLike 𝕜] {B : Type*} [TopologicalSpace B]
+  {F : Type*} [TopologicalSpace F] [AddCommMonoid F] [Module 𝕜 F]
+  {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
+  [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace 𝕜 (E x)]
+  [ContinuousFiberNorm F E]
+
+/-- For fixed model coordinates `u, w : F`, the fibre inner product `⟪e.symm y u, e.symm y w⟫_𝕜`
+is continuous at every point of the base set of a linear trivialization `e`. -/
+theorem continuousAt_inner_symm_of_continuousFiberNorm
+    (e : Trivialization F (π F E)) [e.IsLinear 𝕜] {x : B} (hx : x ∈ e.baseSet) (u w : F) :
+    ContinuousAt (fun y ↦ ⟪e.symm y u, e.symm y w⟫_𝕜) x := by
+  have hmem : ∀ᶠ y in 𝓝 x, y ∈ e.baseSet := e.open_baseSet.mem_nhds hx
+  have hnorm (c : 𝕜) : ContinuousAt (fun y ↦ ((‖e.symm y u + c • e.symm y w‖ : ℝ) : 𝕜)) x := by
+    have hlin (y : B) (hy : y ∈ e.baseSet) :
+        e.symm y (u + c • w) = e.symm y u + c • e.symm y w := by
+      simp only [← e.linearEquivAt_symm_apply (R := 𝕜) y hy, map_add, map_smul]
+    have hmk : ContinuousAt (fun y ↦ TotalSpace.mk' F y (e.symm y u + c • e.symm y w)) x :=
+      (e.continuousAt_totalSpaceMk_symm hx (u + c • w)).congr
+        (hmem.mono fun y hy ↦ congrArg (TotalSpace.mk' F y) (hlin y hy))
+    exact RCLike.continuous_ofReal.continuousAt.comp hmk.norm_bundle_of_continuousFiberNorm
+  have h1 := hnorm 1; have h2 := hnorm (-1)
+  have h3 := hnorm (-RCLike.I); have h4 := hnorm RCLike.I
+  simp only [one_smul, neg_smul, ← sub_eq_add_neg] at h1 h2 h3 h4
+  exact ((((h1.pow 2).sub (h2.pow 2)).add (((h3.pow 2).sub (h4.pow 2)).mul
+    continuousAt_const)).div_const 4).congr
+      (Eventually.of_forall fun y ↦ (inner_eq_sum_norm_sq_div_four _ _).symm)
+
+variable [SeparatelyContinuousAdd F] {X : Type*} [TopologicalSpace X] {b : X → B}
+  {v w : ∀ y, E (b y)} {s : Set X} {x : X}
+
+/-- Given two maps into the same fibres of a bundle with a continuous fibre norm, both continuous
+within `s` at `x` with `b x` in the base set of a linear trivialization `e`, their inner product is
+continuous within `s` at `x`. Only separately continuous addition on the model fibre is needed. -/
+theorem continuousWithinAt_inner_of_continuousFiberNorm
+    (e : Trivialization F (π F E)) [e.IsLinear 𝕜] (he : b x ∈ e.baseSet)
+    (hv : ContinuousWithinAt (fun y ↦ (v y : TotalSpace F E)) s x)
+    (hw : ContinuousWithinAt (fun y ↦ (w y : TotalSpace F E)) s x) :
+    ContinuousWithinAt (fun y ↦ ⟪v y, w y⟫_𝕜) s x := by
+  -- Compare `v`, `w` with the constant-coordinate sections matching them at `x`: their inner
+  -- product is continuous by polarization, and the error terms vanish by Cauchy–Schwarz.
+  obtain ⟨hb, hv'⟩ := (e.tendsto_nhds_iff (e.mem_source.2 he)).1 hv
+  have hw' := ((e.tendsto_nhds_iff (e.mem_source.2 he)).1 hw).2
+  have hmem : ∀ᶠ y in 𝓝[s] x, b y ∈ e.baseSet := hb (e.open_baseSet.mem_nhds he)
+  let u₀ : F := (e ⟨b x, v x⟩).2
+  let w₀ : F := (e ⟨b x, w x⟩).2
+  have hu₀ : ContinuousWithinAt (fun y ↦ TotalSpace.mk' F (b y) (e.symm (b y) u₀)) s x :=
+    (e.continuousAt_totalSpaceMk_symm he u₀).comp_continuousWithinAt hb
+  have hinner₀ : ContinuousWithinAt (fun y ↦ ⟪e.symm (b y) u₀, e.symm (b y) w₀⟫_𝕜) s x :=
+    (e.continuousAt_inner_symm_of_continuousFiberNorm he u₀ w₀).comp_continuousWithinAt hb
+  have hdiff {f : ∀ y, E (b y)} (hf' : ContinuousWithinAt (fun y ↦ (e ⟨b y, f y⟩).2) s x) :
+      Tendsto (fun y ↦ ‖f y - e.symm (b y) (e ⟨b x, f x⟩).2‖) (𝓝[s] x) (𝓝 0) := by
+    let a : F := (e ⟨b x, f x⟩).2
+    have hform (y : X) (hy : b y ∈ e.baseSet) :
+        (e ⟨b y, f y - e.symm (b y) a⟩).2 = (e ⟨b y, f y⟩).2 + (-1 : 𝕜) • a := by
+      rw [sub_eq_add_neg, ← neg_one_smul 𝕜 (e.symm (b y) a)]
+      simp only [(e.linear 𝕜 hy).map_add, e.snd_apply_mk_smul hy, e.apply_mk_symm hy]
+    have hsub : ContinuousWithinAt (fun y ↦ TotalSpace.mk' F (b y) (f y - e.symm (b y) a)) s x :=
+      (e.tendsto_nhds_iff (e.mem_source.2 he)).2 ⟨hb, (hf'.add_const ((-1 : 𝕜) • a))
+        |>.congr_of_eventuallyEq (hmem.mono hform) (hform x he)⟩
+    simpa [a, e.symm_apply_apply_mk he] using hsub.norm_bundle_of_continuousFiberNorm.tendsto
+  have hdiff_tendsto : Tendsto (fun y ↦ ⟪v y, w y⟫_𝕜 - ⟪e.symm (b y) u₀, e.symm (b y) w₀⟫_𝕜)
+      (𝓝[s] x) (𝓝 0) := by
+    refine squeeze_zero_norm (fun y ↦ ?_) <| by
+      simpa using ((hdiff hv').mul hw.norm_bundle_of_continuousFiberNorm.tendsto).add
+        (hu₀.norm_bundle_of_continuousFiberNorm.tendsto.mul (hdiff hw'))
+    have heq : ⟪v y, w y⟫_𝕜 - ⟪e.symm (b y) u₀, e.symm (b y) w₀⟫_𝕜 =
+        ⟪v y - e.symm (b y) u₀, w y⟫_𝕜 + ⟪e.symm (b y) u₀, w y - e.symm (b y) w₀⟫_𝕜 := by
+      rw [inner_sub_left, inner_sub_right]; ring
+    rw [heq]
+    exact (norm_add_le _ _).trans (add_le_add (norm_inner_le_norm _ _) (norm_inner_le_norm _ _))
+  rw [ContinuousWithinAt]
+  simpa [u₀, w₀, e.symm_apply_apply_mk he] using hdiff_tendsto.add hinner₀.tendsto
+
+end Inner
+
+end Bundle.Trivialization
 
 variable {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 F] [∀ x, InnerProductSpace 𝕜 (E x)]
   [FiberBundle F E] [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E]
@@ -197,32 +410,9 @@ continuous within `s` at `x`, their inner product is continuous within `s` at `x
 theorem ContinuousWithinAt.inner_bundle_of_continuousFiberNorm
     (hv : ContinuousWithinAt (fun y ↦ (v y : TotalSpace F E)) s x)
     (hw : ContinuousWithinAt (fun y ↦ (w y : TotalSpace F E)) s x) :
-    ContinuousWithinAt (fun y ↦ ⟪v y, w y⟫_𝕜) s x := by
-  -- By polarization, the inner product is a combination of the norms of `v + c • w` for
-  -- `c ∈ {1, -1, -I, I}`. These combinations are continuous: over the base set of the
-  -- trivialization `e` at `b x`, their coordinates are those of `v` plus `c` times those of `w`.
-  obtain ⟨hb, hv'⟩ := (FiberBundle.continuousWithinAt_totalSpace F _).1 hv
-  have hw' := ((FiberBundle.continuousWithinAt_totalSpace F _).1 hw).2
-  let e := trivializationAt F E (b x)
-  have hx : b x ∈ e.baseSet := FiberBundle.mem_baseSet_trivializationAt' (b x)
-  have hmem : ∀ᶠ y in 𝓝[s] x, b y ∈ e.baseSet := hb (e.open_baseSet.mem_nhds hx)
-  have hformula (c : 𝕜) (y : X) (hy : b y ∈ e.baseSet) :
-      (e ⟨b y, v y + c • w y⟩).2 = (e ⟨b y, v y⟩).2 + c • (e ⟨b y, w y⟩).2 := by
-    simp only [← e.continuousLinearMapAt_apply_of_mem (R := 𝕜) hy, map_add, map_smul]
-  have hn (c : 𝕜) : ContinuousWithinAt (fun y ↦ ((‖v y + c • w y‖ : ℝ) : 𝕜)) s x := by
-    have hvw : ContinuousWithinAt (fun y ↦ (⟨b y, v y + c • w y⟩ : TotalSpace F E)) s x :=
-      (FiberBundle.continuousWithinAt_totalSpace F _).2 ⟨hb, (hv'.add (hw'.const_smul c))
-        |>.congr_of_eventuallyEq (hmem.mono (hformula c)) (hformula c x hx)⟩
-    exact RCLike.continuous_ofReal.continuousAt.comp_continuousWithinAt
-      hvw.norm_bundle_of_continuousFiberNorm
-  have h1 := hn 1
-  have h2 := hn (-1)
-  have h3 := hn (-RCLike.I)
-  have h4 := hn RCLike.I
-  simp only [one_smul, neg_smul, ← sub_eq_add_neg] at h1 h2 h3 h4
-  exact ((((h1.pow 2).sub (h2.pow 2)).add (((h3.pow 2).sub (h4.pow 2)).mul
-    continuousWithinAt_const)).div_const 4).congr
-      (fun y _ ↦ inner_eq_sum_norm_sq_div_four _ _) (inner_eq_sum_norm_sq_div_four _ _)
+    ContinuousWithinAt (fun y ↦ ⟪v y, w y⟫_𝕜) s x :=
+  (trivializationAt F E (b x)).continuousWithinAt_inner_of_continuousFiberNorm
+    (FiberBundle.mem_baseSet_trivializationAt' (b x)) hv hw
 
 /-- Given two maps into the same fibres of a vector bundle with a continuous fibre norm, both
 continuous at `x`, their inner product is continuous at `x`. -/

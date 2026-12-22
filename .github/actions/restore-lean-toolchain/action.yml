@@ -33,7 +33,7 @@ runs:
         set -euo pipefail
         test -n "$PIN_HASH"
         echo "path=$(python3 "$TOOLING/scripts/toolchain_snapshot.py" path "$PROJECT/lean-toolchain")" >> "$GITHUB_OUTPUT"
-        echo "key=official-lean-v1-${{ runner.os }}-${{ runner.arch }}-$PIN_HASH" >> "$GITHUB_OUTPUT"
+        echo "key=official-lean-v1-$RUNNER_OS-$RUNNER_ARCH-$PIN_HASH" >> "$GITHUB_OUTPUT"
     - id: restore
       if: inputs.cold != 'true'
       continue-on-error: true

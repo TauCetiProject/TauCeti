@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Stream.Init
 public import Mathlib.MeasureTheory.MeasurableSpace.Constructions
 public import Mathlib.Topology.MetricSpace.PiNat
+public import TauCeti.Logic.Equiv.BitFlip
 import Mathlib.Topology.LocallyConstant.Basic
 
 /-!
@@ -55,6 +56,8 @@ the proof that eventual equality `E₀` is generically ergodic.
 * `PiNat.isOpenEmbedding_prependWord`: over a discrete alphabet, `prependWord w` is an open
   embedding onto the clopen set `wordCylinder w`.
 * `PiNat.wordCylinder_reverse_res`: `wordCylinder (res x n).reverse = cylinder x n`.
+* `PiNat.exists_res_eq`: over a nonempty alphabet, every list is `res x L.length` for some `x`.
+* `TauCeti.continuous_bitFlip`: flipping one bit is continuous on `ι → Bool`.
 * `PiNat.image_flipAt_wordCylinder`: `flipAt n` maps `wordCylinder w` onto the cylinder of `w`
   with its `n`-th letter negated.
 
@@ -264,6 +267,18 @@ theorem wordCylinder_reverse_res (x : ℕ → α) (n : ℕ) :
     mem_wordCylinder_iff.2 fun i hi => by simp [reverse_res]
   rw [← cylinder_eq_wordCylinder hx, List.length_reverse, res_length]
 
+/-- Points in the same cylinder of length `n` have the same word of their first `n` coordinates. -/
+theorem ofFn_eq_of_mem_cylinder (h : y ∈ cylinder x n) :
+    (List.ofFn fun i : Fin n => y i) = List.ofFn fun i : Fin n => x i :=
+  congrArg List.ofFn (funext fun i => h i i.isLt)
+
+/-- The word of the first `n` coordinates of `x`, followed by any point `y`, lies in the cylinder of
+length `n` around `x`. -/
+theorem prependWord_ofFn_mem_cylinder (x y : ℕ → α) (n : ℕ) :
+    prependWord (List.ofFn fun i : Fin n => x i) y ∈ cylinder x n := by
+  rw [← wordCylinder_reverse_res, reverse_res]
+  exact prependWord_mem_wordCylinder _ _
+
 /-- The first `w.length + n` coordinates of `prependWord w x`, newest first, are the first `n`
 coordinates of `x`, newest first, followed by the reversed word `w`. -/
 @[simp]
@@ -276,6 +291,12 @@ theorem res_prependWord_length_add (w : List α) (x : ℕ → α) (n : ℕ) :
     exact List.ext_getElem (by simp) fun i _ hi => by simp [prependWord_apply_of_lt hi]
   | succ n ih => rw [← Nat.add_assoc, res_succ, ih, prependWord_apply_length_add, res_succ,
       List.cons_append]
+
+/-- Every list over a nonempty alphabet is the list `res x L.length` of the first coordinates,
+newest first, of some point `x`. -/
+theorem exists_res_eq [Nonempty α] (L : List α) : ∃ x : ℕ → α, res x L.length = L :=
+  ⟨prependWord L.reverse fun _ => Classical.arbitrary α, by
+    simpa using res_prependWord_length_add L.reverse (fun _ => Classical.arbitrary α) 0⟩
 
 /-- The cylinder of `w` as the intersection of the coordinate conditions it imposes. -/
 theorem wordCylinder_eq_iInter (w : List α) :
@@ -366,37 +387,31 @@ theorem continuous_of_res_eq_of_dist_le [TopologicalSpace α] [DiscreteTopology 
 
 /-! ### The coordinate flip of Cantor space -/
 
-/-- The homeomorphism of Cantor space `ℕ → Bool` negating the `n`-th coordinate. -/
+/-- The bit flip `TauCeti.bitFlip i` is continuous for the product topology on `ι → Bool`. -/
+theorem _root_.TauCeti.continuous_bitFlip {ι : Type*} [DecidableEq ι] (i : ι) :
+    Continuous (TauCeti.bitFlip i) := by
+  rw [show ⇑(TauCeti.bitFlip i) = fun x ↦ update x i (!x i) from funext (TauCeti.bitFlip_apply i)]
+  exact continuous_id.update i (continuous_of_discreteTopology.comp (continuous_apply i))
+
+/-- The homeomorphism of Cantor space `ℕ → Bool` negating the `n`-th coordinate: the bit flip
+`TauCeti.bitFlip n`, which is continuous in both directions. -/
 def flipAt (n : ℕ) : (ℕ → Bool) ≃ₜ (ℕ → Bool) where
-  toFun x := update x n (!x n)
-  invFun x := update x n (!x n)
-  left_inv x := by simp
-  right_inv x := by simp
-  continuous_toFun := continuous_id.update n (continuous_of_discreteTopology.comp
-    (continuous_apply n))
-  continuous_invFun := continuous_id.update n (continuous_of_discreteTopology.comp
-    (continuous_apply n))
-
-theorem flipAt_apply (n : ℕ) (x : ℕ → Bool) : flipAt n x = update x n (!x n) := (rfl)
+  toEquiv := TauCeti.bitFlip n
+  continuous_toFun := TauCeti.continuous_bitFlip n
+  continuous_invFun := by
+    rw [Equiv.invFun_as_coe, TauCeti.bitFlip_symm]
+    exact TauCeti.continuous_bitFlip n
 
 @[simp]
-theorem flipAt_apply_self (n : ℕ) (x : ℕ → Bool) : flipAt n x n = !x n := by
-  simp [flipAt_apply]
+theorem coe_flipAt (n : ℕ) : ⇑(flipAt n) = TauCeti.bitFlip n := (rfl)
 
 @[simp]
-theorem flipAt_apply_of_ne {m n : ℕ} (h : m ≠ n) (x : ℕ → Bool) : flipAt n x m = x m := by
-  simp [flipAt_apply, h]
-
-@[simp]
-theorem symm_flipAt (n : ℕ) : (flipAt n).symm = flipAt n := (rfl)
-
-@[simp]
-theorem flipAt_flipAt (n : ℕ) (x : ℕ → Bool) : flipAt n (flipAt n x) = x :=
-  (flipAt n).symm_apply_apply x
+theorem symm_flipAt (n : ℕ) : (flipAt n).symm = flipAt n :=
+  Homeomorph.toEquiv_injective (TauCeti.bitFlip_symm n)
 
 /-- The coordinate flip is an involution. -/
 theorem flipAt_involutive (n : ℕ) : Involutive (flipAt n) :=
-  flipAt_flipAt n
+  TauCeti.bitFlip_bitFlip n
 
 /-- The coordinate flip at `n` pulls the cylinder of `w` back to the cylinder of `w` with its
 `n`-th letter negated; when `w.length ≤ n` the cylinder is unchanged. -/
@@ -422,7 +437,7 @@ theorem flipAt_prependWord_append_singleton (s : List Bool) (b : Bool) (x : ℕ 
   ext m
   rcases eq_or_ne m s.length with rfl | h
   · simp [prependWord_apply_of_lt]
-  · rw [flipAt_apply_of_ne h, prependWord_append, prependWord_append]
+  · rw [coe_flipAt, TauCeti.bitFlip_apply_of_ne h, prependWord_append, prependWord_append]
     rcases lt_or_ge m s.length with hm | hm
     · simp [prependWord_apply_of_lt hm]
     · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_le hm

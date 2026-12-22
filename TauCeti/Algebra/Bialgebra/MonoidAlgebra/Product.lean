@@ -53,8 +53,6 @@ noncomputable def prodTensorBialgEquiv :
     MonoidAlgebra R (G × H) ≃ₐc[R] MonoidAlgebra R G ⊗[R] MonoidAlgebra R H :=
   .ofAlgEquiv
     (.ofLinearEquiv (tensorEquiv R).symm
-      (by simp [one_def, tensorEquiv_symm_single_eq_single_one_tmul,
-        Algebra.TensorProduct.one_def])
       ((LinearMap.map_mul_iff _).2 <| by ext; simp [tensorEquiv_symm_single_eq_single_one_tmul]))
     (by ext; simp [tensorEquiv_symm_single_eq_single_one_tmul])
     (by ext; simp [tensorEquiv_symm_single_eq_single_one_tmul])

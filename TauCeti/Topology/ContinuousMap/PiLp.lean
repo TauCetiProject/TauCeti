@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Topology.ContinuousMap.Algebra
+public import TauCeti.Analysis.Normed.Lp.PiLp.Topology
 
 /-!
 # Bundling families of continuous maps into `PiLp`
@@ -16,7 +16,8 @@ family of continuous maps `f : ∀ i, C(X, E i)` bundles into a continuous map
 `ContinuousMap.piLp p f : C(X, PiLp p E)` via `WithLp.toLp p`. Coordinate projection gives the
 inverse map, identifying `(∀ i, C(X, E i))` with `C(X, PiLp p E)` (`ContinuousMap.piLpEquiv`), and
 `ContinuousMap.piLp` commutes with pointwise `0`, `+`, `-`, subtraction, and scalar multiplication
-whenever `PiLp p E` and the coordinate spaces carry the corresponding continuous operations.
+whenever the coordinate spaces carry the corresponding continuous operations; `PiLp p E` then
+carries them too (`TauCeti.Analysis.Normed.Lp.PiLp.Topology`).
 
 ## Main declarations
 
@@ -72,28 +73,28 @@ theorem piLp_zero (p : ℝ≥0∞) [∀ i, AddCommGroup (E i)] :
 /-- `ContinuousMap.piLp` preserves addition. -/
 @[simp]
 theorem piLp_add (p : ℝ≥0∞) [∀ i, AddCommGroup (E i)] [∀ i, ContinuousAdd (E i)]
-    [ContinuousAdd (PiLp p E)] (f g : ∀ i, C(X, E i)) :
+    (f g : ∀ i, C(X, E i)) :
     piLp p (f + g) = piLp p f + piLp p g :=
   ContinuousMap.ext fun _ ↦ rfl
 
 /-- `ContinuousMap.piLp` commutes with negation. -/
 @[simp]
 theorem piLp_neg (p : ℝ≥0∞) [∀ i, AddCommGroup (E i)] [∀ i, ContinuousNeg (E i)]
-    [ContinuousNeg (PiLp p E)] (f : ∀ i, C(X, E i)) :
+    (f : ∀ i, C(X, E i)) :
     piLp p (-f) = -piLp p f :=
   ContinuousMap.ext fun _ ↦ rfl
 
 /-- `ContinuousMap.piLp` preserves subtraction. -/
 @[simp]
 theorem piLp_sub (p : ℝ≥0∞) [∀ i, AddCommGroup (E i)] [∀ i, ContinuousSub (E i)]
-    [ContinuousSub (PiLp p E)] (f g : ∀ i, C(X, E i)) :
+    (f g : ∀ i, C(X, E i)) :
     piLp p (f - g) = piLp p f - piLp p g :=
   ContinuousMap.ext fun _ ↦ rfl
 
 /-- `ContinuousMap.piLp` commutes with scalar multiplication. -/
 @[simp]
 theorem piLp_smul {R : Type*} (p : ℝ≥0∞) [∀ i, SMul R (E i)] [∀ i, ContinuousConstSMul R (E i)]
-    [ContinuousConstSMul R (PiLp p E)] (c : R) (f : ∀ i, C(X, E i)) :
+    (c : R) (f : ∀ i, C(X, E i)) :
     piLp p (c • f) = c • piLp p f :=
   ContinuousMap.ext fun _ ↦ rfl
 

@@ -87,9 +87,6 @@ section FiniteDimensional
 
 variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
 
-noncomputable local instance finiteDimensionalCompleteSpace : CompleteSpace R :=
-  FiniteDimensional.completeSpace ℝ R
-
 /-- The canonical identification of the Lie algebra of `Rˣ` with the ambient real algebra. -/
 noncomputable def unitsLieAlgebraEquiv :
     LeftInvariantDerivation 𝓘(ℝ, R) Rˣ ≃ₗ[ℝ] R :=

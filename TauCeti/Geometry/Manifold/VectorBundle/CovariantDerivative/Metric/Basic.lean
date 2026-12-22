@@ -69,6 +69,12 @@ as a tensor. Unlike the section-based characterization, this needs no manifold r
 theorem isMetricCompatible_iff_derivMetricTensor_eq_zero :
     cov.IsMetricCompatible ↔ cov.derivMetricTensor = fun _ ↦ 0 := (Iff.rfl)
 
+/-- The covariant derivative of the metric of a metric-compatible connection vanishes on all
+vectors. -/
+theorem IsMetricCompatible.derivMetricTensor_apply_eq_zero (h : cov.IsMetricCompatible) (x : M)
+    (v v' : V x) (X : TangentSpace I x) : cov.derivMetricTensor x v v' X = 0 := by
+  simp [isMetricCompatible_iff_derivMetricTensor_eq_zero.1 h]
+
 /-- The inner product of two sections parallel at a point has zero derivative there. -/
 theorem IsMetricCompatible.hasMFDerivAt_inner_of_eq_zero (hcov : cov.IsMetricCompatible)
     {σ τ : Π x : M, V x} {x : M} (hσ : MDiffAt (T% σ) x) (hτ : MDiffAt (T% τ) x)
@@ -105,6 +111,15 @@ theorem IsMetricCompatible.inner_apply_self_eq_zero_of_eventuallyEq_const
   have h := hcov.inner_apply_add_inner_apply_eq_zero_of_eventuallyEq_const hσ hσ hc v
   rw [real_inner_comm (cov σ x v) (σ x)] at h
   linarith
+
+/-- The covariant derivative of a section of unit vectors near `x` is orthogonal to that section
+for a metric-compatible connection. -/
+theorem IsMetricCompatible.inner_apply_self_eq_zero_of_eventually_norm_eq_one
+    (hcov : cov.IsMetricCompatible) {σ : Π x : M, V x} {x : M}
+    (hσ : MDiffAt (T% σ) x) (hσ₁ : ∀ᶠ y in 𝓝 x, ‖σ y‖ = 1)
+    (v : TangentSpace I x) : inner ℝ (cov σ x v) (σ x) = 0 :=
+  hcov.inner_apply_self_eq_zero_of_eventuallyEq_const hσ (c := 1)
+    (hσ₁.mono fun y hy ↦ by simp [hy]) v
 
 /-- For a metric-compatible connection, the inner product of two sections that are differentiable
 and parallel at `x` has vanishing differential at `x`. -/

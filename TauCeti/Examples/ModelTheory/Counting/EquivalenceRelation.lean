@@ -95,7 +95,7 @@ theorem realize_infiniteClassesSentence_fromRel {V : Type*} (r : Setoid V) :
   let := (fromRel r).structure
   simp only [infiniteClassesSentence, SentenceInf.realize_inf, SentenceInf.realize_iInf,
     Sentence.realize_toInf, realize_neighborCardGe_iff, realize_equivalenceRelationSentence_fromRel,
-    true_and, relMap_adj, fromRel_adj]
+    true_and, relMap_adj, Matrix.cons_val_zero, Matrix.cons_val_one, fromRel_adj]
   rw [forall_comm]
   refine forall_congr' fun x => ?_
   have hinf := forall_exists_injective_iff_infinite {y | x ≠ y ∧ (r x y ∨ r y x)}

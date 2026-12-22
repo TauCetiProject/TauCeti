@@ -137,7 +137,7 @@ instance isRegularLocalRing [IsRegularLocalRing R] : IsRegularLocalRing R⟦X⟧
 constant coefficient (`PowerSeries.quotientSpanXAlgEquiv`). -/
 instance isRegularRing_quotient_span_X [IsRegularRing R] :
     IsRegularRing (R⟦X⟧ ⧸ span {(X : R⟦X⟧)}) :=
-  .of_ringEquiv (quotientSpanXAlgEquiv R).symm.toRingEquiv
+  .of_ringEquiv (quotientSpanXAlgEquiv R R).symm.toRingEquiv
 
 section IsDiscreteValuationRing
 

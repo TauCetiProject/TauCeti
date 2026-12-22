@@ -24,6 +24,8 @@ degree one.
 Mathlib's extension class defines the connecting morphism in the contravariant
 long exact Ext sequence. For a projective middle term, this morphism is surjective
 with kernel the maps extending to that term, giving the quotient identification.
+If all restrictions vanish, the connecting map is bijective (`TauCeti.homBoundary_bijective`).
+The connecting map is also linear over the endomorphisms of `Y` (`TauCeti.homBoundaryEnd`).
 In higher degrees, composition with the extension class of such a sequence is a bijection
 `Ext^{n+1}(P₁, Y) ⟶ Ext^{n+2}(M, Y)` (`TauCeti.precomp_extClass_bijective`). Its two halves
 transfer vanishing between `Ext^{n+1}(P₁, Y)` and `Ext^{n+2}(M, Y)`
@@ -90,6 +92,15 @@ theorem homBoundary_surjective [Projective S.X₂] :
   obtain ⟨f, hf⟩ := Ext.contravariant_sequence_exact₃ hS Y e (n₀ := 0)
     (Ext.eq_zero_of_projective _) rfl
   exact ⟨Ext.linearEquiv₀ (R := R) f, by simpa using hf⟩
+
+/-- For a projective middle term, the boundary is bijective if every map to `Y`
+restricts to zero on the first term. -/
+theorem homBoundary_bijective [Projective S.X₂] (h : ∀ g : S.X₂ ⟶ Y, S.f ≫ g = 0) :
+    Function.Bijective (homBoundary R hS Y) := by
+  refine ⟨?_, homBoundary_surjective R hS Y⟩
+  rw [← LinearMap.ker_eq_bot, ker_homBoundary, eq_bot_iff]
+  rintro _ ⟨g, rfl⟩
+  exact h g
 
 /-- The Hom cokernel of a projective presentation computes `Ext¹` as an `R`-module. -/
 noncomputable def homCokernelEquivExt [Projective S.X₂] :
@@ -184,6 +195,39 @@ theorem homCokernelEquiv_trans {U : ShortComplex C} (hT : T.ShortExact) (hU : U.
   simp
 
 end Ring
+
+section End
+
+variable (hS : S.ShortExact) (Y : C)
+
+/-- The connecting map `Hom(S.X₁, Y) → Ext¹(S.X₃, Y)` of a short exact sequence is linear over
+the endomorphisms of `Y`. -/
+noncomputable def homBoundaryEnd : (S.X₁ ⟶ Y) →ₗ[End Y] Ext.{w} S.X₃ Y 1 where
+  toFun f := hS.extClass.comp (Ext.mk₀ f) (add_zero 1)
+  map_add' f g := by rw [Ext.mk₀_add, Ext.comp_add]
+  map_smul' r f := by rw [Ext.mk₀_end_smul, Ext.comp_end_smul, RingHom.id_apply]
+
+/-- The connecting map pushes the extension class forward along its argument. -/
+@[simp]
+theorem homBoundaryEnd_apply (f : S.X₁ ⟶ Y) :
+    homBoundaryEnd hS Y f = hS.extClass.comp (Ext.mk₀ f) (add_zero 1) :=
+  (rfl)
+
+/-- The kernel of the connecting map consists exactly of the maps extending to `S.X₂`. -/
+theorem exact_comp_homBoundaryEnd :
+    Function.Exact (fun g : S.X₂ ⟶ Y ↦ S.f ≫ g) (homBoundaryEnd hS Y) := by
+  intro f
+  have h : homBoundary ℤ hS Y f = 0 ↔ f ∈ (Linear.leftComp ℤ Y S.f).range :=
+    SetLike.ext_iff.mp (ker_homBoundary ℤ hS Y) f
+  rw [homBoundary_apply, LinearMap.mem_range] at h
+  simpa only [homBoundaryEnd_apply, Set.mem_range, Linear.leftComp_apply] using h
+
+/-- If the middle term is projective, every degree-one class is a boundary. -/
+theorem homBoundaryEnd_surjective [Projective S.X₂] :
+    Function.Surjective (homBoundaryEnd hS Y) := fun e ↦
+  (homBoundary_surjective ℤ hS Y e).imp fun f hf ↦ (homBoundary_apply ℤ hS Y f).symm.trans hf
+
+end End
 
 /-- **Dimension shifting against a projective middle term**: if `S` is short exact with `S.X₂`
 projective, composition with the extension class is a bijection

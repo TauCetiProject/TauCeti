@@ -9,15 +9,17 @@ public import Mathlib.CategoryTheory.EssentialImage
 public import Mathlib.CategoryTheory.Equivalence
 
 /-!
-# Equivalences onto the essential image with a prescribed inverse
+# Equivalences with a prescribed inverse, onto the essential image
 
-A fully faithful functor `L : C ⥤ D` is an equivalence onto its essential image
-(`CategoryTheory.Functor.fullyFaithfulToEssImage`), but the inverse of `L.toEssImage.asEquivalence`
-is chosen. When `L` is full and admits a retraction `R : D ⥤ C`, in the sense of a natural
-isomorphism `e : L ⋙ R ≅ 𝟭 C` (which makes `L` faithful), this file constructs the equivalence
-`C ≌ L.EssImageSubcategory` whose inverse is `R` restricted to the essential image and whose unit
-is `e.symm`. Its counit is determined by the triangle identities; on objects `L.obj X` it is
-`L.map (e.hom.app X)`, by `CategoryTheory.Equivalence.counit_app_functor`.
+A full and essentially surjective functor `F : C ⥤ D` that admits a retraction `G : D ⥤ C`, in the
+sense of a natural isomorphism `e : F ⋙ G ≅ 𝟭 C` (which makes `F` faithful), is an equivalence,
+but the inverse of `F.asEquivalence` is chosen. This file constructs the equivalence `C ≌ D` whose
+inverse is `G` and whose unit is `e.symm`. Its counit is determined by the triangle identities; on
+objects `F.obj X` it is `F.map (e.hom.app X)`, by `CategoryTheory.Equivalence.counit_app_functor`.
+
+In particular, a full functor `L : C ⥤ D` with a retraction `R : D ⥤ C`, `e : L ⋙ R ≅ 𝟭 C`, is an
+equivalence `C ≌ L.EssImageSubcategory` onto its essential image whose inverse is `R` restricted to
+the essential image and whose unit is `e.symm`.
 
 This is the shape of the equivalence between a category of coefficients and the free objects on
 them, whose coefficients are recovered by a retraction: for instance, quasicoherent sheaves and
@@ -25,6 +27,8 @@ their graded symmetric algebras, with the degree-one component as retraction.
 
 ## Main declarations
 
+* `CategoryTheory.Functor.equivOfCompIso`: the equivalence with functor `F`, inverse `G` and unit
+  `e.symm`;
 * `CategoryTheory.Functor.equivEssImageOfCompIso`: the equivalence onto the essential image with
   inverse `L.essImage.ι ⋙ R` and unit `e.symm`;
 * `CategoryTheory.Functor.essImage_iff_nonempty_iso_of_compIso`: an object `A` lies in the
@@ -37,8 +41,44 @@ namespace CategoryTheory
 
 namespace Functor
 
-variable {C D : Type*} [Category* C] [Category* D] (L : C ⥤ D) [L.Full] {R : D ⥤ C}
-  (e : L ⋙ R ≅ 𝟭 C)
+variable {C D : Type*} [Category* C] [Category* D]
+
+section equivOfCompIso
+
+variable (F : C ⥤ D) [F.Full] [F.EssSurj] {G : D ⥤ C} (e : F ⋙ G ≅ 𝟭 C)
+
+/-- A full and essentially surjective functor `F` with a retraction `e : F ⋙ G ≅ 𝟭 C`, which is
+then faithful, is an equivalence whose inverse is `G` and whose unit is `e.symm`. -/
+-- Exposed so that its functor, inverse and unit can be read off by unfolding it.
+@[expose]
+noncomputable def equivOfCompIso : C ≌ D :=
+  haveI : F.IsEquivalence := { faithful := Faithful.of_comp_iso e }
+  -- The chosen inverse of `F` is replaced by `G`, through the isomorphism
+  -- `inverse ≅ inverse ⋙ 𝟭 C ≅ G` obtained from `e.symm : 𝟭 C ≅ F ⋙ G`.
+  let E := F.asEquivalence.changeInverse
+    ((rightUnitor _).symm ≪≫ Iso.inverseCompIso (G := F.asEquivalence) e.symm)
+  -- `Equivalence.mk` keeps its counit `e` and adjusts its unit, so the unit of the symmetric
+  -- equivalence is `e.symm`.
+  (Equivalence.mk G F E.counitIso.symm e).symm
+
+/-- The forward functor of `equivOfCompIso` is `F`. -/
+@[simp]
+theorem equivOfCompIso_functor : (F.equivOfCompIso e).functor = F :=
+  (rfl)
+
+/-- The inverse functor of `equivOfCompIso` is the retraction `G`. -/
+@[simp]
+theorem equivOfCompIso_inverse : (F.equivOfCompIso e).inverse = G :=
+  (rfl)
+
+/-- The unit of `equivOfCompIso` is the inverse of the retraction isomorphism. -/
+@[simp]
+theorem equivOfCompIso_unitIso : (F.equivOfCompIso e).unitIso = e.symm :=
+  (rfl)
+
+end equivOfCompIso
+
+variable (L : C ⥤ D) [L.Full] {R : D ⥤ C} (e : L ⋙ R ≅ 𝟭 C)
 
 /-- A full functor `L` with a retraction `e : L ⋙ R ≅ 𝟭 C`, which is then fully faithful, is an
 equivalence onto its essential image whose inverse is `R` restricted to the essential image and
@@ -47,18 +87,9 @@ whose unit is `e.symm`. -/
 -- `𝟭 C`, which are the composite and the identity of the equivalence only by unfolding it.
 @[expose]
 noncomputable def equivEssImageOfCompIso : C ≌ L.EssImageSubcategory :=
-  haveI : L.Faithful := Faithful.of_comp_iso e
-  -- The chosen inverse of `L.toEssImage` is replaced by `L.essImage.ι ⋙ R`, through the
-  -- isomorphism `inverse ≅ inverse ⋙ L ⋙ R ≅ (inverse ⋙ L.toEssImage) ⋙ ι ⋙ R ≅ ι ⋙ R`.
-  let E := L.toEssImage.asEquivalence.changeInverse ((Functor.rightUnitor _).symm ≪≫
-    Functor.isoWhiskerLeft L.toEssImage.asEquivalence.inverse
-      (e.symm ≪≫ Functor.isoWhiskerRight L.toEssImageCompι.symm R ≪≫
-        Functor.associator _ _ _) ≪≫
-    (Functor.associator _ _ _).symm ≪≫
-    Functor.isoWhiskerRight L.toEssImage.asEquivalence.counitIso _ ≪≫ Functor.leftUnitor _)
-  -- `Equivalence.mk` keeps its counit `e` and adjusts its unit, so the unit of the symmetric
-  -- equivalence is `e.symm`.
-  (Equivalence.mk (L.essImage.ι ⋙ R) L.toEssImage E.counitIso.symm e).symm
+  -- `e` is taken as a retraction of `L.toEssImage`: the composite `L.toEssImage ⋙ L.essImage.ι ⋙ R`
+  -- is `L ⋙ R` by unfolding, as `L.toEssImageCompι` is the identity isomorphism.
+  L.toEssImage.equivOfCompIso (G := L.essImage.ι ⋙ R) e
 
 /-- The forward functor of `equivEssImageOfCompIso` is the corestriction of `L` to its essential
 image. -/

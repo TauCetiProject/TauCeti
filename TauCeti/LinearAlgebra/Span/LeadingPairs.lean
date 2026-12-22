@@ -1,0 +1,174 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.LinearAlgebra.Dual.Lemmas
+
+/-!
+# Leading coefficient pairs of two flags
+
+A vector common to two flags spanned by ordered families can be represented in both families.
+To test whether prescribed leading coefficients can occur, it suffices to compare the two
+leading terms against linear forms killing all the earlier vectors of both families. For
+consecutive steps, those linear forms kill every term in a shifted relation except the new
+leading terms. This permits lifting coefficient pairs without choosing bases for the flag
+intersections.
+
+The dual test and shift are the algebraic steps in `pairOccursInColumnsAt_of_forall_mul_vecMul_eq`
+and `pairOccursAt_succ` in lsernau/grh-lean, `New/Spanning/Unfolding/Climbing.lean` at `72fead1`.
+-/
+
+public section
+
+open Finset Submodule
+
+namespace TauCeti
+
+variable {K V ι : Type*} [PartialOrder ι] [LocallyFiniteOrderBot ι]
+
+section Semiring
+
+variable [Semiring K] [AddCommMonoid V] [Module K V]
+
+/-- The two initial segments of `v` and `w` through `j` have a common vector with coefficients
+`a` and `b` at `j`, respectively. The earlier coefficients are unrestricted. -/
+def PairOccursInColumnsAt (v w : ι → V) (j : ι) (a b : K) : Prop :=
+  ∃ x y : ι → K,
+    (∑ i ∈ Iio j, x i • v i) + a • v j = (∑ i ∈ Iio j, y i • w i) + b • w j
+
+/-- A leading pair occurs exactly when the two leading terms can be completed to the same
+vector using coefficients at indices strictly below `j`. -/
+theorem pairOccursInColumnsAt_iff {v w : ι → V} {j : ι} {a b : K} :
+    PairOccursInColumnsAt v w j a b ↔
+      ∃ x y : ι → K,
+        (∑ i ∈ Iio j, x i • v i) + a • v j = (∑ i ∈ Iio j, y i • w i) + b • w j := .rfl
+
+end Semiring
+
+section Ring
+
+variable [Ring K] [AddCommGroup V] [Module K V]
+
+/-- Leading coefficients can be realized precisely when the difference of the leading terms
+lies in the sum of the two earlier spans. -/
+theorem pairOccursInColumnsAt_iff_sub_mem_span {v w : ι → V} {j : ι} {a b : K} :
+    PairOccursInColumnsAt v w j a b ↔
+      a • v j - b • w j ∈ span K (v '' Set.Iio j ∪ w '' Set.Iio j) := by
+  have hspan (z : ι → V) (u : V) :
+      u ∈ span K (z '' Set.Iio j) ↔ ∃ c : ι → K, ∑ i ∈ Iio j, c i • z i = u := by
+    simpa only [Finset.coe_Iio] using
+      (mem_span_image_finset_iff_exists_fun' (R := K) (v := z) (x := u) (s := Iio j))
+  rw [span_union]
+  constructor
+  · rintro ⟨x, y, h⟩
+    have hx := (hspan v _).2 ⟨x, rfl⟩
+    have hy := (hspan w _).2 ⟨y, rfl⟩
+    have he : a • v j - b • w j = (∑ i ∈ Iio j, y i • w i) - ∑ i ∈ Iio j, x i • v i := by
+      calc
+        _ = ((∑ i ∈ Iio j, x i • v i) + a • v j) -
+            (∑ i ∈ Iio j, x i • v i) - b • w j := by abel
+        _ = _ := by rw [h]; abel
+    rw [he]
+    exact mem_sup.mpr ⟨-_, neg_mem hx, _, hy, by abel⟩
+  · intro h
+    obtain ⟨u, hu, t, ht, he⟩ := mem_sup.mp h
+    obtain ⟨x, hx⟩ := (hspan v _).1 (neg_mem hu)
+    obtain ⟨y, hy⟩ := (hspan w _).1 ht
+    exact ⟨x, y, by rw [hx, hy, eq_add_of_sub_eq he.symm]; abel⟩
+
+end Ring
+
+section Semiring
+
+variable [Semiring K] [AddCommMonoid V] [Module K V]
+
+/-- For finite index types, a leading pair is witnessed by a relation between full coordinate
+vectors, both supported on the closed initial segment. -/
+theorem pairOccursInColumnsAt_iff_exists_sum_eq [Fintype ι] {v w : ι → V} {j : ι} {a b : K} :
+    PairOccursInColumnsAt v w j a b ↔
+      ∃ x y : ι → K, (∑ i, x i • v i) = (∑ i, y i • w i) ∧ x j = a ∧ y j = b ∧
+        ∀ i, ¬ i ≤ j → x i = 0 ∧ y i = 0 := by
+  classical
+  have hsum (z : ι → V) (x : ι → K) (hx : ∀ i, ¬ i ≤ j → x i = 0) :
+      (∑ i, x i • z i) = (∑ i ∈ Iio j, x i • z i) + x j • z j := by
+    rw [sum_Iio_add_eq_sum_Iic]
+    exact (sum_subset (subset_univ (Iic j)) fun i _ hi ↦ by
+      rw [hx i (fun h ↦ hi (mem_Iic.mpr h)), zero_smul]).symm
+  let extend (x : ι → K) (c : K) (i : ι) : K := if i = j then c else if i < j then x i else 0
+  have hzero x c i (hi : ¬ i ≤ j) : extend x c i = 0 := by
+    have hne : i ≠ j := fun h ↦ hi h.le
+    have hlt : ¬ i < j := fun h ↦ hi h.le
+    simp [extend, hne, hlt]
+  have hext (z : ι → V) (x : ι → K) (c : K) :
+      (∑ i, extend x c i • z i) = (∑ i ∈ Iio j, x i • z i) + c • z j := by
+    have hj : extend x c j = c := by simp [extend]
+    rw [hsum z _ (hzero x c), hj]
+    congr 1
+    exact sum_congr rfl fun i hi ↦ by
+      have hij := mem_Iio.mp hi
+      simp [extend, hij, hij.ne]
+  constructor
+  · rintro ⟨x, y, h⟩
+    refine ⟨extend x a, extend y b, ?_, by simp [extend], by simp [extend],
+      fun i hi ↦ ⟨hzero x a i hi, hzero y b i hi⟩⟩
+    rwa [hext, hext]
+  · rintro ⟨x, y, h, hx, hy, hz⟩
+    refine ⟨x, y, ?_⟩
+    simpa only [hsum v x (fun i hi ↦ (hz i hi).1), hsum w y (fun i hi ↦ (hz i hi).2),
+      hx, hy] using h
+
+end Semiring
+
+section Field
+
+variable [Field K] [AddCommGroup V] [Module K V]
+
+/-- A leading pair occurs if and only if all linear forms vanishing on both earlier
+segments give the same value on the two prescribed leading terms. -/
+theorem pairOccursInColumnsAt_iff_forall_dual_apply_eq {v w : ι → V} {j : ι} {a b : K} :
+    PairOccursInColumnsAt v w j a b ↔
+      ∀ ℓ : Module.Dual K V, (∀ i < j, ℓ (v i) = 0) → (∀ i < j, ℓ (w i) = 0) →
+        a * ℓ (v j) = b * ℓ (w j) := by
+  rw [pairOccursInColumnsAt_iff_sub_mem_span,
+    ← Subspace.forall_mem_dualAnnihilator_apply_eq_zero_iff]
+  have hann (ℓ : Module.Dual K V) :
+      ℓ ∈ (span K (v '' Set.Iio j ∪ w '' Set.Iio j)).dualAnnihilator ↔
+        (∀ i < j, ℓ (v i) = 0) ∧ (∀ i < j, ℓ (w i) = 0) := by
+    rw [← SetLike.mem_coe, coe_dualAnnihilator_span, Set.mem_ofPred_eq, Set.union_subset_iff]
+    simp only [Set.subset_def, SetLike.mem_coe, LinearMap.mem_ker, Set.forall_mem_image,
+      Set.mem_Iio]
+  simp only [hann, and_imp, map_sub, map_smul, smul_eq_mul, sub_eq_zero]
+
+variable {n : ℕ} {v w : Fin (n + 1) → V} {a b : K}
+
+/-- A pair occurring at `j.castSucc` also occurs at `j.succ` if, for every common relation
+supported through `j.castSucc`, shifting it by one gives equal values under every linear form
+vanishing on both prefixes through `j.castSucc`. The shift drops the zero coefficient at the
+last index. -/
+theorem PairOccursInColumnsAt.succ_of_forall_dual_apply_shift_eq {j : Fin n}
+    (h : PairOccursInColumnsAt v w j.castSucc a b)
+    (hshift : ∀ (x y : Fin (n + 1) → K), (∑ i, x i • v i) = (∑ i, y i • w i) →
+      (∀ i > j.castSucc, x i = 0 ∧ y i = 0) →
+      ∀ ℓ : Module.Dual K V, (∀ i < j.succ, ℓ (v i) = 0) → (∀ i < j.succ, ℓ (w i) = 0) →
+        (∑ i : Fin n, x i.castSucc * ℓ (v i.succ)) = ∑ i : Fin n, y i.castSucc * ℓ (w i.succ)) :
+    PairOccursInColumnsAt v w j.succ a b := by
+  obtain ⟨x, y, hxy, hx, hy, hz⟩ := pairOccursInColumnsAt_iff_exists_sum_eq.mp h
+  refine pairOccursInColumnsAt_iff_forall_dual_apply_eq.mpr fun ℓ hv hw ↦ ?_
+  have hs (z : Fin (n + 1) → V) (c : Fin (n + 1) → K)
+      (hc : ∀ i > j.castSucc, c i = 0) (hℓ : ∀ i < j.succ, ℓ (z i) = 0) :
+      (∑ i : Fin n, c i.castSucc * ℓ (z i.succ)) = c j.castSucc * ℓ (z j.succ) := by
+    apply Fintype.sum_eq_single j
+    intro i hi
+    rcases lt_or_gt_of_ne hi with hlt | hgt
+    · rw [hℓ _ (Fin.succ_lt_succ_iff.mpr hlt), mul_zero]
+    · rw [hc _ (Fin.castSucc_lt_castSucc_iff.mpr hgt), zero_mul]
+  have htest := hshift x y hxy (fun i hi ↦ hz i hi.not_ge) ℓ hv hw
+  rwa [hs v x (fun i hi ↦ (hz i hi.not_ge).1) hv,
+    hs w y (fun i hi ↦ (hz i hi.not_ge).2) hw, hx, hy] at htest
+
+end Field
+
+end TauCeti

@@ -64,6 +64,9 @@ equivalence relations of every cardinality this gives:
 * the Scott sentence of a countable equivalence relation holds in an equivalence relation of any
   cardinality exactly when the two have equally many classes of each size.
 
+A single class of finite size is already seen at a finite depth: if `r` has a class of exactly
+`m` elements and `s` has none, the two graphs are not back-and-forth equivalent at depth `m + 1`.
+
 ## Main results
 
 * `Setoid.isExtensionPair_fromRel`: a relation with no more classes than a relation with
@@ -73,6 +76,8 @@ equivalence relations of every cardinality this gives:
 * `Setoid.enatCard_quotient_eq_of_potentialIso` and `Setoid.infinite_of_potentialIso`.
 * `Setoid.realize_scottSentence_fromRel_iff_of_infinite`.
 * `TauCeti.nonempty_relIso_ker_fst_iff`.
+* `Setoid.not_bfEquiv_fromRel_of_encard_eq`: a class of `m` elements that has no counterpart of
+  the same size is seen at depth `m + 1`.
 * `Setoid.potentialIso_fromRel_iff` and `Setoid.nonempty_relIso_iff`: classification by the
   number of classes of each size.
 * `Setoid.realize_scottSentence_fromRel_iff`.
@@ -118,8 +123,8 @@ private theorem encard_range_mk_eq {n : ℕ} {a : Fin n → V} {b : Fin n → W}
       SameAtomicType (L := Language.graph) a b) :
     (Set.range (Quotient.mk r ∘ a)).encard = (Set.range (Quotient.mk s ∘ b)).encard := by
   obtain ⟨-, hrel⟩ := (sameAtomicType_fromRel_iff r s a b).mp h
-  simpa only [Set.image_univ] using Set.encard_image_eq_encard_image_of_eq_iff
-    (fun i j => by simpa [Quotient.eq] using hrel i j) Set.univ
+  simpa only [Set.image_univ] using Set.encard_image_eq_encard_image_of_eq_iff (I := Set.univ)
+    fun i _ j _ => by simpa [Quotient.eq] using hrel i j
 
 /-- If `s` has at least as many classes as `r`, a new class of `r` beyond those met by `a` is
 matched by a class of `s` beyond those met by a tuple `b` with the same atomic type. -/
@@ -251,7 +256,7 @@ private theorem encard_ofPred_rel_inter_range_eq {n : ℕ} {a : Fin n → V} {b 
     ({x | r x (a i)} ∩ Set.range a).encard = ({y | s y (b i)} ∩ Set.range b).encard := by
   obtain ⟨heq, hrel⟩ := (sameAtomicType_fromRel_iff r s a b).mp h
   rw [← Set.image_preimage_eq_inter_range, ← Set.image_preimage_eq_inter_range,
-    Set.encard_image_eq_encard_image_of_eq_iff heq]
+    Set.encard_image_eq_encard_image_of_eq_iff fun i _ j _ => heq i j]
   simp only [Set.preimage_ofPred_eq, hrel]
 
 /-- Extending a tuple by `w` removes `w` from the elements of the class of an old entry that are
@@ -336,8 +341,8 @@ private theorem encard_classes_le_of_isTupleBFSystem {S : Set (Σ n, (Fin n → 
     refine Set.ext fun c => ⟨?_, fun hc => ⟨t.equivFin ⟨c, hc⟩, trivial, by simp [ha]⟩⟩
     rintro ⟨i, -, rfl⟩
     simp [ha]
-  rw [← htm, ← hrange, Set.encard_image_eq_encard_image_of_eq_iff
-    (g := fun i => {y | s y (b i)}) fun i j => by rw [ofPred_rel_eq_iff, ofPred_rel_eq_iff, hrel] ]
+  rw [← htm, ← hrange, Set.encard_image_eq_encard_image_of_eq_iff (g := fun i => {y | s y (b i)})
+    fun i _ j _ => by rw [ofPred_rel_eq_iff, ofPred_rel_eq_iff, hrel] ]
   refine Set.encard_le_encard ?_
   rintro _ ⟨i, -, rfl⟩
   refine ⟨s.mem_classes (b i), ?_⟩
@@ -395,6 +400,68 @@ theorem realize_scottSentence_fromRel_iff_of_infinite [Countable V]
   · exact (infEquivAt_iff.mp ((potentialIso_fromRel hr hs hcard).infEquivAt ℕ) _).mp
       (realize_scottSentence_self V)
 
+/-! ### A class of a given finite size is seen at a finite depth -/
+
+/-- **A class of `m` elements is seen at depth `m + 1`.** If some class of `r` has exactly `m`
+elements and no class of `s` does, the graphs of `r` and `s` are not back-and-forth equivalent at
+depth `m + 1`. -/
+theorem not_bfEquiv_fromRel_of_encard_eq {m : ℕ} {x : V} (hx : {x' | r x x'}.encard = m)
+    (hs : ∀ y : W, {y' | s y y'}.encard ≠ m) :
+    letI := (fromRel r).structure
+    letI := (fromRel s).structure
+    ¬ BFEquiv (L := Language.graph) ((m + 1 : ℕ) : Ordinal.{o}) 0 (Fin.elim0 : Fin 0 → V)
+      (Fin.elim0 : Fin 0 → W) := by
+  let := (fromRel r).structure
+  let := (fromRel s).structure
+  -- In `m` moves the elements of the class are matched with `m` distinct pairwise related elements
+  -- of `W`, whose class then has a further element; that element has no partner in the class of
+  -- `x`.
+  intro h
+  -- Enumerate the class `C` of `x` as `a : Fin m → V`.
+  set C := {x' | r x x'}
+  let := (Set.finite_of_encard_eq_coe hx).fintype
+  let e : C ≃ Fin m := Fintype.equivFinOfCardEq <| by
+    have hC := Set.encard_eq_coe_toFinset_card C
+    rw [hx, Set.toFinset_card] at hC
+    exact_mod_cast hC.symm
+  let a : Fin m → V := fun i => (e.symm i).val
+  have ha (i : Fin m) : r x (a i) := (e.symm i).property
+  have hm : 0 < m := Nat.pos_of_ne_zero fun h0 => by
+    have : C = ∅ := Set.encard_eq_zero.mp (by rw [hx, h0, Nat.cast_zero])
+    exact (Set.eq_empty_iff_forall_notMem.mp this) x (r.refl' x)
+  -- The first player names `a`, the second answers by some `b`.
+  have h' : BFEquiv (L := Language.graph) (1 + (m : Ordinal.{o})) 0 (Fin.elim0 : Fin 0 → V)
+      (Fin.elim0 : Fin 0 → W) := by
+    rwa [← Nat.cast_one, ← Nat.cast_add, add_comm]
+  obtain ⟨b, hb⟩ := BFEquiv.exists_bfEquiv_append m h' a
+  rw [elim0_append, elim0_append] at hb
+  have hab : BFEquiv (L := Language.graph) (1 : Ordinal.{o}) m a b := by
+    convert hb.comp (Fin.cast (Nat.zero_add m).symm) using 1 <;> funext i <;> simp
+  obtain ⟨hab, -, hback⟩ := (BFEquiv.one a b).mp hab
+  obtain ⟨heq, hrel⟩ := (sameAtomicType_fromRel_iff r s a b).mp hab
+  -- The class of `b i₀` strictly contains the range of `b`.
+  let i₀ : Fin m := ⟨0, hm⟩
+  have hbinj : Function.Injective b := fun i j hij =>
+    e.symm.injective (Subtype.ext ((heq i j).mpr hij))
+  obtain ⟨w, hw, hwb⟩ : ∃ w, s (b i₀) w ∧ ∀ j, b j ≠ w := by
+    by_contra! hcon
+    refine hs (b i₀) ?_
+    have : {y' | s (b i₀) y'} = Set.range b := by
+      refine Set.Subset.antisymm (fun w hw => hcon w hw) ?_
+      rintro _ ⟨j, rfl⟩
+      exact (hrel i₀ j).mp (r.trans' (r.symm' (ha i₀)) (ha j))
+    rw [this, ← Set.image_univ, hbinj.encard_image, Set.encard_univ, ENat.card_eq_coe_fintype_card,
+      Fintype.card_fin]
+  -- The further element `w` has no answer in the class of `x`.
+  obtain ⟨v, hv⟩ := hback w
+  obtain ⟨hveq, hvrel⟩ := (sameAtomicType_fromRel_iff r s _ _).mp hv
+  have hvC : r x v := r.trans' (ha i₀) (by
+    simpa only [snoc_castSucc, snoc_last] using (hvrel (castSucc i₀) (last m)).mpr (by
+      simpa only [snoc_castSucc, snoc_last] using hw))
+  have := (hveq (castSucc (e ⟨v, hvC⟩)) (last m)).mp (by simp [a])
+  simp only [snoc_castSucc, snoc_last] at this
+  exact hwb _ this
+
 /-! ### Classification by the number of classes of each size -/
 
 /-- If no size of class occurs more often in `r` than in `s`, the class of an element not related
@@ -417,7 +484,7 @@ private theorem exists_forall_not_rel_encard_eq
     rw [ofPred_rel_eq_iff, ofPred_rel_eq_iff, hrel]
   have hlt : ((fun i => {y' | s y' (b i)}) '' I).encard <
       {c ∈ r.classes | c.encard = {x' | r x' x}.encard}.encard := by
-    rw [← Set.encard_image_eq_encard_image_of_eq_iff hfg]
+    rw [← Set.encard_image_eq_encard_image_of_eq_iff fun i _ j _ => hfg i j]
     refine ((Set.toFinite I).image _).encard_lt_encard ((Set.ssubset_iff_of_subset ?_).mpr
       ⟨_, ⟨r.mem_classes x, rfl⟩, ?_⟩)
     · rintro _ ⟨i, hi, rfl⟩

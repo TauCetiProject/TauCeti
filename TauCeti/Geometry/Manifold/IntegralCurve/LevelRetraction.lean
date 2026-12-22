@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorField.ModelChart
 import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.Flow.Diffeomorph
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 
 /-!
 # Smooth retraction onto a regular zero level along a flow
@@ -147,7 +148,7 @@ private theorem exists_antisymmetrization (τ : M ≃ₘ^∞⟮𝓘(ℝ, E), �
   -- Since `f ∘ τ = -f`, `df_{τ y} ∘ dτ_y = -df_y`.
   have hdfτ : ∀ y w, mvfderiv 𝓘(ℝ, E) f (τ y) (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) τ y w) =
       -mvfderiv 𝓘(ℝ, E) f y w := fun y w ↦ by
-    have h := congrArg (fun L ↦ L w) (τ.mvfderiv_comp_diffeomorph hn f y)
+    have h := congrArg (fun L ↦ L w) ((τ.isLocalDiffeomorph y).mvfderiv_comp hn f)
     have hfτ' : f ∘ τ = -f := funext hfτ
     simp only [hfτ', mvfderiv_neg, neg_apply,
       ContinuousLinearMap.comp_apply] at h

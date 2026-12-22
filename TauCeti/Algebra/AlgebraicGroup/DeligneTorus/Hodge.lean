@@ -89,8 +89,7 @@ the character `(-p, -q)` of the complexified comodule. -/
 noncomputable def hodgeComponent (p q : ℤ) : Submodule ℂ (ℂ ⊗[ℝ] V) :=
   letI := Comodule.baseChange (R := ℝ) (H := S) (M := V) ℂ
   DiagonalizableGroup.weightSpace (R := ℂ) (C := ℂ ⊗[ℝ] S) (ℂ ⊗[ℝ] V)
-    ((splittingBialgEquiv : ℂ ⊗[ℝ] S →ₐc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) :
-      ℂ ⊗[ℝ] S →ₗc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
+    splittingBialgEquiv.toBialgHom.toCoalgHom
     (Multiplicative.ofAdd (-p, -q))
 
 /-- `V^{p,q}` is the weight space of the character `(-p, -q)` of the comodule `ℂ ⊗[ℝ] V` over
@@ -99,8 +98,7 @@ theorem hodgeComponent_def (p q : ℤ) :
     letI := Comodule.baseChange (R := ℝ) (H := S) (M := V) ℂ
     hodgeComponent V p q =
       DiagonalizableGroup.weightSpace (R := ℂ) (C := ℂ ⊗[ℝ] S) (ℂ ⊗[ℝ] V)
-        ((splittingBialgEquiv : ℂ ⊗[ℝ] S →ₐc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) :
-          ℂ ⊗[ℝ] S →ₗc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
+        splittingBialgEquiv.toBialgHom.toCoalgHom
         (Multiplicative.ofAdd (-p, -q)) :=
   (rfl)
 
@@ -143,14 +141,14 @@ theorem endOfPoint_rTensor_of_mem_hodgeComponent (g : WithConv (S →ₐ[ℝ] R)
     (AlgHom.liftEquiv ℝ ℂ S R g.ofConv).comp
       (splittingBialgEquiv.symm : MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)) →ₐ[ℂ] ℂ ⊗[ℝ] S)
   have hχ :
-      χ.comp ((splittingBialgEquiv : ℂ ⊗[ℝ] S →ₐc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) :
+      χ.comp (splittingBialgEquiv.toBialgHom :
         _ →ₐ[ℂ] _) = AlgHom.liftEquiv ℝ ℂ S R g.ofConv :=
     AlgHom.ext fun x ↦ by simp [χ]
   have hχ' : χ (MonoidAlgebra.single (Multiplicative.ofAdd (-p, -q)) 1) =
       characterGroup R (.ofAdd (-p, -q)) g := by
     simp [χ, liftEquiv_splittingBialgEquiv_symm_single, -splittingBialgEquiv_symm_single]
   have h := DiagonalizableGroup.endOfPoint_tmul_of_mem_weightSpace (C := ℂ ⊗[ℝ] S) (ℂ ⊗[ℝ] V)
-    (splittingBialgEquiv : ℂ ⊗[ℝ] S →ₐc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) χ 1
+    splittingBialgEquiv.toBialgHom χ 1
     ((hodgeComponent_def V p q).le hv)
   rw [hχ, one_mul, hχ'] at h
   exact (endOfPoint_liftEquiv_one_tmul_eq_tmul_iff _ _ v).mp h
@@ -200,19 +198,13 @@ theorem mem_hodgeComponent_iff {p q : ℤ} {v : ℂ ⊗[ℝ] V} :
   · rw [endOfPoint_rTensor_of_mem_hodgeComponent _ hv, characterGroup_splittingPoint]
   · let _ := Comodule.baseChange (R := ℝ) (H := S) (M := V) ℂ
     have hiff := DiagonalizableGroup.mem_weightSpace_iff_endOfPoint (R := ℂ) (C := ℂ ⊗[ℝ] S)
-      (ℂ ⊗[ℝ] V) (splittingBialgEquiv : ℂ ⊗[ℝ] S →ₐc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
+      (ℂ ⊗[ℝ] V) splittingBialgEquiv.toBialgHom
       (Multiplicative.ofAdd (-p, -q)) v
-    -- match the projections in `hiff` with the coercions in `hodgeComponent_def`
-    have hcoalg : BialgHom.toCoalgHom
-        (splittingBialgEquiv : ℂ ⊗[ℝ] S →ₐc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) =
-          ((splittingBialgEquiv : ℂ ⊗[ℝ] S →ₐc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) :
-            _ →ₗc[ℂ] _) :=
-      CoalgHom.ext fun x ↦ by rw [BialgHom.toCoalgHom_apply, BialgHom.coe_toCoalgHom]
     have halg :
-        (splittingBialgEquiv : ℂ ⊗[ℝ] S →ₐc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))).toAlgHom =
+        splittingBialgEquiv.toBialgHom.toAlgHom =
           AlgHom.liftEquiv ℝ ℂ S _ splittingPoint.ofConv :=
       AlgHom.ext fun x ↦ by simp [← splittingBialgEquiv_toAlgHom]
-    rw [hcoalg, ← hodgeComponent_def, halg] at hiff
+    rw [← hodgeComponent_def, halg] at hiff
     exact hiff.mpr ((endOfPoint_liftEquiv_one_tmul_eq_tmul_iff _ _ v).mpr hv)
 
 end Points
@@ -228,8 +220,7 @@ private theorem hodgeComponent_eq_comp :
     letI := Comodule.baseChange (R := ℝ) (H := S) (M := V) ℂ
     (fun pq : ℤ × ℤ ↦ hodgeComponent V pq.1 pq.2) =
       DiagonalizableGroup.weightSpace (R := ℂ) (C := ℂ ⊗[ℝ] S) (ℂ ⊗[ℝ] V)
-        ((splittingBialgEquiv : ℂ ⊗[ℝ] S →ₐc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) :
-          _ →ₗc[ℂ] _) ∘ hodgeIndexEquiv :=
+        splittingBialgEquiv.toBialgHom.toCoalgHom ∘ hodgeIndexEquiv :=
   funext fun pq ↦ hodgeComponent_def V pq.1 pq.2
 
 variable (V) in
@@ -239,8 +230,7 @@ theorem isInternal_hodgeComponent :
     DirectSum.IsInternal fun pq : ℤ × ℤ ↦ hodgeComponent V pq.1 pq.2 := by
   let _ := Comodule.baseChange (R := ℝ) (H := S) (M := V) ℂ
   have h := DiagonalizableGroup.isInternal_weightSpace (R := ℂ) (C := ℂ ⊗[ℝ] S) (ℂ ⊗[ℝ] V)
-    ((splittingBialgEquiv : ℂ ⊗[ℝ] S →ₐc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) :
-      ℂ ⊗[ℝ] S →ₗc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
+    splittingBialgEquiv.toBialgHom.toCoalgHom
   -- the weight decomposition is stated with classical decidable equality on the characters
   let _ : DecidableEq (Multiplicative (ℤ × ℤ)) := Classical.decEq _
   rw [hodgeComponent_eq_comp]
@@ -255,8 +245,7 @@ theorem finite_setOf_hodgeComponent_ne_bot [Module.Finite ℝ V] :
     {pq : ℤ × ℤ | hodgeComponent V pq.1 pq.2 ≠ ⊥}.Finite := by
   let _ := Comodule.baseChange (R := ℝ) (H := S) (M := V) ℂ
   have h := DiagonalizableGroup.finite_setOf_weightSpace_ne_bot (R := ℂ) (C := ℂ ⊗[ℝ] S) (ℂ ⊗[ℝ] V)
-    ((splittingBialgEquiv : ℂ ⊗[ℝ] S →ₐc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) :
-      ℂ ⊗[ℝ] S →ₗc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
+    splittingBialgEquiv.toBialgHom.toCoalgHom
   rw [← Set.preimage_ofPred_eq (p := (· ≠ ⊥)) (f := fun pq : ℤ × ℤ ↦ hodgeComponent V pq.1 pq.2),
     hodgeComponent_eq_comp, Set.preimage_comp]
   exact h.preimage hodgeIndexEquiv.injective.injOn
@@ -342,12 +331,11 @@ theorem _root_.Submodule.stabilizerHopfIdeal_eq_bot_iff_eq_iSup_inf_hodgeCompone
   -- the complexified representation, as a comodule over `ℂ[ℤ²]` through the splitting
   let _ := Comodule.Corestrict (R := ℂ) (M := ℂ ⊗[ℝ] V) (C := ℂ ⊗[ℝ] S)
     (D := MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
-    ((splittingBialgEquiv : ℂ ⊗[ℝ] S →ₐc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) :
-      ℂ ⊗[ℝ] S →ₗc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ)))
+    splittingBialgEquiv.toBialgHom.toCoalgHom
   have h := (N.baseChange ℂ).stabilizerHopfIdeal_corestrict_eq_bot_iff (H₁ := ℂ ⊗[ℝ] S)
-    (H₂ := MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) splittingBialgEquiv
-  rw [BialgHom.toCoalgHom_eq_ofClass, HopfIdeal.toIdeal_le_ker_iff_of_injective
-    (f := ((splittingBialgEquiv : ℂ ⊗[ℝ] S →ₐc[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) :
+    (H₂ := MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))) splittingBialgEquiv.toBialgHom
+  rw [HopfIdeal.toIdeal_le_ker_iff_of_injective
+    (f := (splittingBialgEquiv.toBialgHom :
       ℂ ⊗[ℝ] S →ₐ[ℂ] MonoidAlgebra ℂ (Multiplicative (ℤ × ℤ))))
     splittingBialgEquiv.injective] at h
   have hV (pq : ℤ × ℤ) := congrFun (hodgeComponent_eq_comp (V := V)) pq

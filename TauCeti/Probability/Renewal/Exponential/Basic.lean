@@ -125,6 +125,16 @@ theorem hasLaw_renewalCountNat_poissonMeasure (hindep : iIndepFun T P)
       ← measure_le_renewalCountNat_of_expMeasure hindep hlaw t m.succ_ne_zero]
     simp [preimage]
 
+/-- If the first increment has an exponential law, then the count at time `0` vanishes almost
+surely. -/
+theorem ae_renewalCountNat_zero_eq_zero_of_expMeasure
+    (hlaw : HasLaw (fun ω ↦ (T 0 ω : ℝ)) (expMeasure r) P) :
+    ∀ᵐ ω ∂P, renewalCountNat T 0 ω = 0 := by
+  filter_upwards [ae_pos_of_hasLaw_expMeasure hlaw] with ω hω
+  have h0 : renewalCount T 0 ω = (0 : ℕ) :=
+    renewalCount_eq_natCast_iff.2 ⟨by simp, by simpa [arrival_succ] using hω⟩
+  exact Nat.le_zero.1 (by exact_mod_cast (natCast_renewalCountNat_le T 0 ω).trans h0.le)
+
 /-- For independent exponential increments of rate `r`, the count at time `t` equals `n` with
 the Poisson probability `exp (-(r * t)) * (r * t) ^ n / n!`. -/
 theorem measureReal_renewalCountNat_eq_of_expMeasure (hindep : iIndepFun T P)

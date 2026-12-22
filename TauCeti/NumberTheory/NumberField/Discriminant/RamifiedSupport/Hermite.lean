@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Discriminant.RamifiedSupport.Basic
 import TauCeti.NumberTheory.NumberField.LocalGlobal.Different.Wild
 import TauCeti.NumberTheory.RamificationInertia.Tower
+import Mathlib.RingTheory.RamificationInertia.Ramification
 
 /-!
 # Extensions of bounded degree unramified outside a finite set
@@ -101,11 +102,15 @@ theorem differentIdeal_dvd_map_span_factorial_mul_prod_ramifiedSupport :
       exact Nat.cast_dvd_cast (Nat.dvd_factorial (P.ramificationIdx_pos (𝓞 K)) hen)
     -- `e ≤ v_P(𝔯)`, since `𝔯 ≤ 𝔭` and `𝔭 𝓞_L ≤ P ^ e`
     have he𝔯 : e ≤ multiplicity P (𝔯.map (algebraMap (𝓞 K) (𝓞 L))) := by
-      refine (FiniteMultiplicity.of_prime_left hP h𝔯).le_multiplicity_of_pow_dvd ?_
-      rw [Ideal.dvd_iff_le, he,
-        ← Ideal.ramificationIdx'_eq_ramificationIdx v.asIdeal P v.ne_bot]
-      exact (Ideal.map_mono (Ideal.prod_le_inf.trans
-        (Finset.inf_le (f := HeightOneSpectrum.asIdeal) hv))).trans Ideal.le_pow_ramificationIdx'
+      have h𝔯v : 𝔯 ≤ v.asIdeal :=
+        Ideal.prod_le_inf.trans (Finset.inf_le (f := HeightOneSpectrum.asIdeal) hv)
+      have h𝔯0 : 𝔯 ≠ ⊥ := fun h ↦ h𝔯 (by rw [h, Ideal.map_bot])
+      have h1 : 1 ≤ multiplicity v.asIdeal 𝔯 :=
+        (FiniteMultiplicity.of_prime_left (Ideal.prime_of_isPrime v.ne_bot v.isPrime)
+          h𝔯0).le_multiplicity_of_pow_dvd (by rw [pow_one]; exact Ideal.dvd_iff_le.mpr h𝔯v)
+      rw [Ideal.IsDedekindDomain.multiplicity_map_eq_ramificationIdx_mul v.asIdeal P hP.ne_zero 𝔯,
+        he]
+      exact Nat.le_mul_of_pos_right _ h1
     omega
   · rw [multiplicity_eq_zero_of_not_dvd
       (not_dvd_differentIdeal_iff.mpr (isUnramifiedAway_ramifiedSupport v hv P))]

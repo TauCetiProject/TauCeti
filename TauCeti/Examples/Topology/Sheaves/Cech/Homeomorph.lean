@@ -6,7 +6,7 @@ Authors: Kim Morrison
 module
 
 public import TauCeti.Topology.Sheaves.Cech.Homeomorph
-public import TauCeti.Topology.Sheaves.Cech.Skyscraper
+public import TauCeti.Topology.Sheaves.Cech.Skyscraper.Basic
 public import TauCeti.Topology.Sheaves.Cech.LongExactSequence
 public import Mathlib.Topology.Compactification.OnePoint.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf

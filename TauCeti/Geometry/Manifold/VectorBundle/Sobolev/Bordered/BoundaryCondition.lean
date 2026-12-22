@@ -79,12 +79,14 @@ boundary points matter. In pseudoholomorphic curve theory `L` is a smooth totall
 `F ⊆ E|∂Σ`, and this is the space `W^{1,p}_F(Σ, E)`. -/
 def withBoundaryIn (hp : 2 < p) (L : ∀ x, Submodule ℝ (V x)) :
     Submodule ℝ (BorderedSobolevSection A p 1) :=
-  ⨅ x ∈ (borderedInterior M : Set M)ᶜ, (L x).comap (evalL (A := A) hp x).toLinearMap
+  ⨅ x ∈ (borderedInterior M : Set M)ᶜ,
+    (L x).comap (evalL (A := A) (two_lt_natCast_one_mul hp) x).toLinearMap
 
 @[simp]
 theorem mem_withBoundaryIn_iff {hp : 2 < p} {L : ∀ x, Submodule ℝ (V x)}
     {w : BorderedSobolevSection A p 1} :
-    w ∈ withBoundaryIn A hp L ↔ ∀ x ∉ borderedInterior M, toSection hp w x ∈ L x := by
+    w ∈ withBoundaryIn A hp L ↔
+      ∀ x ∉ borderedInterior M, toSection (two_lt_natCast_one_mul hp) w x ∈ L x := by
   simp [withBoundaryIn, Submodule.mem_iInf]
 
 /-- **`W^{1,p}_L(V)` is closed** in `W^{1,p}(V)`, for every family `L` of real subspaces of the
@@ -92,12 +94,14 @@ fibres. -/
 theorem isClosed_withBoundaryIn (hp : 2 < p) (L : ∀ x, Submodule ℝ (V x)) :
     IsClosed (withBoundaryIn A hp L : Set (BorderedSobolevSection A p 1)) := by
   have h : (withBoundaryIn A hp L : Set (BorderedSobolevSection A p 1)) =
-      ⋂ x ∈ (borderedInterior M : Set M)ᶜ, evalL hp x ⁻¹' (L x : Set (V x)) := by
+      ⋂ x ∈ (borderedInterior M : Set M)ᶜ,
+        evalL (two_lt_natCast_one_mul hp) x ⁻¹' (L x : Set (V x)) := by
     ext w
     simp [mem_withBoundaryIn_iff]
   rw [h]
   exact isClosed_biInter fun x _ ↦
-    (VectorBundle.isClosed_submodule ℝ F V x (L x)).preimage (evalL hp x).cont
+    (VectorBundle.isClosed_submodule ℝ F V x (L x)).preimage
+      (evalL (two_lt_natCast_one_mul hp) x).cont
 
 /-- **Completeness.** `W^{1,p}_L(V)` is a Banach space. -/
 instance instCompleteSpaceWithBoundaryIn (hp : 2 < p) (L : ∀ x, Submodule ℝ (V x)) :
@@ -119,9 +123,10 @@ theorem exists_mem_withBoundaryIn_toSection_eq_iff
     [IsManifold closedUpperHalfPlaneModel (1 : ℕ) M]
     [ContMDiffVectorBundle (1 : ℕ) F V closedUpperHalfPlaneModel] {hp : 2 < p}
     {L : ∀ x, Submodule ℝ (V x)} {s : Cₛ^(1 : ℕ)⟮closedUpperHalfPlaneModel; F, V⟯} :
-    (∃ w ∈ withBoundaryIn A hp L, toSection hp w = s) ↔ ∀ x ∉ borderedInterior M, s x ∈ L x := by
+    (∃ w ∈ withBoundaryIn A hp L, toSection (two_lt_natCast_one_mul hp) w = s) ↔
+      ∀ x ∉ borderedInterior M, s x ∈ L x := by
   refine ⟨fun ⟨w, hw, hws⟩ ↦ ?_, fun h ↦ ⟨_, ofContMDiffSection_mem_withBoundaryIn_iff.2 h,
-    toSection_ofContMDiffSection hp s⟩⟩
+    toSection_ofContMDiffSection _ s⟩⟩
   rw [← hws]
   exact mem_withBoundaryIn_iff.1 hw
 

@@ -106,7 +106,7 @@ theorem filteredDifferential_relabelRows_finRotate :
   refine Finsupp.lhom_ext' fun x => LinearMap.ext_ring (Finsupp.ext fun y => ?_)
   obtain ⟨y, rfl⟩ : ∃ y', y'.relabelRows (finRotate n) = y :=
     ⟨y.relabelRows (finRotate n).symm, by simp⟩
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe, Finsupp.lsingle_apply,
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lsingle_apply,
     GridChain.relabelRowsEquiv_single, filteredDifferential_single_apply,
     GridChain.relabelRowsEquiv_apply_relabelRows, filteredCoefficient_relabelRows_finRotate]
 
@@ -146,7 +146,7 @@ theorem filteredDifferential_relabelColumns_finRotate :
     ⟨y.relabelColumns (finRotate n).symm, by simp⟩
   simp only [LinearMap.comp_apply, Finsupp.lsingle_apply,
     GridChain.relabelColumnsRenameEquiv_single, map_one, filteredDifferential_single_apply,
-    LinearEquiv.coe_coe, GridChain.relabelColumnsRenameEquiv_apply_relabelColumns,
+    LinearEquiv.coe_toLinearMap, GridChain.relabelColumnsRenameEquiv_apply_relabelColumns,
     filteredCoefficient_relabelColumns_finRotate, one_mul]
 
 /-- The chain relabeling by a cyclic permutation of the columns, followed by renaming the
@@ -185,7 +185,7 @@ theorem map_relabelRowsEquiv_finRotate_alexanderFiltration (a : ℤ) :
       (G.relabelRows (finRotate n)).alexanderFiltration R a := by
   ext c
   rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap,
-    ← relabelRowsEquiv_finRotate_mem_alexanderFiltration_iff, LinearEquiv.coe_coe,
+    ← relabelRowsEquiv_finRotate_mem_alexanderFiltration_iff, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
 
 variable {G R} in
@@ -211,7 +211,7 @@ theorem map_relabelColumnsRenameEquiv_finRotate_alexanderFiltration (a : ℤ) :
       (G.relabelColumns (finRotate n)).alexanderFiltration R a := by
   ext c
   rw [Submodule.map_equiv_eq_comap_symm, Submodule.mem_comap,
-    ← relabelColumnsRenameEquiv_finRotate_mem_alexanderFiltration_iff, LinearEquiv.coe_coe,
+    ← relabelColumnsRenameEquiv_finRotate_mem_alexanderFiltration_iff, LinearEquiv.coe_toLinearMap,
     LinearEquiv.apply_symm_apply]
 
 end OddComponentGridDiagram

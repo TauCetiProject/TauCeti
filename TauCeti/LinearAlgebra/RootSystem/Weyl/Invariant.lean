@@ -5,20 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MonoidAlgebra.MapDomain
+public import TauCeti.Algebra.Ring.Action.Invariant
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Alternating
-import TauCeti.Algebra.MonoidAlgebra.MapDomain
+public import TauCeti.LinearAlgebra.RootSystem.Weyl.GroupAlgebra
 
 /-!
 # Weyl-invariant elements of the group algebra of a weight space
 
 An element `f` of the integral group algebra `ℤ[M]` of the weight space of a root pairing is
-**Weyl-invariant** when its coefficients are constant on the orbits of the *linear* action of the
-Weyl group, `[e^{w x}] f = [e^x] f`. The formal character of a finite-dimensional module over a
-semisimple Lie algebra is the motivating example.
+**Weyl-invariant** when it is fixed by the *linear* action of the Weyl group through the exponents,
+`w • e^x = e^{w x}`, equivalently when its coefficients are constant on the Weyl orbits,
+`[e^{w x}] f = [e^x] f`. The formal character of a finite-dimensional module over a semisimple Lie
+algebra is the motivating example.
 
-The invariants are closed under the ring operations, and the point of this file is how they
-interact with the *alternating* elements of
+The action is the instance `RootPairing.weylGroupMulSemiringAction` of
+`TauCeti/LinearAlgebra/RootSystem/Weyl/GroupAlgebra.lean`, and the invariants are its subring of
+fixed points `FixedPoints.subring`, so they are closed under the ring operations for free. The
+point of this file is how they interact with the *alternating* elements of
 `TauCeti/LinearAlgebra/RootSystem/Weyl/Alternating.lean`, which transform by the sign character
 under the shifted **dot** action `w ⬝ x = w(x + ρ) - ρ`: multiplying an alternating element by an
 invariant one leaves it alternating (`TauCeti.IsWeylInvariant.mul_isDotAlternating`). That is the
@@ -30,44 +33,25 @@ coefficients on the open dot chamber alone.
 ## The two actions
 
 The mismatch between the linear and the dot action is only a translation, and that is what makes
-the multiplication statement work. Writing `σ_w` for the reindexing of `ℤ[M]` along `x ↦ w x`, an
-invariant element is a fixed point of every `σ_w`, whereas an alternating element satisfies
-`e^{wρ - ρ} · σ_w g = sgn(w) · g`. Since `σ_w` is a ring homomorphism, the twisted operator
-`h ↦ e^{wρ - ρ} · σ_w h` is linear over the invariants, and multiplying the first identity into
-the second is the whole proof. The twisted operator `h ↦ e^c · σ_w h` is
-`TauCeti.twistedWeylReindex`, with the translation `c` a parameter so that it also serves root
-data in which `ρ` is not a weight.
+the multiplication statement work. An invariant element is a fixed point of every `w •`, whereas an
+alternating element satisfies `e^{wρ - ρ} · (w • g) = sgn(w) · g`. Since `w •` is a ring
+homomorphism, the twisted operator `h ↦ e^{wρ - ρ} · (w • h)` is linear over the invariants, and
+multiplying the first identity into the second is the whole proof. The twisted operator
+`h ↦ e^c · (w • h)` is `TauCeti.twistedWeylReindex`, and its linearity over the elements fixed by
+`w` is `TauCeti.twistedWeylReindex_mul_of_smul_eq`.
 
 ## Main definitions
 
-* `TauCeti.weylReindex`: the reindexing `σ_w` of `ℤ[M]` along the linear action of `w`, as a ring
-  isomorphism.
-* `TauCeti.twistedWeylReindex`: the twisted reindexing `f ↦ e^c · σ_w f`, as a `ℤ`-linear map.
-
-* `TauCeti.IsWeylInvariant`: the coefficients of `f` are constant on the orbits of the linear Weyl
-  action. `TauCeti.isWeylInvariant_iff` is the preferred way to introduce it and
-  `TauCeti.IsWeylInvariant.coeff_smul` the preferred way to eliminate it, so that the definition
-  itself need not be unfolded.
-* `TauCeti.weylInvariantSubring`: the invariant elements as a subring of `ℤ[M]`.
+* `TauCeti.IsWeylInvariant`: membership in the fixed-point subring of the Weyl action.
+  `TauCeti.isWeylInvariant_iff` is the preferred way to introduce it and
+  `TauCeti.IsWeylInvariant.coeff_smul` the preferred way to eliminate it in terms of coefficients.
 
 ## Main results
 
 * `TauCeti.isWeylInvariant_of_forall_coeff_reflection`: invariance under the simple reflections of
   a base is Weyl invariance.
-* `TauCeti.weylReindex_ofIdx`: along a simple reflection `sᵢ`, `σ_{sᵢ}` is the domain reindexing
-  along `P.reflection i`, the form used by the Demazure operators.
-* `RootPairing.mapDomainRingEquiv_reflection_mapDomain_smul`: over any coefficient semiring,
-  reindexing along `w` and then along the reflection `sᵢ` is reindexing along `sᵢ w`.
-* `TauCeti.isWeylInvariant_iff_weylReindex_eq`: the invariants are the common fixed points of the
-  reindexings `σ_w`.
-* `TauCeti.IsWeylInvariant.twistedWeylReindex_mul`: the twisted reindexing is linear over the
-  invariants.
 * `TauCeti.IsWeylInvariant.mul_isDotAlternating`: **an invariant element times an alternating
   element is alternating.**
-* `TauCeti.isWeylInvariant_zero`, `TauCeti.isWeylInvariant_one`, `TauCeti.IsWeylInvariant.add`,
-  `TauCeti.IsWeylInvariant.neg`, `TauCeti.IsWeylInvariant.sub`, `TauCeti.IsWeylInvariant.zsmul`,
-  `TauCeti.IsWeylInvariant.mul` and `TauCeti.isWeylInvariant_sum`: the invariants are closed under
-  the ring operations of `ℤ[M]`.
 
 ## References
 
@@ -90,202 +74,36 @@ variable {ι : Type u} {R : Type v} {M : Type w} {N : Type x}
   [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N]
   (P : _root_.RootPairing ι R M N)
 
-/-! ### Reindexing the group algebra along the linear Weyl action -/
-
-/-- The reindexing `σ_w` of `ℤ[M]` along the linear action of a Weyl-group element, as a ring
-isomorphism: `σ_w(e^x) = e^{w x}`. -/
-noncomputable def weylReindex (w : P.weylGroup) :
-    AddMonoidAlgebra ℤ M ≃+* AddMonoidAlgebra ℤ M :=
-  AddMonoidAlgebra.mapDomainRingEquiv ℤ (DistribMulAction.toAddEquiv M w)
-
-/-- The coefficient of `σ_w f` at `x` is the coefficient of `f` at `w⁻¹ x`. -/
-@[simp]
-lemma coeff_weylReindex (w : P.weylGroup) (f : AddMonoidAlgebra ℤ M) (x : M) :
-    (weylReindex P w f).coeff x = f.coeff (w⁻¹ • x) := by
-  simp [weylReindex]
-
-/-- `σ_w` is `AddMonoidAlgebra.mapDomain` along the action of `w`. -/
-lemma weylReindex_apply (w : P.weylGroup) (f : AddMonoidAlgebra ℤ M) :
-    weylReindex P w f = AddMonoidAlgebra.mapDomain (w • ·) f := by
-  induction f using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add f g hf hg => rw [map_add, hf, hg, AddMonoidAlgebra.mapDomain_add]
-  | single x c => simp [weylReindex]
-
-/-- `σ_w(e^x) = e^{w x}`. -/
-@[simp]
-lemma weylReindex_single (w : P.weylGroup) (x : M) (c : ℤ) :
-    weylReindex P w (AddMonoidAlgebra.single x c) = AddMonoidAlgebra.single (w • x) c := by
-  rw [weylReindex_apply, AddMonoidAlgebra.mapDomain_single]
-
-/-- The reindexing along a simple reflection `sᵢ`, in the form used by the Demazure operators:
-the domain reindexing along the reflection `P.reflection i`. -/
-lemma weylReindex_ofIdx (i : ι) (f : AddMonoidAlgebra ℤ M) :
-    weylReindex P (RootPairing.weylGroup.ofIdx P i) f =
-      AddMonoidAlgebra.mapDomainRingEquiv ℤ (P.reflection i).toAddEquiv f := by
-  induction f using AddMonoidAlgebra.induction_linear with
-  | zero => simp
-  | add f g hf hg => simp only [map_add, hf, hg]
-  | single x c => simp
-
-/-- The reindexings compose like the group: `σ_{v w} = σ_v σ_w`. -/
-lemma weylReindex_mul (v w : P.weylGroup) (f : AddMonoidAlgebra ℤ M) :
-    weylReindex P (v * w) f = weylReindex P v (weylReindex P w f) :=
-  AddMonoidAlgebra.ext (Finsupp.ext fun x ↦ by simp [mul_inv_rev, mul_smul])
-
-variable {P} in
-/-- Reindexing along `w` and then along `sᵢ` is reindexing along `sᵢ w`, for the domain
-reindexings of a group algebra over any coefficient semiring. -/
-@[simp]
-theorem _root_.RootPairing.mapDomainRingEquiv_reflection_mapDomain_smul {S : Type*} [Semiring S]
-    (i : ι) (w : P.weylGroup) (f : AddMonoidAlgebra S M) :
-    AddMonoidAlgebra.mapDomainRingEquiv S (P.reflection i).toAddEquiv
-        (AddMonoidAlgebra.mapDomain (w • ·) f) =
-      AddMonoidAlgebra.mapDomain ((RootPairing.weylGroup.ofIdx P i * w) • ·) f := by
-  rw [AddMonoidAlgebra.mapDomainRingEquiv_eq_mapDomain, AddMonoidAlgebra.mapDomain_mapDomain]
-  refine congrArg (AddMonoidAlgebra.mapDomain · f) (funext fun m ↦ ?_)
-  rw [Function.comp_apply, mul_smul, RootPairing.weylGroup.ofIdx_smul,
-    RootPairing.Equiv.reflection_smul, LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply]
-
 /-! ### Weyl invariance -/
 
-/-- An element of the integral group algebra of the weight space is **Weyl-invariant** when its
-coefficients are constant on the orbits of the linear action of the Weyl group,
-`[e^{w x}] f = [e^x] f`.
+/-- An element of the integral group algebra of the weight space is **Weyl-invariant** when it is
+fixed by the linear action of the Weyl group, that is, when it lies in the subring
+`FixedPoints.subring` of fixed points; so its closure properties are those of a subring
+(`add_mem`, `mul_mem`, `sum_mem`, …). Equivalently its coefficients are constant on the Weyl
+orbits, `[e^{w x}] f = [e^x] f` (`TauCeti.isWeylInvariant_iff`).
 
 The linear action is used here, not the dot action `w ⬝ x = w(x + ρ) - ρ` of
 `TauCeti.IsDotAlternating`: it is the linear action that the weight multiplicity function of a
 finite-dimensional module is invariant under. -/
-def IsWeylInvariant (f : AddMonoidAlgebra ℤ M) : Prop :=
-  ∀ (w : P.weylGroup) (x : M), f.coeff (w • x) = f.coeff x
+abbrev IsWeylInvariant (f : AddMonoidAlgebra ℤ M) : Prop :=
+  f ∈ FixedPoints.subring (AddMonoidAlgebra ℤ M) P.weylGroup
 
-/-- The defining condition of `TauCeti.IsWeylInvariant`, as an `Iff`: this is the preferred way to
-introduce the predicate, and `TauCeti.IsWeylInvariant.coeff_smul` the preferred way to eliminate
-it, so that callers need not unfold the definition.
+/-- Weyl invariance in terms of coefficients: this is the preferred way to introduce the
+predicate, and `TauCeti.IsWeylInvariant.coeff_smul` the preferred way to eliminate it.
 
 Not a `simp` lemma: unfolding the predicate would dissolve `IsWeylInvariant` out of the goals its
 own API is stated about. -/
 lemma isWeylInvariant_iff (f : AddMonoidAlgebra ℤ M) :
-    IsWeylInvariant P f ↔ ∀ (w : P.weylGroup) (x : M), f.coeff (w • x) = f.coeff x := Iff.rfl
-
-/-- The zero element is invariant. -/
-theorem isWeylInvariant_zero : IsWeylInvariant P (0 : AddMonoidAlgebra ℤ M) := by
-  intro _ _
-  simp
-
-/-- The unit of `ℤ[M]` is invariant: it sits at the weight `0`, which every Weyl-group element
-fixes. -/
-theorem isWeylInvariant_one : IsWeylInvariant P (1 : AddMonoidAlgebra ℤ M) := by
-  intro w x
-  have h : w • x = 0 ↔ x = 0 := smul_eq_zero_iff_eq w
-  rcases eq_or_ne x 0 with rfl | hx
-  · rw [smul_zero]
-  · rw [AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single,
-      Finsupp.single_eq_of_ne (h.not.mpr hx), Finsupp.single_eq_of_ne hx]
-
-/-- Invariance is fixedness under every reindexing `TauCeti.weylReindex`; this is the form the
-closure under multiplication is read off from. -/
-lemma isWeylInvariant_iff_weylReindex_eq {f : AddMonoidAlgebra ℤ M} :
-    IsWeylInvariant P f ↔ ∀ w : P.weylGroup, weylReindex P w f = f := by
-  refine ⟨fun hf w ↦ AddMonoidAlgebra.ext (Finsupp.ext fun x ↦ ?_), fun hf w x ↦ ?_⟩
-  · rw [coeff_weylReindex, ← hf w⁻¹ x]
-  · rw [← congr(($(hf w)).coeff (w • x)), coeff_weylReindex, inv_smul_smul]
-
-section Closure
-
-variable {P} {f g : AddMonoidAlgebra ℤ M}
-
-namespace IsWeylInvariant
-
-/-- The defining identity of an invariant element, as an elimination rule. -/
-theorem coeff_smul (hf : IsWeylInvariant P f) (w : P.weylGroup) (x : M) :
-    f.coeff (w • x) = f.coeff x := hf w x
-
-/-- An invariant element is fixed by every reindexing `σ_w`. -/
-theorem weylReindex_eq (hf : IsWeylInvariant P f) (w : P.weylGroup) : weylReindex P w f = f :=
-  (isWeylInvariant_iff_weylReindex_eq P).mp hf w
-
-/-- A sum of invariant elements is invariant. -/
-theorem add (hf : IsWeylInvariant P f) (hg : IsWeylInvariant P g) : IsWeylInvariant P (f + g) := by
-  intro w x
-  simp only [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hf.coeff_smul w x, hg.coeff_smul w x]
-
-/-- The negative of an invariant element is invariant. -/
-theorem neg (hf : IsWeylInvariant P f) : IsWeylInvariant P (-f) := by
-  intro w x
-  simp only [AddMonoidAlgebra.coeff_neg, Finsupp.neg_apply, hf.coeff_smul w x]
-
-/-- A difference of invariant elements is invariant. -/
-theorem sub (hf : IsWeylInvariant P f) (hg : IsWeylInvariant P g) : IsWeylInvariant P (f - g) := by
-  rw [sub_eq_add_neg]
-  exact hf.add hg.neg
-
-/-- An integer multiple of an invariant element is invariant. -/
-theorem zsmul (hf : IsWeylInvariant P f) (c : ℤ) : IsWeylInvariant P (c • f) := by
-  intro w x
-  simp only [AddMonoidAlgebra.coeff_smul_apply, smul_eq_mul, hf.coeff_smul w x]
-
-/-- A product of invariant elements is invariant. -/
-theorem mul (hf : IsWeylInvariant P f) (hg : IsWeylInvariant P g) : IsWeylInvariant P (f * g) :=
-  (isWeylInvariant_iff_weylReindex_eq P).mpr fun w ↦ by
-    rw [map_mul, hf.weylReindex_eq w, hg.weylReindex_eq w]
-
-end IsWeylInvariant
-
-/-- A finite sum of invariant elements is invariant. -/
-theorem isWeylInvariant_sum {α : Type*} {s : Finset α} {g : α → AddMonoidAlgebra ℤ M}
-    (hg : ∀ a ∈ s, IsWeylInvariant P (g a)) : IsWeylInvariant P (∑ a ∈ s, g a) :=
-  Finset.sum_induction g (IsWeylInvariant P) (fun _ _ ha hb ↦ ha.add hb)
-    (isWeylInvariant_zero P) hg
-
-variable (P) in
-/-- **The Weyl-invariant elements of the integral group algebra `ℤ[M]`, as a subring.** The
-closure properties are `TauCeti.isWeylInvariant_zero`, `TauCeti.isWeylInvariant_one`,
-`TauCeti.IsWeylInvariant.add`, `TauCeti.IsWeylInvariant.neg` and `TauCeti.IsWeylInvariant.mul`. -/
-def weylInvariantSubring : Subring (AddMonoidAlgebra ℤ M) where
-  carrier := {f | IsWeylInvariant P f}
-  zero_mem' := isWeylInvariant_zero P
-  one_mem' := isWeylInvariant_one P
-  add_mem' hf hg := hf.add hg
-  mul_mem' hf hg := hf.mul hg
-  neg_mem' hf := hf.neg
-
-/-- Membership in `TauCeti.weylInvariantSubring` is Weyl invariance. -/
-@[simp]
-lemma mem_weylInvariantSubring : f ∈ weylInvariantSubring P ↔ IsWeylInvariant P f := Iff.rfl
-
-end Closure
-
-/-! ### The twisted reindexing -/
-
-/-- The reindexing `σ_w` twisted by the translation `e^c`, `f ↦ e^c · σ_w f`. With `c = wρ - ρ` it
-is the reindexing of `ℤ[M]` along the dot action `w ⬝ x = w(x + ρ) - ρ`, under which the
-alternating elements transform by the sign. The translation is a parameter so that the same map
-serves a root datum, where `ρ` need not be a weight but `ρ - wρ` is. -/
-noncomputable def twistedWeylReindex (c : M) (w : P.weylGroup) :
-    AddMonoidAlgebra ℤ M →ₗ[ℤ] AddMonoidAlgebra ℤ M :=
-  LinearMap.mulLeft ℤ (AddMonoidAlgebra.single c 1) ∘ₗ
-    (weylReindex P w).toAddMonoidHom.toIntLinearMap
-
-/-- The defining formula of `TauCeti.twistedWeylReindex`. -/
-lemma twistedWeylReindex_apply (c : M) (w : P.weylGroup) (f : AddMonoidAlgebra ℤ M) :
-    twistedWeylReindex P c w f = AddMonoidAlgebra.single c 1 * weylReindex P w f := by
-  simp [twistedWeylReindex]
-
-/-- The coefficient of `e^c · σ_w f` at `y` is the coefficient of `f` at `w⁻¹ (y - c)`. -/
-lemma coeff_twistedWeylReindex (c : M) (w : P.weylGroup) (f : AddMonoidAlgebra ℤ M) (y : M) :
-    (twistedWeylReindex P c w f).coeff y = f.coeff (w⁻¹ • (y - c)) := by
-  rw [twistedWeylReindex_apply, ← add_sub_cancel c y, AddMonoidAlgebra.coeff_single_mul_add,
-    one_mul, coeff_weylReindex, add_sub_cancel_left]
+    IsWeylInvariant P f ↔ ∀ (w : P.weylGroup) (x : M), f.coeff (w • x) = f.coeff x :=
+  FixedPoints.mem_subring.trans <| forall_congr' fun w ↦ AddMonoidAlgebra.comapSMul_eq_self_iff w f
 
 variable {P} in
-/-- **The twisted reindexing is linear over the Weyl-invariant elements**:
-`e^c · σ_w(g f) = g · e^c · σ_w f` for invariant `g`. -/
-theorem IsWeylInvariant.twistedWeylReindex_mul {g : AddMonoidAlgebra ℤ M}
-    (hg : IsWeylInvariant P g) (c : M) (w : P.weylGroup) (f : AddMonoidAlgebra ℤ M) :
-    twistedWeylReindex P c w (g * f) = g * twistedWeylReindex P c w f := by
-  rw [twistedWeylReindex_apply, twistedWeylReindex_apply, map_mul, hg.weylReindex_eq,
-    mul_left_comm]
+/-- The defining identity of an invariant element in terms of coefficients, as an elimination
+rule. -/
+@[simp]
+theorem IsWeylInvariant.coeff_smul {f : AddMonoidAlgebra ℤ M} (hf : IsWeylInvariant P f)
+    (w : P.weylGroup) (x : M) : f.coeff (w • x) = f.coeff x :=
+  (isWeylInvariant_iff P f).mp hf w x
 
 /-! ### Invariance under the simple reflections -/
 
@@ -353,7 +171,7 @@ theorem IsWeylInvariant.mul_isDotAlternating (hf : IsWeylInvariant P f)
     (hg : IsDotAlternating P b g) : IsDotAlternating P b (f * g) := by
   have hmul : ∀ w : P.weylGroup,
       dotReindex P b (f * g) w = f * dotReindex P b g w := fun w ↦
-    hf.twistedWeylReindex_mul _ _ g
+    twistedWeylReindex_mul_of_smul_eq (FixedPoints.mem_subring.mp hf w) _ g
   refine (isDotAlternating_iff P b _).mpr fun w x ↦ ?_
   calc (f * g).coeff (dotAction P b w x)
       = (dotReindex P b (f * g) w⁻¹).coeff x := by rw [coeff_dotReindex, inv_inv]

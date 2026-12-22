@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Basis
 public import TauCeti.Data.Finsupp.Weight
-public import TauCeti.Algebra.Lie.LowerCentralSeries
+public import TauCeti.Algebra.Lie.Filtration.AdaptedBasis
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
@@ -299,7 +299,7 @@ theorem quotient_weightedPBWIdeal_ι_injective (N : ℕ) (hN : ∀ i, w i < N) :
   have hz := (b.mem_weightedPBWFiltration_iff w N _).mp hxmem (Finsupp.single i 1)
     (by simpa [Finsupp.weight_single] using hN i)
   simpa only [LinearMap.comp_apply, Basis.coord_apply, LieHom.coe_toLinearMap,
-    LinearEquiv.map_zero, Finsupp.zero_apply] using (LinearMap.congr_fun hcoord x).symm.trans hz
+    LinearEquiv.map_zero, zero_apply] using (LinearMap.congr_fun hcoord x).symm.trans hz
 
 omit hbracket in
 /-- A canonical Lie generator has weight at least `m` when all of its nonzero basis

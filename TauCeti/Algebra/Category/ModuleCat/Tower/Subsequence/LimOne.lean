@@ -286,6 +286,13 @@ theorem limOneSubsequenceEquiv_mk (hφ : ∀ n, ∃ m, n ≤ φ m) (x : F.Produc
       Submodule.Quotient.mk (F.subsequenceSum φ x) := by
   rw [limOneSubsequenceEquiv, LinearEquiv.ofBijective_apply, limOneSubsequenceMap_mk]
 
+/-- Surjectivity of the shift passes to every cofinal subsequence. -/
+theorem subsequence_shift_surjective (hφ : ∀ n, ∃ m, n ≤ φ m)
+    (h : Function.Surjective F.shift) : Function.Surjective (F.subsequence φ).shift :=
+  (F.subsequence φ).subsingleton_limOne_iff.mp
+    ((F.limOneSubsequenceEquiv φ hφ).toEquiv.subsingleton_congr.mp
+      (F.subsingleton_limOne_iff.mpr h))
+
 end Subsequence
 
 section Naturality
@@ -330,7 +337,7 @@ theorem limOneSubsequenceEquiv_comp_connecting :
     rw [← shift_natural_apply, hb]
     exact LinearMap.mem_ker.1 (H.lim_eq_ker ▸ z.property)
   rw [LinearMap.comp_apply, LinearMap.comp_apply, connecting_apply f g hf hfg hg z b hb a ha,
-    LinearEquiv.coe_coe, limOneSubsequenceEquiv_mk]
+    LinearEquiv.coe_toLinearMap, limOneSubsequenceEquiv_mk]
   -- The restriction of `b` and the sum of `a` compute the sampled connecting map.
   refine (connecting_apply _ _ _ _ _ _ (G.subsequenceRestriction φ b) ?_
     (F.subsequenceSum φ a) ?_).symm

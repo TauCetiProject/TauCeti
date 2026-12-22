@@ -74,7 +74,7 @@ private lemma classicalWeightEquiv_simple (i : Fin n) :
 private lemma classicalPrefix_simple (k i : Fin n) :
     classicalPrefix k ((P).root (typeCSimpleIndex n i)) =
       if i = k then (if (k : ℕ) + 1 = n then 2 else 1) else 0 := by
-  simp only [classicalPrefix, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [classicalPrefix, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     classicalWeightEquiv_simple, LinearMap.sum_apply, LinearMap.proj_apply]
   by_cases hi : (i : ℕ) + 1 < n
   · rw [dite_eq_left hi]

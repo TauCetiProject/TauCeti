@@ -186,7 +186,15 @@ theorem unitLocalPowerClassMap_surjective {n : ℕ} (hn : n ≠ 0) [Finite S] [F
   have : FiniteDimensional K M := by
     have h : FiniteDimensional K (kummerField M n (S.unit K)) := inferInstance
     rw [hM] at h
+    #adaptation_note /-- Before leanprover-community/mathlib4#45954 (which generalized `AlgEquiv`
+    to carry its scalar actions as `SMul` instance arguments), transferring finite dimensionality
+    along `IntermediateField.topEquiv.toLinearEquiv` was cheap; now unifying the `SMul` instances
+    exhausts the heartbeat budget, so the finrank of `⊤` is used instead. The original proof:
+    ```
     exact IntermediateField.topEquiv.toLinearEquiv.finiteDimensional
+    ```
+    -/
+    exact .of_finrank_pos (by rw [← IntermediateField.finrank_top']; exact Module.finrank_pos)
   set D := (powMonoidHom n : Lˣ →* Lˣ).range.comap (Units.map (algebraMap K L).toMonoidHom)
   -- Kummer theory: `[M : L] ≤ [U_S : U_S ∩ (Lˣ)ⁿ]`.
   have hML : Module.finrank L M ≤ D.relIndex (S.unit K) := by

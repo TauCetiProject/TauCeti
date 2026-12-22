@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.NumberField.Completion.FinitePlace
+public import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 public import TauCeti.NumberTheory.Padics.HeightOneSpectrum
 public import TauCeti.RingTheory.Cyclotomic.ComplexField
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 public import TauCeti.RingTheory.DedekindDomain.AdicValuation.LocalDegree
+public import TauCeti.RingTheory.RootsOfUnity.Henselian
 
 import Mathlib.NumberTheory.NumberField.Cyclotomic.Ideal
+import TauCeti.NumberTheory.NumberField.Cyclotomic.RootsOfUnity
 
 /-!
 # Completions of a cyclotomic field at a place over `p`
@@ -39,7 +42,19 @@ Since `K` contains a primitive `e`-th root of unity, Mathlib's `rootsOfUnityEqui
 applied to the canonical map `F → K` is an isomorphism from the `e`-th roots of unity of `F` onto
 those of `K`. Reduction from the `e'`-th roots of unity of `O` onto those of `k` is the
 isomorphism `TauCeti.rootsOfUnityEquivResidueField`, since `e'` is a unit of `O`
-(`IsDedekindDomain.HeightOneSpectrum.isUnit_algebraMap_adicCompletionIntegers_iff`).
+(`IsDedekindDomain.HeightOneSpectrum.isUnit_natCast_adicCompletionIntegers_iff`).
+
+More generally, for `m ∣ e` outside `v`, composing the inverse of reduction with the map `O → K`
+on `m`-th roots of unity gives `TauCeti.Cyclotomic.residueRootsOfUnityEquivAdicCompletion`, and
+following it by the inverse of `F → K` gives the root bijection of the system
+`TauCeti.Cyclotomic.residueRootsOfUnityEquivField`, from the `m`-th roots of unity of `k` onto
+those of `F`, and `TauCeti.Cyclotomic.residueRootsOfUnityEquivComplex` reads it in `ℂ` through
+`F ⊆ ℂ`. These send the reduction of an `m`-th root of unity `x` of `O`, respectively `𝓞 F`, to `x`
+(`TauCeti.Cyclotomic.residueRootsOfUnityEquivAdicCompletion_residue`,
+`TauCeti.Cyclotomic.residueRootsOfUnityEquivField_residue`,
+`TauCeti.Cyclotomic.residueRootsOfUnityEquivComplex_residue`), and the bijection with values in `F`
+read in `K` is the one with values in `K`
+(`TauCeti.Cyclotomic.algebraMap_residueRootsOfUnityEquivField`).
 
 When `p` does not divide `e`, the local degree `[K : ℚ_p]` is the order of `p` modulo `e`
 (`TauCeti.Cyclotomic.finrank_adicCompletion_eq_orderOf`): `p` is unramified in `F` and its residue
@@ -181,5 +196,147 @@ theorem adicCompletionExtension_bijective (p : ℕ) [Fact p.Prime]
     Function.Bijective (adicCompletionExtension ℚ F
       ((Rat.HeightOneSpectrum.primesEquiv (R := ℤ)).symm ⟨p, Fact.out⟩) v) :=
   adicCompletionExtension_bijective_of_finrank_eq_one _ v (finrank_adicCompletion_eq_one v p hp)
+
+section RootsOfUnity
+
+variable {m : ℕ} [NeZero m]
+
+local notation "Fv" => v.adicCompletion (complexField e)
+
+/-- For `m ∣ e`, the valuation ring `O` of `F_v` has enough `m`-th roots of unity. -/
+theorem hasEnoughRootsOfUnity_adicCompletionIntegers_of_dvd (hm : m ∣ e) :
+    HasEnoughRootsOfUnity O m :=
+  have := HasEnoughRootsOfUnity.of_dvd (𝓞 F) hm
+  .of_injective (FaithfulSMul.algebraMap_injective (𝓞 F) O)
+
+/-- For `m ∣ e`, the field `F` has enough `m`-th roots of unity. -/
+theorem hasEnoughRootsOfUnity_complexField_of_dvd (hm : m ∣ e) : HasEnoughRootsOfUnity F m :=
+  have := HasEnoughRootsOfUnity.of_dvd (𝓞 F) hm
+  .of_injective (FaithfulSMul.algebraMap_injective (𝓞 F) F)
+
+/-- **The root bijection of the system, with values in `F_v`.** For `m ∣ e` outside `v`, the
+`m`-th roots of unity of the residue field `k` of `F_v` are identified with those of `F_v`: lift to
+`O` by the inverse of reduction, and pass to `F_v`. -/
+def residueRootsOfUnityEquivAdicCompletion (hm : m ∣ e) (hmv : (m : 𝓞 F) ∉ v.asIdeal) :
+    rootsOfUnity m (ResidueField O) ≃* rootsOfUnity m Fv :=
+  have := hasEnoughRootsOfUnity_adicCompletionIntegers_of_dvd v hm
+  (rootsOfUnityEquivResidueField
+      ((v.isUnit_natCast_adicCompletionIntegers_iff m).2 hmv)).symm.trans <|
+    rootsOfUnityEquivOfPrimitiveRoots (FaithfulSMul.algebraMap_injective O Fv)
+      (HasEnoughRootsOfUnity.primitiveRoots_nonempty O m)
+
+/-- The root bijection with values in `F_v` sends the reduction of an `m`-th root of unity `x` of
+`O` to `x`, read in `F_v`. -/
+@[simp]
+theorem residueRootsOfUnityEquivAdicCompletion_residue (hm : m ∣ e)
+    (hmv : (m : 𝓞 F) ∉ v.asIdeal) {x : O} (hx : x ^ m = 1) :
+    ((residueRootsOfUnityEquivAdicCompletion v hm hmv
+        (rootsOfUnity.mkOfPowEq (residue O x) (by rw [← map_pow, hx, map_one])) : Fvˣ) : Fv) =
+      algebraMap O Fv x := by
+  simp only [residueRootsOfUnityEquivAdicCompletion, MulEquiv.trans_apply,
+    rootsOfUnityEquivResidueField_symm_mkOfPowEq _ hx,
+    val_rootsOfUnityEquivOfPrimitiveRoots_apply_coe, rootsOfUnity.val_mkOfPowEq_coe]
+
+/-- The inverse of the root bijection with values in `F_v` sends an `m`-th root of unity `x` of
+`O`, read in `F_v`, to its reduction. -/
+@[simp]
+theorem residueRootsOfUnityEquivAdicCompletion_symm_apply (hm : m ∣ e)
+    (hmv : (m : 𝓞 F) ∉ v.asIdeal) {x : O} (hx : x ^ m = 1) :
+    (residueRootsOfUnityEquivAdicCompletion v hm hmv).symm
+        (rootsOfUnity.mkOfPowEq (x : Fv) (by exact_mod_cast hx)) =
+      rootsOfUnity.mkOfPowEq (residue O x) (by rw [← map_pow, hx, map_one]) := by
+  rw [MulEquiv.symm_apply_eq]
+  exact Subtype.ext (Units.ext
+    (by simp [residueRootsOfUnityEquivAdicCompletion_residue v hm hmv hx]))
+
+/-- **The root bijection of the system, with values in `F`.** For `m ∣ e` outside `v`, the `m`-th
+roots of unity of the residue field `k` of `F_v` are identified with those of `F`: apply the root
+bijection with values in `F_v` (`TauCeti.Cyclotomic.residueRootsOfUnityEquivAdicCompletion`), and
+take the root of unity of `F` with the same image in `F_v`. -/
+def residueRootsOfUnityEquivField (hm : m ∣ e) (hmv : (m : 𝓞 F) ∉ v.asIdeal) :
+    rootsOfUnity m (ResidueField O) ≃* rootsOfUnity m F :=
+  have := hasEnoughRootsOfUnity_complexField_of_dvd hm
+  (residueRootsOfUnityEquivAdicCompletion v hm hmv).trans v.adicCompletionRootsOfUnityEquiv.symm
+
+/-- Read in `F_v`, the root bijection with values in `F` is the root bijection with values in
+`F_v`. -/
+@[simp]
+theorem algebraMap_residueRootsOfUnityEquivField (hm : m ∣ e) (hmv : (m : 𝓞 F) ∉ v.asIdeal)
+    (ζ : rootsOfUnity m (ResidueField O)) :
+    algebraMap F Fv ((residueRootsOfUnityEquivField v hm hmv ζ : Fˣ) : F) =
+      ((residueRootsOfUnityEquivAdicCompletion v hm hmv ζ : Fvˣ) : Fv) := by
+  have := hasEnoughRootsOfUnity_complexField_of_dvd hm
+  rw [← restrictRootsOfUnity_coe_apply, residueRootsOfUnityEquivField, MulEquiv.trans_apply,
+    v.restrictRootsOfUnity_adicCompletionRootsOfUnityEquiv_symm_apply]
+
+/-- **The root bijection on reductions.** For an `m`-th root of unity `x` of `𝓞 F`, the root
+bijection with values in `F` sends the reduction of `x` to `x`. -/
+@[simp]
+theorem residueRootsOfUnityEquivField_residue (hm : m ∣ e) (hmv : (m : 𝓞 F) ∉ v.asIdeal)
+    {x : 𝓞 F} (hx : x ^ m = 1) :
+    ((residueRootsOfUnityEquivField v hm hmv (rootsOfUnity.mkOfPowEq
+        (residue O (algebraMap (𝓞 F) O x)) (by rw [← map_pow, ← map_pow, hx, map_one, map_one])) :
+        Fˣ) : F) = x := by
+  apply (algebraMap F Fv).injective
+  rw [algebraMap_residueRootsOfUnityEquivField, residueRootsOfUnityEquivAdicCompletion_residue v hm
+    hmv (by rw [← map_pow, hx, map_one]), RingOfIntegers.coe_eq_algebraMap,
+    v.algebraMap_adicCompletion_eq_algebraMap_adicCompletionIntegers]
+
+/-- The inverse of the root bijection with values in `F` sends an `m`-th root of unity `x` of
+`𝓞 F`, read in `F`, to its reduction. -/
+@[simp]
+theorem residueRootsOfUnityEquivField_symm_apply (hm : m ∣ e) (hmv : (m : 𝓞 F) ∉ v.asIdeal)
+    {x : 𝓞 F} (hx : x ^ m = 1) :
+    (residueRootsOfUnityEquivField v hm hmv).symm
+        (rootsOfUnity.mkOfPowEq (x : F) (by exact_mod_cast hx)) =
+      rootsOfUnity.mkOfPowEq (residue O (algebraMap (𝓞 F) O x))
+        (by rw [← map_pow, ← map_pow, hx, map_one, map_one]) := by
+  rw [MulEquiv.symm_apply_eq]
+  exact Subtype.ext (Units.ext (by simp [residueRootsOfUnityEquivField_residue v hm hmv hx]))
+
+/-- **The root bijection of the system, read in `ℂ`.** For `m ∣ e` outside `v`, the `m`-th roots of
+unity of the residue field `k` of `F_v` are identified with those of `ℂ`: apply the root bijection
+with values in `F` (`TauCeti.Cyclotomic.residueRootsOfUnityEquivField`), and read the result in
+`ℂ` through `F ⊆ ℂ`. -/
+def residueRootsOfUnityEquivComplex (hm : m ∣ e) (hmv : (m : 𝓞 F) ∉ v.asIdeal) :
+    rootsOfUnity m (ResidueField O) ≃* rootsOfUnity m ℂ :=
+  have := hasEnoughRootsOfUnity_complexField_of_dvd hm
+  (residueRootsOfUnityEquivField v hm hmv).trans <|
+    rootsOfUnityEquivOfPrimitiveRoots (complexField e).val.injective
+      (HasEnoughRootsOfUnity.primitiveRoots_nonempty F m)
+
+/-- The root bijection read in `ℂ` is the root bijection with values in `F`, read in `ℂ`. -/
+@[simp]
+theorem coe_residueRootsOfUnityEquivComplex (hm : m ∣ e) (hmv : (m : 𝓞 F) ∉ v.asIdeal)
+    (ζ : rootsOfUnity m (ResidueField O)) :
+    ((residueRootsOfUnityEquivComplex v hm hmv ζ : ℂˣ) : ℂ) =
+      ((residueRootsOfUnityEquivField v hm hmv ζ : Fˣ) : F) := by
+  simp only [residueRootsOfUnityEquivComplex, MulEquiv.trans_apply,
+    val_rootsOfUnityEquivOfPrimitiveRoots_apply_coe, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
+    IntermediateField.coe_val]
+
+/-- **The root bijection on reductions, read in `ℂ`.** For an `m`-th root of unity `x` of `𝓞 F`,
+the root bijection read in `ℂ` sends the reduction of `x` to `x`, read in `ℂ` through
+`F ⊆ ℂ`. -/
+theorem residueRootsOfUnityEquivComplex_residue (hm : m ∣ e) (hmv : (m : 𝓞 F) ∉ v.asIdeal)
+    {x : 𝓞 F} (hx : x ^ m = 1) :
+    ((residueRootsOfUnityEquivComplex v hm hmv (rootsOfUnity.mkOfPowEq
+        (residue O (algebraMap (𝓞 F) O x)) (by rw [← map_pow, ← map_pow, hx, map_one, map_one])) :
+        ℂˣ) : ℂ) = ((x : F) : ℂ) := by
+  rw [coe_residueRootsOfUnityEquivComplex, residueRootsOfUnityEquivField_residue v hm hmv hx]
+
+/-- The inverse of the root bijection read in `ℂ` sends an `m`-th root of unity `x` of `𝓞 F`, read
+in `ℂ` through `F ⊆ ℂ`, to its reduction. -/
+@[simp]
+theorem residueRootsOfUnityEquivComplex_symm_apply (hm : m ∣ e) (hmv : (m : 𝓞 F) ∉ v.asIdeal)
+    {x : 𝓞 F} (hx : x ^ m = 1) :
+    (residueRootsOfUnityEquivComplex v hm hmv).symm
+        (rootsOfUnity.mkOfPowEq ((x : F) : ℂ) (by exact_mod_cast hx)) =
+      rootsOfUnity.mkOfPowEq (residue O (algebraMap (𝓞 F) O x))
+        (by rw [← map_pow, ← map_pow, hx, map_one, map_one]) := by
+  rw [MulEquiv.symm_apply_eq]
+  exact Subtype.ext (Units.ext (residueRootsOfUnityEquivComplex_residue v hm hmv hx).symm)
+
+end RootsOfUnity
 
 end TauCeti.Cyclotomic

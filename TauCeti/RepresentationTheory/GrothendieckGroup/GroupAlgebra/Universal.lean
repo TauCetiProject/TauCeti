@@ -88,10 +88,7 @@ theorem hom_ext_fdRep {F F' : ExactK0 (finiteModulesExactStructure k[G]) →+ A}
     (isConflationExact_fdRepEquivalence_functor k G)
     (isConflationExact_fdRepEquivalence_inverse k G)
   suffices h : F.comp e.toAddMonoidHom = F'.comp e.toAddMonoidHom by
-    apply DFunLike.ext
-    intro x
-    obtain ⟨y, rfl⟩ := e.surjective x
-    exact DFunLike.congr_fun h y
+    exact (AddMonoidHom.cancel_right e.surjective).mp h
   apply ExactK0.hom_ext
   intro V
   let : Module.Finite k[G] (_root_.Representation.asModule V.ρ) :=

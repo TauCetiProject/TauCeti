@@ -137,6 +137,21 @@ theorem toWalk_closed {u : V} (c : G.Walk u u) (hc : c.IsCycle) (hu : u ∈ H.ve
     (hint : ∀ w ∈ c.support, w ≠ u → w ∉ H.verts) :
     (Ear.closed c hc hu hint).toWalk = ⟨u, u, c⟩ := (rfl)
 
+/-- An ear is closed if and only if the endpoints of its underlying walk coincide. -/
+theorem kind_eq_closed_iff (e : G.Ear H) :
+    e.kind = .closed ↔ e.toWalk.1 = e.toWalk.2.1 := by
+  cases e with
+  | «open» _ _ _ _ huv _ _ => rw [kind_open, toWalk_open]; simp [huv]
+  | closed _ _ _ _ => rw [kind_closed, toWalk_closed]; simp
+
+/-- Two ears (possibly over different subgraphs) with the same underlying walk have the same
+kind. -/
+theorem kind_eq_of_toWalk_eq {H₁ H₂ : G.Subgraph} {e₁ : G.Ear H₁} {e₂ : G.Ear H₂}
+    (h : e₁.toWalk = e₂.toWalk) : e₁.kind = e₂.kind := by
+  have hiff : e₁.kind = .closed ↔ e₂.kind = .closed := by
+    rw [kind_eq_closed_iff, kind_eq_closed_iff, h]
+  cases he₁ : e₁.kind <;> cases he₂ : e₂.kind <;> simp_all
+
 /-- Ears over `H` are determined by their underlying walk; distinctness vs. equality of the walk's
 endpoints distinguishes open ears from closed ears. -/
 @[ext]
@@ -442,6 +457,13 @@ theorem exists_singletonSubgraph_of_not_isCycle :
   | .vertex v, _ => ⟨v, rfl⟩
   | .cycle c hc, h => False.elim (h ((isCycle_cycle c hc).mpr trivial))
 
+/-- A cycle initial witness comes from a cycle walk tracing its subgraph. -/
+theorem exists_cycle_of_isCycle :
+    ∀ {s : G.EarStart H}, s.IsCycle →
+      ∃ (u : V) (c : G.Walk u u) (hc : c.IsCycle), H = c.toSubgraph ∧ HEq s (EarStart.cycle c hc)
+  | .vertex v, h => False.elim ((isCycle_vertex v).mp h)
+  | .cycle c hc, _ => ⟨_, c, hc, rfl, HEq.rfl⟩
+
 /-- A cycle initial subgraph has at least one edge. -/
 theorem edgeSet_nonempty_of_isCycle : ∀ {s : G.EarStart H}, s.IsCycle → H.edgeSet.Nonempty
   | .vertex v, h => False.elim ((isCycle_vertex v).mp h)
@@ -502,6 +524,18 @@ def walkAt (d : G.EarDecomposition H) (i : Fin d.length) : Σ u v : V, G.Walk u 
 
 theorem walkAt_def (d : G.EarDecomposition H) (i : Fin d.length) :
     d.walkAt i = (d.earAt i).toWalk := (rfl)
+
+/-- An ear of a decomposition is closed if and only if the endpoints of its displayed walk
+coincide. -/
+theorem kindAt_eq_closed_iff (d : G.EarDecomposition H) (i : Fin d.length) :
+    d.kindAt i = .closed ↔ (d.walkAt i).1 = (d.walkAt i).2.1 :=
+  (d.earAt i).kind_eq_closed_iff
+
+/-- Two decomposition steps with the same displayed walk have the same ear kind. -/
+theorem kindAt_eq_of_walkAt_eq {H₁ H₂ : G.Subgraph} {d₁ : G.EarDecomposition H₁}
+    {d₂ : G.EarDecomposition H₂} {i : Fin d₁.length} {j : Fin d₂.length}
+    (h : d₁.walkAt i = d₂.walkAt j) : d₁.kindAt i = d₂.kindAt j :=
+  Ear.kind_eq_of_toWalk_eq h
 
 /-- An ear decomposition is determined by its length, initial subgraph and witness, and displayed
 ear walks; the intermediate prefix subgraphs and ear records are uniquely forced. -/

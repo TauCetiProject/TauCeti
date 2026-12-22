@@ -187,6 +187,14 @@ theorem twistProj_mem_iSup {S : Set (ℤ × ℤ)} (hS : ∀ i ∈ S, i.swap ∈ 
   exact Submodule.smul_of_tower_mem _ _ (add_mem hx (Submodule.smul_of_tower_mem _ _
     (X.conj_mem_iSup hS hx)))
 
+/-- The projection to a real twist preserves the sum of the type pieces of the types `(r, s)` of
+total degree `n` such that `(r, s)` and `(s, r)` both satisfy `P`. -/
+theorem twistProj_mem_iSup_degree_and {P : ℤ × ℤ → Prop} (p : ℤ) {n : ℤ} {x : A}
+    (hx : x ∈ ⨆ i : {i : ℤ × ℤ | i.1 + i.2 = n ∧ P i ∧ P i.swap}, 𝒜 i) :
+    X.conj.twistProj p x ∈ ⨆ i : {i : ℤ × ℤ | i.1 + i.2 = n ∧ P i ∧ P i.swap}, 𝒜 i :=
+  X.twistProj_mem_iSup (S := {i | i.1 + i.2 = n ∧ P i ∧ P i.swap})
+    (fun i hi ↦ ⟨(add_comm i.2 i.1).trans hi.1, hi.2.2, hi.2.1⟩) p hx
+
 /-- The total differential commutes with the projections to the real twists. -/
 theorem d_twistProj (p : ℤ) (x : A) : X.d (X.conj.twistProj p x) = X.conj.twistProj p (X.d x) :=
   X.conj.map_twistProj X.conj (conj_d X) p x
@@ -288,6 +296,14 @@ theorem map_supportedProj [DirectSum.Decomposition 𝒜] [DirectSum.Decompositio
     f (TauCeti.DirectSum.supportedProj 𝒜 S x) = TauCeti.DirectSum.supportedProj ℬ S (f x) :=
   TauCeti.DirectSum.map_supportedProj f (ℳ := 𝒜) (𝒩 := ℬ) (e := id) (fun _ _ ↦ f.map_mem)
     (fun _ ↦ Iff.rfl) x
+
+/-- An injective morphism of real Dolbeault complexes reflects membership in the sum of the type
+pieces indexed by `S`. -/
+theorem map_mem_iSup_iff [DirectSum.Decomposition 𝒜] [DirectSum.Decomposition ℬ]
+    (f : Hom X Y) (hf : Function.Injective f) {S : Set (ℤ × ℤ)} {x : A} :
+    f x ∈ (⨆ i : S, ℬ i) ↔ x ∈ ⨆ i : S, 𝒜 i :=
+  TauCeti.DirectSum.map_mem_iSup_iff f hf (ℳ := 𝒜) (𝒩 := ℬ) (e := id) (fun _ _ ↦ f.map_mem)
+    fun _ ↦ Iff.rfl
 
 variable (X) in
 /-- The identity morphism of a real Dolbeault complex. -/

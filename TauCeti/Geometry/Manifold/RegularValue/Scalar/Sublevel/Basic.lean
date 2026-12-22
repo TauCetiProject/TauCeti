@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Boundary.Charts
 public import TauCeti.Geometry.Manifold.Boundary.HalfSpaceChart
 public import TauCeti.Geometry.Manifold.ExtChartAt
 public import TauCeti.Geometry.Manifold.RegularValue.Scalar.Submersion
+import Mathlib.Topology.Order.IntermediateValue
 
 /-!
 # Sublevels and bands at regular values are manifolds with boundary
@@ -68,9 +69,17 @@ as above.
 * `TauCeti.isManifold_scalarRegularSublevel`: the sublevel is a `C^m` manifold with boundary.
 * `TauCeti.boundary_scalarRegularSublevel` and `TauCeti.interior_scalarRegularSublevel`: its
   manifold boundary is the level `f⁻¹(a)`, and its manifold interior is `{x | f x < a}`.
+* `TauCeti.nonempty_boundary_scalarRegularSublevel`: a nonempty proper regular sublevel of a
+  preconnected manifold has nonempty boundary.
 * `TauCeti.contMDiff_subtypeVal_scalarRegularSublevel` and
   `TauCeti.isInvertible_mfderiv_subtypeVal_scalarRegularSublevel`: its inclusion into `M` is
   smooth, with invertible derivative at every point, also on the level `f⁻¹(a)`.
+* `TauCeti.contMDiffWithinAt_subtypeVal_comp_scalarRegularSublevel_iff` and
+  `TauCeti.contMDiffOn_subtypeVal_comp_scalarRegularSublevel_iff`: a map into the sublevel is
+  smooth exactly when its composite with the inclusion into `M` is.
+* `TauCeti.scalarRegularSublevelDiffeomorphOfEq`: the atlas does not depend on the function
+  defining the sublevel. If `{f ≤ a} = {f' ≤ a'}` for regular values `a` of `f` and `a'` of `f'`,
+  the identity of points is a diffeomorphism between the two atlases.
 * `TauCeti.scalarRegularBandChartAt` and `TauCeti.scalarRegularBandChartedSpace`: the preferred
   charts and the atlas of a band between regular values, with the lower face equivalence
   `TauCeti.scalarRegularBandLowerFaceEquiv` and the face laws
@@ -83,6 +92,9 @@ as above.
 * `TauCeti.contMDiff_subtypeVal_scalarRegularBand` and
   `TauCeti.isInvertible_mfderiv_subtypeVal_scalarRegularBand`: its inclusion into `M` is smooth,
   with invertible derivative at every point, also on the two levels.
+* `TauCeti.contMDiffWithinAt_subtypeVal_comp_scalarRegularBand_iff` and
+  `TauCeti.contMDiffOn_subtypeVal_comp_scalarRegularBand_iff`: a map into the band is smooth
+  exactly when its composite with the inclusion into `M` is.
 
 ## References
 
@@ -674,6 +686,32 @@ theorem contMDiff_subtypeVal_scalarRegularSublevel {m : ℕ∞ω} [IsManifold I 
   contMDiff_subtypeVal_of_forall_mem_atlas_halfSpaceChart
     (forall_mem_atlas_scalarRegularSublevel hreg hn hm hfm)
 
+/-- **Maps into a sublevel at a regular value.** A map `g` into the sublevel `{f ≤ a}` at a regular
+value `a` of a `C^m` function, `m ≥ 1`, is `C^k`, `k ≤ m`, within a set `t` at a point for the
+preferred atlas of the sublevel exactly when its composite with the inclusion into `M` is, also
+where `g` meets the level `f⁻¹(a)`. -/
+theorem contMDiffWithinAt_subtypeVal_comp_scalarRegularSublevel_iff {m : ℕ∞ω} [IsManifold I m M]
+    (hm : 1 ≤ m) (hfm : ContMDiff I 𝓘(ℝ) m f) {E' H' X : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace X]
+    [ChartedSpace H' X] {k : ℕ∞ω} (hk : k ≤ m) {g : X → {x | f x ≤ a}} {t : Set X} {y : X} :
+    letI := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
+    ContMDiffWithinAt J I k (Subtype.val ∘ g) t y ↔ ContMDiffWithinAt J (𝓡∂ (n + 1)) k g t y :=
+  letI := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
+  contMDiffWithinAt_subtypeVal_comp_iff_of_forall_mem_atlas_halfSpaceChart hk
+    (forall_mem_atlas_scalarRegularSublevel hreg hn hm hfm)
+
+/-- A map `g` into the sublevel `{f ≤ a}` at a regular value `a` of a `C^m` function, `m ≥ 1`, is
+`C^k`, `k ≤ m`, on a set for the preferred atlas of the sublevel exactly when its composite with
+the inclusion into `M` is. -/
+theorem contMDiffOn_subtypeVal_comp_scalarRegularSublevel_iff {m : ℕ∞ω} [IsManifold I m M]
+    (hm : 1 ≤ m) (hfm : ContMDiff I 𝓘(ℝ) m f) {E' H' X : Type*} [NormedAddCommGroup E']
+    [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace X]
+    [ChartedSpace H' X] {k : ℕ∞ω} (hk : k ≤ m) {g : X → {x | f x ≤ a}} {t : Set X} :
+    letI := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
+    ContMDiffOn J I k (Subtype.val ∘ g) t ↔ ContMDiffOn J (𝓡∂ (n + 1)) k g t :=
+  forall₂_congr fun _ _ ↦
+    contMDiffWithinAt_subtypeVal_comp_scalarRegularSublevel_iff hreg hn hm hfm hk
+
 /-- The inclusion of a sublevel at a regular value of a `C¹` function into `M` has invertible
 manifold derivative at every point, also on the level `f⁻¹(a)`, for the preferred atlas of the
 sublevel. -/
@@ -684,6 +722,15 @@ theorem isInvertible_mfderiv_subtypeVal_scalarRegularSublevel [IsManifold I 1 M]
   letI := scalarRegularSublevelChartedSpace hf hreg hn
   isInvertible_mfderiv_subtypeVal_of_forall_mem_atlas_halfSpaceChart hn one_ne_zero
     (forall_mem_atlas_scalarRegularSublevel hreg hn le_rfl hf) x
+
+/-- At a level point `w` of the sublevel, the zeroth coordinate of the preferred sublevel chart at
+`w` is zero. -/
+theorem scalarRegularSublevelChartAt_self_apply_zero_of_eq (hf : ContMDiff I 𝓘(ℝ) 1 f)
+    (hreg : IsRegularValue I 𝓘(ℝ) f a) (hn : finrank ℝ E = n + 1) {w : {x | f x ≤ a}}
+    (hw : f w = a) :
+    (scalarRegularSublevelChartAt hf hreg hn w w).val 0 = 0 := by
+  rw [scalarRegularSublevelChartAt_apply_zero_of_eq hf hreg hn hw
+      (mem_scalarRegularSublevelChartAt_source hf hreg hn w), hw, sub_self]
 
 /-- **The boundary of a sublevel at a regular value is the level.** If `f` is `C^m`, `m ≥ 1`, and
 `a` is a regular value of `f`, then the manifold boundary of the sublevel `{x | f x ≤ a}`, for its
@@ -704,9 +751,23 @@ theorem boundary_scalarRegularSublevel {m : ℕ∞ω} [IsManifold I m M] (hm : 1
       zero_add]
     simp only [EuclideanSpace.single, PiLp.single_apply, ite_true]
     exact iff_of_false (by positivity) hx.ne
-  · rw [scalarRegularSublevelChartAt_apply_zero_of_eq _ hreg hn hx
-      (mem_scalarRegularSublevelChartAt_source _ hreg hn x), hx, sub_self]
-    exact iff_of_true rfl rfl
+  · exact iff_of_true
+      (scalarRegularSublevelChartAt_self_apply_zero_of_eq (hfm.of_le hm) hreg hn hx) hx
+
+/-- **A nonempty proper regular sublevel has nonempty boundary.** On a preconnected manifold, if
+`{f ≤ a}` is nonempty and not everything, then its manifold boundary is nonempty. -/
+theorem nonempty_boundary_scalarRegularSublevel [PreconnectedSpace M]
+    (hne : ({x | f x ≤ a} : Set M).Nonempty) (hproper : {x | f x ≤ a} ≠ univ) :
+    letI := scalarRegularSublevelChartedSpace hf hreg hn
+    ((𝓡∂ (n + 1)).boundary {x | f x ≤ a}).Nonempty := by
+  let := scalarRegularSublevelChartedSpace hf hreg hn
+  obtain ⟨y, hy⟩ := (Set.ne_univ_iff_exists_notMem _).mp hproper
+  obtain ⟨x, hx⟩ := mem_range_of_exists_le_of_exists_ge hf.continuous hne
+    ⟨y, (lt_of_not_ge hy).le⟩
+  refine ⟨⟨x, hx.le⟩, ?_⟩
+  rw [ModelWithCorners.mem_boundary_euclideanHalfSpace_iff (mem_chart_source _ _),
+    scalarRegularSublevelChartedSpace_chartAt]
+  exact scalarRegularSublevelChartAt_self_apply_zero_of_eq hf hreg hn hx
 
 /-- The manifold interior of the sublevel `{x | f x ≤ a}` at a regular value `a` of a `C^m`
 function, `m ≥ 1`, for its preferred atlas, is the strict sublevel `{x | f x < a}`. -/
@@ -720,6 +781,53 @@ theorem interior_scalarRegularSublevel {m : ℕ∞ω} [IsManifold I m M] (hm : 1
   have hxa : f x ≤ a := x.property
   simp only [mem_compl_iff, mem_ofPred_eq]
   exact ⟨fun h ↦ hxa.lt_of_ne h, ne_of_lt⟩
+
+section OfEq
+
+variable {f' : M → ℝ} {a' : ℝ} (hreg' : IsRegularValue I 𝓘(ℝ) f' a') {m : ℕ∞ω}
+  [IsManifold I m M] (hm : 1 ≤ m) (hfm : ContMDiff I 𝓘(ℝ) m f) (hfm' : ContMDiff I 𝓘(ℝ) m f')
+  (h : {x | f x ≤ a} = {x | f' x ≤ a'})
+
+/-- **The sublevel structure does not depend on the defining function.** If `f` and `f'` are
+`C^m`, `m ≥ 1`, with regular values `a` and `a'`, and have the same sublevel
+`{f ≤ a} = {f' ≤ a'}`, then the identity of points is a `C^m` diffeomorphism from the sublevel
+with the preferred atlas built from `f` onto the sublevel with the preferred atlas built from
+`f'`. -/
+noncomputable def scalarRegularSublevelDiffeomorphOfEq :
+    letI := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
+    letI := scalarRegularSublevelChartedSpace (hfm'.of_le hm) hreg' hn
+    {x | f x ≤ a} ≃ₘ^m⟮𝓡∂ (n + 1), 𝓡∂ (n + 1)⟯ {x | f' x ≤ a'} :=
+  letI := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
+  letI := scalarRegularSublevelChartedSpace (hfm'.of_le hm) hreg' hn
+  { toEquiv := Set.equivOfEq h
+    contMDiff_toFun := contMDiffOn_univ.1 <|
+      (contMDiffOn_subtypeVal_comp_scalarRegularSublevel_iff hreg' hn hm hfm' le_rfl).1 <|
+        contMDiffOn_univ.2 <| by
+          simpa [Function.comp_def] using contMDiff_subtypeVal_scalarRegularSublevel hreg hn hm hfm
+    contMDiff_invFun := contMDiffOn_univ.1 <|
+      (contMDiffOn_subtypeVal_comp_scalarRegularSublevel_iff hreg hn hm hfm le_rfl).1 <|
+        contMDiffOn_univ.2 <| by
+          simpa [Function.comp_def] using
+            contMDiff_subtypeVal_scalarRegularSublevel hreg' hn hm hfm' }
+
+/-- The diffeomorphism `TauCeti.scalarRegularSublevelDiffeomorphOfEq` is the identity on
+points. -/
+@[simp]
+theorem coe_scalarRegularSublevelDiffeomorphOfEq_apply (x : {x | f x ≤ a}) :
+    letI := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
+    letI := scalarRegularSublevelChartedSpace (hfm'.of_le hm) hreg' hn
+    (scalarRegularSublevelDiffeomorphOfEq hreg hn hreg' hm hfm hfm' h x : M) = x :=
+  (rfl)
+
+/-- The inverse of `TauCeti.scalarRegularSublevelDiffeomorphOfEq` is the identity on points. -/
+@[simp]
+theorem coe_scalarRegularSublevelDiffeomorphOfEq_symm_apply (x : {x | f' x ≤ a'}) :
+    letI := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
+    letI := scalarRegularSublevelChartedSpace (hfm'.of_le hm) hreg' hn
+    ((scalarRegularSublevelDiffeomorphOfEq hreg hn hreg' hm hfm hfm' h).symm x : M) = x :=
+  (rfl)
+
+end OfEq
 
 end Sublevel
 
@@ -1211,6 +1319,34 @@ theorem contMDiff_subtypeVal_scalarRegularBand {m : ℕ∞ω} [IsManifold I m M]
   letI := scalarRegularBandChartedSpace (hfm.of_le hm) hn ha hb hab
   contMDiff_subtypeVal_of_forall_mem_atlas_halfSpaceChart
     (forall_mem_atlas_scalarRegularBand hn ha hb hm hfm hab)
+
+/-- **Maps into a band between regular values.** A map `g` into the band `f⁻¹([a, b])` between
+regular values `a < b` of a `C^m` function, `m ≥ 1`, is `C^k`, `k ≤ m`, within a set `t` at a point
+for the preferred atlas of the band exactly when its composite with the inclusion into `M` is, also
+where `g` meets the levels `f⁻¹(a)` and `f⁻¹(b)`. -/
+theorem contMDiffWithinAt_subtypeVal_comp_scalarRegularBand_iff {m : ℕ∞ω} [IsManifold I m M]
+    (hm : 1 ≤ m) (hfm : ContMDiff I 𝓘(ℝ) m f) (hab : a < b) {E' H' X : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+    [TopologicalSpace X] [ChartedSpace H' X] {k : ℕ∞ω} (hk : k ≤ m) {g : X → f ⁻¹' Icc a b}
+    {t : Set X} {y : X} :
+    letI := scalarRegularBandChartedSpace (hfm.of_le hm) hn ha hb hab
+    ContMDiffWithinAt J I k (Subtype.val ∘ g) t y ↔ ContMDiffWithinAt J (𝓡∂ (n + 1)) k g t y :=
+  letI := scalarRegularBandChartedSpace (hfm.of_le hm) hn ha hb hab
+  contMDiffWithinAt_subtypeVal_comp_iff_of_forall_mem_atlas_halfSpaceChart hk
+    (forall_mem_atlas_scalarRegularBand hn ha hb hm hfm hab)
+
+/-- A map `g` into the band `f⁻¹([a, b])` between regular values `a < b` of a `C^m` function,
+`m ≥ 1`, is `C^k`, `k ≤ m`, on a set for the preferred atlas of the band exactly when its composite
+with the inclusion into `M` is. -/
+theorem contMDiffOn_subtypeVal_comp_scalarRegularBand_iff {m : ℕ∞ω} [IsManifold I m M]
+    (hm : 1 ≤ m) (hfm : ContMDiff I 𝓘(ℝ) m f) (hab : a < b) {E' H' X : Type*}
+    [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+    [TopologicalSpace X] [ChartedSpace H' X] {k : ℕ∞ω} (hk : k ≤ m) {g : X → f ⁻¹' Icc a b}
+    {t : Set X} :
+    letI := scalarRegularBandChartedSpace (hfm.of_le hm) hn ha hb hab
+    ContMDiffOn J I k (Subtype.val ∘ g) t ↔ ContMDiffOn J (𝓡∂ (n + 1)) k g t :=
+  forall₂_congr fun _ _ ↦
+    contMDiffWithinAt_subtypeVal_comp_scalarRegularBand_iff hn ha hb hm hfm hab hk
 
 /-- The inclusion of a band between regular values of a `C¹` function into `M` has invertible
 manifold derivative at every point, also on the two boundary levels, for the preferred atlas of

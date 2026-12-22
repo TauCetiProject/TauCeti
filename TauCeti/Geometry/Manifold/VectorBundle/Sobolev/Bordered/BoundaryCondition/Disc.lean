@@ -65,7 +65,7 @@ bundle exactly when its value at every point `ζ` of the unit circle lies in `L 
 theorem exists_mem_withBoundaryIn_toSection_eq_iff_of_unitClosedDisc (hp : 2 < p)
     (L : 𝕔𝔻 → Submodule ℝ (Fin n → ℂ)) {f : 𝕔𝔻 → Fin n → ℂ}
     (hf : ContMDiff closedUpperHalfPlaneModel 𝓘(ℝ, Fin n → ℂ) 1 f) :
-    (∃ w ∈ withBoundaryIn A hp L, toSection hp w = f) ↔
+    (∃ w ∈ withBoundaryIn A hp L, toSection (two_lt_natCast_one_mul hp) w = f) ↔
       ∀ ζ : 𝕔𝔻, ‖(ζ : ℂ)‖ = 1 → f ζ ∈ L ζ := by
   have h := exists_mem_withBoundaryIn_toSection_eq_iff (A := A) (hp := hp) (L := L)
     (s := trivialSection hf)
@@ -82,7 +82,7 @@ private theorem mem_ker_im_iff {v : Fin n → ℂ} :
 theorem exists_mem_withBoundaryIn_real_toSection_eq_single_one [NeZero n] (hp : 2 < p) :
     ∃ w ∈ withBoundaryIn A hp
       (fun _ ↦ LinearMap.ker (LinearMap.pi fun j : Fin n ↦ imLm.comp (LinearMap.proj j))),
-      toSection hp w = fun _ ↦ Pi.single 0 1 := by
+      toSection (two_lt_natCast_one_mul hp) w = fun _ ↦ Pi.single 0 1 := by
   refine (exists_mem_withBoundaryIn_toSection_eq_iff_of_unitClosedDisc hp _
     contMDiff_const).2 fun _ _ ↦ mem_ker_im_iff.2 fun j ↦ ?_
   rcases eq_or_ne j 0 with rfl | hj
@@ -94,7 +94,7 @@ lie in `W^{1,p}_{ℝⁿ}`, for the totally real boundary condition `ℝⁿ ⊆ �
 theorem not_exists_mem_withBoundaryIn_real_toSection_eq_single_I [NeZero n] (hp : 2 < p) :
     ¬∃ w ∈ withBoundaryIn A hp
       (fun _ ↦ LinearMap.ker (LinearMap.pi fun j : Fin n ↦ imLm.comp (LinearMap.proj j))),
-      toSection hp w = fun _ ↦ Pi.single 0 I := by
+      toSection (two_lt_natCast_one_mul hp) w = fun _ ↦ Pi.single 0 I := by
   rw [exists_mem_withBoundaryIn_toSection_eq_iff_of_unitClosedDisc hp _ contMDiff_const]
   intro h
   have := mem_ker_im_iff.1 (h (UnitClosedDisc.mk 1 (by simp)) (by simp)) 0
@@ -106,7 +106,8 @@ theorem not_exists_mem_withBoundaryIn_real_toSection_eq_single_I [NeZero n] (hp 
 theorem not_exists_mem_withBoundaryIn_real_toSection_eq_smul_single_one [NeZero n] (hp : 2 < p) :
     ¬∃ w ∈ withBoundaryIn A hp
       (fun _ ↦ LinearMap.ker (LinearMap.pi fun j : Fin n ↦ imLm.comp (LinearMap.proj j))),
-      toSection hp w = fun z : 𝕔𝔻 ↦ (z : ℂ) • (Pi.single 0 1 : Fin n → ℂ) := by
+      toSection (two_lt_natCast_one_mul hp) w =
+        fun z : 𝕔𝔻 ↦ (z : ℂ) • (Pi.single 0 1 : Fin n → ℂ) := by
   have hf : ContMDiff closedUpperHalfPlaneModel 𝓘(ℝ, Fin n → ℂ) 1
       fun z : 𝕔𝔻 ↦ (z : ℂ) • (Pi.single 0 1 : Fin n → ℂ) :=
     ((ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ)
@@ -121,7 +122,8 @@ closed disc lies in `W^{1,p}_{ℝⁿ}`, for the totally real boundary condition 
 theorem exists_mem_withBoundaryIn_real_toSection_eq_add_conj_smul [NeZero n] (hp : 2 < p) :
     ∃ w ∈ withBoundaryIn A hp
       (fun _ ↦ LinearMap.ker (LinearMap.pi fun j : Fin n ↦ imLm.comp (LinearMap.proj j))),
-      toSection hp w = fun z : 𝕔𝔻 ↦ ((z : ℂ) + conj (z : ℂ)) • (Pi.single 0 1 : Fin n → ℂ) := by
+      toSection (two_lt_natCast_one_mul hp) w =
+        fun z : 𝕔𝔻 ↦ ((z : ℂ) + conj (z : ℂ)) • (Pi.single 0 1 : Fin n → ℂ) := by
   have hf : ContMDiff closedUpperHalfPlaneModel 𝓘(ℝ, Fin n → ℂ) 1
       fun z : 𝕔𝔻 ↦ ((z : ℂ) + conj (z : ℂ)) • (Pi.single 0 1 : Fin n → ℂ) :=
     (((ContinuousLinearMap.smulRight (1 : ℂ →L[ℂ] ℂ)

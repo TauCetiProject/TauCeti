@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Perfect
 public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Chart
 import Mathlib.Analysis.Convex.Strict.Extreme
 import TauCeti.Analysis.Convex.Extreme
+import TauCeti.Geometry.Manifold.GroupAction.InvariantForm
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 
 /-!
@@ -33,7 +34,8 @@ for weights `α₁, …, αₙ ∈ 𝔤*`.
 
 * **The weights at a fixed point form a basis of `𝔤*`.** If `ξ` is killed by every weight, then
   `ξ_M` vanishes on the whole chart. Since the action is effective, its isotropy algebras are
-  trivial on a dense set (`TauCeti.Lie.dense_setOf_isotropy_eq_bot`), so `ξ = 0`. Hence the
+  trivial on a dense set (`TauCeti.Lie.dense_setOf_isotropy_eq_bot`), so `ξ = 0`
+  (`MonoidHom.groupLieAlgebraMap_eq_zero_of_forall_weight_eq_zero`). Hence the
   `n = dim G` weights span `𝔤*` and are linearly independent
   (`TauCeti.bijective_pi_of_mfderiv_eq`).
 * **Fixed points are isolated.** At a point of the chart other than `p`, some coordinate `zₖ` is
@@ -72,6 +74,10 @@ Apart from `TauCeti.bijective_pi_of_mfderiv_eq`, all declarations are in the nam
   weights are the coordinates of a linear isomorphism `𝔤 ≃ ℝⁿ`, so they form a basis of `𝔤*`.
 * `eventually_mem_fixedPoints_imp_eq`, `finite_fixedPoints_of_faithfulSMul`: the fixed points of
   a symplectic toric manifold are isolated, hence finite in number.
+* `isMorse_of_eq_top_of_faithfulSMul`: a component `μ^ξ` whose one-parameter subgroup is dense in
+  `G` is a Morse function.
+* `apply_le_apply_of_mem_closure`: if `μ^ξ` has a local maximum at `p` for every `ξ` in an open
+  set `V`, then `μ^ξ` attains its maximum at `p` for every `ξ` in the closure of `V`.
 * `exists_forall_lt_of_mem_fixedPoints`: every fixed point is the unique maximum of some component
   `μ^ξ` of the moment map.
 * `preimage_singleton_eq_of_mem_fixedPoints`: the fibre of `μ` through a fixed point is that
@@ -146,13 +152,10 @@ theorem bijective_pi_of_mfderiv_eq {n : ℕ} {α : Fin n → StrongDual ℝ E}
   have hA (ξ : GroupLieAlgebra I G) (k : Fin n) : A ξ k = α k ξ := rfl
   have hinj : Function.Injective A := by
     refine (injective_iff_map_eq_zero A).2 fun ξ hξ ↦ ?_
-    obtain ⟨y, hy, hyfree⟩ := (Lie.dense_setOf_isotropy_eq_bot (I := I) (I' := I') (G := G)
-      (M := M)).inter_open_nonempty chart.source chart.open_source ⟨x, hx⟩
-    have hmem : ξ ∈ (InfinitesimalAction.fundamental I G I' M).isotropy y :=
-      (mem_isotropy_fundamental_iff_of_mfderiv_eq hy (hgen y hy ξ)).2 fun k _ ↦ by
+    have h := (MonoidHom.id G).groupLieAlgebraMap_eq_zero_of_forall_weight_eq_zero
+      mdifferentiableAt_id (fun _ _ ↦ rfl) hgen ⟨x, hx⟩ (η := ξ) fun k ↦ by
         rw [← hA, hξ, Pi.zero_apply]
-    rw [mem_ofPred_eq.mp hyfree] at hmem
-    exact (LieSubalgebra.mem_bot ξ).1 hmem
+    rwa [MonoidHom.groupLieAlgebraMap_id, ContinuousLinearMap.id_apply] at h
   refine ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank ?_).1 hinj⟩
   rwa [Module.finrank_fin_fun]
 
@@ -227,6 +230,52 @@ theorem finite_fixedPoints_of_faithfulSMul
   exact h.finite_fixedPoints hσ.isNondegenerate fun _ hp ↦
     h.eventually_mem_fixedPoints_imp_eq hσ hG hdim hp
 
+omit [PreconnectedSpace G] in
+/-- **Generic components on a symplectic toric manifold are Morse.** Let a torus `G` act smoothly
+and effectively on a compact connected symplectic manifold `(M, σ)` without boundary, preserving
+`σ`, with moment map `μ`, and with `dim M = 2 dim G`. Then `μ^ξ` is a Morse function whenever the
+closure of `{exp (t ξ) | t ∈ ℝ}` is the whole group. -/
+theorem isMorse_of_eq_top_of_faithfulSMul
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' = 2 * finrank ℝ E) {ξ : GroupLieAlgebra I G}
+    (hξ : Lie.closedOneParameterSubgroup ξ = ⊤) :
+    IsMorse I' fun y ↦ μ y ξ := by
+  have : IsMulCommutative G := ⟨⟨mul_comm⟩⟩
+  exact h.isMorse_of_eq_top hσ.isNondegenerate hξ fun _ hq ↦
+    h.eventually_mem_fixedPoints_imp_eq hσ hG hdim hq
+
+/-- **Local maxima of moment map components on an open set are global.** Let a torus `G` act
+smoothly and effectively on a compact connected symplectic manifold `(M, σ)` without boundary,
+preserving `σ`, with moment map `μ`, and with `dim M = 2 dim G`. If `μ^ξ` has a local maximum at `p`
+for every `ξ` in an open set `V` of the Lie algebra, then `μ^ξ` attains its maximum at `p` for every
+`ξ` in the closure of `V`. -/
+theorem apply_le_apply_of_mem_closure
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' = 2 * finrank ℝ E) {p : M} {V : Set (GroupLieAlgebra I G)}
+    (hV : IsOpen V) (hmax : ∀ ξ ∈ V, IsLocalMax (fun y ↦ μ y ξ) p) {ξ : GroupLieAlgebra I G}
+    (hξ : ξ ∈ closure V) (x : M) : μ x ξ ≤ μ p ξ := by
+  have : ConnectedSpace M := { toNonempty := ⟨p⟩ }
+  -- The elements `ζ` for which `μ^ζ` attains its maximum at `p` form a closed set.
+  let S : Set (GroupLieAlgebra I G) := {ζ | ∀ y, μ y ζ ≤ μ p ζ}
+  have hS : IsClosed S := by
+    simp only [S, ofPred_forall]
+    exact isClosed_iInter fun y ↦ isClosed_le (μ y).continuous_of_finiteDimensional
+      (μ p).continuous_of_finiteDimensional
+  -- For `ζ ∈ V` with dense one-parameter subgroup, `μ^ζ` is Morse, so its local maximum at `p` is
+  -- global; such `ζ` are dense in `V`.
+  have hD : V ∩ {ζ | Lie.closedOneParameterSubgroup ζ = ⊤} ⊆ S := fun ζ ⟨hζV, hζ⟩ y ↦
+    h.isMaxOn_of_isLocalMax hσ.isNondegenerate
+      (SmoothForm.eval₂_mfderiv_smul_of_mpullback_smul_eq (I := I) hG)
+      (h.isMorse_of_eq_top_of_faithfulSMul hσ hG hdim hζ) (hmax ζ hζV) (mem_univ y)
+  have hVS : V ⊆ S :=
+    ((Lie.dense_setOf_closedOneParameterSubgroup_eq_top I G).open_subset_closure_inter hV).trans
+      (closure_minimal hD hS)
+  exact closure_minimal hVS hS hξ x
+
 /-- **A fixed point is the unique maximum of a moment map component.** Let a torus `G` act
 smoothly and effectively on a compact connected symplectic manifold `(M, σ)` without boundary,
 preserving `σ`, with moment map `μ`, and with `dim M = 2 dim G`. For every fixed point `p` there is
@@ -239,18 +288,12 @@ theorem exists_forall_lt_of_mem_fixedPoints
     ∃ ξ : GroupLieAlgebra I G, ∀ y, y ≠ p → μ y ξ < μ p ξ := by
   have : IsMulCommutative G := ⟨⟨mul_comm⟩⟩
   have : ConnectedSpace M := { toNonempty := ⟨p⟩ }
-  have hσG (a : G) (x : M) (u v : TangentSpace I' x) :
-      σ.eval₂ (a • x) (mfderiv I' I' (a • ·) x u) (mfderiv I' I' (a • ·) x v) =
-        σ.eval₂ x u v := by
-    rw [← SmoothForm.eval₂_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := I) a), hG a]
-  have hiso (q : M) (hq : q ∈ MulAction.fixedPoints G M) :
-      ∀ᶠ y in 𝓝 q, y ∈ MulAction.fixedPoints G M → y = q :=
-    h.eventually_mem_fixedPoints_imp_eq hσ hG hdim hq
+  have hσG := SmoothForm.eval₂_mfderiv_smul_of_mpullback_smul_eq (I := I) hG
   obtain ⟨U, hU, -, V, hVo, hVne, hV⟩ := h.exists_nhds_of_mem_fixedPoints hσ hG hdim hp
   -- Choose `ξ` in the open cone `V` with dense one-parameter subgroup; then `μ^ξ` is Morse.
   obtain ⟨ξ, hξV, hξ⟩ :=
     (Lie.dense_setOf_closedOneParameterSubgroup_eq_top I G).inter_open_nonempty V hVo hVne
-  have hM := h.isMorse_of_eq_top hσ.isNondegenerate hξ hiso
+  have hM := h.isMorse_of_eq_top_of_faithfulSMul hσ hG hdim hξ
   have hmax : IsLocalMax (fun y ↦ μ y ξ) p := Filter.mem_of_superset hU fun x hx ↦ hV ξ hξV x hx
   have hglob := h.isMaxOn_of_isLocalMax hσ.isNondegenerate hσG hM hmax
   refine ⟨ξ, fun y hyp ↦ (hglob (mem_univ y)).lt_of_ne fun hy ↦ hyp ?_⟩

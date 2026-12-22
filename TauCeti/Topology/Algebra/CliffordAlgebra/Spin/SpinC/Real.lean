@@ -22,7 +22,9 @@ preserves the Euclidean norm of `ℝⁿ`
 (`CliffordAlgebra.spinCGroup.norm_toLp_toSpecialOrthogonal_apply`), and rotating a fixed vector is
 continuous in the group element (`CliffordAlgebra.spinCGroup.continuous_toSpecialOrthogonal_apply`).
 These are the norm and continuity hypotheses of `TauCeti.OrthonormalFrameLift.extend` for
-extensions of structure group to `Spinᶜ(n)`.
+extensions of structure group to `Spinᶜ(n)`. Conversely every rotation of `ℝⁿ` is the rotation
+of an element of `Spinᶜ(n)`
+(`CliffordAlgebra.spinCGroup.exists_toSpecialOrthogonal_eq_euclideanLinearEquivHom`).
 
 ## References
 
@@ -56,6 +58,22 @@ theorem continuous_toSpecialOrthogonal_apply (v : Fin n → ℝ) :
         (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ)) v :=
   (TauCeti.CliffordAlgebra.continuous_specialOrthogonalGroup_realCliffordForm_apply n v).comp
     (continuous_toSpecialOrthogonal_pi _ _)
+
+/-- **Every rotation of `ℝⁿ` lifts to `Spinᶜ(n)`**: a special orthogonal transformation `g` of
+`EuclideanSpace ℝ (Fin n)` is, on coordinate vectors, the rotation of some element of `Spinᶜ(n)`.
+-/
+theorem exists_toSpecialOrthogonal_eq_euclideanLinearEquivHom
+    {g : unitary (EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))}
+    (hg : g ∈ TauCeti.specialOrthogonalGroup (EuclideanSpace ℝ (Fin n))) :
+    ∃ x : realCliffordSpinCGroupZero n,
+      (toSpecialOrthogonal (TauCeti.realCliffordForm n 0) _ x : (Fin n → ℝ) ≃ₗ[ℝ] (Fin n → ℝ)) =
+        TauCeti.euclideanLinearEquivHom ℝ (Fin n) g := by
+  obtain ⟨s, hs⟩ :=
+    TauCeti.CliffordAlgebra.realCliffordSpinToEuclideanSpecialOrthogonal_surjective n ⟨g, hg⟩
+  refine ⟨mk _ _ (s, 1), LinearEquiv.ext fun v ↦ ?_⟩
+  rw [toSpecialOrthogonal_mk, TauCeti.euclideanLinearEquivHom_apply, ← Subtype.coe_mk g hg, ← hs,
+    TauCeti.CliffordAlgebra.realCliffordSpinToEuclideanSpecialOrthogonal_apply_apply,
+    coe_spinToSpecialOrthogonal_apply]
 
 end spinCGroup
 

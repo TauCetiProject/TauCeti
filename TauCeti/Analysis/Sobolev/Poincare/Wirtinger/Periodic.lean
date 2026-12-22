@@ -130,9 +130,7 @@ theorem integral_gradient_eq_zero_iff_exists_absolutelyContinuousOnInterval {p :
     (∫ t in a..b, W1p.gradient u t) = 0 ↔
       ∃ v : ℝ → ℝ, AbsolutelyContinuousOnInterval v a b ∧
         W1p.value u =ᵐ[volume.restrict (Ioo a b)] v ∧ v a = v b := by
-  have hw : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
-      (W1p.value u) (W1p.gradient u) 1 := by
-    simpa using (W1p.hasWeakFDerivOn u).hasWeakLineDerivOn (1 : ℝ)
+  have hw := W1p.hasWeakLineDerivOn_one u
   have hp : MemLp (W1p.gradient u) p (volume.restrict (Ioo a b)) := Lp.memLp _
   exact hw.integral_eq_zero_iff_exists_absolutelyContinuousOnInterval
     (hp.integrable Fact.out) hab
@@ -144,9 +142,7 @@ theorem integral_norm_sub_average_sq_le (hab : a < b)
     (hperiod : ∫ t in a..b, W1p.gradient u t = 0) :
     ∫ t in a..b, ‖W1p.value u t - ⨍ s in a..b, W1p.value u s‖ ^ 2 ≤
       ((b - a) / (2 * π)) ^ 2 * ∫ t in a..b, ‖W1p.gradient u t‖ ^ 2 := by
-  have hw : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
-      (W1p.value u) (W1p.gradient u) 1 := by
-    simpa using (W1p.hasWeakFDerivOn u).hasWeakLineDerivOn (1 : ℝ)
+  have hw := W1p.hasWeakLineDerivOn_one u
   exact hw.integral_norm_sub_average_sq_le hab (Lp.memLp _) hperiod
 
 /-- Equality in the canonical scalar periodic `W¹,²` inequality characterizes first harmonics
@@ -158,9 +154,7 @@ theorem integral_norm_sub_average_sq_eq_iff (hab : a < b)
       ∃ x y : ℝ, (fun t ↦ W1p.value u t - ⨍ s in a..b, W1p.value u s) =ᵐ[
         volume.restrict (Ioo a b)]
         fun t ↦ cos (2 * π * t / (b - a)) * x + sin (2 * π * t / (b - a)) * y := by
-  have hw : HasWeakLineDerivOn volume ⟨Ioo a b, isOpen_Ioo⟩
-      (W1p.value u) (W1p.gradient u) 1 := by
-    simpa using (W1p.hasWeakFDerivOn u).hasWeakLineDerivOn (1 : ℝ)
+  have hw := W1p.hasWeakLineDerivOn_one u
   exact hw.integral_norm_sub_average_sq_eq_iff hab (Lp.memLp _) hperiod
 
 end W1p

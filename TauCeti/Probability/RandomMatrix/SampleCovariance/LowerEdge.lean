@@ -14,7 +14,9 @@ import TauCeti.MeasureTheory.Measure.Support
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.RandomMatrix.ExtremeEigenvalues
 import TauCeti.Probability.RandomMatrix.SampleCovariance.Degrees
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Probability.RandomMatrix.SampleCovariance.MarchenkoPastur
+import TauCeti.Probability.RandomMatrix.SampleCovariance.Trace.NonBacktracking
 import TauCeti.Probability.RandomMatrix.SampleCovariance.Truncation
 
 /-!
@@ -28,6 +30,21 @@ covariance by perturbing the singular values. The non-backtracking estimate give
 bound once the walk blocks of the normalized truncated data have controlled growth.
 Above aspect ratio one, applying the estimate to the adjoint yields a bound for the
 positive eigenvalues. The rank bound accounts for the remaining zero eigenvalues.
+
+Under a finite fourth moment, truncating the entries at `n ^ (1 / 3)` makes the normalized
+entries `O(n ^ (-1 / 6))`, which is `o(1 / log (n + 1) ^ 2)`. The almost-sure bound
+`TauCeti.Probability.ae_eventually_l2_opNorm_toBlocks₁₁_nonbacktrackingPow_lt` on the walk blocks
+then supplies the required growth, so the limits hold without further hypotheses.
+
+## Main results
+
+* `TauCeti.Probability.ae_tendsto_eigenvalues₀_card_sub_one_sampleCovariance`: for
+  `0 < y ≤ 1` the least eigenvalue tends to `(1 - √y)²` almost surely.
+* `TauCeti.Probability.ae_tendsto_sInf_pos_eigenvalues₀_sampleCovariance`: for `y > 1` the least
+  eigenvalue is eventually zero and the least positive eigenvalue tends to `(√y - 1)²` almost
+  surely.
+* `TauCeti.Probability.ae_tendsto_eigenvalues₀_card_sub_one_sampleCovariance_of_ratio_one`: for
+  `y = 1` the least eigenvalue tends to zero under a finite second moment.
 
 ## References
 
@@ -122,6 +139,139 @@ theorem ae_tendsto_eigenvalues₀_card_sub_one_sampleCovariance_of_ratio_one
     exact ((posSemidef_sampleCovariance X).eigenvalues₀_eq_zero_of_rank_le hrank _
       (by simpa only [Fintype.card_fin] using Nat.le_sub_one_of_lt hn)).symm
 
+/-- A sharp almost-sure bound `(2 * l + 1) * max √y (√y)⁻¹ * √y ^ l` on the row blocks of the
+non-backtracking walk matrices gives the growth bound `C * (l + 1) * √y ^ l` asked for by the
+non-backtracking estimate, with `C = 2 * max √y (√y)⁻¹ + 1`. -/
+private theorem exists_forall_eventually_le_of_forall_lt {y : ℝ} (hy : 0 < y) {T : ℕ → ℕ → ℝ}
+    (h : ∀ l : ℕ, ∀ r > (2 * l + 1) * max √y (√y)⁻¹ * √y ^ l, ∀ᶠ n in atTop, T l n < r) :
+    ∃ (C : ℝ) (d : ℕ), ∀ l : ℕ, ∀ᶠ n in atTop, T l n ≤ C * ((l : ℝ) + 1) ^ d * √y ^ l := by
+  set M := max √y (√y)⁻¹
+  have hM : 0 ≤ M := (Real.sqrt_nonneg y).trans (le_max_left _ _)
+  refine ⟨2 * M + 1, 1, fun l ↦ (h l _ ?_).mono fun _ h ↦ h.le⟩
+  rw [pow_one]
+  exact mul_lt_mul_of_pos_right (by nlinarith [l.cast_nonneg (α := ℝ)])
+    (pow_pos (Real.sqrt_pos.2 hy) l)
+
+/-- With truncation radius `n ^ (1 / 3)`, the bound `2 * n ^ (1 / 3) / √n` on the normalized
+truncated entries is `o(1 / log (n + 1) ^ 2)`. -/
+private theorem tendsto_log_sq_mul_inv_sqrt_mul_rpow :
+    Tendsto (fun n : ℕ ↦ Real.log (n + 1) ^ 2 *
+      ((√(n : ℝ))⁻¹ * (2 * (((n : ℝ≥0) ^ (1 / 3 : ℝ) : ℝ≥0) : ℝ)))) atTop (𝓝 0) := by
+  -- `log (n + 1) / n ^ (1 / 12) → 0`, squeezed below `⌈log (n + 1)⌉₊ / n ^ (1 / 12)`.
+  have hceil := (Real.tendsto_natCeil_mul_log_add_div_rpow_atTop_nhds_zero 1 1
+    (by norm_num : (0 : ℝ) < 1 / 12)).comp tendsto_natCast_atTop_atTop
+  have hlog : Tendsto (fun n : ℕ ↦ Real.log (n + 1) / (n : ℝ) ^ (1 / 12 : ℝ)) atTop (𝓝 0) := by
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hceil ?_ ?_ <;>
+      filter_upwards with n
+    · exact div_nonneg (Real.log_nonneg (by linarith [n.cast_nonneg (α := ℝ)]))
+        (Real.rpow_nonneg n.cast_nonneg _)
+    · simp only [Function.comp_apply, one_mul]
+      exact div_le_div_of_nonneg_right (Nat.le_ceil _) (Real.rpow_nonneg n.cast_nonneg _)
+  have h := (hlog.pow 2).const_mul 2
+  rw [zero_pow two_ne_zero, mul_zero] at h
+  refine h.congr' ?_
+  filter_upwards [eventually_gt_atTop 0] with n hn
+  have hn₀ : (0 : ℝ) < n := Nat.cast_pos.mpr hn
+  -- `n ^ (1 / 3) / √n = (n ^ (1 / 12)) ^ (-2)`.
+  have hpow : (√(n : ℝ))⁻¹ * (n : ℝ) ^ (1 / 3 : ℝ) = (((n : ℝ) ^ (1 / 12 : ℝ)) ^ 2)⁻¹ := by
+    simp only [Real.sqrt_eq_rpow, ← Real.rpow_natCast, ← Real.rpow_mul hn₀.le,
+      ← Real.rpow_neg hn₀.le, ← Real.rpow_add hn₀]
+    norm_num
+  rw [NNReal.coe_rpow, NNReal.coe_natCast]
+  calc 2 * (Real.log (n + 1) / (n : ℝ) ^ (1 / 12 : ℝ)) ^ 2 =
+        2 * Real.log (n + 1) ^ 2 * (((n : ℝ) ^ (1 / 12 : ℝ)) ^ 2)⁻¹ := by ring
+    _ = _ := by rw [← hpow]; ring
+
+omit [∀ n, NeZero (p n)] in
+/-- After an isometry `g` of `ℂ`, a centered truncation of an entry of unit second absolute
+moment, scaled by `c`, has second absolute moment at most `c ^ 2`. -/
+private theorem integral_norm_smul_comp_centeredTruncation_sq_le (hx : ∀ ij, HasLaw (x ij) ν P)
+    (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) [IsProbabilityMeasure P] {g : ℂ → ℂ} (hg : ∀ z, ‖g z‖ = ‖z‖)
+    (c : ℝ) (R : ℝ≥0) (ij : ℕ × ℕ) :
+    ∫ ω, ‖c • g (centeredTruncation (x ij) P R ω)‖ ^ 2 ∂P ≤ c ^ 2 := by
+  have h2 : MemLp id 2 ν := (memLp_two_iff_integrable_sq_norm aestronglyMeasurable_id).2
+    (integrable_of_integral_eq_one hvar)
+  simp only [norm_smul, hg, mul_pow, Real.norm_eq_abs, sq_abs]
+  rw [integral_const_mul]
+  exact mul_le_of_le_one_right (sq_nonneg _)
+    ((((hx _).memLp h2).integral_norm_centeredTruncation_sq_le _).trans
+      ((hx _).integral_comp (f := fun z : ℂ ↦ ‖z‖ ^ 2) (by fun_prop) |>.trans hvar).le)
+
+omit [∀ n, NeZero (p n)] in
+/-- Let the entries of the random `m n × m' n` matrices `Y n` be the centered truncations at
+radius `R n` of the array entries along injective reindexings `σ n`, transformed by a real linear
+isometry `g` of `ℂ` and normalized by `√(m' n)`. If `m n / m' n → y > 0`, `m n` grows
+polynomially and `log (n + 1) ^ 2 * (2 * R n / √(m' n)) → 0`, then the row blocks of the
+non-backtracking walk matrices of `Y n` grow almost surely at the rate `√y`. -/
+private theorem ae_exists_nonbacktracking_le_of_centeredTruncation
+    (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1)
+    {m m' : ℕ → ℕ} (σ : ∀ n, Fin (m n) × Fin (m' n) → ℕ × ℕ)
+    (hσ : ∀ n, Function.Injective (σ n)) (g : ℂ →ₗᵢ[ℝ] ℂ) {R : ℕ → ℝ≥0}
+    {Y : ∀ n, Ω → Matrix (Fin (m n)) (Fin (m' n)) ℂ}
+    (hY : ∀ n ω i j,
+      Y n ω i j = (√(m' n : ℝ))⁻¹ • g (centeredTruncation (x (σ n (i, j))) P (R n) ω))
+    (hK : Tendsto (fun n : ℕ ↦ Real.log (n + 1) ^ 2 * ((√(m' n : ℝ))⁻¹ * (2 * R n))) atTop
+      (𝓝 0))
+    (hy : 0 < y) (hm : Tendsto (fun n ↦ (m n : ℝ) / m' n) atTop (𝓝 (y : ℝ))) {C d : ℝ}
+    (hsize : ∀ᶠ n : ℕ in atTop, (m n : ℝ) ≤ C * (n + 1 : ℝ) ^ d) :
+    ∀ᵐ ω ∂P, ∃ (C : ℝ) (d : ℕ), ∀ l : ℕ, ∀ᶠ n in atTop,
+      ‖(nonbacktrackingPow (fromBlocks 0 (Y n ω) (Y n ω)ᴴ 0) (2 * l)).toBlocks₁₁‖ ≤
+        C * ((l : ℝ) + 1) ^ d * √(y : ℝ) ^ l := by
+  have : IsProbabilityMeasure P := hindep.isProbabilityMeasure
+  have hind (n : ℕ) :
+      iIndepFun (fun ij : Fin (m n) × Fin (m' n) ↦ fun ω ↦ Y n ω ij.1 ij.2) P := by
+    simpa only [hY, Function.comp_def] using
+      ((hindep.centeredTruncation fun _ ↦ R n).precomp (hσ n)).comp
+        (fun _ (z : ℂ) ↦ (√(m' n : ℝ))⁻¹ • g z)
+        fun _ ↦ (measurable_const_smul _).comp g.continuous.measurable
+  have hmeas (n : ℕ) (i : Fin (m n)) (j : Fin (m' n)) :
+      AEStronglyMeasurable (fun ω ↦ Y n ω i j) P := by
+    simp only [hY]
+    exact (g.continuous.comp_aestronglyMeasurable
+      ((hx _).aemeasurable.aestronglyMeasurable.centeredTruncation (R n))).const_smul
+      (√(m' n : ℝ))⁻¹
+  have hmean (n : ℕ) (i : Fin (m n)) (j : Fin (m' n)) : ∫ ω, Y n ω i j ∂P = 0 := by
+    simp only [hY, integral_smul, g.integral_comp_comm,
+      (hx _).aemeasurable.aestronglyMeasurable.integral_centeredTruncation, map_zero, smul_zero]
+  have hbound (n : ℕ) (i : Fin (m n)) (j : Fin (m' n)) :
+      ∀ᵐ ω ∂P, ‖Y n ω i j‖ ≤ (√(m' n : ℝ))⁻¹ * (2 * R n) := .of_forall fun ω ↦ by
+    rw [hY, norm_smul, g.norm_map, Real.norm_of_nonneg (by positivity)]
+    exact mul_le_mul_of_nonneg_left (norm_centeredTruncation_le _ ω) (by positivity)
+  have hsecond (n : ℕ) (i : Fin (m n)) (j : Fin (m' n)) :
+      ∫ ω, ‖Y n ω i j‖ ^ 2 ∂P ≤ (Fintype.card (Fin (m' n)) : ℝ)⁻¹ := by
+    simp only [hY, Fintype.card_fin]
+    exact (integral_norm_smul_comp_centeredTruncation_sq_le hx hvar g.norm_map _ _ _).trans_eq
+      (by rw [inv_pow, Real.sq_sqrt (m' n).cast_nonneg])
+  have hω := ae_eventually_l2_opNorm_toBlocks₁₁_nonbacktrackingPow_lt hind hmeas hmean hbound
+    hsecond hK (NNReal.coe_pos.2 hy) (by simpa only [Fintype.card_fin] using hm)
+    (by simpa only [Fintype.card_fin] using hsize)
+  filter_upwards [hω] with ω hω
+  exact exists_forall_eventually_le_of_forall_lt (NNReal.coe_pos.2 hy) hω
+
+omit [∀ n, NeZero (p n)] in
+/-- At truncation radius `n ^ (1 / 3)`, the row blocks of the non-backtracking walk matrices of
+the normalized centered truncated `p n × n` corners grow almost surely at the rate `√y`. -/
+private theorem ae_exists_nonbacktracking_le (hx : ∀ ij, HasLaw (x ij) ν P)
+    (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (hy : 0 < y)
+    (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 (y : ℝ))) :
+    let Y (n : ℕ) (ω : Ω) : Matrix (Fin (p n)) (Fin n) ℂ := (√(n : ℝ))⁻¹ •
+      Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦
+        centeredTruncation (x (i, j)) P ((n : ℝ≥0) ^ (1 / 3 : ℝ)) ω
+    ∀ᵐ ω ∂P, ∃ (C : ℝ) (d : ℕ), ∀ l : ℕ, ∀ᶠ n in atTop,
+      ‖(nonbacktrackingPow (fromBlocks 0 (Y n ω) (Y n ω)ᴴ 0) (2 * l)).toBlocks₁₁‖ ≤
+        C * ((l : ℝ) + 1) ^ d * √y ^ l := by
+  intro Y
+  refine ae_exists_nonbacktracking_le_of_centeredTruncation hx hindep hvar (m := p)
+    (m' := fun n ↦ n) (fun _ ij ↦ ((ij.1 : ℕ), (ij.2 : ℕ)))
+    (fun _ _ _ h ↦ Prod.ext (Fin.ext (congrArg Prod.fst h)) (Fin.ext (congrArg Prod.snd h)))
+    (LinearIsometry.id : ℂ →ₗᵢ[ℝ] ℂ) (Y := Y)
+    (fun _ _ _ _ ↦ by simp only [Y, Matrix.smul_apply, Matrix.of_apply, LinearIsometry.coe_id,
+      id_eq]) tendsto_log_sq_mul_inv_sqrt_mul_rpow hy hp (C := y + 1) (d := 1) ?_
+  filter_upwards [hp.eventually (gt_mem_nhds (lt_add_one (y : ℝ))), eventually_gt_atTop 0]
+    with n hn hn₀
+  rw [Real.rpow_one]
+  exact ((div_le_iff₀ (Nat.cast_pos.mpr hn₀)).1 hn.le).trans (by gcongr; linarith)
+
 /-- Under the fourth-moment hypotheses for the lower covariance edge, suppose the normalized
 centered truncations at `n ^ a`, with `1 / 4 < a < 1 / 2`, satisfy the almost-sure growth bound
 on row blocks of non-backtracking walk matrices. Then, for an aspect ratio `0 < y ≤ 1`, the least
@@ -153,6 +303,22 @@ theorem ae_tendsto_eigenvalues₀_card_sub_one_sampleCovariance_of_nonbacktracki
     (by simpa only [T, Fintype.card_fin] using hd) (by simpa only [T, Fintype.card_fin] using hw)
   exact (tendsto_eigenvalues₀_card_sub_one_iff_of_tendsto_marchenkoPastur hMP).2
     fun c hc ↦ (hlow c hc).mono fun _ h ↦ h _
+
+/-- **Least eigenvalue of a sample covariance matrix.** Let the entries of an array indexed by
+`ℕ × ℕ` be independent with a common centred law `ν` of unit second absolute moment and finite
+fourth moment, let `p(n) ≥ 1` with `p(n) / n → y`, `0 < y ≤ 1`, and let `Xₙ` be the top-left
+`p(n) × n` corner. Then almost surely the least eigenvalue of the sample covariance `XₙXₙᴴ/n`
+converges to `(1 - √y)²`, the lower edge of the Marchenko–Pastur law `MP_y`. -/
+theorem ae_tendsto_eigenvalues₀_card_sub_one_sampleCovariance
+    (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P)
+    (hmean : ∫ z, z ∂ν = 0) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (h4 : MemLp id 4 ν)
+    (hy : 0 < y) (hy₁ : y ≤ 1) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 (y : ℝ))) :
+    ∀ᵐ ω ∂P, Tendsto (fun n ↦ (isHermitian_sampleCovariance
+      (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦ x (i, j) ω)).eigenvalues₀
+        ⟨Fintype.card (Fin (p n)) - 1, Nat.sub_one_lt Fintype.card_ne_zero⟩)
+      atTop (𝓝 ((1 - √y) ^ 2)) :=
+  ae_tendsto_eigenvalues₀_card_sub_one_sampleCovariance_of_nonbacktracking hx hindep hmean hvar h4
+    hy hy₁ hp (by norm_num) (by norm_num) (ae_exists_nonbacktracking_le hx hindep hvar hy hp)
 
 section ConjTranspose
 
@@ -225,6 +391,61 @@ theorem ae_tendsto_sInf_pos_eigenvalues₀_sampleCovariance_of_nonbacktracking
       (by simpa only [Fintype.card_fin] using hp) hlow)
   exact ⟨(eventually_eigenvalues₀_card_sub_one_sampleCovariance_eq_zero_of_one_lt_ratio X hy'
     (by simpa only [Fintype.card_fin] using hp)).and hleast, hlim⟩
+
+omit [∀ n, NeZero (p n)] in
+/-- At truncation radius `n ^ (1 / 3)` and aspect ratio `y > 0`, the row blocks of the
+non-backtracking walk matrices of the adjoints of the centered truncated `p n × n` corners,
+normalized by `√(p n)`, grow almost surely at the rate `√(y⁻¹)`. -/
+private theorem ae_exists_nonbacktracking_conjTranspose_le (hx : ∀ ij, HasLaw (x ij) ν P)
+    (hindep : iIndepFun x P) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (hy : 0 < y)
+    (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 (y : ℝ))) :
+    let Z (n : ℕ) (ω : Ω) : Matrix (Fin n) (Fin (p n)) ℂ := (√(p n : ℝ))⁻¹ •
+      (Matrix.of fun (i : Fin (p n)) (j : Fin n) ↦
+        centeredTruncation (x (i, j)) P ((n : ℝ≥0) ^ (1 / 3 : ℝ)) ω)ᴴ
+    ∀ᵐ ω ∂P, ∃ (C : ℝ) (d : ℕ), ∀ l : ℕ, ∀ᶠ n in atTop,
+      ‖(nonbacktrackingPow (fromBlocks 0 (Z n ω) (Z n ω)ᴴ 0) (2 * l)).toBlocks₁₁‖ ≤
+        C * ((l : ℝ) + 1) ^ d * √(↑(y⁻¹) : ℝ) ^ l := by
+  intro Z
+  have hratio : Tendsto (fun n : ℕ ↦ (n : ℝ) / p n) atTop (𝓝 ((y⁻¹ : ℝ≥0) : ℝ)) := by
+    simpa only [inv_div, NNReal.coe_inv] using hp.inv₀ (by exact_mod_cast hy.ne')
+  -- The entry bound is the one for `√n` normalization times `√(n / p n) → √(y⁻¹)`.
+  have hK : Tendsto (fun n : ℕ ↦ Real.log (n + 1) ^ 2 *
+      ((√(p n : ℝ))⁻¹ * (2 * (((n : ℝ≥0) ^ (1 / 3 : ℝ) : ℝ≥0) : ℝ)))) atTop (𝓝 0) := by
+    have h := tendsto_log_sq_mul_inv_sqrt_mul_rpow.mul hratio.sqrt
+    rw [zero_mul] at h
+    refine h.congr' ?_
+    filter_upwards [eventually_gt_atTop 0] with n hn
+    rw [Real.sqrt_div (Nat.cast_nonneg _)]
+    field_simp
+  exact ae_exists_nonbacktracking_le_of_centeredTruncation hx hindep hvar (m := fun n ↦ n)
+    (m' := p) (fun _ ij ↦ ((ij.2 : ℕ), (ij.1 : ℕ)))
+    (fun _ _ _ h ↦ Prod.ext (Fin.ext (congrArg Prod.snd h)) (Fin.ext (congrArg Prod.fst h)))
+    Complex.conjLIE.toLinearIsometry (Y := Z)
+    (fun _ _ _ _ ↦ by simp only [Z, Matrix.smul_apply, Matrix.conjTranspose_apply,
+      Matrix.of_apply, LinearIsometryEquiv.coe_toLinearIsometry, Complex.conjLIE_apply,
+      RCLike.star_def])
+    hK (inv_pos.2 hy) hratio (C := 1) (d := 1) (.of_forall fun n ↦ by simp)
+
+/-- **Least positive eigenvalue of a sample covariance matrix.** Let the entries of an array
+indexed by `ℕ × ℕ` be independent with a common centred law `ν` of unit second absolute moment and
+finite fourth moment, let `p(n) ≥ 1` with `p(n) / n → y > 1`, and let `Xₙ` be the top-left
+`p(n) × n` corner. Then almost surely the least eigenvalue of the sample covariance `XₙXₙᴴ/n` is
+eventually zero, its least positive eigenvalue is eventually defined, and the latter converges to
+`(√y - 1)²`, the lower edge of the continuous part of the Marchenko–Pastur law `MP_y`. -/
+theorem ae_tendsto_sInf_pos_eigenvalues₀_sampleCovariance
+    (hx : ∀ ij, HasLaw (x ij) ν P) (hindep : iIndepFun x P)
+    (hmean : ∫ z, z ∂ν = 0) (hvar : ∫ z, ‖z‖ ^ 2 ∂ν = 1) (h4 : MemLp id 4 ν)
+    (hy : 1 < y) (hp : Tendsto (fun n ↦ (p n : ℝ) / n) atTop (𝓝 (y : ℝ))) :
+    let X (n : ℕ) (ω : Ω) : Matrix (Fin (p n)) (Fin n) ℂ := Matrix.of fun i j ↦ x (i, j) ω
+    let S (n : ℕ) (ω : Ω) := {s | 0 < s} ∩
+      Set.range (isHermitian_sampleCovariance (X n ω)).eigenvalues₀
+    ∀ᵐ ω ∂P, (∀ᶠ n in atTop, (isHermitian_sampleCovariance (X n ω)).eigenvalues₀
+        ⟨Fintype.card (Fin (p n)) - 1, Nat.sub_one_lt Fintype.card_ne_zero⟩ = 0 ∧
+        IsLeast (S n ω) (sInf (S n ω))) ∧
+      Tendsto (fun n ↦ sInf (S n ω)) atTop (𝓝 ((√y - 1) ^ 2)) :=
+  ae_tendsto_sInf_pos_eigenvalues₀_sampleCovariance_of_nonbacktracking hx hindep hmean hvar h4 hy
+    hp (by norm_num) (by norm_num)
+    (ae_exists_nonbacktracking_conjTranspose_le hx hindep hvar (zero_lt_one.trans hy) hp)
 
 end ConjTranspose
 

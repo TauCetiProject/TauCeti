@@ -137,7 +137,7 @@ theorem summable_pi_int_norm_rpow {d : Type*} [Fintype d] (r : ℝ) (hr : r < -F
   have hL := ZLattice.summable_norm_rpow (Submodule.span ℤ (Set.range (Pi.basisFun ℝ d))) r
     (by rwa [ZLattice.rank ℝ, Module.finrank_fintype_fun_eq_card])
   simp only [← Submodule.norm_coe] at hL
-  simpa only [pi_norm_intCast_real] using
+  simpa only [pi_norm_intCast] using
     (summable_pi_int_iff_summable_span (f := fun x ↦ ‖x‖ ^ r)).2 hL
 
 /-- The series `∑ n, (1 + ‖n‖) ^ r` over the integer vectors `n : d → ℤ`, with the sup norm,
@@ -147,7 +147,7 @@ theorem summable_pi_int_one_add_norm_rpow {d : Type*} [Fintype d] (r : ℝ)
   have hL := ZLattice.summable_one_add_norm_rpow
     (Submodule.span ℤ (Set.range (Pi.basisFun ℝ d))) r
     (by rwa [ZLattice.rank ℝ, Module.finrank_fintype_fun_eq_card])
-  simpa only [pi_norm_intCast_real] using
+  simpa only [pi_norm_intCast] using
     (summable_pi_int_iff_summable_span (f := fun x ↦ (1 + ‖x‖) ^ r)).2 hL
 
 /-- The series `∑ n, ((1 + ‖n‖) ^ r)⁻¹` over the integer vectors `n : d → ℤ`, with the sup norm,
@@ -157,7 +157,7 @@ theorem summable_pi_int_one_add_norm_pow_inv {d : Type*} [Fintype d] {r : ℕ}
   have hL := ZLattice.summable_one_add_norm_pow_inv
     (Submodule.span ℤ (Set.range (Pi.basisFun ℝ d)))
     (by rwa [ZLattice.rank ℝ, Module.finrank_fintype_fun_eq_card])
-  simpa only [pi_norm_intCast_real] using
+  simpa only [pi_norm_intCast] using
     (summable_pi_int_iff_summable_span (f := fun x ↦ ((1 + ‖x‖) ^ r)⁻¹)).2 hL
 
 end TauCeti

@@ -163,8 +163,6 @@ theorem measure_fubiniStudyForm_univ {m : MeasurableSpace (OnePoint ℂ)}
     rw [(hasMFDerivAt_coe z).mfderiv]
     exact (congrArg _ (funext fun i ↦ ContinuousLinearMap.id_apply (R₁ := ℝ) _)).trans
       (fubiniStudyForm_coe_basisOneI z)
-  have hint : Integrable fubiniStudyDensity :=
-    Integrable.of_integral_ne_zero (by rw [integral_fubiniStudyDensity]; exact one_ne_zero)
   have hf : MeasurableEmbedding ((↑) : ℂ → OnePoint ℂ) := isOpenEmbedding_coe.measurableEmbedding
   -- The point `∞` is null, and on the rest of the sphere `|ω_FS|` is transported from `ℂ`, where
   -- it is the density `ρ` against Lebesgue measure.
@@ -174,7 +172,7 @@ theorem measure_fubiniStudyForm_univ {m : MeasurableSpace (OnePoint ℂ)}
     preimage_univ, RoughForm.measure_eq_withDensity_addHaar _ Complex.basisOneI,
     withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ, Complex.addHaar_basisOneI]
   simp_rw [hρ, abs_of_pos (fubiniStudyDensity_pos _)]
-  rw [← ofReal_integral_eq_lintegral_ofReal hint
+  rw [← ofReal_integral_eq_lintegral_ofReal integrable_fubiniStudyDensity
     (Eventually.of_forall fun z ↦ (fubiniStudyDensity_pos z).le),
     integral_fubiniStudyDensity, ENNReal.ofReal_one]
 

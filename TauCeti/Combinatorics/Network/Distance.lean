@@ -195,9 +195,6 @@ theorem ArrowWalk.isPath_of_length_eq_positiveEDist {p : ArrowWalk Q s t}
 theorem positiveEDist_lt_card [Fintype V] (h : PositiveReachable c s t) :
     positiveEDist c s t < Fintype.card V := by
   obtain ⟨p, hp, hpos⟩ := positiveReachable_iff_exists_isPath.1 h
-  have hcard : p.vertices.length ≤ Fintype.card V :=
-    ((ArrowWalk.isPath_def p).1 hp).length_le_card
-  have hlen : p.vertices.length = p.length + 1 := @Quiver.Path.vertices_length V ⟨Q⟩ _ _ p
-  exact (positiveEDist_le_length p hpos).trans_lt (by norm_cast; omega)
+  exact (positiveEDist_le_length p hpos).trans_lt (by exact_mod_cast hp.length_lt_card)
 
 end TauCeti

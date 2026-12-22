@@ -35,12 +35,18 @@ the one relative to `g'` is
 (`nonempty_vectorBundleOrientation_negativeNormalSpace_iff`), so whether the untwisted
 identification of the homology across the level applies is independent of the metric too.
 
+The computation of the homology across a level gives the negative normal spaces the bundle
+structures of arbitrary local frames, indexed by any finite type, so the isomorphism
+`o(ν⁻_g) ≅ o(ν⁻_{g'})` is stated for any such frames. It induces
+`Hₚ(S; o(ν⁻_g) ⊗ R) ≅ Hₚ(S; o(ν⁻_{g'}) ⊗ R)`, in every degree and over every ring `R`, `ℤ`
+included (`TauCeti.LocalCoefficientSystem.twistedHomologyCoefficientIso`).
+
 ## Main definitions
 
 In the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`:
 
 * `negativeNormalSpaceSignLocalSystemIso`: the isomorphism between the orientation local systems
-  of the negative normal bundles of two fibre metrics.
+  of the negative normal bundles of two fibre metrics, for any local frames.
 
 ## Main results
 
@@ -67,7 +73,7 @@ noncomputable section
 
 namespace TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold
 
-universe u
+universe u w
 
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
@@ -82,9 +88,10 @@ variable (R : Type u) [Ring R]
 
 /-- **The orientation local system of the negative normal bundle does not depend on the fibre
 metric.** Let `i` be a nondegenerate critical submanifold of `f`, with `f` of class `C^{k+2}` along
-it, `i` of class `C^{k+1}` and Morse index `r` at every point, and let `g` and `g'` be two `C^k`
-fibre metrics on its normal bundle. The orientation local systems of the negative normal bundles
-relative to `g` and to `g'` are isomorphic: projecting along the positive normal spaces of `g` is
+it and `i` of class `C^{k+1}`, and let `g` and `g'` be two `C^k` fibre metrics on its normal bundle.
+Give the negative normal spaces relative to `g` and to `g'` the vector bundle structures of any
+local frames `hV` and `hV'` indexed by a finite type `κ`. The orientation local systems of these
+two negative normal bundles are isomorphic: projecting along the positive normal spaces of `g` is
 an isomorphism of these vector bundles, which transports orientations of fibres. -/
 def negativeNormalSpaceSignLocalSystemIso
     (h : i.IsNondegenerateCriticalSubmanifold f) (hk : k + 1 ≤ n)
@@ -94,44 +101,54 @@ def negativeNormalSpaceSignLocalSystemIso
       haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
       letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
-    (hr : ∀ s, manifoldMorseIndex I f (i s) = r) :
+      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn)
+    {κ : Type w} [Fintype κ]
+    (hV : haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
+      haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
+      haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
+      letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      HasLocalSubbundleFrames P κ (h.negativeNormalSpace hn g.toRiemannianMetric))
+    (hV' : haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
+      haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
+      haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
+      letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      HasLocalSubbundleFrames P κ (h.negativeNormalSpace hn g'.toRiemannianMetric)) :
     haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
     haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
     haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
-    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-    letI := (h.hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn hk hf hdim g hr).fiberBundle
-    haveI := (h.hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn hk hf hdim g
-      hr).vectorBundle
-    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
-    letI := (h.hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn hk hf hdim g' hr).fiberBundle
-    haveI := (h.hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn hk hf hdim g'
-      hr).vectorBundle
-    VectorBundleOrientationCover.signLocalSystem (Fin r → ℝ)
+    letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+    letI := hV.fiberBundle
+    haveI := hV.vectorBundle
+    letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
+    letI := hV'.fiberBundle
+    haveI := hV'.vectorBundle
+    VectorBundleOrientationCover.signLocalSystem (κ → ℝ)
         (fun s ↦ h.negativeNormalSpace hn g.toRiemannianMetric s) R
-        (ι := Fin r) (by simp) ≅
-      VectorBundleOrientationCover.signLocalSystem (Fin r → ℝ)
+        (finrank_fintype_fun_eq_card ℝ).symm ≅
+      VectorBundleOrientationCover.signLocalSystem (κ → ℝ)
         (fun s ↦ h.negativeNormalSpace hn g'.toRiemannianMetric s) R
-        (ι := Fin r) (by simp) :=
+        (finrank_fintype_fun_eq_card ℝ).symm :=
   haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
   haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
   haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
   letI := i.normalSpaceFiberBundle hn hdim
   letI := i.normalSpaceVectorBundle hn hdim
-  letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-  letI := (h.hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn hk hf hdim g hr).fiberBundle
-  haveI := (h.hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn hk hf hdim g
-    hr).vectorBundle
-  letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
-  letI := (h.hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn hk hf hdim g' hr).fiberBundle
-  haveI := (h.hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn hk hf hdim g'
-    hr).vectorBundle
-  VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise R (F := Fin r → ℝ)
-    (F' := Fin r → ℝ) (ι := Fin r) (φ := fun s ↦ (h.negativeNormalSpaceEquiv hn
-      g'.toRiemannianMetric g.toRiemannianMetric s).toContinuousLinearEquiv) (by simp) (by simp)
-    (h.continuous_negativeNormalSpaceEquiv hn hk hf hdim g g' hr)
+  letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+  letI := hV.fiberBundle
+  haveI := hV.vectorBundle
+  letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
+  letI := hV'.fiberBundle
+  haveI := hV'.vectorBundle
+  VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise R (F := κ → ℝ) (F' := κ → ℝ)
+    (φ := fun s ↦ (h.negativeNormalSpaceEquiv hn g'.toRiemannianMetric
+      g.toRiemannianMetric s).toContinuousLinearEquiv)
+    (finrank_fintype_fun_eq_card ℝ).symm (finrank_fintype_fun_eq_card ℝ).symm
+    (h.continuous_negativeNormalSpaceEquiv hn hk hf hdim g g'
+      (h.manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames hn _ hV))
 
 /-- The isomorphism between the orientation local systems of the negative normal bundles of two
 fibre metrics is the one induced by projecting along the positive normal spaces of `g`
@@ -145,31 +162,47 @@ theorem negativeNormalSpaceSignLocalSystemIso_def
       haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
       letI := i.normalSpaceFiberBundle hn hdim
       letI := i.normalSpaceVectorBundle hn hdim
-      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn) {r : ℕ}
-    (hr : ∀ s, manifoldMorseIndex I f (i s) = r) :
+      ContMDiffRiemannianMetric J k P fun s ↦ i.isImmersion.NormalSpace s hn)
+    {κ : Type w} [Fintype κ]
+    (hV : haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
+      haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
+      haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
+      letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      HasLocalSubbundleFrames P κ (h.negativeNormalSpace hn g.toRiemannianMetric))
+    (hV' : haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
+      haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
+      haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
+      letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      HasLocalSubbundleFrames P κ (h.negativeNormalSpace hn g'.toRiemannianMetric)) :
     haveI : IsManifold I 2 M := .of_le (n := k + 2) le_add_self
     haveI : IsManifold I 1 M := .of_le (n := k + 2) (one_le_two.trans le_add_self)
     haveI : IsManifold J 1 S := .of_le (n := k + 1) le_add_self
     letI := i.normalSpaceFiberBundle hn hdim
     letI := i.normalSpaceVectorBundle hn hdim
-    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
-    letI := (h.hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn hk hf hdim g hr).fiberBundle
-    haveI := (h.hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn hk hf hdim g
-      hr).vectorBundle
-    letI := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
-    letI := (h.hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn hk hf hdim g' hr).fiberBundle
-    haveI := (h.hasLocalContMDiffSubbundleFrames_negativeNormalSpace hn hk hf hdim g'
-      hr).vectorBundle
-    h.negativeNormalSpaceSignLocalSystemIso hn R hk hf hdim g g' hr =
-      VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise R (F := Fin r → ℝ)
-        (F' := Fin r → ℝ) (ι := Fin r) (φ := fun s ↦ (h.negativeNormalSpaceEquiv hn
-          g'.toRiemannianMetric g.toRiemannianMetric s).toContinuousLinearEquiv) (by simp) (by simp)
-        (h.continuous_negativeNormalSpaceEquiv hn hk hf hdim g g' hr) :=
+    letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
+    letI := hV.fiberBundle
+    haveI := hV.vectorBundle
+    letI := subbundleTopology P (F' := κ → ℝ) (h.negativeNormalSpace hn g'.toRiemannianMetric)
+    letI := hV'.fiberBundle
+    haveI := hV'.vectorBundle
+    h.negativeNormalSpaceSignLocalSystemIso hn R hk hf hdim g g' hV hV' =
+      VectorBundleOrientationCover.signLocalSystemIsoOfFiberwise R (F := κ → ℝ) (F' := κ → ℝ)
+        (φ := fun s ↦ (h.negativeNormalSpaceEquiv hn g'.toRiemannianMetric
+          g.toRiemannianMetric s).toContinuousLinearEquiv)
+        (finrank_fintype_fun_eq_card ℝ).symm (finrank_fintype_fun_eq_card ℝ).symm
+        (h.continuous_negativeNormalSpaceEquiv hn hk hf hdim g g'
+          (h.manifoldMorseIndex_eq_card_of_hasLocalSubbundleFrames hn _ hV)) :=
   (rfl)
 
-/-- **The negative normal bundles of two fibre metrics are orientable together.** In the setting of
-`negativeNormalSpaceSignLocalSystemIso`, the negative normal bundle relative to `g` is orientable
-if and only if the one relative to `g'` is. -/
+/-- **The negative normal bundles of two fibre metrics are orientable together.** Let `i` be a
+nondegenerate critical submanifold of `f` of constant Morse index `r`, with `f` of class
+`C^{k+2}` along it and `i` of class `C^{k+1}`, and let `g` and `g'` be two `C^k` fibre metrics on
+its normal bundle. Give the negative normal spaces relative to `g` and to `g'` the vector bundle
+structures with model fibre `Fin r → ℝ` from `hasLocalContMDiffSubbundleFrames_negativeNormalSpace`.
+Then the negative normal bundle relative to `g` is orientable if and only if the one relative to
+`g'` is. -/
 theorem nonempty_vectorBundleOrientation_negativeNormalSpace_iff
     (h : i.IsNondegenerateCriticalSubmanifold f) (hk : k + 1 ≤ n)
     (hf : ∀ s, ContMDiffAt I 𝓘(ℝ) (k + 2) f (i s))

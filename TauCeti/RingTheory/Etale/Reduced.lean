@@ -7,12 +7,32 @@ module
 
 public import Mathlib.RingTheory.Etale.Field
 public import Mathlib.FieldTheory.Perfect
+public import Mathlib.FieldTheory.IsSepClosed
+import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
+import TauCeti.RingTheory.Etale.Splitting
 
 /-!
 # Étale algebras over perfect fields
 
 An algebra over a perfect field is étale exactly when it is finite and reduced. This permits
 finite affine quotients to be recognized as finite étale schemes from their coordinate algebras.
+
+Counting points detects reducedness. Every `k`-algebra map from a finite algebra `A` to a domain
+`L` kills the nilradical of `A`, so when `A` is not reduced it has fewer than `finrank k A` such
+points. When `k` is perfect and `A` is reduced, `A` is étale, and an étale algebra has exactly
+`finrank k A` points in a separably closed field. For the quotient of a polynomial ring by an
+ideal, whose points are the common zeros of the ideal, this says that a zero-dimensional ideal over
+a perfect field has as many geometric points as the dimension of its quotient exactly when it is
+radical.
+
+## Main results
+
+* `TauCeti.algebraEtale_iff_finite_and_isReduced`: an algebra over a perfect field is étale if and
+  only if it is finite and reduced.
+* `TauCeti.card_algHom_lt_finrank_of_not_isReduced`: a finite algebra over a field that is not
+  reduced has fewer `k`-algebra maps to any domain than its dimension.
+* `TauCeti.card_algHom_eq_finrank_iff_isReduced`: a finite algebra over a perfect field has as
+  many `k`-algebra maps to a separably closed field as its dimension if and only if it is reduced.
 -/
 
 public section
@@ -34,5 +54,46 @@ theorem algebraEtale_iff_finite_and_isReduced {k A : Type*} [Field k] [PerfectFi
   exact (Algebra.Etale.iff_exists_algEquiv_prod k A).mpr
     ⟨_, inferInstance, _, _, _, (IsArtinianRing.equivPi A).restrictScalars k,
       fun _ ↦ ⟨inferInstance, inferInstance⟩⟩
+
+open Module
+
+variable (k A : Type*) [Field k] [CommRing A] [Algebra k A]
+
+/-- **A non-reduced algebra has fewer points than its dimension.** If a finite algebra `A` over a
+field `k` is not reduced, it has fewer `k`-algebra maps to any domain `L` than `finrank k A`:
+they all factor through the quotient of `A` by its nilradical, which has smaller dimension. -/
+theorem card_algHom_lt_finrank_of_not_isReduced (L : Type*) [CommRing L] [IsDomain L] [Algebra k L]
+    [Module.Finite k A] (h : ¬ IsReduced A) :
+    Nat.card (A →ₐ[k] L) < finrank k A := by
+  let N := nilradical A
+  have hN : N ≠ ⊥ := fun hN ↦ h (nilradical_eq_bot_iff.mp hN)
+  -- Every map to the domain `L` kills the nilradical, so it factors through `A ⧸ N`, and
+  -- distinct maps have distinct factorizations.
+  have hφ (φ : A →ₐ[k] L) : ∀ x ∈ N, φ x = 0 := fun _ hx ↦ ((mem_nilradical.mp hx).map φ).eq_zero
+  have hinj : Function.Injective fun φ : A →ₐ[k] L ↦ Ideal.Quotient.liftₐ N φ (hφ φ) := by
+    intro φ ψ hφψ
+    rw [← Ideal.Quotient.liftₐ_comp N φ (hφ φ), ← Ideal.Quotient.liftₐ_comp N ψ (hφ ψ)]
+    exact congrArg (AlgHom.comp · (Ideal.Quotient.mkₐ k N)) hφψ
+  have hle := (Nat.card_le_card_of_injective _ hinj).trans
+    (card_algHom_le_finrank k (A ⧸ N) L)
+  -- The nilradical is nonzero, so the quotient `A ⧸ N` has smaller dimension.
+  have hq := Submodule.finrank_quotient (R := k) N
+  have hNk : N.restrictScalars k ≠ ⊥ := by rwa [Ne, Submodule.restrictScalars_eq_bot_iff]
+  have h1 : 1 ≤ finrank k N := Submodule.one_le_finrank_iff.mpr hNk
+  have h2 : finrank k N ≤ finrank k A := Submodule.finrank_le (N.restrictScalars k)
+  omega
+
+variable (L : Type*) [Field L] [Algebra k L] [IsSepClosed L]
+
+/-- **The points of a finite algebra over a perfect field count its dimension exactly when it is
+reduced.** For a finite algebra `A` over a perfect field `k` and a separably closed field `L`, the
+number of `k`-algebra maps `A → L` equals `finrank k A` if and only if `A` is reduced. -/
+theorem card_algHom_eq_finrank_iff_isReduced [PerfectField k] [Module.Finite k A] :
+    Nat.card (A →ₐ[k] L) = finrank k A ↔ IsReduced A := by
+  refine ⟨fun h ↦ ?_, fun _ ↦ ?_⟩
+  · by_contra hA
+    exact (card_algHom_lt_finrank_of_not_isReduced k A L hA).ne h
+  · have := algebraEtale_iff_finite_and_isReduced.mpr ⟨‹Module.Finite k A›, ‹IsReduced A›⟩
+    exact Algebra.Etale.card_algHom_eq_finrank k A L
 
 end TauCeti

@@ -42,7 +42,7 @@ exactly when `m` projects to the identity Weyl element, and then `m` is a torus 
   `E(K) = U⁻(K) N(K) B(K)`.
 * `ChevalleyDatum.isUnit_det_toSquareBlockProp_of_mem_range_bigCellMul`: every big-cell product,
   over every commutative ring, has unit leading weight-block minors.
-* `ChevalleyDatum.mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp`: over a field, a
+* `ChevalleyDatum.mem_range_bigCellMul_iff_forall_isUnit_det_toBlock`: over over a field, a
   point of `E(K)` lies in the big cell exactly when its leading weight-block minors are units.
 
 ## References
@@ -82,8 +82,9 @@ boundary between the weight blocks ordered by decreasing height, is a unit. -/
 theorem isUnit_det_toSquareBlockProp_of_mem_range_bigCellMul {g : D.points A}
     (hg : g ∈ Set.range (D.bigCellMul A)) (a : Fin (Nat.card (Set.range D.weight))) :
     IsUnit (((g : Matrix.GeneralLinearGroup (Fin D.dim) A) :
-      Matrix (Fin D.dim) (Fin D.dim) A).toSquareBlockProp
-        fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a).det := by
+      Matrix (Fin D.dim) (Fin D.dim) A).toBlock
+        (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)
+        (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det := by
   obtain ⟨⟨v, s, u⟩, rfl⟩ := hg
   let b := orderedWeightBlock (t.weightDegree ht) D.weight
   let L : Matrix (Fin D.dim) (Fin D.dim) A :=
@@ -154,25 +155,26 @@ theorem mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp {g : D.poin
     g ∈ Set.range (D.bigCellMul K) ↔
       ∀ a : Fin (Nat.card (Set.range D.weight)),
         IsUnit (((g : Matrix.GeneralLinearGroup (Fin D.dim) K) :
-          Matrix (Fin D.dim) (Fin D.dim) K).toSquareBlockProp
-            fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a).det := by
+          Matrix (Fin D.dim) (Fin D.dim) K).toBlock
+            (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)
+            (fun j => orderedWeightBlock (t.weightDegree ht) D.weight j ≤ a)).det := by
   refine ⟨fun h => D.isUnit_det_toSquareBlockProp_of_mem_range_bigCellMul h, fun hminor => ?_⟩
   obtain ⟨v, hv, m, hm, b, hb, rfl⟩ :=
     (D.mem_extendedElementarySubgroup_iff_exists_negativePoints_mul_mul K).mp hg
   obtain ⟨l, s, rfl⟩ := (D.mem_weylSubgroup_iff_exists_list_prod_mul_torusPoints K).mp hm
   -- The leading minors of `v * word * (t * b)` detect whether the Weyl word spells `1`.
-  have hfun : (fun j => weightBlockEquiv (t.weightDegree ht) D.weight
+  have hfun : (fun j => orderedWeightBlockEquiv (t.weightDegree ht) D.weight
       ⟨D.weight j, Set.mem_range_self j⟩) = orderedWeightBlock (t.weightDegree ht) D.weight :=
-    funext fun j => weightBlockEquiv_mk (t.weightDegree ht) D.weight j
+    funext fun j => orderedWeightBlockEquiv_apply (t.weightDegree ht) D.weight j
   let L : Matrix (Fin D.dim) (Fin D.dim) K :=
     ((v : Matrix.GeneralLinearGroup (Fin D.dim) K) : Matrix (Fin D.dim) (Fin D.dim) K)
   let U : Matrix (Fin D.dim) (Fin D.dim) K :=
     ((D.torusPoints K s * b : D.points K) : Matrix.GeneralLinearGroup (Fin D.dim) K)
-  have hL : L.BlockTriangular (OrderDual.toDual ∘ fun j => weightBlockEquiv (t.weightDegree ht)
-      D.weight ⟨D.weight j, Set.mem_range_self j⟩) := by
+  have hL : L.BlockTriangular (OrderDual.toDual ∘ fun j =>
+      orderedWeightBlockEquiv (t.weightDegree ht) D.weight ⟨D.weight j, Set.mem_range_self j⟩) := by
     rw [hfun]
     exact (D.blockUnitriangular_toDual_of_mem_negativePoints K hv).blockTriangular
-  have hU : U.BlockTriangular fun j => weightBlockEquiv (t.weightDegree ht) D.weight
+  have hU : U.BlockTriangular fun j => orderedWeightBlockEquiv (t.weightDegree ht) D.weight
       ⟨D.weight j, Set.mem_range_self j⟩ := by
     rw [hfun]
     exact D.blockTriangular_of_mem_borelSubgroup K
@@ -180,11 +182,11 @@ theorem mem_range_bigCellMul_iff_forall_isUnit_det_toSquareBlockProp {g : D.poin
   have hLdet : IsUnit L.det := (Matrix.isUnit_iff_isUnit_det L).mp (Units.isUnit _)
   have hUdet : IsUnit U.det := (Matrix.isUnit_iff_isUnit_det U).mp (Units.isUnit _)
   have hword := (D.isUnit_leading_weight_minors_mul_weylWord_mul_iff l K
-    (weightBlockEquiv (t.weightDegree ht) D.weight) L U hL hU hLdet hUdet).mp fun a => by
+    (orderedWeightBlockEquiv (t.weightDegree ht) D.weight) L U hL hU hLdet hUdet).mp fun a => by
       -- The block predicate fixes the type of the minor and its decidability instance, so the
       -- block numbering is changed by congruence rather than by rewriting.
       convert hminor a using 4 <;>
-        simp only [weightBlockEquiv_mk, L, U, mul_assoc, Subgroup.coe_mul, Units.val_mul]
+        simp only [orderedWeightBlockEquiv_apply, L, U, mul_assoc, Subgroup.coe_mul, Units.val_mul]
   -- A Weyl word spelling `1`, followed by a torus point, is itself a torus point.
   have hproj := D.weylProjection_list_prod_mul_torusPoints K l s
   rw [hword] at hproj

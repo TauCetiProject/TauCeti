@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Nat.Periodic
+public import Mathlib.Order.Filter.Defs
 
 /-!
 # Eventually periodic sequences on `ℕ`
@@ -18,6 +19,8 @@ eventually periodic variant of Mathlib's `Function.Periodic.map_mod_nat`.
 
 * `TauCeti.Nat.apply_eq_apply_add_sub_mod`: beyond the preperiod `N`, the value at `n` is the
   value at `N + (n - N) % p`.
+* `Function.Periodic.eventuallyEq_comp_of_eventually_mod`: if `f : ℕ → α` is `d`-periodic and
+  `a m % d = b % d` eventually along a filter `l`, then `f (a m)` is eventually equal to `f b`.
 -/
 
 public section
@@ -33,3 +36,12 @@ theorem apply_eq_apply_add_sub_mod {α : Type*} {a : ℕ → α} {N p : ℕ}
   simpa [Nat.add_sub_cancel' hn] using (hper.map_mod_nat (n - N)).symm
 
 end TauCeti.Nat
+
+/-- If `f : ℕ → α` is `d`-periodic and `a m % d = b % d` eventually along a filter `l`, then
+`f (a m)` is eventually equal to `f b` along `l`. -/
+theorem Function.Periodic.eventuallyEq_comp_of_eventually_mod {α β : Type*} {f : ℕ → α} {d : ℕ}
+    (hd : Function.Periodic f d) {l : Filter β} {a : β → ℕ} {b : ℕ}
+    (ha : ∀ᶠ m in l, a m % d = b % d) :
+    (fun m ↦ f (a m)) =ᶠ[l] fun _ ↦ f b :=
+  l.sets_of_superset ha fun m (hm : a m % d = b % d) ↦
+    (hd.map_mod_nat (a m)).symm.trans <| (congrArg f hm).trans (hd.map_mod_nat b)

@@ -29,7 +29,8 @@ compared in the proof of Poincaré duality.
 ## Main definitions and results
 
 * `TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_compacts_map` and
-  `TopCat.singularCohomologyComplCompactsMapIso`: excision `Hⁿ(X, X ∖ f(K)) ≅ Hⁿ(U, U ∖ K)`.
+  `TopCat.singularCohomologyComplCompactsMapIso`: excision `Hⁿ(X, X ∖ f(K)) ≅ Hⁿ(U, U ∖ K)`, with
+  `TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_singleton` its case `K = {x}`.
 * `TopCat.compactSupportCohomologyExtend`: the extension `f_! : Hⁿ_c(U) ⟶ Hⁿ_c(X)`, characterized
   by `TopCat.compactSupportCohomologyι_comp_extend` and
   `TopCat.singularCohomologyMap_comp_compactSupportCohomologyι_comp_extend`.
@@ -87,29 +88,30 @@ a Hausdorff space and a compact `K ⊆ U`, the map of pairs `(U, U ∖ K) ⟶ (X
 theorem isIso_singularCohomologyMap_ofSubsetMap_compl_compacts_map [T2Space X] {f : U ⟶ X}
     (hf : IsOpenEmbedding f) (K : Compacts U) (n : ℕ) :
     IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
-      (TopPair.ofSubsetMap f (mapsTo_compl_compacts_map hf.injective K)) n) := by
-  refine TopPair.isIso_singularCohomologyMap_of_open_cover _
-    (by rw [TopPair.ofSubsetMap_fst]; exact hf.isEmbedding) ?_
-    ![(K.map f f.hom.continuous : Set X)ᶜ, Set.range f] ?_ ?_ ?_ n
-  · intro x hx
-    simp only [TopPair.ofSubsetMap_fst_apply, TopPair.range_ofSubset_map] at hx ⊢
-    exact fun hK ↦ hx ⟨x, hK, rfl⟩
-  · intro i
-    fin_cases i
-    exacts [(K.map f f.hom.continuous).isCompact.isClosed.isOpen_compl, hf.isOpen_range]
-  · refine Set.eq_univ_of_forall fun x ↦ ?_
-    by_cases hx : x ∈ (K.map f f.hom.continuous : Set X)
-    · obtain ⟨y, -, rfl⟩ := hx
-      exact Set.mem_iUnion.2 ⟨1, Set.mem_range_self y⟩
-    · exact Set.mem_iUnion.2 ⟨0, hx⟩
-  -- the ambient space of `(X, X ∖ f(K))` is `X` only after unfolding, so the two members of the
-  -- cover are compared with the subspace and the image by `exact` rather than by rewriting
-  · intro i
-    fin_cases i
-    · exact Or.inl fun x hx ↦ ⟨⟨x, hx⟩, rfl⟩
-    · refine Or.inr fun x hx ↦ ?_
-      rw [TopPair.ofSubsetMap_fst]
-      exact hx
+      (TopPair.ofSubsetMap f (mapsTo_compl_compacts_map hf.injective K)) n) :=
+  TopPair.isIso_singularCohomologyMap_ofSubsetMap_of_isOpenEmbedding hf
+    (S := (K : Set U)ᶜ) (T := (K.map f f.hom.continuous : Set X)ᶜ) _
+    (fun x hx hK ↦ hx ⟨x, hK, rfl⟩)
+    (K.map f f.hom.continuous).isCompact.isClosed.isOpen_compl
+    (fun _ hy ↦ by obtain ⟨x, -, rfl⟩ := not_not.1 hy; exact Set.mem_range_self x) n
+
+/-- **Excision at a point along an open embedding.** For an open embedding `f : U ⟶ X` into a
+Hausdorff space and `x : U`, the map of pairs `(U, U ∖ {x}) ⟶ (X, X ∖ {f x})` induced by `f` is an
+isomorphism `Hⁿ(X, X ∖ {f x}) ≅ Hⁿ(U, U ∖ {x})` on relative singular cohomology: the case
+`K = {x}` of `TopCat.isIso_singularCohomologyMap_ofSubsetMap_compl_compacts_map`. -/
+theorem isIso_singularCohomologyMap_ofSubsetMap_compl_singleton [T2Space X] {f : U ⟶ X}
+    (hf : IsOpenEmbedding f) (x : U) (n : ℕ) :
+    IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
+      (TopPair.ofSubsetMap (B := {x}ᶜ) (B' := {f x}ᶜ) f fun _ hy h ↦ hy (hf.injective h)) n) := by
+  -- The image `f '' {x}` of the compact set is `{f x}` only propositionally, so the excision
+  -- theorem is stated for a set `T` equal to `{f x}`, which is then substituted.
+  obtain ⟨T, hT, hTiso⟩ : ∃ T : Set X, T = {f x} ∧ ∀ hm,
+      IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M)
+        (TopPair.ofSubsetMap (B := {x}ᶜ) (B' := Tᶜ) f hm) n) :=
+    ⟨_, Set.image_singleton, fun _ ↦ isIso_singularCohomologyMap_ofSubsetMap_compl_compacts_map
+      hf {x} n⟩
+  subst hT
+  exact hTiso _
 
 /-- For compact sets `K ⊆ L` of `U`, restricting along the identity commutes with the
 excision maps of an injective `f : U ⟶ X`. -/

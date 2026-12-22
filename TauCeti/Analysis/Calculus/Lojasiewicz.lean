@@ -47,6 +47,8 @@ with speed at most `g`.
   whose speed is at most `g`.
 * `TauCeti.sqrt_mul_rpow_le_of_mul_le_sq`: the squared Łojasiewicz inequality `lam e ≤ g²`
   gives the exponent `1 / 2` form `√lam e ^ (1 / 2) ≤ g` taken by these bounds.
+* `TauCeti.rpow_mul_rpow_le_of_mul_pow_le`: more generally, `lam e ^ k ≤ g ^ n` gives the
+  exponent `k / n` form `lam ^ (1 / n) e ^ (k / n) ≤ g`.
 
 ## References
 
@@ -196,5 +198,16 @@ theorem sqrt_mul_rpow_le_of_mul_le_sq {lam e g : ℝ} (hlam : 0 ≤ lam) (hg : 0
   rw [← Real.sqrt_eq_rpow, ← Real.sqrt_mul hlam]
   calc √(lam * e) ≤ √(g ^ 2) := Real.sqrt_le_sqrt h
     _ = g := Real.sqrt_sq hg
+
+/-- The power form `lam * e ^ k ≤ g ^ n` of the Łojasiewicz inequality with exponent `k / n` gives
+the form `lam ^ (1 / n) * e ^ (k / n) ≤ g` taken by `integral_le_rpow_sub_rpow_of_lojasiewicz`. -/
+theorem rpow_mul_rpow_le_of_mul_pow_le {lam e g : ℝ} {k n : ℕ} (hlam : 0 ≤ lam) (he : 0 ≤ e)
+    (hg : 0 ≤ g) (hn : n ≠ 0) (h : lam * e ^ k ≤ g ^ n) :
+    lam ^ (1 / n : ℝ) * e ^ (k / n : ℝ) ≤ g := by
+  rw [div_eq_mul_one_div (k : ℝ), Real.rpow_mul he, Real.rpow_natCast,
+    ← Real.mul_rpow hlam (pow_nonneg he k)]
+  calc (lam * e ^ k) ^ (1 / n : ℝ) ≤ (g ^ n) ^ (1 / n : ℝ) :=
+        Real.rpow_le_rpow (mul_nonneg hlam (pow_nonneg he k)) h (by positivity)
+    _ = g := by rw [one_div, Real.pow_rpow_inv_natCast hg hn]
 
 end TauCeti

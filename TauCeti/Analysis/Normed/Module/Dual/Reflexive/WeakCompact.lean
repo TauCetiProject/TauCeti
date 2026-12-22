@@ -6,10 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.DoubleDual
+public import Mathlib.Topology.Sequences
 import Mathlib.Analysis.LocallyConvex.WeakSpace
 import TauCeti.Analysis.Normed.Module.Dual.Goldstine
 import TauCeti.Analysis.Normed.Module.DoubleDual
-import TauCeti.Analysis.Normed.Module.WeakSpace.SeqCompact
+import TauCeti.Analysis.Normed.Module.WeakSpace.EberleinSmulian
 
 /-!
 # Reflexivity and weak compactness
@@ -30,7 +31,10 @@ the reverse direction uses Goldstine's theorem.
 
 With Šmulian's theorem (`TauCeti.tendsto_subseq_toWeakSpace_of_isCompact_closure`), every bounded
 sequence in a reflexive real or complex normed space has a weakly convergent subsequence
-(`TauCeti.tendsto_subseq_toWeakSpace_of_isBounded`).
+(`TauCeti.tendsto_subseq_toWeakSpace_of_isBounded`), and every norm-bounded, sequentially weakly
+closed subset is weakly compact (`TauCeti.isCompact_toWeakSpace_of_isBounded_of_isSeqClosed`).
+Consequently a bounded operator from a reflexive seminormed space into a normed space maps closed
+balls to norm-closed sets (`ContinuousLinearMap.isClosed_image_closedBall`).
 
 ## References
 
@@ -97,6 +101,23 @@ theorem surjective_inclusionInDoubleDual_iff_isCompact_toWeakSpace_closedBall :
   ⟨fun hE ↦ isCompact_toWeakSpace_closedBall hE 0 1,
     surjective_inclusionInDoubleDual_of_isCompact_toWeakSpace_closedBall⟩
 
+/-- **A bounded operator on a reflexive space maps closed balls to closed sets.** If `E` is a
+reflexive real or complex seminormed space and `T : E →L[𝕜] G` is bounded, with `G` normed, then
+`T '' closedBall x r` is closed in `G`. -/
+theorem _root_.ContinuousLinearMap.isClosed_image_closedBall
+    (hE : Surjective (inclusionInDoubleDual 𝕜 E)) {G : Type*} [NormedAddCommGroup G]
+    [NormedSpace 𝕜 G] (T : E →L[𝕜] G) (x : E) (r : ℝ) :
+    IsClosed (T '' closedBall x r) := by
+  -- The image of the weakly compact ball under the weakly continuous map `T` is weakly compact,
+  -- hence weakly closed, hence norm-closed.
+  have hK := (isCompact_toWeakSpace_closedBall hE x r).image (WeakSpace.map T).continuous
+  have hcomp : toWeakSpace 𝕜 G ∘ T = WeakSpace.map T ∘ toWeakSpace 𝕜 E :=
+    funext fun v ↦ (WeakSpace.map_apply T v).symm
+  rw [← image_comp, ← hcomp, image_comp] at hK
+  rw [← preimage_image_eq (T '' closedBall x r) (toWeakSpace 𝕜 G).injective]
+  exact hK.isClosed.preimage
+    ((toWeakSpaceCLM 𝕜 G).continuous.congr (toWeakSpaceCLM_apply 𝕜 G))
+
 section Normed
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
@@ -109,6 +130,15 @@ theorem tendsto_subseq_toWeakSpace_of_isBounded (hF : Surjective (inclusionInDou
       Tendsto (fun n ↦ toWeakSpace 𝕜 F (u (φ n))) atTop (𝓝 (toWeakSpace 𝕜 F x)) :=
   tendsto_subseq_toWeakSpace_of_isCompact_closure (isCompact_closure_toWeakSpace_of_isBounded hF hu)
     mem_range_self
+
+/-- In a reflexive real or complex normed space, every norm-bounded, sequentially weakly closed
+subset is weakly compact. -/
+theorem isCompact_toWeakSpace_of_isBounded_of_isSeqClosed
+    (hF : Surjective (inclusionInDoubleDual 𝕜 F)) {s : Set F}
+    (hb : IsBounded s) (hseq : IsSeqClosed (toWeakSpace 𝕜 F '' s)) :
+    IsCompact (toWeakSpace 𝕜 F '' s) := by
+  have hc := isCompact_closure_toWeakSpace_of_isBounded hF hb
+  exact ((isClosed_weakSpace_iff_isSeqClosed hc).2 hseq).closure_eq ▸ hc
 
 end Normed
 

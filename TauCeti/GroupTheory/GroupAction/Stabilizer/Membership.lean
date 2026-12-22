@@ -7,6 +7,8 @@ module
 
 public import TauCeti.GroupTheory.GroupAction.Stabilizer.Sift
 
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+
 /-!
 # Certified membership by sifting
 

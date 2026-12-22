@@ -81,7 +81,7 @@ Both factors are needed, the power being negative exactly when `λₙ` is. -/
 theorem char_rationalWeylRep_diagonal_eq_eval_diagramSchurPoly (l : DominantWeight n)
     (t : Fin n → kˣ) :
     Representation.character (V := ↥(weylModuleOfShape k n l.detShiftShape).toSubmodule)
-        (rationalWeylRep k n l) (diagGL t) =
+        (rationalWeylRep k n l) (GeneralLinearGroup.diagonal t) =
       (((∏ i, t i) ^ l.detShift : kˣ) : k) *
         eval (fun i => (t i : k)) (diagramSchurPoly n k l.detShiftShape) := by
   rw [char_rationalWeylRep, det_diagGL, char_weylRepOfShape_diagonal_eq_eval_diagramSchurPoly]
@@ -90,7 +90,7 @@ theorem char_rationalWeylRep_diagonal_eq_eval_diagramSchurPoly (l : DominantWeig
 `FDRep`. -/
 theorem char_rationalWeylFDRep_diagonal_eq_eval_diagramSchurPoly (l : DominantWeight n)
     (t : Fin n → kˣ) :
-    (rationalWeylFDRep k n l).character (diagGL t) =
+    (rationalWeylFDRep k n l).character (GeneralLinearGroup.diagonal t) =
       (((∏ i, t i) ^ l.detShift : kˣ) : k) *
         eval (fun i => (t i : k)) (diagramSchurPoly n k l.detShiftShape) :=
   char_rationalWeylRep_diagonal_eq_eval_diagramSchurPoly k n l t
@@ -100,10 +100,10 @@ part of a weight is unchanged by the shift, so the two characters differ by the 
 alone. -/
 theorem char_rationalWeylRep_shift_diagonal (l : DominantWeight n) (m : ℤ) (t : Fin n → kˣ) :
     Representation.character (V := ↥(weylModuleOfShape k n (l.shift m).detShiftShape).toSubmodule)
-        (rationalWeylRep k n (l.shift m)) (diagGL t) =
+        (rationalWeylRep k n (l.shift m)) (GeneralLinearGroup.diagonal t) =
       (((∏ i, t i) ^ m : kˣ) : k) *
         Representation.character (V := ↥(weylModuleOfShape k n l.detShiftShape).toSubmodule)
-          (rationalWeylRep k n l) (diagGL t) := by
+          (rationalWeylRep k n l) (GeneralLinearGroup.diagonal t) := by
   rw [char_rationalWeylRep_diagonal_eq_eval_diagramSchurPoly,
     char_rationalWeylRep_diagonal_eq_eval_diagramSchurPoly,
     DominantWeight.detShiftShape_shift]
@@ -115,8 +115,9 @@ theorem char_rationalWeylRep_shift_diagonal (l : DominantWeight n) (m : ℤ) (t 
 
 /-- The determinant twist along a shift of the weight, for the bundled rational Weyl module. -/
 theorem char_rationalWeylFDRep_shift_diagonal (l : DominantWeight n) (m : ℤ) (t : Fin n → kˣ) :
-    (rationalWeylFDRep k n (l.shift m)).character (diagGL t) =
-      (((∏ i, t i) ^ m : kˣ) : k) * (rationalWeylFDRep k n l).character (diagGL t) :=
+    (rationalWeylFDRep k n (l.shift m)).character (GeneralLinearGroup.diagonal t) =
+      (((∏ i, t i) ^ m : kˣ) : k) * (rationalWeylFDRep k n l).character
+          (GeneralLinearGroup.diagonal t) :=
   char_rationalWeylRep_shift_diagonal k n l m t
 
 /-- **On the weight of a Young diagram the determinant twist is invisible**: the rational Weyl
@@ -128,9 +129,9 @@ theorem char_rationalWeylRep_weightOfShape_diagonal {ν : YoungDiagram} (hν : �
     (t : Fin n → kˣ) :
     Representation.character
         (V := ↥(weylModuleOfShape k n (weightOfShape n ν).detShiftShape).toSubmodule)
-        (rationalWeylRep k n (weightOfShape n ν)) (diagGL t) =
+        (rationalWeylRep k n (weightOfShape n ν)) (GeneralLinearGroup.diagonal t) =
       Representation.character (V := ↥(weylModuleOfShape k n ν).toSubmodule)
-        (weylRepOfShape k n ν) (diagGL t) := by
+        (weylRepOfShape k n ν) (GeneralLinearGroup.diagonal t) := by
   set l := weightOfShape n ν
   obtain ⟨c, hc⟩ : ∃ c : ℕ, l.detShift = (c : ℤ) :=
     ⟨l.detShift.toNat, (Int.toNat_of_nonneg
@@ -154,8 +155,8 @@ theorem char_rationalWeylRep_weightOfShape_diagonal {ν : YoungDiagram} (hν : �
 Weyl module. -/
 theorem char_rationalWeylFDRep_weightOfShape_diagonal {ν : YoungDiagram} (hν : ν.colLen 0 ≤ n)
     (t : Fin n → kˣ) :
-    (rationalWeylFDRep k n (weightOfShape n ν)).character (diagGL t) =
-      (weylFDRepOfShape k n ν).character (diagGL t) :=
+    (rationalWeylFDRep k n (weightOfShape n ν)).character (GeneralLinearGroup.diagonal t) =
+      (weylFDRepOfShape k n ν).character (GeneralLinearGroup.diagonal t) :=
   char_rationalWeylRep_weightOfShape_diagonal k n hν t
 
 /-- **The Laurent character of a rational Weyl module, read off an arbitrary presentation of its
@@ -168,7 +169,7 @@ theorem char_rationalWeylRep_shift_weightOfShape_diagonal {ν : YoungDiagram}
     (hν : ν.colLen 0 ≤ n) (m : ℤ) (t : Fin n → kˣ) :
     Representation.character
         (V := ↥(weylModuleOfShape k n ((weightOfShape n ν).shift m).detShiftShape).toSubmodule)
-        (rationalWeylRep k n ((weightOfShape n ν).shift m)) (diagGL t) =
+        (rationalWeylRep k n ((weightOfShape n ν).shift m)) (GeneralLinearGroup.diagonal t) =
       (((∏ i, t i) ^ m : kˣ) : k) * eval (fun i => (t i : k)) (diagramSchurPoly n k ν) := by
   rw [char_rationalWeylRep_shift_diagonal, char_rationalWeylRep_weightOfShape_diagonal k n hν,
     char_weylRepOfShape_diagonal_eq_eval_diagramSchurPoly]
@@ -177,7 +178,8 @@ theorem char_rationalWeylRep_shift_weightOfShape_diagonal {ν : YoungDiagram}
 module. -/
 theorem char_rationalWeylFDRep_shift_weightOfShape_diagonal {ν : YoungDiagram}
     (hν : ν.colLen 0 ≤ n) (m : ℤ) (t : Fin n → kˣ) :
-    (rationalWeylFDRep k n ((weightOfShape n ν).shift m)).character (diagGL t) =
+    (rationalWeylFDRep k n ((weightOfShape n ν).shift m)).character
+        (GeneralLinearGroup.diagonal t) =
       (((∏ i, t i) ^ m : kˣ) : k) * eval (fun i => (t i : k)) (diagramSchurPoly n k ν) :=
   char_rationalWeylRep_shift_weightOfShape_diagonal k n hν m t
 

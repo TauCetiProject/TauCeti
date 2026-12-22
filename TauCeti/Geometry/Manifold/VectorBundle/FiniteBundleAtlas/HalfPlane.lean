@@ -332,6 +332,13 @@ theorem halfImage_ofBaseSet {F' : Type*} [TopologicalSpace F'] {V' : M → Type*
     rw [image_ofBaseSet]
     exact (mem_halfImage (A := A)).symm
 
+/-- The chart images of `A`, as an atlas of another bundle, lie in those of `A`. -/
+theorem halfImage_ofBaseSet_subset {F' : Type*} [TopologicalSpace F'] {V' : M → Type*}
+    [TopologicalSpace (TotalSpace F' V')] [∀ x, TopologicalSpace (V' x)] [FiberBundle F' V']
+    {h : ∀ i, closure (A.dom i) ⊆ (trivializationAt F' V' (A.center i)).baseSet} (i : Fin A.n) :
+    ((A.ofBaseSet h).halfImage i : Set ℂ) ⊆ A.halfImage i :=
+  SetLike.coe_subset_coe.2 (A.halfImage_ofBaseSet i).le
+
 /-- The extended chart `i` sends a point to its image under the manifold chart, read in `ℂ`. -/
 theorem extChartAt_center_apply (i : Fin A.n) (x : M) :
     extChartAt closedUpperHalfPlaneModel (A.center i) x = (A.chart i x : ℂ) := by
@@ -567,7 +574,7 @@ theorem ae_restrict_halfImage_chart_symm (A' : FiniteBundleAtlas ClosedUpperHalf
   have hs := A'.isOpen_halfImage_inter_preimage i' (A.isOpen_dom i)
   have hpull := ae_restrict_comp_of_leftInvOn volume
     (f := fun y ↦ (A.chart i ((A'.chart i').symm (closedUpperHalfPlaneModel.symm y)) : ℂ))
-    hs.measurableSet (A.isOpen_halfImage_inter_preimage i (A'.isOpen_dom i')).measurableSet
+    hs.measurableSet.nullMeasurableSet
     (A.differentiableOn_coe_chart_chart_symm A' i i')
     (fun y hy ↦ ⟨A.coe_chart_mem_halfImage A' hy.1 hy.2, by
       rw [mem_ofPred_eq, hleft hy.2]; exact A'.symm_mem_dom (A'.mem_halfImage.1 hy.1).1⟩)

@@ -1,0 +1,130 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Fourier.FiniteAbelian.PontryaginDuality
+
+/-!
+# Character sums of finite subsets of a finite abelian group
+
+For a finite subset `A` of an additive monoid `G` and a complex character `ψ : AddChar G ℂ`,
+the character sum `Finset.charSum A ψ = ∑ a ∈ A, ψ a` sums `ψ` over `A`. Using the conjugate
+Fourier convention `f̂(χ) = ∑ x, f x * conj (χ x)`, when `G` is a finite abelian group this equals
+the unnormalized Fourier coefficient of the indicator of `A` at `-ψ`; working unnormalized keeps
+character-sum counts integral and avoids `|G|⁻¹` factors when establishing Parseval's identity
+and the nontrivial Parseval mass used to bound character-sum contributions in additive
+combinatorics, such as counting three-term arithmetic progressions.
+
+## Main definitions
+
+* `Finset.charSum`: the character sum `∑ a ∈ A, ψ a` of a finite set `A` at `ψ`.
+
+## Main results
+
+* `Finset.charSum_def`: defining formula `charSum A ψ = ∑ a ∈ A, ψ a`.
+* `Finset.norm_charSum_sq_eq_sum`: for a finite additive group `G`,
+  `‖charSum A ψ‖ ^ 2 = ∑ a ∈ A, ∑ b ∈ A, ψ (a - b)` in `ℂ`.
+* `Finset.sum_norm_charSum_sq`: Parseval's identity for a finite set,
+  `∑ ψ : AddChar G ℂ, ‖charSum A ψ‖ ^ 2 = |G| · |A|`.
+* `Finset.sum_erase_zero_norm_charSum_sq`: nontrivial Parseval mass,
+  `∑ ψ ∈ univ.erase 0, ‖charSum A ψ‖ ^ 2 = |G| · |A| - |A|²`.
+
+## References
+
+* Y. Zhao, *Graph Theory and Additive Combinatorics: Exploring Structure and Randomness*,
+  Cambridge University Press, 2023, Theorem 6.1.3.
+-/
+
+public section
+
+open scoped ComplexConjugate
+
+namespace Finset
+
+/-- The character sum `∑ a ∈ A, ψ a` of a finite set `A` at an additive character `ψ`; when `G`
+is a finite abelian group, this is the unnormalized Fourier coefficient of the indicator of `A` at
+`-ψ` under the conjugate convention `f̂(χ) = ∑ x, f x * conj (χ x)`. -/
+def charSum {G : Type*} [AddMonoid G] (A : Finset G) (ψ : AddChar G ℂ) : ℂ :=
+  ∑ a ∈ A, ψ a
+
+/-- Defining formula for `Finset.charSum`. -/
+theorem charSum_def {G : Type*} [AddMonoid G] (A : Finset G) (ψ : AddChar G ℂ) :
+    charSum A ψ = ∑ a ∈ A, ψ a := by
+  rfl
+
+/-- The character sum of the empty set is zero. -/
+@[simp]
+theorem charSum_empty {G : Type*} [AddMonoid G] (ψ : AddChar G ℂ) :
+    charSum (∅ : Finset G) ψ = 0 := by
+  rw [charSum_def, sum_empty]
+
+/-- The character sum of a singleton `{a}` at `ψ` is `ψ a`. -/
+@[simp]
+theorem charSum_singleton {G : Type*} [AddMonoid G] (a : G) (ψ : AddChar G ℂ) :
+    charSum ({a} : Finset G) ψ = ψ a := by
+  rw [charSum_def, sum_singleton]
+
+/-- Inserting a fresh element adds its character value to `charSum`. -/
+@[simp]
+theorem charSum_insert {G : Type*} [AddMonoid G] [DecidableEq G] {a : G} {A : Finset G}
+    (ha : a ∉ A) (ψ : AddChar G ℂ) :
+    charSum (insert a A) ψ = ψ a + charSum A ψ := by
+  rw [charSum_def, sum_insert ha, charSum_def]
+
+/-- The character sum of `A` at the trivial character is `#A`. -/
+@[simp]
+theorem charSum_zero {G : Type*} [AddMonoid G] (A : Finset G) :
+    charSum A (0 : AddChar G ℂ) = #A := by
+  rw [charSum_def]
+  simp
+
+/-- For a finite abelian group `G`, negating the character conjugates the character sum. -/
+@[simp]
+theorem charSum_neg {G : Type*} [AddCommGroup G] [Finite G] (A : Finset G) (ψ : AddChar G ℂ) :
+    charSum A (-ψ) = conj (charSum A ψ) := by
+  rw [charSum_def, charSum_def, map_sum]
+  refine sum_congr rfl fun a _ ↦ ?_
+  rw [AddChar.neg_apply, AddChar.map_neg_eq_conj]
+
+/-- For a finite additive group `G`, the squared modulus of `charSum A ψ` expands as the double
+sum `∑ a ∈ A, ∑ b ∈ A, ψ (a - b)`. -/
+theorem norm_charSum_sq_eq_sum {G : Type*} [AddGroup G] [Finite G] (A : Finset G)
+    (ψ : AddChar G ℂ) :
+    (‖charSum A ψ‖ : ℂ) ^ 2 = ∑ a ∈ A, ∑ b ∈ A, ψ (a - b) := by
+  rw [← Complex.mul_conj', charSum_def, map_sum, sum_mul_sum]
+  refine sum_congr rfl fun a _ ↦ sum_congr rfl fun b _ ↦ ?_
+  rw [← AddChar.inv_apply_eq_conj, ← AddChar.map_neg_eq_inv, ← AddChar.map_add_eq_mul,
+    sub_eq_add_neg]
+
+/-- **Parseval's identity for a finite set**: for every finite subset `A` of a finite abelian
+group `G`, `∑ ψ : AddChar G ℂ, ‖charSum A ψ‖ ^ 2 = |G| · |A|`. -/
+theorem sum_norm_charSum_sq {G : Type*} [AddCommGroup G] [Fintype G] (A : Finset G) :
+    ∑ ψ : AddChar G ℂ, ‖charSum A ψ‖ ^ 2 = (Fintype.card G : ℝ) * #A := by
+  classical
+  refine Complex.ofReal_injective ?_
+  push_cast
+  simp_rw [norm_charSum_sq_eq_sum]
+  have hprod (ψ : AddChar G ℂ) :
+      ∑ a ∈ A, ∑ b ∈ A, ψ (a - b) = ∑ p ∈ A ×ˢ A, ψ (p.1 - p.2) :=
+    (sum_product' A A fun a b ↦ ψ (a - b)).symm
+  simp_rw [hprod, AddChar.sum_sum_apply_eq_card_mul_card_filter]
+  have hcard : #{p ∈ A ×ˢ A | p.1 - p.2 = 0} = #A := by
+    rw [← diag_card A, diag_eq_filter]
+    exact congrArg card (filter_congr fun _ _ ↦ sub_eq_zero)
+  rw [hcard]
+
+/-- **Nontrivial Parseval mass**: the sum of `‖charSum A ψ‖ ^ 2` over nontrivial characters `ψ`
+equals `|G| · |A| - |A|²`. -/
+theorem sum_erase_zero_norm_charSum_sq {G : Type*} [AddCommGroup G] [Fintype G] (A : Finset G) :
+    ∑ ψ ∈ univ.erase (0 : AddChar G ℂ), ‖charSum A ψ‖ ^ 2 =
+      (Fintype.card G : ℝ) * #A - (#A : ℝ) ^ 2 := by
+  classical
+  have h := sum_norm_charSum_sq A
+  rw [← add_sum_erase _ _ (mem_univ (0 : AddChar G ℂ)), charSum_zero,
+    Complex.norm_natCast] at h
+  linarith
+
+end Finset

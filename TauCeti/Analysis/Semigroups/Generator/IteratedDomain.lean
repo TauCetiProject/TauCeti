@@ -58,20 +58,16 @@ omit [CompleteSpace X] in
 theorem realOperator_mem_domainPow {t : ℝ} {n : ℕ} {x : X}
     (hx : x ∈ S.generator.domainPow n) :
     S.realOperator t x ∈ S.generator.domainPow n := by
-  induction n generalizing x with
-  | zero => simp
-  | succ n ih =>
-      obtain ⟨hxd, hAx⟩ := LinearPMap.mem_domainPow_succ.mp hx
-      have hxd' : x ∈ S.domain := by rwa [S.generator_domain] at hxd
-      have hmem : S.realOperator t x ∈ S.generator.domain := by
-        rw [S.generator_domain]
-        exact S.realOperator_mem_domain hxd'
-      refine LinearPMap.mem_domainPow_succ.mpr ⟨hmem, ?_⟩
-      have hcomm : S.generator ⟨S.realOperator t x, hmem⟩
-          = S.realOperator t (S.generator ⟨x, hxd⟩) :=
-        S.realOperator_generator_map ⟨x, hxd'⟩
-      rw [hcomm]
-      exact ih hAx
+  have hD : ∀ x (_hx : x ∈ S.generator.domain),
+      S.realOperator t x ∈ S.generator.domain := by
+    intro x hx
+    rw [S.generator_domain] at hx ⊢
+    exact S.realOperator_mem_domain hx
+  exact LinearPMap.map_mem_domainPow_of_intertwines S.generator S.generator
+    (S.realOperator t) hD (fun x hx => by
+      have hx' : x ∈ S.domain := by rwa [S.generator_domain] at hx
+      exact S.realOperator_generator_map ⟨x, hx'⟩) hx
+
 
 /-! ## Strong convergence of the scaled resolvents -/
 
@@ -80,7 +76,8 @@ theorem realOperator_mem_domainPow {t : ℝ} {n : ℕ} {x : X}
 private theorem smul_resolventFun_sub_self (hb : S.HasGrowthBound omega M) {lambda : ℝ}
     (hlt : omega < lambda) {x : X} (hxd : x ∈ S.generator.domain) :
     lambda • S.resolventFun hb lambda x - x = S.resolventFun hb lambda (S.generator ⟨x, hxd⟩) := by
-  have hres : lambda ∈ LinearPMap.resolventSet S.generator := S.mem_resolventSet_generator hb hlt
+  have hres : lambda ∈ LinearPMap.continuousResolventSet S.generator :=
+    S.mem_continuousResolventSet_generator hb hlt
   have heq : LinearPMap.resolvent S.generator lambda = S.resolventFun hb lambda := by
     rw [S.generator_resolvent_eq hb hlt, S.resolventFun_of_lt hb hlt]
   rw [← heq, LinearPMap.resolvent_apply_comm hres ⟨x, hxd⟩, LinearPMap.apply_resolvent hres x]
@@ -178,7 +175,7 @@ private theorem dense_domainPow_of (hb : S.HasGrowthBound omega M) (n : ℕ) :
   have heq : S.resolventFun hb lambda = LinearPMap.resolvent S.generator lambda := by
     rw [S.generator_resolvent_eq hb hlt, S.resolventFun_of_lt hb hlt]
   rw [heq]
-  exact resolvent_pow_mem_domainPow (S.mem_resolventSet_generator hb hlt) n x
+  exact resolvent_pow_mem_domainPow (S.mem_continuousResolventSet_generator hb hlt) n x
 
 /-- **The iterated generator domains are dense.** For every `n`, the domain `D(Aⁿ)` of the
 `n`-th iterate of the infinitesimal generator of a C₀-semigroup is dense in the whole space.

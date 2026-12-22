@@ -8,9 +8,14 @@ module
 public import Mathlib.RepresentationTheory.Character
 public import Mathlib.RepresentationTheory.Semisimple
 public import TauCeti.RepresentationTheory.AsModule
+public import TauCeti.RepresentationTheory.Character.Basic
 public import TauCeti.RepresentationTheory.Subrepresentation
 public import TauCeti.RingTheory.Semisimple.Multiplicity
 public import TauCeti.RingTheory.Semisimple.Trace.Basic
+import TauCeti.RingTheory.Semisimple.HomDimension
+-- Non-public: used only inside the proofs about the image of `k[G]`.
+import TauCeti.RingTheory.SimpleModule.Basic
+import TauCeti.RingTheory.SimpleModule.Subalgebra
 
 /-!
 # Semisimple representations are determined by their characters
@@ -32,14 +37,25 @@ spaces of intertwining maps out of their irreducible subrepresentations
 (`Representation.nonempty_equiv_of_finrank_intertwiningMap_eq`). This is the form in which
 multiplicities are known for the kernel and cokernel of an equivariant Fredholm operator.
 
+A representation is semisimple exactly when `V` is a semisimple module over the image of `k[G]`
+in `End_k(V)`; it is semisimple when that image is a semisimple ring, and conversely in finite
+dimension.
+
 ## Main results
 
-* `Representation.trace_asAlgebraHom_eq_of_character_eq`: representations with the same character
-  have the same trace function on `k[G]`.
 * `Representation.nonempty_equiv_of_character_eq_of_isSemisimpleRepresentation`: **semisimple
   representations with the same character are equivalent.**
 * `Representation.isSemisimpleRepresentation_prod`: a product of semisimple representations is
-  semisimple.
+  semisimple, and `Representation.isSemisimpleRepresentation_prod_iff`: conversely, both factors
+  of a semisimple product are semisimple.
+* `Representation.isSemisimpleModule_asModule_iff_isSemisimpleModule_range_asAlgebraHom`:
+  over any commutative ring `k`, `ρ.asModule` is semisimple over `k[G]` exactly when `V` is
+  semisimple over the image of `k[G]`.
+* `Representation.isSemisimpleRepresentation_of_isSemisimpleRing_range_asAlgebraHom` and
+  `Representation.isSemisimpleRing_range_asAlgebraHom`: a representation is semisimple when the
+  image of `k[G]` is a semisimple ring, and conversely in finite dimension.
+* `Representation.finrank_intertwiningMap_comm_of_isSemisimpleRepresentation`: intertwining-space
+  dimension is symmetric for finite-dimensional semisimple representations.
 * `Representation.nonempty_equiv_of_finrank_intertwiningMap_eq`: over any field, two
   finite-dimensional semisimple representations are equivalent when every irreducible
   subrepresentation of either has intertwiner spaces of the same dimension into both.
@@ -55,19 +71,25 @@ open scoped MonoidAlgebra
 
 namespace Representation
 
+section CommRing
+
+variable {k G V : Type*} [CommRing k] [Monoid G] [AddCommGroup V] [Module k V]
+
+/-- `ρ.asModule` is semisimple over `k[G]` exactly when `V` is semisimple over the image of
+`k[G]` in `End_k(V)`. -/
+theorem isSemisimpleModule_asModule_iff_isSemisimpleModule_range_asAlgebraHom
+    (ρ : Representation k G V) :
+    IsSemisimpleModule k[G] ρ.asModule ↔ IsSemisimpleModule ρ.asAlgebraHom.range V := by
+  -- `ρ.asModule` is a type synonym for `V`; its `range`-module structure is that of `V`, through
+  -- which the action of `k[G]` on `ρ.asModule` factors.
+  let : Module ρ.asAlgebraHom.range ρ.asModule := (inferInstance : Module ρ.asAlgebraHom.range V)
+  exact RingHom.isSemisimpleModule_iff_of_surjective (M := ρ.asModule)
+    ρ.asAlgebraHom.rangeRestrict.toRingHom (AlgHom.rangeRestrict_surjective _) fun _ _ ↦ rfl
+
+end CommRing
+
 variable {k G V W : Type*} [Field k] [Monoid G]
   [AddCommGroup V] [Module k V] [AddCommGroup W] [Module k W]
-
-/-- **The character determines the trace on the monoid algebra.** If two representations have the
-same character, then every element of `k[G]` acts on them with the same trace. -/
-theorem trace_asAlgebraHom_eq_of_character_eq {ρ : Representation k G V}
-    {σ : Representation k G W} (h : ρ.character = σ.character) (a : k[G]) :
-    LinearMap.trace k V (ρ.asAlgebraHom a) = LinearMap.trace k W (σ.asAlgebraHom a) := by
-  have hlin : (LinearMap.trace k V).comp ρ.asAlgebraHom.toLinearMap =
-      (LinearMap.trace k W).comp σ.asAlgebraHom.toLinearMap :=
-    MonoidAlgebra.lhom_ext' fun g => LinearMap.ext_ring <| by
-      simpa [character] using congrFun h g
-  exact LinearMap.congr_fun hlin a
 
 /-- **Semisimple representations are determined by their characters.** Over a field of
 characteristic zero, two finite-dimensional semisimple representations of a monoid with the same
@@ -92,6 +114,55 @@ instance isSemisimpleRepresentation_prod (ρ : Representation k G V) (σ : Repre
   have := IsSemisimpleModule.prod (R := k[G]) (M := ρ.asModule) (N := σ.asModule)
   exact (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule _).mpr
     (IsSemisimpleModule.congr (ρ.prodAsModuleEquiv σ))
+
+/-- **A product representation is semisimple exactly when both factors are.** The factors are
+quotients of the product, through the two projections. -/
+theorem isSemisimpleRepresentation_prod_iff (ρ : Representation k G V)
+    (σ : Representation k G W) : (ρ.prod σ).IsSemisimpleRepresentation ↔
+      ρ.IsSemisimpleRepresentation ∧ σ.IsSemisimpleRepresentation := by
+  refine ⟨fun h => ?_, fun ⟨_, _⟩ => inferInstance⟩
+  simp only [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule] at h ⊢
+  have := IsSemisimpleModule.congr (ρ.prodAsModuleEquiv σ).symm
+  exact ⟨.of_surjective (LinearMap.fst k[G] ρ.asModule σ.asModule) LinearMap.fst_surjective,
+    .of_surjective (LinearMap.snd k[G] ρ.asModule σ.asModule) LinearMap.snd_surjective⟩
+
+/-- **A representation whose image algebra is a semisimple ring is semisimple.** No finiteness is
+needed: `V` is a module over the image `A` of `k[G]` in `End_k(V)`, semisimple because `A` is, and
+its subrepresentations are its `A`-submodules. -/
+theorem isSemisimpleRepresentation_of_isSemisimpleRing_range_asAlgebraHom
+    (ρ : Representation k G V) [IsSemisimpleRing ρ.asAlgebraHom.range] :
+    ρ.IsSemisimpleRepresentation := by
+  rw [isSemisimpleRepresentation_iff_isSemisimpleModule_asModule,
+    isSemisimpleModule_asModule_iff_isSemisimpleModule_range_asAlgebraHom]
+  infer_instance
+
+/-- **The image algebra of a finite-dimensional semisimple representation is a semisimple
+ring.** -/
+theorem isSemisimpleRing_range_asAlgebraHom (ρ : Representation k G V) [FiniteDimensional k V]
+    [ρ.IsSemisimpleRepresentation] : IsSemisimpleRing ρ.asAlgebraHom.range := by
+  have := (isSemisimpleModule_asModule_iff_isSemisimpleModule_range_asAlgebraHom ρ).mp <|
+    (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
+  exact Subalgebra.isSemisimpleRing_of_isSemisimpleModule _
+
+/-- A finite-dimensional representation is semisimple exactly when the image of `k[G]` in
+`End_k(V)` is a semisimple ring. -/
+theorem isSemisimpleRing_range_asAlgebraHom_iff (ρ : Representation k G V)
+    [FiniteDimensional k V] :
+    IsSemisimpleRing ρ.asAlgebraHom.range ↔ ρ.IsSemisimpleRepresentation :=
+  ⟨fun _ ↦ isSemisimpleRepresentation_of_isSemisimpleRing_range_asAlgebraHom ρ,
+    fun _ ↦ isSemisimpleRing_range_asAlgebraHom ρ⟩
+
+/-- The spaces of intertwining maps in the two directions between finite-dimensional semisimple
+representations have equal dimension. The monoid need not be finite. -/
+theorem finrank_intertwiningMap_comm_of_isSemisimpleRepresentation
+    [FiniteDimensional k V] [FiniteDimensional k W] (ρ : Representation k G V)
+    (σ : Representation k G W) [ρ.IsSemisimpleRepresentation] [σ.IsSemisimpleRepresentation] :
+    Module.finrank k (IntertwiningMap ρ σ) = Module.finrank k (IntertwiningMap σ ρ) := by
+  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule ρ).mp ‹_›
+  have := (isSemisimpleRepresentation_iff_isSemisimpleModule_asModule σ).mp ‹_›
+  rw [(IntertwiningMap.equivLinearMapAsModule ρ σ).finrank_eq,
+    (IntertwiningMap.equivLinearMapAsModule σ ρ).finrank_eq]
+  exact TauCeti.finrank_linearMap_comm_of_isSemisimpleModule ρ.asModule σ.asModule
 
 /-- **Semisimple representations are determined by intertwiner dimensions.** Two
 finite-dimensional semisimple representations `ρ` and `σ` of a monoid over a field are equivalent

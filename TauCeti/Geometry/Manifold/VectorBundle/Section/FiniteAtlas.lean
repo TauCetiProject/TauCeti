@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.WithSeminorms
-import TauCeti.Geometry.Manifold.ExtChartAt
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Support
+public import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.FiniteAtlas
 import TauCeti.Geometry.Manifold.ExtChartAt.LocallyCompact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Complete
 import TauCeti.Geometry.Manifold.VectorBundle.Section.FrameCover
@@ -31,6 +33,15 @@ that every compact chart-frame `C^k` seminorm, in any smooth trivialization, is 
 multiple of the finite-atlas seminorm
 (`ContMDiffSection.exists_chartCkSeminorm_le_finiteAtlasSeminorm`), so any two covering finite
 chart-frame atlases define equivalent norms (`ContMDiffSection.exists_finiteAtlasSeminorm_le`).
+On a boundaryless manifold modelled on a locally compact space, it follows that near each point of a
+chart target the coordinate derivatives through order `k` of the frame coefficients of a section,
+in any smooth trivialization, are bounded by a fixed multiple of the finite-atlas seminorm
+(`ContMDiffSection.exists_norm_iteratedFDeriv_frameCoordinates_le`). On a manifold which need not
+be compact, every compact chart-frame `C^k` seminorm is likewise dominated on the sections supported
+in a closed set `C` whose points the relative interiors of the pieces cover
+(`ContMDiffSection.exists_chartCkSeminorm_le_finiteAtlasSeminorm_of_mem_supportedIn`), and on these
+sections the finite-atlas seminorm is a norm
+(`ContMDiffSection.finiteAtlasSeminorm_eq_zero_iff_of_mem_supportedIn`), since they vanish off `C`.
 
 When the compact pieces cover `M`, the finite-atlas seminorm bounds every frame-coordinate value on
 the pieces (`ContMDiffSection.norm_frameCoordinates_apply_le_finiteAtlasSeminorm`) and vanishes only
@@ -64,8 +75,13 @@ the model space. Neither finite rank of the fibres nor Hausdorffness of the base
 * `ContMDiffSection.exists_chartCkSeminorm_le_finiteAtlasSeminorm` and
   `ContMDiffSection.exists_finiteAtlasSeminorm_le`: dominance of compact chart-frame `C^k`
   seminorms and equivalence of finite chart-frame `C^k` norms.
+* `ContMDiffSection.exists_chartCkSeminorm_le_finiteAtlasSeminorm_of_mem_supportedIn`: dominance on
+  the sections supported in a closed set covered by the compact pieces.
+* `ContMDiffSection.exists_norm_iteratedFDeriv_frameCoordinates_le`: local uniform bounds on the
+  coordinate derivatives of the frame coefficients of sections in any smooth trivialization.
 * `ContMDiffSection.norm_frameCoordinates_apply_le_finiteAtlasSeminorm`,
-  `ContMDiffSection.finiteAtlasSeminorm_eq_zero_iff`, and
+  `ContMDiffSection.finiteAtlasSeminorm_eq_zero_iff`,
+  `ContMDiffSection.finiteAtlasSeminorm_eq_zero_iff_of_mem_supportedIn`, and
   `ContMDiffSection.exists_pos_forall_mem_of_isOpen_totalSpace`: pointwise frame-coordinate
   control, separation of points, and uniform stability of open conditions in the total space.
 * `ContMDiffSection.withSeminorms_finiteAtlasSeminorm_subtype`,
@@ -75,6 +91,8 @@ the model space. Neither finite rank of the fibres nor Hausdorffness of the base
   `ContMDiffSection.withSeminorms_finiteAtlasSeminorm_infty`, and
   `ContMDiffSection.withSeminorms_finiteAtlasSeminorm_infty_of_cover`: generation of
   `ContMDiffSection.frameTopology` on `C^n`, `C^k`, and `C^∞` sections.
+* `ContMDiffSection.exists_finiteAtlasSeminorm_le_of_continuous`: a continuous linear map of smooth
+  sections loses finitely many derivatives in finite-atlas seminorms.
 * `ContMDiffSection.completeSpace_finiteAtlas` and
   `ContMDiffSection.isNormableSpace_frameTopology_of_compactSpace`: Banach completeness and
   normability on compact manifolds.
@@ -198,7 +216,7 @@ theorem finiteAtlasSeminorm_sub_le_iff (k : ℕ) (hk : k ≤ n) (s t : Cₛ^n⟮
   rw [finiteAtlasSeminorm_le_iff e U hU c K k hk (t - s) hr]
   refine forall_congr' fun i ↦ forall_congr' fun m ↦ forall_congr' fun hm ↦
     forall₂_congr fun z _ ↦ ?_
-  rw [map_sub, ContMDiffMap.chartIteratedFDeriv_sub, ContinuousMap.sub_apply]
+  rw [map_sub, ContMDiffMap.chartIteratedFDeriv_sub, sub_apply]
 
 /-- Membership in a finite-atlas `C^k` seminorm ball is uniform proximity of all frame-coordinate
 derivatives through order `k` on every compact piece. -/
@@ -213,7 +231,7 @@ theorem mem_ball_finiteAtlasSeminorm_iff (k : ℕ) (hk : k ≤ n) (s t : Cₛ^n�
   rw [Seminorm.mem_ball, finiteAtlasSeminorm_lt_iff e U hU c K k hk (t - s) hr]
   refine forall_congr' fun i ↦ forall_congr' fun m ↦ forall_congr' fun hm ↦
     forall₂_congr fun z _ ↦ ?_
-  rw [map_sub, ContMDiffMap.chartIteratedFDeriv_sub, ContinuousMap.sub_apply]
+  rw [map_sub, ContMDiffMap.chartIteratedFDeriv_sub, sub_apply]
 
 /-- Raising the derivative order increases the finite-atlas `C^k` seminorm. -/
 theorem finiteAtlasSeminorm_le_of_le {k l : ℕ} (hkl : k ≤ l) (hl : l ≤ n) :
@@ -251,11 +269,69 @@ theorem tendsto_chartIteratedFDeriv_of_tendsto_finiteAtlasSeminorm {k : ℕ} {hk
   refine squeeze_zero (fun _ ↦ norm_nonneg _) (fun p ↦ ?_) h
   have hb := (finiteAtlasSeminorm_le_iff e U hU c K k hk (u p - s) (apply_nonneg _ _)).mp
     le_rfl i m hm z hz
-  rwa [map_sub, ContMDiffMap.chartIteratedFDeriv_sub, ContinuousMap.sub_apply] at hb
+  rwa [map_sub, ContMDiffMap.chartIteratedFDeriv_sub, sub_apply] at hb
 
 end
 
 variable {c K}
+
+/-- **Dominance on sections supported in a closed set.** If the relative interiors of the compact
+pieces cover a closed set `C`, every compact chart-frame `C^k` seminorm in any smooth
+trivialization is bounded, on the sections supported in `C`, by a positive multiple of the
+finite-atlas `C^k` seminorm. Off `C` such sections vanish on an open set, so only the points over
+`C` contribute. -/
+theorem exists_chartCkSeminorm_le_finiteAtlasSeminorm_of_mem_supportedIn {C : Set M}
+    (hC : IsClosed C) (hKC : ∀ y ∈ C, ∃ i, ∃ hyU : y ∈ U i,
+      ∃ hy : (⟨y, hyU⟩ : U i) ∈ (extChartAt I (c i)).source,
+        (⟨extChartAt I (c i) ⟨y, hyU⟩, (extChartAt I (c i)).map_source hy⟩ :
+          (extChartAt I (c i)).target) ∈ interior (K i : Set (extChartAt I (c i)).target))
+    (e' : Trivialization F (π F V)) [MemTrivializationAtlas e']
+    {U' : Opens M} (hU' : (U' : Set M) ⊆ e'.baseSet)
+    (x : U') (L : Compacts (extChartAt I x).target) (k : ℕ) (hk : k ≤ n) :
+    ∃ D : ℝ, 0 < D ∧ ∀ s ∈ supportedIn I F n V C,
+      e'.chartCkSeminorm hU' x L k hk s ≤ D * finiteAtlasSeminorm e U hU c K k hk s := by
+  classical
+  have hsymm : Continuous fun z : (extChartAt I x).target ↦ ((extChartAt I x).symm z : M) :=
+    continuous_subtypeVal.comp
+      (continuousOn_iff_continuous_domRestrict.mp (continuousOn_extChartAt_symm x))
+  -- The points of `L` over `C` form a compact set, covered by the relative interiors of the pieces.
+  let O (i : ι) : Set (extChartAt I x).target :=
+    {z | ∃ hyU : ((extChartAt I x).symm z : M) ∈ U i,
+      ∃ hy : (⟨((extChartAt I x).symm z : M), hyU⟩ : U i) ∈ (extChartAt I (c i)).source,
+        (⟨extChartAt I (c i) ⟨((extChartAt I x).symm z : M), hyU⟩,
+          (extChartAt I (c i)).map_source hy⟩ : (extChartAt I (c i)).target) ∈
+          interior (K i : Set (extChartAt I (c i)).target)}
+  have hc : (L : Set (extChartAt I x).target) ∩ {z | ((extChartAt I x).symm z : M) ∈ C} ⊆
+      ⋃ i ∈ Finset.univ, O i := fun z hz ↦ by
+    obtain ⟨i, hi⟩ := hKC _ hz.2
+    exact mem_biUnion (Finset.mem_univ i) hi
+  obtain ⟨P, hP, hPO, hLP⟩ := (L.isCompact.inter_right (hC.preimage hsymm)).finite_compact_cover
+    Finset.univ O (fun i _ ↦ TauCeti.isOpen_setOf_extChartAt_symm_mem x (c i) isOpen_interior) hc
+  choose D hD hbound using fun i : ι ↦
+    e'.exists_chartCkSeminorm_le_coordChange (e i) hU' (hU i) x (c i) ⟨P i, hP i⟩ (K i)
+      (fun z hz ↦ let ⟨hyU, hy, hint⟩ := hPO i hz; ⟨hyU, hy, interior_subset hint⟩) k hk
+  have hsum : 0 ≤ ∑ i, D i := Finset.sum_nonneg fun i _ ↦ (hD i).le
+  refine ⟨1 + ∑ i, D i, add_pos_of_pos_of_nonneg zero_lt_one hsum, fun s hs ↦ ?_⟩
+  have hq := apply_nonneg (finiteAtlasSeminorm e U hU c K k hk) s
+  refine (e'.chartCkSeminorm_le_iff hU' x L k hk s (by positivity)).mpr fun m hm z hz ↦ ?_
+  by_cases hzC : ((extChartAt I x).symm z : M) ∈ C
+  · obtain ⟨i, -, hzi⟩ := mem_iUnion₂.mp (hLP.subset ⟨hz, hzC⟩)
+    have hderiv := ((e'.chartCkSeminorm_le_iff hU' x ⟨P i, hP i⟩ k hk s (apply_nonneg _ _)).mp
+      le_rfl m hm z hzi).trans (hbound i s)
+    have hDi : D i ≤ 1 + ∑ j, D j :=
+      (Finset.single_le_sum (fun j _ ↦ (hD j).le) (Finset.mem_univ i)).trans
+        (le_add_of_nonneg_left zero_le_one)
+    exact hderiv.trans ((mul_le_mul_of_nonneg_left
+      (chartCkSeminorm_le_finiteAtlasSeminorm e U hU c K k hk i s) (hD i).le).trans
+        (mul_le_mul_of_nonneg_right hDi hq))
+  · -- Off `C` the section vanishes on a neighbourhood, so its coordinate derivatives vanish.
+    have hzero : (e'.frameCoordinates hU' s : U' → F) =ᶠ[𝓝 ((extChartAt I x).symm z)] 0 := by
+      filter_upwards [continuous_subtypeVal.continuousAt.preimage_mem_nhds
+        (hC.isOpen_compl.mem_nhds hzC)] with y hy
+      have hsy : s y = 0 := s.eq_zero_of_notMem_tsupport fun h ↦ hy (mem_supportedIn.1 hs h)
+      exact (e'.frameCoordinates_eq_iff hU' s 0 y).mpr (by simpa using hsy) |>.trans (by simp)
+    rw [ContMDiffMap.chartIteratedFDeriv_eq_zero_of_eventuallyEq_zero x m _ z hzero, norm_zero]
+    positivity
 
 section Cover
 
@@ -275,34 +351,9 @@ theorem exists_chartCkSeminorm_le_finiteAtlasSeminorm
     (x : U') (L : Compacts (extChartAt I x).target) (k : ℕ) (hk : k ≤ n) :
     ∃ C : ℝ, 0 < C ∧ ∀ s : Cₛ^n⟮I; F, V⟯,
       e'.chartCkSeminorm hU' x L k hk s ≤ C * finiteAtlasSeminorm e U hU c K k hk s := by
-  classical
-  let O (i : ι) : Set (extChartAt I x).target :=
-    {z | ∃ hyU : ((extChartAt I x).symm z : M) ∈ U i,
-      ∃ hy : (⟨((extChartAt I x).symm z : M), hyU⟩ : U i) ∈ (extChartAt I (c i)).source,
-        (⟨extChartAt I (c i) ⟨((extChartAt I x).symm z : M), hyU⟩,
-          (extChartAt I (c i)).map_source hy⟩ : (extChartAt I (c i)).target) ∈
-          interior (K i : Set (extChartAt I (c i)).target)}
-  have hc : (L : Set (extChartAt I x).target) ⊆ ⋃ i ∈ Finset.univ, O i := fun z _ ↦ by
-    obtain ⟨i, hi⟩ := hK ((extChartAt I x).symm z : M)
-    exact mem_biUnion (Finset.mem_univ i) hi
-  obtain ⟨P, hP, hPO, hLP⟩ := L.isCompact.finite_compact_cover Finset.univ O
-    (fun i _ ↦ TauCeti.isOpen_setOf_extChartAt_symm_mem x (c i) isOpen_interior) hc
-  choose C hC hbound using fun i : ι ↦
-    e'.exists_chartCkSeminorm_le_coordChange (e i) hU' (hU i) x (c i) ⟨P i, hP i⟩ (K i)
-      (fun z hz ↦ let ⟨hyU, hy, hint⟩ := hPO i hz; ⟨hyU, hy, interior_subset hint⟩) k hk
-  have hsum : 0 ≤ ∑ i, C i := Finset.sum_nonneg fun i _ ↦ (hC i).le
-  refine ⟨1 + ∑ i, C i, add_pos_of_pos_of_nonneg zero_lt_one hsum, fun s ↦ ?_⟩
-  have hq := apply_nonneg (finiteAtlasSeminorm e U hU c K k hk) s
-  refine (e'.chartCkSeminorm_le_iff hU' x L k hk s (by positivity)).mpr fun m hm z hz ↦ ?_
-  obtain ⟨i, -, hzi⟩ := mem_iUnion₂.mp (hLP.subset hz)
-  have hderiv := ((e'.chartCkSeminorm_le_iff hU' x ⟨P i, hP i⟩ k hk s (apply_nonneg _ _)).mp
-    le_rfl m hm z hzi).trans (hbound i s)
-  have hCi : C i ≤ 1 + ∑ j, C j :=
-    (Finset.single_le_sum (fun j _ ↦ (hC j).le) (Finset.mem_univ i)).trans
-      (le_add_of_nonneg_left zero_le_one)
-  exact hderiv.trans ((mul_le_mul_of_nonneg_left
-    (chartCkSeminorm_le_finiteAtlasSeminorm e U hU c K k hk i s) (hC i).le).trans
-      (mul_le_mul_of_nonneg_right hCi hq))
+  obtain ⟨C, hC, h⟩ := exists_chartCkSeminorm_le_finiteAtlasSeminorm_of_mem_supportedIn e U hU
+    isClosed_univ (fun y _ ↦ hK y) e' hU' x L k hk
+  exact ⟨C, hC, fun s ↦ h s (by simp)⟩
 
 /-- **Equivalence of finite chart-frame `C^k` norms.** The `C^k` seminorm of any finite chart-frame
 atlas is bounded by a positive multiple of that of a finite chart-frame atlas whose compact pieces
@@ -330,7 +381,50 @@ theorem exists_finiteAtlasSeminorm_le {ι' : Type*} [Fintype ι']
     _ ≤ (1 + ∑ j, C j) * finiteAtlasSeminorm e U hU c K k hk s :=
         mul_le_mul_of_nonneg_right (le_add_of_nonneg_left zero_le_one) (apply_nonneg _ _)
 
+/-- **Local uniform bounds on the coordinate derivatives of sections.** If the relative interiors
+of the compact pieces cover `M`, then for any smooth trivialization `e'` on an open set `U'`, any
+point `x` of `U'` and any point `w₀` of the extended chart target at `x`, the derivatives of order
+`m ≤ k` of the frame coefficients of a section in `e'`, read in the chart at `x`, are bounded near
+`w₀` by a fixed multiple of the finite-atlas `C^k` seminorm of the section. -/
+theorem exists_norm_iteratedFDeriv_frameCoordinates_le [I.Boundaryless] [LocallyCompactSpace E]
+    (e' : Trivialization F (π F V)) [MemTrivializationAtlas e'] {U' : Opens M}
+    (hU' : (U' : Set M) ⊆ e'.baseSet) (x : U') {w₀ : E} (hw₀ : w₀ ∈ (extChartAt I x).target)
+    (k : ℕ) (hk : k ≤ n) {m : ℕ} (hm : m ≤ k) :
+    ∃ C, ∀ᶠ z in 𝓝 w₀, ∀ s : Cₛ^n⟮I; F, V⟯,
+      ‖iteratedFDeriv 𝕜 m (fun w ↦ e'.frameCoordinates hU' s ((extChartAt I x).symm w)) z‖ ≤
+        C * finiteAtlasSeminorm e U hU c K k hk s := by
+  -- The frame coefficients are vector-valued maps on `U'`, bounded by a scalar chart seminorm.
+  obtain ⟨L, hL⟩ :=
+    ContMDiffMap.exists_norm_iteratedFDeriv_extChartAt_symm_le_chartCkSeminorm (F := F) x hw₀ k
+      hk hm
+  obtain ⟨C, -, hC⟩ := exists_chartCkSeminorm_le_finiteAtlasSeminorm e U hU hK e' hU' x L k hk
+  refine ⟨C, hL.mono fun z hz s ↦ (hz (e'.frameCoordinates hU' s)).trans ?_⟩
+  exact (e'.chartCkSeminorm_apply hU' x L k hk s).symm.trans_le (hC s)
+
 end Cover
+
+/-- **The finite-atlas `C^k` seminorm is a norm on the sections supported in `C`** when the compact
+pieces cover `C`: on such sections it vanishes only on the zero section. -/
+theorem finiteAtlasSeminorm_eq_zero_iff_of_mem_supportedIn {C : Set M}
+    (hKC : ∀ y ∈ C, ∃ i, ∃ hyU : y ∈ U i,
+      ∃ hy : (⟨y, hyU⟩ : U i) ∈ (extChartAt I (c i)).source,
+        (⟨extChartAt I (c i) ⟨y, hyU⟩, (extChartAt I (c i)).map_source hy⟩ :
+          (extChartAt I (c i)).target) ∈ K i)
+    (k : ℕ) (hk : k ≤ n) {s : Cₛ^n⟮I; F, V⟯} (hs : s ∈ supportedIn I F n V C) :
+    finiteAtlasSeminorm e U hU c K k hk s = 0 ↔ s = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ map_zero _⟩
+  ext y
+  by_cases hyC : y ∈ C
+  · obtain ⟨i, hyU, hy, hyK⟩ := hKC y hyC
+    let z : (extChartAt I (c i)).target :=
+      ⟨extChartAt I (c i) ⟨y, hyU⟩, (extChartAt I (c i)).map_source hy⟩
+    have hval : (e i).frameCoordinates (hU i) s ((extChartAt I (c i)).symm z) = 0 :=
+      norm_le_zero_iff.mp ((norm_frameCoordinates_apply_le_finiteAtlasSeminorm e U hU c K k hk i s
+        hyK).trans h.le)
+    rw [(extChartAt I (c i)).left_inv hy] at hval
+    exact ((e i).frameCoordinates_eq_iff (hU i) s 0 ⟨y, hyU⟩).mp (by simpa using hval)
+  · rw [s.eq_zero_of_notMem_tsupport fun h ↦ hyC (mem_supportedIn.1 hs h)]
+    simp
 
 /-- **The finite-atlas `C^k` seminorm is a norm** when the compact pieces cover `M`: it vanishes
 only on the zero section. -/
@@ -340,17 +434,9 @@ theorem finiteAtlasSeminorm_eq_zero_iff
         (⟨extChartAt I (c i) ⟨y, hyU⟩, (extChartAt I (c i)).map_source hy⟩ :
           (extChartAt I (c i)).target) ∈ K i)
     (k : ℕ) (hk : k ≤ n) (s : Cₛ^n⟮I; F, V⟯) :
-    finiteAtlasSeminorm e U hU c K k hk s = 0 ↔ s = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ map_zero _⟩
-  ext y
-  obtain ⟨i, hyU, hy, hyK⟩ := hK y
-  let z : (extChartAt I (c i)).target :=
-    ⟨extChartAt I (c i) ⟨y, hyU⟩, (extChartAt I (c i)).map_source hy⟩
-  have hval : (e i).frameCoordinates (hU i) s ((extChartAt I (c i)).symm z) = 0 :=
-    norm_le_zero_iff.mp ((norm_frameCoordinates_apply_le_finiteAtlasSeminorm e U hU c K k hk i s
-      hyK).trans h.le)
-  rw [(extChartAt I (c i)).left_inv hy] at hval
-  exact ((e i).frameCoordinates_eq_iff (hU i) s 0 ⟨y, hyU⟩).mp (by simpa using hval)
+    finiteAtlasSeminorm e U hU c K k hk s = 0 ↔ s = 0 :=
+  finiteAtlasSeminorm_eq_zero_iff_of_mem_supportedIn e U hU (C := univ) (fun y _ ↦ hK y) k hk
+    (by simp)
 
 omit [IsManifold I n M] [Fintype ι] in
 private theorem eventually_forall_mem_of_isOpen_totalSpace_piece
@@ -550,8 +636,9 @@ theorem withSeminorms_finiteAtlasSeminorm_of_cover
 
 /-- The normed group of `C^k` bundle sections equipped with the `C^k` norm of a finite chart-frame
 atlas whose compact pieces have relative interiors covering `M`. Its topology is definitionally
-`ContMDiffSection.frameTopology e U hU`. -/
-@[instance_reducible]
+`ContMDiffSection.frameTopology e U hU`, and its additive group is definitionally that of the
+sections, so that linear maps of sections are linear maps on this normed group. -/
+@[expose, instance_reducible]
 def finiteAtlasNormedAddCommGroup : NormedAddCommGroup Cₛ^k⟮I; F, V⟯ :=
   letI := frameTopology (I := I) (n := k) e U hU
   letI : Norm Cₛ^k⟮I; F, V⟯ := ⟨finiteAtlasSeminorm e U hU c K k le_rfl⟩
@@ -565,7 +652,7 @@ def finiteAtlasNormedAddCommGroup : NormedAddCommGroup Cₛ^k⟮I; F, V⟯ :=
     ((withSeminorms_finiteAtlasSeminorm k e U hU hK).topologicalSpace_eq_iInf.trans ciInf_unique)
 
 /-- The normed space structure on `C^k` bundle sections for a covering finite chart-frame atlas. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def finiteAtlasNormedSpace :
     letI := finiteAtlasNormedAddCommGroup (𝕜 := 𝕜) k e U hU hK
     NormedSpace 𝕜 Cₛ^k⟮I; F, V⟯ :=
@@ -656,6 +743,43 @@ theorem withSeminorms_finiteAtlasSeminorm_infty_of_cover
   let _ := frameTopology (I := I) (n := ∞) e' U' hU'
   exact (withSeminorms_finiteAtlasSeminorm_subtype_of_cover (n := ∞) e U hU hK e' U' hU'
     hcover').congr_equiv (Equiv.subtypeUnivEquiv fun k : ℕ ↦ (by simp : (k : ℕ∞ω) ≤ ∞)).symm
+
+/-- **Continuous operators on smooth sections lose finitely many derivatives.** Let
+`T : Γ(V) → Γ(V')` be a linear map of smooth sections, continuous for the `C^∞` topologies
+`ContMDiffSection.frameTopology` of the frame families of two finite chart-frame atlases, the one
+of `V` with covering relative interiors. For every `j` there are `r` and `C` such that
+`‖T η‖_{C^j} ≤ C ‖η‖_{C^{j + r}}` in their finite-atlas seminorms. -/
+theorem exists_finiteAtlasSeminorm_le_of_continuous
+    {F' : Type*} [NormedAddCommGroup F'] [NormedSpace 𝕜 F']
+    {V' : M → Type*} [∀ x, AddCommGroup (V' x)] [∀ x, Module 𝕜 (V' x)]
+    [∀ x, TopologicalSpace (V' x)] [TopologicalSpace (TotalSpace F' V')]
+    [FiberBundle F' V'] [VectorBundle 𝕜 F' V'] [ContMDiffVectorBundle ∞ F' V' I]
+    {κ : Type*} [Fintype κ]
+    (e' : κ → Trivialization F' (π F' V')) [∀ j, MemTrivializationAtlas (e' j)]
+    (U' : κ → Opens M) (hU' : ∀ j, (U' j : Set M) ⊆ (e' j).baseSet)
+    (c' : ∀ j, U' j) (K' : ∀ j, Compacts (extChartAt I (c' j)).target)
+    (T : Cₛ^∞⟮I; F, V⟯ →ₗ[𝕜] Cₛ^∞⟮I; F', V'⟯)
+    (hT : letI := frameTopology (I := I) (n := ∞) e U hU
+      letI := frameTopology (I := I) (n := ∞) e' U' hU'
+      Continuous T) (j : ℕ) :
+    ∃ r : ℕ, ∃ C : ℝ, ∀ η,
+      finiteAtlasSeminorm (n := ∞) e' U' hU' c' K' j (by simp) (T η) ≤
+        C * finiteAtlasSeminorm (n := ∞) e U hU c K (j + r) (by simp) η := by
+  let := frameTopology (I := I) (n := ∞) e U hU
+  let := frameTopology (I := I) (n := ∞) e' U' hU'
+  -- The seminorm `η ↦ ‖T η‖_{C^j}` is continuous, so it is bounded by finitely many `C^l` norms.
+  obtain ⟨s, C, -, hC⟩ := Seminorm.bound_of_continuous
+    (withSeminorms_finiteAtlasSeminorm_infty e U hU hK)
+    ((finiteAtlasSeminorm (n := ∞) e' U' hU' c' K' j (by simp)).comp T)
+    ((continuous_finiteAtlasSeminorm (n := ∞) e' U' hU' c' K' j (by simp)).comp hT)
+  -- These norms are at most the norm of order `j + s.sup id`, the finite-atlas norms increasing
+  -- with the order.
+  refine ⟨s.sup id, C, fun η ↦ (hC η).trans ?_⟩
+  rw [_root_.smul_apply, NNReal.smul_def, smul_eq_mul]
+  gcongr
+  refine Seminorm.le_def.1 (Finset.sup_le fun i hi ↦ ?_) η
+  exact finiteAtlasSeminorm_le_of_le e U hU c K
+    ((Finset.le_sup (f := id) hi).trans (Nat.le_add_left _ _)) (by simp)
 
 end SmoothTopology
 

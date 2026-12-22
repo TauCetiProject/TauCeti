@@ -167,7 +167,8 @@ theorem sub_mul_min_tilted_mul_eval (hW : IsFilteredPreBrownianReal ℱ W P) (θ
     rcases le_total T s with hTs | hsT
     · exact after hTs hst
     · exact across hsT hTt
-  refine hX.isFilteredPreBrownianReal ?_ (fun s t hst ↦ (hG hst).1) (fun s t hst ↦ (hG hst).2)
+  refine hX.isFilteredPreBrownianReal (fun t ↦ ?_) (fun s t hst ↦ (hG hst).2)
+  refine (tsub_zero t ▸ (hG (zero_le (a := t))).1).congr ?_
   filter_upwards [(tilted_absolutelyContinuous _ _).ae_le hW.eval_zero_ae_eq_zero] with ω hω
   simp [X, hω]
 

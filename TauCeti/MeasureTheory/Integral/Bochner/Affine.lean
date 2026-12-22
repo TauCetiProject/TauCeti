@@ -23,7 +23,9 @@ arbitrary integrands: neither measurability nor integrability is required. The i
 uses the totalized Bochner integral, and for invertible `L`
 `ContinuousLinearEquiv.integrableOn_image_affine_iff` shows that integrability on the image
 is equivalent to integrability in the parameters. In particular, both integrals vanish
-when the integrands are not integrable.
+when the integrands are not integrable. Over the whole space and without translation,
+precomposition with a linear automorphism preserves integrability
+(`MeasureTheory.Integrable.comp_linearEquiv`).
 
 Read on preimages: for an additive Haar measure on a finite-dimensional real normed space with
 its Borel σ-algebra, `T x = p + L x` with `L` any linear map, any set `s` and any integrand `f`,
@@ -76,6 +78,14 @@ theorem integrableOn_image_affine_iff (L : V ≃L[ℝ] V) (p : V) (f : V → E) 
     integrable_smul_measure (by positivity) ENNReal.ofReal_ne_top, e.preimage_image] at h
   simpa only [he, IntegrableOn, Function.comp_def] using h
 
+/-- Precomposition with a linear automorphism preserves integrability for an additive Haar
+measure: the case `p = 0`, `s = univ` of `integrableOn_image_affine_iff`. -/
+theorem _root_.MeasureTheory.Integrable.comp_linearEquiv {μ : Measure V} [μ.IsAddHaarMeasure]
+    {f : V → E} (hf : Integrable f μ) (A : V ≃ₗ[ℝ] V) : Integrable (f ∘ A) μ := by
+  have h := (integrableOn_image_affine_iff A.toContinuousLinearEquiv 0 f univ μ).1
+  simpa [IntegrableOn, image_univ_of_surjective A.surjective, Function.comp_def] using
+    h hf.integrableOn
+
 end ContinuousLinearEquiv
 
 namespace LinearMap
@@ -106,7 +116,7 @@ theorem integral_image_affine (L : V →ₗ[ℝ] V) (p : V) (f : V → E) (s : S
         Measure.addHaar_image_linearMap, hdet, abs_zero, ENNReal.ofReal_zero, zero_mul]
     simp [setIntegral_measure_zero _ hnull, hdet]
   obtain ⟨L, rfl⟩ := exists_continuousLinearEquiv_of_det_ne_zero hdet
-  simp only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv]
+  simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv]
   let e := L.toHomeomorph.toMeasurableEquiv.trans (MeasurableEquiv.addLeft p)
   have he : ⇑e = (fun x ↦ p + L x) := by
     simp only [e, MeasurableEquiv.coe_trans, MeasurableEquiv.coe_addLeft,
@@ -218,7 +228,7 @@ theorem setIntegral_Icc_eq_smul_setIntegral_Icc_zero_one {ι E : Type*} [Fintype
       ext i
       simp [L]
     have h := LinearMap.integral_image_affine (L : (ι → ℝ) →ₗ[ℝ] ι → ℝ) a f (Icc 0 1) volume
-    simp only [LinearEquiv.coe_coe, ContinuousLinearEquiv.coe_toLinearEquiv] at h
+    simp only [LinearEquiv.coe_toLinearMap, ContinuousLinearEquiv.coe_toLinearEquiv] at h
     rw [himg, hdet, integral_smul] at h
     simpa only [hfun] using h
 

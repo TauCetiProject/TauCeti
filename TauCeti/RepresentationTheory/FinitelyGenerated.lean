@@ -9,6 +9,8 @@ public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.LinearAlgebra.DirectSum.Finite
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Stabilizer
+public import TauCeti.RepresentationTheory.Intertwining.DirectSum
+import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.RepresentationTheory.OfMulAction.Coset.Lift
 import TauCeti.RepresentationTheory.Rep.DirectSum.AsModule
 
@@ -27,10 +29,16 @@ fixing `v_i`.
 ## Main results
 
 * `Representation.finite_asModule_of_surjective`: finite generation passes to quotients.
+* `Representation.finite_asModule_comp_of_finite_image`: finite generation passes to the restriction
+  along `f : H →* G` if `G = f(H) C` and each vector has finitely many translates by `C`.
 * `Representation.finite_asModule_directSum`: a finite direct sum of finitely generated
   representations is finitely generated.
 * `Representation.finite_asModule_ofMulAction`: a permutation representation `A[X]` with finitely
   many `G`-orbits on `X` is finitely generated; in particular so is `A[G ⧸ U]`.
+* `Representation.IntertwiningMap.surjective_of_span_eq_top`: an intertwiner is surjective
+  if its range contains a generating family of the target.
+* `Representation.IntertwiningMap.directSumToModule_surjective_of_span_eq_top`: intertwining
+  maps whose ranges contain a generating family of `V` give a surjection from their direct sum.
 * `Representation.exists_surjective_of_finite_asModule`: a finitely generated representation
   whose vectors are fixed by subgroups satisfying `P` is a quotient of `⊕_{i < n} A[G ⧸ U_i]`
   with each `U_i` satisfying `P`.
@@ -51,6 +59,51 @@ theorem finite_asModule_of_surjective [Module.Finite A[G] ρ.asModule] (f : Inte
     (hf : Function.Surjective f) : Module.Finite A[G] σ.asModule :=
   Module.Finite.of_surjective (IntertwiningMap.equivLinearMapAsModule ρ σ f)
     ((IntertwiningMap.equivLinearMapAsModule_surjective_iff f).2 hf)
+
+variable (ρ) in
+/-- **Finite generation along a homomorphism.** Let `f : H →* G` and let `C` be a subset of `G` such
+that each `g` is a product `f h * c` with `c ∈ C`. Suppose that each vector has finitely many
+translates by `C`. If `ρ` is finitely generated over `A[G]`, then its restriction along `f` is
+finitely generated over `A[H]`, by the `C`-translates of the generators. -/
+theorem finite_asModule_comp_of_finite_image {H : Type*} [Monoid H] (f : H →* G) {C : Set G}
+    (hC : ∀ g, ∃ h, ∃ c ∈ C, f h * c = g) (hfin : ∀ v, ((fun c ↦ ρ c v) '' C).Finite)
+    [Module.Finite A[G] ρ.asModule] : Module.Finite A[H] (asModule (ρ.comp f)) := by
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := A[G]) (M := ρ.asModule)
+  let σ : Representation A H V := ρ.comp f
+  let T : Set σ.asModule := σ.asModuleEquiv.symm ''
+    ⋃ v ∈ (s : Set ρ.asModule), (fun c ↦ ρ c (ρ.asModuleEquiv v)) '' C
+  have hT : T.Finite := (s.finite_toSet.biUnion fun v _ ↦ hfin _).image _
+  -- All `G`-translates of an element of the `A[G]`-span of `s` lie in the `A[H]`-span of `T`.
+  have key : ∀ x ∈ Submodule.span A[G] (s : Set ρ.asModule), ∀ g : G,
+      σ.asModuleEquiv.symm (ρ g (ρ.asModuleEquiv x)) ∈ Submodule.span A[H] T := by
+    intro x hx
+    induction hx using Submodule.span_induction with
+    | mem v hv =>
+      intro g
+      obtain ⟨h, c, hc, rfl⟩ := hC g
+      have e : ρ (f h * c) (ρ.asModuleEquiv v) = σ h (ρ c (ρ.asModuleEquiv v)) := by
+        rw [map_mul, mul_apply_eq_comp, MonoidHom.comp_apply]
+      rw [e, asModuleEquiv_symm_map_rho]
+      exact Submodule.smul_mem _ _
+        (Submodule.subset_span ⟨_, Set.mem_biUnion hv ⟨c, hc, rfl⟩, rfl⟩)
+    | zero => intro g; simp only [map_zero, zero_mem]
+    | add x y _ _ hx hy => intro g; simpa only [map_add] using add_mem (hx g) (hy g)
+    | smul r x _ hx =>
+      intro g
+      induction r using MonoidAlgebra.induction_linear with
+      | zero => simp only [zero_smul, map_zero, zero_mem]
+      | add r r' hr hr' => simpa only [add_smul, map_add] using add_mem hr hr'
+      | single a t =>
+        have e : ρ g (ρ.asModuleEquiv (MonoidAlgebra.single a t • x)) =
+            t • ρ (g * a) (ρ.asModuleEquiv x) := by
+          rw [asModuleEquiv_map_smul, asAlgebraHom_single, LinearMap.smul_apply, map_smul, map_mul,
+            mul_apply_eq_comp]
+        rw [e, asModuleEquiv_symm_map_smul]
+        exact Submodule.smul_mem _ _ (hx _)
+  refine ⟨Submodule.fg_def.2 ⟨T, hT, eq_top_iff.2 fun x _ ↦ ?_⟩⟩
+  have hx := key (ρ.asModuleEquiv.symm (σ.asModuleEquiv x)) (hs ▸ Submodule.mem_top) 1
+  rwa [LinearEquiv.apply_symm_apply, map_one, one_apply_eq_self,
+    LinearEquiv.symm_apply_apply] at hx
 
 /-- A finite direct sum of finitely generated representations is finitely generated. -/
 instance finite_asModule_directSum {ι : Type*} [Finite ι] {V' : ι → Type*}
@@ -92,6 +145,32 @@ instance finite_asModule_ofMulAction_quotient {G : Type*} [Group G] (U : Subgrou
   have := (MulAction.pretransitive_iff_subsingleton_quotient G (G ⧸ U)).1 inferInstance
   inferInstance
 
+/-- An intertwiner is surjective if its range contains a set of group algebra generators. -/
+theorem IntertwiningMap.surjective_of_span_eq_top {ι : Type*} (f : IntertwiningMap σ ρ)
+    {s : ι → ρ.asModule} (hs : Submodule.span A[G] (Set.range s) = ⊤)
+    (hf : ∀ i, ρ.asModuleEquiv (s i) ∈ Set.range f) : Function.Surjective f := by
+  refine (equivLinearMapAsModule_surjective_iff f).1 <|
+    LinearMap.surjective_of_span_range_eq_top (equivLinearMapAsModule σ ρ f) hs ?_
+  intro i
+  obtain ⟨v, hv⟩ := hf i
+  refine ⟨σ.asModuleEquiv.symm v, ρ.asModuleEquiv.injective ?_⟩
+  rw [asModuleEquiv_apply, equivLinearMapAsModule_apply, asModuleEquiv_symm_apply]
+  exact hv
+
+/-- **Maps hitting generators give a surjection from a direct sum.** If the vectors `s i` generate
+`V` over `A[G]` and each `s i` lies in the range of an intertwining map `f i : V_i → V`, then the
+sum map `⊕_i V_i → V` is surjective. -/
+theorem IntertwiningMap.directSumToModule_surjective_of_span_eq_top {ι : Type*} [DecidableEq ι]
+    {V' : ι → Type*} [∀ i, AddCommMonoid (V' i)] [∀ i, Module A (V' i)]
+    {ρ' : ∀ i, Representation A G (V' i)} (f : ∀ i, IntertwiningMap (ρ' i) ρ)
+    {s : ι → ρ.asModule} (hs : Submodule.span A[G] (Set.range s) = ⊤)
+    (hf : ∀ i, ρ.asModuleEquiv (s i) ∈ Set.range (f i)) :
+    Function.Surjective (directSumToModule f) := by
+  apply (directSumToModule f).surjective_of_span_eq_top hs
+  intro i
+  obtain ⟨v, hv⟩ := hf i
+  exact ⟨DirectSum.lof A ι V' i v, (directSumToModule_lof ..).trans hv⟩
+
 /-- **Generators give a surjection from permutation representations.** If `V` is finitely
 generated and every vector is fixed by a subgroup satisfying `P`, then `V` is a quotient of
 `⊕_{i < n} A[G ⧸ U_i]` for subgroups `U_i` satisfying `P`. -/
@@ -103,17 +182,8 @@ theorem exists_surjective_of_finite_asModule {G : Type*} [Group G] {ρ : Represe
         Function.Surjective f := by
   obtain ⟨n, s, hs⟩ := Module.Finite.exists_fin (R := A[G]) (M := ρ.asModule)
   choose U hPU hU using fun i : Fin n ↦ hP (ρ.asModuleEquiv (s i))
-  let f := IntertwiningMap.directSumToModule fun i ↦ ρ.cosetLift _ _ (hU i)
-  refine ⟨n, U, hPU, f, (IntertwiningMap.equivLinearMapAsModule_surjective_iff f).1 ?_⟩
-  rw [← LinearMap.range_eq_top, eq_top_iff, ← hs, Submodule.span_le]
-  rintro _ ⟨i, rfl⟩
-  refine ⟨(directSum _).asModuleEquiv.symm
-    (DirectSum.lof A _ _ i (MonoidAlgebra.single ((1 : G) : G ⧸ U i) 1)), ?_⟩
-  apply ρ.asModuleEquiv.injective
-  rw [asModuleEquiv_apply, asModuleEquiv_apply, IntertwiningMap.equivLinearMapAsModule_apply,
-    asModuleEquiv_symm_apply]
-  simp only [f, IntertwiningMap.directSumToModule_lof, cosetLift_single, map_one, one_smul,
-    one_apply_eq_self]
-  exact asModuleEquiv_apply (s i)
+  refine ⟨n, U, hPU, _, IntertwiningMap.directSumToModule_surjective_of_span_eq_top
+    (fun i ↦ ρ.cosetLift _ _ (hU i)) hs fun i ↦ ⟨MonoidAlgebra.single ((1 : G) : G ⧸ U i) 1, ?_⟩⟩
+  rw [cosetLift_single, map_one, one_smul, one_apply_eq_self]
 
 end Representation

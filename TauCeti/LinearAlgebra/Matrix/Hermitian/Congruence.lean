@@ -30,6 +30,8 @@ unitary group in `2 n` variables: the unipotent radical is a space of `n × n` h
 skew-hermitian) matrices, and the Levi factor acts on it by `Y ↦ λ • C * Y * Cᴴ`, with
 `F`-determinant `λ ^ (n ^ 2) * N_{E/F}(det C) ^ n` (`Matrix.det_smul_selfAdjointConjugate`).
 Over `ℂ / ℝ` the norm is `Complex.normSq` (`Matrix.det_selfAdjointConjugate_complex`).
+A similitude `Dᴴ * U * A = c • U` of a hermitian unit `U` acts on the coordinates `U * M` by
+such a scaled congruence (`Matrix.mul_mul_mul_eq_smul_mul_mul_conjTranspose`).
 
 ## References
 
@@ -81,6 +83,29 @@ theorem coe_skewAdjointConjugate_apply (C : Matrix n n E)
     (Y : skewAdjoint.submodule F (Matrix n n E)) :
     (skewAdjointConjugate F C Y : Matrix n n E) = C * Y * Cᴴ := by
   simp [skewAdjointConjugate, Matrix.mul_assoc]
+
+/-- The two-sided multiplication `M ↦ D * M * A'` in the coordinates `P = U * M`, for a
+hermitian unit `U` with `Dᴴ * U * A = c • U` and `A * A' = 1`, is the scaled congruence
+`P ↦ c⁻¹ • (C * P * Cᴴ)` by `C = U * D * U⁻¹`. This turns a sesquilinear similitude into
+`skewAdjointConjugate` or `selfAdjointConjugate`. -/
+theorem mul_mul_mul_eq_smul_mul_mul_conjTranspose [DecidableEq n] (U : (Matrix n n E)ˣ)
+    (hU : (U : Matrix n n E)ᴴ = U) {A A' D : Matrix n n E} (hA : A * A' = 1) (c : Eˣ)
+    (hD : Dᴴ * (U : Matrix n n E) * A = (c : E) • (U : Matrix n n E)) (M : Matrix n n E) :
+    (U : Matrix n n E) * (D * M * A') =
+      ((c⁻¹ : Eˣ) : E) • ((U : Matrix n n E) * D * (↑U⁻¹ : Matrix n n E) *
+        ((U : Matrix n n E) * M) * ((U : Matrix n n E) * D * (↑U⁻¹ : Matrix n n E))ᴴ) := by
+  have hUinv : (↑U⁻¹ : Matrix n n E)ᴴ = ↑U⁻¹ := by
+    rw [coe_units_inv]
+    exact (IsHermitian.inv hU).eq
+  have hC : ((U : Matrix n n E) * D * (↑U⁻¹ : Matrix n n E))ᴴ = (c : E) • A' :=
+    calc ((U : Matrix n n E) * D * (↑U⁻¹ : Matrix n n E))ᴴ
+        = ↑U⁻¹ * (Dᴴ * (U : Matrix n n E) * A * A') := by
+          rw [Matrix.mul_assoc _ A, hA, Matrix.mul_one, conjTranspose_mul, conjTranspose_mul, hU,
+            hUinv]
+      _ = (c : E) • A' := by
+          rw [hD, smul_mul_assoc, Matrix.mul_smul, ← Matrix.mul_assoc, U.inv_mul, Matrix.one_mul]
+  rw [hC, Matrix.mul_smul, smul_smul, Units.inv_mul, one_smul]
+  simp only [Matrix.mul_assoc, Units.inv_mul_cancel_left]
 
 section Dimension
 

@@ -13,7 +13,9 @@ import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 import TauCeti.GroupTheory.Perm.Fin
 import TauCeti.GroupTheory.Perm.ProdCongr
+import TauCeti.KnotTheory.Grid.CyclicInterval.Rotate
 import TauCeti.KnotTheory.Grid.Rectangle.Count
+import TauCeti.KnotTheory.Grid.StateCardinality
 
 /-!
 # The multi-pointed Heegaard diagram of a grid diagram
@@ -66,7 +68,8 @@ it, and the Euler measure of every domain is `0`
 
 The converse, that every nonnegative domain of Maslov index one is the domain of an empty
 rectangle, is `TauCeti.GridDiagram.exists_gridRectangleBetween_isEmpty_domain_eq` in
-`TauCeti.LowDimTopology.Heegaard.Grid.HatDifferential`.
+`TauCeti.LowDimTopology.Heegaard.Grid.Hat.Differential`. The grading formulas hold for every
+domain, not only for rectangles, by `TauCeti.LowDimTopology.Heegaard.Grid.Grading`.
 
 ## References
 
@@ -239,7 +242,7 @@ has Euler characteristic `1`. -/
 theorem heegaardRegionSystem_eulerMeasure_const_one_eq_zero :
     G.heegaardRegionSystem.eulerMeasure 1 = 0 := by
   refine AddMonoidHom.ext fun D => ?_
-  rw [AddMonoidHom.zero_apply]
+  rw [zero_apply]
   have hsum : ∀ e : Equiv.Perm (Fin n × Fin n), ∑ p, (D (e p) : ℚ) = ∑ p, (D p : ℚ) :=
     fun e => Equiv.sum_comp e fun p => (D p : ℚ)
   have h₁ := hsum ((finRotate n).symm.prodCongr (Equiv.refl (Fin n)))
@@ -269,6 +272,12 @@ def gridStateEquivGenerator : GridState n ≃ G.heegaardRegionSystem.Generator w
   right_inv g := G.heegaardRegionSystem.point_injective <| funext fun i => by
     rw [HeegaardIntersectionSystem.point_apply, HeegaardIntersectionSystem.point_apply]
     exact Prod.ext (g.2 i).property.2.symm (g.2 i).property.1.symm
+
+/-- The Heegaard diagram of an `n × n` grid diagram has `n!` generators, one for each grid
+state. -/
+@[simp]
+theorem card_generator : Fintype.card G.heegaardRegionSystem.Generator = n.factorial := by
+  rw [← Fintype.card_congr G.gridStateEquivGenerator, GridState.card]
 
 /-- The generator of a grid state chooses the point `(x⁻¹ r, r)` on the horizontal circle `r`. -/
 @[simp 1100]
@@ -506,7 +515,7 @@ theorem maslovIndex_domain (R : GridRectangleBetween x y) :
         (G.gridStateEquivGenerator y) R.toGridRectangle.domain =
       1 + 2 * #(x.pointSet ∩ R.toGridRectangle.interior) := by
   rw [HeegaardRegionSystem.maslovIndex_apply, heegaardRegionSystem_eulerMeasure_const_one_eq_zero,
-    AddMonoidHom.zero_apply, generatorPointMeasure_domain_source,
+    zero_apply, generatorPointMeasure_domain_source,
     generatorPointMeasure_domain_target]
   ring
 

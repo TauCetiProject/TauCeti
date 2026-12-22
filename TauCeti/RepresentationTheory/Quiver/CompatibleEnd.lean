@@ -47,6 +47,8 @@ algebra; at a single vertex the algebra is the centralizer of the loops of `E` t
   `∀ v : S, Module.End R (T.obj v)`.
 * `Prefunctor.compatibleEndRestrict T hS hE`: the restriction homomorphism
   `End(T|S,E) →ₐ[R] End(T|S',E')` for `S' ⊆ S` and `E' ⊆ E`.
+* `Prefunctor.compatibleEndEval T v`: the component `End(T|S,E) →ₐ[R] End(T v)` at a vertex
+  `v ∈ S`.
 
 ## Main results
 
@@ -214,6 +216,42 @@ theorem compatibleEndRestrict_comp {S S' S'' : Set D} {E E' E'' : Set (Quiver.To
   (rfl)
 
 end Restrict
+
+section Eval
+
+variable (T)
+
+/-- The component at a vertex `v ∈ S`, as an algebra homomorphism
+`End(T|S,E) →ₐ[R] End_R(T v)`. It makes each vertex module of the subdiagram a module over
+`End(T|S,E)`. -/
+def compatibleEndEval {S : Set D} {E : Set (Quiver.Total D)} (v : S) :
+    T.compatibleEnd S E →ₐ[R] Module.End R (T.obj v) :=
+  (Pi.evalAlgHom R _ v).comp (T.compatibleEnd S E).val
+
+@[simp]
+theorem compatibleEndEval_apply {S : Set D} {E : Set (Quiver.Total D)} (v : S)
+    (x : T.compatibleEnd S E) :
+    T.compatibleEndEval v x = (x : ∀ v : S, Module.End R (T.obj v)) v :=
+  (rfl)
+
+/-- Evaluating a restriction at a vertex of the smaller subdiagram is evaluating at that vertex
+of the larger one. -/
+@[simp]
+theorem compatibleEndEval_comp_compatibleEndRestrict {S S' : Set D}
+    {E E' : Set (Quiver.Total D)} (hS : S' ⊆ S) (hE : E' ⊆ E) (v : S') :
+    (T.compatibleEndEval v).comp (T.compatibleEndRestrict hS hE) =
+      T.compatibleEndEval (Set.inclusion hS v) :=
+  (rfl)
+
+/-- The components of a compatible endomorphism at the two endpoints of an edge of the
+subdiagram commute with the map representing the edge. -/
+theorem map_comp_compatibleEndEval {S : Set D} {E : Set (Quiver.Total D)} {a b : D}
+    (f : a ⟶ b) (hf : ⟨a, b, f⟩ ∈ E) (ha : a ∈ S) (hb : b ∈ S) (x : T.compatibleEnd S E) :
+    (T.map f).hom ∘ₗ T.compatibleEndEval ⟨a, ha⟩ x =
+      T.compatibleEndEval ⟨b, hb⟩ x ∘ₗ (T.map f).hom :=
+  x.property _ hf ha hb
+
+end Eval
 
 /-- Over a Noetherian ring, the algebra of compatible endomorphisms on finitely many vertices with
 finite vertex modules is a finite module, whatever the edge set. In particular it is

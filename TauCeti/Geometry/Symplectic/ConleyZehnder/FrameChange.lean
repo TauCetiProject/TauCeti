@@ -20,8 +20,10 @@ symplectic basis, and so is the Maslov index of a loop of linear symplectic maps
 (`TauCeti.SymplecticForm.maslovIndex`): it is the Maslov index
 `TauCeti.GLSymplectic.maslovIndex` of the loop of its matrices in a symplectic basis. It does not
 depend on the basis (`TauCeti.SymplecticForm.maslovIndex_eq`): the matrices in two symplectic bases
-are conjugate by the change of basis matrix, and conjugating by a constant symplectic matrix does
-not change the Maslov index, by the product axiom `TauCeti.GLSymplectic.maslovIndex_mul`.
+indexed by the same type are conjugate by the change of basis matrix, and conjugating by a constant
+symplectic matrix does not change the Maslov index, by the product axiom
+`TauCeti.GLSymplectic.maslovIndex_mul`; a change of index type reindexes the matrices, which does
+not change it either (`TauCeti.GLSymplectic.maslovIndex_eq_of_coe_eq_submatrix`).
 
 * **Loop operations.** The Maslov index vanishes on constant loops, is additive under
   concatenation and pointwise composition, changes sign under reversal, is invariant under
@@ -97,13 +99,21 @@ def maslovIndex {A : V →L[ℝ] V} (g : Path A A) (hg : ∀ t u v, ω (g t u) (
       g hg)
 
 /-- **The Maslov index in any symplectic basis.** The Maslov index of a loop of linear symplectic
-maps is the Maslov index of its matrices in any symplectic basis indexed by `Fin m ⊕ Fin m`. -/
-theorem maslovIndex_eq {m : ℕ} {b : Basis (Fin m ⊕ Fin m) ℝ V}
-    (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = J (Fin m) ℝ) {A : V →L[ℝ] V}
+maps is the Maslov index of its matrices in any symplectic basis, indexed by `ι ⊕ ι` for any
+finite type `ι`. -/
+theorem maslovIndex_eq {ι : Type*} [Fintype ι] [DecidableEq ι] {b : Basis (ι ⊕ ι) ℝ V}
+    (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = J ι ℝ) {A : V →L[ℝ] V}
     (g : Path A A) (hg : ∀ t u v, ω (g t u) (g t v) = ω u v) :
-    ω.maslovIndex g hg = GLSymplectic.maslovIndex (ω.matrixPath hb g hg) :=
-  ω.eq_of_basis_invariant (fun _ _ hc ↦ GLSymplectic.maslovIndex (ω.matrixPath hc g hg))
-    (fun _ _ _ hc hc' ↦ ω.maslovIndex_matrixPath_eq hc' hc g hg) _ hb
+    ω.maslovIndex g hg = GLSymplectic.maslovIndex (ω.matrixPath hb g hg) := by
+  -- Read the index in the basis reindexed by `Fin (card ι)`, where it does not depend on the
+  -- basis, and compare the two loops of matrices by naturality under reindexing.
+  let e := (Fintype.equivFin ι).symm
+  have hc := ω.toMatrix_reindex_eq_J hb e
+  exact (ω.eq_of_basis_invariant (fun _ _ hc ↦ GLSymplectic.maslovIndex (ω.matrixPath hc g hg))
+    (fun _ _ _ hc hc' ↦ ω.maslovIndex_matrixPath_eq hc' hc g hg) _ hc).trans
+    (GLSymplectic.maslovIndex_eq_of_coe_eq_submatrix _ _ e fun t ↦ by
+      rw [matrixPath_apply, matrixPath_apply]
+      exact ω.coe_toGLSymplectic_reindex hb e _ (hg t))
 
 /-- The Maslov index of a loop of linear symplectic maps only depends on the loop as a function
 of time, not on the way its base point is written. -/

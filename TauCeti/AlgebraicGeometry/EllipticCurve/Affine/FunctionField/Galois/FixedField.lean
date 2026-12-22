@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Basis
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.FixedField
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Galois.Basic
-public import TauCeti.FieldTheory.RatFunc.Galois
+public import Mathlib.FieldTheory.Galois.Infinite
 
 /-!
 # The fixed field of the coefficient action on a Weierstrass function field
@@ -19,6 +19,11 @@ separable closure over an imperfect field. Neither ellipticity nor perfectness i
 The basis `{1, y}` over `K(x)` separates a function into two rational functions; coefficient
 automorphisms act on those two coefficients and fix the basis. This supplies the fixed-field
 calculation needed to descend equivariant function-field maps.
+`WeierstrassCurve.mem_range_functionFieldMap_iff_fixed` specializes
+`WeierstrassCurve.mem_range_functionFieldMap_of_forall_fixed` to the Galois group using
+Mathlib's fixed-field theorem `InfiniteGalois.mem_range_algebraMap_iff_fixed`. To use
+the general coefficient-map formulas with a Galois action, rewrite its evaluation with
+`RingHom.congr_fun (W.functionFieldMapBaseChange_eq_galoisAction σ)` in reverse.
 
 ## References
 
@@ -27,57 +32,11 @@ calculation needed to descend equivariant function-field maps.
 
 public section
 
-open Polynomial
-open scoped WeierstrassCurve RatFunc nonZeroDivisors
+open scoped WeierstrassCurve
 
 namespace WeierstrassCurve
 
 variable {F K : Type*} [Field F] [Field K] [Algebra F K] (W : WeierstrassCurve F)
-
-/-- The coefficient action on the Weierstrass function field restricts to the coefficient action
-on its rational-function subfield. -/
-@[simp]
-theorem functionFieldGaloisAction_algebraMap_ratFunc (σ : K ≃ₐ[F] K) (z : RatFunc K) :
-    functionFieldGaloisAction W σ (algebraMap (RatFunc K) (W⁄K).toAffine.FunctionField z) =
-      algebraMap (RatFunc K) (W⁄K).toAffine.FunctionField
-        (RatFunc.mapRingHom (Polynomial.mapRingHom σ.toRingHom)
-          (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
-            (Polynomial.map_injective _ σ.injective)) z) := by
-  have hpoly (p : K[X]) : functionFieldGaloisAction W σ
-      (algebraMap K[X] (W⁄K).toAffine.FunctionField p) =
-      algebraMap K[X] (W⁄K).toAffine.FunctionField (p.map σ.toRingHom) := by
-    simp only [IsScalarTower.algebraMap_apply K[X] (W⁄K).toAffine.CoordinateRing
-      (W⁄K).toAffine.FunctionField, AdjoinRoot.algebraMap_eq,
-      functionFieldGaloisAction_algebraMap_coordinateRing, coordinateRingGaloisAction_of]
-    rfl
-  induction z using RatFunc.induction_on with
-  | f p q _ =>
-    rw [RatFunc.coe_mapRingHom_eq_coe_map, RatFunc.map_apply_div]
-    simp only [map_div₀, ← IsScalarTower.algebraMap_apply, hpoly, Polynomial.coe_mapRingHom]
-
-/-- The coefficients of a function in the basis `{1, y}` transform by the coefficient action on
-rational functions. -/
-theorem functionFieldGaloisAction_basis_repr (σ : K ≃ₐ[F] K)
-    (z : (W⁄K).toAffine.FunctionField) (i : Fin 2) :
-    (Affine.FunctionField.basis (W⁄K).toAffine (RatFunc K)).repr
-        (functionFieldGaloisAction W σ z) i =
-      RatFunc.mapRingHom (Polynomial.mapRingHom σ.toRingHom)
-        (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
-          (Polynomial.map_injective _ σ.injective))
-        ((Affine.FunctionField.basis (W⁄K).toAffine (RatFunc K)).repr z i) := by
-  let b := Affine.FunctionField.basis (W⁄K).toAffine (RatFunc K)
-  have hfixed (j : Fin 2) : functionFieldGaloisAction W σ (b j) = b j := by
-    fin_cases j <;> simp [b]
-  have hexp : functionFieldGaloisAction W σ z = ∑ j : Fin 2,
-      RatFunc.mapRingHom (Polynomial.mapRingHom σ.toRingHom)
-        (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
-          (Polynomial.map_injective _ σ.injective)) (b.repr z j) • b j := by
-    conv_lhs => rw [← b.sum_repr z, map_sum]
-    apply Finset.sum_congr rfl
-    intro j _
-    simp only [Algebra.smul_def, map_mul, functionFieldGaloisAction_algebraMap_ratFunc, hfixed]
-  have hrepr := congrArg (fun u ↦ b.repr u i) hexp
-  fin_cases i <;> simpa [Module.Basis.repr_self] using hrepr
 
 /-- The functions fixed by every coefficient automorphism of a Galois extension are exactly the
 images of ground-field functions. This holds for infinite extensions as well. -/
@@ -89,25 +48,12 @@ theorem mem_range_functionFieldMap_iff_fixed [IsGalois F K]
   · rintro ⟨w, rfl⟩ σ
     exact functionFieldGaloisAction_map_algebraMap W σ w
   · intro hz
-    let b := Affine.FunctionField.basis (W⁄K).toAffine (RatFunc K)
-    have hcoeff (i : Fin 2) : b.repr z i ∈ Set.range
-        (RatFunc.mapRingHom (Polynomial.mapRingHom (algebraMap F K))
-          (nonZeroDivisors_le_comap_nonZeroDivisors_of_injective _
-            (Polynomial.map_injective _ (algebraMap F K).injective))) := by
-      apply (RatFunc.mem_range_mapRingHom_iff_fixed (b.repr z i)).mpr
-      intro σ
-      rw [← functionFieldGaloisAction_basis_repr, hz σ]
-    choose r hr using hcoeff
-    let bF := Affine.FunctionField.basis W.toAffine (RatFunc F)
-    have hb (i : Fin 2) :
-        Affine.FunctionField.map W.toAffine (algebraMap F K) (bF i) = b i := by
-      -- The named basis and coordinate lemmas reduce both cases. The final reflexivity
-      -- identifies `W.toAffine.map (algebraMap F K)` with `(W⁄K).toAffine`, the same base change.
-      fin_cases i <;> simp [b, bF] <;> rfl
-    refine ⟨∑ i : Fin 2, r i • bF i, ?_⟩
-    simp only [map_sum, Algebra.smul_def, map_mul,
-      Affine.FunctionField.map_algebraMap_ratFunc, hr, hb]
-    exact b.sum_repr z
+    apply W.mem_range_functionFieldMap_of_forall_fixed
+      (S := Set.range (AlgEquiv.toAlgHom : (K ≃ₐ[F] K) → K →ₐ[F] K))
+    · intro c hc
+      exact (InfiniteGalois.mem_range_algebraMap_iff_fixed c).mpr fun σ ↦ hc _ ⟨σ, rfl⟩
+    · rintro _ ⟨σ, rfl⟩
+      exact (RingHom.congr_fun (W.functionFieldMapBaseChange_eq_galoisAction σ) z).trans (hz σ)
 
 end WeierstrassCurve
 

@@ -14,6 +14,7 @@ import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.LpSeminorm.Support
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # Compactness of the window restriction over a compactly embedded domain
@@ -311,7 +312,7 @@ theorem isCompactOperator_restrictBaseL_compLpL (hι : IsCompactOperator ι)
     exact isCompactOperator_zero
   -- Otherwise the restriction is a limit of the compact step approximations.
   refine isClosed_setOfPred_isCompactOperator.closure_subset ?_
-  refine (Metric.mem_closure_iff (α := WeakDerivStep volume Omega p base →L[ℝ]
+  refine (Metric.mem_closure_iff (X := WeakDerivStep volume Omega p base →L[ℝ]
     Lp H p (volume.restrict (Ioo a b)))).2 fun ε hε ↦ ?_
   obtain ⟨N, hN⟩ := exists_nat_gt ((b - a) / ε)
   have hN0 : 0 < N := by
@@ -355,8 +356,7 @@ theorem norm_le_mul_norm_restrictBaseL {c : ℝ} (hc : 0 ≤ c)
     rwa [h₁, h₂]
   have hle := eLpNorm_le_mul_eLpNorm_of_ae_le_mul
     ((Lp.aestronglyMeasurable f).restrict.mono_measure (by rw [hμW])) hR p
-  rw [Lp.norm_def, Lp.norm_def, ← eLpNorm_restrict_eq_of_ae_compl_eq_zero
-    measurableSet_Ioo.nullMeasurableSet hf₀, hμW]
+  rw [Lp.norm_def, Lp.norm_def, ← eLpNorm_restrict_eq_of_ae_compl_eq_zero hf₀, hμW]
   refine (ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.ofReal_ne_top (Lp.eLpNorm_ne_top _))
     hle).trans_eq ?_
   rw [ENNReal.toReal_mul, ENNReal.toReal_ofReal hc]

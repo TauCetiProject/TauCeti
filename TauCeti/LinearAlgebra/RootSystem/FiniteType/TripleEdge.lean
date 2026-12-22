@@ -97,7 +97,7 @@ theorem card_eq_two_of_apply_mul_apply_eq_three [Fintype B] (h : IsFiniteType A)
     Fintype.card B = 2 := by
   have hij_ne : i ≠ j := by
     rintro rfl
-    rw [h.apply_self] at hij
+    rw [h.isGeneralizedCartan.diag] at hij
     omega
   rw [← Nat.card_eq_fintype_card]
   refine Nat.card_eq_two_iff.mpr ⟨i, j, hij_ne, Set.eq_univ_of_forall ?_⟩
@@ -117,7 +117,7 @@ theorem exists_equiv_cartanMatrix_eq_G2_of_apply_mul_apply_eq_three (h : IsFinit
   have : Fintype B := Fintype.ofFinite B
   have hij_ne : i ≠ j := by
     rintro rfl
-    rw [h.apply_self] at hij
+    rw [h.isGeneralizedCartan.diag] at hij
     omega
   have hcard := h.card_eq_two_of_apply_mul_apply_eq_three hconn hij
   have hnonzero : ∀ x y : B, x ≠ y → A x y ≠ 0 := by
@@ -131,18 +131,11 @@ theorem exists_equiv_cartanMatrix_eq_G2_of_apply_mul_apply_eq_three (h : IsFinit
     · exact absurd rfl hxy
   obtain ⟨t, ⟨ht, e, he⟩, -⟩ :=
     h.existsUnique_dynkinType_of_card_eq_two hcard hnonzero
-  have hrank : t.rank = 2 := by
-    rw [← Fintype.card_fin t.rank, ← Fintype.card_congr e]
-    exact hcard
-  rcases DynkinType.valid_and_rank_eq_two_iff.mp ⟨ht, hrank⟩ with rfl | rfl | rfl
-  · have hprod := Matrix.mul_apply_mul_apply_eq_of_equiv_fin_two e he hij_ne
-    rw [DynkinType.cartanMatrix_A_two_eq] at hprod
-    norm_num at hprod
-    omega
-  · have hprod := Matrix.mul_apply_mul_apply_eq_of_equiv_fin_two e he hij_ne
-    rw [DynkinType.cartanMatrix_B_two_eq] at hprod
-    norm_num at hprod
-    omega
+  have hcardNat : Nat.card B = 2 := Nat.card_eq_fintype_card.trans hcard
+  rcases _root_.Matrix.dynkinType_cases_of_equiv A ht hcardNat e he hij_ne with
+    ⟨_, hA⟩ | ⟨_, hB⟩ | ⟨rfl, _⟩
+  · omega
+  · omega
   · exact ⟨e, he⟩
 
 /-- **A preconnected finite-type matrix contains a triple edge exactly when it has type `G₂`.**

@@ -133,9 +133,7 @@ theorem peterssonOrthogonal_le (h : V ≤ W) :
 @[simp]
 theorem peterssonOrthogonal_bot :
     peterssonOrthogonal (⊥ : Submodule ℂ (CuspForm (Γ.map (mapGL ℝ)) k)) = ⊤ :=
-  eq_top_iff.mpr fun f _ g hg ↦ by
-    rw [(Submodule.mem_bot ℂ).mp hg, peterssonInnerCosetsₛₗ_apply_apply,
-      peterssonInnerCosets_zero_left]
+  Submodule.orthogonalBilin_bot
 
 /-- Only `0` is orthogonal to all of `S_k(Γ)`: this is positive definiteness. -/
 @[simp]
@@ -219,14 +217,8 @@ family of subspaces spreads to the subspace they generate, since the pairing is 
 its first argument. -/
 theorem peterssonOrthogonal_iSup {ι : Sort*}
     (V : ι → Submodule ℂ (CuspForm (Γ.map (mapGL ℝ)) k)) :
-    peterssonOrthogonal (⨆ i, V i) = ⨅ i, peterssonOrthogonal (V i) := by
-  refine le_antisymm
-    (le_iInf fun i ↦ peterssonOrthogonal_le (le_iSup V i)) fun f hf ↦ ?_
-  rw [Submodule.mem_iInf] at hf
-  intro g hg
-  refine Submodule.iSup_induction V (motive := fun g ↦ peterssonInnerCosets g f = 0) hg
-    (fun i y hy ↦ hf i y hy) (peterssonInnerCosets_zero_left f) fun g₁ g₂ h₁ h₂ ↦ ?_
-  rw [peterssonInnerCosets_add_left, h₁, h₂, add_zero]
+    peterssonOrthogonal (⨆ i, V i) = ⨅ i, peterssonOrthogonal (V i) :=
+  Submodule.orthogonalBilin_iSup V
 
 /-- **The orthogonal complement, as an adjunction.** A form lies in `Vᗮ` exactly when `V` sits
 inside the kernel of pairing against it; this is the form in which orthogonality is checked on

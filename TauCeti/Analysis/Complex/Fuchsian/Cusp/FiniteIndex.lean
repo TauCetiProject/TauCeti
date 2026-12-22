@@ -62,7 +62,7 @@ theorem isCuspOrbit_iff_of_isFiniteRelIndex (q : Δ.BoundaryOrbit) :
     Δ.IsCuspOrbit q ↔ Γ.IsCuspOrbit
       (Setoid.map_of_le (TauCeti.MulAction.orbitRel_le_of_subgroup_le
         (X := OnePoint ℝ) h) q) := by
-  induction q using Quotient.inductionOn' with
+  induction q using Quotient.inductionOn with
   | h c =>
       simp only [TauCeti.Setoid.map_of_le_mk, isCuspOrbit_mk_iff]
       exact isCuspPoint_iff_of_isFiniteRelIndex h

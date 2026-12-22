@@ -12,11 +12,13 @@ public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Limits
 public import Mathlib.Algebra.Homology.ShortComplex.ExactFunctor
 public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.SheafOfModules
 public import Mathlib.CategoryTheory.Abelian.Exact
 public import Mathlib.CategoryTheory.Adjunction.FullyFaithfulLimits
 public import Mathlib.CategoryTheory.Sites.Abelian
 public import Mathlib.CategoryTheory.Sites.Adjunction
 public import Mathlib.CategoryTheory.Sites.EpiMono
+public import TauCeti.CategoryTheory.Sites.Preadditive
 public import TauCeti.CategoryTheory.Sites.Limits
 public import TauCeti.CategoryTheory.Sites.Whiskering
 
@@ -52,9 +54,10 @@ sectionwise composition and sheafification then preserve the required finite lim
 * `CategoryTheory.Sheaf.preservesHomology_sheafCompose_forget₂_moduleCat`: forgetting the module
   structures sectionwise preserves homology, so it commutes with the homology of complexes of
   sheaves of `R`-modules.
-* `CategoryTheory.Sheaf.preservesFiniteLimits_sheafCompose_forget₂_moduleCat` and
-  `CategoryTheory.Sheaf.preservesFiniteColimits_sheafCompose_forget₂_moduleCat`: this sectionwise
-  forgetful functor is exact, so it induces maps on `Ext` groups.
+* `CategoryTheory.Sheaf.preservesFiniteColimits_sheafCompose_forget₂_moduleCat`: this
+  sectionwise forgetful functor is right exact. With the left exactness given by
+  `CategoryTheory.Sheaf.preservesFiniteLimits_sheafCompose` it is exact, so it induces maps on
+  `Ext` groups.
 * `RingHom.preservesFiniteLimits_composeAndSheafify_extendScalars_of_flat` and
   `RingHom.shortExact_map_composeAndSheafify_extendScalars_of_flat`: sheafifying sectionwise
   scalar extension preserves finite limits and short exact sequences when the coefficient
@@ -179,12 +182,6 @@ instance preservesHomology_sheafCompose_forget₂_moduleCat :
   Functor.preservesHomology_of_preservesEpis_and_kernels _
 
 /-- Forgetting the module structures of sheaves of `R`-modules sectionwise preserves finite
-limits. -/
-instance preservesFiniteLimits_sheafCompose_forget₂_moduleCat :
-    PreservesFiniteLimits (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})) :=
-  Functor.preservesFiniteLimits_of_preservesHomology _
-
-/-- Forgetting the module structures of sheaves of `R`-modules sectionwise preserves finite
 colimits, since it preserves homology. -/
 instance preservesFiniteColimits_sheafCompose_forget₂_moduleCat :
     PreservesFiniteColimits (sheafCompose J (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v})) :=
@@ -219,3 +216,13 @@ theorem shortExact_map_composeAndSheafify_extendScalars_of_flat
 end RingHom
 
 end
+
+namespace TauCeti.SheafOfModules
+
+/-- Filtered colimits indexed by categories in `Type` (such as `ℕ`) are exact for sheaves of
+modules. This is the universe-zero case of the universe-`u` AB5 property. -/
+instance instAB5OfSizeSmall {C : Type u} [SmallCategory C] {J : GrothendieckTopology C}
+    (R : Sheaf J RingCat.{u}) : AB5OfSize.{0, 0} (_root_.SheafOfModules.{u} R) :=
+  AB5OfSize_of_univLE.{0, 0, u, u} _
+
+end TauCeti.SheafOfModules
