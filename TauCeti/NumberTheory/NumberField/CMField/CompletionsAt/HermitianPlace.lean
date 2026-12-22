@@ -90,7 +90,6 @@ theorem mem_integers {y : CompletionsAt E S} :
   simp [integers, Subring.mem_iInf]
 
 /-- The extension by zero of `y` is an integral finite adele exactly when `y` is integral. -/
-@[simp]
 theorem extendByZero_mem_integralAdeles_iff {y : CompletionsAt E S} :
     extendByZero S y ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E ↔ y ∈ integers S := by
   rw [FiniteAdeleRing.mem_integralAdeles, mem_integers]
