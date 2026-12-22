@@ -6,21 +6,32 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Antidiag.Finsupp
+public import Mathlib.Data.Finsupp.Weight
 
 /-!
-# Single functions in the finitely supported antidiagonal
+# Members of the finitely supported antidiagonal
 
-For `i ∈ s`, the function `Finsupp.single i n` is supported in `s` and has sum `n`, so it is an
-element of `s.finsuppAntidiag n`. In particular this antidiagonal is nonempty when `s` is.
+The members of `s.finsuppAntidiag n` are the finitely supported functions of degree
+`Finsupp.degree f = n` supported in `s`; for natural-number values, these are the monomials of
+degree `n` in the variables of `s`. For `i ∈ s`, the function `Finsupp.single i n` is one of them,
+so this antidiagonal is nonempty when `s` is.
 
 ## Main results
 
+* `Finset.mem_finsuppAntidiag_iff_degree`: `f ∈ s.finsuppAntidiag n` exactly when `f` has degree
+  `n` and is supported in `s`.
 * `Finset.single_mem_finsuppAntidiag`: `Finsupp.single i n ∈ s.finsuppAntidiag n` for `i ∈ s`.
 -/
 
 public section
 
 namespace Finset
+
+/-- The members of `s.finsuppAntidiag n` are the functions of degree `n` supported in `s`. -/
+theorem mem_finsuppAntidiag_iff_degree {ι μ : Type*} [DecidableEq ι] [AddCommMonoid μ]
+    [HasAntidiagonal μ] [DecidableEq μ] {s : Finset ι} {n : μ} {f : ι →₀ μ} :
+    f ∈ s.finsuppAntidiag n ↔ f.degree = n ∧ f.support ⊆ s := by
+  simp only [mem_finsuppAntidiag', Finsupp.sum, Finsupp.degree_apply]
 
 /-- For `i ∈ s`, the function `Finsupp.single i n` is supported in `s` with sum `n`, so it lies in
 `s.finsuppAntidiag n`. -/
