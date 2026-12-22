@@ -48,7 +48,7 @@ whenever `‖q - q₀‖ ≥ δ > 0`.
   vector as a polynomial.
 * `TauCeti.norm_add_smul_sub_sq`: the squared distance along a line as a quadratic polynomial.
 * `TauCeti.norm_smul_add_smul_sq_real_inner`: the squared norm of `a • x + b • y` as a quadratic
-  polynomial in `a` and `b`.
+  polynomial in `a` and `b`, and `TauCeti.norm_smul_add_smul_sq_div` its quotient by `a ≠ 0`.
 * `TauCeti.monotoneOn_norm_smul_sub`: along a ray `t ↦ t • a`, `t ≥ 1`, the distance to a point
   `b` with `‖b‖ ≤ ‖a‖` increases.
 * `TauCeti.norm_add_smul_sub_sq_sub_sq_of_inner_eq_zero`: along a line tangent at `q` to the sphere
@@ -138,6 +138,13 @@ theorem norm_smul_add_smul_sq_real_inner (a b : ℝ) (x y : F) :
   simp only [norm_add_sq_real, real_inner_smul_left, real_inner_smul_right, norm_smul,
     Real.norm_eq_abs, mul_pow, sq_abs]
   ring
+
+/-- Dividing the squared norm of `c • x + t • y` by `c ≠ 0` gives
+`c ‖x‖² + 2 t ⟪x, y⟫ + t² ‖y‖² / c`. -/
+theorem norm_smul_add_smul_sq_div {c : ℝ} (hc : c ≠ 0) (x y : F) (t : ℝ) :
+    ‖c • x + t • y‖ ^ 2 / c = c * ‖x‖ ^ 2 + 2 * t * ⟪x, y⟫ + t ^ 2 * (‖y‖ ^ 2 / c) := by
+  rw [norm_smul_add_smul_sq_real_inner]
+  field_simp
 
 /-- The squared norm along an affine line is a quadratic polynomial in its parameter. -/
 theorem norm_add_smul_sq_real_inner (x ξ : F) (t : ℝ) :

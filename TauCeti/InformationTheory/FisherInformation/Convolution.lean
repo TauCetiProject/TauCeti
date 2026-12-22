@@ -9,7 +9,7 @@ public import TauCeti.InformationTheory.FisherInformation.Basic
 public import TauCeti.Probability.DenoisingDiffusion.SmoothedDensity
 
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.MeasureTheory.Function.L2Space.Integral
+import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
 # The Fisher information of a sum of independent smoothed variables
@@ -37,7 +37,7 @@ the score of the sum is the conditional mean of `λ ∇ log p(X_s) + (1 - λ) �
 `∫ p(y) q(z - y) ‖λ ∇ log p(y) + (1 - λ) ∇ log q(z - y)‖² dy`. Integrating in `z` and substituting
 `y' = z - y` turns the right side into the second moment of `λ ∇ log p(X_s) + (1 - λ) ∇ log q(Y_u)`
 for independent `X_s`, `Y_u`. Its cross term vanishes because a score has mean zero
-(`TauCeti.integral_gradient_eq_zero_of_locationFisherInformation_ne_top`), which leaves
+(`Differentiable.integral_gradient_eq_zero_of_integrable`), which leaves
 `λ² J(p) + (1 - λ)² J(q)`.
 
 ## Main results
@@ -79,24 +79,15 @@ private theorem ofReal_norm_gradient_sq_div_le_of_smoothedDensity_conv
   have hu' : √u ≠ 0 := (Real.sqrt_pos.2 hu).ne'
   have hp0 : ∀ y, 0 < p y := hp ▸ smoothedDensity_pos hs'
   have hq0 : ∀ y, 0 < q y := hq ▸ smoothedDensity_pos hu'
-  have hpm : Measurable p := hp ▸ measurable_smoothedDensity _ _ _
-  have hqm : Measurable (fun y ↦ q (z - y)) :=
-    (hq ▸ measurable_smoothedDensity _ _ _ : Measurable q).comp (measurable_const.sub measurable_id)
   obtain ⟨Cp, hCp⟩ := hp ▸ exists_bound_smoothedDensity (μ₀ := μ) (c := 1) hs'
   obtain ⟨Cq, hCq⟩ := hq ▸ exists_bound_smoothedDensity (μ₀ := ν) (c := 1) hu'
   have hpi : Integrable p := hp ▸ integrable_smoothedDensity hs'
   have hi1 : Integrable fun y ↦ q (z - y) • ∇ p y :=
-    (((hq ▸ integrable_smoothedDensity hu' : Integrable q).comp_sub_left z).mul_const Cp).mono'
-      (hqm.smul (measurable_gradient p)).aestronglyMeasurable (.of_forall fun y ↦ by
-        change ‖q (z - y) • ∇ p y‖ ≤ _
-        rw [norm_smul, Real.norm_eq_abs, abs_of_pos (hq0 _)]
-        exact mul_le_mul_of_nonneg_left (hCp y).2 (hq0 _).le)
+    ((hq ▸ integrable_smoothedDensity hu' : Integrable q).comp_sub_left z).smul_bdd Cp
+      (measurable_gradient p).aestronglyMeasurable (.of_forall fun y ↦ (hCp y).2)
   have hi2 : Integrable fun y ↦ p y • ∇ q (z - y) :=
-    (hpi.mul_const Cq).mono' (hpm.smul ((measurable_gradient q).comp
-      (measurable_const.sub measurable_id))).aestronglyMeasurable (.of_forall fun y ↦ by
-        change ‖p y • ∇ q (z - y)‖ ≤ _
-        rw [norm_smul, Real.norm_eq_abs, abs_of_pos (hp0 _)]
-        exact mul_le_mul_of_nonneg_left (hCq _).2 (hp0 _).le)
+    hpi.smul_bdd Cq ((measurable_gradient q).comp
+      (measurable_const.sub measurable_id)).aestronglyMeasurable (.of_forall fun y ↦ (hCq _).2)
   have hi1' : Integrable fun y ↦ l • q (z - y) • ∇ p y := hi1.smul l
   have hi2' : Integrable fun y ↦ (1 - l) • p y • ∇ q (z - y) := hi2.smul (1 - l)
   have hkw (y : EuclideanSpace ℝ ι) :
@@ -107,17 +98,14 @@ private theorem ofReal_norm_gradient_sq_div_le_of_smoothedDensity_conv
     simp only [smul_add, smul_smul]
     match_scalars <;> field_simp
   have hk : ∫ y, p y * q (z - y) = r z := by
-    rw [← hp, ← hq, ← hr, smoothedDensity_conv_eq_convolution μ ν hs hu, convolution_def]
-    rfl
-  have hki : Integrable fun y ↦ p y * q (z - y) := hpi.mul_bdd hqm.aestronglyMeasurable
-    (.of_forall fun y ↦ (Real.norm_eq_abs _).trans_le (hCq (z - y)).1)
-  have h := ofReal_norm_integral_smul_sq_div_le_lintegral
+    rw [← hp, ← hq, ← hr, smoothedDensity_conv_eq_convolution hs hu, convolution_mul]
+  have h := ofReal_norm_integral_smul_sq_div_le_lintegral (k := fun y ↦ p y * q (z - y))
     (w := fun y ↦ l • (p y)⁻¹ • ∇ p y + (1 - l) • (q (z - y))⁻¹ • ∇ q (z - y))
-    (fun y ↦ (mul_pos (hp0 y) (hq0 _)).le) hki (by simp only [hkw]; exact hi1'.add hi2')
+    (.of_forall fun y ↦ (mul_pos (hp0 y) (hq0 _)).le) (by simp only [hkw]; exact hi1'.add hi2')
     (by rw [hk, ← hr]; exact smoothedDensity_pos (Real.sqrt_pos.2 (add_pos hs hu)).ne' z)
   simp only [hkw] at h
-  have hgl := gradient_smoothedDensity_conv_eq_integral_left μ ν hs hu z
-  have hgr := gradient_smoothedDensity_conv_eq_integral_right μ ν hs hu z
+  have hgl := gradient_smoothedDensity_conv_eq_integral_left (μ := μ) (ν := ν) hs hu z
+  have hgr := gradient_smoothedDensity_conv_eq_integral_right (μ := μ) (ν := ν) hs hu z
   rw [hp, hq, hr] at hgl hgr
   rw [integral_add hi1' hi2', integral_smul, integral_smul, ← hgl, ← hgr, ← add_smul,
     add_sub_cancel, one_smul, hk] at h
@@ -126,7 +114,7 @@ private theorem ofReal_norm_gradient_sq_div_le_of_smoothedDensity_conv
 /-- **Second moment of a mixture of independent scores.** For independent `X ∼ p` and `Y ∼ q`
 with positive densities, `𝔼‖λ ∇ log p(X) + (1 - λ) ∇ log q(Y)‖² = λ² J(p) + (1 - λ)² J(q)`,
 written with the inner integral in the Fisher form of
-`TauCeti.lintegral_norm_smul_add_smul_gradient_sq_div`. -/
+`Differentiable.lintegral_norm_smul_add_smul_gradient_sq_div`. -/
 private theorem lintegral_lintegral_norm_smul_add_smul_gradient_sq_div {F : Type*}
     [NormedAddCommGroup F] [InnerProductSpace ℝ F] [CompleteSpace F] [MeasureSpace F]
     [FiniteDimensional ℝ F] [BorelSpace F] [(volume : Measure F).IsAddHaarMeasure] {p q : F → ℝ}
@@ -138,7 +126,7 @@ private theorem lintegral_lintegral_norm_smul_add_smul_gradient_sq_div {F : Type
         ENNReal.ofReal (l ^ 2) * locationFisherInformation p +
           ENNReal.ofReal ((1 - l) ^ 2) * locationFisherInformation q := by
   simp_rw [lintegral_const_mul' _ _ ENNReal.ofReal_ne_top,
-    lintegral_norm_smul_add_smul_gradient_sq_div hqd hq0 hqi, hq1, mul_one, mul_add]
+    hqd.lintegral_norm_smul_add_smul_gradient_sq_div hq0 hqi, hq1, mul_one, mul_add]
   rw [lintegral_add_right _ (hpm.ennreal_ofReal.mul_const _),
     lintegral_mul_const _ hpm.ennreal_ofReal, hp1, one_mul, locationFisherInformation_def p,
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
@@ -156,7 +144,7 @@ private theorem lintegral_lintegral_norm_smul_add_smul_gradient_sq_div {F : Type
 `Y + √u • Z₂` and their sum `X + Y + √(s + u) • Z`, for independent `X ∼ μ`, `Y ∼ ν` and standard
 Gaussian noises. Then for every real `λ`, `J(r) ≤ λ² J(p) + (1 - λ)² J(q)`. No moment is
 assumed. -/
-theorem locationFisherInformation_smoothedDensity_conv_le (μ ν : Measure (EuclideanSpace ℝ ι))
+theorem locationFisherInformation_smoothedDensity_conv_le {μ ν : Measure (EuclideanSpace ℝ ι)}
     [IsProbabilityMeasure μ] [IsProbabilityMeasure ν] {s u : ℝ} (hs : 0 < s) (hu : 0 < u)
     (l : ℝ) :
     locationFisherInformation (smoothedDensity (μ ∗ ν) 1 √(s + u)) ≤

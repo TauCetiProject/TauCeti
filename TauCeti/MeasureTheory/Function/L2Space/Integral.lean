@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Function.L2Space
-import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # `L²` pairings, membership and pointwise bounds
@@ -19,9 +18,7 @@ is in `L²` (`TauCeti.memLp_two_indicator`). If `C ≥ 0`, `g² ≤ C ∫_s g²`
 for some `a ∈ s`, then `|g x| ≤ C` for every `x ∈ s` (`TauCeti.abs_apply_le_of_setIntegral_sq_eq`).
 For functions with values in a real or complex inner product space, the integral of the pointwise
 inner product is recovered from integrals of squared norms by polarization
-(`MeasureTheory.MemLp.integral_inner_eq_sum_integral_norm_sq_div_four`). For a nonnegative weight
-`k` of positive mass, the Cauchy–Schwarz inequality `‖∫ k • w‖² / ∫ k ≤ ∫⁻ k ‖w‖²` holds
-(`TauCeti.ofReal_norm_integral_smul_sq_div_le_lintegral`).
+(`MeasureTheory.MemLp.integral_inner_eq_sum_integral_norm_sq_div_four`).
 -/
 
 public section
@@ -84,31 +81,6 @@ theorem abs_apply_le_of_setIntegral_sq_eq {X : Type*} [MeasurableSpace X]
     (g x) ^ 2 ≤ C * g a := hrep ▸ hbound x hx
     _ ≤ C * |g a| := hga
     _ ≤ C ^ 2 := by rw [pow_two]; exact mul_le_mul_of_nonneg_left haC hC
-
-/-- **Cauchy–Schwarz against a weight.** For a nonnegative integrable weight `k` of positive total
-mass `R = ∫ k` and a vector field `w` with `k • w` integrable, `‖∫ k • w‖² / R ≤ ∫⁻ k ‖w‖²`.
-With `c = R⁻¹ ∫ k • w`, it follows by integrating `k (2 ⟪w, c⟫ - ‖c‖²) ≤ k ‖w‖²`. -/
-theorem ofReal_norm_integral_smul_sq_div_le_lintegral {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [CompleteSpace E] {k : α → ℝ} {w : α → E} (hk : ∀ a, 0 ≤ k a)
-    (hki : Integrable k μ) (hkw : Integrable (fun a ↦ k a • w a) μ) (hR : 0 < ∫ a, k a ∂μ) :
-    ENNReal.ofReal (‖∫ a, k a • w a ∂μ‖ ^ 2 / ∫ a, k a ∂μ) ≤
-      ∫⁻ a, ENNReal.ofReal (k a * ‖w a‖ ^ 2) ∂μ := by
-  set R := ∫ a, k a ∂μ
-  set V := ∫ a, k a • w a ∂μ
-  set c := R⁻¹ • V
-  have hint : ∫ a, (2 * ⟪c, k a • w a⟫_ℝ - k a * ‖c‖ ^ 2) ∂μ = ‖V‖ ^ 2 / R := by
-    rw [integral_sub ((hkw.const_inner c).const_mul 2) (hki.mul_const _), integral_const_mul,
-      integral_inner hkw, integral_mul_const, inner_smul_left, real_inner_self_eq_norm_sq,
-      norm_smul, Real.norm_eq_abs, abs_inv, abs_of_pos hR, conj_trivial]
-    field_simp
-    ring
-  rw [← hint]
-  refine MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans
-    (lintegral_mono fun a ↦ ENNReal.ofReal_le_ofReal ?_)
-  -- `2 ⟪w, c⟫ - ‖c‖² ≤ ‖w‖²` since `‖w - c‖² ≥ 0`.
-  have h := norm_sub_sq_real (w a) c
-  rw [inner_smul_right, real_inner_comm]
-  nlinarith [sq_nonneg ‖w a - c‖, hk a, mul_nonneg (hk a) (sq_nonneg ‖w a - c‖)]
 
 end TauCeti
 

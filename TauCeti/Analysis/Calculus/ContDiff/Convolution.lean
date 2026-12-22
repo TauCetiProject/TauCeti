@@ -270,19 +270,18 @@ theorem hasFDerivAt_convolution_right_of_integrable_of_bounded
     {M M' : ℝ} (hf : Integrable f μ) (hg : ContDiff 𝕜 1 g) (hgM : ∀ x, ‖g x‖ ≤ M)
     (hg'M : ∀ x, ‖fderiv 𝕜 g x‖ ≤ M') (x₀ : G) :
     HasFDerivAt (f ⋆[L, μ] g) ((f ⋆[L.precompR G, μ] fderiv 𝕜 g) x₀) x₀ := by
-  have hmeas (x : G) : AEStronglyMeasurable (fun t ↦ L (f t) (g (x - t))) μ :=
-    L.aestronglyMeasurable_comp₂ hf.aestronglyMeasurable
+  have hint (x : G) : Integrable (fun t ↦ L (f t) (g (x - t))) μ :=
+    L.integrable_of_bilin_of_bdd_right M hf
       (hg.continuous.comp ((continuous_const (y := x)).sub continuous_id)).aestronglyMeasurable
+      (.of_forall fun t ↦ hgM _)
   refine hasFDerivAt_integral_of_dominated_of_fderiv_le (𝕜 := 𝕜)
     (F := fun x t ↦ L (f t) (g (x - t)))
     (F' := fun x t ↦ L.precompR G (f t) (fderiv 𝕜 g (x - t))) (ball_mem_nhds x₀ one_pos)
-    (.of_forall hmeas) ?_
+    (.of_forall fun x ↦ (hint x).aestronglyMeasurable) (hint x₀)
     ((L.precompR G).aestronglyMeasurable_comp₂ hf.aestronglyMeasurable
       ((hg.continuous_fderiv one_ne_zero).comp
         ((continuous_const (y := x₀)).sub continuous_id)).aestronglyMeasurable) ?_
     ((hf.norm.const_mul ‖L‖).mul_const M') ?_
-  · exact ((hf.norm.const_mul ‖L‖).mul_const M).mono' (hmeas x₀)
-      (.of_forall fun t ↦ L.le_of_opNorm₂_le_of_le le_rfl le_rfl (hgM _))
   · filter_upwards with t x _
     -- `‖(L.precompR G) a B‖ = ‖(L a).comp B‖ ≤ ‖L‖ ‖a‖ ‖B‖`.
     exact (opNorm_comp_le (L (f t)) (fderiv 𝕜 g (x - t))).trans

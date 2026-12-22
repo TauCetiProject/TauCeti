@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.MeasureTheory.Function.L2Space
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # The Cauchy–Schwarz inequality for real integrals
@@ -39,13 +40,17 @@ first-moment bound `|∫ g dμ| ≤ √(∫ g² dμ)` for `g`
 with `g²` integrable (`MeasureTheory.Integrable.abs_integral_le_sqrt_integral_sq`). Its
 consequence for absolute moments is `∫ ‖f‖ᵏ dμ ≤ √(∫ ‖f‖²ᵏ dμ)` for `f` with `‖f‖²ᵏ` integrable
 (`MeasureTheory.Integrable.integral_norm_pow_le_sqrt_integral_norm_pow_two_mul`).
+
+Against an almost everywhere nonnegative weight `k` of positive mass, for a function `w` with
+values in a real normed space and `k • w` integrable, `‖∫ k • w‖² / ∫ k ≤ ∫⁻ k ‖w‖²`
+(`TauCeti.ofReal_norm_integral_smul_sq_div_le_lintegral`).
 -/
 
 public section
 
-namespace TauCeti
-
 open MeasureTheory
+
+namespace TauCeti
 
 /-- **The Cauchy–Schwarz inequality** `(∫ f g)² ≤ (∫ f²) (∫ g²)` for square-integrable real
 functions. -/
@@ -158,6 +163,40 @@ theorem setIntegral_norm_le_sqrt_mul_sqrt {Ω E : Type*} [MeasurableSpace Ω] [N
     setIntegral_mono_set hF (ae_of_all _ fun x => sq_nonneg ‖F x‖) (ae_of_all _ fun _ hx => hsQ hx)
   rw [← Real.sqrt_mul measureReal_nonneg]
   exact Real.le_sqrt_of_sq_le (hcs.trans (mul_le_mul_of_nonneg_left hmono measureReal_nonneg))
+
+/-- **Cauchy–Schwarz against a weight.** For an almost everywhere nonnegative weight `k` of
+positive total mass `R = ∫ k` and a function `w` with values in a real normed space such that
+`k • w` is integrable, `‖∫ k • w‖² / R ≤ ∫⁻ k ‖w‖²`. Since `‖∫ k • w‖ ≤ m = ∫ k ‖w‖`, it follows
+with `c = m / R` by integrating `k (2 c ‖w‖ - c²) ≤ k ‖w‖²`. -/
+theorem ofReal_norm_integral_smul_sq_div_le_lintegral {α E : Type*} [MeasurableSpace α]
+    {μ : Measure α} [NormedAddCommGroup E] [NormedSpace ℝ E] {k : α → ℝ} {w : α → E}
+    (hk : 0 ≤ᵐ[μ] k) (hkw : Integrable (fun a ↦ k a • w a) μ) (hR : 0 < ∫ a, k a ∂μ) :
+    ENNReal.ofReal (‖∫ a, k a • w a ∂μ‖ ^ 2 / ∫ a, k a ∂μ) ≤
+      ∫⁻ a, ENNReal.ofReal (k a * ‖w a‖ ^ 2) ∂μ := by
+  set R := ∫ a, k a ∂μ
+  have hki : Integrable k μ := Integrable.of_integral_ne_zero hR.ne'
+  have hnorm : (fun a ↦ ‖k a • w a‖) =ᵐ[μ] fun a ↦ k a * ‖w a‖ :=
+    hk.mono fun a ha ↦ by simp only [norm_smul, Real.norm_of_nonneg ha]
+  have hkn : Integrable (fun a ↦ k a * ‖w a‖) μ := hkw.norm.congr hnorm
+  set m := ∫ a, k a * ‖w a‖ ∂μ
+  set c := m / R
+  have hV : ‖∫ a, k a • w a ∂μ‖ ≤ m :=
+    (norm_integral_le_integral_norm _).trans_eq (integral_congr_ae hnorm)
+  have hint : ∫ a, (2 * c * (k a * ‖w a‖) - k a * c ^ 2) ∂μ = m ^ 2 / R := by
+    rw [integral_sub (hkn.const_mul _) (hki.mul_const _), integral_const_mul, integral_mul_const]
+    change 2 * c * m - R * c ^ 2 = _
+    simp only [c]
+    field_simp
+    ring
+  calc ENNReal.ofReal (‖∫ a, k a • w a ∂μ‖ ^ 2 / R) ≤ ENNReal.ofReal (m ^ 2 / R) :=
+        ENNReal.ofReal_le_ofReal (div_le_div_of_nonneg_right
+          (pow_le_pow_left₀ (norm_nonneg _) hV 2) hR.le)
+    _ ≤ ∫⁻ a, ENNReal.ofReal (k a * ‖w a‖ ^ 2) ∂μ := by
+      rw [← hint]
+      refine MeasureTheory.ofReal_integral_le_lintegral_ofReal.trans
+        (lintegral_mono_ae (hk.mono fun a ha ↦ ENNReal.ofReal_le_ofReal ?_))
+      -- `2 c ‖w‖ - c² ≤ ‖w‖²` since `(‖w‖ - c)² ≥ 0`.
+      nlinarith [mul_nonneg ha (sq_nonneg (‖w a‖ - c))]
 
 end TauCeti
 
