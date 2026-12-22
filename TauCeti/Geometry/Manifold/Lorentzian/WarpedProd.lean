@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Lorentzian.TimeOrientation
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.ModelSpace
 public import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.WarpedProd
 public import TauCeti.Geometry.Manifold.VectorField.Prod
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -329,6 +330,14 @@ theorem isTimelike_timeLineMetric_one (t : ℝ) :
   LinearMap.BilinForm.isTimelike_iff.mpr <|
     ((ContinuousLinearMap.toBilinForm_apply _ _ _).trans (timeLineMetric_apply_one t 1)).trans_lt
       (neg_neg_iff_pos.mpr zero_lt_one)
+
+/-- The time line has signature `(0, 1)`. -/
+@[simp]
+theorem signature_timeLineMetric (t : ℝ) : (timeLineMetric k).val.signature t = (0, 1) := by
+  have h := ((timeLineMetric k).isLorentzian t).sigPos_add_one
+  rw [finrank_tangentSpace, Module.finrank_self, ← LorentzianMetric.val_apply] at h
+  exact Prod.ext ((ContMDiffNondegenerateMetric.signature_fst _ _).trans (by simpa using h))
+    ((timeLineMetric k).val.isLorentzian_iff_signature.mp (timeLineMetric k).property t)
 
 variable (k) in
 /-- The time orientation `[∂_t]` of the time line: the class of the constant timelike field

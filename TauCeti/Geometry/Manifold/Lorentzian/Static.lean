@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Lorentzian.WarpedProd
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
-import TauCeti.Geometry.Manifold.IsManifold.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.NondegenerateMetric.Conformal
 
 /-!
@@ -74,15 +73,10 @@ private theorem signature_staticNondegenerateMetric (L : N → ℝ) (hL : ContMD
     (hL₀ : ∀ y, L y ≠ 0) (h : ContMDiffRiemannianMetric J k F (fun y : N ↦ TangentSpace J y))
     (p : ℝ × N) :
     (staticNondegenerateMetric L hL hL₀ h).signature p = (Module.finrank ℝ F, 1) := by
-  have ht : (timeLineMetric k).val.signature p.1 = (0, 1) := by
-    have h := ((timeLineMetric k).isLorentzian p.1).sigPos_add_one
-    rw [finrank_tangentSpace, Module.finrank_self, ← LorentzianMetric.val_apply] at h
-    exact Prod.ext ((ContMDiffNondegenerateMetric.signature_fst _ _).trans (by simpa using h))
-      ((timeLineMetric k).val.isLorentzian_iff_signature.mp (timeLineMetric k).property p.1)
   rw [staticNondegenerateMetric,
     ContMDiffNondegenerateMetric.signature_rescale_of_pos (f := fun p : ℝ × N ↦ L p.2 ^ 2) _ _
       fun p ↦ sq_pos_of_ne_zero (hL₀ p.2), ContMDiffNondegenerateMetric.signature_prodTangentSpace,
-    ContMDiffRiemannianMetric.signature_toNondegenerateMetric, ht]
+    ContMDiffRiemannianMetric.signature_toNondegenerateMetric, signature_timeLineMetric]
   simp
 
 /-- The **static spacetime** with lapse `L` and spatial metric `h`: the Lorentzian metric
@@ -98,6 +92,11 @@ def staticMetric (L : N → ℝ) (hL : ContMDiff J 𝓘(ℝ) k L) (hL₀ : ∀ y
 variable {L : N → ℝ} (hL : ContMDiff J 𝓘(ℝ) k L) (hL₀ : ∀ y, L y ≠ 0)
   (h : ContMDiffRiemannianMetric J k F (fun y : N ↦ TangentSpace J y))
 
+/-- The underlying nondegenerate metric of `staticMetric` is `staticNondegenerateMetric`. -/
+private theorem val_staticMetric :
+    (staticMetric L hL hL₀ h).val = staticNondegenerateMetric L hL hL₀ h :=
+  (rfl)
+
 /-- The static metric pairs tangent vectors `(s, v)` and `(t, w)` at `(τ, y)` to
 `-L(y)² s t + h(v, w)`. -/
 @[simp]
@@ -106,8 +105,7 @@ theorem staticMetric_apply (p : ℝ × N) (v w : TangentSpace (𝓘(ℝ).prod J)
       -(L p.2 ^ 2 * (NormedSpace.fromTangentSpace p.1 (tangentSpaceProdEquiv p v).1 *
           NormedSpace.fromTangentSpace p.1 (tangentSpaceProdEquiv p w).1)) +
         h.inner p.2 (tangentSpaceProdEquiv p v).2 (tangentSpaceProdEquiv p w).2 := by
-  have hval : (staticMetric L hL hL₀ h).val = staticNondegenerateMetric L hL hL₀ h := rfl
-  rw [← LorentzianMetric.val_apply, hval, staticNondegenerateMetric,
+  rw [← LorentzianMetric.val_apply, val_staticMetric, staticNondegenerateMetric,
     ContMDiffNondegenerateMetric.rescale_apply, ContMDiffNondegenerateMetric.prodTangentSpace_apply,
     LorentzianMetric.val_apply, timeLineMetric_apply,
     ContMDiffRiemannianMetric.toNondegenerateMetric_apply, ContMDiffRiemannianMetric.rescale_inner]

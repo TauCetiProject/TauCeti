@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Lorentzian.Static
 public import TauCeti.Geometry.Manifold.Riemannian.Restriction.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
-import TauCeti.Geometry.Manifold.Riemannian.Restriction.Real
 
 /-!
 # The Schwarzschild exterior
@@ -43,7 +42,8 @@ is allowed, and gives Minkowski space without the time axis, in polar coordinate
 ## References
 
 * B. O'Neill, *Semi-Riemannian Geometry with Applications to Relativity*, Academic Press (1983),
-  Chapter 7, Definition 33 (warped products).
+  Chapter 7, Definition 33 (warped products), and Chapter 13 (the Schwarzschild plane and the
+  exterior as a warped product over it).
 -/
 
 public section
