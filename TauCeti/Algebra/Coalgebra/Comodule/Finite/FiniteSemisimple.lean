@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Coalgebra.Comodule.Finite.Abelian
 public import TauCeti.Algebra.Coalgebra.Comodule.LinearlyReductive
 public import TauCeti.CategoryTheory.Semisimple.Basic
+public import TauCeti.RingTheory.Flat.Semisimple
 import TauCeti.Algebra.Category.FGModuleCat.Semisimple
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.FiberFunctor
 import TauCeti.Algebra.Coalgebra.Comodule.Finite.LinearlyReductive
@@ -16,10 +17,10 @@ import TauCeti.CategoryTheory.Semisimple.Split
 /-!
 # Finite comodules over a linearly reductive coalgebra form a semisimple category
 
-A coalgebra `C` over a field `k` is linearly reductive if every comodule over `C` is completely
-reducible. This file proves that this holds exactly when the abelian category
-`TauCeti.FGComoduleCat k C` of finite-dimensional comodules is finite semisimple: every
-finite-dimensional comodule is a finite direct sum of simple ones.
+Let `k` be a field in `Type u`. A coalgebra `C` over `k` is linearly reductive, at carrier universe
+`u`, if every finite-dimensional comodule over `C` with carrier in `Type u` is completely reducible.
+This file proves that this holds exactly when the abelian category `TauCeti.FGComoduleCat k C` of
+these comodules is finite semisimple: every object is a finite direct sum of simple ones.
 
 ## Main results
 
@@ -39,7 +40,10 @@ namespace Coalgebra
 
 universe u v
 
-variable {k : Type u} [Field k] {C : Type v} [AddCommGroup C] [Module k C] [Coalgebra k C]
+-- Over a field every module is flat, so `FGComoduleCat k C` is abelian for an additive monoid `C`.
+attribute [local instance] Module.Flat.of_isSemisimpleRing
+
+variable {k : Type u} [Field k] {C : Type v} [AddCommMonoid C] [Module k C] [Coalgebra k C]
 
 /-- Over a linearly reductive coalgebra, every monomorphism of finite-dimensional comodules
 splits. -/
