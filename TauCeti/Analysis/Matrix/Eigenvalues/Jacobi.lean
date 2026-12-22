@@ -43,8 +43,10 @@ equation) are shown to have real simple eigenvalues.
   strictly decreasing sorted eigenvalues, so its eigenvalues are simple.
 * `Matrix.IsHermitian.eigenvalues₀_rev_strictMono_of_jacobiMatrix`: the same eigenvalues, read in
   increasing order, are strictly increasing.
-* `Polynomial.monicThreeTerm_eq_prod_eigenvalues₀_rev`: `monicThreeTerm α β n` is the product of
-  the `X - e_i` over these increasingly ordered eigenvalues `e_i`.
+* `Polynomial.monicThreeTerm_eq_prod_eigenvalues₀_rev`: for real `α_k` and `β_k ≥ 0`
+  (`1 ≤ k < n`), `monicThreeTerm α β n = ∏ (X - e_i)`, where `e_0 ≤ ⋯ ≤ e_{n-1}` are the
+  eigenvalues `eigenvalues₀`, read backwards, of the symmetric Jacobi matrix with diagonal `α_k`
+  and off-diagonal entries `√β_k`.
 * `Polynomial.exists_strictMono_monicThreeTerm_eq_prod`: for real `α_k` and `β_k > 0`
   (`1 ≤ k < n`), the recurrence polynomial `p_n` is `∏ (X - e_i)` with real `e₀ < ⋯ < e_{n-1}`.
 * `Polynomial.abs_le_of_mem_roots_monicThreeTerm`: if `|α_k| ≤ A` for `k < n`, `0 ≤ β_k` and

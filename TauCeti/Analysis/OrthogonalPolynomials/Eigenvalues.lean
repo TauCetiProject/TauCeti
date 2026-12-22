@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Matrix.Spectrum
 public import TauCeti.Analysis.OrthogonalPolynomials.MonicRecurrence
 public import TauCeti.Analysis.OrthogonalPolynomials.Zeros
-import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.Eigenvalues.Jacobi
 
 /-!
