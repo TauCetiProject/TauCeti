@@ -9,17 +9,18 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.
 public import TauCeti.MeasureTheory.Group.OrbitCutoff.Basic
 import TauCeti.NumberTheory.NumberField.CMField.HermitianCount
 import TauCeti.MeasureTheory.Group.Action
-import TauCeti.MeasureTheory.Group.OrbitCutoff.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Determinant
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.OrbitCutoff
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Discrete
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Haar
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Finite volume of the arithmetic quotients of adelic unitary groups
 
-Let `E` be a CM field and `V = (J, x)` a hermitian space of dimension `n` with an adelic frame of
+Let `E` be a CM field and `V = (J, x_V)` a hermitian space of dimension `n` with an adelic frame of
 signs `s`. The group `Γ_V` of rational points is a discrete subgroup of the adelic unitary group
 `G(s)`, and `Γ_V.cutoffMeasure μ` is the measure that computes integrals over `Γ_V \ G(s)`
 (`Subgroup.cutoffMeasure`). This file proves that the number of rational `n × t` matrices in a
@@ -38,8 +39,6 @@ symmetric about `0`, and for `2 t < n` this makes `4 t ν + 2 P - 4 T` at most a
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.hasOrbitCutoff_rationalPoints`: `Γ_V` acts on `G(s)` with an orbit
-  cutoff, so that `Γ_V.cutoffMeasure μ` does compute integrals over `Γ_V \ G(s)`.
 * `TauCeti.FramedHermitianSpace.lintegral_encard_setOf_inv_adelicFrame_mul_mem_lt_top` and
   `TauCeti.FramedHermitianSpace.lintegral_encard_setOf_inv_conj_mul_mem_lt_top`: the convergence, in
   the coordinates of the frame and in rational coordinates.
@@ -96,15 +95,6 @@ private theorem sum_toNat_neg_add_le {ι : Type*} [Fintype ι] {m B : ℕ}
     Equiv.sum_comp σ fun i ↦ (-x i).toNat, fun i ↦ Equiv.sum_comp σ fun j ↦ (x i - x j).toNat,
     Finset.sum_const, Finset.card_univ, smul_eq_mul] at hsum
   lia
-
-/-- A product of geometric series over `ℤ^ι` converges. -/
-private theorem tsum_prod_inv_pow_natAbs_lt_top {ι : Type*} [Fintype ι] {q : ℝ≥0∞} (hq : 1 < q) :
-    ∑' x : ι → ℤ, ∏ i, q⁻¹ ^ (x i).natAbs < ∞ := by
-  have h : ∑' k : ℤ, q⁻¹ ^ k.natAbs < ∞ :=
-    lt_of_le_of_lt (le_of_add_le_left (tsum_nat_add_neg CompleteLattice.summable).ge)
-      (by simp [tsum_add, hq])
-  rw [← ENNReal.prod_tsum fun (_ : ι) (k : ℤ) ↦ q⁻¹ ^ k.natAbs]
-  exact ENNReal.prod_lt_top fun _ _ ↦ h
 
 /-! ### Unfolding -/
 
@@ -198,22 +188,10 @@ private theorem exists_isCompact_forall_encard_profileBases_mul_le_tsum {N : Set
     (fun g hg ↦ ⟨_, hg, by simp⟩)
     (fun g Z hZ ↦ ⟨h𝒯 x g Z hZ, hr x _ ⟨g, Z, hZ, rfl⟩, hgram_r x _ ⟨g, Z, hZ, rfl⟩⟩) w g
 
-/-- The rational points `Γ_V` are countable, as a discrete subgroup of `G(s)`. -/
-instance countable_rationalPoints : Countable V.rationalPoints :=
-  V.rationalPoints.countable_of_discreteTopology
-
-/-- The rational points `Γ_V`, a discrete subgroup, act on `G(s)` with an orbit cutoff. -/
-instance hasOrbitCutoff_rationalPoints [MeasurableSpace (adelicUnitaryGroup E s)]
-    [BorelSpace (adelicUnitaryGroup E s)] :
-    HasOrbitCutoff (.count : Measure V.rationalPoints) (adelicUnitaryGroup E s) := by
-  have : IsClosed (V.rationalPoints : Set (adelicUnitaryGroup E s)) :=
-    Subgroup.isClosed_of_discreteTopology
-  exact Subgroup.hasOrbitCutoff_of_isClosed _
-
 /-- **Unfolding a sum over bases.** Let `N ⊆ GL_n(𝔸)` be compact, and suppose that `f g` is at most
 `ω x` times the number of rational bases of some profile `x` for `N` at the point `x_V g`. Bases
 with the same Gram matrix differ by `Γ_V`, and there are
-`O(2 ^ (f * ∑ i, ∑ j, max (x i + x j) 0))` Gram matrices of profile `x`, where `f` is the number of
+`O(2 ^ (r * ∑ i, ∑ j, max (x i + x j) 0))` Gram matrices of profile `x`, where `r` is the number of
 infinite places. So the integral of `f` over `Γ_V \ G(s)` is finite if `ω x` times this power of
 `2` is summable. -/
 theorem lintegral_cutoffMeasure_lt_top_of_le_encard_profileBases
@@ -296,9 +274,7 @@ private theorem four_pow_mul_two_pow_mul_pow_le {ι : Type*} [Fintype ι] {f m B
 /-- A square root `q` of `2 ^ f` in `ℝ≥0∞`. -/
 private theorem exists_sq_eq_two_pow {f : ℕ} (hf : f ≠ 0) :
     ∃ q : ℝ≥0∞, q ^ 2 = 2 ^ f ∧ 1 < q ∧ q ≠ ∞ := by
-  have hq : ((2 ^ f : ℝ≥0∞) ^ (2⁻¹ : ℝ)) ^ 2 = 2 ^ f := by
-    rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]
-    simp
+  have hq := ENNReal.rpow_inv_natCast_pow two_ne_zero (2 ^ f)
   refine ⟨_, hq, (ENNReal.pow_lt_pow_left_iff two_ne_zero).1 ?_, fun h ↦ ?_⟩
   · rw [one_pow, hq]
     exact one_lt_pow₀ (by norm_num) hf
@@ -341,11 +317,7 @@ theorem lintegral_encard_setOf_inv_adelicFrame_mul_mem_lt_top {τ : Type*} [Fint
   obtain ⟨C, hC⟩ := GeneralLinearGroup.exists_encard_setOf_inv_mul_map_mem_le hM hΩ
   obtain ⟨N, hN, hmany⟩ :=
     GeneralLinearGroup.exists_isCompact_forall_two_pow_le_mul_encard_profileBases hM
-  set f := Fintype.card (InfinitePlace E) with hf
-  have hdeg : Module.finrank ℚ E = 2 * f := by
-    rw [← InfinitePlace.card_add_two_mul_card_eq_rank, IsTotallyComplex.nrRealPlaces_eq_zero,
-      zero_add, hf, InfinitePlace.card_eq_nrRealPlaces_add_nrComplexPlaces,
-      IsTotallyComplex.nrRealPlaces_eq_zero, zero_add]
+  set f := Fintype.card (InfinitePlace E)
   obtain ⟨q, hq, hq1, hqtop⟩ := exists_sq_eq_two_pow (f := f) Fintype.card_ne_zero
   set R : ℝ≥0∞ := (2 ^ f * NNReal.sqrt ‖discr E‖₊) ^ (Fintype.card ι * Fintype.card ι)
   set K₀ : ℝ≥0∞ := q ^ (6 * ((Fintype.card ι + 1) ^ 2 * B))
@@ -357,7 +329,7 @@ theorem lintegral_encard_setOf_inv_adelicFrame_mul_mem_lt_top {τ : Type*} [Fint
           tsum_le_tsum fun x ↦ ENNReal.mul_div_le
       _ < ∞ := by
         rw [ENNReal.tsum_mul_left]
-        refine ENNReal.mul_lt_top ?_ (tsum_prod_inv_pow_natAbs_lt_top hq1)
+        refine ENNReal.mul_lt_top ?_ (ENNReal.tsum_prod_inv_pow_natAbs_lt_top hq1)
         simp only [K₀, R]
         finiteness
   obtain ⟨x, Y, hY, hx⟩ := hbasis (MulOpposite.op g • V).adelicFrame
@@ -365,14 +337,14 @@ theorem lintegral_encard_setOf_inv_adelicFrame_mul_mem_lt_top {τ : Type*} [Fint
     ⟨Y, GeneralLinearGroup.mem_profileBases.2 hY⟩
   obtain ⟨σ, hσ⟩ := hB _ x hne (hx (by rw [ideleNorm_det_adelicFrame]; simp))
   have hmany := hmany x _ hne
-  rw [hdeg] at hmany
+  rw [IsTotallyComplex.finrank_eq_two_mul_card_infinitePlace] at hmany
   refine ⟨x, (ENat.toENNReal_le.2 (hC x _ hne)).trans ?_⟩
   have h := mul_le_mul_mul_inv_div (C := C) (by positivity) (by finiteness)
     (pow_ne_zero _ (zero_lt_one.trans hq1).ne') (by finiteness)
     (four_pow_mul_two_pow_mul_pow_le hq hq1.le hτ hσ) hmany
   simpa [ω, P, Finset.prod_pow_eq_pow_sum, ENNReal.inv_pow] using h
 
-/-- **Weil's convergence criterion for `2 t < n`, in rational coordinates.** Identify `G(s)` with
+/-- **A weak form of Weil's convergence criterion, in rational coordinates.** Identify `G(s)` with
 the adelic points of `U(J)` by `g ↦ x g x⁻¹`. For a compact set `Ω` of adelic `n × t` matrices, with
 `2 t < n` unless `n = 0`, the number of rational `n × t` matrices `ξ` with `(x g x⁻¹)⁻¹ ξ ∈ Ω` has a
 finite integral over `Γ_V \ G(s)`. -/

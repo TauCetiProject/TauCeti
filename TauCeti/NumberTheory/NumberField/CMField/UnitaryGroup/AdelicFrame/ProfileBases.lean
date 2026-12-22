@@ -14,9 +14,9 @@ import TauCeti.Topology.Instances.Matrix.Prod
 /-!
 # Rational bases of a dyadic profile for a hermitian space with an adelic frame
 
-Let `E` be a CM field and `V = (J, x)` a hermitian space of dimension `n` with an adelic frame of
+Let `E` be a CM field and `V = (J, x_V)` a hermitian space of dimension `n` with an adelic frame of
 signs `s`. This file studies the rational bases `Y ∈ GL_n(E)` of a dyadic profile `x ∈ ℤ^n`
-(`Matrix.GeneralLinearGroup.profileBases`) at the frame, as one matrix of `GL_n(𝔸)` with
+(`Matrix.GeneralLinearGroup.profileBases`) at the frame `x_V`, as one matrix of `GL_n(𝔸)` with
 `𝔸 = E_∞ × 𝔸_f` (`TauCeti.FramedHermitianSpace.adelicFrame`), through their Gram matrices
 `Y* J Y`.
 
@@ -28,7 +28,6 @@ symmetric about `0`, up to a constant and a permutation.
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.adelicFrame_smul`: the frame of the moved space `V · g` is `x g`.
 * `TauCeti.FramedHermitianSpace.exists_isCompact_forall_twoInf_zpow_mul_gram_mem`: the scaled
   entries of the Gram matrices lie in one compact set.
 * `TauCeti.FramedHermitianSpace.exists_forall_exists_perm_natAbs_add_le`: the near symmetry of the
@@ -58,60 +57,37 @@ namespace FramedHermitianSpace
 variable {E ι : Type*} [Field E] [NumberField E] [IsCMField E] [Fintype ι] [DecidableEq ι]
   {s : ι → ℤˣ}
 
-/-- The adelic frame of the moved space `V · g` is `x g`. -/
-theorem adelicFrame_smul (V : FramedHermitianSpace E s) (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) :
-    (g • V).adelicFrame = V.adelicFrame * adelicUnitaryGroup.toAdeleGL E s g.unop := by
-  rw [adelicFrame_def, frame_smul, map_mul, adelicFrame_def, adelicUnitaryGroup.toAdeleGL_apply]
-
-/-- The archimedean component of the matrix of the adelic frame is that of `x_∞`. -/
-theorem coe_adelicFrame_map_fst (V : FramedHermitianSpace E s) :
-    (V.adelicFrame : Matrix ι ι 𝔸[E]).map Prod.fst = V.frame.1 := by
-  ext i j : 2
-  simp [adelicFrame_def]
-
-/-- The finite component of the matrix of the adelic frame is that of `x_f`. -/
-theorem coe_adelicFrame_map_snd (V : FramedHermitianSpace E s) :
-    (V.adelicFrame : Matrix ι ι 𝔸[E]).map Prod.snd = V.frame.2 := by
-  ext i j : 2
-  simp [adelicFrame_def]
-
-/-- The adelic frame conjugates the rational embedding to the diagonal embedding:
-`x (x⁻¹ γ x) = γ x`. -/
-theorem adelicFrame_mul_toAdeleGL_rationalEmbedding (V : FramedHermitianSpace E s)
-    (γ : unitaryGroupOf V.gram) :
-    V.adelicFrame * adelicUnitaryGroup.toAdeleGL E s (V.rationalEmbedding γ) =
-      GeneralLinearGroup.map (algebraMap E 𝔸[E]) (γ : GL ι E) * V.adelicFrame := by
-  -- the diagonal image of `γ` has components the images of `γ`
-  have h : GeneralLinearGroup.map (algebraMap E 𝔸[E]) (γ : GL ι E) =
-      (prodEquivGL ι (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm
-        (GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) (γ : GL ι E),
-          GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (γ : GL ι E)) := by
-    ext i j : 2
-    exact Prod.ext (by simp) (by simp)
-  rw [h, adelicFrame_def, adelicUnitaryGroup.toAdeleGL_apply, ← map_mul, ← map_mul,
-    coe_rationalEmbedding]
-  congr 1
-  ext1 <;> simp [mul_assoc]
-
-/-- Let `y* J y = S` over a star ring `R` over `E`, and let the rational matrix `Y` be `y A D` with
-`D` diagonal and fixed by the involution. Then the Gram matrix `Y* J Y` is `D (A* S A) D`. -/
-private theorem inv_mul_inv_mul_map_gram_apply {R : Type*} [CommRing R] [StarRing R]
-    {φ : E →+* R} (hφ : ∀ a, φ (star a) = star (φ a)) {J : Matrix ι ι E} {y S A : Matrix ι ι R}
-    (hy : yᴴ * J.map φ * y = S) {d : ι → Rˣ} (hd : ∀ i, star (d i : R) = d i) {Y : Matrix ι ι E}
-    (hY : Y.map φ = y * A * diagonal fun i ↦ (d i : R)) (i j : ι) :
-    ((d i)⁻¹ : Rˣ) * (((d j)⁻¹ : Rˣ) : R) * φ ((Yᴴ * J * Y) i j) = (Aᴴ * S * A) i j := by
-  have hstar : (diagonal fun i ↦ (d i : R))ᴴ = diagonal fun i ↦ (d i : R) := by
+/-- Let `π` be a homomorphism from the adeles to a star ring `R` that respects the involution on
+`E`, let `y* J y = S` over `R`, where `y` is the image of the adelic matrix `F`, and let the
+rational matrix `Y` be `F A D` with `D = diag(d)` and `π (d i)` fixed by the involution. Then the
+scaled Gram matrix `D⁻¹ (Y* J Y) D⁻¹` has image `A* S A`, with `A` read over `R`. -/
+private theorem map_inv_mul_inv_mul_gram_apply {R : Type*} [CommRing R] [StarRing R]
+    (π : 𝔸[E] →+* R)
+    (hπ : ∀ a : E, π (algebraMap E 𝔸[E] (star a)) = star (π (algebraMap E 𝔸[E] a)))
+    {J Y : Matrix ι ι E} {F A : Matrix ι ι 𝔸[E]} {y S : Matrix ι ι R} (hF : F.map π = y)
+    (hy : yᴴ * J.map (π.comp (algebraMap E 𝔸[E])) * y = S) {d : ι → 𝔸[E]ˣ}
+    (hd : ∀ i, star (π (d i)) = π (d i))
+    (hY : Y.map (algebraMap E 𝔸[E]) = F * A * diagonal fun i ↦ (d i : 𝔸[E])) (i j : ι) :
+    π (((d i)⁻¹ * (d j)⁻¹ : 𝔸[E]ˣ) * algebraMap E 𝔸[E] ((Yᴴ * J * Y) i j)) =
+      ((A.map π)ᴴ * S * A.map π) i j := by
+  have hstar : (diagonal fun i ↦ π (d i))ᴴ = diagonal fun i ↦ π (d i) := by
     rw [diagonal_conjTranspose]
     exact congrArg _ (funext hd)
-  have h : (Yᴴ * J * Y).map φ =
-      diagonal (fun i ↦ (d i : R)) * (Aᴴ * S * A) * diagonal fun i ↦ (d i : R) := by
-    rw [Matrix.map_mul, Matrix.map_mul, conjTranspose_map φ hφ, hY, ← hy]
+  have hYπ : Y.map (π.comp (algebraMap E 𝔸[E])) = y * A.map π * diagonal fun i ↦ π (d i) := by
+    rw [RingHom.coe_comp, ← Matrix.map_map, hY, Matrix.map_mul, Matrix.map_mul, hF,
+      diagonal_map (map_zero π)]
+  have h : (Yᴴ * J * Y).map (π.comp (algebraMap E 𝔸[E])) =
+      diagonal (fun i ↦ π (d i)) * ((A.map π)ᴴ * S * A.map π) * diagonal fun i ↦ π (d i) := by
+    rw [Matrix.map_mul, Matrix.map_mul,
+      conjTranspose_map (π.comp (algebraMap E 𝔸[E])) fun a ↦ hπ a, hYπ, ← hy]
     simp only [conjTranspose_mul, hstar, Matrix.mul_assoc]
   have hij := congrArg (fun T : Matrix ι ι R ↦ T i j) h
-  simp only [map_apply, mul_diagonal, diagonal_mul] at hij
-  rw [hij]
-  calc _ = (((d i)⁻¹ : Rˣ) * (d i : R)) * (((d j)⁻¹ : Rˣ) * (d j : R)) * (Aᴴ * S * A) i j := by ring
-    _ = _ := by rw [Units.inv_mul, Units.inv_mul, one_mul, one_mul]
+  simp only [map_apply, mul_diagonal, diagonal_mul, RingHom.comp_apply] at hij
+  have hinv (i : ι) : π ((d i)⁻¹ : 𝔸[E]ˣ) * π (d i) = 1 := by
+    rw [← map_mul, Units.inv_mul, map_one]
+  rw [map_mul, Units.val_mul, map_mul, hij]
+  linear_combination ((A.map π)ᴴ * S * A.map π) i j *
+    (π ((d j)⁻¹ : 𝔸[E]ˣ) * π (d j) * hinv i + hinv j)
 
 /-- **Gram matrices of bases of a given profile.** For a compact set `M ⊆ GL_n(𝔸)` and signs `s`
 there is a compact set `S ⊆ 𝔸` with the following property: if `Y` is a rational basis of profile
@@ -145,33 +121,18 @@ theorem exists_isCompact_forall_twoInf_zpow_mul_gram_mem (s : ι → ℤˣ) {M :
     exact congrArg Units.val h
   have hexp : (twoInf E ^ (-(x i + x j)) : 𝔸[E]ˣ) = (twoInf E ^ x i)⁻¹ * (twoInf E ^ x j)⁻¹ := by
     rw [neg_add, _root_.zpow_add, _root_.zpow_neg, _root_.zpow_neg]
-  refine Prod.ext ?_ ?_
-  · have h := inv_mul_inv_mul_map_gram_apply (φ := algebraMap E (InfiniteAdeleRing E))
-      (fun x ↦ algebraMap_star_comm x) V.star_mul_gram_mul_fst
-      (d := fun i ↦ Units.map (MonoidHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E]) (twoInf E ^ x i))
-      (A := (A : Matrix ι ι 𝔸[E]).map Prod.fst) (Y := Y) (fun i ↦ ?_) ?_ i j
-    · rw [hexp]
-      exact h.symm
-    · rw [Units.coe_map, MonoidHom.coe_fst, coe_twoInf_zpow]
-      simp only [← algebraMap_star_comm, star_zpow₀, star_ofNat]
-    · rw [← coe_adelicFrame_map_fst]
-      have h' := congrArg (fun B : Matrix ι ι 𝔸[E] ↦
-        B.map (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E])) hYA
-      simp only [Matrix.map_mul, diagonal_map (map_zero _)] at h'
-      exact h'
-  · have h := inv_mul_inv_mul_map_gram_apply (φ := algebraMap E 𝔸ᶠ[E])
-      (fun x ↦ algebraMap_star_comm x) V.star_mul_gram_mul_snd
-      (d := fun i ↦ Units.map (MonoidHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E]) (twoInf E ^ x i))
-      (A := (A : Matrix ι ι 𝔸[E]).map Prod.snd) (Y := Y) (fun i ↦ ?_) ?_ i j
-    · rw [hexp]
-      exact h.symm
-    · rw [Units.coe_map, MonoidHom.coe_snd, coe_twoInf_zpow]
-      simp
-    · rw [← coe_adelicFrame_map_snd]
-      have h' := congrArg (fun B : Matrix ι ι 𝔸[E] ↦
-        B.map (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E])) hYA
-      simp only [Matrix.map_mul, diagonal_map (map_zero _)] at h'
-      exact h'
+  rw [hexp]
+  refine (Prod.ext ?_ ?_).symm
+  · refine map_inv_mul_inv_mul_gram_apply (RingHom.fst (InfiniteAdeleRing E) 𝔸ᶠ[E])
+      (fun a ↦ algebraMap_star_comm a) (congrArg Units.val V.map_fst_adelicFrame)
+      V.star_mul_gram_mul_fst (fun i ↦ ?_) hYA i j
+    rw [RingHom.coe_fst, coe_twoInf_zpow]
+    simp only [← algebraMap_star_comm, star_zpow₀, star_ofNat]
+  · refine map_inv_mul_inv_mul_gram_apply (RingHom.snd (InfiniteAdeleRing E) 𝔸ᶠ[E])
+      (fun a ↦ algebraMap_star_comm a) (congrArg Units.val V.map_snd_adelicFrame)
+      V.star_mul_gram_mul_snd (fun i ↦ ?_) hYA i j
+    rw [RingHom.coe_snd, coe_twoInf_zpow]
+    simp
 
 /-- **Profiles are nearly symmetric.** For a compact set `M ⊆ GL_n(𝔸)`, signs `s` and `c ∈ ℤ`
 there is a bound `B` with the following property: if a space of signs `s` has a rational basis of
