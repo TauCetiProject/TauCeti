@@ -65,10 +65,9 @@ variable {H} in
 `ℂ²` as `-1`. -/
 private theorem mem_center_and_sq_eq_one_and_su2DefiningRepresentation_eq_neg_one {z : H}
     (hz : ((z : SU2) : Matrix (Fin 2) (Fin 2) ℂ) = -1) :
-    z ∈ center H ∧ z ^ 2 = 1 ∧ H.su2DefiningRepresentation z = -1 :=
+    z ∈ center H ∧ z ^ 2 = 1 ∧ ∀ v, H.su2DefiningRepresentation z v = (-1 : ℂ) • v :=
   ⟨mem_center_iff.mpr fun g ↦ Subtype.ext (Subtype.ext (by simp [hz])),
-    Subtype.ext (Subtype.ext (by simp [hz, sq])),
-    LinearMap.ext fun v ↦ by simp [hz, Matrix.neg_mulVec]⟩
+    Subtype.ext (Subtype.ext (by simp [hz, sq])), fun v ↦ by simp [hz, Matrix.neg_mulVec]⟩
 
 variable [Invertible (Nat.card H : ℂ)]
 
@@ -118,8 +117,7 @@ theorem mcKayMatrix_su2DefiningRepresentation_apply_self_eq_zero (hH : center SU
   have hz : ((⟨torusHom (-1), hH (SU2.mem_center_iff.mpr (.inr coe_torusHom_neg_one))⟩ : H) :
       Matrix (Fin 2) (Fin 2) ℂ) = -1 := coe_torusHom_neg_one
   obtain ⟨hzc, -, hρ⟩ := mem_center_and_sq_eq_one_and_su2DefiningRepresentation_eq_neg_one hz
-  exact H.su2DefiningRepresentation.mcKayMatrix_apply_self_eq_zero hzc
-    (fun v ↦ by rw [hρ, neg_one_smul, LinearMap.neg_apply, one_apply_eq_self]) (by norm_num) i
+  exact H.su2DefiningRepresentation.mcKayMatrix_apply_self_eq_zero hzc hρ (by norm_num) i
 
 /-- **The McKay graph of a finite subgroup of `SU(2)` containing `-1` is bipartite.** For the
 element `z = -1` of `H`, the entry `Mᵢⱼ` of the McKay matrix vanishes whenever `z` acts trivially on
@@ -130,6 +128,7 @@ theorem mcKayMatrix_su2DefiningRepresentation_eq_zero_of_apply_eq_one_iff {z : H
     (h : irreducibleRepresentation ℂ i z = 1 ↔ irreducibleRepresentation ℂ j z = 1) :
     H.su2DefiningRepresentation.mcKayMatrix i j = 0 := by
   obtain ⟨hzc, hz2, hρ⟩ := mem_center_and_sq_eq_one_and_su2DefiningRepresentation_eq_neg_one hz
-  exact H.su2DefiningRepresentation.mcKayMatrix_eq_zero_of_apply_eq_one_iff hzc hz2 hρ h
+  exact H.su2DefiningRepresentation.mcKayMatrix_eq_zero_of_apply_eq_one_iff hzc hz2 hρ
+    (by norm_num) h
 
 end Subgroup
