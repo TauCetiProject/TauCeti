@@ -21,8 +21,8 @@ The inverse sends `x` to `y` exactly when `x = T y`
 (`ContinuousLinearMap.inverse_toPMap_top_apply_eq_iff`), the inverse of `1` is the identity
 (`ContinuousLinearMap.inverse_toPMap_top_one`), and for injective `T₁`, `T₂` the inverse of
 `T₂ T₁` is `T₁⁻¹ T₂⁻¹`
-(`ContinuousLinearMap.inverse_toPMap_top_apply_inverse_toPMap_top_of_eq_mul`,
-`ContinuousLinearMap.inverse_toPMap_top_of_eq_mul_apply`).
+(`ContinuousLinearMap.inverse_toPMap_top_apply_inverse_toPMap_top_of_eq_mul` and its converse
+`inverse_toPMap_top_apply_eq_inverse_toPMap_top_apply_inverse_toPMap_top_of_eq_mul`).
 
 This file computes the resolvent of such an inverse. For `x = T z` in the domain,
 `lambda • x - A x = -(1 - lambda • T) z`, so `lambda • I - A` factors through `1 - lambda • T`:
@@ -141,7 +141,8 @@ theorem inverse_toPMap_top_apply_inverse_toPMap_top_of_eq_mul {T₁ T₂ P : X �
 /-- **Composing inverses, conversely.** Let `T₁` and `T₂` be injective and `P = T₁ T₂`. If `x` lies
 in the domain of the inverse of `T₁` and `T₁⁻¹ x` in that of the inverse of `T₂`, then `x` lies in
 the domain of the inverse of `P` and `P⁻¹ x = T₂⁻¹ T₁⁻¹ x`. -/
-theorem inverse_toPMap_top_of_eq_mul_apply {T₁ T₂ P : X →L[𝕜] X}
+theorem inverse_toPMap_top_apply_eq_inverse_toPMap_top_apply_inverse_toPMap_top_of_eq_mul
+    {T₁ T₂ P : X →L[𝕜] X}
     (h₁ : Function.Injective T₁) (h₂ : Function.Injective T₂) (hP : P = T₁ * T₂)
     (x : ((T₁ : X →ₗ[𝕜] X).toPMap ⊤).inverse.domain)
     (hx : (((T₁ : X →ₗ[𝕜] X).toPMap ⊤).inverse x : X) ∈

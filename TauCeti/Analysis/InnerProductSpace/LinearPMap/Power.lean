@@ -598,6 +598,7 @@ theorem posPow_posPow (s t : ℝ≥0) (u : (A.posPow hA h (s + t)).domain) :
     (negPow_injective hpos hker s) (negPow_injective hpos hker t)
     (by rw [add_comm, negPow_add hpos]) u
 
+open ContinuousLinearMap in
 /-- **Composing positive powers.** If `u` lies in the domain of `A^s` and `A^s u` in that of `A^t`,
 then `u` lies in the domain of `A^{s + t}` and `A^{s + t} u = A^t A^s u`. This is the converse of
 `LinearPMap.posPow_posPow`. -/
@@ -605,8 +606,8 @@ theorem posPow_add_apply_eq_posPow_apply_posPow (s t : ℝ≥0) (u : (A.posPow h
     (hu : (A.posPow hA h s u : H) ∈ (A.posPow hA h t).domain) :
     ∃ hu' : (u : H) ∈ (A.posPow hA h (s + t)).domain,
       A.posPow hA h (s + t) ⟨u, hu'⟩ = A.posPow hA h t ⟨_, hu⟩ :=
-  ContinuousLinearMap.inverse_toPMap_top_of_eq_mul_apply (negPow_injective hpos hker s)
-    (negPow_injective hpos hker t) (negPow_add hpos s t) u hu
+  inverse_toPMap_top_apply_eq_inverse_toPMap_top_apply_inverse_toPMap_top_of_eq_mul
+    (negPow_injective hpos hker s) (negPow_injective hpos hker t) (negPow_add hpos s t) u hu
 
 /-- The positive powers are self-adjoint. -/
 theorem isSelfAdjoint_posPow (s : ℝ≥0) : IsSelfAdjoint (A.posPow hA h s) :=

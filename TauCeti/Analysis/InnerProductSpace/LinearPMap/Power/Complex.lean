@@ -277,6 +277,7 @@ theorem posCpow_posCpow {s t : ℂ} (hs : 0 < s.re) (ht : 0 < t.re)
     (negCpow_injective hpos hker hs) (negCpow_injective hpos hker ht)
     (by rw [add_comm, negCpow_add hpos ht hs]) u
 
+open ContinuousLinearMap in
 /-- **Composing positive complex powers.** For `0 < re s` and `0 < re t`, if `u` lies in the domain
 of `A^s` and `A^s u` in that of `A^t`, then `u` lies in the domain of `A^{s + t}` and
 `A^{s + t} u = A^t A^s u`. This is the converse of `LinearPMap.posCpow_posCpow`. -/
@@ -284,8 +285,9 @@ theorem posCpow_add_apply_eq_posCpow_apply_posCpow {s t : ℂ} (hs : 0 < s.re) (
     (u : (A.posCpow hA h s).domain) (hu : (A.posCpow hA h s u : H) ∈ (A.posCpow hA h t).domain) :
     ∃ hu' : (u : H) ∈ (A.posCpow hA h (s + t)).domain,
       A.posCpow hA h (s + t) ⟨u, hu'⟩ = A.posCpow hA h t ⟨_, hu⟩ :=
-  ContinuousLinearMap.inverse_toPMap_top_of_eq_mul_apply (negCpow_injective hpos hker hs)
-    (negCpow_injective hpos hker ht) (negCpow_add hpos hs ht) u hu
+  inverse_toPMap_top_apply_eq_inverse_toPMap_top_apply_inverse_toPMap_top_of_eq_mul
+    (negCpow_injective hpos hker hs) (negCpow_injective hpos hker ht)
+    (negCpow_add hpos hs ht) u hu
 
 /-- On an eigenvector of `A` for the eigenvalue `λ > 0`, the positive complex power `A^s`, for
 `0 < re s`, acts as multiplication by `λ ^ s`. -/
