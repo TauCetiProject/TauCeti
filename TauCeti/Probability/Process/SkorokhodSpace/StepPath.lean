@@ -157,9 +157,10 @@ theorem finStepPath_eq_of_forall_notMem_uIcc {u w t : ℝ≥0} (h : ∀ j, r j �
 
 end StepPath
 
-/-- Let `0 = p 0 ≤ ⋯ ≤ p v` be cut points. If, at the last cut point `p k ≤ t`, the function `x`
-is within `c` of `x t` and within `c'` of `a k`, then `x t` is within `c + c'` of the value at `t`
-of the step path that jumps at `p 1, …, p v` and takes the values `a 0, …, a v`. -/
+/-- Let `0 = p 0 ≤ ⋯ ≤ p v` be cut points and `x` a function such that `x (p k)` is within `c'` of
+`a k` for every `k`. If `x t` is within `c` of the value of `x` at the last cut point `p k ≤ t`,
+then `x t` is within `c + c'` of the value at `t` of the step path that jumps at `p 1, …, p v` and
+takes the values `a 0, …, a v`. -/
 theorem edist_finStepPath_le [PseudoEMetricSpace E] {v : ℕ} {p : Fin (v + 1) → ℝ≥0}
     (hp0 : p 0 = 0) (hp : Monotone p) {x : ℝ≥0 → E} {a : Fin (v + 1) → E} {c c' : ℝ≥0∞} {t : ℝ≥0}
     (hx : ∀ k, p k ≤ t → (∀ j, k < j → t < p j) → edist (x t) (x (p k)) ≤ c)

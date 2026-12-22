@@ -7,8 +7,11 @@ module
 
 public import Mathlib.Topology.Sequences
 public import TauCeti.Topology.Order.Cadlag.OscillationExit
-import Mathlib.Analysis.SpecificLimits.Basic
+import Mathlib.Data.Nat.Cast.Order.Field
 import Mathlib.Order.OrderIsoNat
+import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
+import Mathlib.Topology.Order.Compact
+import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Topology.EMetricSpace.Truncated
 import TauCeti.Topology.Sequences
 
