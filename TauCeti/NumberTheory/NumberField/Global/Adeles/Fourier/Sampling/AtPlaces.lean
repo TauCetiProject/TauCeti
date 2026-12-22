@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.FourierAway
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Haar.Places
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Sampling.Basic
+import TauCeti.Analysis.Fourier.CharacterAnnihilator
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ClassGroup
 
 /-!
@@ -246,20 +247,16 @@ theorem mem_sIntegralAdeles_of_adeleSelfDualFourier_ne_zero
   have ha : a ∈ sIntegralAdeles (𝓞 K) K T := by
     rw [← restrictAway_mem_integers_iff, hax]
     exact hx
-  -- `G` is invariant under translation by the adele `a' = (0, a)`, so translating multiplies
-  -- the transform by the phase `ψ (a' y δ)`, which must therefore be `1`.
+  -- `G` has the adele `a' = (0, a)` as a period, so the phase `ψ (a' y δ)` must be `1`.
   let a' : 𝔸[K] := (0, a)
   -- The components of the pair `a'` are `0` and `a` by definition.
   have ha'₁ : a'.1 = 0 := rfl
-  have hGa : (G ∘ fun w ↦ w + a') = G := funext (hG a' ha'₁ ha ha₀)
-  have hfix := congrFun (VectorFourier.fourierIntegral_comp_add_right (adeleAddChar K)
-    (adeleSelfDualHaar K) (LinearMap.mul 𝔸[K] 𝔸[K]) G a') (ιK (y * δ))
-  rw [hGa, ← adeleSelfDualFourier_eq_fourierIntegral, LinearMap.mul_apply',
-    Circle.smul_def, smul_eq_mul] at hfix
   have h1 : adeleAddChar K (ιK (y * δ) * a') = 1 := by
-    rw [mul_comm]
-    exact Circle.ext ((mul_right_cancel₀ hy (hfix.symm.trans (one_mul _).symm)).trans
-      Circle.coe_one.symm)
+    by_contra h
+    rw [mul_comm, ← LinearMap.mul_apply' (R := 𝔸[K])] at h
+    exact hy (by
+      rw [adeleSelfDualFourier_eq_fourierIntegral]
+      exact VectorFourier.fourierIntegral_eq_zero_of_periodic _ _ _ (hG a' ha'₁ ha ha₀) h)
   rw [adeleAddChar_algebraMap_mul, ha'₁, mul_zero, AddChar.map_zero_eq_one, one_mul] at h1
   rw [← hax, shiftedFiniteAdeleAddCharAway_restrictAway_mul hS _ _ ha₀, unitEmbedding_apply,
     ← mul_assoc, ← map_mul, mul_comm (δ : K)]
