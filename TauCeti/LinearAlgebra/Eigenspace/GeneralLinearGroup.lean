@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.GeneralLinearGroup.Basic
 import Mathlib.Algebra.CharP.Reduced
+import Mathlib.RepresentationTheory.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
 import TauCeti.LinearAlgebra.Eigenspace.Transport
 import TauCeti.LinearAlgebra.End.FiniteOrder
@@ -148,12 +149,8 @@ theorem zpow_apply_of_mem_eigenspace (ρ : G →* Module.End R M) {g : G} {z : R
     ρ (g ^ n) m = ((z ^ n : Rˣ) : R) • m := by
   have hg : ρ g m = (z : R) • m := Module.End.mem_eigenspace_iff.mp hm
   have hinv : ρ g⁻¹ m = ((z⁻¹ : Rˣ) : R) • m := by
-    have h : ρ g⁻¹ (ρ g m) = m := by
-      rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
-    rw [hg, map_smul] at h
-    calc ρ g⁻¹ m = ((z⁻¹ : Rˣ) : R) • ((z : R) • ρ g⁻¹ m) := by
-          rw [smul_smul, ← Units.val_mul, inv_mul_cancel, Units.val_one, one_smul]
-      _ = ((z⁻¹ : Rˣ) : R) • m := by rw [h]
+    conv_rhs => rw [← Representation.inv_self_apply ρ g m, hg, map_smul, smul_smul,
+      ← Units.val_mul, inv_mul_cancel, Units.val_one, one_smul]
   induction n using Int.induction_on with
   | zero => simp
   | succ n ih =>
