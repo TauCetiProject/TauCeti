@@ -51,7 +51,7 @@ chain rule for the gradient of a real profile composed with a real function.
 ## Main declarations
 
 * `TauCeti.norm_gradient_eq_norm_fderiv`: `‖∇ f x‖ = ‖fderiv 𝕜 f x‖`.
-* `Submodule.abs_fderiv_apply_starProjection_le`: the absolute derivative along a projected
+* `Submodule.norm_fderiv_apply_le_of_mem`: the absolute derivative along a projected
   vector is bounded by the product of its length and the norm of the projected gradient.
 * `TauCeti.gradient_eq_of_iteratedFDeriv_one`: equal first iterated derivatives give equal
   gradients, including at different points.
@@ -783,14 +783,13 @@ namespace Submodule
 
 open scoped Gradient InnerProductSpace
 
-/-- The derivative in a projected direction is bounded by the projected gradient times the
-length of that direction. No differentiability assumption is needed. -/
-theorem abs_fderiv_apply_starProjection_le {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [CompleteSpace E] (S : Submodule ℝ E) [S.HasOrthogonalProjection]
-    (f : E → ℝ) (x v : E) :
-    |fderiv ℝ f x (S.starProjection v)| ≤ ‖S.starProjection (∇ f x)‖ * ‖S.starProjection v‖ := by
-  rw [← inner_gradient_left,
-    ← inner_starProjection_left_of_mem (S.starProjection_apply_mem v) (∇ f x)]
-  exact abs_real_inner_le_norm _ _
+/-- The derivative in a direction belonging to a subspace is bounded by the norm of the
+projected gradient times the norm of the direction. -/
+theorem norm_fderiv_apply_le_of_mem {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+    [InnerProductSpace 𝕜 E] [CompleteSpace E] (S : Submodule 𝕜 E) [S.HasOrthogonalProjection]
+    (f : E → 𝕜) (x : E) {w : E} (hw : w ∈ S) :
+    ‖fderiv 𝕜 f x w‖ ≤ ‖S.starProjection (∇ f x)‖ * ‖w‖ := by
+  rw [← inner_gradient_left, ← inner_starProjection_left_of_mem hw (∇ f x)]
+  exact norm_inner_le_norm _ _
 
 end Submodule

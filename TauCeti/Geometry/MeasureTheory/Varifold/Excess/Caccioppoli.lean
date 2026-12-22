@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.MeasureTheory.Varifold.Stationary
 public import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Distribution.TestFunction.Divergence
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.Analysis.InnerProductSpace.Trace.Projection
 import TauCeti.Geometry.MeasureTheory.Varifold.Euclidean
@@ -91,7 +92,9 @@ private theorem sq_projected_normal_le (a ν : E) {χ : E → ℝ} {x : E} (P : 
       mul_le_mul_of_nonneg_left (by
         obtain ⟨_, hP⟩ := grassmannian.eq_starProjection_range P.property
         rw [hP]
-        exact Submodule.abs_fderiv_apply_starProjection_le _ χ x ν) (by positivity)
+        simpa only [Real.norm_eq_abs] using
+          (Submodule.norm_fderiv_apply_le_of_mem (P : E →L[ℝ] E).range χ x
+            ((P : E →L[ℝ] E).range.starProjection_apply_mem ν))) (by positivity)
     _ = 2 * u * v := by
       dsimp only [u, v]
       ring
@@ -144,13 +147,10 @@ theorem IsStationary.integral_sq_mul_sq_norm_apply_le [IsFiniteMeasureOnCompacts
         ‖(q.2 : E →L[ℝ] E) (∇ χ q.1)‖ ^ 2 ∂V := by
   have hheight : ContDiff ℝ 1 (fun x : E ↦ ⟪ν, x - a⟫_ℝ) :=
     (innerSL ℝ ν).contDiff.comp (contDiff_id.sub contDiff_const)
-  let X : 𝓓^{1}(W, E) := TestFunction.postcompCLM
-    (ContinuousLinearMap.toSpanSingleton ℝ ν)
-    (TestFunction.bilinLeftCLM (ContinuousLinearMap.mul ℝ ℝ) (χ.contDiff.mul hheight) χ)
+  let X : 𝓓^{1}(W, E) := smulTestField (b := fun x ↦ (χ x * ⟪ν, x - a⟫_ℝ) • ν)
+    ((χ.contDiff.mul hheight).smul contDiff_const).contDiffOn χ
   have hX : ⇑X = fun x ↦ (χ x ^ 2 * ⟪ν, x - a⟫_ℝ) • ν := by
-    simp only [X, TestFunction.postcompCLM_apply, TestFunction.bilinLeftCLM_apply,
-      Function.comp_def, ContinuousLinearMap.toSpanSingleton_apply,
-      ContinuousLinearMap.mul_apply', pow_two, mul_assoc]
+    simp only [X, coe_smulTestField, smul_smul, pow_two, mul_assoc]
   have hδ : (∫ q : W × G, tangentialDivergence X q.1 q.2 ∂V) = 0 := by
     simpa only [firstVariation_apply] using isStationary_iff.mp hV X
   have hleft := integrable_sq_cutoff_mul χ (continuous_sq_projected_normal ν) (V := V)
