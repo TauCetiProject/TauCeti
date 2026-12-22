@@ -169,10 +169,11 @@ theorem cocycleFun_smul (σ : PointDualNumberLift φ)
   rw [← Derivation.derivationMulEquivTangentKer_val_inv] at hx
   rw [coe_smul_apply, ← tangentPoint_cocycleFun_mul_dualNumberConstantPoint,
     ofAdd_add, ofAdd_add, map_mul, map_mul, Subgroup.coe_mul, Subgroup.coe_mul]
-  rw [mul_assoc _ (_ * _), mul_assoc _ (_ * _)]
-  exact congrArg (HMul.hMul _) (SemiconjBy.right_comm
-    (S := WithConv (A →ₐ[R] DualNumber (Bialgebra.CounitAlgebra R A B)))
-    (by simpa only [SemiconjBy] using hx) _)
+  let W := WithConv (A →ₐ[R] DualNumber (Bialgebra.CounitAlgebra R A B))
+  have hr := SemiconjBy.right_comm (S := W) (by simpa only [SemiconjBy] using hx)
+    (derivationMulEquivTangentKer R A B (.ofAdd (σ.cocycleFun γ))).val
+  exact (mul_assoc (G := W) _ _ _).trans
+    ((congrArg (HMul.hMul (α := W) (β := W) _) hr).trans (mul_assoc (G := W) _ _ _).symm)
 
 end PointDualNumberLift
 
