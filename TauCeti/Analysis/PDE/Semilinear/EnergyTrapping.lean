@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.PDE.Semilinear.Energy
 public import TauCeti.Analysis.PDE.Yamabe.Bubble.GroundState
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
 
@@ -176,55 +177,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
 
 namespace HomogeneousH1
 
-/-! ### The energy -/
-
-/-- The **potential energy** `∫ |f| ^ pₙ` of `f ∈ \dot H^1(E)`, `pₙ = 2n / (n - 2)` the critical
-Sobolev exponent of `n = dim E > 2`, where `f` is read as a function in `L^{pₙ}(E; ℂ)` through the
-Sobolev embedding `TauCeti.HomogeneousH1.sobolevEmbeddingL`. -/
-def potentialEnergy (hn : 2 < finrank ℝ E) (f : HomogeneousH1 E) : ℝ :=
-  ∫ x, ‖sobolevEmbeddingL (inv_ofReal_criticalExponent_add_inv_eq_inv hn) f x‖ ^
-    criticalExponent (finrank ℝ E)
-
-/-- Unfolding lemma for `TauCeti.HomogeneousH1.potentialEnergy`. -/
-theorem potentialEnergy_def (hn : 2 < finrank ℝ E) (f : HomogeneousH1 E) :
-    potentialEnergy hn f =
-      ∫ x, ‖sobolevEmbeddingL (inv_ofReal_criticalExponent_add_inv_eq_inv hn) f x‖ ^
-        criticalExponent (finrank ℝ E) :=
-  (rfl)
-
-/-- The potential energy is nonnegative. -/
-theorem potentialEnergy_nonneg (hn : 2 < finrank ℝ E) (f : HomogeneousH1 E) :
-    0 ≤ potentialEnergy hn f :=
-  integral_nonneg fun _ ↦ Real.rpow_nonneg (norm_nonneg _) _
-
-/-- The **energy** `E_μ(f) = ½ ‖∇f‖₂² + (μ / pₙ) ∫ |f| ^ pₙ` of `f ∈ \dot H^1(E)`, conserved by the
-energy-critical Schrödinger equation `i∂ₜu + Δu = μ |u| ^ (pₙ - 2) u`, where
-`pₙ = 2n / (n - 2)` and `n = dim E > 2`. The sign `μ = 1` is defocusing and `μ = -1` focusing. -/
-def energy (hn : 2 < finrank ℝ E) (μ : ℝ) (f : HomogeneousH1 E) : ℝ :=
-  ‖f‖ ^ 2 / 2 + μ / criticalExponent (finrank ℝ E) * potentialEnergy hn f
-
-/-- Unfolding lemma for `TauCeti.HomogeneousH1.energy`. -/
-theorem energy_def (hn : 2 < finrank ℝ E) (μ : ℝ) (f : HomogeneousH1 E) :
-    energy hn μ f = ‖f‖ ^ 2 / 2 + μ / criticalExponent (finrank ℝ E) * potentialEnergy hn f :=
-  (rfl)
-
-/-- For a nonpositive sign `μ ≤ 0`, the energy is at most the half kinetic energy
-`‖∇f‖₂² / 2`. -/
-theorem energy_le_norm_sq_div_two (hn : 2 < finrank ℝ E) {μ : ℝ} (hμ : μ ≤ 0)
-    (f : HomogeneousH1 E) : energy hn μ f ≤ ‖f‖ ^ 2 / 2 := by
-  rw [energy_def]
-  have := mul_nonpos_of_nonpos_of_nonneg
-    (div_nonpos_of_nonpos_of_nonneg hμ (criticalExponent_pos hn).le) (potentialEnergy_nonneg hn f)
-  linarith
-
-/-- The potential energy in terms of the focusing energy:
-`∫ |f| ^ pₙ = pₙ (‖∇f‖₂² / 2 - E_{-1}(f))`. -/
-theorem potentialEnergy_eq_criticalExponent_mul (hn : 2 < finrank ℝ E) (f : HomogeneousH1 E) :
-    potentialEnergy hn f = criticalExponent (finrank ℝ E) * (‖f‖ ^ 2 / 2 - energy hn (-1) f) := by
-  have hp := (criticalExponent_pos hn).ne'
-  rw [energy_def]
-  field_simp
-  ring
+/-! ### The sharp Sobolev inequality in energy form -/
 
 /-- **The sharp Sobolev inequality in energy form**: in dimension `n > 2`, every
 `f ∈ \dot H^1(E)` satisfies `∫ |f| ^ pₙ ≤ ‖∇f‖₂² (‖∇f‖₂² / ‖∇W‖₂²) ^ (2 / (n - 2))`. -/
@@ -245,11 +198,19 @@ theorem potentialEnergy_le_norm_sq_mul_rpow (hn : 2 < finrank ℝ E) (f : Homoge
     rw [inv_div, criticalExponent_def]
     field_simp
     ring
-  have h := Real.rpow_le_rpow (Real.rpow_nonneg hP _) hS (inv_nonneg.2 hr0.le)
-  rw [Real.rpow_rpow_inv hP hr0.ne', Real.mul_rpow (Real.rpow_nonneg hK.le _) hy,
-    Real.rpow_rpow_inv hK.le hr0.ne', hr, Real.rpow_add' hy (by positivity), Real.rpow_one,
-    ← mul_assoc, mul_div_cancel₀ _ hK.ne'] at h
-  exact h
+  calc potentialEnergy hn f
+      = (potentialEnergy hn f ^ (2 / criticalExponent (finrank ℝ E))) ^
+          (2 / criticalExponent (finrank ℝ E))⁻¹ := (Real.rpow_rpow_inv hP hr0.ne').symm
+    _ ≤ (kineticEnergyW E ^ (2 / criticalExponent (finrank ℝ E)) * (‖f‖ ^ 2 / kineticEnergyW E)) ^
+          (2 / criticalExponent (finrank ℝ E))⁻¹ :=
+        Real.rpow_le_rpow (Real.rpow_nonneg hP _) hS (inv_nonneg.2 hr0.le)
+    _ = kineticEnergyW E * (‖f‖ ^ 2 / kineticEnergyW E) ^
+          (1 + 2 / ((finrank ℝ E : ℝ) - 2)) := by
+        rw [Real.mul_rpow (Real.rpow_nonneg hK.le _) hy, Real.rpow_rpow_inv hK.le hr0.ne', hr]
+    _ = ‖f‖ ^ 2 * (‖f‖ ^ 2 / kineticEnergyW E) ^ (2 / ((finrank ℝ E : ℝ) - 2)) := by
+        rw [Real.rpow_add' hy (by positivity), Real.rpow_one]
+        generalize (‖f‖ ^ 2 / kineticEnergyW E) ^ (2 / ((finrank ℝ E : ℝ) - 2)) = z
+        field_simp
 
 /-- The lower bound `E_{-1}(f) ≥ ‖∇W‖₂² g(y)`, `g(y) = y / 2 - y ^ (1 + β) / pₙ`, from the sharp
 Sobolev inequality, with `y = ‖∇f‖₂² / ‖∇W‖₂²` and `β = 2 / (n - 2)`. -/
@@ -261,10 +222,17 @@ private theorem kineticEnergyW_mul_le_energy (hn : 2 < finrank ℝ E) (f : Homog
   have hK := kineticEnergyW_pos hn
   have hp := criticalExponent_pos hn
   have hS := potentialEnergy_le_norm_sq_mul_rpow hn f
-  rw [energy_def, mul_sub, mul_div_assoc', mul_div_cancel₀ _ hK.ne', mul_div_assoc',
-    ← mul_assoc, mul_div_cancel₀ _ hK.ne', neg_div, neg_mul, ← sub_eq_add_neg, div_mul_eq_mul_div,
-    one_mul]
-  gcongr
+  generalize (‖f‖ ^ 2 / kineticEnergyW E) ^ (2 / ((finrank ℝ E : ℝ) - 2)) = z at hS ⊢
+  -- With `z = y ^ β`, the left side is `‖∇f‖₂² / 2 - ‖∇f‖₂² z / pₙ` and `∫ |f| ^ pₙ ≤ ‖∇f‖₂² z`.
+  have hid : kineticEnergyW E * (‖f‖ ^ 2 / kineticEnergyW E / 2 -
+      ‖f‖ ^ 2 / kineticEnergyW E * z / criticalExponent (finrank ℝ E)) =
+      ‖f‖ ^ 2 / 2 - ‖f‖ ^ 2 * z / criticalExponent (finrank ℝ E) := by
+    field_simp
+  have hP : -1 / criticalExponent (finrank ℝ E) * potentialEnergy hn f =
+      -(potentialEnergy hn f / criticalExponent (finrank ℝ E)) := by
+    ring
+  rw [hid, energy_def, hP]
+  linarith [div_le_div_of_nonneg_right hS hp.le]
 
 /-- An energy bound `E_{-1}(f) ≤ (1 - δ₀) E(W)` gives `δ₀ ≤ Φ(y)` for `y = ‖∇f‖₂² / ‖∇W‖₂²`. -/
 private theorem le_one_sub_mul_of_energy_le (hn : 2 < finrank ℝ E) {f : HomogeneousH1 E}
