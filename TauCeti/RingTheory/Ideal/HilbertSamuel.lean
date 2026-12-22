@@ -95,6 +95,13 @@ polynomial of `N`, which share their coefficient of `X ^ d`.
 * `Ideal.degree_hilbertSamuelPoly_le` and `Ideal.exists_int_eval_hilbertSamuelPoly`: it has degree
   at most the number of generators of `I` and takes integer values at integers.
 * `Ideal.hilbertSamuelPoly_eq_zero_iff`: it vanishes exactly when `IM = M`.
+* `Ideal.eventually_exists_eval_hilbertSamuelPoly_eq_natCast`,
+  `Ideal.eventually_nonneg_eval_hilbertSamuelPoly` and
+  `Ideal.leadingCoeff_hilbertSamuelPoly_nonneg`: with no hypotheses, it takes natural-number
+  values at all large natural numbers, so it is eventually nonnegative there and has nonnegative
+  leading coefficient.
+* `Ideal.hilbertSamuelPoly_congr` and `Ideal.hilbertSamuelMultiplicity_congr`: the polynomial and
+  the multiplicity are invariant under linear equivalence.
 * `Ideal.natCast_hilbertSamuelMultiplicity`: integrality of `d!` times the coefficient of `X ^ d`
   when the polynomial has degree at most `d`.
 * `Ideal.hilbertSamuelMultiplicity_pos_iff`: `e_I^d(M)` is positive exactly when `IM ≠ M` and the
@@ -432,10 +439,25 @@ theorem exists_int_eval_hilbertSamuelPoly (hI : I.FG)
 theorem hilbertSamuelPoly_of_subsingleton [Subsingleton M] : I.hilbertSamuelPoly M = 0 :=
   (eq_hilbertSamuelPoly_of_eventually_eval_eq I (.of_forall fun n ↦ by simp)).symm
 
+/-- Linearly equivalent modules have the same Hilbert–Samuel polynomial, for every ideal. -/
+theorem hilbertSamuelPoly_congr {M' : Type*} [AddCommGroup M'] [Module R M'] (e : M ≃ₗ[R] M') :
+    I.hilbertSamuelPoly M = I.hilbertSamuelPoly M' := by
+  have hlen (n : ℕ) : Module.length R (M ⧸ (I ^ (n + 1) • (⊤ : Submodule R M))) =
+      Module.length R (M' ⧸ (I ^ (n + 1) • (⊤ : Submodule R M'))) :=
+    (Submodule.Quotient.equiv _ _ e (by
+      rw [Submodule.map_smul'', Submodule.map_top, LinearEquiv.range])).length_eq
+  by_cases h : ∃ P : ℚ[X], ∀ᶠ n : ℕ in atTop,
+      P.eval (n : ℚ) = (Module.length R (M ⧸ (I ^ (n + 1) • (⊤ : Submodule R M)))).toNat
+  · obtain ⟨P, hP⟩ := h
+    rw [← eq_hilbertSamuelPoly_of_eventually_eval_eq I hP,
+      ← eq_hilbertSamuelPoly_of_eventually_eval_eq I (hP.mono fun n hn ↦ hn.trans (by rw [hlen]))]
+  · rw [hilbertSamuelPoly, hilbertSamuelPoly, dite_eq_right h,
+      dite_eq_right (by simpa only [hlen] using h)]
+
 /-- The Hilbert–Samuel polynomial takes natural-number values at all large natural numbers. This
 needs no hypothesis: by definition it either agrees eventually with natural-number lengths or is
 `0`. -/
-private theorem eventually_exists_eval_hilbertSamuelPoly_eq_natCast :
+theorem eventually_exists_eval_hilbertSamuelPoly_eq_natCast :
     ∀ᶠ n : ℕ in atTop, ∃ m : ℕ, (I.hilbertSamuelPoly M).eval (n : ℚ) = m := by
   rw [hilbertSamuelPoly]
   split_ifs with h
@@ -443,10 +465,15 @@ private theorem eventually_exists_eval_hilbertSamuelPoly_eq_natCast :
   · exact .of_forall fun _ ↦ ⟨0, by simp⟩
 
 /-- The Hilbert–Samuel polynomial is nonnegative at all large natural numbers. -/
-private theorem eventually_nonneg_eval_hilbertSamuelPoly :
+theorem eventually_nonneg_eval_hilbertSamuelPoly :
     ∀ᶠ n : ℕ in atTop, 0 ≤ (I.hilbertSamuelPoly M).eval (n : ℚ) :=
   (I.eventually_exists_eval_hilbertSamuelPoly_eq_natCast (M := M)).mono fun _ ⟨_, hm⟩ ↦
     hm ▸ Nat.cast_nonneg _
+
+/-- The leading coefficient of the Hilbert–Samuel polynomial is nonnegative. -/
+theorem leadingCoeff_hilbertSamuelPoly_nonneg : 0 ≤ (I.hilbertSamuelPoly M).leadingCoeff :=
+  Polynomial.coeff_nonneg_of_eventually_eval_natCast_nonneg le_rfl
+    (I.eventually_nonneg_eval_hilbertSamuelPoly (M := M))
 
 /-- If `I` is finitely generated and `M / IM` has finite length, the Hilbert–Samuel polynomial
 vanishes exactly when `IM = M`. -/
@@ -527,9 +554,15 @@ theorem hilbertSamuelMultiplicity_pos_iff (hI : I.FG)
   · have hc : (I.hilbertSamuelPoly M).coeff d ≠ 0 := fun h0 ↦ by simp [h0] at h
     exact ⟨fun h0 ↦ by simp [h0] at hc, le_antisymm hd (Polynomial.le_natDegree_of_ne_zero hc)⟩
   · rw [← hdeg]
-    exact mul_pos (by positivity) ((Polynomial.coeff_nonneg_of_eventually_eval_natCast_nonneg le_rfl
-      (I.eventually_nonneg_eval_hilbertSamuelPoly (M := M))).lt_of_ne'
-        (Polynomial.leadingCoeff_ne_zero.mpr hne))
+    exact mul_pos (by positivity) ((I.leadingCoeff_hilbertSamuelPoly_nonneg (M := M)).lt_of_ne'
+      (Polynomial.leadingCoeff_ne_zero.mpr hne))
+
+/-- Linearly equivalent modules have the same Hilbert–Samuel multiplicity in every dimension, for
+every ideal. -/
+theorem hilbertSamuelMultiplicity_congr {M' : Type*} [AddCommGroup M'] [Module R M']
+    (e : M ≃ₗ[R] M') (d : ℕ) :
+    I.hilbertSamuelMultiplicity M d = I.hilbertSamuelMultiplicity M' d := by
+  rw [hilbertSamuelMultiplicity_def, hilbertSamuelMultiplicity_def, I.hilbertSamuelPoly_congr e]
 
 /-! ### Additivity of the multiplicity -/
 
@@ -547,6 +580,14 @@ private theorem natDegree_le_natDegree_of_eventually_eval_le {p q : Polynomial �
       rw [← Rat.norm_cast_real, ← Rat.norm_cast_real, Real.norm_of_nonneg (by exact_mod_cast hn.1),
         Real.norm_of_nonneg (by exact_mod_cast hn.1.trans hn.2)]
       exact_mod_cast hn.2))
+
+/-- At every natural number `n ≥ k`, the translate `taylor (-k) P` takes at `n` the value of `P`
+at `n - k`. -/
+private theorem eventually_eval_taylor_neg_natCast (P : ℚ[X]) (k : ℕ) :
+    ∀ᶠ n : ℕ in atTop,
+      (Polynomial.taylor (-(k : ℚ)) P).eval (n : ℚ) = P.eval ((n - k : ℕ) : ℚ) := by
+  filter_upwards [eventually_ge_atTop k] with n hn
+  rw [Polynomial.taylor_eval, Nat.cast_sub hn, sub_eq_add_neg]
 
 /-- For `I` finitely generated and `M / IM` of finite length, the difference `P_M - P_{M/N}` of
 Hilbert–Samuel polynomials eventually gives the length of the image of `N` in `M / I ^ (n + 1) M`.
@@ -604,11 +645,11 @@ private theorem exists_eventually_hilbertSamuelPoly_sub [IsNoetherianRing R] [Mo
       (Module.length_ne_top_iff.mpr (I.isFiniteLength_quotient_pow_smul_top hI hN _))
   · -- By Artin–Rees, `N / I ^ (m + 1) N` is a quotient of the image of `N` in
     -- `M / I ^ (m + k + 1) M`.
-    obtain ⟨n₀, hn₀⟩ := eventually_atTop.mp (I.eventually_eval_hilbertSamuelPoly hI hN)
-    filter_upwards [hc, eventually_ge_atTop (n₀ + k)] with n hn hnk
+    filter_upwards [hc, eventually_eval_taylor_neg_natCast _ k,
+      (tendsto_sub_atTop_nat k).eventually (I.eventually_eval_hilbertSamuelPoly hI hN),
+      eventually_ge_atTop k] with n hn hT hN' hnk
     obtain ⟨m, rfl⟩ : ∃ m, n = m + k := ⟨n - k, by omega⟩
-    rw [hn, Polynomial.taylor_eval, Nat.cast_add, add_neg_cancel_right, hn₀ m (by omega),
-      Nat.cast_le]
+    rw [hn, hT, hN', Nat.add_sub_cancel, Nat.cast_le]
     have hle := TauCeti.length_quotient_anti (hk (m + 1))
     rw [add_right_comm] at hle
     exact ENat.toNat_le_toNat hle (Module.length_ne_top_iff.mpr
@@ -623,11 +664,10 @@ theorem natDegree_hilbertSamuelPoly_submodule_le [IsNoetherianRing R] [Module.Fi
   obtain ⟨-, k, hk⟩ := I.exists_eventually_hilbertSamuelPoly_sub N hM
   have hT : ∀ᶠ n : ℕ in atTop,
       0 ≤ (Polynomial.taylor (-(k : ℚ)) (I.hilbertSamuelPoly N)).eval (n : ℚ) := by
-    obtain ⟨n₀, hn₀⟩ := eventually_atTop.mp (I.eventually_nonneg_eval_hilbertSamuelPoly (M := N))
-    filter_upwards [eventually_ge_atTop (n₀ + k)] with n hnk
-    obtain ⟨m, rfl⟩ : ∃ m, n = m + k := ⟨n - k, by omega⟩
-    rw [Polynomial.taylor_eval, Nat.cast_add, add_neg_cancel_right]
-    exact hn₀ m (by omega)
+    filter_upwards [eventually_eval_taylor_neg_natCast _ k,
+      (tendsto_sub_atTop_nat k).eventually (I.eventually_nonneg_eval_hilbertSamuelPoly (M := N))]
+      with n hn hn'
+    exact hn ▸ hn'
   have h := natDegree_le_natDegree_of_eventually_eval_le hT hk
   rw [Polynomial.natDegree_taylor] at h
   exact h.trans ((Polynomial.natDegree_sub_le _ _).trans (max_le le_rfl
