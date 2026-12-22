@@ -32,10 +32,11 @@ The bounds control the best objective value among the iterates `x 0, …, x k`: 
 and with the constant step `R / (G * √(k + 1))`, where `‖x 0 - u‖ ≤ R`, some `i ≤ k` has
 `f (x i) - f u ≤ R * G / √(k + 1)`.
 
-Under the Robbins–Monro conditions `∑ η i = ∞` and `∑ η i ^ 2 * ‖g i‖ ^ 2 < ∞` (for instance
-`‖g i‖ ≤ G` and `∑ η i ^ 2 < ∞`), the iterates come within any `ε > 0` of the value `f u`
-infinitely often, and, when `f u` is a lower bound for the values `f (x i)`, for instance when
-`u` minimizes `f`, the best value `min_{i ≤ k} f (x i)` tends to `f u`.
+When `η i ≥ 0`, `∑ η i = ∞` and `∑ η i ^ 2 < ∞`, the first of these bounds tends to `0`.
+Under the Robbins–Monro conditions `η i ≥ 0`, `∑ η i = ∞` and `∑ η i ^ 2 * ‖g i‖ ^ 2 < ∞` (for
+instance `‖g i‖ ≤ G` and `∑ η i ^ 2 < ∞`), for every `ε > 0` infinitely many iterates satisfy
+`f (x i) < f u + ε`. When moreover `f u` is a lower bound for the values `f (x i)`, for instance
+when `u` minimizes `f`, the best value `min_{i ≤ k} f (x i)` tends to `f u`.
 
 ## Main results
 
@@ -50,6 +51,8 @@ infinitely often, and, when `f u` is a lower bound for the values `f (x i)`, for
   positive steps.
 * `TauCeti.subgradientMethod_rate_mul_div_sqrt`: the bound `R * G / √(k + 1)` for the constant
   step `R / (G * √(k + 1))`.
+* `TauCeti.tendsto_subgradientMethod_rate_bound`: when `η i ≥ 0`, `∑ η i = ∞` and
+  `∑ η i ^ 2 < ∞`, the bound of `TauCeti.subgradientMethod_rate` tends to `0`.
 * `TauCeti.subgradientMethod_frequently_lt_add`: under the Robbins–Monro conditions, for every
   `ε > 0` there are infinitely many `i` with `f (x i) < f u + ε`.
 * `TauCeti.subgradientMethod_tendsto_inf'`: under the Robbins–Monro conditions, if
@@ -183,6 +186,19 @@ theorem subgradientMethod_rate_mul_div_sqrt {R G : ℝ} {k : ℕ}
     _ = R * G / √((k : ℝ) + 1) := by
         field_simp
         linear_combination hk2
+
+/-- When `η i ≥ 0`, `∑ η i = ∞` and `∑ η i ^ 2 < ∞`, the bound
+`(c + G ^ 2 * ∑_{j ≤ k} η j ^ 2) / (2 * ∑_{j ≤ k} η j)` of `TauCeti.subgradientMethod_rate`, with
+`c = ‖x 0 - u‖ ^ 2`, tends to `0`. -/
+theorem tendsto_subgradientMethod_rate_bound (hη : ∀ i, 0 ≤ η i) (hdiv : ¬Summable η)
+    (hsq : Summable fun i ↦ η i ^ 2) (c G : ℝ) :
+    Tendsto (fun k ↦ (c + G ^ 2 * ∑ j ∈ range (k + 1), η j ^ 2) /
+      (2 * ∑ j ∈ range (k + 1), η j)) atTop (𝓝 0) := by
+  refine Tendsto.div_atTop (a := c + G ^ 2 * ∑' j, η j ^ 2) ?_ ?_
+  · exact tendsto_const_nhds.add (tendsto_const_nhds.mul
+      (hsq.hasSum.tendsto_sum_nat.comp (tendsto_add_atTop_nat 1)))
+  · exact Tendsto.const_mul_atTop two_pos
+      (((not_summable_iff_tendsto_nat_atTop_of_nonneg hη).1 hdiv).comp (tendsto_add_atTop_nat 1))
 
 /-- **The subgradient method under Robbins–Monro steps.** Let `x (i + 1) = x i - η i • g i` with
 `η i ≥ 0` and `∑ η i = ∞`, let `∑ η i ^ 2 * ‖g i‖ ^ 2 < ∞`, and let each `g i` satisfy the

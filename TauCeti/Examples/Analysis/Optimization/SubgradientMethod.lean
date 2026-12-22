@@ -5,18 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Convex.Subdifferential.Basic
+public import TauCeti.Analysis.Convex.Subdifferential.Abs
 public import TauCeti.Analysis.Optimization.SubgradientMethod
-public import TauCeti.Basic.Real.Sign
+import TauCeti.Basic.Real.Sign
 import TauCeti.Analysis.PSeries.Shifted
 
 /-!
 # Examples of the subgradient method
 
-On `ℝ`, the sign (with `Real.sign 0 = 0`) is a subgradient of the absolute value of norm at most
-`1`, and the subgradient method on the absolute value with sign subgradients
-(`TauCeti.Examples.SubgradientMethod.absSubgradientMethod`) checks the rates of
-`TauCeti.subgradientMethod_rate`:
+On `ℝ`, the sign (with `Real.sign 0 = 0`) is a subgradient of the absolute value
+(`TauCeti.sign_mem_subdifferential_abs`) of norm at most `1`, and the subgradient method on the
+absolute value with sign subgradients (`TauCeti.Examples.SubgradientMethod.absSubgradientMethod`)
+checks the rates of `TauCeti.subgradientMethod_rate`:
 
 * with unit steps from `1`, the first step reaches the minimizer `0`, and the bound of
   `TauCeti.subgradientMethod_rate` at `k = 0` is `(1 + 1) / 2 = 1`, the gap at the start, so it is
@@ -25,8 +25,9 @@ On `ℝ`, the sign (with `Real.sign 0 = 0`) is a subgradient of the absolute val
   the value `1 / 2` at the start: the subgradient method is not a descent method, and its bounds
   control the best of the iterates;
 * when `η i ≥ 0`, `∑ η i = ∞` and `∑ η i ^ 2 < ∞`, the bound of `TauCeti.subgradientMethod_rate`
-  tends to `0`. The steps `1 / (i + 1)` satisfy these conditions, and with them the best value of
-  the method on the absolute value tends to `0` from every start.
+  tends to `0` (`TauCeti.tendsto_subgradientMethod_rate_bound`). The steps `1 / (i + 1)` satisfy
+  these conditions, and with them the best value of the method on the absolute value tends to `0`
+  from every start.
 
 All declarations are in the namespace `TauCeti.Examples.SubgradientMethod`.
 
@@ -38,22 +39,9 @@ All declarations are in the namespace `TauCeti.Examples.SubgradientMethod`.
 public section
 
 open Filter Finset
-open scoped RealInnerProductSpace Topology
+open scoped Topology
 
 namespace TauCeti.Examples.SubgradientMethod
-
-/-- The subgradient inequality of the absolute value at the sign. -/
-theorem abs_add_inner_sign_le (x u : ℝ) : |x| + ⟪Real.sign x, u - x⟫ ≤ |u| := by
-  rw [real_inner_eq_re_inner, RCLike.inner_apply, conj_trivial, RCLike.re_to_real, mul_comm,
-    ← le_sub_iff_add_le']
-  simpa only [one_mul] using (Real.forall_mul_sub_le_mul_abs_sub_abs_iff zero_le_one).2
-    ⟨fun _ ↦ (one_mul _).symm, fun _ ↦ Real.abs_sign_le_one x⟩ u
-
-/-- The sign is a subgradient of the absolute value. -/
-theorem sign_mem_subdifferential_abs (x : ℝ) :
-    Real.sign x ∈ subdifferential (innerₗ ℝ) (fun z : ℝ ↦ ((|z| : ℝ) : EReal)) x :=
-  (mem_subdifferential_coe_iff _ _).2 fun u ↦ by
-    simpa only [innerₗ_apply_apply, real_inner_comm] using abs_add_inner_sign_le x u
 
 /-- The subgradient method on the absolute value with sign subgradients, steps `η` and start
 `x₀`: `x (i + 1) = x i - η i • Real.sign (x i)`. -/
@@ -109,19 +97,6 @@ example : |absSubgradientMethod (fun _ ↦ 2) (1 / 2) 0| <
   norm_num [abs_of_pos, abs_of_neg]
 
 /-! ### Robbins–Monro steps -/
-
-/-- When `η i ≥ 0`, `∑ η i = ∞` and `∑ η i ^ 2 < ∞`, the bound
-`(c + G ^ 2 * ∑_{j ≤ k} η j ^ 2) / (2 * ∑_{j ≤ k} η j)` of `TauCeti.subgradientMethod_rate`, with
-`c = ‖x 0 - u‖ ^ 2`, tends to `0`. -/
-theorem tendsto_subgradientMethod_rate_bound {η : ℕ → ℝ} (hη : ∀ i, 0 ≤ η i)
-    (hdiv : ¬Summable η) (hsq : Summable fun i ↦ η i ^ 2) (c G : ℝ) :
-    Tendsto (fun k ↦ (c + G ^ 2 * ∑ j ∈ range (k + 1), η j ^ 2) /
-      (2 * ∑ j ∈ range (k + 1), η j)) atTop (𝓝 0) := by
-  refine Tendsto.div_atTop (a := c + G ^ 2 * ∑' j, η j ^ 2) ?_ ?_
-  · exact tendsto_const_nhds.add (tendsto_const_nhds.mul
-      (hsq.hasSum.tendsto_sum_nat.comp (tendsto_add_atTop_nat 1)))
-  · exact Tendsto.const_mul_atTop two_pos
-      (((not_summable_iff_tendsto_nat_atTop_of_nonneg hη).1 hdiv).comp (tendsto_add_atTop_nat 1))
 
 /-- With the steps `1 / (i + 1)`, the best value `min_{i ≤ k} |x i|` of the subgradient method on
 the absolute value tends to the minimum `0`, from every start. -/
