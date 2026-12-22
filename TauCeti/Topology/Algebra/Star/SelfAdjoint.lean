@@ -10,6 +10,7 @@ public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Algebra.Star
 public import TauCeti.Algebra.Star.SelfAdjoint.HermitianPart
+import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
 # Topology of self-adjoint elements
@@ -68,16 +69,9 @@ continuous star is locally compact. No separation hypothesis is needed. -/
 theorem locallyCompactSpace_selfAdjoint (R : Type*) {A : Type*} [Semiring R] [Invertible (2 : R)]
     [AddCommGroup A] [StarAddMonoid A] [Module R A] [TopologicalSpace A] [ContinuousAdd A]
     [ContinuousStar A] [ContinuousConstSMul R A] [LocallyCompactSpace A] :
-    LocallyCompactSpace (selfAdjoint A) := by
-  -- The hermitian part is a continuous retraction: images of compact neighbourhoods are again
-  -- compact neighbourhoods.
-  have h_cont : Continuous (hermitianPart R : A → selfAdjoint A) := continuous_hermitianPart R
-  refine ⟨fun x U hU ↦ ?_⟩
-  obtain ⟨K, hK, hKU, hK_compact⟩ := local_compact_nhds (x := (x : A))
-    (h_cont.continuousAt.preimage_mem_nhds (by rwa [hermitianPart_coe]))
-  refine ⟨hermitianPart R '' K, ?_, Set.image_subset_iff.2 hKU, hK_compact.image h_cont⟩
-  exact Filter.mem_of_superset (continuous_subtypeVal.continuousAt.preimage_mem_nhds hK)
-    fun y hy ↦ ⟨y, hy, hermitianPart_coe R y⟩
+    LocallyCompactSpace (selfAdjoint A) :=
+  locallyCompactSpace_of_leftInverse continuous_subtypeVal (continuous_hermitianPart R)
+    (hermitianPart_coe R)
 
 /-- For a family `e` that is eventually self-adjoint along a filter, in a space with continuous
 star, `e i * star z` tends to `star w` if and only if `z * e i` tends to `w`. -/

@@ -75,8 +75,10 @@ private theorem add_add_add_star_hermitianPart (R : Type*) {A : Type*} [Semiring
     [Invertible (2 : R)] [AddCommGroup A] [StarAddMonoid A] [Module R A] (a x b : A) :
     a + x + b + star (a + x + b) =
       a + (hermitianPart R x : A) + b + star (a + (hermitianPart R x : A) + b) := by
+  have h : (hermitianPart R x : A) + star (hermitianPart R x : A) = x + star x := by
+    rw [selfAdjoint.star_val_eq, hermitianPart_apply_coe, invOf_two_smul_add_invOf_two_smul]
   simp only [star_add]
-  linear_combination (norm := abel) -hermitianPart_add_star R x
+  linear_combination (norm := abel) -h
 
 namespace IsotropicSplitting
 
@@ -94,7 +96,10 @@ private theorem adelicUnipotent_hermitianPart
         (hermitianPart (InfiniteAdeleRing E) b.1, hermitianPart 𝔸ᶠ[E] b.2) =
       D.adelicUnipotent hj c b :=
   (D.adelicUnipotent_eq_adelicUnipotent_iff hj).2
-    ⟨rfl, hermitianPart_add_star (InfiniteAdeleRing E) b.1, hermitianPart_add_star 𝔸ᶠ[E] b.2⟩
+    ⟨rfl, by simpa only [zero_add, add_zero, star_eq_conjTranspose] using
+        (add_add_add_star_hermitianPart (InfiniteAdeleRing E) 0 b.1 0).symm,
+      by simpa only [zero_add, add_zero, star_eq_conjTranspose] using
+        (add_add_add_star_hermitianPart 𝔸ᶠ[E] 0 b.2 0).symm⟩
 
 /-- `(c, b) ↦ n(c, b)`, for `b` hermitian, embeds the coordinates of the unipotent radical as a
 closed subset of `G(s)`. -/
@@ -145,7 +150,7 @@ theorem coe_adelicUnipotentHomeomorph (x : AdelicUnipotentCoord E n₀ p) :
 omit [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] in
 /-- The coordinates are a Borel space. This is assembled from the two factors, as instance search on
 the whole product does not succeed reliably. -/
-instance instBorelSpaceAdelicUnipotentCoord [Finite n₀] [Finite p] :
+instance instBorelSpaceAdelicUnipotentCoord [Countable n₀] [Countable p] :
     BorelSpace (AdelicUnipotentCoord E n₀ p) := by
   have h₁ : BorelSpace (Matrix n₀ p (InfiniteAdeleRing E) × Matrix n₀ p 𝔸ᶠ[E]) := inferInstance
   have h₂ : BorelSpace (selfAdjoint (Matrix p p (InfiniteAdeleRing E)) ×
@@ -156,7 +161,7 @@ instance instBorelSpaceAdelicUnipotentCoord [Finite n₀] [Finite p] :
 
 omit [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p] in
 /-- Open sets of coordinates are measurable, stated separately for the same reason. -/
-instance instOpensMeasurableSpaceAdelicUnipotentCoord [Finite n₀] [Finite p] :
+instance instOpensMeasurableSpaceAdelicUnipotentCoord [Countable n₀] [Countable p] :
     OpensMeasurableSpace (AdelicUnipotentCoord E n₀ p) :=
   BorelSpace.opensMeasurable
 

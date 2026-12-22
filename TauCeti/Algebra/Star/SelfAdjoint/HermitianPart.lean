@@ -22,7 +22,6 @@ is only additive. No compatibility between the scalars and the involution of `A`
 
 ## Main results
 
-* `TauCeti.hermitianPart_add_star`: the hermitian part `h` of `x` has `h + star h = x + star x`.
 * `TauCeti.hermitianPart_coe`: a self-adjoint element is its own hermitian part.
 -/
 
@@ -54,11 +53,6 @@ def hermitianPart : A →+ selfAdjoint A :=
 @[simp]
 theorem hermitianPart_apply_coe (x : A) : (hermitianPart R x : A) = (⅟2 : R) • (x + star x) :=
   (rfl)
-
-/-- The hermitian part of `x` has the same sum with its adjoint as `x`. -/
-theorem hermitianPart_add_star (x : A) :
-    (hermitianPart R x : A) + star (hermitianPart R x : A) = x + star x := by
-  rw [selfAdjoint.star_val_eq, hermitianPart_apply_coe, invOf_two_smul_add_invOf_two_smul]
 
 /-- A self-adjoint element is its own hermitian part. -/
 @[simp]
