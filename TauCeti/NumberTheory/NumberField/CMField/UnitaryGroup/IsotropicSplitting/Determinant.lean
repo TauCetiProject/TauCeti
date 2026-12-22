@@ -129,7 +129,7 @@ theorem det_eq_of_smul_kVec {g : adelicUnitaryGroup E s}
         IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det a.2)) *
         adelicUnitaryGroup.det E s₀ g₀ := by
   -- A purely imaginary unit of `E` names the unipotent elements.
-  obtain ⟨j, hj⟩ := exists_units_star_eq_neg (TauCeti.NumberField.IsCMField.exists_star_ne_self E)
+  obtain ⟨j, hj⟩ := exists_unit_star_eq_neg (TauCeti.NumberField.IsCMField.exists_star_ne_self E)
   obtain ⟨c, b, rfl⟩ := D.exists_eq_adelicUnipotent_mul_adelicLevi hj hk hcore
   rw [map_mul, det_adelicUnipotent, one_mul, det_adelicLevi]
 

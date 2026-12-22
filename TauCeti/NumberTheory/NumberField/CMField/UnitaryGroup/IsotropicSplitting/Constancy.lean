@@ -150,7 +150,7 @@ theorem apply_ofFinite_eq_apply_one {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ
     (h₇ : IsPrimitiveRoot ζ₇ 7) (k : finiteAdelicUnitaryGroup E n) :
     f (adelicUnitaryGroup.ofFinite E s k) = f 1 := by
   -- The unipotent elements are written with a purely imaginary unit, which every CM field has.
-  obtain ⟨j, hj⟩ := exists_units_star_eq_neg (TauCeti.NumberField.IsCMField.exists_star_ne_self E)
+  obtain ⟨j, hj⟩ := exists_unit_star_eq_neg (TauCeti.NumberField.IsCMField.exists_star_ne_self E)
   obtain ⟨κ, hκ, b, -, -, c, z, g₀, h_iw⟩ :=
     D.exists_mem_maxCompact_mul_eq_adelicUnipotent_mul_adelicLevi h₄ h₇ hj (fun _ ↦ (0 : ℕ))
       (adelicUnitaryGroup.ofFinite E s k)
