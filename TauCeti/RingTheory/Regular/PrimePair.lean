@@ -23,7 +23,7 @@ Conversely, if `x` is regular on `R ⧸ (r)`, then `r ∣ x c` forces `r ∣ c`
 `x ∣ r c` forces `x ∣ c`
 (`TauCeti.dvd_of_dvd_mul_of_isSMulRegular_quotient`), and so does `x ∣ r ^ k c`
 (`TauCeti.dvd_of_dvd_pow_mul_of_isSMulRegular_quotient`); moreover `r ^ k ∣ x c` forces
-`r ^ k ∣ c` (`TauCeti.pow_dvd_of_pow_dvd_mul_of_isSMulRegular_quotient`).
+`r ^ k ∣ c` (`TauCeti.pow_dvd_of_pow_dvd_mul_left_of_isSMulRegular_quotient`).
 -/
 
 public section
@@ -81,7 +81,7 @@ theorem dvd_of_dvd_pow_mul_of_isSMulRegular_quotient {r x c : R} {k : ℕ} (hr :
 
 /-- If `r` is left-regular and `x` is regular on `R ⧸ (r)`, then `r ^ k ∣ x c` implies
 `r ^ k ∣ c`. -/
-theorem pow_dvd_of_pow_dvd_mul_of_isSMulRegular_quotient {r x c : R} {k : ℕ}
+theorem pow_dvd_of_pow_dvd_mul_left_of_isSMulRegular_quotient {r x c : R} {k : ℕ}
     (hr : IsLeftRegular r) (hx : IsSMulRegular (R ⧸ Ideal.span {r}) x) (h : r ^ k ∣ x * c) :
     r ^ k ∣ c := by
   have hpair := RingTheory.Sequence.isWeaklyRegular_pair_of_dvd_mul_left hr.isSMulRegular

@@ -169,7 +169,7 @@ theorem algebraMap_xi_pow_dvd_algebraMap_iff {n : ℕ} {a : WittVector p S} :
       have := IsAdicComplete.quotient_span_singleton (I := Ideal.span {(p : WittVector p S)})
         (ξ := xi p ε) fun k x hx ↦ by
           rw [Ideal.span_singleton_pow, Ideal.mem_span_singleton] at hx ⊢
-          exact pow_dvd_of_pow_dvd_mul_of_isSMulRegular_quotient
+          exact pow_dvd_of_pow_dvd_mul_left_of_isSMulRegular_quotient
             WittVector.isRegular_natCast.left hξ hx
       rwa [Ideal.map_span, Set.image_singleton, map_natCast] at this
     let f := AMax.lift p ε hξ (Ideal.Quotient.mk (Ideal.span {xi p ε})) 0 (by simp)
