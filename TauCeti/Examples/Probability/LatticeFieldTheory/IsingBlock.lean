@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.LatticeFieldTheory.Ising.Block
+import TauCeti.Algebra.BigOperators.Fin
 
 /-!
 # Two-spin Ising systems and Ising blocks
@@ -35,12 +36,6 @@ open MeasureTheory TauCeti.LatticeFieldTheory TauCeti.Probability
 
 namespace TauCeti.Examples.IsingBlock
 
-/-- A sum over the spin configurations of two sites has four terms. -/
-private theorem sum_fin_two_units {M : Type*} [AddCommMonoid M] (F : (Fin 2 → ℤˣ) → M) :
-    ∑ s, F s = F ![1, 1] + F ![1, -1] + (F ![-1, 1] + F ![-1, -1]) := by
-  rw [← (finTwoArrowEquiv ℤˣ).symm.sum_comp]
-  simp [Fintype.sum_prod_type, UnitsInt.univ]
-
 /-- The Hamiltonian of two coupled spins is `-J φ₀ φ₁`. -/
 theorem hamiltonian_fin_two (J : Sym2 (Fin 2) → ℝ) (φ : Fin 2 → ℝ) :
     hamiltonian J φ = -(J s(0, 1) * (φ 0 * φ 1)) := by
@@ -50,16 +45,16 @@ theorem hamiltonian_fin_two (J : Sym2 (Fin 2) → ℝ) (φ : Fin 2 → ℝ) :
 /-- The partition function of two Ising spins with coupling `J` is `cosh J`. -/
 theorem toReal_partitionFunction_fin_two (J : Sym2 (Fin 2) → ℝ) :
     (partitionFunction J rademacherMeasure).toReal = Real.cosh (J s(0, 1)) := by
-  rw [toReal_partitionFunction_rademacherMeasure, sum_fin_two_units]
-  simp [hamiltonian_fin_two, Real.cosh_eq]
+  rw [toReal_partitionFunction_rademacherMeasure, Fintype.sum_finTwoArrow]
+  simp [hamiltonian_fin_two, Real.cosh_eq, UnitsInt.univ]
   ring
 
 /-- The two-point function of two Ising spins with coupling `J` is `tanh J`. -/
 theorem integral_mul_gibbsMeasure_fin_two (J : Sym2 (Fin 2) → ℝ) :
     ∫ σ, σ 0 * σ 1 ∂gibbsMeasure J rademacherMeasure = Real.tanh (J s(0, 1)) := by
-  rw [integral_gibbsMeasure_rademacherMeasure, sum_fin_two_units, sum_fin_two_units,
+  rw [integral_gibbsMeasure_rademacherMeasure, Fintype.sum_finTwoArrow, Fintype.sum_finTwoArrow,
     Real.tanh_eq_sinh_div_cosh, Real.sinh_eq, Real.cosh_eq]
-  simp [hamiltonian_fin_two]
+  simp [hamiltonian_fin_two, UnitsInt.univ]
   field_simp
   ring
 
@@ -83,10 +78,11 @@ theorem isingBlockMeasure_fin_two (K a b : ℝ) :
   have h₂ : Real.exp (-K) / (2 * (Real.exp (2 * K) + 1) / Real.exp K) =
       1 / (2 * (Real.exp (2 * K) + 1)) := by
     rw [div_div_eq_mul_div, ← Real.exp_add, neg_add_cancel, Real.exp_zero]
-  rw [isingBlockMeasure_eq_sum, sum_fin_two_units, sum_fin_two_units]
-  simp only [hamiltonian_fin_two, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
-    Units.val_one, Units.val_neg, Int.cast_one, Int.cast_neg, mul_one, mul_neg, neg_neg, hZ, h₁,
-    h₂, ← sub_eq_add_neg, ← sub_eq_neg_add]
+  rw [isingBlockMeasure_eq_sum, Fintype.sum_finTwoArrow, Fintype.sum_finTwoArrow]
+  simp only [UnitsInt.univ, Finset.sum_pair (show (1 : ℤˣ) ≠ -1 by decide), hamiltonian_fin_two,
+    Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Units.val_one, Units.val_neg,
+    Int.cast_one, Int.cast_neg, mul_one, mul_neg, neg_neg, hZ, h₁, h₂, ← sub_eq_add_neg,
+    ← sub_eq_neg_add]
   module
 
 /-- **Griffiths' trick.** The block of two Ising spins with weights `½` and coupling `(log 2) / 2`
