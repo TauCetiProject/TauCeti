@@ -1,0 +1,81 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Dynamics.HadamardPerron.InvariantFamily
+import Mathlib.Tactic.Positivity
+
+/-!
+# Examples for the Hadamard–Perron theorem
+
+* **The rate gap is needed.** For the constant sequence of the identity map of `ℝ × ℝ`, where
+  `μ = λ = 1`, every line `y = c x` with `|c| ≤ γ` gives an invariant family of graphs
+  (`TauCeti.Examples.isInvariantFamily_id`), so the family is not unique
+  (`TauCeti.Examples.not_existsUnique_invariantGraphs_id`).
+* **Invertibility is not needed.** The map `(x, y) ↦ (2 x, 0)` of `ℝ × ℝ` is a perturbed split map
+  with `μ = 2`, `λ = 1 / 2` and `δ = 0`, although it maps every vertical line to a point
+  (`TauCeti.Examples.isPerturbedSplit_two_mul_zero`). Its invariant graphs lie on the first
+  axis (`TauCeti.Examples.isInvariantFamily_two_mul_zero`).
+-/
+
+public section
+
+open Metric Set TauCeti.HadamardPerron
+open scoped NNReal
+
+namespace TauCeti.Examples
+
+/-- For the identity map of `ℝ × ℝ`, every line `y = c x` of slope at most `γ ≤ 1` gives an
+invariant family. -/
+theorem isInvariantFamily_id {γ : ℝ≥0} (hγ : γ ≤ 1) {c : ℝ} (hc : |c| ≤ γ) (r : ℝ) :
+    IsInvariantFamily (fun _ : ℤ ↦ (id : ℝ × ℝ → ℝ × ℝ)) γ r fun _ x ↦ c * x := by
+  have hgraph : IsGraphMap γ r fun x : ℝ ↦ c * x := by
+    refine ⟨LipschitzOnWith.of_dist_le_mul fun x _ y _ ↦ ?_, mul_zero c⟩
+    rw [Real.dist_eq, Real.dist_eq, ← mul_sub, abs_mul]
+    exact mul_le_mul_of_nonneg_right hc (abs_nonneg _)
+  refine ⟨fun _ ↦ hgraph, fun _ ↦ ?_⟩
+  rw [image_id, inter_eq_left]
+  rintro _ ⟨x, hx, rfl⟩
+  exact hgraph.mk_mem_ball hγ hx
+
+/-- For the identity map of `ℝ × ℝ`, the invariant family of graphs is not unique. -/
+theorem not_existsUnique_invariantGraphs_id {γ : ℝ≥0} (hγ₀ : 0 < γ) (hγ : γ ≤ 1) {r : ℝ}
+    (hr : 0 < r) :
+    ¬∃! W : ℤ → Set (ℝ × ℝ), ∃ φ, IsInvariantFamily (fun _ : ℤ ↦ id) γ r φ ∧
+      ∀ n, W n = (ball 0 r).graphOn (φ n) := by
+  intro h
+  have heq := h.unique ⟨_, isInvariantFamily_id hγ (c := 0) (by simp) r, fun _ ↦ rfl⟩
+    ⟨_, isInvariantFamily_id hγ (c := γ) (by simp) r, fun _ ↦ rfl⟩
+  have hx : r / 2 ∈ ball (0 : ℝ) r := by
+    rw [mem_ball_zero_iff, Real.norm_of_nonneg (by positivity)]
+    exact half_lt_self hr
+  have h0 : (0 : ℝ) * (r / 2) = γ * (r / 2) := graphOn_inj.1 (congrFun heq 0) hx
+  have hpos : 0 < (γ : ℝ) * (r / 2) := by positivity
+  rw [zero_mul] at h0
+  exact hpos.ne h0
+
+/-- The non-injective map `(x, y) ↦ (2 x, 0)` satisfies the hypotheses of the Hadamard–Perron
+theorem with `μ = 2`, `λ = 1 / 2` and no perturbation. -/
+theorem isPerturbedSplit_two_mul_zero (r : ℝ) :
+    IsPerturbedSplit (ContinuousLinearEquiv.smulLeft (Units.mk0 (2 : ℝ) two_ne_zero))
+      (0 : ℝ →L[ℝ] ℝ) 2 (1 / 2) 0 r fun z : ℝ × ℝ ↦ (2 * z.1, 0) where
+  map_zero := by simp
+  le_norm_apply u := by simp [Units.smul_def]
+  opNorm_le := by simp
+  norm_fst_sub_le z _ z' _ := by simp [Units.smul_def]
+  norm_snd_sub_le z _ z' _ := by simp
+
+/-- The graphs of the zero maps are invariant under the non-injective map
+`(x, y) ↦ (2 x, 0)`. -/
+theorem isInvariantFamily_two_mul_zero (γ : ℝ≥0) (r : ℝ) :
+    IsInvariantFamily (fun (_ : ℤ) (z : ℝ × ℝ) ↦ (2 * z.1, (0 : ℝ))) γ r fun _ ↦ 0 := by
+  refine isInvariantFamily_zero
+    (A := fun _ ↦ ContinuousLinearEquiv.smulLeft (Units.mk0 (2 : ℝ) two_ne_zero)) (B := 0) ?_
+  intro _ u
+  simp [Units.smul_def]
+  linarith [abs_nonneg u]
+
+end TauCeti.Examples
