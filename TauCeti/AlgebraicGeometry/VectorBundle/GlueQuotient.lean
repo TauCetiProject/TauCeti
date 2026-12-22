@@ -30,16 +30,13 @@ on the stalks at the points of `W`.
 The glued quotient is the image of the unit `M ⟶ j_* j^* M` of the inclusion `j` of `W`, that is
 the quotient `AlgebraicGeometry.Scheme.Modules.supportedQuotient` of `M` by its sections vanishing
 on `W`. It is compared with the given local quotients by
-`AlgebraicGeometry.Scheme.Modules.exists_iso_comp_eq_of_app_eq_zero_iff`. No finiteness or
+`AlgebraicGeometry.Scheme.Modules.exists_iso_comp_eq_of_app_eq_zero_iff`, using the description
+`TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf.app_eq_zero_iff_forall_germ_eq_zero` of their
+kernels. No finiteness or
 quasi-coherence of `M` is needed.
 
 ## Main results
 
-* `FiniteLocallyFreeSheaf.app_eq_zero_iff_forall_germ_eq_zero` and
-  `FiniteLocallyFreeSheaf.app_eq_zero_iff_map_eq_zero`: the kernel of a morphism into a finite
-  locally free sheaf that is injective on the stalks at the points of a dense set `D` consists of
-  the sections with zero germs at the points of `D`; for a dense open `W`, of the sections
-  vanishing on `W`;
 * `FiniteLocallyFreeSheaf.exists_epi_fixedRank_of_forall_exists_open`: the glueing theorem.
 -/
 
@@ -54,28 +51,6 @@ noncomputable section
 namespace TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 
 variable {X : Scheme.{u}} [IsReduced X] {M : X.Modules} {W : X.Opens}
-
-/-- **The kernel of a generically injective quotient.** On a reduced scheme, let `q : M ⟶ E` be a
-morphism into a finite locally free sheaf that is injective on the stalks at the points of a dense
-set `D`. Then `q` kills exactly the sections of `M` with zero germs at the points of `D`. -/
-theorem app_eq_zero_iff_forall_germ_eq_zero {E : FiniteLocallyFreeSheaf X} {D : Set X}
-    (hD : Dense D) (q : M ⟶ E.obj) (hq : ∀ x ∈ D, Function.Injective (q.stalkₗ x))
-    (U : X.Opens) (s : Γ(M, U)) :
-    q.app U s = 0 ↔ ∀ x (hx : x ∈ U), x ∈ D → M.presheaf.germ U x hx s = 0 := by
-  refine ⟨fun h x hx hxD ↦ hq x hxD ?_, fun h ↦ E.eq_zero_of_germ_eq_zero hD _ fun x hx hxD ↦ ?_⟩
-  · rw [Scheme.Modules.Hom.stalkₗ_germ, h, map_zero, map_zero]
-  · rw [← Scheme.Modules.Hom.stalkₗ_germ, h x hx hxD, map_zero]
-
-/-- On a reduced scheme, let `q : M ⟶ E` be a morphism into a finite locally free sheaf that is
-injective on the stalks at the points of a dense open `W`. Then `q` kills exactly the sections of
-`M` vanishing on `W`; in particular its kernel does not depend on `q`. -/
-theorem app_eq_zero_iff_map_eq_zero {E : FiniteLocallyFreeSheaf X}
-    (hW : Dense (W : Set X)) (q : M ⟶ E.obj) (hq : ∀ x ∈ W, Function.Injective (q.stalkₗ x))
-    (U : X.Opens) (s : Γ(M, U)) :
-    q.app U s = 0 ↔ M.presheaf.map (homOfLE (inf_le_left : U ⊓ W ≤ U)).op s = 0 := by
-  rw [app_eq_zero_iff_forall_germ_eq_zero hW q hq U s,
-    TopCat.Presheaf.map_eq_zero_iff_forall_germ_eq_zero ⟨M.presheaf, M.isSheaf⟩]
-  exact forall₂_congr fun x hx ↦ imp_congr_left (and_iff_right hx).symm
 
 /-- The local step of the glueing theorem: the quotient of `M` by its sections vanishing on `W`
 restricts on `V` to any finite locally free quotient that is injective on the stalks over `W`. -/

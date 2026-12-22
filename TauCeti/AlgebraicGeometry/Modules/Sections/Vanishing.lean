@@ -8,7 +8,6 @@ module
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.CategoryTheory.Abelian.Basic
 import Mathlib.Algebra.Category.Grp.Zero
-import TauCeti.AlgebraicGeometry.Modules.Sheaf
 
 /-!
 # Vanishing sections of `𝒪_X`-modules
