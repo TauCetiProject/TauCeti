@@ -17,7 +17,6 @@ import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Regular
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.Basic
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.FiberRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.PureRelativeDimension
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
@@ -243,17 +242,13 @@ theorem IsRelativeEffectiveCartier.smoothOfRelativeDimension_subschemeι_comp
     SmoothOfRelativeDimension n (I.subschemeι ≫ f) := by
   refine (smoothOfRelativeDimension_iff_forall_fiberToSpecResidueField _).mpr fun s ↦ ?_
   let g := S.fromSpecResidueField s
-  let J := I.comap (pullback.fst f g)
-  -- The fibre of `V(I)` over `s` is the divisor `V(J)` in the fibre of `X`.
-  have e := I.comapPullbackFstIso_hom_snd f g
-  have : Smooth (J.subschemeι ≫ pullback.snd f g) := by
-    rw [← e]
+  -- The fibre of `V(I)` over `s` is the divisor that `V(I)` cuts out in the fibre of `X`.
+  have : Smooth ((I.comap (pullback.fst f g)).subschemeι ≫ pullback.snd f g) := by
+    rw [← comapPullbackFstIso_hom_snd]
     infer_instance
-  have hJ := (hI.comap g).isEffectiveCartier.smoothOfRelativeDimension_subschemeι_comp
-    (k := S.residueField s) (pullback.snd f g) (n := n)
-  rw [← e] at hJ
-  exact (MorphismProperty.cancel_left_of_respectsIso (@SmoothOfRelativeDimension n)
-    (I.comapPullbackFstIso f g).hom _).mp hJ
+  exact (I.morphismProperty_comap_subschemeι_comp_snd_iff (@SmoothOfRelativeDimension n) f g).mp
+    ((hI.comap g).isEffectiveCartier.smoothOfRelativeDimension_subschemeι_comp
+      (k := S.residueField s) (pullback.snd f g))
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 

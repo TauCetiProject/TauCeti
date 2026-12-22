@@ -12,6 +12,7 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.SourceDescent
 public import TauCeti.AlgebraicGeometry.Restrict
 public import Mathlib.CategoryTheory.MorphismProperty.Descent
 import Mathlib.AlgebraicGeometry.Morphisms.UniversallyOpen
+import TauCeti.AlgebraicGeometry.Fibers.Composition
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.SourceDescent
 import Mathlib.AlgebraicGeometry.Morphisms.LocalFlatDescent
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.StandardSmooth
@@ -49,6 +50,9 @@ dimension `n`.
 
 * `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension`:
   smooth of relative dimension `n` means smooth and of pure relative dimension `n`.
+* `TauCeti.AlgebraicGeometry.smoothOfRelativeDimension_iff_forall_fiberToSpecResidueField`: a
+  smooth morphism is smooth of relative dimension `n` exactly when all its fibres are, whether or
+  not they are irreducible.
 * `AlgebraicGeometry.Scheme.Hom.smoothOfRelativeDimension_smoothLocus_ι_comp`: a morphism of
   pure relative dimension `n` is smooth of relative dimension `n` on its smooth locus.
 * `AlgebraicGeometry.SmoothOfRelativeDimension.of_comp_surjective`: if `g` is surjective and smooth
@@ -85,6 +89,19 @@ theorem smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension {n : ℕ}
     obtain rfl := PureRelativeDimension.unique (d := k) (e := n) (V.ι ≫ f)
     exact ⟨V, hx, hk⟩
   exact IsZariskiLocalAtSource.of_forall_exists_ι_comp key
+
+/-- A smooth morphism is smooth of relative dimension `n` exactly when all its fibres are smooth of
+relative dimension `n` over the residue fields. -/
+theorem smoothOfRelativeDimension_iff_forall_fiberToSpecResidueField {X S : Scheme.{u}}
+    (f : X ⟶ S) [Smooth f] {n : ℕ} :
+    SmoothOfRelativeDimension n f ↔
+      ∀ s, SmoothOfRelativeDimension n (f.fiberToSpecResidueField s) := by
+  refine ⟨fun _ s ↦ inferInstance, fun h ↦ ?_⟩
+  refine (smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension f).mpr ⟨‹Smooth f›, ?_⟩
+  have hP (s : S) := (pureRelativeDimension_iff_of_field (f.fiberToSpecResidueField s)).mp
+    ((smoothOfRelativeDimension_iff_smooth_and_pureRelativeDimension _).mp (h s)).2
+  rw [pureRelativeDimension_iff_relativeDimensionLE_and_isPureDimensional_fiber]
+  exact ⟨⟨fun s ↦ (relativeDimensionLE_iff_of_field _).mp (hP s).1⟩, fun s ↦ (hP s).2⟩
 
 section IrreducibleFibers
 

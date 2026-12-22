@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Morphisms.Flat.Image
 public import TauCeti.AlgebraicGeometry.SchemeTheoreticImage.FlatBaseChange
+import TauCeti.AlgebraicGeometry.Pullback.Carrier
 
 /-!
 # Closures of closed subschemes of the generic fibre
@@ -32,9 +33,12 @@ the canonical model of `V(J)` over `S`.
   applied to `V(J) ⟶ X_η ⟶ X`): the sections of the closure embed into sections of `V(J)`, on
   which the nonzero sections of `S` act invertibly through the function field.
 
-Together these say that the closure is the unique `S`-flat closed subscheme of `X` with generic
-fibre `V(J)` (`AlgebraicGeometry.Scheme.IdealSheafData.existsUnique_flat_comap_eq`). Its formation
-commutes with flat base change by
+On points, a prime of `𝒪_{X,x}` over the zero ideal of `𝒪_{S,p x}` is a generization of `x` in the
+generic fibre (`AlgebraicGeometry.Scheme.fromSpecStalk_mem_range_of_comap_stalkMap_eq_bot`).
+
+Together the three properties say that the closure is the unique `S`-flat closed subscheme of `X`
+with generic fibre `V(J)` (`AlgebraicGeometry.Scheme.IdealSheafData.existsUnique_flat_comap_eq`).
+Its formation commutes with flat base change by
 `AlgebraicGeometry.Scheme.IdealSheafData.comap_map_of_isPullback_of_flat`, and on affine opens it
 is the contraction of ideals described by `AlgebraicGeometry.Scheme.IdealSheafData.ideal_map`.
 
@@ -57,7 +61,24 @@ namespace AlgebraicGeometry
 
 variable {X S Xη : Scheme.{u}} {p : X ⟶ S} {ι : Xη ⟶ X}
 
-namespace Scheme.IdealSheafData
+namespace Scheme
+
+/-- For a point `x` of `X` and a prime `P` of `𝒪_{X,x}` lying over the zero ideal of `𝒪_{S,p x}`,
+the generization of `x` corresponding to `P` lies in the generic fibre of `p`. -/
+theorem fromSpecStalk_mem_range_of_comap_stalkMap_eq_bot [IsIntegral S]
+    {q : Xη ⟶ Spec S.functionField} (h : IsPullback ι q p (S.fromSpecStalk (genericPoint S)))
+    (x : X) (P : Spec (X.presheaf.stalk x))
+    (hP : (PrimeSpectrum.asIdeal P).comap (p.stalkMap x).hom = ⊥) :
+    X.fromSpecStalk x P ∈ Set.range ι := by
+  rw [Scheme.Pullback.range_fst_of_isPullback h, Set.mem_preimage, range_fromSpecStalk,
+    Set.mem_ofPred_eq, ← Scheme.Hom.comp_apply, ← Scheme.SpecMap_stalkMap_fromSpecStalk,
+    Scheme.Hom.comp_apply]
+  have hP' : Spec.map (p.stalkMap x) P = genericPoint (Spec (S.presheaf.stalk (p x))) :=
+    PrimeSpectrum.ext (hP.trans (congrArg PrimeSpectrum.asIdeal
+      (genericPoint_eq_bot_of_affine (S.presheaf.stalk (p x)))).symm)
+  rw [hP', isDominant_iff_genericPoint_eq.mp inferInstance]
+
+namespace IdealSheafData
 
 section Base
 
@@ -120,6 +141,8 @@ theorem existsUnique_flat_comap_eq (h : IsPullback ι q p (S.fromSpecStalk (gene
   rintro I ⟨hI, rfl⟩
   exact (map_comap_of_isPullback_of_flat h I).symm
 
-end Scheme.IdealSheafData
+end IdealSheafData
+
+end Scheme
 
 end AlgebraicGeometry

@@ -40,8 +40,8 @@ In the namespace `AlgebraicGeometry.Scheme.IdealSheafData`:
   smooth of relative dimension one less.
 * `IsEffectiveCartier.hasGoodReduction_iff_exists`: good reduction of a hypersurface is its
   extension to a smooth relative effective Cartier divisor.
-* `IsEffectiveCartier.hasGoodReductionAt_iff_fiber`: good reduction at `s` means that the closure
-  meets the fibre over `s` in a smooth hypersurface.
+* `IsEffectiveCartier.hasGoodReductionAt_iff_smoothOfRelativeDimension_comap_fiberι`: good
+  reduction at `s` means that the closure meets the fibre over `s` in a smooth hypersurface.
 
 ## References
 
@@ -121,7 +121,8 @@ theorem IsEffectiveCartier.hasGoodReduction_iff_exists (hJ : J.IsEffectiveCartie
 integral locally Noetherian scheme whose stalks are valuation rings. An effective Cartier divisor
 `V(J)` of the generic fibre has good reduction at `s` exactly when its closure cuts out in the
 fibre `X_s` an effective Cartier divisor smooth of relative dimension `n` over `κ(s)`. -/
-theorem IsEffectiveCartier.hasGoodReductionAt_iff_fiber (hJ : J.IsEffectiveCartier)
+theorem IsEffectiveCartier.hasGoodReductionAt_iff_smoothOfRelativeDimension_comap_fiberι
+    (hJ : J.IsEffectiveCartier)
     (hS : ∀ s : S, ValuationRing (S.presheaf.stalk s))
     (h : IsPullback ι q p (S.fromSpecStalk (genericPoint S))) (n : ℕ)
     [SmoothOfRelativeDimension (n + 1) p]
@@ -133,20 +134,13 @@ theorem IsEffectiveCartier.hasGoodReductionAt_iff_fiber (hJ : J.IsEffectiveCarti
   have hD : ((J.map ι).comap (p.fiberι s)).IsEffectiveCartier :=
     (hJ.isRelativeEffectiveCartier_map_of_smooth hS h).isEffectiveCartier_comap_of_field
       (S.fromSpecResidueField s)
-  -- The fibre over `s` of the closure is the divisor that the closure cuts out in `X_s`.
-  have e : ((J.map ι).comapPullbackFstIso p (S.fromSpecResidueField s)).hom ≫
-      ((J.map ι).subschemeι ≫ p).fiberToSpecResidueField s =
-        ((J.map ι).comap (p.fiberι s)).subschemeι ≫ p.fiberToSpecResidueField s :=
-    (J.map ι).comapPullbackFstIso_hom_snd p (S.fromSpecResidueField s)
-  -- Instance search does not find this instance, which `cancel_left_of_respectsIso` needs.
+  -- Instance search does not find this instance for `@Smooth`.
   have : MorphismProperty.RespectsIso @Smooth :=
     MorphismProperty.IsStableUnderBaseChange.respectsIso
-  have hiff := MorphismProperty.cancel_left_of_respectsIso @Smooth
-    ((J.map ι).comapPullbackFstIso p (S.fromSpecResidueField s)).hom
-    (((J.map ι).subschemeι ≫ p).fiberToSpecResidueField s)
-  rw [e] at hiff
+  -- The fibre over `s` of the closure is the divisor that the closure cuts out in `X_s`.
   rw [hasGoodReductionAt_iff_smooth_fiberToSpecResidueField hS h, and_iff_right hD]
-  refine hiff.symm.trans ⟨fun hs ↦ ?_, fun hs ↦ hs.smooth⟩
+  refine ((J.map ι).morphismProperty_comap_subschemeι_comp_snd_iff @Smooth p
+    (S.fromSpecResidueField s)).symm.trans ⟨fun hs ↦ ?_, fun hs ↦ hs.smooth⟩
   -- Read the structure morphism of `X_s` as a morphism to the spectrum of the field `κ(s)`.
   let f : p.fiber s ⟶ Spec (.of (S.residueField s)) := p.fiberToSpecResidueField s
   have : SmoothOfRelativeDimension (n + 1) f :=
