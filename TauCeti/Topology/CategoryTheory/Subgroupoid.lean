@@ -25,6 +25,16 @@ namespace CategoryTheory.Subgroupoid
 
 variable {C : Type*} [Groupoid C] [TopologicalSpace (Quiver.Total C)]
 
+omit [TopologicalSpace (Quiver.Total C)] in
+/-- The object inclusion of a subgroupoid is a homeomorphism exactly when the subgroupoid
+contains every object. -/
+theorem isHomeomorph_obj_hom_iff [TopologicalSpace C] (S : Subgroupoid C) :
+    IsHomeomorph S.hom.obj ↔ S.IsWide := by
+  have he : IsEmbedding S.hom.obj := IsEmbedding.subtypeVal
+  have hr : range S.hom.obj = S.objs := Subtype.range_coe
+  rw [isHomeomorph_iff_isEmbedding_surjective, and_iff_right he, ← Set.range_eq_univ, hr,
+    S.isWide_iff_objs_eq_univ]
+
 /-- The total arrows of a subgroupoid carry the topology induced by inclusion in the ambient
 total arrow space. -/
 instance instTopologicalSpaceTotal (S : Subgroupoid C) : TopologicalSpace (Quiver.Total S.objs) :=

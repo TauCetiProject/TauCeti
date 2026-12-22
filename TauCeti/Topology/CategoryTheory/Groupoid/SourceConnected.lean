@@ -38,6 +38,11 @@ the total arrow space. -/
 noncomputable def sourceComponent (x : C) : Set (Quiver.Total C) :=
   connectedComponentIn {a | a.left = x} ⟨x, x, 𝟙 x⟩
 
+/-- The source component in terms of the ambient connected component within a fibre. -/
+theorem sourceComponent_def (x : C) :
+    sourceComponent C x = connectedComponentIn {a | a.left = x} ⟨x, x, 𝟙 x⟩ :=
+  (rfl)
+
 /-- Membership in the source component is membership in the component of the unit in the
 source-fibre subtype. -/
 theorem mem_sourceComponent_iff (x : C) (a : {a : Quiver.Total C // a.left = x}) :
