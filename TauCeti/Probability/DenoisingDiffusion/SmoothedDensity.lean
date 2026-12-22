@@ -69,6 +69,10 @@ denoising score matching, which express it as a conditional expectation of the n
 * `TauCeti.Probability.hasGradientAt_smoothedDensity`: the gradient formula for `p`.
 * `TauCeti.Probability.exists_bound_smoothedDensity_Ioc`: uniform bounds on `p`, its gradient and
   its Laplacian when the noise level stays in a window away from zero.
+* `TauCeti.Probability.exists_abs_laplacian_smoothedDensity_le` bounds `|Δp|` by a fixed
+  multiple of the density at noise level `2s₀` whenever `s₀² / 2 < s² ≤ 2s₀²`.
+* `TauCeti.Probability.exists_abs_log_smoothedDensity_le` bounds `|log p|` by a quadratic
+  function of the observation, uniformly over the same variance window.
 * `TauCeti.Probability.smoothedDensity_eq_zero_of_not_isFiniteMeasure_of_measure_lt_norm_lt_top`:
   the integral `p` is `0` for a `μ₀` of infinite mass whose mass outside some ball is finite.
 * `TauCeti.Probability.continuousOn_smoothedDensity`: for a finite `μ₀`, `p` is jointly continuous

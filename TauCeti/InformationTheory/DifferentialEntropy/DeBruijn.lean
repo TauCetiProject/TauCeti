@@ -116,18 +116,28 @@ private theorem exists_integrable_bound_mul_log_deriv (hμ : MemLp id 2 μ) (ht 
   grw [hΔ, hlog]
   exact le_of_eq (by ac_rfl)
 
-/-- Differentiate the integral of `p log p` and identify the resulting integral with
-the negative Fisher information before passing to real values. -/
-private theorem hasDerivAt_integral_smoothedDensity_mul_log (hμ : MemLp id 2 μ)
-    (ht : 0 < t) :
+/-- The spatial Fisher identity for the smoothed density at a fixed positive variance. -/
+private theorem locationFisherInformation_smoothedDensity_eq_neg_integral_mul_laplacian
+    [NeZero μ] (hμ : MemLp id 2 μ) (ht : 0 < t) :
     (locationFisherInformation (smoothedDensity μ 1 √t) : EReal) =
-      ((-(∫ y, (log (smoothedDensity μ 1 √t y) + 1) * Δ (smoothedDensity μ 1 √t) y) : ℝ) : EReal) ∧
+      ((-(∫ y, (log (smoothedDensity μ 1 √t y) + 1) *
+        Δ (smoothedDensity μ 1 √t) y) : ℝ) : EReal) := by
+  have hs := (sqrt_pos.mpr ht).ne'
+  have hc : ContDiff ℝ 2 (smoothedDensity μ 1 √t) := (contDiff_smoothedDensity hs).of_le (by simp)
+  apply locationFisherInformation_eq_neg_integral_mul_laplacian hc (smoothedDensity_pos hs)
+    (integrable_smoothedDensity_mul_log hμ √t)
+  obtain ⟨g, hg, hbound⟩ := exists_integrable_bound_mul_log_deriv hμ ht
+  have hm := measurable_smoothedDensity μ 1 √t
+  have hm' := ((hm.log.add_const 1).mul hc.continuous_laplacian.measurable).div_const 2
+  have hi := hg.mono' hm'.aestronglyMeasurable
+    (.of_forall fun y ↦ hbound y t ⟨half_lt_self ht, by linarith⟩)
+  simpa only [Pi.mul_apply, div_mul_cancel₀ _ (two_ne_zero : (2 : ℝ) ≠ 0)] using hi.mul_const 2
+
+/-- Differentiate the integral of `p log p` along the heat flow. -/
+private theorem hasDerivAt_integral_smoothedDensity_mul_log [NeZero μ] (hμ : MemLp id 2 μ)
+    (ht : 0 < t) :
     HasDerivAt (fun u : ℝ ↦ ∫ y, smoothedDensity μ 1 √u y * log (smoothedDensity μ 1 √u y))
       ((∫ y, (log (smoothedDensity μ 1 √t y) + 1) * Δ (smoothedDensity μ 1 √t) y) / 2) t := by
-  by_cases hz : μ = 0
-  · subst μ
-    simpa [locationFisherInformation_def] using (hasDerivAt_const t (0 : ℝ))
-  have : NeZero μ := ⟨hz⟩
   let p := fun u : ℝ ↦ smoothedDensity μ 1 √u
   have hs := (sqrt_pos.mpr ht).ne'
   obtain ⟨g, hg, hbound⟩ := exists_integrable_bound_mul_log_deriv hμ ht
@@ -141,7 +151,7 @@ private theorem hasDerivAt_integral_smoothedDensity_mul_log (hμ : MemLp id 2 μ
     refine ((hasDerivAt_mul_log (smoothedDensity_pos hsu y).ne').comp u hd).congr_deriv ?_
     unfold p
     field_simp
-  obtain ⟨hi, hd⟩ := hasDerivAt_integral_of_dominated_loc_of_deriv_le
+  obtain ⟨_, hd⟩ := hasDerivAt_integral_of_dominated_loc_of_deriv_le
     (F := fun u y ↦ p u y * log (p u y))
     (F' := fun u y ↦ (log (p u y) + 1) * Δ (p u) y / 2)
     (Ioo_mem_nhds (half_lt_self ht) (by linarith : t < 2 * t))
@@ -150,21 +160,7 @@ private theorem hasDerivAt_integral_smoothedDensity_mul_log (hμ : MemLp id 2 μ
     ((((hm t).log.add_const 1).mul hc.continuous_laplacian.measurable).div_const 2
       |>.aestronglyMeasurable)
     (.of_forall hbound) hg (.of_forall hdiff)
-  rw [integral_div] at hd
-  refine ⟨locationFisherInformation_eq_neg_integral_mul_laplacian hc (smoothedDensity_pos hs)
-    (integrable_smoothedDensity_mul_log hμ √t) ?_, hd⟩
-  simpa only [div_mul_cancel₀ _ (two_ne_zero : (2 : ℝ) ≠ 0)] using hi.mul_const 2
-
-/-- At any nonzero noise level `s`, the Gaussian smoothing of a finite measure with finite
-second moment has finite location Fisher information. -/
-theorem locationFisherInformation_smoothedDensity_ne_top (hμ : MemLp id 2 μ) (hs : s ≠ 0) :
-    locationFisherInformation (smoothedDensity μ 1 s) ≠ ⊤ := by
-  have hp : smoothedDensity μ 1 √(s ^ 2) = smoothedDensity μ 1 s := by
-    funext y
-    rw [smoothedDensity_apply, sq_sqrt (sq_nonneg s), smoothedDensity_apply]
-  apply EReal.coe_ennreal_eq_top_iff.not.mp
-  rw [← hp, (hasDerivAt_integral_smoothedDensity_mul_log hμ (sq_pos_of_ne_zero hs)).1]
-  exact EReal.coe_ne_top _
+  rwa [integral_div] at hd
 
 /-- **De Bruijn's identity.** For any finite measure with a finite second moment, the
 differential entropy after convolution with a centered Gaussian of covariance `t • 1`
@@ -173,7 +169,14 @@ positive variance `t`. In particular the initial measure need not have a density
 theorem hasDerivAt_differentialEntropy_conv (hμ : MemLp id 2 μ) (ht : 0 < t) :
     HasDerivAt (fun u : ℝ ↦ (differentialEntropy (μ ∗ multivariateGaussian 0 (u • 1))).toReal)
       ((locationFisherInformation (smoothedDensity μ 1 √t)).toReal / 2) t := by
-  obtain ⟨hJ, hd⟩ := hasDerivAt_integral_smoothedDensity_mul_log hμ ht
+  by_cases hz : μ = 0
+  · subst μ
+    simp only [Measure.zero_conv, smoothedDensity_zero, locationFisherInformation_def,
+      Pi.zero_apply, div_zero, ENNReal.ofReal_zero, lintegral_zero, ENNReal.toReal_zero, zero_div]
+    exact hasDerivAt_const _ _
+  have : NeZero μ := ⟨hz⟩
+  have hJ := locationFisherInformation_smoothedDensity_eq_neg_integral_mul_laplacian hμ ht
+  have hd := hasDerivAt_integral_smoothedDensity_mul_log hμ ht
   rw [← EReal.toReal_coe_ennreal, hJ, EReal.toReal_coe, neg_div]
   refine hd.neg.congr_of_eventuallyEq ?_
   filter_upwards [lt_mem_nhds ht] with u hu
