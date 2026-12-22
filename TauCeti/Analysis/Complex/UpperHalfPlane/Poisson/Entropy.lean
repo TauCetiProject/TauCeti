@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.InformationTheory.KullbackLeibler.Basic
+public import TauCeti.Analysis.Complex.Pick.Nevanlinna
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 public import TauCeti.MeasureTheory.Group.Circle
 import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
-import TauCeti.Analysis.Complex.Pick.Nevanlinna
 import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Cayley
 import TauCeti.InformationTheory.KullbackLeibler.Reciprocal
 
@@ -34,6 +34,10 @@ The map `C` is injective and misses the point `1`, so the atom and the image of 
 * `MeasureTheory.Measure.cayleyCircleMeasure`: the measure
   `ν = C_*(dμ / (π (1 + x²))) + β δ₁` on the circle,
   finite for a Poisson-finite `μ` and a finite `β` (`TauCeti.isFiniteMeasure_cayleyCircleMeasure`).
+* `MeasureTheory.Measure.cayleyCircleMeasure_apply_one` and
+  `MeasureTheory.Measure.cayleyPushforward_cayleyCircleMeasure`: `ν` has mass `β` at `1`, and its
+  Cayley pushforward to the real line is `dμ / (π (1 + x²))`.
+* `TauCeti.cayleyCircleMeasure_volume_zero`: for `μ = dx` and `β = 0`, `ν = σ`.
 * `TauCeti.rnDeriv_cayleyCircleMeasure_normalizedCircleArcLength_comp_boundaryCayley`: the density
   of `ν` relative to `σ`.
 * `TauCeti.klDiv_normalizedCircleArcLength_cayleyCircleMeasure`: the entropy formula.
@@ -67,6 +71,29 @@ theorem _root_.MeasureTheory.Measure.cayleyCircleMeasure_def (μ : Measure ℝ) 
       (μ.withDensity (cauchyPDF 0 1)).map boundaryCayley +
         β • Measure.dirac 1 :=
   (rfl)
+
+/-- The measure `C_*(dμ / (π (1 + x²))) + β δ₁` has mass `β` at `1`, which the boundary Cayley map
+misses. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.cayleyCircleMeasure_apply_one (μ : Measure ℝ) (β : ℝ≥0∞) :
+    μ.cayleyCircleMeasure β {1} = β := by
+  rw [Measure.cayleyCircleMeasure_def, add_apply, Measure.map_boundaryCayley_apply_one]
+  simp
+
+/-- The Cayley pushforward of `C_*(dμ / (π (1 + x²))) + β δ₁` to the real line is
+`dμ / (π (1 + x²))`. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.cayleyPushforward_cayleyCircleMeasure (μ : Measure ℝ)
+    (β : ℝ≥0∞) : (μ.cayleyCircleMeasure β).cayleyPushforward = μ.withDensity (cauchyPDF 0 1) := by
+  rw [Measure.cayleyCircleMeasure_def, Measure.cayleyPushforward_map_boundaryCayley_add_smul_dirac]
+
+/-- **The free case.** For Lebesgue measure and no atom, `C_*(dx / (π (1 + x²)))` is normalised arc
+length. -/
+@[simp]
+theorem cayleyCircleMeasure_volume_zero :
+    (volume : Measure ℝ).cayleyCircleMeasure 0 = normalizedCircleArcLength := by
+  rw [Measure.cayleyCircleMeasure_def, zero_smul, add_zero,
+    ← cauchyMeasure_of_scale_ne_zero 0 one_ne_zero, map_boundaryCayley_cauchyMeasure]
 
 variable {μ : Measure ℝ} {β : ℝ≥0∞}
 

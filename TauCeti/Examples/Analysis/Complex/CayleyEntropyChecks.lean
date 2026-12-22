@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Entropy
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Cayley
 
 /-!
 # Checks for the entropy of arc length relative to a measure on the real line
@@ -23,7 +22,7 @@ For a Poisson-finite measure `μ` on the real line and `β ≥ 0`, let `ν` be t
 
 public section
 
-open InformationTheory MeasureTheory ProbabilityTheory Set
+open InformationTheory MeasureTheory Set
 open scoped ENNReal Real
 
 namespace TauCeti.Examples.CayleyEntropy
@@ -32,8 +31,7 @@ namespace TauCeti.Examples.CayleyEntropy
 divergence is `0`. -/
 theorem klDiv_volume :
     klDiv normalizedCircleArcLength ((volume : Measure ℝ).cayleyCircleMeasure 0) = 0 := by
-  rw [Measure.cayleyCircleMeasure_def, zero_smul, add_zero,
-    ← cauchyMeasure_of_scale_ne_zero 0 one_ne_zero, map_boundaryCayley_cauchyMeasure, klDiv_self]
+  rw [cayleyCircleMeasure_volume_zero, klDiv_self]
 
 /-- For `μ = 2 dx` and `β = 0` the divergence is `1 - log 2`. The mass correction `ν(X) - 1 = 1` is
 needed: without it the value would be negative. -/

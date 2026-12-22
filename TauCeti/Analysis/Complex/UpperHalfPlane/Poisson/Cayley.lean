@@ -87,6 +87,7 @@ theorem integrable_upperHalfPlanePoissonMeasure_of_circleIntegrable {h : ℝ →
 
 /-- **The Cayley image of the standard Cauchy distribution is normalised arc length**:
 `C_*(dx / (π (1 + x ^ 2))) = dθ / 2π` for the boundary Cayley map `C`. -/
+@[simp]
 theorem map_boundaryCayley_cauchyMeasure :
     (ProbabilityTheory.cauchyMeasure 0 1).map boundaryCayley = normalizedCircleArcLength := by
   have hA : Measurable cayleyAngle :=

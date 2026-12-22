@@ -208,10 +208,12 @@ theorem circleDensityMeasure_eq_withDensity {φ : ℂ → ℝ}
     Measure.map_smul _ hexp.aemeasurable, normalizedCircleArcLength_def, withDensity_smul_measure]
   congr 1
   ext s hs
+  have hφs : AEMeasurable (fun z : Circle ↦ ENNReal.ofReal (φ z))
+      (((volume.restrict (Ioc 0 (2 * π))).restrict (Circle.exp ⁻¹' s)).map Circle.exp) := by
+    rw [← Measure.restrict_map hexp hs, hmap]
+    exact hφ.ennreal_ofReal.restrict
   rw [Measure.map_apply hexp hs, withDensity_apply _ (hexp hs), withDensity_apply _ hs, ← hmap,
-    Measure.restrict_map hexp hs, lintegral_map' _ hexp.aemeasurable]
-  rw [← Measure.restrict_map hexp hs, hmap]
-  exact hφ.ennreal_ofReal.restrict
+    Measure.restrict_map hexp hs, lintegral_map' hφs hexp.aemeasurable]
 
 /-- The circle measure of density `1` is normalised arc length. -/
 @[simp]
