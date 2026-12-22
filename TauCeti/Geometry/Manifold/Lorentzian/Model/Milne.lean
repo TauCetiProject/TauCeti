@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.Cone
 public import TauCeti.Geometry.Manifold.Lorentzian.Minkowski
 public import TauCeti.Geometry.Manifold.Lorentzian.RobertsonWalker.Interval
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
@@ -14,7 +15,6 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 import TauCeti.Geometry.Manifold.Immersion.Differential
 import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
-import TauCeti.Geometry.Manifold.MFDeriv.Opens
 
 /-!
 # The Milne region
@@ -58,26 +58,16 @@ namespace TauCeti.Manifold
 
 variable {k : ℕ∞ω}
 
-/-- The positive times. -/
-@[expose]
-def positiveTimes : Opens ℝ :=
-  ⟨Ioi 0, isOpen_Ioi⟩
-
-/-- A real number is a positive time exactly when it is positive. -/
-@[simp]
-theorem mem_positiveTimes {t : ℝ} : t ∈ positiveTimes ↔ 0 < t :=
-  Iff.rfl
-
 variable (k) in
 /-- The **Milne region**: the Lorentzian metric `-dt² + t² dx²` on `(0, ∞) × ℝ`, of any class
 `C^k`. -/
-def milneMetric : LorentzianMetric (𝓘(ℝ).prod 𝓘(ℝ)) (positiveTimes × ℝ) k :=
+def milneMetric : LorentzianMetric (𝓘(ℝ).prod 𝓘(ℝ)) (Cone.radiusDomain × ℝ) k :=
   robertsonWalkerMetricOn (fun t ↦ (t : ℝ)) contMDiff_subtypeVal
-    (fun t ↦ (mem_positiveTimes.mp t.property).ne') ((riemannianMetricVectorSpace ℝ).ofLE le_top)
+    (fun t ↦ (Cone.coe_radiusDomain_pos t).ne') ((riemannianMetricVectorSpace ℝ).ofLE le_top)
 
 /-- The metric of the Milne region is `-dt² + t² dx²`. -/
 @[simp]
-theorem milneMetric_apply (p : positiveTimes × ℝ) (v w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
+theorem milneMetric_apply (p : Cone.radiusDomain × ℝ) (v w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
     milneMetric k p v w =
       -(NormedSpace.fromTangentSpace (p.1 : ℝ)
             (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p v).1) *
@@ -118,50 +108,46 @@ theorem minkowskiPlaneMetric_apply (p : ℝ × ℝ) (v w : TangentSpace (𝓘(�
 
 /-- The map `(t, x) ↦ (t cosh x, t sinh x)` of the Milne region to the Minkowski plane. -/
 @[expose]
-def milneToMinkowski (p : positiveTimes × ℝ) : ℝ × ℝ :=
+def milneToMinkowski (p : Cone.radiusDomain × ℝ) : ℝ × ℝ :=
   (p.1 * Real.cosh p.2, p.1 * Real.sinh p.2)
+
+/-- The components of `milneToMinkowski` are the cone parametrizations of `cosh` and `sinh`. -/
+private theorem milneToMinkowski_eq_parametrization :
+    milneToMinkowski =
+      fun p ↦ (Cone.parametrization Real.cosh p, Cone.parametrization Real.sinh p) :=
+  funext fun p ↦ Prod.ext (Cone.parametrization_def _ p).symm (Cone.parametrization_def _ p).symm
 
 /-- The map of the Milne region to the Minkowski plane is of every class. -/
 theorem contMDiff_milneToMinkowski :
-    ContMDiff (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) k milneToMinkowski :=
-  ((contMDiff_subtypeVal.comp contMDiff_fst).mul
-    (Real.contDiff_cosh.contMDiff.comp contMDiff_snd)).prodMk
-      ((contMDiff_subtypeVal.comp contMDiff_fst).mul
-        (Real.contDiff_sinh.contMDiff.comp contMDiff_snd))
+    ContMDiff (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) k milneToMinkowski := by
+  rw [milneToMinkowski_eq_parametrization]
+  exact (Cone.contMDiff_parametrization Real.contDiff_cosh.contMDiff).prodMk
+    (Cone.contMDiff_parametrization Real.contDiff_sinh.contMDiff)
 
-/-- The differential of `(t, x) ↦ t φ(x)`. -/
-private theorem mvfderiv_time_mul {φ : ℝ → ℝ} (hφ : ContDiff ℝ 1 φ) {φ' : ℝ}
-    {p : positiveTimes × ℝ} (hφ' : HasDerivAt φ φ' p.2) (v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
-    mvfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (fun q : positiveTimes × ℝ ↦ (q.1 : ℝ) * φ q.2) p v =
+/-- The differential of the cone parametrization `(t, x) ↦ t φ(x)` of a real function. -/
+private theorem mvfderiv_parametrization_real {φ : ℝ → ℝ} {φ' : ℝ} {p : Cone.radiusDomain × ℝ}
+    (hφ : HasDerivAt φ φ' p.2) (v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
+    mvfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (Cone.parametrization φ) p v =
       φ p.2 * NormedSpace.fromTangentSpace (p.1 : ℝ)
           (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p v).1) +
         p.1 * φ' * NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2 := by
-  have hd : MDifferentiableAt (𝓘(ℝ).prod 𝓘(ℝ)) 𝓘(ℝ)
-      (fun q : positiveTimes × ℝ ↦ (q.1 : ℝ) * φ q.2) p :=
-    ((contMDiff_subtypeVal.comp contMDiff_fst).mul
-      (hφ.contMDiff.comp contMDiff_snd)).mdifferentiable one_ne_zero p
-  have h2 (c : ℝ) : fderiv ℝ (fun y ↦ (p.1 : ℝ) * φ y) p.2 c = p.1 * φ' * c := by
-    rw [(hφ'.const_mul (p.1 : ℝ)).hasFDerivAt.fderiv]
+  have h (c : ℝ) : fderiv ℝ φ p.2 c = φ' * c := by
+    rw [hφ.hasFDerivAt.fderiv]
     simp [mul_comm]
-  have h0 (c : ℝ) : fderiv ℝ (fun r : ℝ ↦ r * φ p.2) (p.1 : ℝ) c = φ p.2 * c := by
-    have h : HasDerivAt (fun r : ℝ ↦ r * φ p.2) (φ p.2) (p.1 : ℝ) := by
-      simpa using (hasDerivAt_id (p.1 : ℝ)).mul_const (φ p.2)
-    rw [h.hasFDerivAt.fderiv]
-    simp [mul_comm]
-  have h1 (u : TangentSpace 𝓘(ℝ) p.1) :
-      mvfderiv 𝓘(ℝ) (fun y : positiveTimes ↦ (y : ℝ) * φ p.2) p.1 u =
-        φ p.2 * NormedSpace.fromTangentSpace (p.1 : ℝ)
-          (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 u) := by
-    refine (DFunLike.congr_fun
-      (mvfderiv_comp_subtype_val (J := 𝓘(ℝ)) (fun r : ℝ ↦ r * φ p.2) p.1) u).trans ?_
-    refine (mvfderiv_eq_fderiv_apply _ _ _).trans ((h0 _).trans ?_)
-    rw [tangentSpaceOpenEquiv_apply]
-    rfl
-  rw [hd.mvfderiv_prod_eq_add_apply v, tangentSpaceProdEquiv_apply]
-  exact congrArg₂ (· + ·) (h1 _) ((mvfderiv_eq_fderiv_apply _ _ _).trans (h2 _))
+  have e1 : mvfderiv 𝓘(ℝ) φ p.2 (tangentSpaceProdEquiv p v).2 =
+      φ' * NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2 :=
+    (mvfderiv_eq_fderiv_apply _ _ _).trans (h _)
+  have e2 : mvfderiv 𝓘(ℝ) (Subtype.val : Cone.radiusDomain → ℝ) p.1 (tangentSpaceProdEquiv p v).1 =
+      NormedSpace.fromTangentSpace (p.1 : ℝ)
+        (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p v).1) :=
+    (mvfderiv_subtype_val_apply _ _).trans (tangentSpaceOpenEquiv_apply _ _).symm
+  rw [Cone.mvfderiv_parametrization_apply
+    (mdifferentiableAt_iff_differentiableAt.mpr hφ.differentiableAt) v, e1, e2, smul_eq_mul,
+    smul_eq_mul]
+  ring
 
 /-- The time component of the differential of `milneToMinkowski`. -/
-theorem fst_mfderiv_milneToMinkowski (p : positiveTimes × ℝ)
+theorem fst_mfderiv_milneToMinkowski (p : Cone.radiusDomain × ℝ)
     (v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
     NormedSpace.fromTangentSpace (milneToMinkowski p).1 (tangentSpaceProdEquiv (milneToMinkowski p)
         (mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) milneToMinkowski p v)).1 =
@@ -169,13 +155,16 @@ theorem fst_mfderiv_milneToMinkowski (p : positiveTimes × ℝ)
           (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p v).1) +
         p.1 * Real.sinh p.2 * NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2 := by
   have hd := (contMDiff_milneToMinkowski (k := 1)).mdifferentiable one_ne_zero p
-  rw [← mvfderiv_time_mul Real.contDiff_cosh (Real.hasDerivAt_cosh p.2) v,
+  have h : mvfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (fun q ↦ (milneToMinkowski q).1) p v =
+      mvfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (Cone.parametrization Real.cosh) p v := by
+    rw [milneToMinkowski_eq_parametrization]
+  rw [← mvfderiv_parametrization_real (Real.hasDerivAt_cosh p.2) v, ← h,
     mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, tangentSpaceProdEquiv_apply]
   exact congrArg _ ((mfderiv_fst_apply (I := 𝓘(ℝ)) (J := 𝓘(ℝ)) (milneToMinkowski p) _).symm.trans
     (mfderiv_comp_apply p mdifferentiableAt_fst hd v).symm)
 
 /-- The space component of the differential of `milneToMinkowski`. -/
-theorem snd_mfderiv_milneToMinkowski (p : positiveTimes × ℝ)
+theorem snd_mfderiv_milneToMinkowski (p : Cone.radiusDomain × ℝ)
     (v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
     NormedSpace.fromTangentSpace (milneToMinkowski p).2 (tangentSpaceProdEquiv (milneToMinkowski p)
         (mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) milneToMinkowski p v)).2 =
@@ -183,14 +172,17 @@ theorem snd_mfderiv_milneToMinkowski (p : positiveTimes × ℝ)
           (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p v).1) +
         p.1 * Real.cosh p.2 * NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2 := by
   have hd := (contMDiff_milneToMinkowski (k := 1)).mdifferentiable one_ne_zero p
-  rw [← mvfderiv_time_mul Real.contDiff_sinh (Real.hasDerivAt_sinh p.2) v,
+  have h : mvfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (fun q ↦ (milneToMinkowski q).2) p v =
+      mvfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (Cone.parametrization Real.sinh) p v := by
+    rw [milneToMinkowski_eq_parametrization]
+  rw [← mvfderiv_parametrization_real (Real.hasDerivAt_sinh p.2) v, ← h,
     mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, tangentSpaceProdEquiv_apply]
   exact congrArg _ ((mfderiv_snd_apply (I := 𝓘(ℝ)) (J := 𝓘(ℝ)) (milneToMinkowski p) _).symm.trans
     (mfderiv_comp_apply p mdifferentiableAt_snd hd v).symm)
 
 /-- **The Milne region is isometrically immersed in the Minkowski plane**: `milneToMinkowski` pulls
 the metric of the Minkowski plane back to the metric of the Milne region. -/
-theorem minkowskiPlaneMetric_mfderiv_milneToMinkowski (p : positiveTimes × ℝ)
+theorem minkowskiPlaneMetric_mfderiv_milneToMinkowski (p : Cone.radiusDomain × ℝ)
     (v w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
     minkowskiPlaneMetric k (milneToMinkowski p)
         (mfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (𝓘(ℝ).prod 𝓘(ℝ)) milneToMinkowski p v)
@@ -210,7 +202,7 @@ theorem minkowskiPlaneMetric_mfderiv_milneToMinkowski (p : positiveTimes × ℝ)
 /-- The map of the Milne region to the Minkowski plane is injective. -/
 theorem injective_milneToMinkowski : Function.Injective milneToMinkowski := by
   rintro ⟨⟨s, hs⟩, x⟩ ⟨⟨t, ht⟩, y⟩ h
-  rw [mem_positiveTimes] at hs ht
+  rw [Cone.mem_radiusDomain] at hs ht
   have h1 : s * Real.cosh x = t * Real.cosh y := congrArg Prod.fst h
   have h2 : s * Real.sinh x = t * Real.sinh y := congrArg Prod.snd h
   have hst : s = t := by
@@ -226,7 +218,7 @@ theorem range_milneToMinkowski : range milneToMinkowski = {q : ℝ × ℝ | |q.2
   ext ⟨T, X⟩
   constructor
   · rintro ⟨⟨⟨t, ht⟩, x⟩, h⟩
-    rw [mem_positiveTimes] at ht
+    rw [Cone.mem_radiusDomain] at ht
     obtain rfl : t * Real.cosh x = T := congrArg Prod.fst h
     obtain rfl : t * Real.sinh x = X := congrArg Prod.snd h
     rw [mem_ofPred_eq, abs_mul, abs_of_pos ht, Real.abs_sinh]
@@ -235,7 +227,7 @@ theorem range_milneToMinkowski : range milneToMinkowski = {q : ℝ × ℝ | |q.2
     have hT : 0 < T := (abs_nonneg X).trans_lt h
     have hpos : 0 < T ^ 2 - X ^ 2 := sub_pos.mpr (sq_lt_sq.mpr (h.trans_eq (abs_of_pos hT).symm))
     have ht := Real.sqrt_pos.mpr hpos
-    refine ⟨(⟨√(T ^ 2 - X ^ 2), mem_positiveTimes.mpr ht⟩, Real.arsinh (X / √(T ^ 2 - X ^ 2))),
+    refine ⟨(⟨√(T ^ 2 - X ^ 2), Cone.mem_radiusDomain.mpr ht⟩, Real.arsinh (X / √(T ^ 2 - X ^ 2))),
       Prod.ext ?_ ?_⟩
     · have hc : 1 + (X / √(T ^ 2 - X ^ 2)) ^ 2 = (T / √(T ^ 2 - X ^ 2)) ^ 2 := by
         rw [div_pow, div_pow, Real.sq_sqrt hpos.le]
