@@ -57,7 +57,7 @@ variable (G : C) [MonObj G] {X Y : C} [ModObj G X] [ModObj G Y]
 variable {G} in
 /-- The action morphism on a point `r` of `G ⊗ X` is the action of its first component on its second
 component. -/
-@[to_additive comp_vadd_eq_fst_vadd_snd
+@[to_additive
 /-- The additive action morphism on a point `r` of `G ⊗ X` is the action of its first component on
 its second component. -/]
 theorem comp_smul_eq_fst_smul_snd {T : C} (r : T ⟶ G ⊗ X) :

@@ -430,12 +430,14 @@ variable [HasPullbacks C]
 variable (J G U) in
 /-- The functor from the groupoid of sections of `G` over `U` to the fibre of the quotient stack
 over `U`: the fibre at `U` of the projection from the prestack of `G` to the quotient stack. On
-objects it is the projection `X ⟶ [X/R]` (`TauCeti.Stack.quotient.π_app_obj`). -/
+objects it is the projection `X ⟶ [X/R]` (`TauCeti.Stack.quotient.π_app_obj`).
+
+It is exposed because the statements about its values, such as `sec_unitFunctor_obj`, use that the
+covering family of a value is the identity of `U`, indexed by `PUnit`. -/
+@[expose]
 def unitFunctor [(toPseudofunctor.{w'} G).IsPrestack J] :
     Fiber.{w'} G (op U) ⥤ Obj.{w} J (toPseudofunctor.{w'} G) U :=
   Obj.toObjFunctor J (toPseudofunctor.{w'} G) U
-
-variable [(toPseudofunctor.{w'} G).IsPrestack J] (x : Fiber.{w'} G (op U))
 
 variable (J G) in
 /-- The projection `π : X ⟶ [X/R]` sends a section `y` of `X` over `U` to the value of `unitFunctor`
@@ -444,6 +446,8 @@ lemma π_app_obj [(toPseudofunctor.{max (w + 1) u v} G).IsPrestack J] (y : G.X.o
     ((π J G).app (.mk (op U))).toFunctor.obj ((ofPresheaf.objEquiv (op U)).symm y) =
       (unitFunctor.{max (w + 1) u v} J G U).obj ⟨y⟩ :=
   (rfl)
+
+variable [(toPseudofunctor.{w'} G).IsPrestack J] (x : Fiber.{w'} G (op U))
 
 /-- The section of the image in the quotient stack of a section `x` of `X` over `U`, over the
 covering family of the identity of `U`, is `x`. -/
