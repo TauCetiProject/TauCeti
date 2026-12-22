@@ -647,24 +647,6 @@ theorem stableHsymmPart_eq_sum_kostkaNumber_smul_stableSchur (μ : n.Partition) 
   stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
     simp [hsymmPart_eq_sum_kostkaNumber_smul_schurPoly]
 
-/-- **`e_μ = ∑_λ K_{λᵗμ} s_λ`**: the elementary product symmetric function of a partition `μ` of
-`n` expands in the Schur functions of degree `n`, the coefficient of `s_λ` being the Kostka number
-`K_{λᵗμ}` of the conjugate partition `λᵗ`. -/
-theorem stableEsymmPart_eq_sum_kostkaNumber_conjugate_smul_stableSchur (μ : n.Partition) :
-    stableEsymmPart R μ =
-      ∑ ν : n.Partition, (kostkaNumber ν.conjugate μ : R) • stableSchur R ν := by
-  -- Over `ℤ`, apply `ω` to `h_μ = ∑_λ K_{λμ} s_λ` and reindex the sum by conjugation.
-  have hℤ : stableEsymmPart ℤ μ =
-      ∑ ν : n.Partition, (kostkaNumber ν.conjugate μ : ℤ) • stableSchur ℤ ν := by
-    rw [← stableOmega_stableHsymmPart, stableHsymmPart_eq_sum_kostkaNumber_smul_stableSchur,
-      map_sum]
-    exact Fintype.sum_bijective _ (Function.Involutive.bijective
-      _root_.Nat.Partition.conjugate_conjugate) _ _ fun ν => by
-        simp [_root_.Nat.Partition.conjugate_conjugate]
-  -- The coefficients are natural numbers, so the identity holds over `R` as well.
-  simpa using stableSymmetricMap_natCastRingHom_eq_sum_smul_stableSchur (R := R) (S := ℤ)
-    (x := stableEsymmPart ℕ μ) (by simpa using hℤ)
-
 end Kostka
 
 section KostkaCommRing
@@ -683,9 +665,21 @@ theorem stableSchurBasis_repr_stableHsymmPart (μ ν : n.Partition) :
 @[simp]
 theorem stableSchurBasis_repr_stableEsymmPart (μ ν : n.Partition) :
     (stableSchurBasis R n).repr (stableEsymmPart R μ) ν = kostkaNumber ν.conjugate μ := by
-  simp [stableEsymmPart_eq_sum_kostkaNumber_conjugate_smul_stableSchur, Finsupp.single_apply]
+  rw [← stableOmega_stableHsymmPart, stableSchurBasis_repr_stableOmega,
+    stableSchurBasis_repr_stableHsymmPart]
 
 end KostkaCommRing
+
+/-- **`e_μ = ∑_λ K_{λᵗμ} s_λ`**: the elementary product symmetric function of a partition `μ` of
+`n` expands in the Schur functions of degree `n`, the coefficient of `s_λ` being the Kostka number
+`K_{λᵗμ}` of the conjugate partition `λᵗ`. -/
+theorem stableEsymmPart_eq_sum_kostkaNumber_conjugate_smul_stableSchur (R : Type*) [CommSemiring R]
+    {n : ℕ} (μ : n.Partition) :
+    stableEsymmPart R μ =
+      ∑ ν : n.Partition, (kostkaNumber ν.conjugate μ : R) • stableSchur R ν := by
+  simpa using stableSymmetricMap_eq_sum_smul_stableSchur_of_repr (f := Nat.castRingHom ℤ)
+    Nat.cast_injective (Nat.castRingHom R) (x := stableEsymmPart ℕ μ)
+    (c := fun ν => kostkaNumber ν.conjugate μ) fun ν => by simp
 
 section Rat
 

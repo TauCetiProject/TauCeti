@@ -31,17 +31,17 @@ commutative semiring.
 
 ## Main results
 
-* `TauCeti.SymmetricFunction.hallInner_of_stableHsymmPart_skewSchur`,
-  `TauCeti.SymmetricFunction.hallInner_of_stableEsymmPart_skewSchur`:
+* `Nat.Partition.hallInner_of_stableHsymmPart_skewSchur`,
+  `Nat.Partition.hallInner_of_stableEsymmPart_skewSchur`:
   `⟨h_μ, s_(λ/ν)⟩ = K_(λ/ν, μ)` and `⟨e_μ, s_(λ/ν)⟩ = K_(λᵗ/νᵗ, μ)`.
-* `TauCeti.SymmetricFunction.stableSchurBasis_repr_of_stableSchur_mul_of_stableHsymmPart_apply`,
-  `TauCeti.SymmetricFunction.stableSchurBasis_repr_of_stableSchur_mul_of_stableEsymmPart_apply`:
+* `Nat.Partition.stableSchurBasis_repr_of_stableSchur_mul_of_stableHsymmPart_apply`,
+  `Nat.Partition.stableSchurBasis_repr_of_stableSchur_mul_of_stableEsymmPart_apply`:
   the Schur coordinates of `s_ν h_μ` and `s_ν e_μ`, in every degree.
-* `TauCeti.SymmetricFunction.of_stableSchur_mul_of_stableHsymmPart`,
-  `TauCeti.SymmetricFunction.of_stableSchur_mul_of_stableEsymmPart`: the expansions of `s_ν h_μ`
+* `Nat.Partition.of_stableSchur_mul_of_stableHsymmPart`,
+  `Nat.Partition.of_stableSchur_mul_of_stableEsymmPart`: the expansions of `s_ν h_μ`
   and `s_ν e_μ` in the ring of symmetric functions;
-  `TauCeti.stableSymmetricMul_stableSchur_stableHsymmPart`,
-  `TauCeti.stableSymmetricMul_stableSchur_stableEsymmPart`: the same in degree `|ν| + |μ|`.
+  `Nat.Partition.stableSymmetricMul_stableSchur_stableHsymmPart`,
+  `Nat.Partition.stableSymmetricMul_stableSchur_stableEsymmPart`: the same in degree `|ν| + |μ|`.
 
 ## References
 
@@ -57,17 +57,17 @@ commutative semiring.
   `EnumerativeCombinatorics/SymmetricFunction/Schur/SkewAdjoint.lean`: the Lean theorems
   `EnumerativeCombinatorics.hallInner_hsymmPartFun_skewSchurFun` and
   `EnumerativeCombinatorics.schurFun_mul_esymmPartFun`, of which
-  `TauCeti.SymmetricFunction.hallInner_of_stableHsymmPart_skewSchur` and
-  `TauCeti.SymmetricFunction.of_stableSchur_mul_of_stableEsymmPart` are the counterparts here.
+  `Nat.Partition.hallInner_of_stableHsymmPart_skewSchur` and
+  `Nat.Partition.of_stableSchur_mul_of_stableEsymmPart` are the counterparts here.
 -/
 
 public section
 
-open DirectSum YoungDiagram
+namespace Nat.Partition
 
-namespace TauCeti
+open DirectSum YoungDiagram TauCeti TauCeti.SymmetricFunction
 
-namespace SymmetricFunction
+section CommRing
 
 variable {R : Type*} [CommRing R] {n : ℕ}
 
@@ -100,8 +100,7 @@ theorem stableSchurBasis_repr_of_stableSchur_mul_of_stableHsymmPart_apply {m k :
     (stableSchurBasis R k).repr
         ((of _ m (stableSchur R ν) * of _ n (stableHsymmPart R μ) : SymmetricFunction R) k) lam =
       (skewKostkaNumber (ofPartition ν) (ofPartition lam) (ofPartition μ).rowLen : R) := by
-  rw [← hallInner_of_stableSchur_left, ← hallInner_skew, ← skewSchur_ofPartition, hallInner_comm,
-    hallInner_of_stableHsymmPart_skewSchur]
+  rw [stableSchurBasis_repr_of_stableSchur_mul_apply, hallInner_of_stableHsymmPart_skewSchur]
 
 /-- **The Schur coordinates of `s_ν e_μ` are skew Kostka numbers of transposed shapes**: the
 coordinate of `s_ν e_μ` at `s_λ` is `K_(λᵗ/νᵗ, μ)`, for partitions `λ` of every `k`; both sides
@@ -113,29 +112,13 @@ theorem stableSchurBasis_repr_of_stableSchur_mul_of_stableEsymmPart_apply {m k :
         ((of _ m (stableSchur R ν) * of _ n (stableEsymmPart R μ) : SymmetricFunction R) k) lam =
       (skewKostkaNumber (ofPartition ν).transpose (ofPartition lam).transpose
         (ofPartition μ).rowLen : R) := by
-  rw [← hallInner_of_stableSchur_left, ← hallInner_skew, ← skewSchur_ofPartition, hallInner_comm,
-    hallInner_of_stableEsymmPart_skewSchur]
+  rw [stableSchurBasis_repr_of_stableSchur_mul_apply, hallInner_of_stableEsymmPart_skewSchur]
 
-end SymmetricFunction
+end CommRing
 
 section CommSemiring
 
 variable {R : Type*} [CommSemiring R] {m n : ℕ}
-
-/-- If the Schur coordinates of `s_ν y` over `ℤ` are natural numbers `c_λ`, where `y` is a symmetric
-function of degree `n` with natural coefficients, then `s_ν y = ∑_λ c_λ s_λ` over every commutative
-semiring. -/
-private theorem stableSymmetricMul_stableSchur_eq_sum_of_int (ν : m.Partition)
-    (y : stableSymmetricSubmodule ℕ n) (c : (m + n).Partition → ℕ)
-    (h : ∀ lam, (stableSchurBasis ℤ (m + n)).repr
-      ((of _ m (stableSchur ℤ ν) * of _ n (stableSymmetricMap (Nat.castRingHom ℤ) n y) :
-        SymmetricFunction ℤ) (m + n)) lam = c lam) :
-    stableSymmetricMul R m n (stableSchur R ν) (stableSymmetricMap (Nat.castRingHom R) n y) =
-      ∑ lam, (c lam : R) • stableSchur R lam := by
-  simp only [of_mul_of, of_eq_same, gMul_mul_stableSymmetricSubmodule] at h
-  simpa using stableSymmetricMap_natCastRingHom_eq_sum_smul_stableSchur (R := R) (S := ℤ)
-    (x := stableSymmetricMul ℕ m n (stableSchur ℕ ν) y) <|
-    (stableSchurBasis ℤ (m + n)).ext_elem fun lam => by simp [h, Finsupp.single_apply]
 
 /-- **`s_ν h_μ = ∑_λ K_(λ/ν, μ) s_λ`** in degree `m + n`: the product of the Schur function of a
 partition `ν` of `m` with the complete homogeneous product of a partition `μ` of `n` expands in the
@@ -146,10 +129,11 @@ theorem stableSymmetricMul_stableSchur_stableHsymmPart (ν : m.Partition) (μ : 
       ∑ lam : (m + n).Partition,
         (skewKostkaNumber (ofPartition ν) (ofPartition lam) (ofPartition μ).rowLen : R) •
           stableSchur R lam := by
-  simpa only [stableSymmetricMap_stableHsymmPart] using
-    stableSymmetricMul_stableSchur_eq_sum_of_int (R := R) ν (stableHsymmPart ℕ μ) _ fun lam => by
-      rw [stableSymmetricMap_stableHsymmPart,
-        SymmetricFunction.stableSchurBasis_repr_of_stableSchur_mul_of_stableHsymmPart_apply]
+  simpa using stableSymmetricMap_eq_sum_smul_stableSchur_of_repr (f := Nat.castRingHom ℤ)
+    Nat.cast_injective (Nat.castRingHom R)
+    (x := stableSymmetricMul ℕ m n (stableSchur ℕ ν) (stableHsymmPart ℕ μ)) fun lam => by
+      simpa [of_mul_of, gMul_mul_stableSymmetricSubmodule] using
+        stableSchurBasis_repr_of_stableSchur_mul_of_stableHsymmPart_apply (R := ℤ) ν μ lam
 
 /-- **`s_ν e_μ = ∑_λ K_(λᵗ/νᵗ, μ) s_λ`** in degree `m + n`: the product of the Schur function of a
 partition `ν` of `m` with the elementary product of a partition `μ` of `n` expands in the Schur
@@ -160,12 +144,11 @@ theorem stableSymmetricMul_stableSchur_stableEsymmPart (ν : m.Partition) (μ : 
       ∑ lam : (m + n).Partition,
         (skewKostkaNumber (ofPartition ν).transpose (ofPartition lam).transpose
           (ofPartition μ).rowLen : R) • stableSchur R lam := by
-  simpa only [stableSymmetricMap_stableEsymmPart] using
-    stableSymmetricMul_stableSchur_eq_sum_of_int (R := R) ν (stableEsymmPart ℕ μ) _ fun lam => by
-      rw [stableSymmetricMap_stableEsymmPart,
-        SymmetricFunction.stableSchurBasis_repr_of_stableSchur_mul_of_stableEsymmPart_apply]
-
-namespace SymmetricFunction
+  simpa using stableSymmetricMap_eq_sum_smul_stableSchur_of_repr (f := Nat.castRingHom ℤ)
+    Nat.cast_injective (Nat.castRingHom R)
+    (x := stableSymmetricMul ℕ m n (stableSchur ℕ ν) (stableEsymmPart ℕ μ)) fun lam => by
+      simpa [of_mul_of, gMul_mul_stableSymmetricSubmodule] using
+        stableSchurBasis_repr_of_stableSchur_mul_of_stableEsymmPart_apply (R := ℤ) ν μ lam
 
 /-- **`s_ν h_μ = ∑_λ K_(λ/ν, μ) s_λ`** in the ring of symmetric functions, for a partition `ν` of
 `m` and a partition `μ` of `n`: the sum runs over the partitions `λ` of `m + n`, and `K_(λ/ν, μ)` is
@@ -190,8 +173,6 @@ theorem of_stableSchur_mul_of_stableEsymmPart (ν : m.Partition) (μ : n.Partiti
   rw [of_mul_of, gMul_mul_stableSymmetricSubmodule, stableSymmetricMul_stableSchur_stableEsymmPart]
   simp only [← lof_eq_of R, map_sum, map_smul]
 
-end SymmetricFunction
-
 end CommSemiring
 
-end TauCeti
+end Nat.Partition

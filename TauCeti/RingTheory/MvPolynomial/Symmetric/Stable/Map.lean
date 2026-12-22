@@ -46,12 +46,13 @@ characteristic.
 
 * `TauCeti.SymmetricFunction.specialization_map`: changing coefficients and then specializing to
   `d` variables is specializing and then changing the coefficients of the polynomial.
-* `TauCeti.stableSymmetricMap_natCastRingHom_eq_sum_smul_stableSchur`: for a symmetric
-  function defined over `ℕ`, a Schur expansion with natural coefficients holds over every
-  commutative semiring as soon as it holds over one of characteristic zero.
 * `TauCeti.stableSchurBasis_repr_stableSymmetricMap`: over commutative rings, the Schur
   coordinates of the image of a symmetric function of degree `n` are the images of its Schur
   coordinates.
+* `TauCeti.stableSymmetricMap_eq_sum_smul_stableSchur_of_repr`: for a commutative semiring `A` that
+  embeds in a commutative ring `S`, if the Schur coordinates over `S` of a symmetric function
+  defined over `A` come from `A`, then its Schur expansion with these coefficients holds over every
+  commutative semiring that `A` maps to.
 * `TauCeti.mem_range_stableSymmetricMap_iff`: over commutative rings, a symmetric function of
   degree `n` over `S` comes from `R` exactly when its Schur coordinates lie in the range of `f`.
 * `TauCeti.SymmetricFunction.mem_range_map_iff`: a symmetric function over `S` comes from `R`
@@ -164,18 +165,6 @@ theorem stableSymmetricMap_injective (hf : Function.Injective f) :
 theorem stableSymmetricMap_stableSchur (μ : n.Partition) :
     stableSymmetricMap f n (stableSchur R μ) = stableSchur S μ :=
   stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp [map_schurPoly]
-
-/-- **For a symmetric function defined over `ℕ`, a Schur expansion with natural coefficients holds
-over every commutative semiring as soon as it holds over one of characteristic zero**: if the image
-over `S` of a symmetric function `x` of degree `n` over `ℕ` is `∑_μ c_μ s_μ` with natural numbers
-`c_μ`, then the image of `x` over `R` is `∑_μ c_μ s_μ` too. -/
-theorem stableSymmetricMap_natCastRingHom_eq_sum_smul_stableSchur [CharZero S]
-    {x : stableSymmetricSubmodule ℕ n} {c : n.Partition → ℕ}
-    (h : stableSymmetricMap (Nat.castRingHom S) n x = ∑ μ, (c μ : S) • stableSchur S μ) :
-    stableSymmetricMap (Nat.castRingHom R) n x = ∑ μ, (c μ : R) • stableSchur R μ := by
-  have hℕ : x = ∑ μ, c μ • stableSchur ℕ μ :=
-    stableSymmetricMap_injective (Nat.castRingHom S) Nat.cast_injective (by simpa using h)
-  simp [hℕ]
 
 /-- Changing coefficients fixes the elementary symmetric functions. -/
 @[simp]
@@ -339,6 +328,22 @@ theorem stableSchurBasis_repr_stableSymmetricMap (x : stableSymmetricSubmodule R
     simp [map_smulₛₗ]
   simp only [← stableSchurBasis_apply, Module.Basis.sum_repr] at h
   rw [h, Module.Basis.repr_sum_self]
+
+/-- **A Schur expansion descends along an injective change of coefficients**: let `x` be a symmetric
+function of degree `n` over a commutative semiring `A`, and `f : A →+* S` an injective homomorphism
+to a commutative ring. If the image of `x` over `S` has Schur coordinates `f c_μ` with `c_μ` in `A`,
+then for every homomorphism `g : A →+* B` of commutative semirings the image of `x` over `B` is
+`∑_μ g(c_μ) s_μ`. For `A = ℕ` and `S = ℤ`, a Schur expansion with natural coefficients proved over
+`ℤ` holds over every commutative semiring. -/
+theorem stableSymmetricMap_eq_sum_smul_stableSchur_of_repr {A B : Type*} [CommSemiring A]
+    [CommSemiring B] {f : A →+* S} (hf : Function.Injective f) (g : A →+* B)
+    {x : stableSymmetricSubmodule A n} {c : n.Partition → A}
+    (h : ∀ μ, (stableSchurBasis S n).repr (stableSymmetricMap f n x) μ = f (c μ)) :
+    stableSymmetricMap g n x = ∑ μ, g (c μ) • stableSchur B μ := by
+  have hx : x = ∑ μ, c μ • stableSchur A μ :=
+    stableSymmetricMap_injective f hf <|
+      (stableSchurBasis S n).ext_elem fun μ => by simp [h, map_smulₛₗ, Finsupp.single_apply]
+  simp [hx, map_smulₛₗ]
 
 /-- **A symmetric function of degree `n` over `S` comes from `R` exactly when its Schur coordinates
 lie in the range of `f`.** For the inclusion `ℤ → ℂ`, the integral symmetric functions of degree `n`
