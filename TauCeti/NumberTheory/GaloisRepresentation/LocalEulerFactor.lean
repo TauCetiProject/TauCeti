@@ -88,7 +88,7 @@ variable {ρ} in
 theorem mem_inertiaInvariants_iff {x : M} :
     x ∈ ρ.inertiaInvariants ↔ ∀ τ ∈ inertiaSubgroup K, ρ τ x = x := by
   rw [inertiaInvariants, Representation.mem_invariants]
-  exact ⟨fun h τ hτ ↦ h ⟨τ, hτ⟩, fun h τ ↦ h τ τ.2⟩
+  exact ⟨fun h τ hτ ↦ h ⟨τ, hτ⟩, fun h τ ↦ h τ τ.property⟩
 
 /-- The whole Galois group preserves the inertia invariants, as inertia is normal. -/
 theorem apply_mem_inertiaInvariants (g : Field.absoluteGaloisGroup K) {x : M}
@@ -112,7 +112,7 @@ theorem coe_inertiaInvariantsRep_apply (g : Field.absoluteGaloisGroup K)
 /-- The representation on the inertia invariants is unramified. -/
 theorem isUnramified_inertiaInvariantsRep : ρ.inertiaInvariantsRep.IsUnramified :=
   isUnramified_iff.2 fun τ hτ ↦ LinearMap.ext fun x ↦ Subtype.ext <|
-    (ρ.coe_inertiaInvariantsRep_apply τ x).trans (mem_inertiaInvariants_iff.1 x.2 τ hτ)
+    (ρ.coe_inertiaInvariantsRep_apply τ x).trans (mem_inertiaInvariants_iff.1 x.property τ hτ)
 
 variable {ρ}
 
@@ -239,12 +239,12 @@ theorem localEulerFactor_eq_mul_of_exact (f : Hom ρ' ρ) (g : Hom ρ ρ'')
   refine LinearMap.charpoly_eq_mul_of_exact (i := i) (π := π)
     (fun x y h ↦ Subtype.ext (hf (congrArg Subtype.val h))) (fun y ↦ ?_) (fun x ↦ ?_)
     (LinearMap.ext fun x ↦ Subtype.ext ?_) (LinearMap.ext fun x ↦ Subtype.ext ?_)
-  · obtain ⟨x, hx, hxy⟩ := hg y y.2
+  · obtain ⟨x, hx, hxy⟩ := hg y y.property
     exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
   · refine ⟨fun h ↦ ?_, ?_⟩
     · obtain ⟨y, hy⟩ := (hfg x).1 (congrArg Subtype.val h)
       refine ⟨⟨y, mem_inertiaInvariants_iff.2 fun τ hτ ↦ hf ?_⟩, Subtype.ext hy⟩
-      rw [f.isIntertwining, hy, mem_inertiaInvariants_iff.1 x.2 τ hτ]
+      rw [f.isIntertwining, hy, mem_inertiaInvariants_iff.1 x.property τ hτ]
     · rintro ⟨y, rfl⟩
       exact Subtype.ext ((hfg _).2 ⟨y, rfl⟩)
   · simp only [LinearMap.comp_apply, coe_inertiaInvariantsRep_apply, hi, f.isIntertwining]
