@@ -76,6 +76,15 @@ lemma mem_fixedRestriction_obj_iff (i : A ⟶ X) (a : A ⟶ K) {n : ℕ}
   rw [ihomObjEquiv_apply, ← range_le_fixedRestriction_iff, Subcomplex.range_eq_ofSimplex,
     Equiv.apply_symm_apply, Subcomplex.ofSimplex_le_iff]
 
+/-- A vertex of the mapping space has the prescribed restriction exactly when its corresponding
+map `X ⟶ K` extends `a`. -/
+lemma mem_fixedRestriction_obj_zero_iff (i : A ⟶ X) (a : A ⟶ K) (v : ((ihom X).obj K) _⦋0⦌) :
+    v ∈ (fixedRestriction i a).obj (op ⦋0⦌) ↔ i ≫ ihomObj₀Equiv X K v = a := by
+  obtain ⟨f, rfl⟩ := (ihomObj₀Equiv X K).symm.surjective v
+  rw [mem_fiber_iff, pre_app_app_ihomObj₀Equiv_symm, Equiv.apply_symm_apply,
+    SimplexCategory.const_eq_id, op_id, Functor.map_id_apply,
+    EmbeddingLike.apply_eq_iff_eq]
+
 namespace fixedRestriction
 
 variable {i : A ⟶ X} {j : A' ⟶ X'} {a : A ⟶ K} {b : A' ⟶ K}
@@ -93,6 +102,15 @@ lemma precomp_ι (f : X ⟶ X') (g : A ⟶ A') (w : i ≫ f = g ≫ j) (h : g �
     precomp f g w h ≫ (fixedRestriction i a).ι =
       (fixedRestriction j b).ι ≫ (pre f).app K :=
   fiber.lift_ι _ _ _ _
+
+/-- Precomposition acts on the underlying simplices of the mapping space by internal
+precomposition. -/
+@[simp]
+lemma coe_precomp_app (f : X ⟶ X') (g : A ⟶ A') (w : i ≫ f = g ≫ j) (h : g ≫ b = a)
+    {n : SimplexCategoryᵒᵖ} (x : (fixedRestriction j b : SSet).obj n) :
+    dsimp% ((precomp f g w h).app n x).val = ((pre f).app K).app n x.val := by
+  simpa only [NatTrans.comp_app, ConcreteCategory.comp_apply, Subfunctor.ι_app,
+    TypeCat.ofHom_apply] using congr($(precomp_ι f g w h).app n x)
 
 @[simp]
 lemma precomp_id (i : A ⟶ X) (a : A ⟶ K) :

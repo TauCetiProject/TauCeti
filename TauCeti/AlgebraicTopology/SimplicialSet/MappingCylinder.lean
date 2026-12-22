@@ -170,18 +170,19 @@ lemma objEquiv_inr (n : SimplexCategoryᵒᵖ) (y : Y.obj n) :
     (dsimp% only [Monoidal.tensorObj_obj] objEquiv f n (Sum.inr y)) = (target f).app n y := by
   rw [objEquiv, Equiv.ofBijective_apply, ofSum, Sum.elim_inr]
 
+private lemma source_app (n : SimplexCategoryᵒᵖ) (x : X.obj n) :
+    (source f).app n x = objEquiv f n (Sum.inl ⟨ι₀.app n x, ι₀_app_notMem_range_ι₁_app x⟩) := by
+  rw [objEquiv_inl, source_eq, NatTrans.comp_app, ConcreteCategory.comp_apply]
+
 instance : Mono (source f) := by
   rw [NatTrans.mono_iff_mono_app]
   intro n
   rw [mono_iff_injective]
   intro x y h
-  have h' : objEquiv f n (Sum.inl ⟨ι₀.app n x, ι₀_app_notMem_range_ι₁_app x⟩) =
-      objEquiv f n (Sum.inl ⟨ι₀.app n y, ι₀_app_notMem_range_ι₁_app y⟩) := by
-    rw [objEquiv_inl, objEquiv_inl]
-    exact h
+  rw [source_app, source_app] at h
   exact congrArg (fun z : {z : (X ⊗ Δ[1]).obj n //
     z ∉ Set.range ((ι₁ : X ⟶ X ⊗ Δ[1]).app n)} ↦ z.val.1)
-    (Sum.inl.inj ((objEquiv f n).injective h'))
+    (Sum.inl.inj ((objEquiv f n).injective h))
 
 lemma map_app_objEquiv_inl {g : X' ⟶ Y'} (a : X ⟶ X') (b : Y ⟶ Y')
     (w : f ≫ b = a ≫ g) (n : SimplexCategoryᵒᵖ)
@@ -228,10 +229,7 @@ lemma isPullback_source_map {g : X' ⟶ Y'} (a : X ⟶ X') (b : Y ⟶ Y')
     (mono_iff_injective ((source f).app n)).1 inferInstance h.1, ?_⟩
   intro z x h
   obtain ⟨z, rfl⟩ := (objEquiv f n).surjective z
-  have hx : (source g).app n x =
-      objEquiv g n (Sum.inl ⟨ι₀.app n x, ι₀_app_notMem_range_ι₁_app x⟩) := by
-    rw [objEquiv_inl, source_eq, NatTrans.comp_app, ConcreteCategory.comp_apply]
-  rw [hx] at h
+  rw [source_app] at h
   rcases z with z | y
   · rw [map_app_objEquiv_inl, EmbeddingLike.apply_eq_iff_eq, Sum.inl.injEq, Subtype.mk.injEq] at h
     have h₁ := congrArg Prod.fst h

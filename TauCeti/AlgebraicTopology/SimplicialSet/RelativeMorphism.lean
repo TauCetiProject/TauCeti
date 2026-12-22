@@ -135,13 +135,9 @@ variable {X Y : SSet.{u}} {A : X.Subcomplex} {B : Y.Subcomplex} {a : (A : SSet) 
 /-- Relative morphisms are the vertices of the mapping space with the prescribed boundary. -/
 noncomputable def vertexEquiv : RelativeMorphism A B a ≃
     (fixedRestriction A.ι (a ≫ B.ι) : SSet) _⦋0⦌ where
-  toFun f := ⟨(ihomObj₀Equiv X Y).symm f.map, by
-    apply mem_fiber_of_app_eq_map _ _ _ (𝟙 ⦋0⦌)
-    simp [pre_app_app_ihomObj₀Equiv_symm]⟩
-  invFun v := ⟨ihomObj₀Equiv X Y v.val, by
-    have hv := fiber.app_coe_obj₀ ((pre A.ι).app Y) v
-    rw [← (ihomObj₀Equiv X Y).symm_apply_apply v.val, pre_app_app_ihomObj₀Equiv_symm] at hv
-    exact (ihomObj₀Equiv (A : SSet) Y).symm.injective hv⟩
+  toFun f := ⟨(ihomObj₀Equiv X Y).symm f.map,
+    (mem_fixedRestriction_obj_zero_iff _ _ _).2 (by rw [Equiv.apply_symm_apply, f.comm])⟩
+  invFun v := ⟨ihomObj₀Equiv X Y v.val, (mem_fixedRestriction_obj_zero_iff _ _ _).1 v.property⟩
   left_inv f := by ext; simp
   right_inv v := Subtype.ext (by simp)
 
@@ -229,18 +225,12 @@ lemma homotopyClassEquivπ₀_precomp {Z : SSet.{u}} {C : Z.Subcomplex} {b : (B 
     homotopyClassEquivπ₀ (h.precomp f hc) =
       mapπ₀ (fixedRestriction.precomp f.map a f.comm (by rw [← hc, Category.assoc]))
         (homotopyClassEquivπ₀ h) := by
-  have w : a ≫ b ≫ C.ι = c ≫ C.ι := by rw [← hc, Category.assoc]
   obtain ⟨g, rfl⟩ := HomotopyClass.eq_homotopyClass h
   simp only [precomp_homotopyClass, homotopyClassEquivπ₀_homotopyClass, mapπ₀_mk]
   congr 1
   apply Subtype.ext
-  rw [vertexEquiv_val]
-  have hv : ((fixedRestriction.precomp f.map a f.comm w).app _ (vertexEquiv g)).val =
-      ((pre f.map).app Z).app _ (vertexEquiv g).val := by
-    simpa only [NatTrans.comp_app, ConcreteCategory.comp_apply, Subfunctor.ι_app,
-      TypeCat.ofHom_apply] using
-      congr($(fixedRestriction.precomp_ι f.map a f.comm w).app (op ⦋0⦌) (vertexEquiv g))
-  rw [hv, vertexEquiv_val, pre_app_app_ihomObj₀Equiv_symm, comp_map]
+  rw [vertexEquiv_val, fixedRestriction.coe_precomp_app, vertexEquiv_val,
+    pre_app_app_ihomObj₀Equiv_symm, comp_map]
 
 /-- Precomposition by a weak homotopy equivalence of simplicial pairs induces a bijection
 on homotopy classes of maps into a Kan complex with prescribed boundary values. The boundary
