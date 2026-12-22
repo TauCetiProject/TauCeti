@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.ODE.LinearMultistep.Stability
-import TauCeti.Analysis.Calculus.IteratedDeriv.Within
+import TauCeti.Analysis.Calculus.ContDiff.ClosedInterval
 import TauCeti.Analysis.ODE.LinearMultistep.RootCondition
 
 /-!
@@ -145,12 +145,8 @@ theorem exists_norm_sub_le_of_orderConditions {f : ℝ → E → E} {L : ℝ≥0
   obtain ⟨K, hK⟩ := m.isZeroStable_iff.1 hroot.isZeroStable
   have hK0 : 0 ≤ K := zero_le_one.trans (hK.one_le hk hα)
   -- A bound `M` on the `(p+1)`st derivative over the compact interval `[a, b]`.
-  obtain ⟨M, hM⟩ : ∃ M, ∀ s ∈ Icc a b, ‖iteratedDerivWithin (p + 1) y (Icc a b) s‖ ≤ M := by
-    rcases lt_or_ge a b with hab | hba
-    · exact isCompact_Icc.exists_bound_of_continuousOn
-        (hC.continuousOn_iteratedDerivWithin le_rfl (uniqueDiffOn_Icc hab))
-    · exact isCompact_Icc.exists_bound_of_continuousOn
-        ((subsingleton_Icc_of_ge hba).continuousOn _)
+  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (hC.continuousOn_iteratedDerivWithin_Icc le_rfl)
   set α' := |m.α (Fin.last k)|
   have : 0 < α' := abs_pos.2 hα
   set c := ∑ j : Fin (k + 1),
