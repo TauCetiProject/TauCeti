@@ -8,8 +8,6 @@ module
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.GaloisAction
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Haar
 import TauCeti.MeasureTheory.Measure.Haar.Iterate
-import Mathlib.Topology.Metrizable.Urysohn
-import TauCeti.NumberTheory.NumberField.Global.Adeles.BorelSpace
 import TauCeti.NumberTheory.NumberField.Global.Ideles.LocallyCompact
 
 /-!
@@ -26,12 +24,12 @@ variable on the dual side of Poisson's formula in Tate's integral.
 * `TauCeti.GlobalNumberFields.measurePreserving_idele_smul`,
   `TauCeti.GlobalNumberFields.measurePreserving_idele_smul_inv`: `x ↦ σ • x` and `x ↦ (σ • x)⁻¹`
   preserve every Haar measure on the ideles.
-* `TauCeti.GlobalNumberFields.measurePreserving_prodUnits_ideleHaar`,
-  `TauCeti.GlobalNumberFields.measurePreserving_prodUnits_smul_inv_ideleHaar`: the infinite and
-  finite parts of `x`, and those of `(σ • x)⁻¹`, carry `d^×x` to `d^×x_∞ × d^×x_f`. These are the
-  measure hypotheses of the unfolding theorems
-  `TauCeti.GlobalNumberFields.integral_cutoffMeasure_tsum_unitEmbedding_mul` and
-  `TauCeti.GlobalNumberFields.integral_cutoffMeasure_tsum_unitEmbedding_mul_smul_inv`.
+* `TauCeti.GlobalNumberFields.measurePreserving_prodUnits_smul_inv_ideleHaar`: the infinite and
+  finite parts of `(σ • x)⁻¹` carry `d^×x` to `d^×x_∞ × d^×x_f`. This is the measure hypothesis of
+  the unfolding theorem
+  `TauCeti.GlobalNumberFields.integral_cutoffMeasure_tsum_unitEmbedding_mul_smul_inv`; that of
+  `TauCeti.GlobalNumberFields.integral_cutoffMeasure_tsum_unitEmbedding_mul`, for `x` itself, is
+  `TauCeti.GlobalNumberFields.measurePreserving_prodUnits_ideleHaar`.
 
 ## References
 
@@ -78,15 +76,6 @@ theorem measurePreserving_idele_smul_inv (σ : L ≃ₐ[K] L) (μ : Measure (Ide
     [μ.IsHaarMeasure] : MeasurePreserving (fun x : IdeleGroup (𝓞 L) L ↦ (σ • x)⁻¹) μ μ :=
   have : μ.Regular := .of_sigmaCompactSpace_of_isLocallyFiniteMeasure μ
   (measurePreserving_inv μ).comp (measurePreserving_idele_smul σ μ)
-
-variable (L) in
-/-- The infinite and finite parts of an idele carry `d^×x` to the product of `d^×x_∞` and the Haar
-measure `d^×x_f` giving `Ôˣ` mass one. -/
-theorem measurePreserving_prodUnits_ideleHaar :
-    MeasurePreserving (ContinuousMulEquiv.prodUnits (InfiniteAdeleRing L) 𝔸ᶠ[L]) (ideleHaar L)
-      ((infiniteIdeleHaar L).prod
-        (haarMeasure (FiniteAdeleRing.integralUnitsPositiveCompacts (𝓞 L) L))) :=
-  ⟨(map_continuous _).measurable, map_ideleHaar L⟩
 
 /-- For an automorphism `σ` of a number field `L` over a subfield `K`, the infinite and finite
 parts of `(σ • x)⁻¹` carry `d^×x` to the product of `d^×x_∞` and the Haar measure `d^×x_f` giving
