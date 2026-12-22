@@ -67,8 +67,7 @@ section Unfolding
 
 variable {G H V : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G] [SecondCountableTopology G] [T2Space G] [MeasurableSpace G] [BorelSpace G]
-  [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [LocallyCompactSpace H]
-  [SecondCountableTopology H] [T2Space H] [MeasurableSpace H] [BorelSpace H]
+  [Group H] [TopologicalSpace H] [IsTopologicalGroup H] [MeasurableSpace H] [BorelSpace H]
   [NormedAddCommGroup V] [NormedSpace ℝ V] [MeasurableSpace V] [BorelSpace V]
   (Λ : Subgroup H) [DiscreteTopology Λ] (μ : Measure G) [μ.IsHaarMeasure] (ν : Measure H)
   [ν.IsHaarMeasure] [ν.IsMulRightInvariant]
@@ -85,6 +84,9 @@ theorem integral_cutoffMeasure_map_eq_integral_withDensity [SecondCountableTopol
     (hF_supp : ∀ g ∉ U, ∫ a, F (i a * g) ∂Λ.cutoffMeasure ν = 0) :
     ∫ g, F g ∂(Λ.map i).cutoffMeasure μ =
       ∫ g, ∫ a, F (i a * g) ∂Λ.cutoffMeasure ν ∂μ.withDensity w := by
+  have : LocallyCompactSpace H := hi.locallyCompactSpace
+  have : SecondCountableTopology H := hi.isEmbedding.secondCountableTopology
+  have : T2Space H := hi.isEmbedding.t2Space
   -- the periods are measurable and left `i(H)`-invariant
   have hP : Measurable fun g ↦ ∫ a, F (i a * g) ∂Λ.cutoffMeasure ν :=
     ((hF.comp ((hi.continuous.measurable.comp measurable_snd).mul
@@ -135,6 +137,44 @@ variable {G₁ G₂ : Type*} [Group G₁] [TopologicalSpace G₁] [IsTopological
   {R₁ : Subgroup G₁} {R₂ : Subgroup G₂} (ν₁ : Measure R₁) [ν₁.IsHaarMeasure]
   [ν₁.IsMulRightInvariant] (ν₂ : Measure R₂) [ν₂.IsHaarMeasure] [ν₂.IsMulRightInvariant]
 
+omit [LocallyCompactSpace G₁] [SecondCountableTopology G₁] [T2Space G₁] [LocallyCompactSpace G₂]
+  [T2Space G₂] [ν₁.IsHaarMeasure] [ν₁.IsMulRightInvariant] in
+/-- The orbit integrals over `R₁ × R₂` of the weight `c⁻¹ α(g₁) ψ(g₂ J)`, where `α` is an orbit
+cutoff of `R₁` on `G₁`, `c = ν₂ (R₂ ∩ A)` and `ψ = 1_T / mult` on the cosets of `J`, are the
+indicator of the points whose coset `g₂ J` has nonzero cover multiplicity. -/
+private theorem lintegral_orbitCutoff_mul_indicator_inv_coverMultiplicity [SFinite ν₁]
+    [SFinite ν₂] {α : G₁ → ℝ≥0∞} (hα : IsOrbitCutoff ν₁ α) {A : Subgroup G₂}
+    (hAo : IsOpen (A.subgroupOf R₂ : Set R₂))
+    (hc0 : ν₂ (A.subgroupOf R₂) ≠ 0) (hctop : ν₂ (A.subgroupOf R₂) ≠ ∞) {J : Subgroup G₂}
+    {T : Set (G₂ ⧸ J)} (hT : ∀ g ∈ R₂ ⊓ A, ∀ y ∈ T, g • y ∈ T)
+    (hψ : Measurable fun x : G₂ ↦
+      T.indicator (fun q ↦ (R₂.coverMultiplicity A T q : ℝ≥0)⁻¹) (x : G₂ ⧸ J))
+    (g : G₁ × G₂) :
+    ∫⁻ r : R₁ × R₂, (ν₂ (A.subgroupOf R₂))⁻¹ * α ((r.1 : G₁) * g.1) *
+      ((T.indicator (fun q ↦ (R₂.coverMultiplicity A T q : ℝ≥0)⁻¹)
+        (((r.2 : G₂) * g.2 : G₂) : G₂ ⧸ J) : ℝ≥0) : ℝ≥0∞) ∂ν₁.prod ν₂ =
+      {g : G₁ × G₂ | R₂.coverMultiplicity A T (g.2 : G₂ ⧸ J) ≠ 0}.indicator 1 g := by
+  set c := ν₂ (A.subgroupOf R₂)
+  set m := R₂.coverMultiplicity A T
+  have : ν₂.IsInvInvariant := isInvInvariant_of_isMulRightInvariant ν₂
+  have hα₁ : Measurable fun x : R₁ ↦ α (x * g.1) :=
+    hα.measurable.comp (measurable_subtypeVal.mul_const g.1)
+  rw [lintegral_prod_mul (f := fun r : R₁ ↦ c⁻¹ * α (r * g.1))
+    (g := fun r : R₂ ↦ ((T.indicator (fun q ↦ (m q : ℝ≥0)⁻¹) (((r : G₂) * g.2 : G₂) : G₂ ⧸ J) :
+      ℝ≥0) : ℝ≥0∞)) (hα₁.const_mul _).aemeasurable
+    (hψ.coe_nnreal_ennreal.comp (measurable_subtypeVal.mul_const g.2)).aemeasurable,
+    lintegral_const_mul _ hα₁, show ∫⁻ r : R₁, α ((r : G₁) * g.1) ∂ν₁ = 1 from
+      hα.lintegral_smul g.1, mul_one]
+  -- the inverse multiplicity integrates over `R₂` to `c` where the multiplicity is not `0`
+  have h2 : ∫⁻ r : R₂, ((T.indicator (fun q ↦ (m q : ℝ≥0)⁻¹)
+      (((r : G₂) * g.2 : G₂) : G₂ ⧸ J) : ℝ≥0) : ℝ≥0∞) ∂ν₂ =
+        c * {g : G₁ × G₂ | m (g.2 : G₂ ⧸ J) ≠ 0}.indicator 1 g := by
+    rw [← lintegral_inv_eq_self]
+    refine (lintegral_indicator_inv_coverMultiplicity ν₂ (A := A) (T := T)
+      hAo.measurableSet hT (g.2 : G₂ ⧸ J)).trans ?_
+    by_cases hg : m (g.2 : G₂ ⧸ J) = 0 <;> simp [hg, m, c]
+  rw [h2, ← mul_assoc, ENNReal.inv_mul_cancel hc0 hctop, one_mul]
+
 /-- **An integral over a quotient as a weighted sum over a cut.** Let `R₁ ≤ G₁` and `R₂ ≤ G₂` be
 closed subgroups, `Λ` a discrete subgroup of `R₁ × R₂` and `A` a compact open subgroup of `G₂`.
 For every `a` on `G₁` there is `κ` such that the following holds for every compact open subgroup
@@ -158,6 +198,7 @@ theorem exists_integral_cutoffMeasure_prod_eq_mul_sum_inv_coverMultiplicity_mul
           ((μ₂.real J)⁻¹ : ℂ) * (a t.1 * b t.2)),
       ∫ g, f g ∂(Λ.map (R₁.subtype.prodMap R₂.subtype)).cutoffMeasure (μ₁.prod μ₂) =
         κ * ∑ t ∈ T, (R₂.coverMultiplicity A T t : ℂ)⁻¹ * b t := by
+  -- `ν₁` and `ν₂` are σ-finite, as Haar measures on second countable locally compact groups
   have : LocallyCompactSpace R₁ := hR₁.isClosedEmbedding_subtypeVal.locallyCompactSpace
   have : LocallyCompactSpace R₂ := hR₂.isClosedEmbedding_subtypeVal.locallyCompactSpace
   have : SecondCountableTopology R₁ := TopologicalSpace.Subtype.secondCountableTopology _
@@ -179,7 +220,6 @@ theorem exists_integral_cutoffMeasure_prod_eq_mul_sum_inv_coverMultiplicity_mul
   have hc0 : c ≠ 0 := (hAo.measure_pos ν₂ ⟨1, (A.subgroupOf R₂).one_mem⟩).ne'
   have hctop : c ≠ ∞ :=
     (hR₂.isClosedEmbedding_subtypeVal.isCompact_preimage hA').measure_lt_top.ne
-  have : ν₂.IsInvInvariant := isInvInvariant_of_isMulRightInvariant ν₂
   refine ⟨∫ x, a x ∂μ₁.withDensity fun x ↦ c⁻¹ * α x,
     fun {J} hJ hJ' {T} hT b f hf hf_inv hf_int hf_supp h_period ↦ ?_⟩
   let : MeasurableSpace (G₂ ⧸ J) := ⊤
@@ -199,22 +239,8 @@ theorem exists_integral_cutoffMeasure_prod_eq_mul_sum_inv_coverMultiplicity_mul
   have hU : MeasurableSet U :=
     (hmk.comp measurable_snd) (MeasurableSpace.measurableSet_top (s := {q | m q ≠ 0}))
   -- The orbit integrals of `w` are the indicator of `U`.
-  have hwU (g : G₁ × G₂) : ∫⁻ r, w (i r * g) ∂ν₁.prod ν₂ = U.indicator 1 g := by
-    simp only [w, hi_mul]
-    have hα₁ : Measurable fun x : R₁ ↦ α (x * g.1) :=
-      hα.measurable.comp (measurable_subtypeVal.mul_const g.1)
-    rw [lintegral_prod_mul (f := fun r : R₁ ↦ c⁻¹ * α (r * g.1))
-      (g := fun r : R₂ ↦ (ψ (r * g.2) : ℝ≥0∞)) (hα₁.const_mul _).aemeasurable
-      (hψ.coe_nnreal_ennreal.comp (measurable_subtypeVal.mul_const g.2)).aemeasurable,
-      lintegral_const_mul _ hα₁]
-    have h1 : ∫⁻ r : R₁, α ((r : G₁) * g.1) ∂ν₁ = 1 := hα.lintegral_smul g.1
-    -- the inverse multiplicity integrates over `R₂` to `c` on `U`
-    have h2 : ∫⁻ r : R₂, (ψ ((r : G₂) * g.2) : ℝ≥0∞) ∂ν₂ = c * U.indicator 1 g := by
-      rw [← lintegral_inv_eq_self]
-      refine (lintegral_indicator_inv_coverMultiplicity ν₂ (A := A) (T := (T : Set (G₂ ⧸ J)))
-        hAo.measurableSet hT (g.2 : G₂ ⧸ J)).trans ?_
-      by_cases hg : m (g.2 : G₂ ⧸ J) = 0 <;> simp [U, hg, m, c]
-    rw [h1, mul_one, h2, ← mul_assoc, ENNReal.inv_mul_cancel hc0 hctop, one_mul]
+  have hwU (g : G₁ × G₂) : ∫⁻ r, w (i r * g) ∂ν₁.prod ν₂ = U.indicator 1 g :=
+    lintegral_orbitCutoff_mul_indicator_inv_coverMultiplicity ν₁ ν₂ hα hAo hc0 hctop hT hψ g
   -- The period `P` of `f`, a left `R₁ × R₂`-invariant function that vanishes off `U`.
   set P : G₁ × G₂ → ℂ := fun g ↦ ∫ r, f (i r * g) ∂Λ.cutoffMeasure (ν₁.prod ν₂)
   have hP_supp (g : G₁ × G₂) (hg : g ∉ U) : P g = 0 := by

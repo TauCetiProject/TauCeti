@@ -122,7 +122,7 @@ section Weight
 
 variable [TopologicalSpace G] [IsTopologicalGroup G] [LocallyCompactSpace G]
   [SecondCountableTopology G] [T2Space G] [BorelSpace G] [TopologicalSpace H] [IsTopologicalGroup H]
-  [LocallyCompactSpace H] [SecondCountableTopology H] [BorelSpace H] (μ : Measure G)
+  [BorelSpace H] (μ : Measure G)
   [μ.IsHaarMeasure] (ν : Measure H) [ν.IsHaarMeasure] [ν.IsMulRightInvariant] {i : H →* G}
   {w : G → ℝ≥0∞} {U : Set G}
 
@@ -133,6 +133,8 @@ measures with `ν` also right invariant, and `w` a measurable weight on `G`. The
 theorem lintegral_withDensity_eq_lintegral_cosetMeasure (hi : IsClosedEmbedding i)
     (hw : Measurable w) {F : G → ℝ≥0∞} (hF : Measurable F) (hF_inv : ∀ a g, F (i a * g) = F g) :
     ∫⁻ g, F g ∂μ.withDensity w = ∫⁻ g, (∫⁻ a, w (i a * g) ∂ν) * F g ∂μ.cosetMeasure ν i := by
+  have : LocallyCompactSpace H := hi.locallyCompactSpace
+  have : SecondCountableTopology H := hi.isEmbedding.secondCountableTopology
   have hP := measurePreserving_cosetMeasure μ ν hi
   rw [lintegral_withDensity_eq_lintegral_mul μ hw hF, ← hP.lintegral_comp (hw.mul hF),
     lintegral_prod (fun p : G × H ↦ (w * F) (i p.2 * p.1))

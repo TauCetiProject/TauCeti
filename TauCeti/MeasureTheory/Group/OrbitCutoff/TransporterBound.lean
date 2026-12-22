@@ -89,17 +89,10 @@ theorem lintegral_mul_le_cosetMeasure_of_transporter
     ⟨((hj.continuous.comp continuous_fst).mul continuous_snd).measurable⟩
   have hbound (y : G) : ∫⁻ u, φ (j u * y) ∂ν ≤ K * m S :=
     ν.lintegral_smul_le_of_transporter hchart hφ hslice hsupp y
-  have hprod : Measurable (fun p : G × H ↦ φ (j p.2 * p.1) * w (j p.2 * p.1)) :=
-    (hφ.mul hw).comp (((hj.continuous.comp continuous_snd).mul continuous_fst).measurable)
   calc
-    (∫⁻ y, φ y * w y ∂μ) = ∫⁻ p : G × H, φ (j p.2 * p.1) * w (j p.2 * p.1)
-        ∂(μ.cosetMeasure ν j).prod ν :=
-      ((measurePreserving_cosetMeasure μ ν hj).lintegral_comp (hφ.mul hw)).symm
-    _ = ∫⁻ y, (∫⁻ u, φ (j u * y) ∂ν) * w y ∂μ.cosetMeasure ν j := by
-      rw [lintegral_prod _ hprod.aemeasurable]
-      refine lintegral_congr fun y ↦ ?_
-      simp only [hwinv]
-      exact lintegral_mul_const _ (hφ.comp ((hj.continuous.mul_const y).measurable))
+    (∫⁻ y, φ y * w y ∂μ) = ∫⁻ y, (∫⁻ u, φ (j u * y) ∂ν) * w y ∂μ.cosetMeasure ν j :=
+      (lintegral_withDensity_eq_lintegral_mul μ hφ hw).symm.trans
+        (lintegral_withDensity_eq_lintegral_cosetMeasure μ ν hj hφ hw hwinv)
     _ ≤ ∫⁻ y, (K * m S) * w y ∂μ.cosetMeasure ν j :=
       lintegral_mono fun y ↦ by gcongr; exact hbound y
     _ = _ := lintegral_const_mul _ hw
