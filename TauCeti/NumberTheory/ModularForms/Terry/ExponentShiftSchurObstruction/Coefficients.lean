@@ -281,7 +281,10 @@ structure CoefficientModel (K : Type u) [Field K] (I : Type v) (W : Type w)
 
 The periodic meromorphic gauge and its Laurent coefficients are part of the supplied actual
 function space.  In particular, this structure does not manufacture a principal equivalence
-from analytic hypotheses. -/
+from analytic hypotheses.  The component functions are only constrained on the upper half-plane
+`{τ | 0 < τ.im}`: the factorization, translation law, periodicity, meromorphy and Laurent
+expansion are all required there, so the gauge of an actual weakly holomorphic function such as
+`j`, which has the real line as natural boundary, is admissible. -/
 structure AnalyticCoefficientModel (I : Type v) (W : Type w)
     [AddCommGroup W] [Module ℂ W] extends CoefficientModel ℂ I W where
   /-- The positive translation width at the cusp. -/
@@ -289,23 +292,24 @@ structure AnalyticCoefficientModel (I : Type v) (W : Type w)
   width_pos : 0 < width
   /-- The possibly nonreal exponent of each component. -/
   exponent : I → ℂ
-  /-- The actual component function before removing its exponential factor. -/
+  /-- The actual component function before removing its exponential factor; only its values
+  on the upper half-plane are constrained. -/
   actual : I → W →ₗ[ℂ] (ℂ → ℂ)
-  /-- The periodic meromorphic gauge of each actual component. -/
+  /-- The periodic meromorphic gauge of each actual component on the upper half-plane. -/
   gauge : I → W →ₗ[ℂ] (ℂ → ℂ)
-  actual_eq_exp_mul_gauge : ∀ (i : I) (f : W) (τ : ℂ),
+  actual_eq_exp_mul_gauge : ∀ (i : I) (f : W) (τ : ℂ), 0 < τ.im →
     actual i f τ =
       Complex.exp (2 * Real.pi * Complex.I * exponent i * τ / width) * gauge i f τ
-  actual_translation : ∀ (i : I) (f : W) (τ : ℂ),
+  actual_translation : ∀ (i : I) (f : W) (τ : ℂ), 0 < τ.im →
     actual i f (τ + width) =
       Complex.exp (2 * Real.pi * Complex.I * exponent i) * actual i f τ
-  periodic_gauge : ∀ (i : I) (f : W),
-    Function.Periodic (gauge i f) width
+  periodic_gauge : ∀ (i : I) (f : W) (τ : ℂ), 0 < τ.im →
+    gauge i f (τ + width) = gauge i f τ
   meromorphic_gauge : ∀ (i : I) (f : W),
-    Meromorphic (gauge i f)
+    MeromorphicOn (gauge i f) {τ : ℂ | 0 < τ.im}
   /-- A height above which the supplied Laurent expansion converges to the gauge. -/
   cuspHeight : I → W → ℝ
-  hasSum_gauge : ∀ (i : I) (f : W) (τ : ℂ), cuspHeight i f < τ.im →
+  hasSum_gauge : ∀ (i : I) (f : W) (τ : ℂ), 0 < τ.im → cuspHeight i f < τ.im →
     HasSum (fun n : ℤ ↦ coefficient i n f *
       Complex.exp (2 * Real.pi * Complex.I * n * τ / width)) (gauge i f τ)
 
@@ -314,7 +318,7 @@ of every periodic meromorphic gauge sufficiently high in the cusp. -/
 theorem AnalyticCoefficientModel.hasSum_gauge_of_high
     {I : Type v} {W : Type w} [AddCommGroup W] [Module ℂ W]
     (D : AnalyticCoefficientModel I W) (i : I) (f : W) :
-    ∀ τ : ℂ, D.cuspHeight i f < τ.im →
+    ∀ τ : ℂ, 0 < τ.im → D.cuspHeight i f < τ.im →
       HasSum (fun n : ℤ ↦ D.coefficient i n f *
         Complex.exp (2 * Real.pi * Complex.I * n * τ / D.width)) (D.gauge i f τ) :=
   D.hasSum_gauge i f
@@ -348,14 +352,15 @@ noncomputable def AnalyticCoefficientModel.shiftedGauge
     (i : I) (f : W) (τ : ℂ) : ℂ :=
   Complex.exp (-(2 * Real.pi * Complex.I * (m i : ℂ) * τ / D.width)) * D.gauge i f τ
 
-/-- The integer gauge factor preserves periodicity and meromorphy. -/
+/-- The integer gauge factor preserves periodicity and meromorphy on the upper half-plane. -/
 theorem AnalyticCoefficientModel.shiftedGauge_periodic_meromorphic
     {I : Type v} {W : Type w} [AddCommGroup W] [Module ℂ W]
     (D : AnalyticCoefficientModel I W) (m : I → ℤ) (i : I) (f : W) :
-    Function.Periodic (D.shiftedGauge m i f) D.width ∧ Meromorphic (D.shiftedGauge m i f) := by
+    (∀ τ : ℂ, 0 < τ.im → D.shiftedGauge m i f (τ + D.width) = D.shiftedGauge m i f τ) ∧
+      MeromorphicOn (D.shiftedGauge m i f) {τ : ℂ | 0 < τ.im} := by
   constructor
-  · intro τ
-    rw [shiftedGauge, shiftedGauge, D.periodic_gauge i f τ, show
+  · intro τ hτ
+    rw [shiftedGauge, shiftedGauge, D.periodic_gauge i f τ hτ, show
       -(2 * Real.pi * Complex.I * (m i : ℂ) * (τ + D.width) / D.width) =
         -(2 * Real.pi * Complex.I * (m i : ℂ) * τ / D.width) +
           (-m i : ℤ) * (2 * Real.pi * Complex.I) by
@@ -363,19 +368,19 @@ theorem AnalyticCoefficientModel.shiftedGauge_periodic_meromorphic
       Complex.exp_int_mul_two_pi_mul_I]
     simp
   · unfold shiftedGauge
-    intro z
+    intro z hz
     exact (show AnalyticAt ℂ (fun τ ↦ Complex.exp
       (-(2 * Real.pi * Complex.I * (m i : ℂ) * τ / D.width))) z by fun_prop).meromorphicAt.mul
-        (D.meromorphic_gauge i f z)
+        (D.meromorphic_gauge i f z hz)
 
 /-- The shifted gauge has the reindexed native coefficients used by `shiftedPrincipal_apply`. -/
 theorem AnalyticCoefficientModel.hasSum_shiftedGauge_of_high
     {I : Type v} {W : Type w} [AddCommGroup W] [Module ℂ W]
     (D : AnalyticCoefficientModel I W) (m : I → ℤ) (i : I) (f : W) (τ : ℂ)
-    (hτ : D.cuspHeight i f < τ.im) :
+    (hτ₀ : 0 < τ.im) (hτ : D.cuspHeight i f < τ.im) :
     HasSum (fun n : ℤ ↦ D.coefficient i (n + m i) f *
       Complex.exp (2 * Real.pi * Complex.I * n * τ / D.width)) (D.shiftedGauge m i f τ) := by
-  have h := (D.hasSum_gauge i f τ hτ).mul_left
+  have h := (D.hasSum_gauge i f τ hτ₀ hτ).mul_left
     (Complex.exp (-(2 * Real.pi * Complex.I * (m i : ℂ) * τ / D.width)))
   have h' := (Equiv.addRight (m i)).hasSum_iff.mpr h
   convert h' using 1 with n
@@ -397,14 +402,14 @@ theorem AnalyticCoefficientModel.hasSum_shiftedGauge_of_high
   · rfl
 
 /-- Integer gauge lifts change only the chosen coordinates: reconstruction gives the same actual
-function pointwise. -/
+function pointwise on the upper half-plane. -/
 theorem AnalyticCoefficientModel.exp_shifted_mul_shiftedGauge
     {I : Type v} {W : Type w} [AddCommGroup W] [Module ℂ W]
     (D : AnalyticCoefficientModel I W) (m : I → ℤ)
-    (i : I) (f : W) (τ : ℂ) :
+    (i : I) (f : W) (τ : ℂ) (hτ : 0 < τ.im) :
     Complex.exp (2 * Real.pi * Complex.I * D.shiftedExponent m i * τ / D.width) *
         D.shiftedGauge m i f τ = D.actual i f τ := by
-  rw [D.actual_eq_exp_mul_gauge]
+  rw [D.actual_eq_exp_mul_gauge i f τ hτ]
   unfold shiftedExponent shiftedGauge
   let A := 2 * Real.pi * Complex.I * D.exponent i * τ / D.width
   let B := 2 * Real.pi * Complex.I * (m i : ℂ) * τ / D.width
