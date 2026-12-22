@@ -76,6 +76,9 @@ of a class of the `S`-ideles, built factor by factor.
   `H^n(G, I_L)`, `n > 0`, has nonzero semi-local components at only finitely many finite places.
 * `TauCeti.ClassFieldTheory.idelesCohomologyLocalization_surjective`: for `n > 0`, every finitely
   supported family of semi-local classes is the family of semi-local components of a class.
+* `TauCeti.ClassFieldTheory.eq_zero_of_forall_groupCohomology_map_semilocal_eq_zero` and
+  `TauCeti.ClassFieldTheory.exists_groupCohomology_map_semilocal_eq`: the same two statements for
+  ordinary group cohomology.
 * `TauCeti.ClassFieldTheory.isZero_tateCohomology_one_idelesRep`: Hilbert 90 for ideles,
   on the Tate carrier.
 * `TauCeti.ClassFieldTheory.subsingleton_groupCohomology_one_idelesRep`: Hilbert 90 on ordinary
@@ -462,6 +465,62 @@ theorem coe_idelesCohomologyLocalizationEquiv :
   (rfl)
 
 end Prescribe
+
+/-! ### Ordinary group cohomology -/
+
+section GroupCohomology
+
+variable [IsGalois K L] (n : ℕ) [NeZero n]
+
+/-- For a finite Galois extension `L/K` of number fields and `n > 0`, a class of
+`H^n(Gal(L/K), I_L)` in ordinary group cohomology is zero if all its semi-local components are
+zero. -/
+theorem eq_zero_of_forall_groupCohomology_map_semilocal_eq_zero
+    {x : groupCohomology (idelesRep K L) n}
+    (h1 : ∀ v, groupCohomology.map (MonoidHom.id _) (idelesToSemilocalUnits (K := K) L v) n x = 0)
+    (h2 : ∀ w,
+      groupCohomology.map (MonoidHom.id _) (idelesToInfiniteSemilocalUnits (K := K) L w) n x = 0) :
+    x = 0 := by
+  let e := _root_.TateCohomology.isoGroupCohomology (R := ℤ) (G := L ≃ₐ[K] L) n
+  have nat {Y : Rep ℤ (L ≃ₐ[K] L)} (f : idelesRep K L ⟶ Y)
+      (h : groupCohomology.map (MonoidHom.id _) f n x = 0) :
+      ((tateCohomologyFunctor (n : ℤ)).map f).hom (e.inv.app _ x) = 0 := by
+    rw [← ModuleCat.comp_apply, ← e.inv.naturality, ModuleCat.comp_apply,
+      groupCohomology.functor_map, h, map_zero]
+  have h0 : e.inv.app _ x = 0 := eq_zero_of_forall_map_semilocal_eq_zero L n
+    (fun v ↦ nat _ (h1 v)) (fun w ↦ nat _ (h2 w))
+  have hinj : Function.Injective (e.inv.app (idelesRep K L)) :=
+    (e.app (idelesRep K L)).symm.toLinearEquiv.injective
+  exact hinj (h0.trans (map_zero _).symm)
+
+/-- For a finite Galois extension `L/K` of number fields and `n > 0`, every family of semi-local
+classes in ordinary group cohomology, finitely supported at the finite places, is the family of
+semi-local components of a class of `H^n(Gal(L/K), I_L)`. -/
+theorem exists_groupCohomology_map_semilocal_eq
+    (y : Π₀ v : HeightOneSpectrum (𝓞 K), groupCohomology (semilocalUnitsRep L v) n)
+    (z : (w : InfinitePlace K) → groupCohomology (infiniteSemilocalUnitsRep L w) n) :
+    ∃ x : groupCohomology (idelesRep K L) n,
+      (∀ v, groupCohomology.map (MonoidHom.id _) (idelesToSemilocalUnits (K := K) L v) n x = y v) ∧
+        ∀ w, groupCohomology.map (MonoidHom.id _)
+          (idelesToInfiniteSemilocalUnits (K := K) L w) n x = z w := by
+  let e := _root_.TateCohomology.isoGroupCohomology (R := ℤ) (G := L ≃ₐ[K] L) n
+  obtain ⟨t, ht⟩ := idelesCohomologyLocalization_surjective K L n
+    (y.mapRange (fun v ↦ e.inv.app _) (fun v ↦ map_zero _), fun w ↦ e.inv.app _ (z w))
+  obtain ⟨x, rfl⟩ := (e.app (idelesRep K L)).symm.toLinearEquiv.surjective t
+  have key {Y : Rep ℤ (L ≃ₐ[K] L)} (f : idelesRep K L ⟶ Y) (c : groupCohomology Y n)
+      (h : ((tateCohomologyFunctor (n : ℤ)).map f).hom (e.inv.app _ x) = e.inv.app _ c) :
+      groupCohomology.map (MonoidHom.id _) f n x = c := by
+    have hinj : Function.Injective (e.inv.app Y) := (e.app Y).symm.toLinearEquiv.injective
+    refine hinj (Eq.trans ?_ h)
+    rw [← groupCohomology.functor_map, ← ModuleCat.comp_apply, e.inv.naturality,
+      ModuleCat.comp_apply]
+  refine ⟨x, fun v ↦ key _ _ ?_, fun w ↦ key _ _ ?_⟩
+  · have := congrArg (fun y ↦ y.1 v) ht
+    rwa [idelesCohomologyLocalization_fst_apply, DFinsupp.mapRange_apply] at this
+  · have := congrArg (fun y ↦ y.2 w) ht
+    rwa [idelesCohomologyLocalization_snd_apply] at this
+
+end GroupCohomology
 
 section Hilbert90
 

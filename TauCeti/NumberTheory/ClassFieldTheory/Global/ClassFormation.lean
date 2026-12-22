@@ -65,6 +65,9 @@ All in the namespace `TauCeti.ClassFieldTheory`:
   injective with image the `n`-torsion of `ℚ/ℤ`.
 * `ideleSumLocalInv_fundamentalClass`: the local invariants of any idele lift of the fundamental
   class of the global class formation sum to `1/[L:F]`.
+* `isAddCyclic_groupCohomology_two_ideleClassRep`, `natCard_groupCohomology_two_ideleClassRep`:
+  for a finite Galois extension `E/F` of number fields, `H²(Gal(E/F), C_E)` is cyclic of order
+  `[E:F]`.
 
 ## References
 
@@ -288,5 +291,33 @@ theorem ideleSumLocalInv_fundamentalClass {L : NormalLayer (AbsoluteGaloisGroup 
     ideleSumLocalInv K L y = ((1 / L.degree : ℚ) : AddCircle (1 : ℚ)) := by
   rw [← globalInv_ideleToClassH2, hy, ← globalClassFormation_inv,
     ClassFormation.inv_fundamentalClass]
+
+/-! ### The second cohomology of the idele classes of a finite Galois extension -/
+
+section FiniteGalois
+
+variable (F E : Type) [Field F] [NumberField F] [Field E] [NumberField E] [Algebra F E]
+  [IsGalois F E]
+
+/-- For a finite Galois extension `E/F` of number fields, `H²(Gal(E/F), C_E)` is cyclic. -/
+theorem isAddCyclic_groupCohomology_two_ideleClassRep :
+    IsAddCyclic (groupCohomology (ideleClassRep F E) 2) := by
+  let ι : E →ₐ[F] SeparableClosure F := IsSepClosed.lift
+  have := (globalClassFormation F).isAddCyclic_H2
+    (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup F E))
+  exact isAddCyclic_of_surjective (globalLayerCohomologyEquiv ι 2)
+    (globalLayerCohomologyEquiv ι 2).surjective
+
+/-- For a finite Galois extension `E/F` of number fields, `H²(Gal(E/F), C_E)` has `[E:F]`
+elements. -/
+theorem natCard_groupCohomology_two_ideleClassRep :
+    Nat.card (groupCohomology (ideleClassRep F E) 2) = Module.finrank F E := by
+  let ι : E →ₐ[F] SeparableClosure F := IsSepClosed.lift
+  rw [← Nat.card_congr (globalLayerCohomologyEquiv ι 2).toEquiv,
+    (globalClassFormation F).natCard_H2, NormalLayer.degree_eq_natCard_gal,
+    ← IsGalois.card_aut_eq_finrank]
+  exact Nat.card_congr (layerGalEquiv ι).toEquiv
+
+end FiniteGalois
 
 end TauCeti.ClassFieldTheory

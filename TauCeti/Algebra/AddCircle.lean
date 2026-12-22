@@ -96,6 +96,8 @@ cyclic of order `n` with a distinguished generator, the one of invariant `1 / n`
   `AddCircle.zmodAddEquivOfInjectiveOfRangeEqTorsionBy`: an injective homomorphism from a group
   onto the `n`-torsion makes that group cyclic of order `n`, with a unique element of invariant
   `p / n` as a distinguished generator.
+* `AddCircle.forall_nsmul_eq_zero_iff_of_injective_of_range_eq_torsionBy`: an additive monoid with
+  an injective homomorphism onto the `n`-torsion is killed by `m` exactly when `n ∣ m`.
 * `AddCircle.isAddTorsion_rat`: a rational circle is a torsion group, so its torsion subgroups
   exhaust it (`AddCircle.exists_mem_torsionBy_rat`).
 * `ZMod.toRatAddCircle` and `ZMod.toRatAddCircle_range`: the homomorphism from `ℤ/n` to `ℚ/ℤ`
@@ -598,6 +600,22 @@ theorem natCard_eq_of_injective_of_range_eq_torsionBy (hf : Function.Injective f
     Nat.card H = n := by
   have e : H ≃ ((AddCircle p)[(n : ℤ)]) := (Equiv.ofInjective f hf).trans (Set.equivOfEq hr)
   rw [Nat.card_congr e, natCard_torsionBy p]
+
+/-- An additive monoid with an injective homomorphism onto the `n`-torsion is killed by `m`
+exactly when `n` divides `m`. -/
+theorem forall_nsmul_eq_zero_iff_of_injective_of_range_eq_torsionBy [AddMonoid H]
+    {f : H →+ AddCircle p} (hf : Function.Injective f)
+    (hr : Set.range f = ((AddCircle p)[(n : ℤ)] : Set (AddCircle p))) {m : ℕ} :
+    (∀ x : H, m • x = 0) ↔ n ∣ m := by
+  rw [← torsionBy_le_torsionBy_iff p]
+  constructor
+  · intro h t ht
+    obtain ⟨x, rfl⟩ := (Set.ext_iff.1 hr t).2 ht
+    exact torsionBy.nsmul_iff.2 (by rw [← map_nsmul, h x, map_zero])
+  · intro h x
+    refine hf ?_
+    rw [map_nsmul, map_zero]
+    exact torsionBy.nsmul_iff.1 (h ((Set.ext_iff.1 hr _).1 ⟨x, rfl⟩))
 
 end Card
 
