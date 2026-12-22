@@ -9,7 +9,6 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Moments.Covariance
 public import TauCeti.Probability.RandomField.CanonicalDist
 public import TauCeti.Probability.RandomField.Stationary
-import TauCeti.Analysis.PositiveDefinite.AddGroup
 
 /-!
 # Mean-square continuity of random fields
@@ -160,13 +159,13 @@ theorem IsSecondOrderField.isMeanSquareContinuous_iff [IsProbabilityMeasure P]
 
 section Stationary
 
-variable {G : Type*} [AddCommGroup G] [TopologicalSpace G]
+variable {G : Type*} [AddCommGroup G] [TopologicalSpace G] [SeparatelyContinuousAdd G]
 
-/-- Over a finite measure, a second-order stationary field on an additive group with continuous
-subtraction is mean-square continuous if and only if its stationary covariance is continuous at
-`0`. -/
-theorem IsSecondOrderStationary.isMeanSquareContinuous_iff_continuousAt [ContinuousSub G]
-    [IsFiniteMeasure P] {Z : G → Ω → ℝ} (hZ : IsSecondOrderStationary Z P) :
+/-- Over a finite measure, a second-order stationary field on an additive group with separately
+continuous addition is mean-square continuous if and only if its stationary covariance is
+continuous at `0`. -/
+theorem IsSecondOrderStationary.isMeanSquareContinuous_iff_continuousAt [IsFiniteMeasure P]
+    {Z : G → Ω → ℝ} (hZ : IsSecondOrderStationary Z P) :
     IsMeanSquareContinuous Z P ↔ ContinuousAt (stationaryCov Z P) 0 := by
   simp_rw [isMeanSquareContinuous_def, hZ.integral_sq_sub]
   refine ⟨fun h ↦ ?_, fun h s ↦ ?_⟩
@@ -175,15 +174,15 @@ theorem IsSecondOrderStationary.isMeanSquareContinuous_iff_continuousAt [Continu
     simp only [sub_zero, zero_div] at h0
     exact h0.congr fun t ↦ by ring
   · have hlag : Tendsto (fun t ↦ t - s) (𝓝 s) (𝓝 0) := by
-      simpa using (tendsto_id (x := 𝓝 s)).sub_const s
+      simpa only [sub_eq_add_neg, add_neg_cancel] using (continuous_add_const (-s)).tendsto s
     simpa using ((h.tendsto.comp hlag).const_sub (stationaryCov Z P 0)).const_mul 2
 
 /-- **Mean-square continuity of a stationary field.** Over a finite measure, a second-order
-stationary field `Z` on an additive group with continuous subtraction has
+stationary field `Z` on an additive group with separately continuous addition has
 `E (Z x − Z y)² = 2 (C(0) − C(x − y))` for its stationary covariance `C`; so it is mean-square
 continuous if and only if `C` is continuous at `0`, and then `C` is continuous everywhere.
 Stein, §2.4, pp. 20–21. -/
-theorem IsSecondOrderStationary.isMeanSquareContinuous_iff [ContinuousSub G] [IsFiniteMeasure P]
+theorem IsSecondOrderStationary.isMeanSquareContinuous_iff [IsFiniteMeasure P]
     {Z : G → Ω → ℝ} (hZ : IsSecondOrderStationary Z P) :
     (∀ x y, ∫ ω, (Z x ω - Z y ω) ^ 2 ∂P =
       2 * (stationaryCov Z P 0 - stationaryCov Z P (x - y))) ∧

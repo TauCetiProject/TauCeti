@@ -53,13 +53,15 @@ This instantiation is the predicate in which Bochner's theorem is stated, in
 * `TauCeti.IsPositiveDefiniteSub.normalize`: normalization to value `1` at the origin.
 * `TauCeti.IsPositiveDefiniteSub.norm_sub_sq_le_two_mul_map_zero_re_mul_re_sub`: the continuity
   estimate.
-* `TauCeti.IsPositiveDefiniteSub.uniformContinuous_of_continuousAt_zero`: continuity at `0`
-  implies uniform continuity.
+* `TauCeti.IsPositiveDefiniteSub.continuous_of_continuousAt_zero`: on an additive group with
+  separately continuous addition, continuity at `0` implies continuity.
+* `TauCeti.IsPositiveDefiniteSub.uniformContinuous_of_continuousAt_zero`: on a seminormed group,
+  continuity at `0` implies uniform continuity.
 * `TauCeti.abs_sub_le_sqrt_of_isPositiveDefiniteSub`,
   `TauCeti.uniformContinuous_of_isPositiveDefiniteSub`: the continuity estimate and uniform
   continuity for real-valued functions.
-* `TauCeti.continuous_of_isPositiveDefiniteSub`: on any additive group with a topology in which
-  subtraction is continuous, a real positive-definite function continuous at `0` is continuous.
+* `TauCeti.continuous_of_isPositiveDefiniteSub`: on an additive group with separately continuous
+  addition, a real positive-definite function continuous at `0` is continuous.
 
 ## References
 
@@ -404,6 +406,25 @@ end IsPositiveDefiniteSub
 
 namespace IsPositiveDefiniteSub
 
+/-- A positive-definite function on an additive commutative group with separately continuous
+addition is continuous as soon as it is continuous at the origin. -/
+theorem continuous_of_continuousAt_zero [TopologicalSpace G] [SeparatelyContinuousAdd G]
+    (hF : IsPositiveDefiniteSub F) (hcont : ContinuousAt F 0) : Continuous F := by
+  refine continuous_iff_continuousAt.2 fun s => tendsto_iff_dist_tendsto_zero.2 ?_
+  have hlag : Tendsto (fun t => t - s) (𝓝 s) (𝓝 0) := by
+    simpa only [sub_eq_add_neg, add_neg_cancel] using (continuous_add_const (-s)).tendsto s
+  -- The continuity estimate bounds `‖F t - F s‖` by a quantity that vanishes as `t - s → 0`.
+  have hre : Tendsto (fun t => (F (t - s)).re) (𝓝 s) (𝓝 (F 0).re) :=
+    ((Complex.continuous_re.tendsto _).comp hcont.tendsto).comp hlag
+  have hbound : Tendsto (fun t => √(2 * (F 0).re * ((F 0).re - (F (t - s)).re))) (𝓝 s)
+      (𝓝 0) := by
+    simpa using ((hre.const_sub (F 0).re).const_mul (2 * (F 0).re)).sqrt
+  refine squeeze_zero (fun _ => dist_nonneg) (fun t => ?_) hbound
+  simpa [dist_eq_norm] using
+    Real.abs_le_sqrt (hF.norm_sub_sq_le_two_mul_map_zero_re_mul_re_sub t s)
+
+section Seminormed
+
 variable {G : Type*} [SeminormedAddCommGroup G] {F : G → ℂ}
 
 /-- A positive-definite function on a seminormed additive commutative group is uniformly
@@ -413,11 +434,7 @@ theorem uniformContinuous_of_continuousAt_zero (hF : IsPositiveDefiniteSub F)
   hF.isPositiveDefinite.uniformContinuous_of_continuousAt_zero_of_forall_star_eq_neg
     (fun _ => rfl) hcont
 
-/-- A positive-definite function on a seminormed additive commutative group is continuous as soon
-as it is continuous at the origin. -/
-theorem continuous_of_continuousAt_zero (hF : IsPositiveDefiniteSub F)
-    (hcont : ContinuousAt F 0) : Continuous F :=
-  (hF.uniformContinuous_of_continuousAt_zero hcont).continuous
+end Seminormed
 
 end IsPositiveDefiniteSub
 
@@ -442,18 +459,13 @@ theorem abs_sub_le_sqrt_of_isPositiveDefiniteSub {C : G → ℝ}
     simpa [← Complex.ofReal_sub, Complex.norm_real, sq_abs] using
       hC.norm_sub_sq_le_two_mul_map_zero_re_mul_re_sub (s + h) s
 
-/-- A real positive-definite function on an additive commutative group with a topology in which
-subtraction is continuous is continuous as soon as it is continuous at `0`. -/
-theorem continuous_of_isPositiveDefiniteSub [TopologicalSpace G] [ContinuousSub G] {C : G → ℝ}
-    (hC : IsPositiveDefiniteSub fun h => (C h : ℂ)) (h0 : ContinuousAt C 0) : Continuous C := by
-  refine continuous_iff_continuousAt.2 fun s => tendsto_iff_dist_tendsto_zero.2 ?_
-  have hlag : Tendsto (fun t => t - s) (𝓝 s) (𝓝 0) := by
-    simpa using (tendsto_id (x := 𝓝 s)).sub_const s
-  -- The continuity estimate bounds `|C t - C s|` by a quantity that vanishes as `t - s → 0`.
-  have hbound : Tendsto (fun t => √(2 * C 0 * (C 0 - C (t - s)))) (𝓝 s) (𝓝 0) := by
-    simpa using (((h0.tendsto.comp hlag).const_sub (C 0)).const_mul (2 * C 0)).sqrt
-  refine squeeze_zero (fun _ => dist_nonneg) (fun t => ?_) hbound
-  simpa [Real.dist_eq] using abs_sub_le_sqrt_of_isPositiveDefiniteSub hC s (t - s)
+/-- A real positive-definite function on an additive commutative group with separately continuous
+addition is continuous as soon as it is continuous at `0`. -/
+theorem continuous_of_isPositiveDefiniteSub [TopologicalSpace G] [SeparatelyContinuousAdd G]
+    {C : G → ℝ} (hC : IsPositiveDefiniteSub fun h => (C h : ℂ)) (h0 : ContinuousAt C 0) :
+    Continuous C :=
+  Complex.continuous_re.comp
+    (hC.continuous_of_continuousAt_zero (Complex.continuous_ofReal.continuousAt.comp h0))
 
 /-- A real positive-definite function on a seminormed additive commutative group that is
 continuous at `0` is uniformly continuous. -/

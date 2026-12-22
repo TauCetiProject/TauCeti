@@ -5,8 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Group.Measure
-public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import TauCeti.Probability.RandomField.MeanSquareContinuity
 import TauCeti.Analysis.Bochner.CharFun.Bochner
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.NegInvariant
@@ -24,11 +22,13 @@ and `C(h) = ∫ cos⟪h, ω⟫ dF(ω)`
 
 Conversely, every finite measure `F` invariant under negation is the spectral measure of a
 mean-square continuous field: the coordinate process under a centred Gaussian law with stationary
-covariance `h ↦ charFun F h` (`TauCeti.exists_isGaussianProcess_charFun_eq_stationaryCov`). The
-two results together identify the covariances of mean-square continuous second-order stationary
-fields on `E` with the characteristic functions of finite symmetric measures. The spectral measure
-is the control measure of the spectral representation of the field
-(`TauCeti.exists_spectralRepresentation`).
+covariance `h ↦ charFun F h`
+(`MeasureTheory.Measure.exists_isGaussianProcess_charFun_eq_stationaryCov`). The two results
+together identify the covariances of mean-square continuous second-order stationary fields on `E`
+with the characteristic functions of finite symmetric measures. For a centred field, the spectral
+measure is the control measure of the spectral representation of the field
+(`TauCeti.exists_spectralRepresentation`, whose spectral-measure hypothesis the first result
+supplies).
 
 Spectral measures are on the angular-frequency side, in Mathlib's convention
 `charFun F h = ∫ exp(i⟪ω, h⟫) dF(ω)`.
@@ -38,8 +38,9 @@ Spectral measures are on the angular-frequency side, in Mathlib's convention
 * `TauCeti.IsSecondOrderStationary.existsUnique_spectralMeasure`: existence and uniqueness of the
   spectral measure of a mean-square continuous second-order stationary field, with its symmetry,
   total mass and cosine form.
-* `TauCeti.exists_isGaussianProcess_charFun_eq_stationaryCov`: every finite symmetric measure is
-  the spectral measure of a centred, mean-square continuous, stationary Gaussian field.
+* `MeasureTheory.Measure.exists_isGaussianProcess_charFun_eq_stationaryCov`: every finite
+  symmetric measure is the spectral measure of a centred, mean-square continuous, stationary
+  Gaussian field.
 
 ## References
 
@@ -55,10 +56,10 @@ public section
 open MeasureTheory ProbabilityTheory
 open scoped ComplexConjugate RealInnerProductSpace
 
-namespace TauCeti
-
 variable {Ω E : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [BorelSpace E]
+
+namespace TauCeti
 
 /-- **The spectral measure of a stationary field.** The stationary covariance `C` of a mean-square
 continuous second-order stationary field on a finite-dimensional real inner product space is the
@@ -86,6 +87,12 @@ theorem IsSecondOrderStationary.existsUnique_spectralMeasure [FiniteDimensional 
   · simp_rw [fun ω : E ↦ real_inner_comm ω h]
     rw [integral_cos_inner_eq_re_charFun, hFC, Complex.ofReal_re]
 
+end TauCeti
+
+namespace MeasureTheory.Measure
+
+open TauCeti
+
 /-- **Every finite symmetric measure is a spectral measure.** For a measure `F` on a real inner
 product space `E` that is invariant under negation, there is a probability measure on `E → ℝ`
 under which the coordinate process is a centred, second-order stationary, mean-square continuous
@@ -109,4 +116,4 @@ theorem exists_isGaussianProcess_charFun_eq_stationaryCov (F : Measure E) [F.IsN
     exact (Complex.continuous_re.comp continuous_charFun_of_opensMeasurableSpace).continuousAt
   · rw [hcov, hreal]
 
-end TauCeti
+end MeasureTheory.Measure
