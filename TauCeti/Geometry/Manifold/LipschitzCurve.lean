@@ -12,6 +12,7 @@ import Mathlib.Analysis.Calculus.ContDiff.RCLike
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
+import TauCeti.Order.Interval.Set.Piecewise
 import TauCeti.Topology.EMetricSpace.Lipschitz
 import TauCeti.Topology.EMetricSpace.Lipschitz.Union
 
@@ -55,14 +56,6 @@ open Bundle Filter MeasureTheory Set
 open scoped ContDiff Manifold NNReal Topology
 
 namespace TauCeti.Manifold
-
-/-- If `γ b = δ b`, the curve that follows `γ` up to `b` and `δ` afterwards equals `δ` from `b`
-on. -/
-theorem eqOn_if_le_right {α : Type*} {γ δ : ℝ → α} {b c : ℝ} (hb : γ b = δ b) :
-    EqOn (fun t ↦ if t ≤ b then γ t else δ t) δ (Icc b c) := fun t ht ↦ by
-  rcases ht.1.eq_or_lt with rfl | hbt
-  · simpa using hb
-  · exact ite_eq_right hbt.not_ge
 
 section
 
@@ -217,7 +210,8 @@ ends. -/
 theorem if_le (hγ : IsLocallyLipschitzCurveOn I γ (Icc a b))
     (hδ : IsLocallyLipschitzCurveOn I δ (Icc b c)) (hb : γ b = δ b) :
     IsLocallyLipschitzCurveOn I (fun t ↦ if t ≤ b then γ t else δ t) (Icc a c) :=
-  (hγ.congr fun _ ht ↦ ite_eq_left ht.2).trans (hδ.congr (eqOn_if_le_right hb))
+  (hγ.congr fun _ ht ↦ ite_eq_left ht.2).trans
+    (hδ.congr ((eqOn_ite_le_Ici hb).mono Icc_subset_Ici_self))
 
 /-- **Changes of parameter.** The composition of a locally Lipschitz curve with a locally Lipschitz
 function is a locally Lipschitz curve. -/

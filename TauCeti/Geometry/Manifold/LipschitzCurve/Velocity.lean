@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Deriv.LipschitzReparametrization
 public import TauCeti.Geometry.Manifold.LipschitzCurve
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
+import TauCeti.Order.Interval.Set.Piecewise
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
@@ -102,7 +103,8 @@ theorem congr (h : IsLipschitzCurveIn C γ a b) (he : EqOn δ γ (Icc a b)) :
 /-- **Concatenation** of two curves, the second starting where the first one ends. -/
 theorem if_le (hγ : IsLipschitzCurveIn C γ a b) (hδ : IsLipschitzCurveIn C δ b c)
     (hb : γ b = δ b) : IsLipschitzCurveIn C (fun t ↦ if t ≤ b then γ t else δ t) a c :=
-  (hγ.congr fun _ ht ↦ ite_eq_left ht.2).trans (hδ.congr (eqOn_if_le_right hb))
+  (hγ.congr fun _ ht ↦ ite_eq_left ht.2).trans
+    (hδ.congr ((eqOn_ite_le_Ici hb).mono Icc_subset_Ici_self))
 
 /-- **Changes of parameter.** If `C` is closed under multiplication by positive scalars, then
 composing a curve with velocities in `C` with an increasing bi-Lipschitz change of parameter gives a
