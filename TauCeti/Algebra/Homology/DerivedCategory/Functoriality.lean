@@ -32,6 +32,11 @@ of an exact functor with the identity induces one of its derived functor with th
 through Mathlib's `CategoryTheory.Functor.mapDerivedCategoryIdIso`, described on objects placed
 in any degree by `CategoryTheory.Functor.mapDerivedCategoryIdIso_hom_app_singleFunctor_obj'`.
 This is the coherence used for derived restriction of module sheaves to nested open subschemes.
+
+The identification `CategoryTheory.Functor.mapDerivedCategoryFactors` of the derived functor with
+`F` on complexes is compatible with the shifts
+(`CategoryTheory.Functor.mapDerivedCategoryFactors_hom_app_shift`,
+`CategoryTheory.Functor.mapDerivedCategoryFactors_inv_app_shift`).
 -/
 
 public section
@@ -251,5 +256,37 @@ theorem mapDerivedCategoryCompIso_right_unitality {F : C₁ ⥤ C₂} {G : C₂ 
     Category.assoc, Iso.inv_hom_id_app_assoc, ← Q.map_comp, hK]
 
 end Unitality
+
+section Shift
+
+variable (F : C₁ ⥤ C₂) [F.Additive] [PreservesFiniteLimits F] [PreservesFiniteColimits F]
+  (K : CochainComplex C₁ ℤ) (n : ℤ)
+
+/-- The identification `F.mapDerivedCategoryFactors` of the derived functor of `F` with `F` on
+complexes is compatible with the shifts. -/
+lemma mapDerivedCategoryFactors_hom_app_shift :
+    F.mapDerivedCategory.map ((Q.commShiftIso n).hom.app K) ≫
+        (F.mapDerivedCategory.commShiftIso n).hom.app (Q.obj K) ≫
+          (F.mapDerivedCategoryFactors.hom.app K)⟦n⟧' =
+      F.mapDerivedCategoryFactors.hom.app (K⟦n⟧) ≫
+        Q.map (((F.mapHomologicalComplex (ComplexShape.up ℤ)).commShiftIso n).hom.app K) ≫
+          (Q.commShiftIso n).hom.app ((F.mapHomologicalComplex (ComplexShape.up ℤ)).obj K) := by
+  simpa [Functor.commShiftIso_comp_hom_app] using
+    NatTrans.shift_app_comm F.mapDerivedCategoryFactors.hom n K
+
+/-- The compatibility of the inverse of `F.mapDerivedCategoryFactors` with the shifts. -/
+lemma mapDerivedCategoryFactors_inv_app_shift :
+    Q.map (((F.mapHomologicalComplex (ComplexShape.up ℤ)).commShiftIso n).hom.app K) ≫
+        (Q.commShiftIso n).hom.app ((F.mapHomologicalComplex (ComplexShape.up ℤ)).obj K) ≫
+          (F.mapDerivedCategoryFactors.inv.app K)⟦n⟧' =
+      F.mapDerivedCategoryFactors.inv.app (K⟦n⟧) ≫
+        F.mapDerivedCategory.map ((Q.commShiftIso n).hom.app K) ≫
+          (F.mapDerivedCategory.commShiftIso n).hom.app (Q.obj K) := by
+  rw [← cancel_epi (F.mapDerivedCategoryFactors.hom.app (K⟦n⟧)),
+    ← reassoc_of% F.mapDerivedCategoryFactors_hom_app_shift K n, ← Functor.map_comp,
+    Iso.hom_inv_id_app, Iso.hom_inv_id_app_assoc]
+  simp
+
+end Shift
 
 end CategoryTheory.Functor

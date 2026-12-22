@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Shift.ShiftedHom
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTensorLinear
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTensorShift
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTensor.Linear
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTensor.Shift
 
 /-!
 # Cup products for derived tensor products
@@ -24,7 +24,9 @@ For classes `x ∈ Hⁱ(M)` and `y ∈ Hʲ(N)` with `i + j = n`, this file defin
 𝟙 ≅ 𝟙 ⊗ᴸ 𝟙 ⟶ M⟦i⟧ ⊗ᴸ N⟦j⟧ ≅ (M⟦i⟧ ⊗ᴸ N)⟦j⟧ ≅ (M ⊗ᴸ N)⟦i⟧⟦j⟧ ≅ (M ⊗ᴸ N)⟦n⟧
 ```
 of the inverse unitor, the derived tensor product of `x` and `y`, and the shift isomorphisms
-`TauCeti.derivedTensorShiftRightIso` and `TauCeti.derivedTensorShiftLeftIso`.
+`TauCeti.derivedTensorShiftRightIso` and `TauCeti.derivedTensorShiftLeftIso`. As for Mathlib's
+`CategoryTheory.ShiftedHom.comp`, these operations on shifted morphisms are in the namespace
+`CategoryTheory.ShiftedHom`, so that `x.derivedCup y h` denotes `x ∪ y`.
 
 A class `x ∈ Hⁱ(M)` also gives a morphism `N ⟶ (M ⊗ᴸ N)⟦i⟧` for every `N`, tensoring with `x`, and
 the cup product `x ∪ y` is the composition of `y : 𝟙 ⟶ N⟦j⟧` with it. The algebraic properties of
@@ -33,16 +35,17 @@ class `1 ∈ H⁰(𝟙)` is a unit on both sides.
 
 ## Main declarations
 
-* `TauCeti.derivedTensorShiftedHom`: the external product
+* `CategoryTheory.ShiftedHom.derivedTensorHom`: the external product
   `ShiftedHom A M i × ShiftedHom B N j → ShiftedHom (A ⊗ᴸ B) (M ⊗ᴸ N) (i + j)`.
-* `TauCeti.derivedCup`: the cup product.
-* `TauCeti.derivedCupLeft`: the morphism `N ⟶ (M ⊗ᴸ N)⟦i⟧` given by tensoring with a class of
-  `Hⁱ(M)`.
-* `TauCeti.derivedCup_eq_comp_derivedCupLeft`: the cup product is a composition of shifted
-  morphisms.
+* `CategoryTheory.ShiftedHom.derivedCup`: the cup product.
+* `CategoryTheory.ShiftedHom.derivedCupLeft`: the morphism `N ⟶ (M ⊗ᴸ N)⟦i⟧` given by tensoring
+  with a class of `Hⁱ(M)`.
+* `CategoryTheory.ShiftedHom.derivedCup_eq_comp_derivedCupLeft`: the cup product is a composition
+  of shifted morphisms.
 * `TauCeti.derivedCupLinearMap`: the cup product as a bilinear map.
-* `TauCeti.derivedCup_naturality`: naturality in both coefficients.
-* `TauCeti.one_derivedCup`, `TauCeti.derivedCup_one`: the unit laws.
+* `CategoryTheory.ShiftedHom.derivedCup_naturality`: naturality in both coefficients.
+* `CategoryTheory.ShiftedHom.mk₀_id_derivedCup`, `CategoryTheory.ShiftedHom.derivedCup_mk₀_id`: the
+  unit laws, for the unit class `1 = ShiftedHom.mk₀ 0 rfl (𝟙 𝟙)`.
 
 ## References
 
@@ -53,7 +56,7 @@ public section
 
 noncomputable section
 
-open CategoryTheory CategoryTheory.Limits DerivedCategory
+open CategoryTheory CategoryTheory.Limits DerivedCategory TauCeti
 open scoped MonoidalCategory
 
 universe w
@@ -69,7 +72,7 @@ variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPre
   [(CochainComplex.KFlat.localizerMorphism C).IsLeftDerivabilityStructure]
   [HasDerivedCategory.{w} C]
 
-namespace TauCeti
+namespace CategoryTheory.ShiftedHom
 
 section External
 
@@ -77,7 +80,7 @@ variable {A B M N : DerivedCategory C} {i j n : ℤ}
 
 /-- The external product of shifted morphisms: for `x : A ⟶ M⟦i⟧`, `y : B ⟶ N⟦j⟧` and `i + j = n`,
 the composite `A ⊗ᴸ B ⟶ M⟦i⟧ ⊗ᴸ N⟦j⟧ ≅ (M⟦i⟧ ⊗ᴸ N)⟦j⟧ ≅ (M ⊗ᴸ N)⟦i⟧⟦j⟧ ≅ (M ⊗ᴸ N)⟦n⟧`. -/
-def derivedTensorShiftedHom (x : ShiftedHom A M i) (y : ShiftedHom B N j) (h : i + j = n) :
+def derivedTensorHom (x : ShiftedHom A M i) (y : ShiftedHom B N j) (h : i + j = n) :
     ShiftedHom (((derivedTensor C).obj A).obj B) (((derivedTensor C).obj M).obj N) n :=
   ((derivedTensor C).map x).app B ≫ ((derivedTensor C).obj (M⟦i⟧)).map y ≫
     ((derivedTensorShiftRightIso C j).hom.app (M⟦i⟧)).app N ≫
@@ -85,8 +88,8 @@ def derivedTensorShiftedHom (x : ShiftedHom A M i) (y : ShiftedHom B N j) (h : i
         (shiftFunctorAdd' (DerivedCategory C) i j n h).inv.app _
 
 /-- The formula for the external product. -/
-lemma derivedTensorShiftedHom_eq (x : ShiftedHom A M i) (y : ShiftedHom B N j) (h : i + j = n) :
-    derivedTensorShiftedHom x y h =
+lemma derivedTensorHom_eq (x : ShiftedHom A M i) (y : ShiftedHom B N j) (h : i + j = n) :
+    derivedTensorHom x y h =
       ((derivedTensor C).map x).app B ≫ ((derivedTensor C).obj (M⟦i⟧)).map y ≫
         ((derivedTensorShiftRightIso C j).hom.app (M⟦i⟧)).app N ≫
           (((derivedTensorShiftLeftIso C i).hom.app M).app N)⟦j⟧' ≫
@@ -105,11 +108,11 @@ variable {M M' N N' : DerivedCategory C} {i j n : ℤ}
 `𝟙 ≅ 𝟙 ⊗ᴸ 𝟙` and the external product of `x` and `y`. -/
 def derivedCup (x : ShiftedHom 𝟙ᴰ M i) (y : ShiftedHom 𝟙ᴰ N j) (h : i + j = n) :
     ShiftedHom 𝟙ᴰ (((derivedTensor C).obj M).obj N) n :=
-  (derivedTensorLeftUnitor C).inv.app 𝟙ᴰ ≫ derivedTensorShiftedHom x y h
+  (derivedTensorLeftUnitor C).inv.app 𝟙ᴰ ≫ derivedTensorHom x y h
 
 /-- The formula for the cup product. -/
 lemma derivedCup_eq (x : ShiftedHom 𝟙ᴰ M i) (y : ShiftedHom 𝟙ᴰ N j) (h : i + j = n) :
-    derivedCup x y h = (derivedTensorLeftUnitor C).inv.app 𝟙ᴰ ≫ derivedTensorShiftedHom x y h :=
+    derivedCup x y h = (derivedTensorLeftUnitor C).inv.app 𝟙ᴰ ≫ derivedTensorHom x y h :=
   (rfl)
 
 /-- Tensoring with a class `x ∈ Hⁱ(M)`: the morphism `N ≅ 𝟙 ⊗ᴸ N ⟶ M⟦i⟧ ⊗ᴸ N ≅ (M ⊗ᴸ N)⟦i⟧`. -/
@@ -139,7 +142,7 @@ theorem derivedCup_eq_comp_derivedCupLeft (x : ShiftedHom 𝟙ᴰ M i) (y : Shif
       Iso.inv_hom_id_app, Iso.inv_hom_id_app]
     simp
   dsimp at h₁ h₂
-  simp only [derivedCup, derivedTensorShiftedHom, ShiftedHom.comp, derivedCupLeft, Functor.map_comp,
+  simp only [derivedCup, derivedTensorHom, ShiftedHom.comp, derivedCupLeft, Functor.map_comp,
     Category.assoc]
   rw [← NatTrans.naturality_assoc, ← reassoc_of% h₁, reassoc_of% h₂, reassoc_of% h₃]
 
@@ -184,22 +187,6 @@ theorem derivedCup_smul {R : Type*} [Ring R] [Linear R C] (r : R)
     derivedCup x (r • y) h = r • derivedCup x y h := by
   simp only [derivedCup_eq_comp_derivedCupLeft, ShiftedHom.smul_comp]
 
-variable (R : Type*) [CommRing R] [Linear R C] [MonoidalLinear R C]
-
-variable (M N) in
-/-- **The cup product as a bilinear map** `Hⁱ(M) × Hʲ(N) → Hⁿ(M ⊗ᴸ N)`, for `n = i + j`. -/
-def derivedCupLinearMap (h : i + j = n) :
-    ShiftedHom 𝟙ᴰ M i →ₗ[R] ShiftedHom 𝟙ᴰ N j →ₗ[R]
-      ShiftedHom 𝟙ᴰ (((derivedTensor C).obj M).obj N) n :=
-  LinearMap.mk₂ R (fun x y ↦ derivedCup x y h) (fun x x' y ↦ add_derivedCup x x' y h)
-    (fun r x y ↦ smul_derivedCup r x y h) (fun x y y' ↦ derivedCup_add x y y' h)
-    (fun r x y ↦ derivedCup_smul r x y h)
-
-@[simp]
-lemma derivedCupLinearMap_apply (x : ShiftedHom 𝟙ᴰ M i) (y : ShiftedHom 𝟙ᴰ N j) (h : i + j = n) :
-    derivedCupLinearMap M N R h x y = derivedCup x y h :=
-  (rfl)
-
 end Linear
 
 /-- The morphism `N ⟶ (M ⊗ᴸ N)⟦i⟧` given by tensoring with a class is natural in the coefficients
@@ -236,8 +223,9 @@ theorem derivedCup_naturality (x : ShiftedHom 𝟙ᴰ M i) (y : ShiftedHom 𝟙�
   rw [← hn, ← Functor.map_comp_assoc, comp_derivedCupLeft, derivedCupLeft_comp]
   simp only [Functor.map_comp, Category.assoc]
 
-/-- Tensoring with the unit class `1 ∈ H⁰(𝟙)` is the identity, up to the left unitor. -/
-lemma derivedCupLeft_one (N : DerivedCategory C) :
+/-- Tensoring with the unit class `1 = ShiftedHom.mk₀ 0 rfl (𝟙 𝟙) ∈ H⁰(𝟙)` is the identity, up to
+the left unitor. -/
+lemma derivedCupLeft_mk₀_id (N : DerivedCategory C) :
     derivedCupLeft (ShiftedHom.mk₀ (0 : ℤ) rfl (𝟙 𝟙ᴰ)) N ≫
         ((derivedTensorLeftUnitor C).hom.app N)⟦0⟧' =
       ShiftedHom.mk₀ (0 : ℤ) rfl (𝟙 N) := by
@@ -252,23 +240,16 @@ lemma derivedCupLeft_one (N : DerivedCategory C) :
 
 /-- **The unit class is a left unit.** For `1 ∈ H⁰(𝟙)` and `y ∈ Hʲ(N)`, the isomorphism
 `𝟙 ⊗ᴸ N ≅ N` sends `1 ∪ y` to `y`. -/
-theorem one_derivedCup (y : ShiftedHom 𝟙ᴰ N j) :
+theorem mk₀_id_derivedCup (y : ShiftedHom 𝟙ᴰ N j) :
     derivedCup (ShiftedHom.mk₀ (0 : ℤ) rfl (𝟙 𝟙ᴰ)) y (zero_add j) ≫
       ((derivedTensorLeftUnitor C).hom.app N)⟦j⟧' = y := by
   rw [derivedCup_eq_comp_derivedCupLeft, ← ShiftedHom.comp_mk₀ _ (0 : ℤ) rfl,
     ShiftedHom.comp_assoc _ _ _ (zero_add j) (zero_add 0) (by simp), ShiftedHom.comp_mk₀,
-    derivedCupLeft_one, ShiftedHom.comp_mk₀_id]
-
-/-- The two derived unitors agree on the unit. -/
-lemma derivedTensorLeftUnitor_hom_app_unit :
-    (derivedTensorLeftUnitor C).hom.app 𝟙ᴰ = (derivedTensorRightUnitor C).hom.app 𝟙ᴰ := by
-  refine (derivedTensorLeftUnitor_hom_app_Q C (𝟙_ (CochainComplex C ℤ))).trans
-    (Eq.trans ?_ (derivedTensorRightUnitor_hom_app_Q C (𝟙_ (CochainComplex C ℤ))).symm)
-  rw [MonoidalCategory.unitors_equal]
+    derivedCupLeft_mk₀_id, ShiftedHom.comp_mk₀_id]
 
 /-- **The unit class is a right unit.** For `x ∈ Hⁱ(M)` and `1 ∈ H⁰(𝟙)`, the isomorphism
 `M ⊗ᴸ 𝟙 ≅ M` sends `x ∪ 1` to `x`. -/
-theorem derivedCup_one (x : ShiftedHom 𝟙ᴰ M i) :
+theorem derivedCup_mk₀_id (x : ShiftedHom 𝟙ᴰ M i) :
     derivedCup x (ShiftedHom.mk₀ (0 : ℤ) rfl (𝟙 𝟙ᴰ)) (add_zero i) ≫
       ((derivedTensorRightUnitor C).hom.app M)⟦i⟧' = x := by
   have h := (derivedTensorRightUnitor C).hom.naturality x
@@ -276,6 +257,32 @@ theorem derivedCup_one (x : ShiftedHom 𝟙ᴰ M i) :
   rw [derivedCup_eq_comp_derivedCupLeft, ShiftedHom.mk₀_comp, Category.id_comp]
   simp only [derivedCupLeft, Category.assoc]
   rw [derivedTensorShiftLeftIso_hom_app_comp_rightUnitor, h,
-    ← derivedTensorLeftUnitor_hom_app_unit, Iso.inv_hom_id_app_assoc]
+    ← derivedTensor_unitors_equal, Iso.inv_hom_id_app_assoc]
+
+end CategoryTheory.ShiftedHom
+
+namespace TauCeti
+
+/-- The unit of `C`, placed in degree `0`. -/
+local notation "𝟙ᴰ" => Functor.obj (singleFunctor C 0) (𝟙_ C)
+
+variable {M N : DerivedCategory C} {i j n : ℤ}
+
+variable (R : Type*) [CommRing R] [Linear R C] [MonoidalLinear R C]
+
+variable (M N) in
+/-- **The cup product as a bilinear map** `Hⁱ(M) × Hʲ(N) → Hⁿ(M ⊗ᴸ N)`, for `n = i + j`. -/
+def derivedCupLinearMap (h : i + j = n) :
+    ShiftedHom 𝟙ᴰ M i →ₗ[R] ShiftedHom 𝟙ᴰ N j →ₗ[R]
+      ShiftedHom 𝟙ᴰ (((derivedTensor C).obj M).obj N) n :=
+  LinearMap.mk₂ R (fun x y ↦ x.derivedCup y h) (fun x x' y ↦ ShiftedHom.add_derivedCup x x' y h)
+    (fun r x y ↦ ShiftedHom.smul_derivedCup r x y h)
+    (fun x y y' ↦ ShiftedHom.derivedCup_add x y y' h)
+    (fun r x y ↦ ShiftedHom.derivedCup_smul r x y h)
+
+@[simp]
+lemma derivedCupLinearMap_apply (x : ShiftedHom 𝟙ᴰ M i) (y : ShiftedHom 𝟙ᴰ N j) (h : i + j = n) :
+    derivedCupLinearMap M N R h x y = x.derivedCup y h :=
+  (rfl)
 
 end TauCeti

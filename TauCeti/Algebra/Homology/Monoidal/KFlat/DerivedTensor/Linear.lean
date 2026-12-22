@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.DerivedCategory.Linear
+public import TauCeti.Algebra.Homology.DerivedCategory.Linear
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor
 public import TauCeti.Algebra.Homology.Monoidal.Linear
 
@@ -17,7 +17,7 @@ abelian monoidal category `C` is additive in each variable, and `R`-linear in ea
 the tensor product of `C` is `R`-linear. Tensoring with a K-flat complex is computed on complexes,
 where the statement is `HomologicalComplex.monoidalPreadditive` and
 `HomologicalComplex.monoidalLinear`, and additivity and linearity descend along the localization
-functor from the homotopy category.
+functor (`DerivedCategory.additive_of_Q_comp`, `DerivedCategory.linear_of_Q_comp`).
 
 ## Main declarations
 
@@ -38,39 +38,6 @@ universe w
 
 namespace TauCeti
 
-section Descent
-
-variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory.{w} C]
-  (G : DerivedCategory C ⥤ DerivedCategory C)
-
-/-- Additivity of a functor on the derived category is tested on complexes. -/
-private lemma additive_of_Q_comp [(Q ⋙ G).Additive] : G.Additive := by
-  have : (HomotopyCategory.quotient C (.up ℤ) ⋙ Qh ⋙ G).Additive :=
-    additive_of_iso (isoWhiskerRight (quotientCompQhIso C) G).symm
-  have : (Qh ⋙ G).Additive := additive_of_full_essSurj_comp (HomotopyCategory.quotient C (.up ℤ)) _
-  exact (Localization.functor_additive_iff Qh (HomotopyCategory.subcategoryAcyclic C).trW G).2 this
-
-/-- Linearity of a functor on the derived category is tested on complexes. -/
-private lemma linear_of_Q_comp (R : Type*) [Ring R] [Linear R C]
-    [(Q ⋙ G).Linear R] : G.Linear R := by
-  have : (HomotopyCategory.quotient C (.up ℤ) ⋙ Qh ⋙ G).Linear R :=
-    linear_of_iso R (isoWhiskerRight (quotientCompQhIso C) G).symm
-  have : (Qh ⋙ G).Linear R := linear_of_full_essSurj_comp (HomotopyCategory.quotient C (.up ℤ)) _
-  exact (Localization.functor_linear_iff Qh (HomotopyCategory.quasiIso C (.up ℤ)) R (Qh ⋙ G) G).1
-    this
-
-end Descent
-
-/-- Every object of the derived category is the image of a K-flat complex. -/
-private lemma exists_isKFlat_iso {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C]
-    [MonoidalPreadditive C] [∀ K L : CochainComplex C ℤ, HasTensor K L]
-    [(CochainComplex.KFlat.localizerMorphism C).HasLeftResolutions] [HasDerivedCategory.{w} C]
-    (X : DerivedCategory C) :
-    ∃ (P : CochainComplex C ℤ), P.IsKFlat ∧ Nonempty (Q.obj P ≅ X) := by
-  obtain ⟨P, π, hπ, hP⟩ :=
-    CochainComplex.exists_quasiIso_isKFlat_of_hasLeftResolutions (Q.objPreimage X)
-  exact ⟨P, hP, ⟨asIso (Q.map π) ≪≫ Q.objObjPreimageIso X⟩⟩
-
 variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
   [∀ (X₁ X₂ : GradedObject ℤ C), GradedObject.HasTensor X₁ X₂]
   [∀ X₁, PreservesColimit (Functor.empty.{0} C) ((MonoidalCategory.curriedTensor C).obj X₁)]
@@ -82,32 +49,23 @@ variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPre
   [(CochainComplex.KFlat.localizerMorphism C).IsLeftDerivabilityStructure]
   [HasDerivedCategory.{w} C]
 
-/-- For a K-flat complex `P`, the functor `P ⊗ᴸ -` is computed on complexes. -/
-private def objKFlatIso (P : CochainComplex C ℤ) [P.IsKFlat] :
-    Q ⋙ (derivedTensor C).obj (Q.obj P) ≅ MonoidalCategory.tensorLeft P ⋙ Q :=
-  NatIso.ofComponents (fun L ↦ asIso (((derivedTensorCounit C).app P).app L)) fun g ↦
-    ((derivedTensorCounit C).app P).naturality g
-
-/-- For a K-flat complex `P`, the functor `- ⊗ᴸ P` is computed on complexes. -/
-private def flipObjKFlatIso (P : CochainComplex C ℤ) [P.IsKFlat] :
-    Q ⋙ (derivedTensor C).flip.obj (Q.obj P) ≅ MonoidalCategory.tensorRight P ⋙ Q :=
-  NatIso.ofComponents (fun K ↦ asIso (((derivedTensorCounit C).app K).app P)) fun f ↦
-    NatTrans.congr_app ((derivedTensorCounit C).naturality f) P
-
 /-- The derived tensor product is additive in the second variable. -/
 instance additive_derivedTensor_obj (X : DerivedCategory C) :
     ((derivedTensor C).obj X).Additive := by
-  obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_iso X
-  have : (Q ⋙ (derivedTensor C).obj (Q.obj P)).Additive := additive_of_iso (objKFlatIso P).symm
+  obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_Q_obj_iso X
+  have : (Q ⋙ (derivedTensor C).obj (Q.obj P)).Additive :=
+    additive_of_iso (F := MonoidalCategory.tensorLeft P ⋙ Q)
+      (asIso (Functor.bifunctorCounit₁ (derivedTensorCounit C) P)).symm
   have := additive_of_Q_comp ((derivedTensor C).obj (Q.obj P))
   exact additive_of_iso ((derivedTensor C).mapIso e)
 
 /-- The derived tensor product is additive in the first variable. -/
 instance additive_derivedTensor_flip_obj (Y : DerivedCategory C) :
     ((derivedTensor C).flip.obj Y).Additive := by
-  obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_iso Y
+  obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_Q_obj_iso Y
   have : (Q ⋙ (derivedTensor C).flip.obj (Q.obj P)).Additive :=
-    additive_of_iso (flipObjKFlatIso P).symm
+    additive_of_iso (F := MonoidalCategory.tensorRight P ⋙ Q)
+      (asIso (Functor.bifunctorCounit₂ (derivedTensorCounit C) P)).symm
   have := additive_of_Q_comp ((derivedTensor C).flip.obj (Q.obj P))
   exact additive_of_iso ((derivedTensor C).flip.mapIso e)
 
@@ -117,22 +75,26 @@ variable (R : Type*) [Ring R] [Linear R C] [MonoidalLinear R C]
 is `R`-linear. -/
 instance linear_derivedTensor_obj (X : DerivedCategory C) :
     ((derivedTensor C).obj X).Linear R := by
-  obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_iso X
-  have : (Q ⋙ (derivedTensor C).obj (Q.obj P)).Linear R := linear_of_iso R (objKFlatIso P).symm
-  have := linear_of_Q_comp ((derivedTensor C).obj (Q.obj P)) R
+  obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_Q_obj_iso X
+  have : (Q ⋙ (derivedTensor C).obj (Q.obj P)).Linear R :=
+    linear_of_iso R (F := MonoidalCategory.tensorLeft P ⋙ Q)
+      (asIso (Functor.bifunctorCounit₁ (derivedTensorCounit C) P)).symm
+  have := linear_of_Q_comp R ((derivedTensor C).obj (Q.obj P))
   exact linear_of_iso R ((derivedTensor C).mapIso e)
 
 /-- The derived tensor product is `R`-linear in the first variable when the tensor product of `C`
 is `R`-linear. -/
 instance linear_derivedTensor_flip_obj (Y : DerivedCategory C) :
     ((derivedTensor C).flip.obj Y).Linear R := by
-  obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_iso Y
+  obtain ⟨P, _, ⟨e⟩⟩ := exists_isKFlat_Q_obj_iso Y
   have : (Q ⋙ (derivedTensor C).flip.obj (Q.obj P)).Linear R :=
-    linear_of_iso R (flipObjKFlatIso P).symm
-  have := linear_of_Q_comp ((derivedTensor C).flip.obj (Q.obj P)) R
+    linear_of_iso R (F := MonoidalCategory.tensorRight P ⋙ Q)
+      (asIso (Functor.bifunctorCounit₂ (derivedTensorCounit C) P)).symm
+  have := linear_of_Q_comp R ((derivedTensor C).flip.obj (Q.obj P))
   exact linear_of_iso R ((derivedTensor C).flip.mapIso e)
 
 /-- The derived tensor product is additive in morphisms of the first variable. -/
+@[simp]
 lemma derivedTensor_map_add_app {X X' : DerivedCategory C} (f g : X ⟶ X')
     (Y : DerivedCategory C) :
     ((derivedTensor C).map (f + g)).app Y =
@@ -140,6 +102,7 @@ lemma derivedTensor_map_add_app {X X' : DerivedCategory C} (f g : X ⟶ X')
   ((derivedTensor C).flip.obj Y).map_add
 
 /-- The derived tensor product is `R`-linear in morphisms of the first variable. -/
+@[simp]
 lemma derivedTensor_map_smul_app {X X' : DerivedCategory C} (r : R) (f : X ⟶ X')
     (Y : DerivedCategory C) :
     ((derivedTensor C).map (r • f)).app Y = r • ((derivedTensor C).map f).app Y :=
