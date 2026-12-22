@@ -26,7 +26,8 @@ None of this depends on the chosen point: the stabilizers of two rational points
 respectively parabolic, at one rational point exactly when it is at every rational point
 (`TauCeti.SchemeAction.smoothCommHopfAlgProperty_quotient_stabilizerHopfIdeal_iff` and
 `TauCeti.SchemeAction.isParabolic_stabilizerHopfIdeal_iff`). These two statements
-need neither reducedness nor an algebraically closed field.
+need neither reducedness nor an algebraically closed field. The smoothness comparison holds
+for closed sections over any commutative ring, without a finite-type hypothesis.
 
 ## References
 
@@ -45,25 +46,36 @@ universe u
 
 section Conjugate
 
+variable {R : Type u} [CommRing R] (G : _root_.CommHopfAlgCat.{u} R)
+  {X : Over (Spec (CommRingCat.of R))}
+  [ModObj ((Spec (CommRingCat.of G)).asOver (Spec (CommRingCat.of R))) X]
+  {x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ X}
+  (y : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ X)
+
+/-- **Smoothness of the stabilizer does not depend on the point.** If closed sections `x` and `y`
+lie in the same `G(R)`-orbit, the scheme-theoretic stabilizer of `y` is smooth
+exactly when that of `x` is, since the two stabilizers are conjugate. -/
+theorem smoothCommHopfAlgProperty_quotient_stabilizerHopfIdeal_iff
+    [IsClosedImmersion x.left] [IsClosedImmersion y.left]
+    (hy : ∃ g : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+      (Spec (CommRingCat.of G)).asOver (Spec (CommRingCat.of R)), g • x = y) :
+    smoothCommHopfAlgProperty R
+        (_root_.CommHopfAlgCat.quotient G (stabilizerHopfIdeal G y)) ↔
+      smoothCommHopfAlgProperty R
+        (_root_.CommHopfAlgCat.quotient G (stabilizerHopfIdeal G x)) := by
+  obtain ⟨g, hg⟩ := exists_conjugate_stabilizerHopfIdeal_eq G y hy
+  exact (smoothCommHopfAlgProperty R).prop_iff_of_iso
+    (_root_.CommHopfAlgCat.isoMk (HopfIdeal.quotientConjugationEquiv _ _ g hg.symm))
+
+end Conjugate
+
+section Parabolic
+
 variable {k : Type u} [Field k] (G : FiniteTypeCommHopfAlgCat.{u, u} k)
   {X : Over (Spec (CommRingCat.of k))}
   [ModObj ((Spec (CommRingCat.of G)).asOver (Spec (CommRingCat.of k))) X]
   {x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X}
   (y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X)
-
-/-- **Smoothness of the stabilizer does not depend on the point.** If rational points `x` and `y`
-lie in the same `G(k)`-orbit, the scheme-theoretic stabilizer of `y` is smooth
-exactly when that of `x` is, since the two stabilizers are conjugate. -/
-theorem smoothCommHopfAlgProperty_quotient_stabilizerHopfIdeal_iff
-    (hy : ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
-      (Spec (CommRingCat.of G)).asOver (Spec (CommRingCat.of k)), g • x = y) :
-    smoothCommHopfAlgProperty k
-        (FiniteTypeCommHopfAlgCat.quotient G (stabilizerHopfIdeal G.obj y)).obj ↔
-      smoothCommHopfAlgProperty k
-        (FiniteTypeCommHopfAlgCat.quotient G (stabilizerHopfIdeal G.obj x)).obj := by
-  obtain ⟨g, hg⟩ := exists_conjugate_stabilizerHopfIdeal_eq G.obj y hy
-  exact (smoothCommHopfAlgProperty k).prop_iff_of_iso
-    ((forget₂ _ _).mapIso (HopfIdeal.quotientConjugationIso _ _ g hg.symm))
 
 /-- **Parabolicity of the stabilizer does not depend on the point.** If rational points `x` and `y`
 lie in the same `G(k)`-orbit, the scheme-theoretic stabilizer of `y` is
@@ -78,7 +90,7 @@ theorem isParabolic_stabilizerHopfIdeal_iff
   rw [← hg]
   exact HopfIdeal.isParabolic_conjugate_iff _ g
 
-end Conjugate
+end Parabolic
 
 variable {k : Type u} [Field k] [IsAlgClosed k]
   (G : FiniteTypeCommHopfAlgCat.{u, u} k) [IsReduced G]

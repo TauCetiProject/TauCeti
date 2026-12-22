@@ -29,9 +29,9 @@ left coset of the stabilizer
 flatness, reducedness or finiteness hypothesis is needed, and the stabilizer may be nonreduced.
 
 Stabilizers along an orbit are conjugate: the stabilizer of `g • x` is `g N g⁻¹`, where `N` is
-the stabilizer of `x` (`TauCeti.SchemeAction.stabilizerHopfIdeal_smul`). So over a field, when
-`G(k)` acts transitively on the rational points, the stabilizers of any two rational points are
-conjugate by a rational point (`TauCeti.SchemeAction.exists_conjugate_stabilizerHopfIdeal_eq`).
+the stabilizer of `x` (`TauCeti.SchemeAction.stabilizerHopfIdeal_smul`). Thus closed sections in
+the same `G(R)`-orbit have stabilizers conjugate by a point over the base
+(`TauCeti.SchemeAction.exists_conjugate_stabilizerHopfIdeal_eq`).
 
 ## Main declarations
 
@@ -47,8 +47,8 @@ conjugate by a rational point (`TauCeti.SchemeAction.exists_conjugate_stabilizer
   base scheme is the whole group.
 * `TauCeti.SchemeAction.stabilizerHopfIdeal_smul`: the stabilizer of `g • x` is the conjugate of
   the stabilizer of `x` by `g`.
-* `TauCeti.SchemeAction.exists_conjugate_stabilizerHopfIdeal_eq`: over a field, the stabilizers of
-  two rational points of a homogeneous scheme are conjugate.
+* `TauCeti.SchemeAction.exists_conjugate_stabilizerHopfIdeal_eq`: the stabilizers of
+  two closed sections in the same orbit are conjugate.
 
 ## References
 
@@ -207,29 +207,30 @@ theorem stabilizerHopfIdeal_smul
 
 end SchemeAction
 
-section Field
+section CommRing
 
 namespace SchemeAction
 
-variable {k : Type u} [Field k] (H : _root_.CommHopfAlgCat.{u} k)
-  {X : Over (Spec (CommRingCat.of k))}
-  [ModObj ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) X]
+variable {R : Type u} [CommRing R] (H : _root_.CommHopfAlgCat.{u} R)
+  {X : Over (Spec (CommRingCat.of R))}
+  [ModObj ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) X]
 
-/-- **Stabilizers along an orbit are conjugate.** If rational points `x` and `y` of `X` lie in
-the same `G(k)`-orbit, their scheme-theoretic stabilizers are conjugate by a rational point
+/-- **Stabilizers along an orbit are conjugate.** If closed sections `x` and `y` of `X` lie in
+the same `G(R)`-orbit, their scheme-theoretic stabilizers are conjugate by a point over the base
 of `G`. -/
 theorem exists_conjugate_stabilizerHopfIdeal_eq
-    {x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X}
-    (y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X)
-    (hy : ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
-      (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k)), g • x = y) :
-    ∃ g : WithConv (H →ₐ[k] k),
+    {x : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ X}
+    (y : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶ X)
+    [IsClosedImmersion x.left] [IsClosedImmersion y.left]
+    (hy : ∃ g : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
+      (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)), g • x = y) :
+    ∃ g : WithConv (H →ₐ[R] R),
       (stabilizerHopfIdeal H x).conjugate g = stabilizerHopfIdeal H y := by
   obtain ⟨g, rfl⟩ := hy
   exact ⟨_, (stabilizerHopfIdeal_smul H x g).symm⟩
 
 end SchemeAction
 
-end Field
+end CommRing
 
 end TauCeti
