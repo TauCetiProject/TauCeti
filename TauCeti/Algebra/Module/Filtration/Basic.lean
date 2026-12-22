@@ -33,6 +33,10 @@ Deligne and Saito.
   in the present sense for every filtration of `M`, and satisfies the preimage condition only
   when every `F_p M` is all of `M`.
 
+A strict surjection carries the filtration of its source onto that of its target
+(`LinearMap.IsStrict.map_eq_of_surjective`), and a strict injection induces the filtration of its
+source from that of its target (`LinearMap.IsStrict.comap_eq_of_injective`).
+
 The main result, `LinearMap.isStrict_iff_forall_map_add_one_inf_le`, reduces strictness of a
 filtered map, for an exhaustive source filtration, to the one-step condition
 `u (F_{p+1} M) ∩ G_p N ⊆ u (F_p M)`. This is the form in which strictness is detected by the
@@ -131,6 +135,18 @@ theorem isStrict_iff_range_inf_le (hu : ∀ p, F p ≤ (G p).comap u) :
     u.IsStrict F G ↔ ∀ p, range u ⊓ G p ≤ (F p).map u := by
   refine ⟨fun h p ↦ (h p).ge, fun h p ↦ le_antisymm ?_ (h p)⟩
   exact le_inf (LinearMap.map_le_range) (Submodule.map_le_iff_le_comap.mpr (hu p))
+
+/-- A strict surjective map sends each step of the source filtration onto the corresponding step of
+the target filtration. -/
+theorem IsStrict.map_eq_of_surjective (h : u.IsStrict F G) (hu : Function.Surjective u) (p : ι) :
+    (F p).map u = G p := by
+  rw [h p, range_eq_top.mpr hu, top_inf_eq]
+
+/-- For a strict injective map, each step of the source filtration is the preimage of the
+corresponding step of the target filtration. -/
+theorem IsStrict.comap_eq_of_injective (h : u.IsStrict F G) (hu : Function.Injective u) (p : ι) :
+    (G p).comap u = F p :=
+  Submodule.map_injective_of_injective hu ((Submodule.map_comap_eq u (G p)).trans (h p).symm)
 
 /-- The identity is strict for a filtration and itself. -/
 @[simp]

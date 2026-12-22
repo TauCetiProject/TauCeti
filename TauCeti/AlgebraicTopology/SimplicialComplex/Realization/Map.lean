@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension.Basic
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Simplex.Realization
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Category.Basic
 public import Mathlib.Topology.Category.TopCat.Basic
@@ -150,6 +150,15 @@ theorem comap_lineMap {f : α ↪ β} (b x : StandardSimplex (σ.image f)) (t : 
   apply Subtype.ext
   ext a
   simp [AffineMap.lineMap_apply_module]
+
+/-- Pushing coordinates forward along a vertex map carries a segment in a closed simplex to the
+segment between the pushed forward endpoints. -/
+@[simp]
+theorem map_lineMap (b x : StandardSimplex σ) (f : α → β) (t : unitInterval) :
+    map (lineMap b x t) f = lineMap (map b f) (map x f) t := by
+  apply Subtype.ext
+  simp only [map_val, coe_lineMap, AffineMap.lineMap_apply_module, Finsupp.mapDomain_add,
+    Finsupp.mapDomain_smul]
 
 end AbstractSimplicialComplex.StandardSimplex
 
@@ -400,6 +409,20 @@ theorem mem_range_realizationMap_ofMapLE_iff {α β : Type*} [DecidableEq β]
     · simpa only [Finset.coe_image] using hx
     · simpa only [SimplicialMap.realizationMap_val, SimplicialMap.coe_ofMapLE,
         faceInclusion_val, Finsupp.lmapDomain_apply] using hxy
+
+/-- For an injective vertex map `f` relabelling `K` into `L`, a point of the closed simplex on the
+image of a face `σ` of `K` is the image under the relabelling of the point of the closed simplex
+of `σ` with the pulled back barycentric coordinates. -/
+theorem realizationMap_ofMapLE_faceInclusion_comap {α β : Type*} [DecidableEq β]
+    {K : AbstractSimplicialComplex α} {L : AbstractSimplicialComplex β} {f : α ↪ β}
+    (h : K.toPreAbstractSimplicialComplex.map f ≤ L.toPreAbstractSimplicialComplex)
+    {σ : Finset α} (hσ : σ ∈ K) (z : StandardSimplex (σ.image f)) :
+    (SimplicialMap.ofMapLE f h).realizationMap
+        (faceInclusion K ⟨σ, hσ⟩ (StandardSimplex.comap (f := f) z)) =
+      faceInclusion L ⟨σ.image f, h (mem_map_iff.mpr ⟨σ, hσ, rfl⟩)⟩ z := by
+  apply Subtype.ext
+  rw [SimplicialMap.realizationMap_val, faceInclusion_val, faceInclusion_val,
+    SimplicialMap.coe_ofMapLE, ← StandardSimplex.map_val, StandardSimplex.map_comap]
 
 end TauCeti.PreAbstractSimplicialComplex.SimplicialMap
 
