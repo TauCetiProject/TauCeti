@@ -25,8 +25,10 @@ If the multiplier `exp (2πi s)` is the `t`-th power of `exp (2πi r)`, then
   `d`-th power of the new q-parameter. Periodicity and meromorphy pass to the new gauge.
 * `laurentQExpansion_pnat_mul_exponentGauge` gives the width-`t * h` expansion as
   `X ^ d` times the old expansion with `X ↦ X ^ t`.
-* `exists_int_laurentQExpansion_coeff_pnat_mul_exponentGauge` moves the coefficient
-  at `n` to `t * n + d` and gives zero outside this residue class.
+* `laurentQExpansion_coeff_pnat_mul_exponentGauge` and its `_mul_add` form move the coefficient
+  at `n` to `t * n + d` and give zero outside this residue class.
+  `exists_int_laurentQExpansion_coeff_pnat_mul_exponentGauge` obtains the shift from the
+  multiplier equation.
 * `image_support_laurentQExpansion_pnat_mul_exponentGauge` preserves the nonzero
   coefficients paired with their actual exponents `(n + r) / h`.
 -/
@@ -145,6 +147,26 @@ theorem laurentQExpansion_pnat_mul_exponentGauge (hh : 0 < h)
         LaurentSeries.expand ℂ t (laurentQExpansion h (exponentGauge h r f)) := by
   rw [exponentGauge_pnat_mul hd, laurentQExpansion_qParam_zpow_mul_pnat_mul hh hp hm]
 
+/-- For a chosen integer shift, only indices congruent to `d` modulo `t` can contribute. -/
+theorem laurentQExpansion_coeff_pnat_mul_exponentGauge (hh : 0 < h)
+    (hp : Periodic (exponentGauge h r f ∘ ofComplex) h)
+    (hm : MeromorphicAt (cuspFunction h (exponentGauge h r f)) 0)
+    (hd : (t : ℂ) * r - s = d) (l : ℤ) :
+    (laurentQExpansion ((t : ℕ) * h) (exponentGauge ((t : ℕ) * h) s f)).coeff l =
+      if (t : ℤ) ∣ l - d then (laurentQExpansion h (exponentGauge h r f)).coeff ((l - d) / t)
+      else 0 := by
+  rw [laurentQExpansion_pnat_mul_exponentGauge hh hp hm hd, LaurentSeries.coeff_single_mul_expand]
+
+/-- The coefficient at `n` moves to `t * n + d` under the change of width and lift. -/
+theorem laurentQExpansion_coeff_pnat_mul_exponentGauge_mul_add (hh : 0 < h)
+    (hp : Periodic (exponentGauge h r f ∘ ofComplex) h)
+    (hm : MeromorphicAt (cuspFunction h (exponentGauge h r f)) 0)
+    (hd : (t : ℂ) * r - s = d) (n : ℤ) :
+    (laurentQExpansion ((t : ℕ) * h) (exponentGauge ((t : ℕ) * h) s f)).coeff ((t : ℤ) * n + d) =
+      (laurentQExpansion h (exponentGauge h r f)).coeff n := by
+  rw [laurentQExpansion_pnat_mul_exponentGauge hh hp hm hd,
+    LaurentSeries.coeff_single_mul_expand_mul_add]
+
 /-- Suppose the gauge at positive width `h` is `h`-periodic and meromorphic at the cusp.
 If `exp (2πi r) ^ t = exp (2πi s)`, then `d = t * r - s` is an integer. The coefficient
 at `l` at width `t * h` is the old coefficient at `(l - d) / t` when `t ∣ l - d`,
@@ -161,8 +183,7 @@ theorem exists_int_laurentQExpansion_coeff_pnat_mul_exponentGauge (hh : 0 < h)
     exp_two_pi_mul_I_mul_eq_exp_two_pi_mul_I_mul_iff] at hs
   obtain ⟨d, hd⟩ := hs
   have he : (t : ℂ) * r - s = d := by rw [hd, add_sub_cancel_left]
-  refine ⟨d, he, fun l ↦ ?_⟩
-  rw [laurentQExpansion_pnat_mul_exponentGauge hh hp hm he, LaurentSeries.coeff_single_mul_expand]
+  exact ⟨d, he, laurentQExpansion_coeff_pnat_mul_exponentGauge hh hp hm he⟩
 
 /-- The nonzero terms, labelled by their actual complex exponents, are unchanged.
 In particular the real-part cutoff for a principal part and the actual zero term
@@ -170,22 +191,16 @@ are independent of both choices. -/
 theorem image_support_laurentQExpansion_pnat_mul_exponentGauge (hh : 0 < h)
     (hp : Periodic (exponentGauge h r f ∘ ofComplex) h)
     (hm : MeromorphicAt (cuspFunction h (exponentGauge h r f)) 0) (hd : (t : ℂ) * r - s = d) :
-    let a := laurentQExpansion h (exponentGauge h r f)
-    let b := laurentQExpansion ((t : ℕ) * h) (exponentGauge ((t : ℕ) * h) s f)
-    (fun l : ℤ ↦ (((l : ℂ) + s) / ((t : ℂ) * h), b.coeff l)) '' b.support =
-      (fun n : ℤ ↦ (((n : ℂ) + r) / h, a.coeff n)) '' a.support := by
-  intro a b
-  have hb : b = HahnSeries.single d 1 * LaurentSeries.expand ℂ t a :=
-    laurentQExpansion_pnat_mul_exponentGauge hh hp hm hd
-  have hs : b.support = (fun n : ℤ ↦ (t : ℤ) * n + d) '' a.support := by
-    ext l
-    rw [hb, HahnSeries.mem_support, HahnSeries.coeff_single_mul, one_mul,
-      ← HahnSeries.mem_support, LaurentSeries.support_expand]
-    simp only [Set.mem_image, eq_sub_iff_add_eq]
-  rw [hs, Set.image_image]
+    (fun l : ℤ ↦ (((l : ℂ) + s) / ((t : ℂ) * h),
+      (laurentQExpansion ((t : ℕ) * h) (exponentGauge ((t : ℕ) * h) s f)).coeff l)) ''
+        (laurentQExpansion ((t : ℕ) * h) (exponentGauge ((t : ℕ) * h) s f)).support =
+      (fun n : ℤ ↦ (((n : ℂ) + r) / h, (laurentQExpansion h (exponentGauge h r f)).coeff n)) ''
+        (laurentQExpansion h (exponentGauge h r f)).support := by
+  rw [laurentQExpansion_pnat_mul_exponentGauge hh hp hm hd, LaurentSeries.support_single_mul_expand,
+    Set.image_image]
   apply Set.image_congr
   intro n _
-  rw [hb, LaurentSeries.coeff_single_mul_expand_mul_add]
+  rw [LaurentSeries.coeff_single_mul_expand_mul_add]
   congr 1
   push_cast
   rw [← hd, ← mul_div_mul_left ((n : ℂ) + r) (h : ℂ) (by positivity : (t : ℂ) ≠ 0)]
