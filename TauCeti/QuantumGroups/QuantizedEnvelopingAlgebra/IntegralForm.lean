@@ -46,8 +46,9 @@ generators is a module over `U_A` (`integralFormSubmodule`).
   and, when `vᵢ ≠ vᵢ⁻¹`, `e_mem_integralForm` and `f_mem_integralForm`.
 * `toralBinomial_simpleTorus_mem_integralForm`: `[Kᵢ; c choose m]` in `vᵢ` lies in `U_A` for every
   `c ≥ 0`, and `toralBinomial_neg_simpleTorus_mem_integralForm`: so does `[Kᵢ⁻¹; 0 choose m]`.
-* `antipodeLinearEquiv_mem_integralForm`, `chevalleyInvolution_mem_integralForm`: `U_A` is stable
-  under the antipode and the Chevalley involution.
+* `antipodeLinearEquiv_mem_integralForm`, `chevalleyInvolution_mem_integralForm`,
+  `reverse_mem_integralForm`: `U_A` is stable under the antipode, the Chevalley involution and the
+  anti-involution `reverse`.
 * `counitAlgHom_toralBinomial_laurentParameter`: `ε([K_y; c choose m]) = [c choose m]_v`, the
   signed Laurent Gaussian, when `[m]_v! ≠ 0`, and `counitAlgHom_mem_range_of_mem_integralForm`:
   `ε(U_A)` lies in the image of `A`.
@@ -357,7 +358,7 @@ theorem toralBinomial_neg_simpleTorus_mem_integralForm (i : ι) (m : ℕ) :
   | zero => simp
   | succ t => simpa using toralBinomial_simpleTorus_mem_integralForm (D := D) (K := K) i t (t + 1)
 
-/-! ### Stability under the antipode and the Chevalley involution -/
+/-! ### Stability under the antipode, the Chevalley involution and the reversal -/
 
 theorem smul_mem_integralForm_of_algebraMap_eq (a : ℤ[T;T⁻¹]) {c : K}
     (hc : algebraMap ℤ[T;T⁻¹] K a = c)
@@ -413,6 +414,24 @@ theorem chevalleyInvolution_mem_integralForm
     exact Subalgebra.algebraMap_mem _ a
   · rw [map_add]; exact add_mem hx hy
   · rw [map_mul]; exact mul_mem hx hy
+
+/-- The anti-involution `reverse` maps `U_A` into itself. -/
+theorem reverse_mem_integralForm
+    {x : QuantizedEnvelopingAlgebra D (laurentParameter K)} (hx : x ∈ integralForm D K) :
+    reverse D (laurentParameter K) x ∈ integralForm D K := by
+  refine integralForm_induction (fun i m => ?_) (fun i m => ?_) (fun y => ?_) (fun i m => ?_)
+    (fun y c m => ?_) (fun a => ?_) (fun x y hx hy => ?_) (fun x y hx hy => ?_) hx
+  · simpa using quantumDividedPower_e_mem_integralForm (D := D) (K := K) i m
+  · simpa using quantumDividedPower_f_mem_integralForm (D := D) (K := K) i m
+  · simpa using k_mem_integralForm (D := D) (K := K) (-y)
+  · simpa [simpleToralBinomial_def] using
+      toralBinomial_neg_simpleTorus_mem_integralForm (D := D) (K := K) i m
+  · simpa using toralBinomial_mem_integralForm (D := D) (K := K) (-y) c m
+  · rw [IsScalarTower.algebraMap_apply ℤ[T;T⁻¹] K, reverse_algebraMap,
+      ← IsScalarTower.algebraMap_apply]
+    exact Subalgebra.algebraMap_mem _ a
+  · rw [map_add]; exact add_mem hx hy
+  · rw [reverse_mul]; exact mul_mem hy hx
 
 /-! ### The counit -/
 
