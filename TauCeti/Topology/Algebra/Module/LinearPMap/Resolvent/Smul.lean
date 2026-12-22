@@ -11,9 +11,9 @@ public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.SpectrumParts
 /-!
 # Resolvents of a nonzero scalar multiple of a partial linear map
 
-Multiplying a partial linear map `A` by a nonzero scalar `c` keeps its domain and kernel, and
-`c z • I - c • A = c • (z • I - A)` on that domain. So the spectral data of `c • A` are those of
-`A` rescaled by `c`:
+Multiplying a partial linear map `A` by a nonzero scalar `c` keeps its domain and kernel
+(`LinearPMap.ker_smul`), and `c z • I - c • A = c • (z • I - A)` on that domain. So the spectral
+data of `c • A` are those of `A` rescaled by `c`:
 
 * its eigenvalues are the `c z` for the eigenvalues `z` of `A`
   (`LinearPMap.mem_pointSpectrum_smul_iff`);
@@ -29,7 +29,6 @@ these identities move its spectral theory between the two normalizations. The ca
 
 ## Main results
 
-* `LinearPMap.ker_smul`: `ker (c • A) = ker A` for `c ≠ 0`.
 * `LinearPMap.mem_pointSpectrum_smul_iff`: `c z` is an eigenvalue of `c • A` iff `z` is one of
   `A`.
 * `LinearPMap.isResolventAt_smul_iff`: `R` inverts `c z • I - c • A` iff `c • R` inverts
@@ -48,23 +47,7 @@ public section
 
 namespace LinearPMap
 
-/-! ### The kernel and the point spectrum -/
-
-section Kernel
-
-variable {R S E F : Type*} [Ring R] [Ring S] {σ : R →+* S} [AddCommGroup E] [Module R E]
-  [AddCommGroup F] [Module S F]
-
-/-- Multiplying a partial linear map by a nonzero scalar does not change its kernel. -/
-@[simp]
-theorem ker_smul {M : Type*} [Semiring M] [IsCancelMulZero M] [Module M F]
-    [Module.IsTorsionFree M F] [SMulCommClass S M F] (f : E →ₛₗ.[σ] F) (c : M) (hc : c ≠ 0) :
-    (c • f).ker = f.ker := by
-  ext x
-  simp only [mem_ker_iff]
-  exact exists_congr fun y ↦ and_congr_right fun _ ↦ smul_eq_zero_iff_right hc
-
-end Kernel
+/-! ### The point spectrum -/
 
 variable {𝕜 X : Type*} [Field 𝕜] [AddCommGroup X] [Module 𝕜 X] {A : X →ₗ.[𝕜] X} {c z : 𝕜}
 
@@ -77,6 +60,8 @@ private theorem smul_smul_sub_smul_apply (x : A.domain) :
 @[simp]
 theorem mem_pointSpectrum_smul_iff (hc : c ≠ 0) :
     c * z ∈ (c • A).pointSpectrum ↔ z ∈ A.pointSpectrum := by
+  -- `(c • A).domain` is `A.domain` by definition (`LinearPMap.smul_domain` is `rfl`), so both
+  -- sides of `h` are functions on the same type.
   have h : (fun x : (c • A).domain ↦ (c * z) • (x : X) - (c • A) x) =
       (c • · : X → X) ∘ fun x : A.domain ↦ z • (x : X) - A x :=
     funext fun x ↦ smul_smul_sub_smul_apply (A := A) x
@@ -94,7 +79,8 @@ private theorem IsResolventAt.smul_of_smul (h : IsResolventAt (c • A) (c * z) 
   refine ⟨hdom, fun y ↦ ?_, fun x ↦ ?_⟩
   · have hA : A ⟨(c • R) y, hdom y⟩ = c • A ⟨R y, h.mem_domain y⟩ := by
       rw [← map_smul]
-      congr 1
+      exact congrArg A (Subtype.ext (by
+        simp only [FunLike.coe_smul, Pi.smul_apply, Submodule.coe_smul]))
     rw [hA, FunLike.coe_smul, Pi.smul_apply, smul_comm z c, ← smul_sub,
       ← smul_smul_sub_smul_apply (A := A) ⟨R y, h.mem_domain y⟩]
     exact h.smul_sub_apply y
@@ -114,9 +100,17 @@ theorem isResolventAt_smul_iff :
     IsResolventAt (c • A) (c * z) R ↔ IsResolventAt A z (c • R) := by
   rcases eq_or_ne c 0 with rfl | hc
   · -- For `c = 0`, the right-inverse identity of either side says that every vector vanishes.
-    constructor <;> intro h <;>
-    · have : Subsingleton X :=
-        ⟨fun a b ↦ by rw [← h.smul_sub_apply a, ← h.smul_sub_apply b]; simp⟩
+    constructor <;> intro h
+    · have : Subsingleton X := subsingleton_of_forall_eq 0 fun y ↦ by
+        rw [← h.smul_sub_apply y]
+        simp only [smul_apply, zero_mul, zero_smul, sub_zero]
+      exact isResolventAt_of_subsingleton
+    · have : Subsingleton X := subsingleton_of_forall_eq 0 fun y ↦ by
+        have h0 : (⟨(0 • R : X →L[𝕜] X) y, h.mem_domain y⟩ : A.domain) = 0 :=
+          Subtype.ext (by
+            simp only [FunLike.coe_smul, Pi.smul_apply, zero_smul, ZeroMemClass.coe_zero])
+        rw [← h.smul_sub_apply y, h0, map_zero, FunLike.coe_smul, Pi.smul_apply, zero_smul,
+          smul_zero, sub_zero]
       exact isResolventAt_of_subsingleton
   refine ⟨IsResolventAt.smul_of_smul, fun h ↦ ?_⟩
   have h' : IsResolventAt (c⁻¹ • c • A) (c⁻¹ * (c * z)) (c • R) := by

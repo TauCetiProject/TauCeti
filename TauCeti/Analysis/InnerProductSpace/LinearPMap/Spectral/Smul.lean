@@ -64,7 +64,7 @@ private theorem greenOperator_zero_smul (hcA : IsSelfAdjoint ((0 : ℂ) • A))
   ext f
   have hk : ((0 : ℂ) • A).greenOperator hcA hcR f ∈ ((0 : ℂ) • A).ker :=
     (coe_mem_ker_iff (f := (0 : ℂ) • A) (x := ⟨_, greenOperator_mem_domain hcA hcR f⟩)).2
-      (zero_smul ℂ _)
+      (by rw [smul_apply, zero_smul])
   exact Submodule.disjoint_def.1 (Submodule.orthogonal_disjoint _) _ hk
     (greenOperator_mem_orthogonal_ker hcA hcR f)
 
