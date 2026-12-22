@@ -92,8 +92,10 @@ private theorem det_mul_desnanot_jacobi {R : Type*} [CommRing R] {n : ℕ}
   have hsign : (-1 : R) ^ (∑ x ∈ ({i, i'} : Finset (Fin (n + 2)))ᶜ, (x : ℕ) +
       ∑ y ∈ ({j, j'} : Finset (Fin (n + 2)))ᶜ, (y : ℕ)) =
       (-1 : R) ^ ((i : ℕ) + i' + j + j') := by
-    simpa only [Finset.sum_pair hi.ne, Finset.sum_pair hj.ne, add_assoc] using
-      Finset.neg_one_pow_sum_compl_add_sum_compl {i, i'} {j, j'} (fun x : Fin (n + 2) => (x : ℕ))
+    simpa only [Finset.compl_eq_univ_sdiff, Finset.sum_pair hi.ne, Finset.sum_pair hj.ne,
+      add_assoc] using
+      Finset.neg_one_pow_sum_sdiff_add_sum_sdiff (Finset.subset_univ {i, i'})
+        (Finset.subset_univ {j, j'}) (fun x : Fin (n + 2) => (x : ℕ))
   rw [hL, hsign, Finset.orderEmbOfFin_compl_pair hi hIc,
     Finset.orderEmbOfFin_compl_pair hj hJc] at hjac
   set ε : R := (-1 : R) ^ ((i : ℕ) + i' + j + j')
