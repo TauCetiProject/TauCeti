@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Category.Grp.FilteredColimits
 public import TauCeti.Algebra.Category.Ring.FilteredColimits
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Functor
 
 /-!
@@ -14,11 +16,11 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Functor
 An invertible matrix over a filtered colimit of semirings descends at its original size.
 Both the matrix and its inverse descend to a common stage, and the two inverse identities
 hold at a later stage. Equality of two invertible matrices is likewise detected at a later
-stage. These are the finite-matrix descent statements used to compare stable general linear
-groups with filtered colimits of rings; neither injectivity of the transition maps nor
-commutativity is required. Consequently the general linear group functor preserves filtered
-colimits. This follows by applying Mathlib's `Types.FilteredColimit.isColimitOf'` to the
-underlying cocone of groups and reflecting its universal property with `forget GrpCat`.
+stage. Over a filtered colimit of rings, a product of elementary matrices `1 + a Eᵢⱼ` with
+`i ≠ j` lifts to such a product of the same size. These are the finite-matrix descent statements
+used to compare stable general linear groups with filtered colimits of rings; neither injectivity
+of the transition maps nor commutativity is required. Consequently the general linear group
+functor preserves filtered colimits.
 
 The finite-rank descent argument is adapted from the closed Tau Ceti PR #55719,
 <https://github.com/TauCetiProject/TauCeti/pull/55719>.
@@ -26,7 +28,7 @@ The finite-rank descent argument is adapted from the closed Tau Ceti PR #55719,
 
 public section
 
-open CategoryTheory CategoryTheory.Limits Matrix
+open CategoryTheory CategoryTheory.Limits Matrix TauCeti
 
 universe w v u
 
@@ -76,6 +78,42 @@ theorem exists_generalLinearGroup_map_eq (hc : IsColimit c) {ι : Type*} [Fintyp
   obtain ⟨j, f, hf⟩ := exists_matrix_map_family_eq hc (fun _ : Unit ↦ hmat)
   exact ⟨j, f, Units.ext (hf ())⟩
 
+/-- An elementary matrix over a filtered colimit of rings lifts to an elementary matrix of the
+same size at some stage. -/
+theorem exists_elementarySubgroup_lift {F : J ⥤ RingCat.{max v u}} {c : Cocone F}
+    (hc : IsColimit c) {ι : Type*} [Fintype ι] [DecidableEq ι] {x : GL ι c.pt}
+    (hx : x ∈ elementarySubgroup ι c.pt) :
+    ∃ (i : J), ∃ y ∈ elementarySubgroup ι (F.obj i),
+      Units.map (c.ι.app i).hom.mapMatrix.toMonoidHom y = x := by
+  let : PreservesFilteredColimitsOfSize.{v, v} (forget RingCat.{max v u}) :=
+    preservesFilteredColimitsOfSize_shrink _
+  -- An elementary matrix at one stage moves to every later stage without changing its image.
+  have hmove {i k : J} (f : i ⟶ k) {y : GL ι (F.obj i)} (hy : y ∈ elementarySubgroup ι (F.obj i)) :
+      ∃ z ∈ elementarySubgroup ι (F.obj k), Units.map (c.ι.app k).hom.mapMatrix.toMonoidHom z =
+        Units.map (c.ι.app i).hom.mapMatrix.toMonoidHom y := by
+    have hcomp : (c.ι.app k).hom.mapMatrix.comp (F.map f).hom.mapMatrix =
+        ((c.ι.app i).hom.mapMatrix : Matrix ι ι (F.obj i) →+* _) := by
+      rw [RingHom.mapMatrix_comp, ← RingCat.hom_comp, c.w f]
+    exact ⟨_, (F.map f).hom.map_elementarySubgroup_le ⟨y, hy, rfl⟩,
+      Units.ext (DFunLike.congr_fun hcomp (y : Matrix ι ι (F.obj i)))⟩
+  rw [elementarySubgroup_def] at hx
+  induction hx using Subgroup.closure_induction with
+  | mem x hx =>
+    obtain ⟨p, q, hpq, a, rfl⟩ := hx
+    obtain ⟨i, b, rfl⟩ := Concrete.isColimit_exists_rep F hc a
+    exact ⟨i, transvectionUnit hpq b, transvectionUnit_mem_elementarySubgroup hpq b,
+      (c.ι.app i).hom.unitsMap_mapMatrix_transvectionUnit hpq b⟩
+  | one => exact ⟨IsFiltered.nonempty.some, 1, one_mem _, map_one _⟩
+  | inv x _ ih =>
+    obtain ⟨i, y, hy, rfl⟩ := ih
+    exact ⟨i, y⁻¹, inv_mem hy, map_inv _ y⟩
+  | mul x y _ _ ihx ihy =>
+    obtain ⟨i, x, hx, rfl⟩ := ihx
+    obtain ⟨j, y, hy, rfl⟩ := ihy
+    obtain ⟨x', hx', hxx'⟩ := hmove (IsFiltered.leftToMax i j) hx
+    obtain ⟨y', hy', hyy'⟩ := hmove (IsFiltered.rightToMax i j) hy
+    exact ⟨_, x' * y', mul_mem hx' hy', by rw [map_mul, hxx', hyy']⟩
+
 end CategoryTheory.Limits.IsColimit
 
 namespace TauCeti
@@ -90,37 +128,21 @@ instance preservesFilteredColimits_generalLinearGroupFunctor
     intro F
     constructor
     intro c hc
-    let G := forget GrpCat.{max w u}
-    let : PreservesFilteredColimitsOfSize.{u, u} G :=
-      preservesFilteredColimitsOfSize_shrink _
-    have : HasColimit (F ⋙ generalLinearGroupFunctor ι) :=
-      ⟨_, GrpCat.FilteredColimits.colimitCoconeIsColimit _⟩
-    have := reflectsColimit_of_reflectsIsomorphisms (F ⋙ generalLinearGroupFunctor ι) G
-    refine ⟨isColimitOfReflects G ?_⟩
-    refine Types.FilteredColimit.isColimitOf' _ _ ?_ ?_
+    refine ⟨GrpCat.isColimitOfJointlySurjective _ ?_ ?_⟩
     · intro x
       obtain ⟨i, y, hy⟩ := hc.exists_generalLinearGroup_lift
         ((generalLinearGroupFunctorObjIso ι c.pt).hom x)
       refine ⟨i, (generalLinearGroupFunctorObjIso ι (F.obj i)).inv y, ?_⟩
-      -- The forgetful cocone has the same component functions as the GL functor.
-      change x = (generalLinearGroupFunctor ι).map (c.ι.app i)
-        ((generalLinearGroupFunctorObjIso ι (F.obj i)).inv y)
-      rw [generalLinearGroupFunctor_map_objIso_inv ι (R := F.obj i) (S := c.pt), hy,
+      rw [Functor.mapCocone_ι_app, generalLinearGroupFunctor_map_objIso_inv, hy,
         Iso.hom_inv_id_apply]
     · intro i x y h
-      -- The forgetful cocone has the same component functions as the GL functor.
-      have h₀ : (generalLinearGroupFunctor ι).map (c.ι.app i) x =
-          (generalLinearGroupFunctor ι).map (c.ι.app i) y := h
-      have h' := congrArg (fun z ↦ (generalLinearGroupFunctorObjIso ι c.pt).hom z) h₀
-      simp only [generalLinearGroupFunctor_map_objIso_hom ι (R := F.obj i) (S := c.pt)] at h'
+      rw [Functor.mapCocone_ι_app] at h
+      have h' := congrArg (generalLinearGroupFunctorObjIso ι c.pt).hom h
+      rw [generalLinearGroupFunctor_map_objIso_hom, generalLinearGroupFunctor_map_objIso_hom] at h'
       obtain ⟨j, f, hf⟩ := hc.exists_generalLinearGroup_map_eq h'
       refine ⟨j, f, ?_⟩
-      apply ((generalLinearGroupFunctorObjIso ι (F.obj j)).groupIsoToMulEquiv).injective
-      -- As above, remove only the forgetful and MulEquiv wrappers, keeping the functor opaque.
-      change (generalLinearGroupFunctorObjIso ι (F.obj j)).hom
-          ((generalLinearGroupFunctor ι).map (F.map f) x) =
-        (generalLinearGroupFunctorObjIso ι (F.obj j)).hom
-          ((generalLinearGroupFunctor ι).map (F.map f) y)
-      simpa only [generalLinearGroupFunctor_map_objIso_hom ι (R := F.obj i) (S := F.obj j)] using hf
+      rw [Functor.comp_map, ← Iso.hom_inv_id_apply (generalLinearGroupFunctorObjIso ι (F.obj i)) x,
+        ← Iso.hom_inv_id_apply (generalLinearGroupFunctorObjIso ι (F.obj i)) y,
+        generalLinearGroupFunctor_map_objIso_inv, generalLinearGroupFunctor_map_objIso_inv, hf]
 
 end TauCeti

@@ -5,30 +5,34 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.Grp.Basic
+public import Mathlib.Algebra.Category.Grp.FilteredColimits
 public import Mathlib.CategoryTheory.Limits.Types.Filtered
 import Mathlib.Algebra.Category.Grp.EquivalenceGroupAddGroup
 
 /-!
-# Recognising colimits of commutative groups
+# Recognising colimits of groups
 
 A cocone on a diagram of commutative groups is colimiting as soon as its legs
 are jointly surjective and any two elements with the same image in the apex already have a common
-image somewhere deeper in the diagram.
+image somewhere deeper in the diagram. For filtered diagrams of possibly noncommutative groups it
+is enough to compare two elements of the same stage.
 
 ## Main declarations
 
 * `TauCeti.AddCommGrpCat.isColimitOfJointlySurjective`: the criterion for additive groups.
 * `TauCeti.CommGrpCat.isColimitOfJointlySurjective`: the multiplicative criterion, transported
   through `commGroupAddCommGroupEquivalence`.
+* `TauCeti.GrpCat.isColimitOfJointlySurjective`: the criterion for filtered diagrams of groups.
 
 ## Implementation notes
 
-We use `CategoryTheory.Limits.Types.FilteredColimit.isColimitOf` to construct the underlying
-universal map, then prove it is additive. The equality condition applied to zero elements supplies
-a common target for any two stages, so no filteredness assumption is needed. There are no universe
-bounds on the index category relative to the groups. In particular, this criterion applies to
-filtered diagrams without requiring a chosen colimit in the category of groups.
+For additive groups we use `CategoryTheory.Limits.Types.FilteredColimit.isColimitOf` to construct
+the underlying universal map, then prove it is additive. The equality condition applied to zero
+elements supplies a common target for any two stages, so no filteredness assumption is needed.
+There are no universe bounds on the index category relative to the groups. In particular, this
+criterion applies to filtered diagrams without requiring a chosen colimit in the category of groups.
+The criterion for noncommutative groups assumes a small filtered diagram, and follows because the
+forgetful functor to types reflects filtered colimits.
 -/
 
 public section
@@ -120,5 +124,25 @@ noncomputable def isColimitOfJointlySurjective {J : Type u} [Category.{w} J]
     exact (eval (F.map f) xi).trans ((congrArg Additive.ofMul h).trans (eval (F.map g) xj).symm)
 
 end CommGrpCat
+
+namespace GrpCat
+
+/-- A cocone on a filtered diagram of groups is colimiting as soon as its legs are jointly
+surjective and any two elements of a stage with the same image in the apex already have the same
+image at a later stage. -/
+noncomputable def isColimitOfJointlySurjective {J : Type v} [SmallCategory J] [IsFiltered J]
+    {F : J ⥤ _root_.GrpCat.{max v u}} (c : Cocone F)
+    (hsurj : ∀ x : c.pt, ∃ (j : J) (y : F.obj j), c.ι.app j y = x)
+    (hinj : ∀ (i : J) (x y : F.obj i), c.ι.app i x = c.ι.app i y →
+      ∃ (j : J) (f : i ⟶ j), F.map f x = F.map f y) :
+    IsColimit c := by
+  let G := forget _root_.GrpCat.{max v u}
+  let : PreservesFilteredColimitsOfSize.{v, v} G := preservesFilteredColimitsOfSize_shrink _
+  have : HasColimit F := ⟨_, _root_.GrpCat.FilteredColimits.colimitCoconeIsColimit _⟩
+  have := reflectsColimit_of_reflectsIsomorphisms F G
+  exact isColimitOfReflects G <| Types.FilteredColimit.isColimitOf' _ _
+    (fun x ↦ by obtain ⟨j, y, hy⟩ := hsurj x; exact ⟨j, y, hy.symm⟩) hinj
+
+end GrpCat
 
 end TauCeti
