@@ -11,7 +11,6 @@ public import Mathlib.Data.Set.Card
 public import TauCeti.Combinatorics.Young.BoxLattice.RankGeneratingFunction
 
 import TauCeti.Data.Finsupp.Multiset
-import TauCeti.Data.Finsupp.Weight
 import TauCeti.Data.Multiset.Filter
 import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.Combinatorics.Young.Partitions
@@ -206,11 +205,8 @@ private theorem exists_exponentOfPartition_eq {k d N : ℕ} {s : Fin (d + 1) →
   have hle : ∀ i ∈ m, i ≤ d := fun i hi ↦ by
     obtain ⟨j, -, rfl⟩ := Multiset.mem_map.1 hi
     exact Nat.lt_succ_iff.1 j.isLt
-  let μ : N.Partition :=
-    ⟨m.filter (· ≠ 0), fun hi ↦ Nat.pos_of_ne_zero (Multiset.mem_filter.1 hi).2, by
-      conv_rhs => rw [← hN, Finsupp.weight_eq_sum_map_toMultiset, ← hm,
-        ← Multiset.filter_ne_add_replicate_count m 0]
-      simp⟩
+  let μ := Nat.Partition.ofSums N m
+    (by rw [hm, ← hN, Finsupp.weight_apply, Finsupp.sum_map_toMultiset])
   have hμ : μ.parts.card ≤ k ∧ ∀ i ∈ μ.parts, i ≤ d :=
     ⟨hcard ▸ Multiset.card_le_card (Multiset.filter_le _ m),
       fun i hi ↦ hle i (Multiset.mem_of_mem_filter hi)⟩
@@ -244,8 +240,8 @@ theorem ncard_setOf_degree_eq_and_weight_eq (k d N : ℕ) :
     obtain ⟨hk, hd⟩ := (mem_filter.1 hμ).2
     have hval := map_val_toMultiset_exponentOfPartition (k := k) hd
     rw [Set.mem_ofPred_eq, ← Finsupp.card_toMultiset_eq_degree, ← Multiset.card_map Fin.val,
-      Finsupp.weight_eq_sum_map_toMultiset, hval, Multiset.card_add, Multiset.card_replicate,
-      Multiset.sum_add, μ.parts_sum]
+      Finsupp.weight_apply, ← Finsupp.sum_map_toMultiset, hval, Multiset.card_add,
+      Multiset.card_replicate, Multiset.sum_add, μ.parts_sum]
     simp only [Multiset.sum_replicate, smul_zero, add_zero, and_true]
     omega
   · -- The parts are the nonzero entries of the exponent vector.
