@@ -147,7 +147,8 @@ blocks, and every `aᵢ` commutes with every `bⱼ`, then together they satisfy 
 half algebra of `χ`. The half algebra of the second block is assumed projective, which is automatic
 over a field. -/
 theorem lift_sumElim_eq_zero_of_mem_halfRadical (h : ∀ i j, χ (.inl i) (.inr j) = 1)
-    {A : Type*} [Ring A] [Algebra R A] {a : I → A} {b : J → A} (hab : ∀ i j, Commute (a i) (b j))
+    {A : Type*} [Semiring A] [Algebra R A] {a : I → A} {b : J → A}
+    (hab : ∀ i j, Commute (a i) (b j))
     (ha : ∀ x ∈ halfRadical χₗ, lift R a x = 0) (hb : ∀ x ∈ halfRadical χᵣ, lift R b x = 0)
     {x : FreeAlgebra R (I ⊕ J)} (hx : x ∈ halfRadical χ) : lift R (Sum.elim a b) x = 0 := by
   let φ := halfLift χₗ hₗ (lift R a) ha

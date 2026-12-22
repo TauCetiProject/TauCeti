@@ -36,6 +36,7 @@ theorem diagScale_ι (c : I → R) (j : I) : diagScale c (ι R j) = c j • ι R
 
 /-- A diagonal scaling fixes the image of the relabelling along `f` if its factors on the image of
 `f` are `1`. -/
+@[simp]
 theorem diagScale_lift_ι_comp_of_eq_one {J : Type*} {f : J → I} {c : I → R}
     (hc : ∀ j, c (f j) = 1) (x : FreeAlgebra R J) :
     diagScale c (lift R (ι R ∘ f) x) = lift R (ι R ∘ f) x := by

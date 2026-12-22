@@ -87,6 +87,7 @@ theorem freePairing_lift_ι_comp_lift_ι_comp (hf : Function.Injective f) (x y :
 variable {χ} in
 /-- An element of the free algebra on `I` is in the radical of Lusztig's form exactly when its image
 along an injection of index types is. -/
+@[simp]
 theorem lift_ι_comp_mem_halfRadical_iff (hf : Function.Injective f) {x : FreeAlgebra R I} :
     lift R (ι R ∘ f) x ∈ halfRadical χ ↔ x ∈ halfRadical fun a b => χ (f a) (f b) := by
   refine ⟨fun hx => mem_halfRadical.2 fun y => ?_, fun hx => mem_halfRadical.2 fun y => ?_⟩

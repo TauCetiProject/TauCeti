@@ -158,6 +158,7 @@ theorem freeRemove_lift_ι_comp {J : Type*} [DecidableEq J] {f : J → I}
 
 /-- The left skew derivative of a generator outside the image of `f : J → I` vanishes on the image
 of the relabelling along `f`. -/
+@[simp]
 theorem freeRemove_lift_ι_comp_of_ne {J : Type*} {f : J → I} {i : I} (hi : ∀ j, f j ≠ i)
     (x : FreeAlgebra R J) : freeRemove χ i (lift R (ι R ∘ f) x) = 0 := by
   induction x using FreeAlgebra.induction_ι_mul with
