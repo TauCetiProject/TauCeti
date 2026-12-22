@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Polynomial.OfFn
 public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 
 import TauCeti.Algebra.Algebra.Operations
+import TauCeti.Algebra.Polynomial.OfFn
 
 /-!
 # Reductions of ideals
@@ -156,6 +157,18 @@ theorem IsReductionOf.map {S : Type*} [CommSemiring S] (f : R →+* S) (h : J.Is
   ⟨map_mono h.le, h.2.imp fun _ hn ↦ by
     simpa only [← Ideal.map_pow, ← Ideal.map_mul] using map_mono hn⟩
 
+/-- Reductions descend along any ring homomorphism `f` along which every ideal is contracted from
+its extension, e.g. a faithfully flat (or, more generally, cyclically pure) map: `J.map f` is a
+reduction of `I.map f` exactly when `J` is a reduction of `I`. -/
+theorem isReductionOf_map_iff_of_comap_map_eq {S : Type*} [CommSemiring S] (f : R →+* S)
+    (hf : ∀ K : Ideal R, (K.map f).comap f = K) :
+    (J.map f).IsReductionOf (I.map f) ↔ J.IsReductionOf I := by
+  refine ⟨fun h ↦ ?_, IsReductionOf.map _⟩
+  -- Extension of ideals along `f` reflects inclusions.
+  have hle {K L : Ideal R} (hKL : K.map f ≤ L.map f) : K ≤ L :=
+    (le_comap_of_map_le hKL).trans (hf L).le
+  exact ⟨hle h.le, h.2.imp fun _ hn ↦ hle <| by simpa only [Ideal.map_pow, Ideal.map_mul]⟩
+
 end CommSemiring
 
 variable {R : Type*} [CommRing R] {I J : Ideal R}
@@ -221,8 +234,7 @@ private theorem isIntegralElem_of_pow_succ_mem_mul_sup_pow {r : R} {n : ℕ}
     simp only [coeff_sub, coeff_X_pow, hi.ne, ↓reduceIte, zero_sub, neg_mem_iff]
     rw [hq, ofFn_coeff_eq_val_of_lt _ hi]
     exact hc i
-  · rw [hq, ofFn_eq_sum_monomial]
-    simp only [eval_sub, eval_pow, eval_X, eval_finsetSum, eval_monomial, sub_eq_zero]
+  · simp only [hq, eval_sub, eval_pow, eval_X, eval_ofFn, sub_eq_zero]
     rw [← hμ, Fin.sum_univ_eq_sum_range (fun m ↦ c m * r ^ m)]
     exact Finset.sum_congr rfl fun m _ ↦ (hcμ m).symm
 
@@ -304,18 +316,6 @@ theorem IsReductionOf.integralClosure_eq (hI : I.FG) (h : J.IsReductionOf I) :
 theorem isReductionOf_integralClosure (hI : I.integralClosure.FG) :
     I.IsReductionOf I.integralClosure :=
   isReductionOf_of_le_integralClosure hI (le_integralClosure I) le_rfl
-
-/-- Reductions descend along any ring homomorphism `f` along which every ideal is contracted from
-its extension, e.g. a faithfully flat (or, more generally, cyclically pure) map: `J.map f` is a
-reduction of `I.map f` exactly when `J` is a reduction of `I`. -/
-theorem isReductionOf_map_iff_of_comap_map_eq {S : Type*} [CommRing S] (f : R →+* S)
-    (hf : ∀ K : Ideal R, (K.map f).comap f = K) :
-    (J.map f).IsReductionOf (I.map f) ↔ J.IsReductionOf I := by
-  refine ⟨fun h ↦ ?_, IsReductionOf.map _⟩
-  -- Extension of ideals along `f` reflects inclusions.
-  have hle {K L : Ideal R} (hKL : K.map f ≤ L.map f) : K ≤ L :=
-    le_comap_map.trans ((comap_mono hKL).trans (hf L).le)
-  exact ⟨hle h.le, h.2.imp fun _ hn ↦ hle <| by simpa only [Ideal.map_pow, Ideal.map_mul]⟩
 
 /-- Integral closure contracts along any ring homomorphism `f` along which every ideal is
 contracted from its extension: `(I.map f)‾ ∩ R = I‾` (Huneke–Swanson, Proposition 1.6.2). -/
