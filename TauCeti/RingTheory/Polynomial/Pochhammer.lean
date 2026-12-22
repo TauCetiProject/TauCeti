@@ -14,6 +14,7 @@ public import Mathlib.Combinatorics.Enumerative.Stirling
 public import TauCeti.Combinatorics.Enumerative.Lah
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.Algebra.Group.BackwardDiff
+public import TauCeti.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.RingTheory.Binomial
 import Mathlib.Tactic.LinearCombination
@@ -829,6 +830,28 @@ theorem prod_range_sq_sub_sq_eq_ascPochhammer_eval_mul {K : Type*} [Field K] [Ne
     _ = _ := by
         rw [← two_pow_mul_ascPochhammer_eval_div_two, ← two_pow_mul_ascPochhammer_eval_div_two, h4]
         ring
+
+/-- Over a nontrivial ring, the rising factorial of length `n` at `x - X` is `(-1) ^ n` times a
+monic polynomial of degree `n`. -/
+theorem exists_isMonicOfDegree_ascPochhammer_eval_C_sub_X
+    [CommRing R] [Nontrivial R] (x : R) (n : ℕ) :
+    ∃ p : R[X], p.IsMonicOfDegree n ∧ (ascPochhammer R[X] n).eval (C x - X) = C ((-1) ^ n) * p := by
+  refine ⟨(ascPochhammer R[X] n).eval (X + C (1 - x - n)), ?_, ?_⟩
+  · simpa using (isMonicOfDegree_X_add_one (1 - x - n)).ascPochhammer_eval one_ne_zero n
+  · rw [C_pow, C_neg, C_1, ← ascPochhammer_eval_neg_sub_add_one]
+    congr 1
+    simp only [C_sub, C_1, C_eq_natCast]
+    ring
+
+/-- The very-well-poised factor: `a (a/2 + 1)ₖ (a/2 + k)ₙ₋ₖ = (a/2)ₙ (a + 2k)`. -/
+theorem mul_ascPochhammer_eval_half_add_one {K : Type*} [Field K] [NeZero (2 : K)] (a : K)
+    {n k : ℕ} (hk : k ≤ n) :
+    a * ((ascPochhammer K k).eval (a / 2 + 1) * (ascPochhammer K (n - k)).eval (a / 2 + k)) =
+      (ascPochhammer K n).eval (a / 2) * (a + 2 * k) := by
+  obtain ⟨b, rfl⟩ : ∃ b, a = 2 * b := ⟨a / 2, (mul_div_cancel₀ a two_ne_zero).symm⟩
+  have h := (ascPochhammer_eval_succ k b).symm
+  rw [mul_div_cancel_left₀ b two_ne_zero, TauCeti.ascPochhammer_eval_eq_mul_of_le b hk]
+  linear_combination -(2 * (ascPochhammer K (n - k)).eval (b + k)) * h
 
 end Ascending
 

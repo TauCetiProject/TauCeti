@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
@@ -238,5 +239,40 @@ theorem terminatingSum_neg_natCast_cons_mul_prod {K : Type*} [Field K] [CharZero
   have hfac : (j ! : K) ≠ 0 := Nat.cast_ne_zero.2 j.factorial_ne_zero
   rw [map_cons, prod_cons, TauCeti.ascPochhammer_eval_neg_natCast, hsplit]
   field_simp
+
+/-- A terminating very-well-poised sum with upper parameters `−n, a, a/2 + 1` and `x ∈ l`, and
+lower parameters `a/2, a + n + 1` and `a − x + 1` for `x ∈ l`, multiplied by `a` and by its lower
+Pochhammer symbols of length `n` except `(a/2)ₙ`. -/
+theorem terminatingSum_veryWellPoised_mul {K : Type*} [Field K] [CharZero K]
+    (n : ℕ) (a : K) (l : List K)
+    (ha : (ascPochhammer K n).eval (a / 2) ≠ 0) (hn : (ascPochhammer K n).eval (a + n + 1) ≠ 0)
+    (hl : (l.map fun x => (ascPochhammer K n).eval (a - x + 1)).prod ≠ 0) :
+    terminatingSum (-(n : K) :: a :: (a / 2 + 1) :: l)
+        (a / 2 :: (a + n + 1) :: l.map (a - · + 1)) n *
+        (a * ((ascPochhammer K n).eval (a + n + 1) *
+          (l.map fun x => (ascPochhammer K n).eval (a - x + 1)).prod)) =
+      ∑ k ∈ Finset.range (n + 1), (-1) ^ k * (n.choose k : K) * (a + 2 * k) *
+        ((ascPochhammer K k).eval a * (l.map fun x => (ascPochhammer K k).eval x).prod) *
+        ((ascPochhammer K (n - k)).eval (a + n + 1 + k) *
+          (l.map fun x => (ascPochhammer K (n - k)).eval (a - x + 1 + k)).prod) := by
+  have h := terminatingSum_neg_natCast_cons_mul_prod n (a :: (a / 2 + 1) :: l)
+    (a / 2 :: (a + n + 1) :: l.map (a - · + 1))
+    (by simpa only [map_cons, prod_cons, map_map, Function.comp_def] using
+      mul_ne_zero ha (mul_ne_zero hn hl))
+  simp only [map_cons, prod_cons, map_map, Function.comp_def] at h
+  refine mul_left_cancel₀ ha ?_
+  rw [mul_sum]
+  calc _ = a * (terminatingSum (-(n : K) :: a :: (a / 2 + 1) :: l)
+        (a / 2 :: (a + n + 1) :: l.map (a - · + 1)) n * ((ascPochhammer K n).eval (a / 2) *
+          ((ascPochhammer K n).eval (a + n + 1) *
+            (l.map fun x => (ascPochhammer K n).eval (a - x + 1)).prod))) := by ring
+    _ = _ := by
+      rw [h, mul_sum]
+      refine sum_congr rfl fun k hk => ?_
+      linear_combination ((-1) ^ k * (n.choose k : K) * (ascPochhammer K k).eval a *
+        (l.map fun x => (ascPochhammer K k).eval x).prod *
+        (ascPochhammer K (n - k)).eval (a + n + 1 + k) *
+        (l.map fun x => (ascPochhammer K (n - k)).eval (a - x + 1 + k)).prod) *
+        TauCeti.mul_ascPochhammer_eval_half_add_one a (Nat.lt_succ_iff.1 (mem_range.1 hk))
 
 end List
