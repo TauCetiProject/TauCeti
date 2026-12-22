@@ -428,7 +428,7 @@ theorem elementaryDivisors_eq_of_linearEquiv {ι : Type*} [Fintype ι] {e : ι �
     elementaryDivisors R M = (univ.val.map e).filter (0 < ·) := by
   have : Subsingleton (R ⧸ maximalIdeal R ^ 0) := by simp
   obtain ⟨n, e', he', hs, ⟨g⟩⟩ :=
-    TauCeti.Module.exists_linearEquiv_pi_pos R (fun k ↦ R ⧸ maximalIdeal R ^ k) e
+    LinearEquiv.exists_pi_pos R (fun k ↦ R ⧸ maximalIdeal R ^ k) e
   obtain ⟨m, d, hd, hds, ⟨k⟩⟩ := elementaryDivisors_spec ⟨n, e', he', ⟨f.trans g⟩⟩
   rw [← hds, ← hs]
   exact map_eq_map_of_linearEquiv hd he' k (f.trans g)
