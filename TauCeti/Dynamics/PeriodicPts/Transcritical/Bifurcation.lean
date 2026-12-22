@@ -250,6 +250,7 @@ theorem exists_setOf_iterate_eq_insert_range_transcritical [FiniteDimensional �
     ((hφ₂.continuousAt.tendsto.eventually (hpt ▸ ball_mem_nhds (p t) ha)).and
       (hφ₂.eventually_eq_of_apply_eq_of_continuousAt two_ne_zero (by
         rw [← fderiv_slice_right (hφ₂.differentiableAt two_ne_zero)]
+        simp only [uncurry_apply_pair]
         exact hP.isInvertible_id_sub_fderiv) hp.continuousAt rfl hfix))
   set b := min b₀ (a / 2)
   have hb : 0 < b := lt_min hb₀ (by positivity)

@@ -29,11 +29,11 @@ every `s` near `t`, and suppose that the derivative `D(f t)_0` vanishes. Write
 
 `A = ∂ₛ D(f s)_0 |_{s = t}`, `B = D²(f t)_0`, `H w = A w + B (w, w) / 2`,
 
-so that `f s y = (s - t) A y + B (y, y) / 2` up to terms of order three in `(s - t, y)`. Suppose
-that `B (w, w) ≠ 0` for every `w ≠ 0`, and that `DH(w) = A + B (w, ·)` is invertible at every zero
-`w` of `H`. Then the zeros of `f s` near `0` are, to first order, the points `(s - t) w` for the
-zeros `w` of `H` (`TauCeti.exists_pos_setOf_apply_eq_zero_transcritical`): there is a radius
-`r > 0`, inside any prescribed neighbourhood of `0`, and a constant `C` such that
+so that `f s y = (s - t) A y + B (y, y) / 2` up to a remainder that is `o((|s - t| + ‖y‖) ‖y‖)`.
+Suppose that `B (w, w) ≠ 0` for every `w ≠ 0`, and that `DH(w) = A + B (w, ·)` is invertible at
+every zero `w` of `H`. Then the zeros of `f s` near `0` are, to first order, the points
+`(s - t) w` for the zeros `w` of `H` (`TauCeti.exists_pos_setOf_apply_eq_zero_transcritical`):
+there is a radius `r > 0`, inside any prescribed neighbourhood of `0`, and a constant `C` such that
 
 * every zero `y` of `f s` with `‖y‖ ≤ r` satisfies `‖y‖ ≤ C |s - t|`; in particular `0` is the only
   zero of `f t` in the ball;
@@ -60,9 +60,9 @@ of `(s, y) ↦ D(f s)_y` at `(t, 0)` is `(σ, h) ↦ σ A + B h`
 The zeros of `H` are nondegenerate, and they lie in a bounded ball, so the zeros of `K σ` in a
 slightly larger ball are in bijection with them, by the persistence of nondegenerate zeros under
 small `C¹` perturbations (`IsCompact.exists_pos_forall_exists_equiv_sep_eq_zero`). The
-positivity of `B (w, w)` away from `0` gives the a priori bound `‖y‖ ≤ C |s - t|` on the zeros of
-`f s`, which places every zero of `f s` in the ball of radius `r` at a point `σ w` with `w` in that
-larger ball.
+nonvanishing of `B (w, w)` for `w ≠ 0`, which gives `‖B (w, w)‖ ≥ μ ‖w‖²` for some `μ > 0`, gives
+the a priori bound `‖y‖ ≤ C |s - t|` on the zeros of `f s`, which places every zero of `f s` in
+the ball of radius `r` at a point `σ w` with `w` in that larger ball.
 
 ## Main results
 
@@ -99,7 +99,11 @@ private theorem exists_pos_norm_fderiv_sub_le (hf : ContDiffAt ℝ 2 (uncurry f)
       ‖fderiv ℝ (f s) y - ((s - t) • deriv (fun s ↦ fderiv ℝ (f s) 0) t +
         fderiv ℝ (fderiv ℝ (f t)) 0 y)‖ ≤ η * (|s - t| + ‖y‖) := by
   set G : ℝ × E → E →L[ℝ] F := fun p ↦ fderiv ℝ (f p.1) p.2
-  obtain ⟨G', hG⟩ : ∃ G', HasFDerivAt G G' (t, 0) := ⟨_, hasFDerivAt_fderiv_slice_right hf⟩
+  -- The slices `fun y ↦ uncurry f (s, y)` of `uncurry f` are the maps `f s`.
+  obtain ⟨G', hG⟩ : ∃ G', HasFDerivAt G G' (t, 0) := by
+    have h := hasFDerivAt_fderiv_slice_right hf
+    simp only [uncurry_apply_pair] at h
+    exact ⟨_, h⟩
   -- The derivative of `G` along the parameter is `A`, and along `E` it is `B`.
   have hpath : HasDerivAt (fun s : ℝ ↦ (s, (0 : E))) ((1 : ℝ), (0 : E)) t :=
     HasDerivAt.prodMk (hasDerivAt_id' t) (hasDerivAt_const t (0 : E))
@@ -115,9 +119,9 @@ private theorem exists_pos_norm_fderiv_sub_le (hf : ContDiffAt ℝ 2 (uncurry f)
   -- The little-o estimate of the derivative of `G`, and the differentiability of the slices.
   have hdiff : ∀ᶠ p : ℝ × E in 𝓝 (t, 0), DifferentiableAt ℝ (f p.1) p.2 := by
     filter_upwards [hf.eventually (by simp)] with p hp
-    have h := (hp.differentiableAt (by norm_num)).comp p.2
-      (DifferentiableAt.prodMk (differentiableAt_const p.1) (differentiableAt_id (x := p.2)))
-    exact h
+    simpa only [comp_def, uncurry_apply_pair, id_eq] using
+      (hp.differentiableAt (by norm_num)).comp p.2
+        (DifferentiableAt.prodMk (differentiableAt_const p.1) (differentiableAt_id (x := p.2)))
   have hlo' : ∀ᶠ p : ℝ × E in 𝓝 (t, 0), ‖G p - G (t, 0) - G' (p - (t, 0))‖ ≤
       η * ‖p - (t, 0)‖ :=
     hG.isLittleO.def hη
