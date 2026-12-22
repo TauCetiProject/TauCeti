@@ -10,6 +10,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FormallyUnramified
 public import TauCeti.AlgebraicGeometry.Limits.FiberPower
 public import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
+import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 
 /-!
 # Distinct fibre powers of separated morphisms
@@ -18,6 +19,8 @@ For a separated morphism of schemes `f : Y ⟶ X` and a natural number `m`, the 
 `m`-th fibre power* `TauCeti.AlgebraicGeometry.distinctFiberPower f m` is the open subscheme of
 the `m`-fold fibre power `(tensorPow (Over.mk f) m).left` obtained by removing the ranges of all
 partial diagonals `Δ_{i,j}` for `i ≠ j`. For `m = 0` it is `X`, and for `m = 1` it is `Y`.
+A multiplicative morphism property stable under base change passes to projections onto pairs
+of distinct coordinates (`fiberPowerPairProj_of_hom`).
 
 When `f` is also locally of finite type and formally unramified, its diagonal is both an open
 immersion and a closed immersion, so each partial diagonal is clopen and `distinctFiberPower.ι f m`
@@ -72,6 +75,46 @@ noncomputable def fiberPowerPairProj (m : ℕ) (i j : Fin m) :
 @[reassoc (attr := simp)] theorem fiberPowerPairProj_snd (m : ℕ) (i j : Fin m) :
     fiberPowerPairProj f m i j ≫ pullback.snd f f = (tensorPow.π (Over.mk f) m j).left :=
   pullback.lift_snd _ _ _
+
+/-- Swapping the two selected coordinates composes the pair projection with pullback symmetry. -/
+theorem fiberPowerPairProj_swap (n : ℕ) (i j : Fin n) :
+    fiberPowerPairProj f n j i = fiberPowerPairProj f n i j ≫ (pullbackSymmetry f f).hom := by
+  apply pullback.hom_ext <;> simp
+
+open CartesianMonoidalCategory in
+/-- A multiplicative morphism property stable under base change passes to the projection
+onto two distinct coordinates of a fibre power. -/
+theorem fiberPowerPairProj_of_hom {P : MorphismProperty Scheme.{u}} [P.IsStableUnderBaseChange]
+    [P.IsMultiplicative] (hf : P f) (n : ℕ) (i j : Fin n) (hij : i ≠ j) :
+    P (fiberPowerPairProj f n i j) := by
+  induction n with
+  | zero => exact i.elim0
+  | succ n ih =>
+    have h0 (j : Fin n) : P (fiberPowerPairProj f (n + 1) 0 j.succ) := by
+      let p := tensorPow.π (Over.mk f) n j
+      have hp : P p.left := tensorPow_π_left_of_hom (P := P) (X := Over.mk f) hf n j
+      have heq : fiberPowerPairProj f (n + 1) 0 j.succ = (Over.mk f ◁ p).left := by
+        apply pullback.hom_ext
+        · rw [fiberPowerPairProj_fst, tensorPow.π_zero, Over.fst_left]
+          exact (Over.whiskerLeft_left_fst p (R := Over.mk f)).symm
+        · rw [fiberPowerPairProj_snd, tensorPow.π_succ, Over.comp_left, Over.snd_left]
+          exact (Over.whiskerLeft_left_snd p (R := Over.mk f)).symm
+      rw [heq]
+      exact P.of_isPullback (Over.isPullback_whiskerLeft (Over.mk f) p) hp
+    revert hij
+    refine Fin.cases ?_ (fun i ↦ ?_) i
+    · exact Fin.cases (fun h ↦ (h rfl).elim) (fun j _ ↦ h0 j) j
+    · refine Fin.cases (fun _ ↦ ?_) (fun j h ↦ ?_) j
+      · rw [fiberPowerPairProj_swap f (n + 1) 0 i.succ]
+        exact P.comp_mem _ _ (h0 i) (P.of_isIso _)
+      · have heq : fiberPowerPairProj f (n + 1) i.succ j.succ =
+            (snd (Over.mk f) (tensorPow (Over.mk f) n)).left ≫ fiberPowerPairProj f n i j := by
+          apply pullback.hom_ext <;>
+            simp only [fiberPowerPairProj_fst, fiberPowerPairProj_snd, tensorPow.π_succ,
+              Over.comp_left, Category.assoc]
+        rw [heq, Over.snd_left]
+        exact P.comp_mem _ _ (P.pullback_snd _ _ hf)
+          (ih i j (fun e ↦ h (congrArg Fin.succ e)))
 
 section DistinctOpens
 
