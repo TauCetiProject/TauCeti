@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.KLR.OneStrand
 public import TauCeti.RepresentationTheory.KLR.Symmetries.Basic
 public import Mathlib.Logic.Equiv.Fin.Basic
-public import Mathlib.RingTheory.TensorProduct.Maps
 public import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!

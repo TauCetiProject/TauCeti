@@ -20,12 +20,13 @@ public section
 
 namespace IsIdempotentElem
 
-variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B]
-  [Algebra R A] [Algebra R B] {e : A} {q : B}
-  (he : IsIdempotentElem e) (hq : IsIdempotentElem q)
-  (f : A →ₐ[R] B) (hc : ∀ a, Commute (f a) q)
+section NonUnital
 
-/-- Multiplying an algebra map by a commuting idempotent preserves addition and multiplication. -/
+variable {A B F : Type*} [NonUnitalSemiring A] [NonUnitalSemiring B]
+  [FunLike F A B] [NonUnitalRingHomClass F A B] {q : B}
+  (hq : IsIdempotentElem q) (f : F) (hc : ∀ a, Commute (f a) q)
+
+/-- Multiplication by a commuting idempotent preserves a nonunital ring map's operations. -/
 def nonUnitalRingHomMul : A →ₙ+* B where
   toFun a := f a * q
   map_mul' a b := by rw [(hc b).symm.mul_mul_mul_comm, ← map_mul, hq.eq]
@@ -35,6 +36,13 @@ def nonUnitalRingHomMul : A →ₙ+* B where
 /-- The nonunital cut map multiplies the original image by the idempotent. -/
 @[simp]
 theorem nonUnitalRingHomMul_apply (a : A) : hq.nonUnitalRingHomMul f hc a = f a * q := (rfl)
+
+end NonUnital
+
+variable {R A B : Type*} [CommSemiring R] [Semiring A] [Semiring B]
+  [Algebra R A] [Algebra R B] {e : A} {q : B}
+  (he : IsIdempotentElem e) (hq : IsIdempotentElem q)
+  (f : A →ₐ[R] B) (hc : ∀ a, Commute (f a) q)
 
 /-- Restrict an algebra map to a source corner, and cut its image by an idempotent commuting
 with the entire image. The target unit is `f e * q`. -/

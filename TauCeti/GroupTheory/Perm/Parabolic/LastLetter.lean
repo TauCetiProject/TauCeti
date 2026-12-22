@@ -218,6 +218,7 @@ theorem isReduced_lastLetterShuffleWord (u : Perm (Fin (n + 1 + 1))) :
   · exact (permCoxeterSystem _).isReduced_reducedWord u
 
 /-- The chosen last-letter shuffle word represents its permutation. -/
+@[simp↓]
 theorem wordProd_lastLetterShuffleWord (u : Perm (Fin (n + 1 + 1))) :
     (permCoxeterSystem (n + 1 + 1)).wordProd (lastLetterShuffleWord n u) = u := by
   unfold lastLetterShuffleWord
