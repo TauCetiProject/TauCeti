@@ -86,14 +86,8 @@ theorem range_faceOpposite_points_injective {k V P : Type*} [Ring k] [Nontrivial
     [AddCommGroup V] [Module k V] [AddTorsor V P] {n : ℕ} [NeZero n] (s : Simplex k P n) :
     Function.Injective fun i => Set.range (s.faceOpposite i).points := by
   intro i j h
-  by_contra hij
-  have hmem : s.points j ∈ Set.range (s.faceOpposite i).points := by
-    rw [range_faceOpposite_points]
-    exact Set.mem_image_of_mem _ (Ne.symm hij)
-  rw [show Set.range (s.faceOpposite i).points = Set.range (s.faceOpposite j).points from h,
-    range_faceOpposite_points] at hmem
-  obtain ⟨l, hl, hlj⟩ := hmem
-  exact hl (s.independent.injective hlj)
+  simp only [range_faceOpposite_points] at h
+  exact Set.singleton_injective (compl_injective (s.independent.injective.image_injective h))
 
 /-- If every vertex of a facet of a simplex is a vertex of a second simplex of the same dimension,
 that facet has the vertices of a facet of the second simplex. -/
