@@ -131,7 +131,7 @@ theorem mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_me
 /-- **Inertia of `K_v` is inertia at `A`.** The isomorphism
 `absoluteGaloisGroupEquivDecompositionSubgroup K e : G_{K_v} ≃* D_A` restricts to an isomorphism
 `I_{K_v} ≃* I_A` between the inertia subgroup of `K_v` and the inertia group of `A`. -/
-@[expose] def inertiaSubgroupEquiv :
+def inertiaSubgroupEquiv :
     inertiaSubgroup Kᵥ ≃* ((integerValuationSubring p).comap e).inertiaSubgroup K where
   toFun τ := ⟨absoluteGaloisGroupEquivDecompositionSubgroup K e τ,
     absoluteGaloisGroupEquivDecompositionSubgroup_mem_inertiaSubgroup K e τ.property⟩
@@ -148,7 +148,7 @@ theorem mem_inertiaSubgroup_iff_absoluteGaloisGroupEquivDecompositionSubgroup_me
 theorem coe_inertiaSubgroupEquiv_apply (τ : inertiaSubgroup Kᵥ) :
     (inertiaSubgroupEquiv K e τ : ((integerValuationSubring p).comap e).decompositionSubgroup K) =
       absoluteGaloisGroupEquivDecompositionSubgroup K e τ :=
-  rfl
+  (rfl)
 
 /-- The inverse of `inertiaSubgroupEquiv K e` is the inverse of
 `absoluteGaloisGroupEquivDecompositionSubgroup K e` on elements. -/
@@ -157,7 +157,7 @@ theorem coe_inertiaSubgroupEquiv_symm_apply
     (s : ((integerValuationSubring p).comap e).inertiaSubgroup K) :
     ((inertiaSubgroupEquiv K e).symm s : Field.absoluteGaloisGroup Kᵥ) =
       (absoluteGaloisGroupEquivDecompositionSubgroup K e).symm s :=
-  rfl
+  (rfl)
 
 /-- **The local Kummer character in terms of `Ω`.** Let `a ∈ K_vˣ` be the image of `b ∈ K`, and
 `z ∈ Ω` with `z ^ m = b`. For `τ` in the inertia group of `K_v`, the isomorphism
