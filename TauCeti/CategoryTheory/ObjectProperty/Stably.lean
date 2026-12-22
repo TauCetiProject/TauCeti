@@ -16,16 +16,17 @@ import TauCeti.CategoryTheory.ObjectProperty.FiniteProducts
 
 Let `P` be a property of the objects of a category with binary biproducts. It is *closed under
 cancellation* (`CategoryTheory.ObjectProperty.IsClosedUnderCancellation`) if `X` satisfies `P`
-whenever `X ⊞ Y` and `Y` do. So in a split short exact sequence whose middle term satisfies `P`, one
-outer term satisfies `P` as soon as the other does. Every property stable under retracts is closed
-under cancellation, but not conversely: over a Dedekind domain with nontrivial class group, the
-finitely generated stably free modules are closed under cancellation, while a nonprincipal ideal is
-a retract of a finitely generated free module and is not stably free.
+whenever `X ⊞ Y` and `Y` do. If `P` is moreover closed under isomorphisms, then in a split short
+exact sequence whose middle term satisfies `P`, one outer term satisfies `P` as soon as the other
+does. Every property stable under retracts is closed under cancellation, but not conversely: over a
+Dedekind domain with nontrivial class group, the finitely generated stably free modules are closed
+under cancellation, while a nonprincipal ideal is a retract of a finitely generated free module and
+is not stably free.
 
 An object `X` is *stably in* `P` (`CategoryTheory.ObjectProperty.stably`) if `X ⊞ Y ≅ Z` for some
 `Y` and `Z` satisfying `P`. For the finitely generated free modules these are the finitely generated
-stably free modules. If `P` is nonempty and closed under binary products, then `P.stably` is the
-smallest property containing `P` which is closed under isomorphisms and cancellation
+stably free modules. If `P` is closed under binary products, then `P.stably` is the smallest
+property containing `P` which is closed under isomorphisms and cancellation
 (`CategoryTheory.ObjectProperty.stably_le_iff`).
 
 ## Main definitions
@@ -40,8 +41,8 @@ smallest property containing `P` which is closed under isomorphisms and cancella
 * `CategoryTheory.ObjectProperty.isClosedUnderCancellation_stably`: the objects stably in `P` are
   closed under cancellation when `P` is closed under binary products.
 * `CategoryTheory.ObjectProperty.stably_le_iff`: the universal property of `P.stably`.
-* `CategoryTheory.ObjectProperty.stably_eq_self`: `P.stably = P` if `P` is nonempty and closed under
-  binary products, isomorphisms and cancellation.
+* `CategoryTheory.ObjectProperty.stably_eq_self`: `P.stably = P` if `P` is closed under binary
+  products, isomorphisms and cancellation.
 
 ## References
 

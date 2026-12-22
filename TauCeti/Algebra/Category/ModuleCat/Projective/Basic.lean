@@ -20,14 +20,18 @@ retract in `ModuleCat` of a finitely generated or projective module is finitely 
 projective, without smallness assumptions. A module linearly equivalent to the ring is projective
 as an object of `ModuleCat`.
 
+## Main definitions
+
+* `TauCeti.finiteProjectiveModules`: the class of finitely generated projective modules, as an
+  object property of `ModuleCat R`.
+
 ## Main results
 
 * `LinearMap.moduleProjective_of_projective_of_surjective`: categorical projectivity of a module
   that is the image of a projective module gives `Module.Projective`.
 * `CategoryTheory.Retract.moduleFinite`, `CategoryTheory.Retract.moduleProjective`: a retract of a
   finitely generated, respectively projective, module is finitely generated, respectively
-  projective. `ModuleCat.isStableUnderRetracts_finite_projective` states both for the class of
-  finitely generated projective modules.
+  projective. An instance states both for the class `TauCeti.finiteProjectiveModules`.
 * `ModuleCat.projective_of_linearEquiv`: a module linearly equivalent to the ring is projective.
 -/
 
@@ -66,11 +70,26 @@ theorem moduleProjective {M N : ModuleCat.{v} R} (h : Retract M N) [Module.Proje
 
 end CategoryTheory.Retract
 
-/-- The class of finitely generated projective modules is stable under retracts. -/
-instance ModuleCat.isStableUnderRetracts_finite_projective :
-    ObjectProperty.IsStableUnderRetracts
-      fun M : ModuleCat.{v} R ↦ Module.Finite R M ∧ Module.Projective R M where
-  of_retract r := fun ⟨_, _⟩ ↦ ⟨r.moduleFinite, r.moduleProjective⟩
+namespace TauCeti
+
+variable (R) in
+/-- The object property of being a finitely generated projective module. -/
+def finiteProjectiveModules : ObjectProperty (ModuleCat.{u} R) :=
+  fun M => Module.Finite R M ∧ Module.Projective R M
+
+@[simp] theorem finiteProjectiveModules_iff {M : ModuleCat.{u} R} :
+    finiteProjectiveModules R M ↔ Module.Finite R M ∧ Module.Projective R M := Iff.rfl
+
+variable (R) in
+/-- A direct summand of a finitely generated projective module is finitely generated and
+projective. In particular the finitely generated projective modules are closed under
+isomorphisms. -/
+instance : (finiteProjectiveModules R).IsStableUnderRetracts where
+  of_retract {M N} h hN := by
+    obtain ⟨_, _⟩ := finiteProjectiveModules_iff.mp hN
+    exact finiteProjectiveModules_iff.mpr ⟨h.moduleFinite, h.moduleProjective⟩
+
+end TauCeti
 
 /-- A module linearly equivalent to its ring of scalars is projective as an object of `ModuleCat`:
 the preimage of `1` is a basis. -/

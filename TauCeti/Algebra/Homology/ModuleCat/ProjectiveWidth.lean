@@ -11,10 +11,10 @@ public import Mathlib.Algebra.Homology.LinearYonedaObj
 public import Mathlib.Algebra.Module.Projective
 public import Mathlib.Algebra.Module.StablyFree.Basic
 public import Mathlib.RingTheory.Finiteness.Defs
+public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 public import TauCeti.CategoryTheory.ObjectProperty.Stably
 import Mathlib.Algebra.Homology.QuasiIso
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
-import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 import TauCeti.Algebra.Category.ModuleCat.StablyFree
 import TauCeti.Algebra.Homology.HomologicalComplex.Basic
 import TauCeti.Algebra.Homology.HomologicalComplex.Projective.Truncation
@@ -205,6 +205,10 @@ theorem exists_homotopyEquiv_finite_projective_iff_exactAt_lt
     (∃ L : ChainComplex (ModuleCat.{v} R) ℤ, (∀ i, i < k ∨ b < i → IsZero (L.X i)) ∧
       (∀ i, Module.Finite R (L.X i) ∧ Module.Projective R (L.X i)) ∧
         Nonempty (HomotopyEquiv L K)) ↔ ∀ i < k, K.ExactAt i :=
+  -- `TauCeti.finiteProjectiveModules` is the class of modules in the universe of `R` only.
+  have : ObjectProperty.IsStableUnderRetracts
+      fun M : ModuleCat.{v} R ↦ Module.Finite R M ∧ Module.Projective R M :=
+    ⟨fun r ⟨_, _⟩ ↦ ⟨r.moduleFinite, r.moduleProjective⟩⟩
   K.exists_homotopyEquiv_prop_iff_exactAt_lt
     (fun M : ModuleCat.{v} R ↦ Module.Finite R M ∧ Module.Projective R M) ha hb k
     (fun _ _ ↦ inferInstance) fun _ ↦ ⟨inferInstance, inferInstance⟩
@@ -220,10 +224,10 @@ theorem exists_homotopyEquiv_finite_projective_iff (K : ChainComplex (ModuleCat.
       (∀ i, Module.Finite R (L.X i) ∧ Module.Projective R (L.X i)) ∧
         Nonempty (HomotopyEquiv L K)) ↔
       (∀ i < k, K.ExactAt i) ∧
-        ∀ i, l < i → (K.linearYonedaObj ℤ (ModuleCat.of R R)).ExactAt i :=
-  exists_homotopyEquiv_prop_iff
-    (fun M : ModuleCat.{u} R ↦ Module.Finite R M ∧ Module.Projective R M) K ha hb k l
-    fun _ ↦ ⟨inferInstance, inferInstance⟩
+        ∀ i, l < i → (K.linearYonedaObj ℤ (ModuleCat.of R R)).ExactAt i := by
+  simpa only [TauCeti.finiteProjectiveModules_iff] using
+    exists_homotopyEquiv_prop_iff (TauCeti.finiteProjectiveModules R) K ha hb k l
+      fun _ ↦ TauCeti.finiteProjectiveModules_iff.2 ⟨inferInstance, inferInstance⟩
 
 /-! ### Stably free models
 
@@ -281,17 +285,16 @@ stably in `𝒞`, for instance in `𝒞`. Then `K` is homotopy equivalent to a c
 dual complex `Hom(K, R)` is exact in degrees `> l`. -/
 theorem exists_homotopyEquiv_stably_iff
     (𝒞 : ObjectProperty (ModuleCat.{u} R)) [𝒞.IsClosedUnderBinaryProducts]
-    (h𝒞 : ∀ M, 𝒞 M → Module.Finite R M ∧ Module.Projective R M)
+    (h𝒞 : 𝒞 ≤ TauCeti.finiteProjectiveModules R)
     (K : ChainComplex (ModuleCat.{u} R) ℤ) (hK : ∀ i, 𝒞.stably (K.X i)) {a b : ℤ}
     (ha : ∀ i < a, IsZero (K.X i)) (hb : ∀ i, b < i → IsZero (K.X i)) (k l : ℤ) :
     (∃ L : ChainComplex (ModuleCat.{u} R) ℤ, (∀ i, i < k ∨ l < i → IsZero (L.X i)) ∧
       (∀ i, 𝒞.stably (L.X i)) ∧ Nonempty (HomotopyEquiv L K)) ↔
       (∀ i < k, K.ExactAt i) ∧
         ∀ i, l < i → (K.linearYonedaObj ℤ (ModuleCat.of R R)).ExactAt i :=
-  have h : 𝒞.stably ≤ fun M : ModuleCat.{u} R ↦ Module.Finite R M ∧ Module.Projective R M :=
-    ObjectProperty.stably_le h𝒞
-  have (i : ℤ) := (h _ (hK i)).1
-  have (i : ℤ) := (h _ (hK i)).2
+  have h (i : ℤ) := TauCeti.finiteProjectiveModules_iff.1 (ObjectProperty.stably_le h𝒞 _ (hK i))
+  have (i : ℤ) := (h i).1
+  have (i : ℤ) := (h i).2
   exists_homotopyEquiv_prop_iff 𝒞.stably K ha hb k l hK
 
 end ChainComplex

@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Projective
-public import Mathlib.LinearAlgebra.Dual.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
 public import TauCeti.Algebra.Homology.LinearYoneda
+public import TauCeti.Algebra.Module.Generator
 import TauCeti.LinearAlgebra.Dual.FiniteProjective
 
 /-!
@@ -21,10 +21,10 @@ after unfolding `ChainComplex.linearYonedaObj`, so rewriting lemmas about morphi
 `ModuleCat.hom_sub` do not apply to cochains directly. This file records the underlying linear map
 of the zero cochain and of a difference of cochains.
 
-It also compares coefficients: if `Y` is a generator, so that `1 = ∑ φⱼ yⱼ` for some elements `yⱼ`
-of `Y` and linear forms `φⱼ` on `Y`, then exactness of `Hom(X, Y)` in a degree implies exactness of
-`Hom(X, Z)` in that degree for every finitely generated projective module `Z`
-(`TauCeti.ChainComplex.exactAt_linearYonedaObj_of_sum_dual_apply_eq_one`).
+It also compares coefficients: if `Y` is a generator (`TauCeti.Module.IsGenerator`), then exactness
+of `Hom(X, Y)` in a degree implies exactness of `Hom(X, Z)` in that degree for every finitely
+generated projective module `Z`
+(`TauCeti.ChainComplex.exactAt_linearYonedaObj_of_isGenerator`).
 -/
 
 public section
@@ -50,14 +50,14 @@ lemma linearYonedaObj_hom_sub (u v : (X.linearYonedaObj S Y).X i) :
     ModuleCat.Hom.hom (u - v) = ModuleCat.Hom.hom u - ModuleCat.Hom.hom v :=
   rfl
 
-/-- **Change of coefficients from a generator.** Let `Y` be a module with `1 = ∑ φⱼ yⱼ` for some
-elements `yⱼ` of `Y` and linear forms `φⱼ` on `Y`, and let `Z` be a finitely generated projective
-module. If `Hom(X, Y)` is exact in degree `i`, then so is `Hom(X, Z)`. -/
-theorem exactAt_linearYonedaObj_of_sum_dual_apply_eq_one {Z : ModuleCat.{v} R} [Module.Finite R Z]
-    [Module.Projective R Z] {ι : Type*} [Fintype ι] {y : ι → Y} {φ : ι → Module.Dual R Y}
-    (hφ : ∑ t, φ t (y t) = 1) (hY : (X.linearYonedaObj S Y).ExactAt i) :
+/-- **Change of coefficients from a generator.** Let `Y` be a generator of the category of
+`R`-modules, and let `Z` be a finitely generated projective module. If `Hom(X, Y)` is exact in
+degree `i`, then so is `Hom(X, Z)`. -/
+theorem exactAt_linearYonedaObj_of_isGenerator [Module.IsGenerator R Y] {Z : ModuleCat.{v} R}
+    [Module.Finite R Z] [Module.Projective R Z] (hY : (X.linearYonedaObj S Y).ExactAt i) :
     (X.linearYonedaObj S Z).ExactAt i := by
   rw [HomologicalComplex.exactAt_iff_isZero_homology] at hY ⊢
+  obtain ⟨m, φ, y, hφ⟩ := Module.IsGenerator.exists_sum_eq_one (R := R) (M := Y)
   obtain ⟨n, b, ψ, hb⟩ := exists_sum_dual_smul_eq (R := R) (M := Z)
   -- The identity of `Z` is the sum of the composites `z ↦ ψₛ z • yₜ` and `y ↦ φₜ y • bₛ` through
   -- `Y`, so the identity of the cohomology of `Hom(X, Z)` factors through that of `Hom(X, Y)`.

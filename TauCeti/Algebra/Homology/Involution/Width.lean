@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
+public import TauCeti.Algebra.Category.ModuleCat.Projective.Basic
 public import TauCeti.Algebra.Homology.Involution.DualComplex
 public import TauCeti.CategoryTheory.ObjectProperty.Stably
 import TauCeti.Algebra.Homology.ModuleCat.LinearYoneda
@@ -70,12 +71,9 @@ theorem exactAt_formDualComplex_iff (K : ChainComplex (ModuleCat.{u} R) ℤ) (p 
   have := hJ.finite
   have := hJ.projective
   rw [J.exactAt_formDualComplex_iff K p]
-  constructor
-  · obtain ⟨n, m, φ, h⟩ := J.exists_sum_dual_apply_eq_one hJ.bijective_secondAction
-    exact ChainComplex.exactAt_linearYonedaObj_of_sum_dual_apply_eq_one (Y := .of R M)
-      (Z := .of R R) h
-  · exact ChainComplex.exactAt_linearYonedaObj_of_sum_dual_apply_eq_one (Y := .of R R)
-      (Z := .of R M) (ι := Unit) (y := 1) (φ := fun _ ↦ .id) (by simp)
+  have := J.isGenerator hJ.bijective_secondAction
+  exact ⟨ChainComplex.exactAt_linearYonedaObj_of_isGenerator (Y := .of R M) (Z := .of R R),
+    ChainComplex.exactAt_linearYonedaObj_of_isGenerator (Y := .of R R) (Z := .of R M)⟩
 
 /-- For an invertible coefficient, `DK` is exact in degrees `< -l` if and only if `Hom(K, R)` is
 exact in degrees `> l`. -/
@@ -123,7 +121,7 @@ stably in `𝒞`, for instance in `𝒞`. Then `K` is homotopy equivalent to a c
 dual complex `DK`, with coefficients in an invertible module with involution, is exact in degrees
 `< -l`. -/
 theorem exists_homotopyEquiv_stably_iff (𝒞 : ObjectProperty (ModuleCat.{u} R))
-    [𝒞.IsClosedUnderBinaryProducts] (h𝒞 : ∀ M, 𝒞 M → Module.Finite R M ∧ Module.Projective R M)
+    [𝒞.IsClosedUnderBinaryProducts] (h𝒞 : 𝒞 ≤ finiteProjectiveModules R)
     (hK : ∀ i, 𝒞.stably (K.X i)) :
     (∃ L : ChainComplex (ModuleCat.{u} R) ℤ, (∀ i, i < k ∨ l < i → IsZero (L.X i)) ∧
       (∀ i, 𝒞.stably (L.X i)) ∧ Nonempty (HomotopyEquiv L K)) ↔
