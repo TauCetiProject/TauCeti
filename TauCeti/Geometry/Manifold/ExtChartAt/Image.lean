@@ -124,6 +124,16 @@ omit [I.Boundaryless] in
       y ∈ (extChartAt I x₀).target ∧ u ((extChartAt I x₀).symm y) ∈ (extChartAt J y₀).source :=
   Iff.rfl
 
+omit [I.Boundaryless] in
+/-- The inverse chart at `x₀`, and `u` after it, send a point of `TauCeti.chartPreimageDomain`
+into the sources of the preferred charts at `x₀` and `y₀`. -/
+theorem symm_mem_chartAt_source_of_mem_chartPreimageDomain {x₀ : M} {y₀ : N} {y : E}
+    (hy : y ∈ chartPreimageDomain I J x₀ y₀ u) :
+    (extChartAt I x₀).symm y ∈ (chartAt H x₀).source ∧
+      u ((extChartAt I x₀).symm y) ∈ (chartAt H' y₀).source := by
+  rw [← extChartAt_source (I := I), ← extChartAt_source (I := J)]
+  exact ⟨(extChartAt I x₀).map_target hy.1, hy.2⟩
+
 /-- For a boundaryless source model and a continuous map `u`, the part of the chart target at `x₀`
 that `u` maps into the chart source at `y₀` is open. -/
 theorem isOpen_chartPreimageDomain (hu : Continuous u) (x₀ : M) (y₀ : N) :

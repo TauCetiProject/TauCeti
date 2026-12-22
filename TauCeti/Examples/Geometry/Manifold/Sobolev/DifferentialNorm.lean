@@ -59,14 +59,9 @@ theorem mfderivNorm_dilation_two_smul [Nontrivial E] (x : E) :
     mfderivNorm (I := 𝓘(ℝ, E)) (J := 𝓘(ℝ, E)) (fun _ ↦ (2 : NNReal) • normSeminorm ℝ E)
       (fun _ ↦ normSeminorm ℝ E) (fun y ↦ (2 : ℝ) • y)
       (fun y ↦ mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) (fun y : E ↦ (2 : ℝ) • y) y) x = 1 := by
-  have h : fderiv ℝ (fun y : E ↦ (2 : ℝ) • y) x = (2 : ℝ) • ContinuousLinearMap.id ℝ E :=
-    ((hasFDerivAt_id x).const_smul (2 : ℝ)).fderiv
-  obtain ⟨w, hw⟩ := exists_ne (0 : E)
-  refine mfderivNorm_eq_one (fun v ↦ ?_) ⟨w, ?_⟩
-  · rw [mfderiv_eq_fderiv]
-    refine (congrArg norm (DFunLike.congr_fun h (show E from v))).trans ?_
-    exact norm_smul (2 : ℝ) (show E from v) |>.trans (by rw [Real.norm_two]; rfl)
-  · exact mul_ne_zero two_ne_zero (norm_ne_zero_iff.2 hw)
+  refine (mfderivNorm_smul_left (I := 𝓘(ℝ, E)) (J := 𝓘(ℝ, E)) (ν := fun _ ↦ normSeminorm ℝ E)
+    (2 : NNReal) x).trans ?_
+  rw [mfderivNorm_dilation, NNReal.coe_ofNat, inv_mul_cancel₀ two_ne_zero]
 
 /-- The line `t ↦ t e` in the direction of a unit vector `e` has a differential of norm `1`. -/
 theorem mfderivNorm_line {e : F} (he : ‖e‖ = 1) (t : ℝ) :
@@ -98,6 +93,7 @@ section Sqrt
 `0`. -/
 noncomputable def sqrtAbsDeriv (t : ℝ) :
     TangentSpace 𝓘(ℝ) t →L[ℝ] TangentSpace 𝓘(ℝ) (‖t‖ ^ (1 / 2 : ℝ)) :=
+  -- The tangent spaces of `ℝ` are type synonyms for `ℝ`.
   show ℝ →L[ℝ] ℝ from ((1 / 2 : ℝ) * ‖t‖ ^ ((1 / 2 : ℝ) - 2)) • innerSL ℝ t
 
 /-- The classical derivative of `t ↦ |t|^{1/2}` is a weak differential. -/
@@ -113,6 +109,8 @@ theorem mfderivNorm_sqrtAbs {t : ℝ} (ht : t ≠ 0) :
       (fun t : ℝ ↦ ‖t‖ ^ (1 / 2 : ℝ)) sqrtAbsDeriv t = 1 / 2 * ‖t‖ ^ (-(1 / 2) : ℝ) := by
   refine (mfderivNorm_modelSpace _ _ t).trans ?_
   have ht' : 0 < ‖t‖ := norm_pos_iff.2 ht
+  -- Unfold `sqrtAbsDeriv`; its value at `t` is a map of tangent spaces of `ℝ`, which are type
+  -- synonyms for `ℝ`.
   change ‖((1 / 2 : ℝ) * ‖t‖ ^ ((1 / 2 : ℝ) - 2)) • innerSL ℝ t‖ = _
   rw [norm_smul, innerSL_apply_norm, Real.norm_of_nonneg (by positivity), mul_assoc,
     ← Real.rpow_add_one ht'.ne']
