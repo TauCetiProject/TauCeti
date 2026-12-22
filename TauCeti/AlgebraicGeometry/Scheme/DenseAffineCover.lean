@@ -22,8 +22,10 @@ scheme-theoretic density is asserted.
 
 The neighbourhood construction takes an affine open around the given point avoiding
 the components not containing it, then adjoins disjoint affine neighbourhoods of the
-remaining generic points. Affineness of the disjoint union is supplied by Mathlib's
-`IsAffineOpen.iSup_of_disjoint` and `IsAffineOpen.sup_of_disjoint`.
+remaining generic points. It applies to any property of opens that every neighbourhood of a
+point admits around that point (`exists_pairwise_disjoint_genericPoints_subset_iSup`), such as
+being affine and mapping into an affine open of a base. Affineness of the disjoint union is
+supplied by Mathlib's `IsAffineOpen.iSup_of_disjoint`.
 
 ## References
 
@@ -37,6 +39,7 @@ remaining generic points. Affineness of the disjoint union is supplied by Mathli
 public section
 
 open TopologicalSpace
+open scoped Function
 
 namespace AlgebraicGeometry.Scheme
 
@@ -70,13 +73,17 @@ theorem exists_isAffineOpen_genericPoint_mem_and_disjoint
   refine ⟨V, hV, hηV, hVO.trans hOC, fun D hD hDC ↦ ?_⟩
   exact Set.disjoint_left.mpr fun y hyV hyD ↦ hVO hyV ⟨D, ⟨hD, hDC⟩, hyD⟩
 
-/-- On a scheme with finitely many irreducible components, every point has an affine
-neighbourhood containing the generic points of all components. -/
-theorem exists_isAffineOpen_mem_and_genericPoints_subset
-    (hX : (irreducibleComponents X).Finite) (x : X) :
-    ∃ U : X.Opens, IsAffineOpen U ∧ x ∈ U ∧ genericPoints X ⊆ U := by
+/-- Let `P` be a property of opens of a scheme with finitely many irreducible components, such
+that every neighbourhood of a point contains a neighbourhood of that point with property `P`.
+Then every point has a neighbourhood containing the generic points of all components which is the
+union of finitely many pairwise disjoint opens with property `P`. -/
+theorem exists_pairwise_disjoint_genericPoints_subset_iSup
+    (hX : (irreducibleComponents X).Finite) {P : X.Opens → Prop}
+    (hP : ∀ ⦃y : X⦄ ⦃N : X.Opens⦄, y ∈ N → ∃ W : X.Opens, P W ∧ y ∈ W ∧ W ≤ N) (x : X) :
+    ∃ (ι : Type u) (_ : Finite ι) (W : ι → X.Opens), (∀ i, P (W i)) ∧
+      Pairwise (Disjoint on W) ∧ x ∈ ⨆ i, W i ∧ genericPoints X ⊆ (⨆ i, W i : X.Opens) := by
   classical
-  -- Start with an affine neighbourhood avoiding every component not containing x.
+  -- Start with a neighbourhood avoiding every component not containing x.
   let s : Set (Set X) := {C ∈ irreducibleComponents X | x ∉ C}
   have hs : s.Finite := hX.subset (fun _ hC ↦ hC.1)
   let W₀ : X.Opens :=
@@ -84,32 +91,65 @@ theorem exists_isAffineOpen_mem_and_genericPoints_subset
   have hxW₀ : x ∈ W₀ := by
     rintro ⟨C, hC, hxC⟩
     exact hC.2 hxC
-  obtain ⟨W, hW, hxW, hWW₀⟩ := exists_isAffineOpen_mem_and_subset hxW₀
-  -- Each missing generic point has an affine neighbourhood inside its own component
+  obtain ⟨W, hW, hxW, hWW₀⟩ := hP hxW₀
+  -- Each missing generic point has a neighbourhood inside its own component
   -- and outside every other component. These neighbourhoods are pairwise disjoint.
-  choose V hV hηV hVC hVD using fun C : s ↦
+  choose V _ hηV hVC hVD using fun C : s ↦
     X.exists_isAffineOpen_genericPoint_mem_and_disjoint hX ⟨C.val, C.property.1⟩
+  choose O hO hηO hOV using fun C : s ↦ hP (hηV C)
   have : Finite s := hs.to_subtype
-  have hpair : Pairwise fun C D : s ↦ Disjoint (V C) (V D) := by
-    intro C D hCD
+  let A : Option s → X.Opens := fun C ↦ C.elim W O
+  have hWO (C : s) : Disjoint W (O C) := by
     rw [← Opens.coe_disjoint]
-    exact (hVD C D.val D.property.1 (fun h ↦ hCD (Subtype.ext h.symm))).mono_right (hVC D)
-  have hWV : Disjoint W (⨆ C : s, V C) := by
-    refine disjoint_iSup_iff.mpr fun C ↦ ?_
-    rw [← Opens.coe_disjoint]
-    exact Set.disjoint_left.mpr fun y hyW hyV ↦ hWW₀ hyW ⟨C.val, C.property, hVC C hyV⟩
-  refine ⟨W ⊔ ⨆ C : s, V C,
-    hW.sup_of_disjoint (IsAffineOpen.iSup_of_disjoint hV hpair) hWV,
-    Or.inl hxW, ?_⟩
-  intro η hη
+    exact Set.disjoint_left.mpr fun y hyW hyO ↦
+      hWW₀ hyW ⟨C.val, C.property, hVC C (hOV C hyO)⟩
+  refine ⟨Option s, inferInstance, A, fun C ↦ C.rec hW hO, ?_,
+    Opens.mem_iSup.mpr ⟨none, hxW⟩, fun η hη ↦ ?_⟩
+  · rintro (_ | C) (_ | D) hCD
+    · exact absurd rfl hCD
+    · exact hWO D
+    · exact (hWO C).symm
+    · have hCD : C ≠ D := fun h ↦ hCD (congrArg some h)
+      rw [Function.onFun, ← Opens.coe_disjoint]
+      exact ((hVD C D.val D.property.1 (fun h ↦ hCD (Subtype.ext h.symm))).mono_right
+        (hVC D)).mono (hOV C) (hOV D)
   let C := genericPoints.component ⟨η, hη⟩
   by_cases hxC : x ∈ (C : Set X)
-  · exact Or.inl (((genericPoints.isGenericPoint ⟨η, hη⟩).specializes hxC).mem_open W.isOpen hxW)
+  · exact Opens.mem_iSup.mpr ⟨none,
+      ((genericPoints.isGenericPoint ⟨η, hη⟩).specializes hxC).mem_open W.isOpen hxW⟩
   · have hC : C.val ∈ s := ⟨C.property, hxC⟩
     have heq : (genericPoints.ofComponent ⟨C.val, C.property⟩ : X) = η :=
       congrArg Subtype.val (genericPoints.ofComponent_component ⟨η, hη⟩)
-    exact Or.inr (Opens.mem_iSup.mpr ⟨⟨C.val, hC⟩, by
-      simpa only [heq] using hηV ⟨C.val, hC⟩⟩)
+    refine Opens.mem_iSup.mpr ⟨some ⟨C.val, hC⟩, ?_⟩
+    -- The member of `A` at `some C` is the neighbourhood `O C` of the generic point of `C`.
+    change η ∈ O ⟨C.val, hC⟩
+    simpa only [heq] using hηO ⟨C.val, hC⟩
+
+/-- On a scheme with finitely many irreducible components, every point has an affine
+neighbourhood containing the generic points of all components. -/
+theorem exists_isAffineOpen_mem_and_genericPoints_subset
+    (hX : (irreducibleComponents X).Finite) (x : X) :
+    ∃ U : X.Opens, IsAffineOpen U ∧ x ∈ U ∧ genericPoints X ⊆ U := by
+  obtain ⟨ι, _, W, hW, hdisj, hx, hη⟩ :=
+    X.exists_pairwise_disjoint_genericPoints_subset_iSup hX (P := IsAffineOpen)
+      (fun _ _ hy ↦ exists_isAffineOpen_mem_and_subset hy) x
+  exact ⟨⨆ i, W i, IsAffineOpen.iSup_of_disjoint hW hdisj, hx, hη⟩
+
+/-- Let `P` be a property of opens of a quasi-compact scheme such that every point has a
+neighbourhood with property `P` containing the generic points of all components. Then finitely
+many opens with property `P` cover the scheme and have dense total intersection. -/
+theorem exists_finite_cover_dense_iInter [CompactSpace X] {P : X.Opens → Prop}
+    (hP : ∀ x : X, ∃ U : X.Opens, P U ∧ x ∈ U ∧ genericPoints X ⊆ U) :
+    ∃ (ι : Type u) (_ : Finite ι) (W : ι → X.Opens), (∀ i, P (W i)) ∧ iSup W = ⊤ ∧
+      Dense (⋂ i, (W i : Set X)) := by
+  choose U hU hxU hηU using hP
+  obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover (fun x ↦ (U x : Set X))
+    (fun x ↦ (U x).isOpen) (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, hxU x⟩)
+  refine ⟨s, inferInstance, fun x ↦ U x, fun x ↦ hU x, top_unique fun x _ ↦ ?_, ?_⟩
+  · obtain ⟨y, hys, hxy⟩ := Set.mem_iUnion₂.mp (hs (Set.mem_univ x))
+    exact Opens.mem_iSup.mpr ⟨⟨y, hys⟩, hxy⟩
+  · exact (dense_iff_closure_eq.mpr (genericPoints.closure (X := X))).mono fun η hη ↦
+      Set.mem_iInter.mpr fun x ↦ hηU x hη
 
 /-- A quasi-compact scheme with finitely many irreducible components has a finite affine
 open cover whose total intersection is dense. This includes every Noetherian scheme. -/
@@ -118,20 +158,19 @@ theorem exists_finite_affine_cover_dense_iInter [CompactSpace X]
     ∃ s : Finset X.affineOpens, (⨆ U ∈ s, U.val) = ⊤ ∧
       Dense (⋂ U ∈ s, (U.val : Set X)) := by
   classical
-  choose U hU hxU hηU using X.exists_isAffineOpen_mem_and_genericPoints_subset hX
-  obtain ⟨s, hs⟩ := isCompact_univ.elim_finite_subcover (fun x ↦ (U x : Set X))
-    (fun x ↦ (U x).isOpen) (fun x _ ↦ Set.mem_iUnion.mpr ⟨x, hxU x⟩)
-  refine ⟨s.image (fun x ↦ ⟨U x, hU x⟩), ?_, ?_⟩
-  · apply top_unique
-    intro x _
-    obtain ⟨y, hys, hxy⟩ := Set.mem_iUnion₂.mp (hs (Set.mem_univ x))
-    exact Opens.mem_iSup.mpr ⟨⟨U y, hU y⟩,
-      Opens.mem_iSup.mpr ⟨Finset.mem_image.mpr ⟨y, hys, rfl⟩, hxy⟩⟩
-  · apply (dense_iff_closure_eq.mpr (genericPoints.closure (X := X))).mono
-    intro η hη
-    simp only [Set.mem_iInter]
-    intro A hA
-    obtain ⟨x, -, rfl⟩ := Finset.mem_image.mp hA
-    exact hηU x hη
+  obtain ⟨ι, _, W, hW, hcov, hd⟩ := X.exists_finite_cover_dense_iInter (P := IsAffineOpen)
+    (X.exists_isAffineOpen_mem_and_genericPoints_subset hX)
+  have := Fintype.ofFinite ι
+  let s : Finset X.affineOpens := Finset.univ.image fun i ↦ ⟨W i, hW i⟩
+  have hs (i : ι) : (⟨W i, hW i⟩ : X.affineOpens) ∈ s :=
+    Finset.mem_image_of_mem _ (Finset.mem_univ i)
+  refine ⟨s, top_unique ?_, hd.mono ?_⟩
+  · rw [← hcov]
+    exact iSup_le fun i ↦ le_iSup₂ (f := fun (U : X.affineOpens) (_ : U ∈ s) ↦ U.val) _ (hs i)
+  · intro x hx
+    simp only [Set.mem_iInter] at hx ⊢
+    intro U hU
+    obtain ⟨i, -, rfl⟩ := Finset.mem_image.mp hU
+    exact hx i
 
 end AlgebraicGeometry.Scheme
