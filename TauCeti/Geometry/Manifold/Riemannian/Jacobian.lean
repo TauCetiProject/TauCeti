@@ -74,7 +74,7 @@ variable {E H M E' H' N : Type*}
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
   [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 1 N]
   {n : ℕ} {oM : Manifold.Orientation I M (Fin n)} {oN : Manifold.Orientation J N (Fin n)}
-  {f : M → N} {Df : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x)}
+  {f : M → N} {Df Df' : (x : M) → TangentSpace I x →L[ℝ] TangentSpace J (f x)}
 
 section Pointwise
 
@@ -97,6 +97,11 @@ theorem orientedJacobianAlong_apply (x : M) :
       letI := oM.fact_finrank_tangentSpace x
       letI := oN.fact_finrank_tangentSpace (f x)
       (oM.orientationAt x).orientedJacobian (oN.orientationAt (f x)) (Df x).toLinearMap := by rfl
+
+/-- The Jacobian at `x` depends on the family `Df` only through its value at `x`. -/
+theorem orientedJacobianAlong_congr {x : M} (h : Df x = Df' x) :
+    orientedJacobianAlong oM oN f Df x = orientedJacobianAlong oM oN f Df' x := by
+  rw [orientedJacobianAlong_apply, orientedJacobianAlong_apply, h]
 
 /-- The Jacobian is the factor by which `Df` multiplies the Riemannian volume forms. -/
 theorem riemannianVolumeForm_comp_eq_orientedJacobianAlong_mul (x : M)
@@ -293,8 +298,7 @@ theorem orientedJacobianAlong_eq_det_chartTangentHom_mul {G N : Type*} [Topologi
   have hx' : x ∈ (trivializationAt E (TangentSpace I) x₀).baseSet := by simpa using hx
   have hy' : f x ∈ (trivializationAt E (TangentSpace J) y₀).baseSet := by simpa using hy
   let σ : Fin (finrank ℝ E) ≃ Fin n := (finCongr (by simpa using hn)).symm
-  rw [← abs_riemannianVolumeForm_chartLocalFrame oM σ hx,
-    ← abs_riemannianVolumeForm_chartLocalFrame oN σ hy,
+  rw [← abs_chartFrameVolume oM σ hx, ← abs_chartFrameVolume oN σ hy,
     chartTangentHom_chartAt_eq_inCoordinates Df hx hy, orientedJacobianAlong_apply,
     (oM.orientationAt x).orientedJacobian_eq_det_comp_mul_div_abs_volumeForm_of_map_eq
       (oN.orientationAt (f x)) ((finBasis ℝ E).reindex σ)
@@ -302,7 +306,8 @@ theorem orientedJacobianAlong_eq_det_chartTangentHom_mul {G N : Type*} [Topologi
       ((trivializationAt E (TangentSpace J) y₀).linearEquivAt (R := ℝ) (f x) hy')
       ((hφ.map_linearEquivAt_trivializationAt_eq hx').trans
         (hψ.map_linearEquivAt_trivializationAt_eq hy').symm),
-    riemannianVolumeForm_apply, riemannianVolumeForm_apply,
+    chartFrameVolume_def, chartFrameVolume_def, riemannianVolumeForm_apply,
+    riemannianVolumeForm_apply,
     ← coe_map_linearEquivAt_symm_eq_chartLocalFrame σ x₀ hx',
     ← coe_map_linearEquivAt_symm_eq_chartLocalFrame σ y₀ hy',
     ContinuousLinearMap.det, ContinuousLinearMap.coe_inCoordinates_eq hx' hy']

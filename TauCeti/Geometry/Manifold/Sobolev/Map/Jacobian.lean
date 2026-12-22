@@ -103,8 +103,7 @@ weak differential. -/
 theorem HasWeakMFDerivMap.orientedJacobianAlong_ae_eq (h : HasWeakMFDerivMap I J f Df)
     (h' : HasWeakMFDerivMap I J f Df') (hf : Continuous f) :
     orientedJacobianAlong oM oN f Df =ᶠ[Manifold.ae I M] orientedJacobianAlong oM oN f Df' := by
-  filter_upwards [h.ae_eq hf h'] with x hx
-  rw [orientedJacobianAlong_apply, orientedJacobianAlong_apply, hx]
+  filter_upwards [h.ae_eq hf h'] with x hx using orientedJacobianAlong_congr hx
 
 /-- For a `C¹` map, the Jacobian of every weak differential is that of `mfderiv f`, almost
 everywhere. -/

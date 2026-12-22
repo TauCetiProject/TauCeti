@@ -97,8 +97,8 @@ theorem abs_inChartAt_riemannianVolumeForm (o : Manifold.Orientation I M (Fin m)
     (σ : Fin (finrank ℝ E) ≃ Fin m) (α : M) {y : E} (hy : y ∈ (extChartAt I α).target) :
     |(riemannianVolumeForm o).inChartAt α y ((finBasis ℝ E).reindex σ)| =
       chartVolumeDensity (I := I) α ((extChartAt I α).symm y) := by
-  rw [inChartAt_riemannianVolumeForm o σ α hy]
-  exact abs_riemannianVolumeForm_chartLocalFrame o σ
+  rw [inChartAt_riemannianVolumeForm o σ α hy, ← chartFrameVolume_def]
+  exact abs_chartFrameVolume o σ
     (by simpa only [extChartAt_source] using (extChartAt I α).map_target hy)
 
 /-- The chart integrand of `f dV`: in the chart at `α`, the signed coefficient of `f dV`, with the
