@@ -101,7 +101,7 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 plane, read along `φ`, differs from the linearized operator of the end datum. It is invertible,
 with inverse the rotation of `-J` (`TauCeti.Floer.PSSPlane.endRotation_comp_endRotation_neg`,
 `TauCeti.Floer.PSSPlane.endRotation_neg_comp_endRotation`). -/
-def endRotation (J : AlmostComplexStructure V) (t : ℝ) : V →L[ℝ] V :=
+@[expose] def endRotation (J : AlmostComplexStructure V) (t : ℝ) : V →L[ℝ] V :=
   J.rotation (Real.cos (2 * π * t), Real.sin (2 * π * t))
 
 theorem endRotation_def (J : AlmostComplexStructure V) (t : ℝ) :
