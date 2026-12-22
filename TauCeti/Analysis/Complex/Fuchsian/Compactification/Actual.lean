@@ -83,6 +83,34 @@ theorem exists_actual_cusp_isolating_nhd (G : Subgroup SL(2, ℤ))
     have : C' = D.cuspOrbit := (ofCusp_mem_cuspNhd_iff D D.width).mp hmem
     exact hC' (this.trans C.cuspOrbit_cuspDatum)
 
+/-- A function on the actual compactification is continuous at a cusp once its values on the
+open stratum tend to its cusp value in the cusp datum's scaling coordinate. -/
+theorem continuousAt_ofCusp_of_tendsto {G : Subgroup SL(2, ℤ)}
+    {F : actualCompactification G → ℝ} {f : ℍ → ℝ}
+    (hF : ∀ z : ℍ, F (ofQuotient (Quotient.mk _ z)) = f z) (D : (effectiveGroup G).CuspDatum)
+    (hD : Tendsto f (Filter.comap (fun z : ℍ ↦ (D.scaling • z).im) atTop)
+      (𝓝 (F (ofCusp D.cuspOrbit)))) :
+    ContinuousAt F (ofCusp D.cuspOrbit) := by
+  rw [ContinuousAt, tendsto_def]
+  intro s hs
+  rw [mem_nhds_ofCusp_iff D]
+  obtain ⟨t, ht, hts⟩ := Filter.mem_comap.mp (hD hs)
+  obtain ⟨A, hA⟩ := mem_atTop_sets.mp ht
+  refine ⟨A, fun x hx ↦ ?_⟩
+  cases x with
+  | ofQuotient q =>
+      rw [ofQuotient_mem_cuspNhd_iff] at hx
+      obtain ⟨z, hz, rfl⟩ := hx
+      change F (ofQuotient (Quotient.mk _ z)) ∈ s
+      rw [hF z]
+      exact hts <| hA (D.scaling • z).im
+        (le_of_lt ((TauCeti.Subgroup.CuspDatum.mem_horodisc D).mp hz))
+  | ofCusp C' =>
+      rw [ofCusp_mem_cuspNhd_iff] at hx
+      subst C'
+      change F (ofCusp D.cuspOrbit) ∈ s
+      exact mem_of_mem_nhds hs
+
 /-- An invariant continuous real-valued function with a supplied limit at every actual cusp
 extends continuously to the actual compactification.  The limit hypothesis is expressed in the
 native scaling coordinate: height tends to infinity after applying the cusp datum's scaling. -/
@@ -116,35 +144,10 @@ theorem exists_actual_continuous_extension (G : Subgroup SL(2, ℤ))
     | ofCusp C =>
         obtain ⟨D, hDC, hD⟩ := hlim C
         subst C
-        rw [ContinuousAt, tendsto_def]
-        intro s hs
-        rw [mem_nhds_ofCusp_iff D]
-        have hs' : s ∈ 𝓝 (cuspLimit D.cuspOrbit) := by
-          simpa only [F, equivSum_ofCusp, Sum.elim_inr] using hs
-        obtain ⟨t, ht, hts⟩ := Filter.mem_comap.mp (hD hs')
-        obtain ⟨A, hA⟩ := mem_atTop_sets.mp ht
-        refine ⟨A, ?_⟩
-        intro x hx
-        cases x with
-        | ofQuotient q =>
-            rw [ofQuotient_mem_cuspNhd_iff] at hx
-            obtain ⟨z, hz, rfl⟩ := hx
-            have hmem : f z ∈ s := hts <| hA (D.scaling • z).im
-              (le_of_lt ((TauCeti.Subgroup.CuspDatum.mem_horodisc D).mp hz))
-            have hFz : F (ofQuotient (Quotient.mk _ z)) = f z := by
-              simp only [F, equivSum_ofQuotient, Sum.elim_inl, fbar,
-                TauCeti.MulAction.orbitRelQuotientLift_mk]
-            change F (ofQuotient (Quotient.mk _ z)) ∈ s
-            rw [hFz]
-            exact hmem
-        | ofCusp C' =>
-            rw [ofCusp_mem_cuspNhd_iff] at hx
-            subst C'
-            have hFC : F (ofCusp D.cuspOrbit) = cuspLimit D.cuspOrbit := by
-              simp only [F, equivSum_ofCusp, Sum.elim_inr]
-            change F (ofCusp D.cuspOrbit) ∈ s
-            rw [hFC]
-            exact mem_of_mem_nhds hs'
+        refine continuousAt_ofCusp_of_tendsto (f := f) (fun z ↦ ?_) D ?_
+        · simp only [F, equivSum_ofQuotient, Sum.elim_inl, fbar,
+            TauCeti.MulAction.orbitRelQuotientLift_mk]
+        · simpa only [F, equivSum_ofCusp, Sum.elim_inr] using hD
   · intro z
     simp only [F, equivSum_ofQuotient, Sum.elim_inl, fbar,
       TauCeti.MulAction.orbitRelQuotientLift_mk]

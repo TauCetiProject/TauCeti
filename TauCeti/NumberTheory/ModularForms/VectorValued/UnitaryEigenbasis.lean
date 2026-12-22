@@ -21,30 +21,15 @@ open scoped ComplexStarModule InnerProductSpace
 
 public noncomputable section
 
-/-- A finite-dimensional complex linear isometry admits an orthonormal
-eigenbasis, and all of its eigenvalues have norm one. -/
-theorem exists_orthonormal_eigenbasis_of_linearIsometryEquiv
-    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
-    [FiniteDimensional ℂ V] (U : V ≃ₗᵢ[ℂ] V) :
+/-- Two commuting symmetric operators on a finite-dimensional complex inner product space have
+a common orthonormal eigenbasis. -/
+theorem exists_orthonormalBasis_common_eigenvectors
+    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [FiniteDimensional ℂ V]
+    {A B : V →ₗ[ℂ] V} (hA : A.IsSymmetric) (hB : B.IsSymmetric) (hAB : Commute A B) :
     ∃ b : OrthonormalBasis (Fin (Module.finrank ℂ V)) ℂ V,
-      ∃ μ : Fin (Module.finrank ℂ V) → ℂ,
-        (∀ i, ‖μ i‖ = 1) ∧ ∀ i, U (b i) = μ i • b i := by
+      ∃ α β : Fin (Module.finrank ℂ V) → ℂ,
+        (∀ i, A (b i) = α i • b i) ∧ ∀ i, B (b i) = β i • b i := by
   classical
-  let _ := FiniteDimensional.completeSpace ℂ V
-  let T : V →L[ℂ] V := U
-  let A : V →ₗ[ℂ] V := (ℜ T : V →L[ℂ] V)
-  let B : V →ₗ[ℂ] V := (ℑ T : V →L[ℂ] V)
-  have hnormal : IsStarNormal T :=
-    isStarNormal_of_mem_unitary
-      (Unitary.linearIsometryEquiv.symm U).property
-  have hA : A.IsSymmetric := by
-    exact (ℜ T).property.isSymmetric
-  have hB : B.IsSymmetric := by
-    exact (ℑ T).property.isSymmetric
-  have hAB : Commute A B := by
-    have hc := isStarNormal_iff_commute_realPart_imaginaryPart.mp hnormal
-    simpa [A, B, Commute, SemiconjBy,
-      ← ContinuousLinearMap.toLinearMap_mul] using hc
   let J : ℂ × ℂ → Submodule ℂ V := fun i =>
     Module.End.eigenspace A i.2 ⊓ Module.End.eigenspace B i.1
   have hInt : DirectSum.IsInternal J := by
@@ -58,31 +43,45 @@ theorem exists_orthonormal_eigenbasis_of_linearIsometryEquiv
   have hOrth' : OrthogonalFamily ℂ (fun i : {i // J i ≠ ⊥} => J i)
       fun i => (J i).subtypeₗᵢ :=
     hOrth.comp Subtype.val_injective
-  let b : OrthonormalBasis (Fin (Module.finrank ℂ V)) ℂ V :=
-    hInt'.subordinateOrthonormalBasis rfl hOrth'
   let idx : Fin (Module.finrank ℂ V) → {i // J i ≠ ⊥} := fun i =>
     hInt'.subordinateOrthonormalBasisIndex rfl i hOrth'
-  let μ : Fin (Module.finrank ℂ V) → ℂ := fun i =>
-    (idx i).val.2 + Complex.I * (idx i).val.1
-  have hmem (i) : b i ∈ J (idx i) := by
-    exact hInt'.subordinateOrthonormalBasis_subordinate rfl i hOrth'
-  have hAeig (i) : A (b i) = (idx i).val.2 • b i := by
-    apply Module.End.mem_eigenspace_iff.mp
-    exact (hmem i).1
-  have hBeig (i) : B (b i) = (idx i).val.1 • b i := by
-    apply Module.End.mem_eigenspace_iff.mp
-    exact (hmem i).2
-  have heig (i) : U (b i) = μ i • b i := by
+  have hmem (i) : hInt'.subordinateOrthonormalBasis rfl hOrth' i ∈ J (idx i) :=
+    hInt'.subordinateOrthonormalBasis_subordinate rfl i hOrth'
+  exact ⟨hInt'.subordinateOrthonormalBasis rfl hOrth', fun i ↦ (idx i).val.2,
+    fun i ↦ (idx i).val.1, fun i ↦ Module.End.mem_eigenspace_iff.mp (hmem i).1,
+    fun i ↦ Module.End.mem_eigenspace_iff.mp (hmem i).2⟩
+
+/-- A finite-dimensional complex linear isometry admits an orthonormal
+eigenbasis, and all of its eigenvalues have norm one. -/
+theorem exists_orthonormal_eigenbasis_of_linearIsometryEquiv
+    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
+    [FiniteDimensional ℂ V] (U : V ≃ₗᵢ[ℂ] V) :
+    ∃ b : OrthonormalBasis (Fin (Module.finrank ℂ V)) ℂ V,
+      ∃ μ : Fin (Module.finrank ℂ V) → ℂ,
+        (∀ i, ‖μ i‖ = 1) ∧ ∀ i, U (b i) = μ i • b i := by
+  let _ := FiniteDimensional.completeSpace ℂ V
+  let T : V →L[ℂ] V := U
+  let A : V →ₗ[ℂ] V := (ℜ T : V →L[ℂ] V)
+  let B : V →ₗ[ℂ] V := (ℑ T : V →L[ℂ] V)
+  have hnormal : IsStarNormal T :=
+    isStarNormal_of_mem_unitary
+      (Unitary.linearIsometryEquiv.symm U).property
+  have hAB : Commute A B := by
+    have hc := isStarNormal_iff_commute_realPart_imaginaryPart.mp hnormal
+    simpa [A, B, Commute, SemiconjBy,
+      ← ContinuousLinearMap.toLinearMap_mul] using hc
+  obtain ⟨b, α, β, hAeig, hBeig⟩ := exists_orthonormalBasis_common_eigenvectors
+    (ℜ T).property.isSymmetric (ℑ T).property.isSymmetric hAB
+  have heig (i) : U (b i) = (α i + Complex.I * β i) • b i := by
     change T (b i) = _
     conv_lhs => rw [← realPart_add_I_smul_imaginaryPart T]
     change A (b i) + Complex.I • B (b i) = _
     rw [hAeig, hBeig]
-    simp only [smul_smul, μ]
+    simp only [smul_smul]
     module
-  refine ⟨b, μ, ?_, heig⟩
-  intro i
+  refine ⟨b, fun i ↦ α i + Complex.I * β i, fun i ↦ ?_, heig⟩
   calc
-    ‖μ i‖ = ‖μ i • b i‖ := by
+    ‖α i + Complex.I * β i‖ = ‖(α i + Complex.I * β i) • b i‖ := by
       rw [norm_smul, b.orthonormal.1 i, mul_one]
     _ = ‖U (b i)‖ := congrArg norm (heig i).symm
     _ = ‖b i‖ := U.norm_map _

@@ -11,11 +11,11 @@ public import Mathlib.Analysis.InnerProductSpace.OfNorm
 public import TauCeti.Analysis.Complex.Fuchsian.DirichletDomain.Cofinite
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Manifold
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Actual
-public import TauCeti.NumberTheory.ModularForms.QExpansion.ScalarCuspExtension
-public import TauCeti.NumberTheory.ModularForms.VectorValued.CuspVector
+public import TauCeti.NumberTheory.ModularForms.QExpansion.CuspExtension
+public import TauCeti.NumberTheory.ModularForms.VectorValued.Cusp.Vector
 public import TauCeti.NumberTheory.ModularForms.VectorValued.UnitaryEigenbasis
-public import TauCeti.NumberTheory.ModularForms.VectorValued.CuspAutomorphy
-public import TauCeti.NumberTheory.ModularForms.VectorValued.CuspMonodromy
+public import TauCeti.NumberTheory.ModularForms.VectorValued.Cusp.Automorphy
+public import TauCeti.NumberTheory.ModularForms.VectorValued.Cusp.Monodromy
 
 /-!
 # Bounded unitary weight-zero forms
@@ -41,6 +41,13 @@ theorem bounded_unitary_weight_zero_is_invariant_constant
     (haut : ∀ γ : G, ∀ τ, F ((γ : SL(2, ℤ)) • τ) = ρ γ (F τ))
     (hbdd : ∀ g : SL(2, ℤ), ∃ C, ∀ᶠ τ in atImInfty, ‖F (g • τ)‖ ≤ C) :
     ∃ v : V, (∀ τ, F τ = v) ∧ ∀ γ : G, ρ γ v = v := by
+  suffices hconst : ∃ v : V, ∀ τ, F τ = v by
+    obtain ⟨v, hv⟩ := hconst
+    refine ⟨v, hv, fun γ ↦ ?_⟩
+    calc
+      ρ γ v = ρ γ (F UpperHalfPlane.I) := by rw [hv]
+      _ = F ((γ : SL(2, ℤ)) • UpperHalfPlane.I) := (haut γ _).symm
+      _ = v := hv _
   let f : UpperHalfPlane → ℝ := fun z => ‖F z‖
   have hinv : ∀ g : effectiveGroup G, ∀ z, f (g • z) = f z := by
     intro g z
@@ -58,55 +65,22 @@ theorem bounded_unitary_weight_zero_is_invariant_constant
     hInterior | hCusp
   · obtain ⟨q, hq⟩ := hInterior
     obtain ⟨τ₀, rfl⟩ := Quotient.exists_rep q
-    have hmax : ∀ τ, ‖F τ‖ ≤ ‖F τ₀‖ := by
-      intro τ
-      calc
-        ‖F τ‖ = fbar (ofQuotient (Quotient.mk _ τ)) :=
-          (hinterior τ).symm
-        _ ≤ fbar (ofQuotient (Quotient.mk _ τ₀)) := hq _
-        _ = ‖F τ₀‖ := hinterior τ₀
+    have hmax : ∀ τ, ‖F τ‖ ≤ ‖F τ₀‖ := fun τ ↦
+      (hinterior τ).symm.trans_le ((hq _).trans_eq (hinterior τ₀))
     have : InnerProductSpaceable V := InnerProductSpace.toInnerProductSpaceable (𝕜 := ℂ)
     have hconst : ∀ τ, F τ = F τ₀ := fun τ ↦
       hol.mdifferentiableOn.eqOn_of_isPreconnected_of_isMaxOn_norm (U := Set.univ)
         isPreconnected_univ isOpen_univ (Set.mem_univ τ₀) (fun τ _ ↦ hmax τ) (Set.mem_univ τ)
-    refine ⟨F τ₀, hconst, ?_⟩
-    intro γ
-    calc
-      ρ γ (F τ₀) = F ((γ : SL(2, ℤ)) • τ₀) := (haut γ τ₀).symm
-      _ = F τ₀ := hconst _
+    exact ⟨F τ₀, hconst⟩
   · obtain ⟨C, hC⟩ := hCusp
-    let E := D C
-    let H : UpperHalfPlane → V := fun z => F (E.scaling⁻¹ • z)
-    have hHtrans : ∀ z, H (E.width +ᵥ z) =
-        ρ (effectiveLift E.generator) (H z) :=
-      cusp_scaled_translation_automorphy ρ F haut E
-    have hHhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, V) H := by
-      exact hol.comp <|
-        (contMDiff_const_smul (I := 𝓘(ℂ, ℂ)) (n := ∞) E.scaling⁻¹).mdifferentiable
-          (by simp)
-    have hHlim : Filter.Tendsto H atImInfty (nhds (v C)) := hv C
-    have hHmax : ∀ z, ‖H z‖ ≤ ‖v C‖ := by
-      intro z
-      calc
-        ‖H z‖ = fbar (ofQuotient (Quotient.mk _ (E.scaling⁻¹ • z))) :=
-          (hinterior (E.scaling⁻¹ • z)).symm
-        _ ≤ fbar (ofCusp C) := hC _
-        _ = ‖v C‖ := hcuspval C
-    have hHconst := eq_const_of_cusp_limit_max
-      (ρ (effectiveLift E.generator)) E.width_pos H hHtrans hHhol
-      (v C) hHlim hHmax
-    have hconst : ∀ τ, F τ = v C := by
-      intro τ
-      have hz := hHconst (E.scaling • τ)
-      simpa only [H, inv_smul_smul] using hz
-    refine ⟨v C, hconst, ?_⟩
-    intro γ
-    calc
-      ρ γ (v C) = ρ γ (F (Classical.choice inferInstance)) := by
-        rw [hconst (Classical.choice inferInstance)]
-      _ = F ((γ : SL(2, ℤ)) • (Classical.choice inferInstance)) :=
-        (haut γ (Classical.choice inferInstance)).symm
-      _ = v C := hconst _
+    let H : UpperHalfPlane → V := fun z => F ((D C).scaling⁻¹ • z)
+    have hHhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, V) H := hol.comp <|
+      (contMDiff_const_smul (I := 𝓘(ℂ, ℂ)) (n := ∞) (D C).scaling⁻¹).mdifferentiable (by simp)
+    have hHconst := eq_const_of_cusp_limit_max (ρ (effectiveLift (D C).generator))
+      (D C).width_pos.ne' H (cusp_scaled_translation_automorphy ρ F haut (D C)) hHhol (v C) (hv C)
+      fun z ↦ (hinterior _).symm.trans_le ((hC _).trans_eq (hcuspval C))
+    refine ⟨v C, fun τ ↦ ?_⟩
+    simpa only [H, inv_smul_smul] using hHconst ((D C).scaling • τ)
 
 end
 
