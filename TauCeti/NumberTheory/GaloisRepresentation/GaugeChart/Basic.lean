@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.CommRing
 public import Mathlib.RingTheory.Ideal.Operations
+import Mathlib.Tactic.DeriveFintype
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -84,7 +85,7 @@ inductive Param
   | x
   /-- The second ratio parameter. -/
   | y
-  deriving DecidableEq
+  deriving DecidableEq, Fintype
 
 /-- The three admissible shapes of a residual Kisin module at one embedding: the Iwahori double
 cosets of `diag(v², v)`, of `[[0, v], [v², 0]]` and of `diag(v, v²)`. -/
