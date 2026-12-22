@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.HadamardPerron.Cone
 public import TauCeti.Dynamics.HadamardPerron.Rates
-import Mathlib.Topology.MetricSpace.Contracting
+import Mathlib.Analysis.Calculus.InverseFunctionTheorem.ApproximatesLinearOn
 
 /-!
 # The Hadamard–Perron graph transform
@@ -19,21 +19,28 @@ and perturbation size `δ` (`TauCeti.HadamardPerron.IsPerturbedSplit`).
 For a slope `γ` satisfying the conditions `TauCeti.HadamardPerron.RateConditions`, the image under
 `f` of the graph of a `γ`-Lipschitz map `φ` with `φ 0 = 0` from the ball of radius `r` of `U` to `S`
 meets the box in the graph of another such map, the *graph transform*
-`TauCeti.HadamardPerron.graphTransform` of `φ`
+`TauCeti.HadamardPerron.graphTransform` of `φ`, if `U` is complete
 (`TauCeti.HadamardPerron.IsPerturbedSplit.image_graphOn_inter_ball`).
+
+Completeness of `U` makes the image of the graph cover the ball of radius `r`, and is assumed in
+`exists_fst_eq`, `existsUnique_fst_eq`, `isGraphMap_graphTransform`, `image_graphOn_inter_ball` and
+`norm_graphTransform_sub_le`. The estimates `mul_norm_sub_le`, `norm_snd_sub_le_of_fst_eq` and
+`norm_snd_sub_snd_le` for points of graphs and their images hold without it.
 
 The box is the ball `Metric.ball (0 : U × S) r` of the maximum norm of the product.
 
 ## Main results
 
-* `TauCeti.HadamardPerron.IsPerturbedSplit.existsUnique_fst_eq`: every `ξ` in the ball of radius `r`
-  is the first component of `f (x, φ x)` for exactly one `x` in that ball.
-* `TauCeti.HadamardPerron.IsPerturbedSplit.isGraphMap_graphTransform`: the graph transform preserves
-  the `γ`-Lipschitz maps with value zero at zero.
+* `TauCeti.HadamardPerron.IsPerturbedSplit.mul_norm_sub_le`: `f` expands distances on the graph
+  of a `γ`-Lipschitz map through zero by at least `μ - (1 + γ) δ`, which is larger than one.
+* `TauCeti.HadamardPerron.IsPerturbedSplit.existsUnique_fst_eq`: for complete `U`, every `ξ` in the
+  ball of radius `r` is the first component of `f (x, φ x)` for exactly one `x` in that ball.
+* `TauCeti.HadamardPerron.IsPerturbedSplit.isGraphMap_graphTransform`: for complete `U`, the graph
+  transform preserves the `γ`-Lipschitz maps with value zero at zero.
 * `TauCeti.HadamardPerron.IsPerturbedSplit.norm_snd_sub_le_of_fst_eq`: `f` multiplies the
   distance to the graph, measured along the stable factor, by at most `λ + δ (1 + γ)`.
-* `TauCeti.HadamardPerron.IsPerturbedSplit.norm_graphTransform_sub_le`: the graph transform
-  contracts the distance `sup ‖φ x - ψ x‖ / ‖x‖`.
+* `TauCeti.HadamardPerron.IsPerturbedSplit.norm_graphTransform_sub_le`: for complete `U`, the graph
+  transform contracts the distance `sup ‖φ x - ψ x‖ / ‖x‖`.
 
 The estimate along the stable factor is the source both of the contraction property of the graph
 transform and of the characterisation of the points of the invariant graphs by their backward
@@ -98,7 +105,8 @@ end IsGraphMap
 open Classical in
 /-- The graph transform of `φ : U → S` under `f`: at `ξ` in the ball of radius `r`, the second
 component of `f (x, φ x)`, where `x` is a point of this ball for which `f (x, φ x)` has first
-component `ξ`; and zero for `ξ` outside this ball. -/
+component `ξ`; and zero for `ξ` outside this ball. If there is no such `x`, which under the
+hypotheses of `IsPerturbedSplit.exists_fst_eq` does not happen, the value is arbitrary. -/
 noncomputable def graphTransform (f : U × S → U × S) (r : ℝ) (φ : U → S) (ξ : U) : S :=
   if ξ ∈ ball 0 r then
     (f (invFunOn (fun x ↦ (f (x, φ x)).1) (ball 0 r) ξ,
@@ -130,6 +138,20 @@ theorem mul_norm_sub_le_norm_fst_sub {x y : U} (hx : x ∈ ball 0 r) (hy : y ∈
   (hf.cone_step h.cone_gap (hφ.mk_mem_ball h.slope_le_one hx) (hφ.mk_mem_ball h.slope_le_one hy)
     (hφ.norm_sub_le hx hy)).2
 
+/-- **Expansion on graphs.** Between two points of the graph of a graph map, `f` expands distances
+by at least `μ - (1 + γ) δ`. -/
+theorem mul_norm_sub_le {z z' : U × S} (hz : z ∈ (ball 0 r).graphOn φ)
+    (hz' : z' ∈ (ball 0 r).graphOn φ) :
+    (μ - (1 + γ) * δ) * ‖z - z'‖ ≤ ‖f z - f z'‖ := by
+  obtain ⟨x, hx, rfl⟩ := hz
+  obtain ⟨y, hy, rfl⟩ := hz'
+  have hnorm : ‖((x, φ x) : U × S) - (y, φ y)‖ = ‖x - y‖ := by
+    refine max_eq_left ((hφ.norm_sub_le hx hy).trans ?_)
+    exact mul_le_of_le_one_left (norm_nonneg _) (by exact_mod_cast h.slope_le_one)
+  rw [hnorm]
+  exact (hf.mul_norm_sub_le_norm_fst_sub h hφ hx hy).trans
+    (norm_fst_le (f (x, φ x) - f (y, φ y)))
+
 /-- The unstable component of `f` along the graph of a graph map is injective. -/
 theorem injOn_fst : InjOn (fun x ↦ (f (x, φ x)).1) (ball 0 r) := by
   intro x hx y hy hxy
@@ -139,57 +161,44 @@ theorem injOn_fst : InjOn (fun x ↦ (f (x, φ x)).1) (ball 0 r) := by
   exact sub_eq_zero.1 (norm_eq_zero.1
     (le_antisymm (nonpos_of_mul_nonpos_right hle hpos) (norm_nonneg _)))
 
-/-- Every point `ξ` of the ball of radius `r` is the unstable component of `f (x, φ x)` for some `x`
-in this ball. -/
+/-- If `U` is complete, every point `ξ` of the ball of radius `r` is the unstable component of
+`f (x, φ x)` for some `x` in this ball. -/
 theorem exists_fst_eq [CompleteSpace U] {ξ : U} (hξ : ξ ∈ ball 0 r) :
     ∃ x ∈ ball (0 : U) r, (f (x, φ x)).1 = ξ := by
   have hexp := h.one_lt_expansion
   have hμ : 0 < μ := by
     have : 0 ≤ (1 + (γ : ℝ)) * δ := by positivity
     linarith
-  have hsub : closedBall (0 : U) ‖ξ‖ ⊆ ball 0 r :=
-    closedBall_subset_ball (mem_ball_zero_iff.1 hξ)
-  let P (x : U) : U := A.symm (ξ - ((f (x, φ x)).1 - A x))
-  have hA (u : U) : ‖A.symm u‖ ≤ μ⁻¹ * ‖u‖ := by
-    rw [le_inv_mul_iff₀ hμ]
-    simpa using hf.le_norm_apply (A.symm u)
-  have hrem {x y : U} (hx : x ∈ ball 0 r) (hy : y ∈ ball 0 r) :
-      ‖((f (x, φ x)).1 - A x) - ((f (y, φ y)).1 - A y)‖ ≤ (1 + γ) * δ * ‖x - y‖ := by
-    refine (hf.norm_fst_sub_le _ (hφ.mk_mem_ball h.slope_le_one hx) _
-      (hφ.mk_mem_ball h.slope_le_one hy)).trans ?_
-    have := mul_le_mul_of_nonneg_left (hφ.norm_sub_le hx hy) δ.coe_nonneg
-    dsimp only
+  have happrox : ApproximatesLinearOn (fun x ↦ (f (x, φ x)).1) (A : U →L[ℝ] U) (ball 0 r)
+      ((1 + γ) * δ) := by
+    intro x hx y hy
+    have hle := hf.norm_fst_sub_le _ (hφ.mk_mem_ball h.slope_le_one hx) _
+      (hφ.mk_mem_ball h.slope_le_one hy)
+    have hγ := mul_le_mul_of_nonneg_left (hφ.norm_sub_le hx hy) δ.coe_nonneg
+    rw [sub_sub_sub_comm, ← map_sub] at hle
+    push_cast
     linarith
-  obtain ⟨K, hK⟩ : ∃ K : ℝ≥0, (K : ℝ) = μ⁻¹ * ((1 + γ) * δ) :=
-    ⟨⟨_, by positivity⟩, NNReal.coe_mk _ _⟩
-  have hK₁ : (K : ℝ) < 1 := hK.trans_lt ((inv_mul_lt_iff₀ hμ).2 (by linarith))
-  have hlip : LipschitzOnWith K P (closedBall 0 ‖ξ‖) :=
-    LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ by
-      rw [dist_eq_norm, dist_eq_norm, ← map_sub, sub_sub_sub_cancel_left, norm_sub_rev x y]
-      refine (hA _).trans ?_
-      rw [hK, mul_assoc]
-      exact mul_le_mul_of_nonneg_left (hrem (hsub hy) (hsub hx)) (by positivity)
-  have hmaps : MapsTo P (closedBall 0 ‖ξ‖) (closedBall 0 ‖ξ‖) := by
-    intro x hx
-    have h0 := hrem (hsub hx) (hsub (mem_closedBall_self (norm_nonneg ξ)))
-    rw [hφ.map_zero, Prod.mk_zero_zero, hf.map_zero] at h0
-    simp only [Prod.fst_zero, _root_.map_zero, sub_zero] at h0
-    rw [mem_closedBall_zero_iff] at hx ⊢
-    refine (hA _).trans ((inv_mul_le_iff₀ hμ).2 ?_)
-    have hbound : (1 + γ) * δ * ‖x‖ ≤ (1 + γ) * δ * ‖ξ‖ :=
-      mul_le_mul_of_nonneg_left hx (by positivity)
-    nlinarith [norm_sub_le ξ ((f (x, φ x)).1 - A x), norm_nonneg ξ]
-  obtain ⟨x, hx, hfix, -⟩ := ContractingWith.exists_fixedPoint' isClosed_closedBall.isComplete
-    hmaps ⟨by exact_mod_cast hK₁, hlip.mapsToRestrict hmaps⟩
-    (mem_closedBall_self (norm_nonneg ξ)) (edist_ne_top _ _)
-  refine ⟨x, hsub hx, ?_⟩
-  have hAx := congrArg A hfix.eq
-  simp only [P, A.apply_symm_apply] at hAx
-  rw [sub_eq_iff_eq_add, add_sub_cancel] at hAx
-  exact hAx.symm
+  obtain ⟨R, hR⟩ : ∃ R : (A : U →L[ℝ] U).NonlinearRightInverse, (R.nnNorm : ℝ) = μ⁻¹ := by
+    obtain ⟨m, hm⟩ : ∃ m : ℝ≥0, (m : ℝ) = μ⁻¹ := ⟨μ⁻¹.toNNReal, Real.coe_toNNReal _ (by positivity)⟩
+    exact ⟨{
+      toFun := A.symm
+      nnNorm := m
+      bound' u := by
+        rw [hm, le_inv_mul_iff₀ hμ]
+        simpa using hf.le_norm_apply (A.symm u)
+      right_inv' := A.apply_symm_apply }, hm⟩
+  have hsurj := happrox.surjOn_closedBall_of_nonlinearRightInverse R (norm_nonneg ξ)
+    (closedBall_subset_ball (mem_ball_zero_iff.1 hξ))
+  have hξ' : ξ ∈ closedBall (f (0, φ 0)).1 (((R.nnNorm : ℝ)⁻¹ - ((1 + γ) * δ : ℝ≥0)) * ‖ξ‖) := by
+    rw [hφ.map_zero, Prod.mk_zero_zero, hf.map_zero, Prod.fst_zero, mem_closedBall_zero_iff, hR,
+      inv_inv]
+    push_cast
+    exact le_mul_of_one_le_left (norm_nonneg ξ) hexp.le
+  obtain ⟨x, hx, hxξ⟩ := hsurj hξ'
+  exact ⟨x, closedBall_subset_ball (mem_ball_zero_iff.1 hξ) hx, hxξ⟩
 
-/-- The unstable component of `f` along the graph of a graph map takes every value in the ball of
-radius `r` exactly once on this ball. -/
+/-- If `U` is complete, the unstable component of `f` along the graph of a graph map takes every
+value in the ball of radius `r` exactly once on this ball. -/
 theorem existsUnique_fst_eq [CompleteSpace U] {ξ : U} (hξ : ξ ∈ ball 0 r) :
     ∃! x, x ∈ ball (0 : U) r ∧ (f (x, φ x)).1 = ξ :=
   let ⟨x, hx, hxξ⟩ := hf.exists_fst_eq h hφ hξ
@@ -203,7 +212,7 @@ theorem graphTransform_fst {x : U} (hx : x ∈ ball 0 r) (hfx : (f (x, φ x)).1 
     (hf.injOn_fst h hφ).leftInvOn_invFunOn hx
   rw [graphTransform, ite_eq_left hfx, hinv]
 
-/-- The graph transform preserves the graph maps of slope `γ`. -/
+/-- If `U` is complete, the graph transform preserves the graph maps of slope `γ`. -/
 theorem isGraphMap_graphTransform [CompleteSpace U] :
     IsGraphMap γ r (graphTransform f r φ) := by
   refine ⟨LipschitzOnWith.of_dist_le_mul fun ξ hξ η hη ↦ ?_, ?_⟩
@@ -219,8 +228,8 @@ theorem isGraphMap_graphTransform [CompleteSpace U] :
       rwa [hf0] at this
     · exact graphTransform_of_notMem f φ h0
 
-/-- **The graph transform.** The image under `f` of the graph of `φ` over the ball of radius `r`
-meets the box of radius `r` in the graph of the graph transform of `φ`. -/
+/-- **The graph transform.** If `U` is complete, the image under `f` of the graph of `φ` over the
+ball of radius `r` meets the box of radius `r` in the graph of the graph transform of `φ`. -/
 theorem image_graphOn_inter_ball [CompleteSpace U] :
     f '' (ball 0 r).graphOn φ ∩ ball 0 r = (ball 0 r).graphOn (graphTransform f r φ) := by
   ext z
@@ -268,13 +277,12 @@ theorem norm_snd_sub_le_of_fst_eq {z : U × S} (hz : z ∈ ball 0 r) {x : U} (hx
         add_le_add h₃ (hcone.trans (mul_le_mul_of_nonneg_left h₁ γ.coe_nonneg))
     _ = (lam + δ * (1 + γ)) * ‖z.2 - φ z.1‖ := by ring
 
-/-- **Contraction between the images of two graphs.** Suppose `‖φ x - ψ x‖ ≤ C ‖x‖` on the ball of
-radius `r`. If the images under `f` of a point of the graph of `φ` and of a point of the graph of
-`ψ` have the same unstable component `ξ`, then their distance is at most `C ‖ξ‖` multiplied by the
-ratio of `λ + δ (1 + γ)` and `μ - (1 + γ) δ`. -/
-theorem norm_snd_sub_snd_le (hψ : IsGraphMap γ r ψ) {C : ℝ}
-    (hC : ∀ x ∈ ball (0 : U) r, ‖φ x - ψ x‖ ≤ C * ‖x‖) {x y : U} (hx : x ∈ ball 0 r)
-    (hy : y ∈ ball 0 r) (hxy : (f (x, φ x)).1 = (f (y, ψ y)).1) :
+/-- **Contraction between the images of two graphs.** Suppose that the images under `f` of the point
+of the graph of `φ` over `x` and of the point of the graph of `ψ` over `y` have the same unstable
+component `ξ`. If `‖φ y - ψ y‖ ≤ C ‖y‖`, then the distance of these images is at most `C ‖ξ‖`
+multiplied by the ratio of `λ + δ (1 + γ)` and `μ - (1 + γ) δ`. -/
+theorem norm_snd_sub_snd_le (hψ : IsGraphMap γ r ψ) {C : ℝ} {x y : U} (hx : x ∈ ball 0 r)
+    (hy : y ∈ ball 0 r) (hC : ‖φ y - ψ y‖ ≤ C * ‖y‖) (hxy : (f (x, φ x)).1 = (f (y, ψ y)).1) :
     ‖(f (x, φ x)).2 - (f (y, ψ y)).2‖ ≤
       (lam + δ * (1 + γ)) / (μ - (1 + γ) * δ) * C * ‖(f (y, ψ y)).1‖ := by
   have hρ := zero_lt_one.trans h.one_lt_expansion
@@ -288,14 +296,15 @@ theorem norm_snd_sub_snd_le (hψ : IsGraphMap γ r ψ) {C : ℝ}
     rcases eq_or_ne y 0 with rfl | hy0
     · rw [hf0]
       simp [hφ.map_zero, hψ.map_zero]
-    · have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans (hC y hy))
+    · have hC0 : 0 ≤ C := nonneg_of_mul_nonneg_left ((norm_nonneg _).trans hC)
         (norm_pos_iff.2 hy0)
-      exact (hC y hy).trans (mul_le_mul_of_nonneg_left hexp hC0)
+      exact hC.trans (mul_le_mul_of_nonneg_left hexp hC0)
   exact (hvert.trans (mul_le_mul_of_nonneg_left hC' hθ)).trans_eq (by ring)
 
 /-- **The graph transform is a contraction** for the distance `sup ‖φ x - ψ x‖ / ‖x‖`: if
-`‖φ x - ψ x‖ ≤ C ‖x‖` on the ball of radius `r`, then the graph transforms satisfy the same estimate
-with `C` multiplied by the ratio of `λ + δ (1 + γ)` and `μ - (1 + γ) δ`. -/
+`U` is complete and `‖φ x - ψ x‖ ≤ C ‖x‖` on the ball of radius `r`, then the graph transforms
+satisfy the same estimate with `C` multiplied by the ratio of `λ + δ (1 + γ)` and
+`μ - (1 + γ) δ`. -/
 theorem norm_graphTransform_sub_le [CompleteSpace U] (hψ : IsGraphMap γ r ψ) {C : ℝ}
     (hC : ∀ x ∈ ball (0 : U) r, ‖φ x - ψ x‖ ≤ C * ‖x‖) {ξ : U} (hξ : ξ ∈ ball 0 r) :
     ‖graphTransform f r φ ξ - graphTransform f r ψ ξ‖ ≤
@@ -303,7 +312,7 @@ theorem norm_graphTransform_sub_le [CompleteSpace U] (hψ : IsGraphMap γ r ψ) 
   obtain ⟨x, hx, hxξ⟩ := hf.exists_fst_eq h hφ hξ
   obtain ⟨y, hy, rfl⟩ := hf.exists_fst_eq h hψ hξ
   rw [hf.graphTransform_fst h hψ hy hξ, ← hxξ, hf.graphTransform_fst h hφ hx (hxξ ▸ hξ), hxξ]
-  exact hf.norm_snd_sub_snd_le h hφ hψ hC hx hy hxξ
+  exact hf.norm_snd_sub_snd_le h hφ hψ hx hy (hC y hy) hxξ
 
 end Graph
 

@@ -28,12 +28,13 @@ and `S` are arbitrary normed spaces; completeness is used for the existence of t
   of the graph transform acting on sequences of graph maps, which contracts the distance
   `sup ‖φ n x - ψ n x‖ / ‖x‖`.
 * `TauCeti.HadamardPerron.IsInvariantFamily.eqOn`: uniqueness.
-* `TauCeti.HadamardPerron.IsInvariantFamily.mul_norm_sub_le`: `f n` expands distances on `W n` by at
-  least `μ - (1 + γ) δ`, which is larger than one.
 * `TauCeti.HadamardPerron.IsInvariantFamily.mem_graphOn_of_backward`: a point with a backward orbit
   in the box which decays at a rate `ν > λ + δ (1 + γ)` lies on the graph.
 * `TauCeti.HadamardPerron.IsInvariantFamily.mem_graphOn_iff`: `W n` is the set of points of the box
   with a backward orbit in the box decaying at the rate `μ - (1 + γ) δ`.
+
+That `f n` expands distances on `W n` by at least `μ - (1 + γ) δ > 1` holds for the graph of every
+`γ`-Lipschitz map through zero (`TauCeti.HadamardPerron.IsPerturbedSplit.mul_norm_sub_le`).
 
 Differentiability of the graphs, when the maps `f n` are `C¹`, is not treated here.
 
@@ -79,13 +80,17 @@ ball, as functions on `ℤ × U`. -/
 private def graphMapSequences (γ : ℝ≥0) (r : ℝ) : Set (ℤ × U → S) :=
   {Φ | ∀ n, IsGraphMap γ r (fun x ↦ Φ (n, x)) ∧ ∀ x ∉ ball (0 : U) r, Φ (n, x) = 0}
 
+private theorem mem_graphMapSequences {Φ : ℤ × U → S} : Φ ∈ graphMapSequences γ r ↔
+    ∀ n, IsGraphMap γ r (fun x ↦ Φ (n, x)) ∧ ∀ x ∉ ball (0 : U) r, Φ (n, x) = 0 :=
+  Iff.rfl
+
 private theorem isClosed_graphMapSequences :
     IsClosed (graphMapSequences γ r : Set (ℤ × U → S)) := by
   have heq : (graphMapSequences γ r : Set (ℤ × U → S)) = ⋂ n : ℤ,
       ((fun Φ x ↦ Φ (n, x)) ⁻¹' {φ : U → S | LipschitzOnWith γ φ (ball 0 r)} ∩
         {Φ | Φ (n, 0) = 0}) ∩ ⋂ x ∉ ball (0 : U) r, {Φ | Φ (n, x) = 0} := by
     ext Φ
-    simp only [graphMapSequences, mem_ofPred_eq, mem_iInter, mem_inter_iff, mem_preimage]
+    simp only [mem_graphMapSequences, mem_ofPred_eq, mem_iInter, mem_inter_iff, mem_preimage]
     exact forall_congr' fun n ↦ and_congr_left fun _ ↦
       ⟨fun h ↦ ⟨h.lipschitzOnWith, h.map_zero⟩, fun h ↦ ⟨h.1, h.2⟩⟩
   rw [heq]
@@ -109,7 +114,8 @@ theorem isInvariantFamily_zero {A : ℤ → U ≃L[ℝ] U} {B : ℤ → S →L[�
     exact mem_graphOn.2 ⟨mem_ball_zero_iff.2 ((norm_fst_le _).trans_lt (mem_ball_zero_iff.1 hz)),
       by simp⟩
   · intro hz
-    obtain ⟨hx, hy : 0 = y⟩ := mem_graphOn.1 hz
+    obtain ⟨hx, hy⟩ := mem_graphOn.1 hz
+    rw [Pi.zero_apply] at hy
     subst hy
     have hx' := mem_ball_zero_iff.1 hx
     refine ⟨⟨((A n).symm x, 0), mem_graphOn.2 ⟨mem_ball_zero_iff.2 ?_, rfl⟩, by simp⟩, ?_⟩
@@ -119,8 +125,9 @@ theorem isInvariantFamily_zero {A : ℤ → U ≃L[ℝ] U} {B : ℤ → S →L[�
 variable {A : ℤ → U ≃L[ℝ] U} {B : ℤ → S →L[ℝ] S} {μ lam : ℝ} {δ : ℝ≥0}
   {f : ℤ → U × S → U × S} {φ ψ : ℤ → U → S}
 
-/-- **Existence of the invariant graphs.** For a sequence of perturbed split maps with uniform
-constants there is an invariant family of graphs of `γ`-Lipschitz maps through zero. -/
+/-- **Existence of the invariant graphs.** Let `U` and `S` be complete. For a sequence of perturbed
+split maps with uniform constants, and a slope `γ` which satisfies `RateConditions μ λ γ δ` with
+them, there is an invariant family of graphs of `γ`-Lipschitz maps through zero. -/
 theorem exists_isInvariantFamily [CompleteSpace U] [CompleteSpace S]
     (hf : ∀ n, IsPerturbedSplit (A n) (B n) μ lam δ r (f n)) (h : RateConditions μ lam γ δ) :
     ∃ φ, IsInvariantFamily f γ r φ := by
@@ -128,31 +135,42 @@ theorem exists_isInvariantFamily [CompleteSpace U] [CompleteSpace S]
   let T (Φ : ℤ × U → S) (p : ℤ × U) : S :=
     graphTransform (f (p.1 - 1)) r (fun x ↦ Φ (p.1 - 1, x)) p.2
   let K : Set (ℤ × U → S) := graphMapSequences γ r
-  have hTK : MapsTo T K K := fun Φ hΦ n ↦
-    ⟨(hf (n - 1)).isGraphMap_graphTransform h (hΦ (n - 1)).1,
+  have hT_apply (Φ : ℤ × U → S) (n : ℤ) (x : U) :
+      T Φ (n, x) = graphTransform (f (n - 1)) r (fun x ↦ Φ (n - 1, x)) x := rfl
+  have hTK : MapsTo T K K := by
+    intro Φ hΦ
+    refine mem_graphMapSequences.2 fun n ↦ ?_
+    simp only [hT_apply]
+    exact ⟨(hf (n - 1)).isGraphMap_graphTransform h (mem_graphMapSequences.1 hΦ (n - 1)).1,
       fun x hx ↦ graphTransform_of_notMem _ _ hx⟩
-  have h0 : (0 : ℤ × U → S) ∈ K := fun n ↦ ⟨isGraphMap_zero γ r, fun _ _ ↦ rfl⟩
+  have h0 : (0 : ℤ × U → S) ∈ K :=
+    mem_graphMapSequences.2 fun _ ↦ ⟨isGraphMap_zero γ r, fun _ _ ↦ Pi.zero_apply _⟩
   have hT : ∀ Φ ∈ K, ∀ Ψ ∈ K, ∀ C, (∀ p, dist (Φ p) (Ψ p) ≤ C * ‖p.2‖) → ∀ p,
       dist (T Φ p) (T Ψ p) ≤ (lam + δ * (1 + γ)) / (μ - (1 + γ) * δ) * C * ‖p.2‖ := by
-    intro Φ hΦ Ψ hΨ C hC p
-    by_cases hp : p.2 ∈ ball 0 r
+    rintro Φ hΦ Ψ hΨ C hC ⟨n, x⟩
+    by_cases hx : x ∈ ball 0 r
+    · rw [dist_eq_norm, hT_apply, hT_apply]
+      exact (hf (n - 1)).norm_graphTransform_sub_le h (mem_graphMapSequences.1 hΦ _).1
+        (mem_graphMapSequences.1 hΨ _).1
+        (fun y _ ↦ (dist_eq_norm (Φ (n - 1, y)) _).symm.trans_le (hC _)) hx
+    · rw [(mem_graphMapSequences.1 (hTK hΦ) n).2 x hx, (mem_graphMapSequences.1 (hTK hΨ) n).2 x hx,
+        dist_self, mul_assoc]
+      exact mul_nonneg (h.contraction_nonneg hlam) (dist_nonneg.trans (hC (n, x)))
+  have hT0 : ∀ p : ℤ × U, dist ((0 : ℤ × U → S) p) (T 0 p) ≤ 2 * γ * ‖p.2‖ := by
+    rintro ⟨n, x⟩
+    by_cases hx : x ∈ ball 0 r
     · rw [dist_eq_norm]
-      exact (hf (p.1 - 1)).norm_graphTransform_sub_le h (hΦ _).1 (hΨ _).1
-        (fun x _ ↦ (dist_eq_norm (Φ (p.1 - 1, x)) _).symm.trans_le (hC _)) hp
-    · rw [(hTK hΦ p.1).2 p.2 hp, (hTK hΨ p.1).2 p.2 hp, dist_self, mul_assoc]
-      exact mul_nonneg (h.contraction_nonneg hlam) (dist_nonneg.trans (hC p))
-  have hT0 (p : ℤ × U) : dist ((0 : ℤ × U → S) p) (T 0 p) ≤ 2 * γ * ‖p.2‖ := by
-    by_cases hp : p.2 ∈ ball 0 r
-    · rw [dist_eq_norm]
-      exact (isGraphMap_zero γ r).norm_sub_apply_le (hTK h0 p.1).1 hp
-    · rw [(hTK h0 p.1).2 p.2 hp, Pi.zero_apply, dist_self]
+      exact (mem_graphMapSequences.1 h0 n).1.norm_sub_apply_le
+        (mem_graphMapSequences.1 (hTK h0) n).1 hx
+    · rw [(mem_graphMapSequences.1 (hTK h0) n).2 x hx, Pi.zero_apply, dist_self]
       positivity
   obtain ⟨Φ, hΦK, hTΦ, -⟩ := exists_fixedPoint_of_weighted_contraction
     h.contraction_lt_one isClosed_graphMapSequences hTK hT h0 hT0
-  refine ⟨fun n x ↦ Φ (n, x), fun n ↦ (hΦK n).1, fun n ↦ ?_⟩
-  rw [(hf n).image_graphOn_inter_ball h (hΦK n).1, graphOn_inj]
+  have hΦ (n : ℤ) : IsGraphMap γ r fun x ↦ Φ (n, x) := (mem_graphMapSequences.1 hΦK n).1
+  refine ⟨fun n x ↦ Φ (n, x), hΦ, fun n ↦ ?_⟩
+  rw [(hf n).image_graphOn_inter_ball h (hΦ n), graphOn_inj]
   intro x _
-  simpa only [T, add_sub_cancel_right] using congrFun hTΦ (n + 1, x)
+  simpa only [hT_apply, add_sub_cancel_right] using congrFun hTΦ (n + 1, x)
 
 namespace IsInvariantFamily
 
@@ -164,8 +182,9 @@ theorem eqOn_graphTransform (hφ : IsInvariantFamily f γ r φ) (n : ℤ)
   obtain ⟨x, hx, hfx⟩ := hφ.exists_apply_eq n hξ
   simpa only [hfx] using hf.graphTransform_fst h (hφ.isGraphMap n) hx (by rwa [hfx])
 
-/-- **Uniqueness of the invariant graphs.** Two invariant families of graphs for the same sequence
-of perturbed split maps agree on the ball of radius `r`. -/
+/-- **Uniqueness of the invariant graphs.** Consider a sequence of perturbed split maps with uniform
+constants, and a slope `γ` which satisfies `RateConditions μ λ γ δ` with them. Two invariant
+families of graphs of `γ`-Lipschitz maps for this sequence agree on the ball of radius `r`. -/
 theorem eqOn (hφ : IsInvariantFamily f γ r φ) (hψ : IsInvariantFamily f γ r ψ)
     (hf : ∀ n, IsPerturbedSplit (A n) (B n) μ lam δ r (f n)) (h : RateConditions μ lam γ δ)
     (n : ℤ) : EqOn (φ n) (ψ n) (ball 0 r) := by
@@ -180,29 +199,14 @@ theorem eqOn (hφ : IsInvariantFamily f γ r φ) (hψ : IsInvariantFamily f γ r
       obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by ring⟩
       obtain ⟨u, hu, hfu⟩ := hφ.exists_apply_eq m hx
       obtain ⟨v, hv, hfv⟩ := hψ.exists_apply_eq m hx
-      have := (hf m).norm_snd_sub_snd_le h (hφ.isGraphMap m) (hψ.isGraphMap m) (ih m) hu hv
-        (by rw [hfu, hfv])
+      have := (hf m).norm_snd_sub_snd_le h (hφ.isGraphMap m) (hψ.isGraphMap m) hu hv
+        (ih m v hv) (by rw [hfu, hfv])
       rw [hfu, hfv] at this
       exact this.trans_eq (by ring)
   intro x hx
   refine sub_eq_zero.1 (norm_le_zero_iff.1 (ge_of_tendsto' (x := atTop) ?_ fun L ↦ hpow L n x hx))
   simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one (h.contraction_nonneg (hf 0).rate_nonneg)
     h.contraction_lt_one).mul_const (2 * (γ : ℝ))).mul_const ‖x‖
-
-/-- **Expansion on the invariant graphs.** Between two points of the graph of `φ n`, the map `f n`
-expands distances by at least `μ - (1 + γ) δ`. -/
-theorem mul_norm_sub_le (hφ : IsInvariantFamily f γ r φ) (n : ℤ)
-    (hf : IsPerturbedSplit (A n) (B n) μ lam δ r (f n)) (h : RateConditions μ lam γ δ)
-    {z z' : U × S} (hz : z ∈ (ball 0 r).graphOn (φ n)) (hz' : z' ∈ (ball 0 r).graphOn (φ n)) :
-    (μ - (1 + γ) * δ) * ‖z - z'‖ ≤ ‖f n z - f n z'‖ := by
-  obtain ⟨x, hx, rfl⟩ := hz
-  obtain ⟨y, hy, rfl⟩ := hz'
-  have hnorm : ‖((x, φ n x) : U × S) - (y, φ n y)‖ = ‖x - y‖ := by
-    refine max_eq_left (((hφ.isGraphMap n).norm_sub_le hx hy).trans ?_)
-    exact mul_le_of_le_one_left (norm_nonneg _) (by exact_mod_cast h.slope_le_one)
-  rw [hnorm]
-  exact (hf.mul_norm_sub_le_norm_fst_sub h (hφ.isGraphMap n) hx hy).trans
-    (norm_fst_le (f n (x, φ n x) - f n (y, φ n y)))
 
 /-- Every point of the graph of `φ n` has a backward orbit in the preceding graphs, which decays
 at the rate `μ - (1 + γ) δ`. -/
@@ -224,19 +228,22 @@ theorem exists_backward (hφ : IsInvariantFamily f γ r φ)
     have h0 : (0 : U × S) ∈ (ball (0 : U) r).graphOn (φ (n - (L + 1 : ℕ))) :=
       mem_graphOn.2 ⟨mem_ball_self (pos_of_mem_ball (mem_graphOn.1 hq).1),
         (hφ.isGraphMap _).map_zero⟩
-    have hle := hφ.mul_norm_sub_le _ (hf _) h hq h0
+    have hle := (hf (n - (L + 1 : ℕ))).mul_norm_sub_le h (hφ.isGraphMap _) hq h0
     rw [(hf _).map_zero, sub_zero, sub_zero, hqp] at hle
     exact (le_inv_mul_iff₀ hρ).2 hle
   choose g hg hgn using hstep
   have hw' : w ∈ (ball (0 : U) r).graphOn (φ (n - (0 : ℕ))) := by simpa using hw
   let z : ∀ L : ℕ, (ball (0 : U) r).graphOn (φ (n - L)) :=
     fun L ↦ Nat.rec ⟨w, hw'⟩ (fun L p ↦ g L p) L
-  let z' (L : ℕ) : U × S := (z L).val
-  refine ⟨z', rfl, fun L ↦ (z L).property, fun L ↦ ?_, fun L ↦ ?_⟩
-  · exact hg L (z L)
+  have hz_zero : (z 0).val = w := rfl
+  have hz_succ (L : ℕ) : z (L + 1) = g L (z L) := rfl
+  refine ⟨fun L ↦ (z L).val, hz_zero, fun L ↦ (z L).property, fun L ↦ ?_, fun L ↦ ?_⟩
+  · simp only [hz_succ]
+    exact hg L (z L)
   induction L with
-  | zero => simp [z', z]
+  | zero => simp only [hz_zero, pow_zero, one_mul, le_refl]
   | succ L ih =>
+    simp only [hz_succ]
     refine (hgn L (z L)).trans ((mul_le_mul_of_nonneg_left ih (inv_pos.2 hρ).le).trans_eq ?_)
     ring
 
@@ -301,9 +308,10 @@ theorem mem_graphOn_iff (hφ : IsInvariantFamily f γ r φ)
 
 end IsInvariantFamily
 
-/-- **The Hadamard–Perron theorem for sequences of maps, Lipschitz form.** For a sequence of
-perturbed split maps with uniform constants, there is exactly one family of sets `W n` which are the
-graphs, over the ball of radius `r`, of `γ`-Lipschitz maps through zero and satisfy
+/-- **The Hadamard–Perron theorem for sequences of maps, Lipschitz form.** Let `U` and `S` be
+complete. For a sequence of perturbed split maps with uniform constants, and a slope `γ` which
+satisfies `RateConditions μ λ γ δ` with them, there is exactly one family of sets `W n` which are
+the graphs, over the ball of radius `r`, of `γ`-Lipschitz maps through zero and satisfy
 `f n (W n) ∩ box = W (n + 1)`. -/
 theorem existsUnique_invariantGraphs [CompleteSpace U] [CompleteSpace S]
     (hf : ∀ n, IsPerturbedSplit (A n) (B n) μ lam δ r (f n)) (h : RateConditions μ lam γ δ) :
@@ -316,7 +324,8 @@ theorem existsUnique_invariantGraphs [CompleteSpace U] [CompleteSpace S]
   rw [hW n, graphOn_inj]
   exact hψ.eqOn hφ hf h n
 
-/-- **Thresholds for the invariant graphs.** Whenever `max 1 λ < μ`, every small enough slope `γ`
+/-- **Thresholds for the invariant graphs.** Let `U` and `S` be complete. Whenever `max 1 λ < μ`,
+every small enough slope `γ`
 admits a perturbation size `δ₀` such that every sequence of perturbed split maps with rates `μ`, `λ`
 and perturbation size `δ < δ₀`, on a box of any radius, has exactly one family of invariant graphs
 of slope `γ`. The thresholds depend on the rates only. -/

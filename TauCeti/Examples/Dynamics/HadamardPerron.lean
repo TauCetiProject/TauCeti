@@ -17,8 +17,9 @@ import Mathlib.Tactic.Positivity
   (`TauCeti.Examples.not_existsUnique_invariantGraphs_id`).
 * **Invertibility is not needed.** The map `(x, y) ↦ (2 x, 0)` of `ℝ × ℝ` is a perturbed split map
   with `μ = 2`, `λ = 1 / 2` and `δ = 0`, although it maps every vertical line to a point
-  (`TauCeti.Examples.isPerturbedSplit_two_mul_zero`). Its invariant graphs lie on the first
-  axis (`TauCeti.Examples.isInvariantFamily_two_mul_zero`).
+  (`TauCeti.Examples.isPerturbedSplit_two_mul_zero`). The graphs of the zero maps,
+  which lie on the first axis, form an invariant family
+  (`TauCeti.Examples.isInvariantFamily_two_mul_zero`).
 -/
 
 public section
@@ -77,7 +78,7 @@ theorem isInvariantFamily_two_mul_zero (γ : ℝ≥0) (r : ℝ) :
   refine isInvariantFamily_zero
     (A := fun _ ↦ ContinuousLinearEquiv.smulLeft (Units.mk0 (2 : ℝ) two_ne_zero)) (B := 0) ?_
   intro _ u
-  simp [Units.smul_def]
-  linarith [abs_nonneg u]
+  rw [ContinuousLinearEquiv.smulLeft_apply_apply, Units.smul_mk0, norm_smul]
+  exact le_mul_of_one_le_left (norm_nonneg u) (by norm_num)
 
 end TauCeti.Examples
