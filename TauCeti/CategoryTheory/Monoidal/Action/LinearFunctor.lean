@@ -129,10 +129,12 @@ oplax lineators their inverses. -/
 noncomputable def ofLaxLeftLinear (F : D ⥤ D') [F.LaxLeftLinear C]
     [∀ (c : C) (d : D), IsIso (μₗ F c d)] : F.LeftLinear C where
   δₗ c d := CategoryTheory.inv (μₗ F c d)
-  δₗ_naturality_left f d := by
-    rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp, μₗ_naturality_left]
-  δₗ_naturality_right c _ _ f := by
-    rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp, μₗ_naturality_right]
+  δₗ_naturality_left f d :=
+    (CommSq.vert_inv (g := asIso (μₗ F _ d)) (h := asIso (μₗ F _ d))
+      ⟨μₗ_naturality_left F f d⟩).w
+  δₗ_naturality_right c _ _ f :=
+    (CommSq.vert_inv (g := asIso (μₗ F c _)) (h := asIso (μₗ F c _))
+      ⟨μₗ_naturality_right F c f⟩).w
   δₗ_associativity c c' d := by
     rw [← cancel_epi (μₗ F (c ⊗ c') d)]
     simp
@@ -167,12 +169,12 @@ noncomputable def ofOplaxLeftLinear (F : D ⥤ D') [inst : F.OplaxLeftLinear C]
     [∀ (c : C) (d : D), IsIso (δₗ F c d)] : F.LeftLinear C :=
   { inst with
     μₗ c d := CategoryTheory.inv (δₗ F c d)
-    μₗ_naturality_left f d := by
-      rw [IsIso.eq_inv_comp, ← Category.assoc, ← δₗ_naturality_left, Category.assoc,
-        IsIso.hom_inv_id, Category.comp_id]
-    μₗ_naturality_right c _ _ f := by
-      rw [IsIso.eq_inv_comp, ← Category.assoc, ← δₗ_naturality_right, Category.assoc,
-        IsIso.hom_inv_id, Category.comp_id]
+    μₗ_naturality_left f d :=
+      (CommSq.vert_inv (g := asIso (δₗ F _ d)) (h := asIso (δₗ F _ d))
+        ⟨δₗ_naturality_left F f d⟩).w
+    μₗ_naturality_right c _ _ f :=
+      (CommSq.vert_inv (g := asIso (δₗ F c _)) (h := asIso (δₗ F c _))
+        ⟨δₗ_naturality_right F c f⟩).w
     μₗ_associativity c c' d := by
       rw [IsIso.inv_comp_eq, δₗ_associativity_assoc]
       simp
@@ -462,9 +464,8 @@ variable (C) in
 @[instance_reducible]
 def leftAdjointOplaxLeftLinear [G.LaxLeftLinear C] : F.OplaxLeftLinear C where
   δₗ c d := adj.linearityMate c d
-  δₗ_naturality_left f d := (adj.homEquiv _ _).injective (by
-    rw [homEquiv_naturality_left, homEquiv_naturality_right, homEquiv_linearityMate,
-      homEquiv_linearityMate]
+  δₗ_naturality_left f d := (adj.homEquiv_naturality_left_square_iff _ _ _ _).mp (by
+    rw [homEquiv_linearityMate, homEquiv_linearityMate]
     dsimp only [Functor.id_obj, Functor.comp_obj]
     rw [← action_exchange_assoc, μₗ_naturality_left, Category.assoc])
   δₗ_naturality_right c _ _ f := by

@@ -91,14 +91,12 @@ by the lineator of `G` at `Y` and the image of the evaluation at `e`. -/
 lemma dualLineator_app (e : D') :
     (dualLineator G X Y).app e = actionPairingUnit X Y (G.obj (X ⊙ₗ e)) ≫
       X ⊴ₗ (μₗ G Y (X ⊙ₗ e) ≫ G.map (actionPairingCounit X Y e)) := by
-  have h : Y ⊴ₗ (actionPairingUnit X Y (G.obj (X ⊙ₗ e)) ≫
-      X ⊴ₗ (μₗ G Y (X ⊙ₗ e) ≫ G.map (actionPairingCounit X Y e))) ≫
-        actionPairingCounit X Y (G.obj e) =
-      μₗ G Y (X ⊙ₗ e) ≫ G.map (actionPairingCounit X Y e) := by
-    rw [actionHomRight_comp, Category.assoc, actionPairingCounit_naturality,
-      reassoc_of% (actionPairing_left_triangle X Y (G.obj (X ⊙ₗ e)))]
-  exact eq_of_actionHomRight_comp_actionPairingCounit_eq X Y (m := G.obj e)
-    ((dualLineator_comp_actionPairingCounit G X Y e).trans h.symm)
+  have h := ((actionLeftAdjunction (M := D) X Y).eq_unit_comp_map_iff
+    (μₗ G Y (X ⊙ₗ e) ≫ G.map (actionPairingCounit X Y e)) ((dualLineator G X Y).app e)).mpr (by
+      rw [actionLeftAdjunction_counit_app]
+      exact dualLineator_comp_actionPairingCounit G X Y e)
+  rw [actionLeftAdjunction_unit_app] at h
+  exact h
 
 /-- The component of `dualLineator G X Y` at `e` is a left inverse of the lineator `μₗ G X e`. -/
 @[simp]
@@ -149,8 +147,10 @@ theorem isIso_μₗ_of_exactPairing (X Y : C) [ExactPairing X Y] (e : D') : IsIs
 
 /-- The inverse of the lineator `μₗ G X e` is the component of `dualLineator G X Y` at `e`. -/
 -- This is no `simp` lemma, because the left side does not determine the dual object `Y`.
-lemma inv_μₗ_eq_dualLineator_app (e : D') [IsIso (μₗ G X e)] :
+lemma inv_μₗ_eq_dualLineator_app (e : D') :
+    letI := isIso_μₗ_of_exactPairing G X Y e
     CategoryTheory.inv (μₗ G X e) = (dualLineator G X Y).app e :=
+  letI := isIso_μₗ_of_exactPairing G X Y e
   IsIso.inv_eq_of_hom_inv_id (μₗ_comp_dualLineator_app G X Y e)
 
 /-- The lineators of a lax left-linear functor at an object with a right dual are invertible. -/
