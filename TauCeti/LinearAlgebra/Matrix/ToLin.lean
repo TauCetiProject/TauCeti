@@ -471,6 +471,17 @@ theorem toLin'_toMatrix_comp_equivFun {R V M ι κ : Type*} [CommSemiring R] [Ad
       LinearEquiv.coe_toLinearMap,
     Matrix.toLin'_apply', mulVecLin_apply, v.equivFun_apply, b.equivFun_apply, toMatrix_mulVec_repr]
 
+/-- The matrix of a linear map acts injectively on coordinate vectors exactly when the
+original map is injective. -/
+@[simp]
+theorem injective_toMatrix_mulVecLin_iff {R V M ι κ : Type*} [CommSemiring R] [AddCommMonoid V]
+    [Module R V] [AddCommMonoid M] [Module R M] [Fintype κ] [DecidableEq κ] [Finite ι]
+    (φ : V →ₗ[R] M) (v : Module.Basis κ R V) (b : Module.Basis ι R M) :
+    Function.Injective (toMatrix v b φ).mulVecLin ↔ Function.Injective φ := by
+  rw [← Function.Injective.of_comp_iff' _ (g := v.equivFun.toLinearMap) v.equivFun.bijective]
+  rw [← Matrix.toLin'_apply', ← coe_comp, toLin'_toMatrix_comp_equivFun]
+  rw [coe_comp, LinearEquiv.coe_toLinearMap, b.equivFun.injective.of_comp_iff]
+
 /-- The inverse coordinate equivalences of bases `v` and `b` turn the matrix
 `LinearMap.toMatrix v b φ` back into the linear map `φ`. -/
 theorem equivFun_symm_comp_toLin'_toMatrix {R V M ι κ : Type*} [CommSemiring R]

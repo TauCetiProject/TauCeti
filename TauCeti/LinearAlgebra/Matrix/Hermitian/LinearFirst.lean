@@ -9,6 +9,7 @@ public import TauCeti.LinearAlgebra.Matrix.Hermitian.RepresentationCount
 public import Mathlib.LinearAlgebra.Matrix.SesquilinearForm
 import Mathlib.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.BilinearMap.GramCongruence
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.SesquilinearForm
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
@@ -44,28 +45,6 @@ public section
 variable {R m n : Type*} [Fintype m]
 
 namespace Matrix
-
-section Equations
-
-variable [NonUnitalCommSemiring R]
-
-/-- The linear-first Gram equation is the conjugate-first equation for the transposed forms,
-with the **same** representing matrix. -/
-theorem transpose_mul_mul_map_star_eq_iff [Star R] (X : Matrix m n R) (G : Matrix m m R)
-    (B : Matrix n n R) : Xᵀ * G * X.map star = B ↔ Xᴴ * Gᵀ * X = Bᵀ := by
-  rw [← transpose_inj (B := B), ← conjTranspose_transpose]
-  simp only [transpose_mul, transpose_transpose, Matrix.mul_assoc]
-
-/-- Conjugating the representing matrix and transposing both Gram matrices preserves
-and reflects the conjugate-first representation equation. -/
-@[simp]
-theorem conjTranspose_map_star_mul_transpose_mul_map_star_eq_iff [InvolutiveStar R]
-    (X : Matrix m n R) (G : Matrix m m R) (B : Matrix n n R) :
-    (X.map star)ᴴ * Gᵀ * X.map star = Bᵀ ↔ Xᴴ * G * X = B := by
-  have h : (X.map star)ᴴ = Xᵀ := by ext; simp
-  rw [h, transpose_mul_mul_map_star_eq_iff, transpose_transpose, transpose_transpose]
-
-end Equations
 
 variable [CommSemiring R] [StarRing R]
 
@@ -105,21 +84,6 @@ namespace LinearMap
 variable [CommSemiring R] [StarRing R] {V W : Type*} [AddCommMonoid V] [Module R V]
   [AddCommMonoid W] [Module R W] [Fintype n] [DecidableEq n] [DecidableEq m]
 
-/-- The conjugate-first Gram equation in bases `b`, `c` tests preservation of the forms
-on all vectors, not just basis vectors. -/
-theorem conjTranspose_toMatrix_mul_toMatrix₂_mul_toMatrix_eq_iff
-    (G : W →ₗ⋆[R] W →ₗ[R] R) (B : V →ₗ⋆[R] V →ₗ[R] R)
-    (b : Basis n R V) (c : Basis m R W) (f : V →ₗ[R] W) :
-    (toMatrix b c f)ᴴ * toMatrix₂ c c G * toMatrix b c f = toMatrix₂ b b B ↔
-      ∀ x y, G (f x) (f y) = B x y := by
-  have h : (toMatrix b c f)ᴴ * toMatrix₂ c c G * toMatrix b c f =
-      toMatrix₂ b b ((G.comp f).compl₂ f) := by
-    rw [conjTranspose_toMatrix_mul_toMatrix₂_mul_toMatrix]
-    ext i j
-    simp
-  rw [h, (toMatrix₂ b b).injective.eq_iff, ext_iff₂]
-  simp only [compl₂_apply, comp_apply]
-
 /-- The representation count on conjugate-first Gram matrices counts all linear maps
 preserving the forms. -/
 theorem hermitianRepresentationCount_toMatrix₂ (G : W →ₗ⋆[R] W →ₗ[R] R)
@@ -139,15 +103,9 @@ theorem hermitianEmbeddingCount_toMatrix₂ (G : W →ₗ⋆[R] W →ₗ[R] R)
       Nat.card {f : V →ₗ[R] W // (∀ x y, G (f x) (f y) = B x y) ∧ Function.Injective f} := by
   rw [hermitianEmbeddingCount_def]
   symm
-  apply Nat.card_congr
-  refine (toMatrix b c).toEquiv.subtypeEquiv fun f ↦
-    and_congr (G.conjTranspose_toMatrix_mul_toMatrix₂_mul_toMatrix_eq_iff B b c f).symm ?_
-  have h := toLin'_toMatrix_comp_equivFun b c f
-  rw [toLin'_apply'] at h
-  have he := congrArg (fun g : V →ₗ[R] m → R ↦ Function.Injective g) h
-  simpa only [coe_comp, LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toEquiv,
-    Function.Injective.of_comp_iff' _ b.equivFun.bijective,
-    c.equivFun.injective.of_comp_iff, eq_iff_iff] using he.symm
+  exact Nat.card_congr ((toMatrix b c).toEquiv.subtypeEquiv fun f ↦
+    and_congr (G.conjTranspose_toMatrix_mul_toMatrix₂_mul_toMatrix_eq_iff B b c f).symm
+      (f.injective_toMatrix_mulVecLin_iff b c).symm)
 
 variable (G : W →ₗ[R] W →ₗ⋆[R] R) (B : V →ₗ[R] V →ₗ⋆[R] R)
   (b : Basis n R V) (c : Basis m R W)
