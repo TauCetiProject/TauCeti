@@ -82,19 +82,16 @@ theorem compAt_apply (f : (Fin p → M) →ₘₗ[R] N) (i : Fin p) (g : (Fin q 
   funext j
   obtain ⟨x, rfl⟩ := ((finCongr (by omega : p = i + 1 + (p - 1 - i))).trans
     (Fin.oneSlotEquiv i (p - 1 - i)).symm).symm.surjective j
+  simp only [Equiv.trans_apply, finCongr_apply, Equiv.symm_trans, Equiv.symm_symm, finCongr_symm,
+    Fin.cast_cast, Fin.cast_eq_self, Equiv.symm_apply_apply]
   rcases x with x | (u | x)
-  · simp only [Equiv.trans_apply, finCongr_apply, Equiv.symm_trans, Equiv.symm_symm,
-      finCongr_symm, Fin.cast_cast, Fin.cast_eq_self, Equiv.symm_apply_apply, Sum.elim_inl,
-      Fin.val_cast, Fin.oneSlotEquiv_inl_val, Fin.is_lt, ↓reduceDIte]
+  · simp only [Sum.elim_inl, Fin.val_cast, Fin.oneSlotEquiv_inl_val, Fin.is_lt, ↓reduceDIte]
     exact congrArg a (Fin.ext (by simp))
   · cases u
-    simp only [Equiv.trans_apply, finCongr_apply, Equiv.symm_trans, Equiv.symm_symm,
-      finCongr_symm, Fin.cast_cast, Fin.cast_eq_self, Equiv.symm_apply_apply, Sum.elim_inr,
-      Sum.elim_inl, Fin.val_cast, Fin.oneSlotEquiv_middle_val, lt_self_iff_false, ↓reduceDIte]
+    simp only [Sum.elim_inr, Sum.elim_inl, Fin.val_cast, Fin.oneSlotEquiv_middle_val,
+      lt_self_iff_false, ↓reduceDIte]
     exact congrArg g (funext fun l ↦ congrArg a (Fin.ext (by simp)))
-  · simp only [Equiv.trans_apply, finCongr_apply, Equiv.symm_trans, Equiv.symm_symm,
-      finCongr_symm, Fin.cast_cast, Fin.cast_eq_self, Equiv.symm_apply_apply, Sum.elim_inr,
-      Fin.val_cast, Fin.oneSlotEquiv_suffix_val]
+  · simp only [Sum.elim_inr, Fin.val_cast, Fin.oneSlotEquiv_suffix_val]
     rw [dite_eq_right (by omega), dite_eq_right (by omega)]
     exact congrArg a (Fin.ext (by simp; omega))
 

@@ -70,103 +70,8 @@ section Sequence
 The two sides of the homotopy formula are compared on tuples that are initial segments of a
 sequence `s : ℕ → A`, where the positions of the arguments are natural numbers. Inserting the
 value of `g` and multiplying two neighbouring arguments both replace a block of entries of `s` by
-one entry, `TauCeti.replaceBlock`. -/
-
-section
-
-variable {A : Type*}
-
-/-- `replaceBlock` as a case distinction, for the proofs below that compare several of them. -/
-private theorem replaceBlock_eq_ite (s : ℕ → A) (i q : ℕ) (x : A) (j : ℕ) :
-    replaceBlock s i q x j = if j < i then s j else if j = i then x else s (j + q - 1) := by
-  rcases lt_trichotomy j i with h | rfl | h
-  · rw [replaceBlock_of_lt _ _ _ _ h, ite_eq_left h]
-  · rw [replaceBlock_self, ite_eq_right (lt_irrefl _), ite_eq_left rfl]
-  · rw [replaceBlock_of_gt _ _ _ _ h, ite_eq_right (by omega), ite_eq_right (by omega)]
-
-private theorem replaceBlock_zero_succ (q : ℕ) (x : A) (s : ℕ → A) (j : ℕ) :
-    replaceBlock s 0 q x (j + 1) = s (j + q) := by
-  rw [replaceBlock_of_gt _ _ _ _ (Nat.succ_pos j)]
-  congr 1
-  omega
-
-private theorem replaceBlock_succ_succ (i q : ℕ) (x : A) (s : ℕ → A) (j : ℕ) :
-    replaceBlock s (i + 1) q x (j + 1) = replaceBlock (fun j ↦ s (j + 1)) i q x j := by
-  simp only [replaceBlock_eq_ite]
-  split_ifs <;> first | rfl | omega | exact congrArg s (by omega)
-
-/-- An entry after a product of two entries before the position `i`. -/
-private theorem replaceBlock_two_add_of_lt {k i : ℕ} (h : k < i) (y : A) (s : ℕ → A) (l : ℕ) :
-    replaceBlock s k 2 y (i + l) = s (i + 1 + l) := by
-  rw [replaceBlock_of_gt _ _ _ _ (by omega)]
-  exact congrArg s (by omega)
-
-/-- The `q` entries from `i` on, before a product of two entries after them. -/
-private theorem replaceBlock_add_add_two (i q t : ℕ) (y : A) (s : ℕ → A) :
-    (fun l : Fin q ↦ replaceBlock s (i + q + t) 2 y (i + l)) = fun l : Fin q ↦ s (i + l) :=
-  funext fun l ↦ replaceBlock_of_lt _ _ _ _ (by omega)
-
-variable [Mul A]
-
-/-! The following lemmas commute the product of the entries `k` and `k + 1` of a sequence,
-`replaceBlock s k 2 (s k * s (k + 1))`, with the insertion of an entry `x` in place of `q`
-entries, `replaceBlock s i q x`. -/
-
-/-- Multiplying two entries before the inserted one. -/
-private theorem replaceBlock_two_replaceBlock_succ_of_lt {k i : ℕ} (h : k < i) (q : ℕ) (x : A)
-    (s : ℕ → A) :
-    replaceBlock (replaceBlock s (i + 1) q x) k 2
-        (replaceBlock s (i + 1) q x k * replaceBlock s (i + 1) q x (k + 1)) =
-      replaceBlock (replaceBlock s k 2 (s k * s (k + 1))) i q x := by
-  funext j
-  simp only [replaceBlock_eq_ite]
-  split_ifs <;> first | rfl | omega | (congr 1; omega)
-
-/-- Multiplying the inserted entry by the one before it. -/
-private theorem replaceBlock_two_replaceBlock_succ_self (i q : ℕ) (x : A) (s : ℕ → A) :
-    replaceBlock (replaceBlock s (i + 1) q x) i 2
-        (replaceBlock s (i + 1) q x i * replaceBlock s (i + 1) q x (i + 1)) =
-      replaceBlock s i (q + 1) (s i * x) := by
-  funext j
-  simp only [replaceBlock_eq_ite]
-  split_ifs <;> first | rfl | omega | exact congrArg s (by omega)
-
-/-- Multiplying the inserted entry by the one after it. -/
-private theorem replaceBlock_two_replaceBlock_self (i q : ℕ) (x : A) (s : ℕ → A) :
-    replaceBlock (replaceBlock s i q x) i 2
-        (replaceBlock s i q x i * replaceBlock s i q x (i + 1)) =
-      replaceBlock s i (q + 1) (x * s (i + q)) := by
-  funext j
-  simp only [replaceBlock_eq_ite]
-  split_ifs <;> first | rfl | omega | exact congrArg s (by omega) |
-    exact congrArg (x * s ·) (by omega)
-
-/-- Multiplying two entries after the inserted one. -/
-private theorem replaceBlock_two_replaceBlock_add (i t q : ℕ) (x : A) (s : ℕ → A) :
-    replaceBlock (replaceBlock s i q x) (i + 1 + t) 2
-        (replaceBlock s i q x (i + 1 + t) * replaceBlock s i q x (i + 1 + t + 1)) =
-      replaceBlock (replaceBlock s (i + q + t) 2 (s (i + q + t) * s (i + q + t + 1))) i q x := by
-  funext j
-  simp only [replaceBlock_eq_ite]
-  split_ifs <;> first | rfl | omega | exact congrArg s (by omega) |
-    exact congrArg₂ (s · * s ·) (by omega) (by omega)
-
-/-- Multiplying two of the entries that are replaced. -/
-private theorem replaceBlock_replaceBlock_two_add {m q : ℕ} (h : m < q) (i : ℕ) (x : A)
-    (s : ℕ → A) :
-    replaceBlock (replaceBlock s (i + m) 2 (s (i + m) * s (i + m + 1))) i q x =
-      replaceBlock s i (q + 1) x := by
-  funext j
-  simp only [replaceBlock_eq_ite]
-  split_ifs <;> first | rfl | omega | exact congrArg s (by omega)
-
-private theorem replaceBlock_two_add_apply_add (i m : ℕ) (s : ℕ → A) (l : ℕ) :
-    replaceBlock s (i + m) 2 (s (i + m) * s (i + m + 1)) (i + l) =
-      replaceBlock (fun l ↦ s (i + l)) m 2 (s (i + m) * s (i + (m + 1))) l := by
-  simp only [replaceBlock_eq_ite]
-  split_ifs <;> first | rfl | omega
-
-end
+one entry, `TauCeti.replaceBlock`, and the lemmas of
+`TauCeti/LinearAlgebra/Graded/Insertion.lean` commute these replacements. -/
 
 /-- Splitting a double sum over `i ≤ p` and `k < p` by the position of `k` relative to `i`. -/
 private theorem sum_range_succ_sum_range {B : Type*} [AddCommGroup B] (c : ℕ → ℕ → B) (p : ℕ) :
@@ -200,13 +105,12 @@ private theorem hochschildBimoduleCoboundary_apply_seq (f : (Fin p → A) →ₘ
   rw [hochschildBimoduleCoboundary_apply_eq_add_sum_add,
     ← Fin.sum_univ_eq_sum_range
       (fun k ↦ (-1 : ℤ) ^ (k + 1) • f (fun j ↦ replaceBlock s k 2 (s k * s (k + 1)) j))]
-  refine congrArg₂ (· + ·) (congrArg₂ (· + ·) (congrArg (s 0 * f ·) ?_)
-    (sum_congr rfl fun k _ ↦ congrArg (_ • f ·) ?_)) ?_
-  · rfl
-  · funext j
-    simp only [Fin.contractNth, replaceBlock_eq_ite, Fin.val_castSucc, Fin.val_succ]
-    split_ifs with h₁ h₂ <;> simp_all
-  · rfl
+  simp only [smul_eq_mul, op_smul_eq_mul, Fin.tail_def, Fin.init_def, Fin.val_zero,
+    Fin.val_succ, Fin.val_castSucc, Fin.val_last]
+  refine congrArg (· + _) (congrArg (_ + ·) (sum_congr rfl fun k _ ↦ congrArg (_ • f ·) ?_))
+  funext j
+  simp only [Fin.contractNth, replaceBlock_apply, Fin.val_castSucc, Fin.val_succ]
+  split_ifs with h₁ h₂ <;> simp_all
 
 /-- Gerstenhaber's composition on an initial segment of a sequence. -/
 private theorem gerstenhaberComp_apply_seq (f : (Fin p → A) →ₘₗ[R] A)
@@ -219,7 +123,7 @@ private theorem gerstenhaberComp_apply_seq (f : (Fin p → A) →ₘₗ[R] A)
   refine sum_congr rfl fun i _ ↦ congrArg (_ • ·) ?_
   rw [MultilinearMap.compAt_apply]
   refine congrArg f (funext fun j ↦ ?_)
-  simp only [replaceBlock_eq_ite, dite_eq_ite]
+  simp only [replaceBlock_apply, dite_eq_ite]
 
 /-- A multilinear map is linear in the inserted entry. -/
 private theorem exists_linearMap_apply_replaceBlock (f : (Fin p → A) →ₘₗ[R] A) {i : ℕ} (hi : i < p)
@@ -228,7 +132,7 @@ private theorem exists_linearMap_apply_replaceBlock (f : (Fin p → A) →ₘₗ
   refine ⟨f.toLinearMap (fun j ↦ replaceBlock s i (q + 1) 0 j) ⟨i, hi⟩, fun x ↦ ?_⟩
   rw [MultilinearMap.toLinearMap_apply]
   refine congrArg f (funext fun j ↦ ?_)
-  simp only [replaceBlock_eq_ite, Function.update_apply, Fin.ext_iff]
+  simp only [replaceBlock_apply, Function.update_apply, Fin.ext_iff]
   split_ifs <;> first | rfl | omega
 
 /-- The terms of the homotopy formula in which the value of `g` is, or is about to be, the
@@ -281,15 +185,15 @@ private theorem homotopy_term (f : (Fin p → A) →ₘₗ[R] A) (g : (Fin q →
           f (fun j ↦ replaceBlock (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l))) k 2
             (replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) k *
               replaceBlock s (i + 1) q (g fun l ↦ s (i + 1 + l)) (k + 1)) j) := fun k hk ↦ by
-    rw [replaceBlock_two_replaceBlock_succ_of_lt (mem_range.1 hk)]
-    simp only [replaceBlock_two_add_of_lt (mem_range.1 hk)]
+    rw [replaceBlock_two_replaceBlock_succ_of_lt _ (mem_range.1 hk)]
+    simp only [replaceBlock_two_add_of_lt _ (mem_range.1 hk)]
   have hinside : ∀ m ∈ range q, (-1 : ℤ) ^ (i + m + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
       f (fun j ↦ replaceBlock (replaceBlock s (i + m) 2 (s (i + m) * s (i + m + 1))) i q
         (g fun l ↦ replaceBlock s (i + m) 2 (s (i + m) * s (i + m + 1)) (i + l)) j) =
         (-1 : ℤ) ^ (i + m + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
           φ (g fun l ↦ replaceBlock (fun l ↦ s (i + l)) m 2 (s (i + m) * s (i + (m + 1))) l) :=
       fun m hm ↦ by
-        simp only [replaceBlock_replaceBlock_two_add (mem_range.1 hm), hφ,
+        simp only [replaceBlock_replaceBlock_two_add _ (mem_range.1 hm), hφ,
           replaceBlock_two_add_apply_add]
   have hafter : ∀ t ∈ range r, (-1 : ℤ) ^ (i + q + t + 1) • (-1 : ℤ) ^ (i * (q + 1)) •
       f (fun j ↦ replaceBlock (replaceBlock s (i + q + t) 2 (s (i + q + t) * s (i + q + t + 1))) i q

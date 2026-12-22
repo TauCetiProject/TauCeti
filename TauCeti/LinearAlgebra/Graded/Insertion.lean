@@ -35,8 +35,10 @@ proves that insertion adds the degrees of the outer and inner operations.
 * `TauCeti.replaceBlock`: collapse a consecutive block in a natural-indexed family.  Collapsing
   a block of homogeneous entries to a homogeneous entry keeps the family homogeneous
   (`TauCeti.replaceBlock_mem`), replacing a block of one entry is `Function.update`
-  (`TauCeti.replaceBlock_one`), and collapsing a block of a family in a monoid to the product of
-  its entries keeps the product of the family (`TauCeti.prod_ofFn_replaceBlock`).
+  (`TauCeti.replaceBlock_one`), collapsing a block of a family in a monoid to the product of
+  its entries keeps the product of the family (`TauCeti.prod_ofFn_replaceBlock`), and multiplying
+  two neighbouring entries commutes with replacing a block
+  (`TauCeti.replaceBlock_two_replaceBlock_add` and its neighbours).
 * `TauCeti.IsComposableString`: natural-indexed arrows `aᵢ ⟶ bᵢ` forming a composable string;
   blocks of a composable string, and replacements of blocks, are composable
   (`TauCeti.IsComposableString.block`, `TauCeti.IsComposableString.replaceBlock`).
@@ -222,6 +224,11 @@ theorem replaceBlock_of_gt {α : Type*} (x : ℕ → α) (p s : ℕ) (v : α) {i
   · exact absurd h₂ (by omega)
   · rfl
 
+/-- `replaceBlock` as a case distinction on the position relative to the block. -/
+theorem replaceBlock_apply {α : Type*} (x : ℕ → α) (p s : ℕ) (v : α) (i : ℕ) :
+    replaceBlock x p s v i = if i < p then x i else if i = p then v else x (i + s - 1) :=
+  (rfl)
+
 /-- Replacing a block of a family of length `n` by its last entry leaves the last entry
 of the family unchanged. -/
 theorem replaceBlock_last {α : Type*} (a : ℕ → α) {n p d : ℕ} (hpd : p + d ≤ n) :
@@ -236,6 +243,97 @@ theorem replaceBlock_zero {α : Type*} (b : ℕ → α) (p d : ℕ) :
   rcases Nat.eq_zero_or_pos p with rfl | hp
   · exact replaceBlock_self _ _ _ _
   · exact replaceBlock_of_lt _ _ _ _ hp
+
+/-- After replacing a block at the start of a family by one entry, the entries after it are those
+of the family shifted by the length of the block. -/
+theorem replaceBlock_zero_succ {α : Type*} (x : ℕ → α) (s : ℕ) (v : α) (i : ℕ) :
+    replaceBlock x 0 s v (i + 1) = x (i + s) := by
+  rw [replaceBlock_of_gt _ _ _ _ (Nat.succ_pos i)]
+  congr 1
+  omega
+
+/-- Replacing a block commutes with dropping the first entry of a family. -/
+theorem replaceBlock_succ_succ {α : Type*} (x : ℕ → α) (p s : ℕ) (v : α) (i : ℕ) :
+    replaceBlock x (p + 1) s v (i + 1) = replaceBlock (fun j ↦ x (j + 1)) p s v i := by
+  simp only [replaceBlock_apply]
+  split_ifs <;> first | rfl | omega | exact congrArg x (by omega)
+
+/-- After replacing a block of two entries before the position `p`, the entry at `p + l` is the
+entry of the family at `p + 1 + l`. -/
+theorem replaceBlock_two_add_of_lt {α : Type*} (x : ℕ → α) {k p : ℕ} (h : k < p) (v : α)
+    (l : ℕ) : replaceBlock x k 2 v (p + l) = x (p + 1 + l) := by
+  rw [replaceBlock_of_gt _ _ _ _ (by omega)]
+  exact congrArg x (by omega)
+
+/-- Replacing a block of two entries after the `s` entries from `p` on leaves those entries
+unchanged. -/
+theorem replaceBlock_add_add_two {α : Type*} (x : ℕ → α) (p s t : ℕ) (v : α) :
+    (fun l : Fin s ↦ replaceBlock x (p + s + t) 2 v (p + l)) = fun l : Fin s ↦ x (p + l) :=
+  funext fun l ↦ replaceBlock_of_lt _ _ _ _ (by omega)
+
+/-! The following lemmas commute the product of the entries `k` and `k + 1` of a family,
+`replaceBlock x k 2 (x k * x (k + 1))`, with the replacement of a block of `s` entries by an
+entry `v`, `replaceBlock x p s v`. -/
+
+/-- Multiplying two entries before a replaced block commutes with the replacement. -/
+theorem replaceBlock_two_replaceBlock_succ_of_lt {α : Type*} [Mul α] (x : ℕ → α) {k p : ℕ}
+    (h : k < p) (s : ℕ) (v : α) :
+    replaceBlock (replaceBlock x (p + 1) s v) k 2
+        (replaceBlock x (p + 1) s v k * replaceBlock x (p + 1) s v (k + 1)) =
+      replaceBlock (replaceBlock x k 2 (x k * x (k + 1))) p s v := by
+  funext j
+  simp only [replaceBlock_apply]
+  split_ifs <;> first | rfl | omega | (congr 1; omega)
+
+/-- Multiplying the entry that replaces a block by the entry before it replaces the block and
+that entry by their product. -/
+theorem replaceBlock_two_replaceBlock_succ_self {α : Type*} [Mul α] (x : ℕ → α) (p s : ℕ)
+    (v : α) :
+    replaceBlock (replaceBlock x (p + 1) s v) p 2
+        (replaceBlock x (p + 1) s v p * replaceBlock x (p + 1) s v (p + 1)) =
+      replaceBlock x p (s + 1) (x p * v) := by
+  funext j
+  simp only [replaceBlock_apply]
+  split_ifs <;> first | rfl | omega | exact congrArg x (by omega)
+
+/-- Multiplying the entry that replaces a block by the entry after it replaces the block and
+that entry by their product. -/
+theorem replaceBlock_two_replaceBlock_self {α : Type*} [Mul α] (x : ℕ → α) (p s : ℕ) (v : α) :
+    replaceBlock (replaceBlock x p s v) p 2
+        (replaceBlock x p s v p * replaceBlock x p s v (p + 1)) =
+      replaceBlock x p (s + 1) (v * x (p + s)) := by
+  funext j
+  simp only [replaceBlock_apply]
+  split_ifs <;> first | rfl | omega | exact congrArg x (by omega) |
+    exact congrArg (v * x ·) (by omega)
+
+/-- Multiplying two entries after a replaced block commutes with the replacement. -/
+theorem replaceBlock_two_replaceBlock_add {α : Type*} [Mul α] (x : ℕ → α) (p t s : ℕ) (v : α) :
+    replaceBlock (replaceBlock x p s v) (p + 1 + t) 2
+        (replaceBlock x p s v (p + 1 + t) * replaceBlock x p s v (p + 1 + t + 1)) =
+      replaceBlock (replaceBlock x (p + s + t) 2 (x (p + s + t) * x (p + s + t + 1))) p s v := by
+  funext j
+  simp only [replaceBlock_apply]
+  split_ifs <;> first | rfl | omega | exact congrArg x (by omega) |
+    exact congrArg₂ (x · * x ·) (by omega) (by omega)
+
+/-- Multiplying two neighbouring entries of a block and then replacing the shortened block is
+replacing the original block. -/
+theorem replaceBlock_replaceBlock_two_add {α : Type*} [Mul α] (x : ℕ → α) {m s : ℕ} (h : m < s)
+    (p : ℕ) (v : α) :
+    replaceBlock (replaceBlock x (p + m) 2 (x (p + m) * x (p + m + 1))) p s v =
+      replaceBlock x p (s + 1) v := by
+  funext j
+  simp only [replaceBlock_apply]
+  split_ifs <;> first | rfl | omega | exact congrArg x (by omega)
+
+/-- Multiplying two neighbouring entries from the position `p` on commutes with dropping the
+first `p` entries of a family. -/
+theorem replaceBlock_two_add_apply_add {α : Type*} [Mul α] (x : ℕ → α) (p m l : ℕ) :
+    replaceBlock x (p + m) 2 (x (p + m) * x (p + m + 1)) (p + l) =
+      replaceBlock (fun l ↦ x (p + l)) m 2 (x (p + m) * x (p + (m + 1))) l := by
+  simp only [replaceBlock_apply]
+  split_ifs <;> first | rfl | omega
 
 /-- A function applied entrywise commutes with replacing a block of entries. -/
 theorem apply_replaceBlock {α β : Type*} (g : α → β) (x : ℕ → α) (p s : ℕ) (v : α) (i : ℕ) :
