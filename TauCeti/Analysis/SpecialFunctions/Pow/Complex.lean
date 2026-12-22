@@ -747,7 +747,7 @@ namespace Complex
 
 /-- Taking a principal natural root divides the argument by the index, including on the
 negative real axis. For index zero both sides are zero. -/
-theorem arg_cpow_nat_inv (z : ℂ) (n : ℕ) :
+@[simp] theorem arg_cpow_nat_inv (z : ℂ) (n : ℕ) :
     (z ^ ((n : ℂ)⁻¹)).arg = z.arg / n := by
   rcases eq_or_ne n 0 with rfl | hn
   · simp

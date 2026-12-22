@@ -50,7 +50,7 @@ theorem vacuumRoot_def (υ : ℂ) (A : ℝ) (f : ℕ) :
   simp [vacuumRoot_def]
 
 /-- The scalar vanishes exactly for a nonzero index and a vanishing radicand. -/
-theorem vacuumRoot_eq_zero_iff (υ : ℂ) (A : ℝ) (f : ℕ) :
+@[simp] theorem vacuumRoot_eq_zero_iff (υ : ℂ) (A : ℝ) (f : ℕ) :
     vacuumRoot υ A f = 0 ↔ f ≠ 0 ∧ (υ = 0 ∨ A ≤ 0) := by
   simp [vacuumRoot_def, Complex.cpow_eq_zero_iff, div_eq_zero_iff, Real.sqrt_eq_zero',
     and_comm, or_comm]
@@ -62,9 +62,9 @@ is negative real and its argument is `π`. -/
   rw [vacuumRoot_def, Complex.arg_cpow_nat_inv]
 
 /-- The norm of the principal root for an arbitrary splitting value and idele norm. -/
-theorem norm_vacuumRoot (υ : ℂ) (A : ℝ) (f : ℕ) :
+@[simp] theorem norm_vacuumRoot (υ : ℂ) (A : ℝ) (f : ℕ) :
     ‖vacuumRoot υ A f‖ = ‖(Real.sqrt A : ℂ) / υ‖ ^ ((f : ℝ)⁻¹) := by
-  rw [vacuumRoot_def, ← Complex.norm_cpow_real, Complex.ofReal_inv, Complex.ofReal_natCast]
+  rw [vacuumRoot_def, Complex.norm_cpow_inv_nat]
 
 /-- The `f`-th power recovers the inverse normalized splitting value. -/
 @[simp] theorem vacuumRoot_pow {f : ℕ} (hf : f ≠ 0) (υ : ℂ) (A : ℝ) :
@@ -110,7 +110,7 @@ theorem norm_map_vacuumRoot_eq {K : Type*} [CommSemiring K] [Algebra K ℂ] (σ 
     rw [inv_pow, vacuumRoot_pow_mul_of_normalized_pow_eq (K := ℂ)
       (a := algebraMap K ℂ a) hf ha, Algebra.algebraMap_self_apply, inv_inv]
   simpa only [map_inv₀, norm_inv, inv_inj] using
-    σ.norm_apply_eq_of_pow_eq_algebraMap (mul_ne_zero hf hn) hpow
+    σ.norm_apply_eq_of_pow_eq_algebraMap (fun x n _ ↦ norm_pow x n) (mul_ne_zero hf hn) hpow
 
 /-- For a unitary splitting value with idele norm `R ^ f` and `R ≥ 0`, every complex
 conjugate over the base field has squared norm `R` provided a positive power of the
