@@ -105,3 +105,23 @@ def extendOfObjectPresentations {P Q : C ⥤ A} (u : ∀ i, D i ⥤ C)
   exact Category.comp_id _
 
 end TauCeti
+
+namespace CategoryTheory.Iso
+
+/-- A natural isomorphism from the identity commutes with its endofunctor on components. -/
+theorem hom_app_obj_of_id
+    {C : Type*} [Category* C] {F : C ⥤ C} (e : 𝟭 C ≅ F) (X : C) :
+    e.hom.app (F.obj X) = F.map (e.hom.app X) := by
+  exact (cancel_epi (e.hom.app X)).1 (e.hom.naturality (e.hom.app X))
+
+/-- The inverse component of an identity comparison also commutes with its endofunctor. -/
+theorem inv_app_obj_of_id
+    {C : Type*} [Category* C] {F : C ⥤ C} (e : 𝟭 C ≅ F) (X : C) :
+    e.inv.app (F.obj X) = F.map (e.inv.app X) := by
+  apply (cancel_epi (e.hom.app (F.obj X))).1
+  rw [Iso.hom_inv_id_app, Iso.hom_app_obj_of_id, ← F.map_comp,
+    Iso.hom_inv_id_app, F.map_id]
+  -- Only the identity functor's object aliases remain in the two identity morphisms.
+  rfl
+
+end CategoryTheory.Iso
