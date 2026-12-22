@@ -14,7 +14,8 @@ import Mathlib.Algebra.BigOperators.Fin
 /-!
 # Independence numbers of the strong square and the strong cube of the pentagon
 
-The largest zero-error code of length two for the pentagon channel has five words. The largest zero-error code of length three for the pentagon channel has ten words.
+The largest zero-error code of length two for the pentagon channel has five words.
+The largest zero-error code of length three has ten words.
 Lovász's theta bound alone allows eleven, since the cube has theta value `5 * √5`.
 
 We slice the code by its last letter. Consecutive slices together form an independent set
