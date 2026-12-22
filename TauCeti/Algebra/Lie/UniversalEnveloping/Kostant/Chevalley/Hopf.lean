@@ -31,9 +31,9 @@ this basis and transports the form along the changes of choices.
 * An integral Lie isomorphism between the Chevalley Lie algebras of two tables that fixes `Y` and
   multiplies the root vectors by signs restricts to a Hopf isomorphism that sends each basis vector
   to a signed basis vector. With prescribed signs on the simple roots of a base, such an
-  isomorphism exists for any two tables. It can be composed with a rational realization of the Lie
-  algebra, such as `TauCeti.IsChevalleySystem.fullFrameEquiv` over `ℚ`. This lifts to Kostant
-  forms the comparison of integral frames with prescribed signs
+  isomorphism exists for any two tables. It can be composed with any rational Lie equivalence from
+  the rationalized Chevalley Lie algebra to a Lie algebra `L`. This lifts to Kostant forms the
+  comparison of integral frames with prescribed signs
   `RootPairing.ChevalleyLieAlgebra.exists_frameLatticeEquiv`.
 
 Two enumerations `s` give two bases of the same Kostant form, compared by the integral change of
@@ -190,18 +190,16 @@ the Chevalley Lie algebras of two tables of Chevalley constants that fixes `Y` a
 root vector by a sign restricts to an integral Hopf isomorphism of their Kostant forms. -/
 noncomputable def kostantFormSignEquiv :
     kostantForm E[c] H[c] ≃ₐc[ℤ] kostantForm E[c'] H[c'] :=
-  (kostantFormBialgEquiv (LieEquiv.baseChange ℚ f) E[c] H[c]).trans
-    (kostantFormBialgEquivOfEq _ _ <| (map_kostantForm _ _ _).symm.trans <|
-      map_kostantForm_of_root_units (LieEquiv.baseChange ℚ f).toLieHom E[c] H[c] E[c'] H[c'] id id
-        u 1 Function.surjective_id Function.surjective_id (baseChange_root f u hr) (by simp [hy]))
+  kostantFormBialgEquivOfRootUnits (LieEquiv.baseChange ℚ f) E[c] H[c] E[c'] H[c'] id id u 1
+    Function.surjective_id Function.surjective_id (baseChange_root f u hr) (by simp [hy])
 
 /-- The transport acts by the enveloping-algebra map of the rational extension of `f`. -/
 @[simp]
 theorem coe_kostantFormSignEquiv_apply (x : kostantForm E[c] H[c]) :
     (kostantFormSignEquiv bY f u hy hr x :
         _root_.UniversalEnvelopingAlgebra ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c')) =
-      map ℚ (LieEquiv.baseChange ℚ f).toLieHom x := by
-  simp [kostantFormSignEquiv]
+      map ℚ (LieEquiv.baseChange ℚ f).toLieHom x :=
+  coe_kostantFormBialgEquivOfRootUnits_apply ..
 
 /-- The inverse transport acts by the enveloping-algebra map of the rational extension of the
 inverse of `f`. -/
@@ -209,10 +207,8 @@ inverse of `f`. -/
 theorem coe_kostantFormSignEquiv_symm_apply (y : kostantForm E[c'] H[c']) :
     ((kostantFormSignEquiv bY f u hy hr).symm y :
         _root_.UniversalEnvelopingAlgebra ℚ (ℚ ⊗[ℤ] ChevalleyLieAlgebra c)) =
-      map ℚ (LieEquiv.baseChange ℚ f).symm.toLieHom y := by
-  obtain ⟨x, rfl⟩ := EquivLike.surjective (kostantFormSignEquiv bY f u hy hr) y
-  rw [BialgEquiv.symm_apply_apply, coe_kostantFormSignEquiv_apply, ← coe_kostantFormEquiv_apply,
-    ← coe_kostantFormEquiv_symm_apply, RingEquiv.symm_apply_apply]
+      map ℚ (LieEquiv.baseChange ℚ f).symm.toLieHom y :=
+  coe_kostantFormBialgEquivOfRootUnits_symm_apply ..
 
 /-- The transport multiplies a root divided power of degree `n` by the `n`-th power of the sign
 of its root, and fixes the toral binomials. -/
@@ -256,13 +252,13 @@ theorem exists_kostantFormSignEquiv (c c' : P.ChevalleyConstants) (b : P.Base)
   exact ⟨u, kostantFormSignEquiv bY (twistLieEquiv c u hu).symm u (twistLieEquiv_symm_cartan c u hu)
     (twistLieEquiv_symm_root c u hu), hε, hu, kostantFormSignEquiv_kostantFormBasis bY s _ _ _ _⟩
 
-/-- **Compatibility with a rational realization.** Let `R` realize the rational Chevalley Lie
-algebra of `c` as a Lie algebra `L`, for instance `TauCeti.IsChevalleySystem.fullFrameEquiv` over
-`ℚ`. With signs prescribed on the simple roots of a base, the Kostant form of any table `c'` is
-isomorphic, as an integral Hopf algebra, to the Kostant form in `U(L)` of the realized root vectors
-and Cartan vectors of `bY`. The isomorphism sends each basis vector to the image of the basis vector
-of `c` with the same exponents, multiplied by a product of signs: a root of sign `u` with exponent
-`n` contributes `u ^ n`, and each toral factor contributes `1`.
+/-- **Compatibility with a rational realization.** Let `R` be a Lie equivalence over `ℚ` from the
+rationalized Chevalley Lie algebra `ℚ ⊗[ℤ] ChevalleyLieAlgebra c` to a Lie algebra `L`. With signs
+prescribed on the simple roots of a base, the Kostant form of any table `c'` is isomorphic, as an
+integral Hopf algebra, to the Kostant form in `U(L)` of the realized root vectors and Cartan vectors
+of `bY`. The isomorphism sends each basis vector to the image of the basis vector of `c` with the
+same exponents, multiplied by a product of signs: a root of sign `u` with exponent `n` contributes
+`u ^ n`, and each toral factor contributes `1`.
 
 This is the analogue for Kostant forms of the comparison
 `RootPairing.ChevalleyLieAlgebra.exists_frameLatticeEquiv` of integral frames with prescribed
