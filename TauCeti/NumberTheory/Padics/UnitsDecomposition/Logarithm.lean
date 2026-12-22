@@ -52,6 +52,8 @@ At `p = 2` the modulus `q = 4` cannot be lowered to `2`: `-1` has order two, so
 
 * `TauCeti.padicUnitsDepth p`: the exponent `k` with `q = p ^ k`.
 * `TauCeti.unitsPrincipalLogEquiv p`: the logarithm `1 + qℤ_p ≃ₜ* ℤ_p`, `u ↦ log u / q`.
+* `TauCeti.LogNormalization p`: a choice of group isomorphism, supplied by
+  `TauCeti.LogNormalization.nonempty`.
 * `MulEquiv.pow_dvd_toAdd_iff_mem_unitsPrincipal`: any such group isomorphism identifies
   the principal unit filtration with the shifted power filtration.
 * `TauCeti.padicUnitsGenerator p`: the unit `γ = exp q`, with
@@ -274,6 +276,21 @@ theorem coe_unitsPrincipalLogEquiv_symm_apply (s : Multiplicative ℤ_[p]) :
   rw [unitsPrincipalLogEquiv, ContinuousMulEquiv.symm_trans_apply,
     ContinuousMulEquiv.symm_trans_apply]
   exact coe_deepUnitExpLogEquiv_symm_apply _ _
+
+section
+
+variable {ℓ : ℕ} [Fact ℓ.Prime]
+
+variable (ℓ) in
+/-- A choice of logarithm on the torsion-free principal units. -/
+abbrev LogNormalization :=
+  unitsPrincipal ℓ (padicUnitsDepth ℓ) ≃* Multiplicative ℤ_[ℓ]
+
+/-- The normalized analytic logarithm supplies such a choice at every prime. -/
+theorem LogNormalization.nonempty : Nonempty (LogNormalization ℓ) :=
+  ⟨(unitsPrincipalLogEquiv ℓ).toMulEquiv⟩
+
+end
 
 /-- Under any normalization the principal unit filtration corresponds to the
 power filtration shifted by the initial depth. -/

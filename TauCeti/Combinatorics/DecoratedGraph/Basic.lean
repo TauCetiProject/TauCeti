@@ -80,10 +80,10 @@ theorem exists_gen_labelOne (L : LogNormalization ℓ) (h : ∀ v, 0 < level v)
   exact ⟨Φ, rfl, fun _ hv => dite_eq_right hv.not_ge⟩
 
 /-- The order of vanishing of the first label, whenever it is prescribed. -/
-theorem labelOne_cast_eq_zero_iff (Φ : DecoratedGraph ℓ L V level) (v : V)
+theorem cast_labelOne_eq_zero_iff (Φ : DecoratedGraph ℓ L V level) (v : V)
     (hv : padicUnitsDepth ℓ ≤ level v) {k : ℕ} (hk : k ≤ level v) :
     (ZMod.cast (Φ.labelOne v) : ZMod (ℓ ^ k)) = 0 ↔ padicUnitsDepth ℓ + k ≤ level v := by
-  rw [Φ.labelOne_eq v hv, logLabel_cast_eq_zero_iff _ _ _ hk]
+  rw [Φ.labelOne_eq v hv, cast_logLabel_eq_zero_iff _ _ _ hk]
 
 /-- A prescribed first label is a unit exactly at the initial depth. -/
 theorem isUnit_labelOne_iff (Φ : DecoratedGraph ℓ L V level) (v : V)
