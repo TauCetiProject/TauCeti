@@ -22,8 +22,9 @@ of the enveloping algebra on `A`.
 
 * `TauCeti.ModuleConnection.IsFlat.representation`: the representation of `Derivation R A A` given
   by a flat connection.
-* `TauCeti.ModuleConnection.IsFlat.envelopingAlgebraModule`: the resulting module structure over the
-  enveloping algebra.
+
+The module structure over the enveloping algebra given by a flat connection `hc : c.IsFlat` is
+`hc.representation.module`; see `TauCeti.LieRinehartAlgebra.Representation.module`.
 
 ## References
 
@@ -55,27 +56,6 @@ def IsFlat.representation (hc : c.IsFlat) : Representation R A (Derivation R A A
 theorem IsFlat.representation_toLieHom_apply (hc : c.IsFlat) (D : Derivation R A A) :
     hc.representation.toLieHom D = c.evalDerivation D :=
   hc.evalDerivationLieHom_apply D
-
-/-- A flat connection on `M` makes `M` a module over the enveloping algebra of the Lie–Rinehart
-algebra `Derivation R A A`. -/
-abbrev IsFlat.envelopingAlgebraModule (hc : c.IsFlat) :
-    Module (EnvelopingAlgebra R A (Derivation R A A)) M :=
-  hc.representation.module
-
-/-- In the module structure given by a flat connection, elements of `A` act by the scalar
-multiplication of `M`. -/
-theorem IsFlat.envelopingAlgebraModule_ιAlg_smul (hc : c.IsFlat) (a : A) (m : M) :
-    letI := hc.envelopingAlgebraModule
-    ιAlg R A (Derivation R A A) a • m = a • m :=
-  hc.representation.module_ιAlg_smul a m
-
-/-- In the module structure given by a flat connection, a derivation acts by the covariant
-derivative along it. -/
-theorem IsFlat.envelopingAlgebraModule_ιLie_smul (hc : c.IsFlat) (D : Derivation R A A) (m : M) :
-    letI := hc.envelopingAlgebraModule
-    ιLie R A (Derivation R A A) D • m = c.evalDerivation D m := by
-  rw [← hc.representation_toLieHom_apply]
-  exact hc.representation.module_ιLie_smul D m
 
 /-- The representation given by the connection `d` on `A` is the action of the derivations
 on `A`. -/

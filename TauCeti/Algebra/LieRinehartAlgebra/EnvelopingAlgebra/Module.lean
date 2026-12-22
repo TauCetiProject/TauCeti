@@ -113,12 +113,14 @@ theorem module_smul_def (ρ : Representation R A L M) (v : EnvelopingAlgebra R A
 
 /-- In the module structure given by a representation, elements of `A` act by the scalar
 multiplication of `M`. -/
+@[simp]
 theorem module_ιAlg_smul (ρ : Representation R A L M) (a : A) (m : M) :
     letI := ρ.module
     ιAlg R A L a • m = a • m := by
   rw [module_smul_def, toAlgHom_ιAlg, Algebra.lsmul_apply]
 
 /-- In the module structure given by a representation, elements of `L` act by the representation. -/
+@[simp]
 theorem module_ιLie_smul (ρ : Representation R A L M) (x : L) (m : M) :
     letI := ρ.module
     ιLie R A L x • m = ρ.toLieHom x m := by
@@ -158,11 +160,9 @@ theorem ofModule_toLieHom_apply (h : ∀ (a : A) (m : M), ιAlg R A L a • m = 
 @[simp]
 theorem toAlgHom_ofModule_apply (h : ∀ (a : A) (m : M), ιAlg R A L a • m = a • m)
     (v : EnvelopingAlgebra R A L) (m : M) : (ofModule h).toAlgHom v m = v • m := by
-  induction v using induction generalizing m with
-  | ιAlg a => rw [toAlgHom_ιAlg, Algebra.lsmul_apply, h]
-  | ιLie x => rw [toAlgHom_ιLie, ofModule_toLieHom_apply]
-  | add u v hu hv => rw [map_add, LinearMap.add_apply, hu, hv, add_smul]
-  | mul u v hu hv => rw [map_mul, mul_apply_eq_comp, hv, hu, mul_smul]
+  have := isScalarTower_of_ιAlg_smul h
+  have hlsmul : (ofModule h).toAlgHom = Algebra.lsmul R R M := by ext <;> simp [h]
+  rw [hlsmul, Algebra.lsmul_apply]
 
 end OfModule
 
@@ -223,11 +223,13 @@ multiplication and elements of `L` by their given action on `A`. -/
 instance instModuleSelf : Module (EnvelopingAlgebra R A L) A :=
   (Representation.self R A L).module
 
-@[simp]
+/-- Elements of `A` act on `A` by multiplication. This is not a `simp` lemma, since `simp` proves it
+from `Representation.module_ιAlg_smul`. -/
 theorem ιAlg_smul (a b : A) : ιAlg R A L a • b = a * b :=
   (Representation.self R A L).module_ιAlg_smul a b
 
-@[simp]
+/-- Elements of `L` act on `A` by their given action. This is not a `simp` lemma, since `simp`
+proves it from `Representation.module_ιLie_smul`. -/
 theorem ιLie_smul (x : L) (a : A) : ιLie R A L x • a = ⁅x, a⁆ :=
   (Representation.self R A L).module_ιLie_smul x a
 
