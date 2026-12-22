@@ -59,6 +59,8 @@ tensor in the Tucker format for the squared Frobenius distance `sqDist`
 
 * `TauCeti.sqDist_self`, `TauCeti.sqDist_comm`, `TauCeti.sqDist_eq_zero_iff`: basic properties
   of the squared Frobenius distance.
+* `TauCeti.exists_isMinOn_sqDist_of_isClosed`: every nonempty closed set of tensors contains a
+  nearest tensor to any given tensor.
 * `TauCeti.sqDist_eq_frobenius_norm_modeUnfold_sub_sq`: unfolding preserves squared Frobenius
   distances.
 * `TauCeti.modeUnfold_injective`, `TauCeti.modeUnfold_modeApply`, `TauCeti.modeApply_one`,
@@ -159,6 +161,16 @@ theorem tendsto_sqDist_cocompact_atTop {𝕜 : Type*} [NormedAddCommGroup 𝕜] 
   have h4 : ‖T x - w x‖ ^ 2 ≤ sqDist T w :=
     single_le_sum (f := fun x ↦ ‖T x - w x‖ ^ 2) (fun _ _ ↦ by positivity) (mem_univ x)
   linarith [le_abs_self b]
+
+/-- Over a proper normed group, every tensor `T` has a nearest tensor `u`, for the squared
+Frobenius distance, in every nonempty closed set `s` of tensors. -/
+theorem exists_isMinOn_sqDist_of_isClosed {𝕜 : Type*} [NormedAddCommGroup 𝕜] [ProperSpace 𝕜]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {n : ι → ℕ} (T : (∀ i, Fin (n i)) → 𝕜)
+    {s : Set ((∀ i, Fin (n i)) → 𝕜)} (hs : IsClosed s) (hne : s.Nonempty) :
+    ∃ u ∈ s, IsMinOn (sqDist T) s u := by
+  obtain ⟨u₀, hu₀⟩ := hne
+  have hfar := (tendsto_sqDist_cocompact_atTop T).eventually_ge_atTop (sqDist T u₀)
+  exact (continuous_sqDist T).continuousOn.exists_isMinOn' hs hu₀ (hfar.filter_mono inf_le_left)
 
 variable {𝕜 : Type*} {d : ℕ} {n : Fin d → ℕ}
 
@@ -393,9 +405,8 @@ Frobenius distance. -/
 theorem exists_isMinOn_sqDist_isTuckerLE [NormedField 𝕜] [ProperSpace 𝕜] (r : Fin d → ℕ)
     (T : (∀ i, Fin (n i)) → 𝕜) :
     ∃ u, IsTuckerLE r u ∧ ∀ w, IsTuckerLE r w → sqDist T u ≤ sqDist T w := by
-  have hfar := (tendsto_sqDist_cocompact_atTop T).eventually_ge_atTop (sqDist T 0)
-  obtain ⟨u, hu, hmin⟩ := (continuous_sqDist T).continuousOn.exists_isMinOn'
-    (isClosed_setOf_isTuckerLE r) (isTuckerLE_zero r) (hfar.filter_mono inf_le_left)
+  obtain ⟨u, hu, hmin⟩ :=
+    exists_isMinOn_sqDist_of_isClosed T (isClosed_setOf_isTuckerLE r) ⟨0, isTuckerLE_zero r⟩
   exact ⟨u, hu, fun w hw ↦ hmin hw⟩
 
 end TauCeti

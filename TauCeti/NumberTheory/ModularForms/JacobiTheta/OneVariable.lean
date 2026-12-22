@@ -15,12 +15,13 @@ import TauCeti.Topology.Algebra.InfiniteSum.NatInt
 /-!
 # Transformation identities and estimates for the one-variable Jacobi theta function
 
-Three identities, holomorphy of `z ↦ jacobiTheta (2 * z)` on `ℍ`, a positivity statement and two
+Identities, holomorphy of `z ↦ jacobiTheta (2 * z)` on `ℍ`, a positivity statement and two
 estimates for Mathlib's `jacobiTheta`, `θ(τ) = ∑_n e^{πi n² τ}`, complementing the transformation
 laws in `Mathlib.NumberTheory.ModularForms.JacobiTheta.OneVariable`.
 
 ## Main results
 
+* `TauCeti.analyticAt_jacobiTheta`, `TauCeti.periodic_jacobiTheta`: analyticity on `ℍ` and period 2.
 * `TauCeti.jacobiTheta_sub_natCast_div_two`: splitting `n` by parity,
   `θ(τ - N/2) = e^{-πiN/2} θ(τ) + (1 - e^{-πiN/2}) θ(4τ)` for every natural number `N`.
 * `TauCeti.jacobiTheta_I_mul`: the functional equation on the imaginary axis,
@@ -40,6 +41,16 @@ open Complex Filter Topology
 open scoped Manifold Real ComplexOrder UpperHalfPlane
 
 namespace TauCeti
+
+/-- The Jacobi theta function is analytic on the upper half-plane. -/
+theorem analyticAt_jacobiTheta {τ : ℂ} (hτ : 0 < τ.im) : AnalyticAt ℂ jacobiTheta τ :=
+  DifferentiableOn.analyticAt
+    (fun _ hz ↦ (differentiableAt_jacobiTheta hz).differentiableWithinAt)
+    (UpperHalfPlane.isOpen_upperHalfPlaneSet.mem_nhds hτ)
+
+/-- The Jacobi theta function has period two. -/
+theorem periodic_jacobiTheta : Function.Periodic jacobiTheta 2 :=
+  fun z ↦ by rw [add_comm, jacobiTheta_two_add]
 
 /-- Splitting `θ(τ - N/2)` by the parity of `n`: the shift multiplies the even terms by `1` and
 the odd terms by `e^{-πiN/2}`, and the even terms alone form `θ(4τ)`. -/
@@ -64,7 +75,7 @@ theorem jacobiTheta_sub_natCast_div_two (N : ℕ) {τ : ℂ} :
   have hsplit (σ : ℂ) (hσ : 0 < σ.im) : jacobiTheta σ =
       ∑' q : ℤ, jacobiTheta₂_term (2 * q) 0 σ + ∑' q : ℤ, jacobiTheta₂_term (2 * q + 1) 0 σ := by
     rw [jacobiTheta_eq_jacobiTheta₂, jacobiTheta₂,
-      tsum_int_eq_sum_fin_tsum ((summable_jacobiTheta₂_term_iff _ _).2 hσ) 2, Fin.sum_univ_two]
+      ((summable_jacobiTheta₂_term_iff _ _).2 hσ).tsum_int_eq_sum_fin_tsum 2, Fin.sum_univ_two]
     simp [mul_comm]
   -- Even terms see the shift by `-N/2` as a multiple of `2πi`, odd terms as `-πiN/2`.
   have heven (q : ℤ) : jacobiTheta₂_term (2 * q) 0 (τ - N / 2) = jacobiTheta₂_term q 0 (4 * τ) := by

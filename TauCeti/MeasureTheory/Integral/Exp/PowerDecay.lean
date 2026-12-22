@@ -40,6 +40,16 @@ functions, which is `π^{-3/2}` times the integral with `b = 1/12` and `q = -1/2
   integral is the integral of the kernel with `q` replaced by `q + 1`.
 * `TauCeti.tendsto_cpow_mul_cexp_mul_sub_mul_rpow_atTop`: the kernel tends to zero at infinity.
 * `TauCeti.integral_cpow_mul_cexp_neg_mul_rpow`: the Gamma value of the integral at `z = 0`.
+* `Nat.pow_mul_cexp_neg_cube_div_three_add_mul_eq_cpow_mul_cexp`: for `n : ℕ`, the cubic moment
+  integrand `t ^ n * exp (-t ^ 3 / 3 + z t)` is the kernel with `p = 3`, `q = n` and `b = 1/3`.
+* `Nat.integrableOn_pow_mul_cexp_neg_cube_div_three_add_mul`,
+  `Complex.integrableOn_cexp_neg_cube_div_three_add_mul`,
+  `Real.integrableOn_exp_neg_cube_div_three_add_mul`: integrability of the cubic moment integrands
+  on `(0, ∞)`, with the complex and real cases of moment `0`.
+* `Complex.integrableOn_cexp_neg_cube_div_three_add_mul_mul_cos`: integrability of
+  `exp (-t ^ 3 / 3 + a t) * cos (b t + c)` on `(0, ∞)` for all complex `a`, `b`, `c`.
+* `Nat.hasDerivAt_integral_pow_mul_cexp_neg_cube_div_three_add_mul`: the derivative in `z` of a
+  cubic moment integral is the next moment integral.
 
 The norm, integrability and differentiation arguments are extracted and generalized from the
 proofs for the integral of `Ai² + Bi²` in `TauCeti.Analysis.SpecialFunctions.Airy.Product.Integral`.
@@ -157,5 +167,74 @@ theorem integral_cpow_mul_cexp_neg_mul_rpow {p q b : ℝ} (hp : 0 < p) (hq : -1 
   rw [← integral_rpow_mul_exp_neg_mul_rpow hp hq hb, ← integral_complex_ofReal]
   refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => ?_
   rw [← ofReal_cpow ht.le, ← ofReal_neg, ← ofReal_exp, ← ofReal_mul, neg_mul]
+
+/-! ### The cubic kernel -/
+
+/-- The cubic moment integrand `tⁿ exp(−t³/3 + z t)` is the power-decay kernel with `p = 3`,
+`q = n` and `b = 1/3`. -/
+theorem _root_.Nat.pow_mul_cexp_neg_cube_div_three_add_mul_eq_cpow_mul_cexp (n : ℕ) (z : ℂ)
+    (t : ℝ) :
+    (t : ℂ) ^ n * cexp (-(t : ℂ) ^ 3 / 3 + z * t) =
+      (t : ℂ) ^ ((n : ℝ) : ℂ) * cexp (z * t - ((1 / 3 * t ^ (3 : ℝ) : ℝ) : ℂ)) := by
+  rw [ofReal_natCast, cpow_natCast, Real.rpow_ofNat]
+  push_cast
+  ring_nf
+
+/-- For every natural number `n` and complex `z`, the moment integrand
+`t ↦ tⁿ exp(−t³/3 + z t)` is Bochner integrable on `(0, ∞)`. -/
+theorem _root_.Nat.integrableOn_pow_mul_cexp_neg_cube_div_three_add_mul (n : ℕ) (z : ℂ) :
+    IntegrableOn (fun t : ℝ => (t : ℂ) ^ n * cexp (-(t : ℂ) ^ 3 / 3 + z * t)) (Ioi 0) := by
+  simpa only [Nat.pow_mul_cexp_neg_cube_div_three_add_mul_eq_cpow_mul_cexp] using
+    integrableOn_cpow_mul_cexp_mul_sub_mul_rpow (p := 3) (q := n) (b := 1 / 3) (by norm_num)
+      (by linarith [n.cast_nonneg (α := ℝ)]) (by norm_num) z
+
+/-- For every complex `z`, `t ↦ exp(−t³/3 + z t)` is Bochner integrable on `(0, ∞)`. -/
+theorem _root_.Complex.integrableOn_cexp_neg_cube_div_three_add_mul (z : ℂ) :
+    IntegrableOn (fun t : ℝ => cexp (-(t : ℂ) ^ 3 / 3 + z * t)) (Ioi 0) := by
+  simpa only [pow_zero, one_mul] using
+    Nat.integrableOn_pow_mul_cexp_neg_cube_div_three_add_mul 0 z
+
+/-- `t ↦ exp(−t³/3 + a t) cos(b t + c)` is integrable on `(0, ∞)` for all complex `a`, `b`, `c`:
+writing the cosine as a sum of two exponentials reduces it to the integrand without the cosine. -/
+theorem _root_.Complex.integrableOn_cexp_neg_cube_div_three_add_mul_mul_cos (a b c : ℂ) :
+    IntegrableOn (fun t : ℝ => cexp (-(t : ℂ) ^ 3 / 3 + a * t) * cos (b * t + c)) (Ioi 0) := by
+  refine IntegrableOn.congr_fun
+    (((integrableOn_cexp_neg_cube_div_three_add_mul (a + b * I)).const_mul (cexp (c * I) / 2)).add
+      ((integrableOn_cexp_neg_cube_div_three_add_mul (a - b * I)).const_mul (cexp (-c * I) / 2)))
+    (fun t _ => ?_) measurableSet_Ioi
+  calc cexp (c * I) / 2 * cexp (-(t : ℂ) ^ 3 / 3 + (a + b * I) * t) +
+        cexp (-c * I) / 2 * cexp (-(t : ℂ) ^ 3 / 3 + (a - b * I) * t)
+      = (cexp (c * I + (-(t : ℂ) ^ 3 / 3 + (a + b * I) * t)) +
+          cexp (-c * I + (-(t : ℂ) ^ 3 / 3 + (a - b * I) * t))) / 2 := by
+        simp only [exp_add]
+        ring
+    _ = (cexp (-(t : ℂ) ^ 3 / 3 + a * t + (b * t + c) * I) +
+          cexp (-(t : ℂ) ^ 3 / 3 + a * t + -(b * t + c) * I)) / 2 := by
+        ring_nf
+    _ = cexp (-(t : ℂ) ^ 3 / 3 + a * t) * cos (b * t + c) := by
+        rw [cos]
+        simp only [exp_add]
+        ring
+
+/-- `t ↦ exp(−t³/3 + a t)` is integrable on `(0, ∞)`. -/
+theorem _root_.Real.integrableOn_exp_neg_cube_div_three_add_mul (a : ℝ) :
+    IntegrableOn (fun t : ℝ => Real.exp (-t ^ 3 / 3 + a * t)) (Ioi 0) := by
+  refine IntegrableOn.congr_fun (Complex.integrableOn_cexp_neg_cube_div_three_add_mul a).norm
+    (fun t _ => ?_) measurableSet_Ioi
+  rw [norm_exp]
+  congr 1
+  simp [pow_succ]
+
+/-- The derivative of `w ↦ ∫₀^∞ tⁿ exp(−t³/3 + w t) dt` is obtained by multiplying the integrand
+by `t`. -/
+theorem _root_.Nat.hasDerivAt_integral_pow_mul_cexp_neg_cube_div_three_add_mul (n : ℕ) (z : ℂ) :
+    HasDerivAt
+      (fun w : ℂ => ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ n * cexp (-(t : ℂ) ^ 3 / 3 + w * t))
+      (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (n + 1) * cexp (-(t : ℂ) ^ 3 / 3 + z * t)) z := by
+  have h := hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_rpow (p := 3) (q := n) (b := 1 / 3)
+    (by norm_num) (by linarith [n.cast_nonneg (α := ℝ)]) (by norm_num) z
+  -- The exponent `n + 1` of the derivative kernel is the real number `n + 1`.
+  have hcast : ((n : ℝ) : ℂ) + 1 = ((n + 1 : ℕ) : ℝ) := by push_cast; ring
+  simpa only [hcast, Nat.pow_mul_cexp_neg_cube_div_three_add_mul_eq_cpow_mul_cexp] using h
 
 end TauCeti

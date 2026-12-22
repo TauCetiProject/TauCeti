@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Map
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
+import TauCeti.NumberTheory.Padics.FractionField
 
 /-!
 # Frobenius on the principal Fontaine envelope
@@ -96,7 +97,7 @@ theorem frobeniusLift_map {B : Type*} [CommRing B] [Algebra ℤ_[p] B] (η : B)
       f.mapPeriodPDEnvelope h (frobeniusLift p A ξ φ hφ x) := by
   have he : (frobeniusLift p B η ψ hψ).comp (f.mapPeriodPDEnvelope h) =
       (f.mapPeriodPDEnvelope h).comp (frobeniusLift p A ξ φ hφ) := by
-    apply ringHom_ext p A ξ (isSMulRegular_factorial p B η)
+    apply ringHom_ext p A ξ (Subalgebra.isSMulRegular_factorial_localizationAway p _)
     intro a
     simpa using congrArg (algebraMap B (periodPDEnvelope p B η)) (RingHom.congr_fun hcomm a)
   exact RingHom.congr_fun he x

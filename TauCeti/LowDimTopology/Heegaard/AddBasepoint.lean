@@ -97,6 +97,9 @@ at the new points (`TauCeti.HeegaardRegionSystem.cornerCount_addBasepoint_inl`,
 * `TauCeti.HeegaardRegionSystem.isDomainBetween_addBasepoint_iff` and
   `TauCeti.HeegaardRegionSystem.maslovIndex_addBasepoint`: domains and their Maslov indices in
   the new diagram.
+* `TauCeti.HeegaardRegionSystem.eq_zero_of_isDomainBetween_of_maslovIndex_nonpos_addBasepoint`:
+  if the zero domain is the only nonnegative domain of nonpositive Maslov index between two
+  generators avoiding the basepoints, the same holds in the new diagram.
 * `TauCeti.HeegaardRegionSystem.hatCoefficient_addBasepoint`: the hat coefficient from `(x, i)`
   to `(y, j)` is that from `x` to `y` when `i = j` and zero otherwise.
 * `TauCeti.HeegaardRegionSystem.hatDifferential_comp_addBasepointChainEquiv`: the hat
@@ -608,6 +611,49 @@ theorem maslovIndex_addBasepoint (χ : Region → ℤ) (x y : H.Generator) (i j 
   push_cast
   ring
 
+variable {r₀} in
+/-- **Adding a basepoint keeps nonnegative domains of nonpositive index trivial.** Suppose that
+`r₀` contains a basepoint and that the zero domain is the only nonnegative domain of nonpositive
+Maslov index between two generators avoiding the basepoints. Then the same holds in the diagram
+with a basepoint added in `r₀`. -/
+theorem eq_zero_of_isDomainBetween_of_maslovIndex_nonpos_addBasepoint {χ : Region → ℤ}
+    (hr₀ : r₀ ∈ Set.range H.basepoint)
+    (h : ∀ x y E, H.IsDomainBetween x y E → (∀ z, E (H.basepoint z) = 0) → 0 ≤ E →
+      H.maslovIndex χ x y E ≤ 0 → E = 0) :
+    ∀ x y D, (H.addBasepoint r₀).IsDomainBetween x y D →
+      (∀ z, D ((H.addBasepoint r₀).basepoint z) = 0) → 0 ≤ D →
+        (H.addBasepoint r₀).maslovIndex (addBasepointEuler χ r₀) x y D ≤ 0 → D = 0 := by
+  intro g g' D hD hz hD0 hμ
+  obtain ⟨⟨x, i⟩, rfl⟩ := H.addBasepointGenerator_surjective r₀ g
+  obtain ⟨⟨y, j⟩, rfl⟩ := H.addBasepointGenerator_surjective r₀ g'
+  obtain ⟨z₀, rfl⟩ := hr₀
+  rw [isDomainBetween_addBasepoint_iff] at hD
+  rw [maslovIndex_addBasepoint] at hμ
+  have hzold (z : Basepoint) : D (Sum.inl (H.basepoint z)) = 0 := by
+    simpa using hz (Sum.inl z)
+  have hL : D (Sum.inr 2) = 0 := by simpa using hz (Sum.inr ())
+  have h0 : 0 ≤ D (Sum.inr 0) := hD0 _
+  have h1 : 0 ≤ D (Sum.inr 1) := hD0 _
+  -- The restriction to the old regions has nonpositive Maslov index, so it vanishes.
+  have hold : D ∘ Sum.inl = 0 := by
+    refine h x y _ hD.1 hzold (fun s => hD0 (Sum.inl s)) ?_
+    rw [hL, hzold z₀] at hμ
+    have h0' : (0 : ℚ) ≤ D (Sum.inr 0) := by exact_mod_cast h0
+    have h1' : (0 : ℚ) ≤ D (Sum.inr 1) := by exact_mod_cast h1
+    push_cast at hμ
+    linarith
+  -- The crescents then carry the whole Maslov index, so they vanish as well.
+  rw [hold, map_zero, hL, hzold z₀] at hμ
+  have hcres : D (Sum.inr 0) + D (Sum.inr 1) ≤ 0 := by
+    have : ((D (Sum.inr 0) + D (Sum.inr 1) : ℤ) : ℚ) ≤ 0 := by push_cast at hμ ⊢; linarith
+    exact_mod_cast this
+  have h0' : D (Sum.inr 0) = 0 := by omega
+  have h1' : D (Sum.inr 1) = 0 := by omega
+  funext s
+  rcases s with s | m
+  · exact congrFun hold s
+  · fin_cases m <;> simp [h0', h1', hL]
+
 end Euler
 
 end MaslovIndex
@@ -842,7 +888,7 @@ theorem hatDifferential_comp_addBasepointChainEquiv (hr₀ : r₀ ∈ Set.range 
   ext x k g
   obtain ⟨⟨y, m⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
   simp [hatCoefficient_addBasepoint _ _ hr₀, finsuppTensorFinsupp'_apply_apply,
-    Finsupp.single_apply]
+    Finsupp.single_apply, @eq_comm _ k]
 
 /-- The hat differential of the diagram with an added basepoint in a region containing a
 basepoint is the hat differential of the original diagram on each component of the splitting

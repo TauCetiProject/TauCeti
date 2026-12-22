@@ -41,16 +41,10 @@ loop map `Ωφ : Ω_b B → Ω_{b'} B'` is a weak homotopy equivalence: from the
 acting on themselves to the loop chains at `b'` restricted along `C_*(Ωφ)`. -/
 theorem isQuasiIso_toRestrictScalars_loopChainMap (φ : C(B, B')) (hb : φ b = b')
     (hφ : (MooreLoopSpace.map φ hb).toContinuousMap.IsWeakHomotopyEquivalence) :
-    (loopChainMap R φ hb).toRestrictScalars.IsQuasiIso := by
-  refine (DGRightModuleHom.isQuasiIso_iff_forall_exists _).2 fun c v hc hcv ↦ ?_
-  have hcv := congrArg DGRightModule.RestrictScalars.val hcv
-  rw [DGAlgHom.val_toRestrictScalars, IsDGRightModule.val_restrictScalarsDifferential,
-    loopChainMap_apply] at hcv
-  obtain ⟨c', v', hc', hv'⟩ :=
-    hφ.exists_cubicalChainDifferential_eq_and_cubicalChainSumMap_add_eq hc hcv
-  refine ⟨c', DGRightModule.RestrictScalars.mk v', hc', DGRightModule.RestrictScalars.ext ?_⟩
-  rw [DGRightModule.RestrictScalars.val_add, DGAlgHom.val_toRestrictScalars,
-    IsDGRightModule.val_restrictScalarsDifferential, loopChainMap_apply]
-  exact hv'
+    (loopChainMap R φ hb).toRestrictScalars.IsQuasiIso :=
+  (DGAlgHom.isQuasiIso_toRestrictScalars_iff _).2 fun _ _ hc hcv ↦ by
+    rw [loopChainMap_apply] at hcv
+    simpa only [loopChainMap_apply] using
+      hφ.exists_cubicalChainDifferential_eq_and_cubicalChainSumMap_add_eq hc hcv
 
 end TauCeti

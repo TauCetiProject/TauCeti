@@ -178,7 +178,8 @@ private theorem tangentScale_ne_zero : W.tangentScale ≠ 0 := by
   let v : TangentSpace 𝓘(ℂ) (0 : ℂ) := (1 : ℂ)
   have hκ : mfderiv 𝓘(ℂ) 𝓘(ℂ) (fun v ↦ (W.tangentExp v).localParameter) 0 v =
       W.tangentScale := by
-    rw [← mvfderiv_apply_eq_mfderiv_apply, TauCeti.mvfderiv_eq_fderiv_apply,
+    rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply, TauCeti.mvfderiv_eq_fderiv_apply,
       W.hasDerivAt_localParameter_tangentExp.hasFDerivAt.fderiv,
       ContinuousLinearMap.toSpanSingleton_apply (R₁ := ℂ) (r := v), smul_eq_mul (α := ℂ) v,
       one_mul]
@@ -430,7 +431,7 @@ theorem mvfderiv_eq_invariantDifferential_of_exp_comp_eventuallyEq_id {g : W.Poi
   have hω := W.invariantDifferential_apply_mfderiv_exp (g Q) (mfderiv 𝓘(ℂ) 𝓘(ℂ) g Q v)
   have hQ : W.exp (g Q) = Q := hid.self_of_nhds
   rw [hQ] at hω
-  rw [mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact hω.symm.trans (congrArg (W.invariantDifferential Q) hv)
 
 /-- `exp_E` is `tangentExp` after the rescaling `z ↦ c⁻¹ z` by the nonzero `tangentScale`. -/

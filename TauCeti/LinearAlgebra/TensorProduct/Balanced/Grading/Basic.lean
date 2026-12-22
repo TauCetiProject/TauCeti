@@ -207,18 +207,6 @@ variable {M' N' : Type*}
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ']
   [SetLike.GradedSMul 𝒜 𝒩']
 
--- Use the characteristic piece equation, since `ofDecomposition` is opaque across modules.
-local instance tensorGradedRight :
-    SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece
-    (InternalGrading.ofDecomposition ℳ).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance tensorGradedLeft :
-    SetLike.GradedSMul 𝒜 (InternalGrading.ofDecomposition 𝒩).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
 omit [Module R A] in
 /-- Maps out of the balanced tensor product agree once they agree on pure tensors with a
 homogeneous left factor. -/

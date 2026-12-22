@@ -22,7 +22,8 @@ A permutation `σ` of the index set of a square matrix `M` *preserves* `M` when
 and packages them as the subgroup `TauCeti.matrixSymmetryGroup` of `Equiv.Perm`. It also reads
 off the entries of a reindexed matrix: `A.reindex eₘ eₙ = A'` gives `A' (eₘ a) (eₙ b) = A a b`
 (`Matrix.apply_apply_of_reindex_eq`), restricts triple products to chosen rows and columns
-(`Matrix.submatrix_mul_mul_submatrix`), and shows that the `n × m` matrix of an injection
+(`Matrix.submatrix_mul_mul_submatrix`), evaluates triple products through a reindexed middle factor
+(`Matrix.submatrix_mul_reindex_mul_submatrix`), and shows that the `n × m` matrix of an injection
 `f : m ↪ n` has a left inverse, its transpose (`Matrix.submatrix_one_mul_submatrix_one`), and
 therefore has injective `mulVec` (`Matrix.mulVec_submatrix_one_injective`). A left
 inverse of a matrix restricts to a left inverse of any injectively indexed family of its columns
@@ -115,6 +116,13 @@ end TauCeti
 
 namespace Matrix
 
+/-- Selecting columns of the right factor before multiplication gives the same columns
+of the product. The selector `e` may repeat or omit columns. -/
+theorem mul_submatrix_id_left {ι κ ρ σ α : Type*} [Fintype κ] [Mul α] [AddCommMonoid α]
+    (X : Matrix ι κ α) (T : Matrix κ ρ α) (e : σ → ρ) :
+    X * T.submatrix id e = (X * T).submatrix id e := by
+  rw [submatrix_mul _ _ id id e Function.bijective_id, submatrix_id_id]
+
 /-- **A product restricted to some rows and columns** is the product of the first factor
 restricted to those rows and the last factor restricted to those columns:
 `(X A Y).submatrix f g = X.submatrix f id * A * Y.submatrix id g`. -/
@@ -124,6 +132,14 @@ theorem submatrix_mul_mul_submatrix {l m n o a b R : Type*} [Fintype m] [Fintype
     X.submatrix f id * A * Y.submatrix id g = (X * A * Y).submatrix f g := by
   rw [submatrix_mul _ _ _ id _ Function.bijective_id, submatrix_mul _ _ _ id _
     Function.bijective_id, submatrix_id_id]
+
+/-- **A product through a reindexed middle factor**: if the columns of `X`, both sides of `A` and
+the rows of `Y` are renumbered along the same equivalences, the product `X A Y` does not change. -/
+theorem submatrix_mul_reindex_mul_submatrix {l m n o m' n' R : Type*} [Fintype m] [Fintype n]
+    [Fintype m'] [Fintype n'] [NonUnitalNonAssocSemiring R] (X : Matrix l m R) (A : Matrix m n R)
+    (Y : Matrix n o R) (e : m ≃ m') (e' : n ≃ n') :
+    X.submatrix id e.symm * reindex e e' A * Y.submatrix e'.symm id = X * A * Y := by
+  rw [reindex_apply, submatrix_mul_equiv, submatrix_mul_equiv, submatrix_id_id]
 
 /-- If `A.reindex eₘ eₙ = A'`, then `A'` has the entry `A a b` at `(eₘ a, eₙ b)`. For a
 permutation `σ` with `A.reindex σ σ = A`, this says `A (σ a) (σ b) = A a b`. -/
@@ -169,6 +185,13 @@ theorem mulVec_eq_mulVec_comp_of_comp_eq_zero {A ν β α m : Type*} [NonUnitalN
       exact (congrFun hx b).symm
     · exact hinj.extend_apply _ _ a
   rw [← mulVec_extend_zero hinj, hext]
+
+/-- Mapping the coefficients of a submatrix of the identity preserves that submatrix. -/
+theorem map_submatrix_one {k m n R S F : Type*} [DecidableEq k]
+    [Zero R] [One R] [Zero S] [One S] [FunLike F R S] [ZeroHomClass F R S] [OneHomClass F R S]
+    (σ : F) (f : m → k) (g : n → k) :
+    ((1 : Matrix k k R).submatrix f g).map σ = (1 : Matrix k k S).submatrix f g := by
+  rw [← Matrix.submatrix_map, Matrix.map_one _ (map_zero σ) (map_one σ)]
 
 /-- The `n × m` matrix of an injection `f : m ↪ n` and its transpose compose to the identity of
 `m`: the columns of the first are distinct standard basis vectors. -/

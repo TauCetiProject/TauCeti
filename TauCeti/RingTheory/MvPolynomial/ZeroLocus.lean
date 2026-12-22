@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Equiv
+public import Mathlib.LinearAlgebra.AffineSpace.AffineSubspace.Defs
 public import Mathlib.RingTheory.Nullstellensatz
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import TauCeti.RingTheory.MvPolynomial.LineRestriction
 
 /-!
-# Zero loci of families of polynomials as level sets
+# Zero loci as level sets and roots in one variable
 
 The common zero set of a family of polynomials `p : ι → R[X_σ]` is presented as the level set
 `TauCeti.affineZeroLocus p` of the evaluation map `x ↦ (pᵢ(x))ᵢ` at `0`, the form on which
@@ -19,6 +22,13 @@ Let `k` be a field and `K` a field that is a `k`-algebra. The level-set zero loc
 family of polynomials over `k` is Mathlib's `MvPolynomial.zeroLocus` of the ideal the family
 generates, so the two presentations of an affine algebraic set agree. The points of an ideal `I`
 of `MvPolynomial σ k` over `K` are the `k`-algebra maps from the quotient by `I` to `K`.
+
+In one variable, the points of a principal ideal `(f)` over an extension `L` are the roots of
+the univariate polynomial `uniqueAlgEquiv K σ f`.
+
+Over an infinite field `K`, the affine line through `p` in the direction `v` lies in the zero set
+of a polynomial `P` exactly when the restriction `P(p + t v)` is the zero polynomial; so it lies in
+the zero set of a product `P Q` exactly when it lies in the zero set of `P` or in that of `Q`.
 
 ## Main definitions
 
@@ -34,14 +44,48 @@ of `MvPolynomial σ k` over `K` are the `k`-algebra maps from the quotient by `I
 * `TauCeti.affineZeroLocus_map_eq_zeroLocus`: the level-set zero locus in `K^σ` of a family of
   polynomials over `k` is the zero locus of the ideal it generates.
 * `Ideal.finite_zeroLocus`: an ideal with finite-dimensional quotient has finitely many points.
+* `MvPolynomial.zeroLocus_span_singleton`: in one variable, the points of `(f)` over an
+  extension `L` are the roots of `uniqueAlgEquiv K σ f`.
 * `Ideal.zeroLocus_comap_linearSubst`, `Ideal.card_zeroLocus_comap_linearSubst`: after an
   invertible linear change of variables `M`, the points of the pulled-back ideal are the images
   under `M` of the points of the original ideal, and there are as many of them.
+* `MvPolynomial.line_subset_zeroLocus_iff`, `MvPolynomial.line_subset_zeroLocus_mul_iff`: an
+  affine line lies in a zero set exactly when the restriction to it vanishes, and it lies in the
+  zero set of a product exactly when it lies in the zero set of a factor.
 -/
 
 public section
 
 open MvPolynomial Set
+
+namespace MvPolynomial
+
+variable {σ K L : Type*} [Unique σ] [Field K] [Field L] [Algebra K L]
+
+/-- Evaluation at a point kills the whole principal ideal exactly when its coordinate is a root
+of the corresponding univariate polynomial. -/
+@[simp]
+theorem forall_mem_span_singleton_aeval_eq_zero (f : MvPolynomial σ K) (a : σ → L) :
+    (∀ p ∈ Ideal.span {f}, aeval a p = 0) ↔
+      Polynomial.aeval (a default) (uniqueAlgEquiv K σ f) = 0 := by
+  rw [← mem_zeroLocus_iff, zeroLocus_span, Polynomial.aeval_def, eval₂_uniqueAlgEquiv]
+  simp [aeval_def]
+
+/-- In one variable, a point belongs to the zero locus of `(f)` exactly when its coordinate
+is a root of the corresponding univariate polynomial. -/
+theorem mem_zeroLocus_span_singleton (f : MvPolynomial σ K) (a : σ → L) :
+    a ∈ zeroLocus L (Ideal.span {f}) ↔
+      Polynomial.aeval (a default) (uniqueAlgEquiv K σ f) = 0 :=
+  mem_zeroLocus_iff.trans (forall_mem_span_singleton_aeval_eq_zero f a)
+
+/-- In one variable, the points of `(f)` over an extension `L` are the roots of the
+corresponding univariate polynomial. -/
+theorem zeroLocus_span_singleton (f : MvPolynomial σ K) (L : Type*) [Field L] [Algebra K L] :
+    zeroLocus L (Ideal.span {f}) =
+      {a | Polynomial.aeval (a default) (uniqueAlgEquiv K σ f) = 0} :=
+  Set.ext (mem_zeroLocus_span_singleton f)
+
+end MvPolynomial
 
 namespace TauCeti
 
@@ -162,3 +206,33 @@ theorem card_zeroLocus_comap_linearSubst (I : Ideal (MvPolynomial σ k)) (M : GL
 end LinearSubst
 
 end Ideal
+
+namespace MvPolynomial
+
+variable {σ K : Type*} [Field K] [Infinite K]
+
+/-- Over an infinite field, the affine line through `p` in the direction `v` lies in the zero set
+of `P` exactly when the restriction `P(p + t v)` of `P` to it is the zero polynomial. For `v = 0`
+the line degenerates to the point `p`. -/
+theorem line_subset_zeroLocus_iff (P : MvPolynomial σ K) (p v : σ → K) :
+    (AffineSubspace.mk' p (K ∙ v) : Set (σ → K)) ⊆ zeroLocus K (Ideal.span {P}) ↔
+      aeval (fun i ↦ Polynomial.C (p i) + Polynomial.C (v i) * Polynomial.X) P = 0 := by
+  rw [aeval_C_add_C_mul_X_eq_zero_iff, zeroLocus_span]
+  simp only [Set.subset_def, SetLike.mem_coe, AffineSubspace.mem_mk', Submodule.mem_span_singleton,
+    Set.mem_singleton_iff, forall_eq, Set.mem_ofPred_eq, vsub_eq_sub, aeval_eq_eval]
+  refine ⟨fun h t ↦ h _ ⟨t, by abel⟩, ?_⟩
+  rintro h x ⟨t, ht⟩
+  obtain rfl : x = p + t • v := by
+    rw [ht]
+    abel
+  exact h t
+
+/-- Over an infinite field, an affine line lies in the zero set of a product `P Q` exactly when it
+lies in the zero set of `P` or in that of `Q`. -/
+theorem line_subset_zeroLocus_mul_iff (P Q : MvPolynomial σ K) (p v : σ → K) :
+    (AffineSubspace.mk' p (K ∙ v) : Set (σ → K)) ⊆ zeroLocus K (Ideal.span {P * Q}) ↔
+      (AffineSubspace.mk' p (K ∙ v) : Set (σ → K)) ⊆ zeroLocus K (Ideal.span {P}) ∨
+        (AffineSubspace.mk' p (K ∙ v) : Set (σ → K)) ⊆ zeroLocus K (Ideal.span {Q}) := by
+  simp only [line_subset_zeroLocus_iff, map_mul, mul_eq_zero]
+
+end MvPolynomial

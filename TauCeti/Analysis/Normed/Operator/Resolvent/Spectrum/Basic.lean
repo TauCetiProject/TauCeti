@@ -28,10 +28,10 @@ variable {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
 has summable geometric series. -/
 theorem isClosed_spectrum [HasSummableGeomSeries (E →L[𝕜] E)] (A : E →ₗ.[𝕜] E) :
     IsClosed A.spectrum := by
-  have h : A.spectrum = A.resolventSetᶜ := by
+  have h : A.spectrum = A.continuousResolventSetᶜ := by
     ext z
     simp only [mem_spectrum_iff, Set.mem_compl_iff]
   rw [h]
-  exact A.isOpen_resolventSet.isClosed_compl
+  exact A.isOpen_continuousResolventSet.isClosed_compl
 
 end LinearPMap

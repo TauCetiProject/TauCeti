@@ -136,7 +136,7 @@ private theorem integral_eq_sum_sum_smul_comp_comp_smul
     · simp [u.eq_zero_of_notMem_tsupport hx]
   have hPu (x : M) : β x (P u x) (v x) = ∑ i ∈ Fv, β x ((g i • P u) x) (v x) := by
     by_cases hx : x ∈ v.tsupport
-    · simp [ContMDiffSection.smul_apply_of_normedAlgebra, ← AddMonoidHom.finsetSum_apply,
+    · simp [ContMDiffSection.smul_apply_of_normedAlgebra, ← sum_apply,
         ← map_sum, ← Finset.sum_smul, hsum hFv hx]
     · simp [v.eq_zero_of_notMem_tsupport hx]
   rw [integral_congr_ae (.of_forall hPu), integral_finsetSum _ fun i _ ↦ hβμ _ v hv]
@@ -145,7 +145,7 @@ private theorem integral_eq_sum_sum_smul_comp_comp_smul
     conv_lhs => rw [hu]
     simp [Finset.smul_sum]
   rw [hPgu]
-  simp only [ContMDiffSection.coe_sum, Finset.sum_apply, map_sum, AddMonoidHom.finsetSum_apply]
+  simp only [ContMDiffSection.coe_sum, Finset.sum_apply, map_sum, sum_apply]
   rw [integral_finsetSum _ fun j _ ↦ hβμ _ v hv]
 
 /-- **Assembling from pieces.** Let `gᵢ` add up to `1`, with supports in sets `Bᵢ` forming a

@@ -6,8 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Explicit.MultiplicativeFunctions.Moebius.Basic
+import Mathlib.Algebra.BigOperators.Finprod
+import Mathlib.Algebra.Order.Floor.Semifield
 import TauCeti.Data.Nat.Factorization.Basic
+import TauCeti.Data.Nat.Totient
 import TauCeti.NumberTheory.AbelSummation
+import TauCeti.NumberTheory.ArithmeticFunction.FactoredIndicator
+import TauCeti.NumberTheory.ArithmeticFunction.Misc
+import TauCeti.NumberTheory.SmoothNumbers.Basic
 
 /-!
 # Möbius sums restricted to a multiplicative semigroup
@@ -27,6 +33,16 @@ role. When `S` contains every prime the restriction is vacuous; for `S = ∅` on
 For a modulus `q`, the set `S_q = {p | ¬ p ∣ q}` gives the sums over the `n` coprime to `q`, which
 are the coprime sums `M_q`, `m_q` and `ℓ_q` of explicit bounds for the Möbius function.
 
+The restricted sums are expressed through the unrestricted ones by the convolution identity
+`μ · 1_{⟨S⟩} = 1_{⟨Sᶜ⟩} * μ` (`ArithmeticFunction.coe_moebius_pmul_factoredIndicator`): summed
+over `n ≤ x`, it gives `M_S(x) = ∑_a M(x / a)`, `m_S(x) = ∑_a m(x / a) / a` and
+`ℓ_S(x) = ∑_a ℓ(x / a) / a`, where `a` runs over the `a ≤ x` all of whose prime factors lie
+outside `S` (for `S_q`, the divisors of the powers of `q`). When only finitely many primes lie
+outside `S`, the weights `1 / a` sum to the excluded weight `w_S = ∏_{p ∉ S} (1 - 1 / p)⁻¹`, which
+is `q / φ(q)` for `S_q`; hence `|m_S(x)| ≤ w_S B` for `B ≥ 0` whenever `|m(y)| ≤ B` on `[1, x]`.
+This is how
+bounds for the coprime sums are deduced from bounds for `M`, `m` and `ℓ`.
+
 ## Main declarations
 
 * `TauCeti.moebiusSumIn`, `TauCeti.moebiusDivSumIn`, `TauCeti.moebiusLogSumIn`: `M_S`, `m_S` and
@@ -41,13 +57,26 @@ are the coprime sums `M_q`, `m_q` and `ℓ_q` of explicit bounds for the Möbius
 * `TauCeti.moebiusSumIn_setOf_not_dvd` and its analogues: for `S_q = {p | ¬ p ∣ q}` the restricted
   sums run over the `n` coprime to `q`.
 * `TauCeti.moebiusSumIn_setOf_not_dvd_one` and its analogues: `M_1 = M`, `m_1 = m` and `ℓ_1 = ℓ`.
+* `TauCeti.sum_filter_moebius_mul_eq_sum_sum`: the summed form of `μ · 1_{⟨S⟩} = 1_{⟨Sᶜ⟩} * μ`
+  against an arbitrary weight.
+* `TauCeti.moebiusSumIn_eq_sum_moebiusSum`, `TauCeti.moebiusDivSumIn_eq_sum_moebiusDivSum`,
+  `TauCeti.moebiusLogSumIn_eq_sum_moebiusLogSum`: the convolution decompositions of `M_S`, `m_S`
+  and `ℓ_S`.
+* `TauCeti.excludedWeight`: the excluded weight `w_S = ∏_{p ∉ S} (1 - 1 / p)⁻¹`.
+* `TauCeti.hasSum_excludedWeight`: the reciprocals of the numbers all of whose prime factors
+  lie outside `S` sum to `w_S`.
+* `TauCeti.excludedWeight_setOf_not_dvd`: `w_{S_q} = q / φ(q)`.
+* `TauCeti.excludedWeight_inter`: `w_S` is multiplicative in the excluded set.
+* `TauCeti.abs_moebiusDivSumIn_le_excludedWeight_mul`: `|m_S(x)| ≤ w_S B` for `B ≥ 0` when
+  `|m| ≤ B` on `[1, x]`, and its coprime form `TauCeti.abs_moebiusDivSumIn_setOf_not_dvd_le`.
 
 ## References
 
 * T. Tao, *A remark on partial sums involving the Möbius function*, Bull. Aust. Math. Soc. 81
   (2010), 343–349.
 * O. Ramaré, *Explicit estimates on several summatory functions involving the Moebius function*,
-  Math. Comp. 84 (2015), 1359–1387.
+  Math. Comp. 84 (2015), 1359–1387 (the coprime decomposition and the weight `q / φ(q)`, around
+  Lemma 1.9).
 -/
 
 public section
@@ -232,5 +261,193 @@ theorem moebiusDivSumIn_setOf_not_dvd_one (x : ℝ) :
 theorem moebiusLogSumIn_setOf_not_dvd_one (x : ℝ) :
     moebiusLogSumIn {p | ¬ p ∣ 1} x = moebiusLogSum x :=
   moebiusLogSumIn_of_setOf_prime_subset (fun _ hp ↦ Nat.Prime.not_dvd_one hp) x
+
+/-! ### The convolution decomposition -/
+
+open Classical in
+/-- For any weight `w`, the sum of `μ(n) w(n)` over the `S`-factored `n ≤ N` is a sum over the
+hyperbola `a b ≤ N` in which `a` runs over the numbers all of whose prime factors lie outside `S`
+and `b` over all numbers: the summed form of `μ · 1_{⟨S⟩} = 1_{⟨Sᶜ⟩} * μ`. -/
+theorem sum_filter_moebius_mul_eq_sum_sum (S : Set ℕ) (w : ℕ → ℝ) (N : ℕ) :
+    ∑ n ∈ (Icc 1 N).filter (fun n ↦ ∀ p ∈ n.primeFactors, p ∈ S), (μ n : ℝ) * w n =
+      ∑ a ∈ (Icc 1 N).filter (fun a ↦ ∀ p ∈ a.primeFactors, p ∉ S),
+        ∑ b ∈ Icc 1 (N / a), (μ b : ℝ) * w (a * b) := by
+  have h := ArithmeticFunction.sum_Ioc_mul_smul_eq_sum_sum
+    (ArithmeticFunction.factoredIndicator Sᶜ : ArithmeticFunction ℝ) (μ : ArithmeticFunction ℝ) w N
+  rw [← ArithmeticFunction.coe_moebius_pmul_factoredIndicator] at h
+  simp only [← Icc_add_one_left_eq_Ioc, zero_add, smul_eq_mul] at h
+  rw [sum_filter, sum_filter]
+  refine (sum_congr rfl fun n _ ↦ ?_).trans (h.trans (sum_congr rfl fun a ha ↦ ?_))
+  · rw [ArithmeticFunction.coe_moebius_pmul_factoredIndicator_apply, ite_mul, zero_mul]
+  · have ha : a ≠ 0 := by grind
+    rw [ArithmeticFunction.factoredIndicator_apply]
+    split_ifs <;> simp_all
+
+open Classical in
+/-- The convolution decomposition of the restricted Mertens function:
+`M_S(x) = ∑_{a ≤ x} M(x / a)`, the sum running over the `a ≥ 1` all of whose prime factors lie
+outside `S`. -/
+theorem moebiusSumIn_eq_sum_moebiusSum (S : Set ℕ) (x : ℝ) :
+    moebiusSumIn S x =
+      ∑ a ∈ (Icc 1 ⌊x⌋₊).filter (fun a ↦ ∀ p ∈ a.primeFactors, p ∉ S), moebiusSum (x / a) := by
+  have h := sum_filter_moebius_mul_eq_sum_sum S (fun _ ↦ 1) ⌊x⌋₊
+  simp only [mul_one] at h
+  rw [moebiusSumIn, h]
+  exact sum_congr rfl fun a _ ↦ by rw [moebiusSum_def, Nat.floor_div_natCast]
+
+open Classical in
+/-- The convolution decomposition of the restricted logarithmic sum:
+`m_S(x) = ∑_{a ≤ x} m(x / a) / a`, the sum running over the `a ≥ 1` all of whose prime factors lie
+outside `S`. -/
+theorem moebiusDivSumIn_eq_sum_moebiusDivSum (S : Set ℕ) (x : ℝ) :
+    moebiusDivSumIn S x =
+      ∑ a ∈ (Icc 1 ⌊x⌋₊).filter (fun a ↦ ∀ p ∈ a.primeFactors, p ∉ S),
+        moebiusDivSum (x / a) / a := by
+  have h := sum_filter_moebius_mul_eq_sum_sum S (fun n ↦ (n : ℝ)⁻¹) ⌊x⌋₊
+  simp only [← div_eq_mul_inv] at h
+  rw [moebiusDivSumIn, h]
+  refine sum_congr rfl fun a _ ↦ ?_
+  rw [moebiusDivSum_def, Nat.floor_div_natCast, sum_div]
+  refine sum_congr rfl fun b _ ↦ ?_
+  push_cast
+  ring
+
+open Classical in
+/-- The convolution decomposition of the restricted logarithmically weighted sum:
+`ℓ_S(x) = ∑_{a ≤ x} ℓ(x / a) / a`, the sum running over the `a ≥ 1` all of whose prime factors lie
+outside `S`. -/
+theorem moebiusLogSumIn_eq_sum_moebiusLogSum (S : Set ℕ) (x : ℝ) :
+    moebiusLogSumIn S x =
+      ∑ a ∈ (Icc 1 ⌊x⌋₊).filter (fun a ↦ ∀ p ∈ a.primeFactors, p ∉ S),
+        moebiusLogSum (x / a) / a := by
+  have h := sum_filter_moebius_mul_eq_sum_sum S (fun n ↦ Real.log (x / n) / n) ⌊x⌋₊
+  simp only [← mul_div_assoc] at h
+  rw [moebiusLogSumIn, h]
+  refine sum_congr rfl fun a _ ↦ ?_
+  rw [moebiusLogSum_def, Nat.floor_div_natCast, sum_div]
+  refine sum_congr rfl fun b _ ↦ ?_
+  rw [Nat.cast_mul, div_div x]
+  ring
+
+open Classical in
+/-- `|M_S(x)| ≤ ∑_{a ≤ x} |M(x / a)|`, the sum running over the `a ≥ 1` all of whose prime factors
+lie outside `S`. -/
+theorem abs_moebiusSumIn_le_sum_abs (S : Set ℕ) (x : ℝ) :
+    |moebiusSumIn S x| ≤
+      ∑ a ∈ (Icc 1 ⌊x⌋₊).filter (fun a ↦ ∀ p ∈ a.primeFactors, p ∉ S), |moebiusSum (x / a)| := by
+  rw [moebiusSumIn_eq_sum_moebiusSum]
+  exact abs_sum_le_sum_abs _ _
+
+/-! ### The excluded weight -/
+
+/-- The excluded weight `w_S = ∏_{p ∉ S} (1 - 1 / p)⁻¹`, the product over the primes outside
+`S`. It is meaningful when only finitely many primes lie outside `S`: it is then the sum of
+`1 / a` over the `a ≥ 1` all of whose prime factors lie outside `S`
+(`TauCeti.hasSum_excludedWeight`), and for the coprime restriction `S_q = {p | ¬ p ∣ q}` it
+is `q / φ(q)` (`TauCeti.excludedWeight_setOf_not_dvd`). If infinitely many primes lie outside
+`S`, `finprod` returns the junk value `1` (for instance `excludedWeight ∅ = 1`), whether or not
+the infinite product converges, so every use needs the finiteness hypothesis. -/
+noncomputable def excludedWeight (S : Set ℕ) : ℝ :=
+  ∏ᶠ p ∈ {p : ℕ | p.Prime ∧ p ∉ S}, (1 - (p : ℝ)⁻¹)⁻¹
+
+/-- The defining `finprod` of `w_S`, valid without any finiteness hypothesis. -/
+theorem excludedWeight_def (S : Set ℕ) :
+    excludedWeight S = ∏ᶠ p ∈ {p : ℕ | p.Prime ∧ p ∉ S}, (1 - (p : ℝ)⁻¹)⁻¹ := (rfl)
+
+/-- When only finitely many primes lie outside `S`, `w_S` is the finite product
+`∏_{p ∉ S} (1 - 1 / p)⁻¹`. -/
+theorem excludedWeight_eq_prod (hS : {p : ℕ | p.Prime ∧ p ∉ S}.Finite) :
+    excludedWeight S = ∏ p ∈ hS.toFinset, (1 - (p : ℝ)⁻¹)⁻¹ :=
+  finprod_mem_eq_finite_toFinset_prod _ hS
+
+/-- If `S` contains every prime, no prime is excluded and `w_S = 1`. -/
+theorem excludedWeight_of_setOf_prime_subset (hS : {p : ℕ | p.Prime} ⊆ S) :
+    excludedWeight S = 1 := by
+  have : {p : ℕ | p.Prime ∧ p ∉ S} = ∅ :=
+    Set.eq_empty_of_forall_notMem fun p hp ↦ hp.2 (hS hp.1)
+  rw [excludedWeight_def, this, finprod_mem_empty]
+
+/-- The excluded weight is multiplicative in the excluded set: if only finitely many primes lie
+outside `S` and outside `S'`, and every prime lies in `S` or in `S'` (so that the excluded sets are
+disjoint), then `w_{S ∩ S'} = w_S w_{S'}`. -/
+theorem excludedWeight_inter {S' : Set ℕ} (hS : {p : ℕ | p.Prime ∧ p ∉ S}.Finite)
+    (hS' : {p : ℕ | p.Prime ∧ p ∉ S'}.Finite) (h : ∀ p : ℕ, p.Prime → p ∈ S ∨ p ∈ S') :
+    excludedWeight (S ∩ S') = excludedWeight S * excludedWeight S' := by
+  have hunion : {p : ℕ | p.Prime ∧ p ∉ S ∩ S'} =
+      {p : ℕ | p.Prime ∧ p ∉ S} ∪ {p : ℕ | p.Prime ∧ p ∉ S'} := by
+    ext p
+    simp only [Set.mem_ofPred_eq, Set.mem_inter_iff, Set.mem_union, not_and_or]
+    tauto
+  have hdisj : Disjoint {p : ℕ | p.Prime ∧ p ∉ S} {p : ℕ | p.Prime ∧ p ∉ S'} :=
+    Set.disjoint_left.2 fun p hp hp' ↦ (h p hp.1).elim hp.2 hp'.2
+  rw [excludedWeight_def, hunion, finprod_mem_union hdisj hS hS', excludedWeight_def,
+    excludedWeight_def]
+
+/-- When only finitely many primes lie outside `S`, the reciprocals `1 / a` of the `a ≥ 1` all of
+whose prime factors lie outside `S` sum to the excluded weight `w_S`. -/
+theorem hasSum_excludedWeight (hS : {p : ℕ | p.Prime ∧ p ∉ S}.Finite) :
+    HasSum (fun a : {a : ℕ | a ≠ 0 ∧ ∀ p ∈ a.primeFactors, p ∉ S} ↦ ((a : ℕ) : ℝ)⁻¹)
+      (excludedWeight S) := by
+  rw [setOf_forall_mem_primeFactors_eq_factoredNumbers hS, excludedWeight_eq_prod hS]
+  convert hasSum_inv_factoredNumbers hS.toFinset using 2
+  exact (filter_true_of_mem fun p hp ↦ (hS.mem_toFinset.1 hp).1).symm
+
+open Classical in
+/-- When only finitely many primes lie outside `S`, the sum of `1 / a` over the `a ≤ N` all of
+whose prime factors lie outside `S` is at most the excluded weight `w_S`. -/
+theorem sum_filter_inv_le_excludedWeight (hS : {p : ℕ | p.Prime ∧ p ∉ S}.Finite) (N : ℕ) :
+    ∑ a ∈ (Icc 1 N).filter (fun a ↦ ∀ p ∈ a.primeFactors, p ∉ S), (a : ℝ)⁻¹ ≤
+      excludedWeight S := by
+  have h := (hasSum_subtype_iff_indicator (f := fun a : ℕ ↦ (a : ℝ)⁻¹)).1
+    (hasSum_excludedWeight hS)
+  refine le_of_eq_of_le ?_ (sum_le_hasSum ((Icc 1 N).filter fun a ↦ ∀ p ∈ a.primeFactors, p ∉ S)
+    (fun a _ ↦ Set.indicator_nonneg (fun a _ ↦ inv_nonneg.2 a.cast_nonneg) a) h)
+  refine sum_congr rfl fun a ha ↦ ?_
+  rw [mem_filter, mem_Icc] at ha
+  rw [Set.indicator_of_mem]
+  exact ⟨by omega, ha.2⟩
+
+/-- For the coprime restriction `S_q = {p | ¬ p ∣ q}` with `q ≠ 0`, the excluded weight is
+`w_{S_q} = q / φ(q)`. -/
+theorem excludedWeight_setOf_not_dvd {q : ℕ} (hq : q ≠ 0) :
+    excludedWeight {p | ¬ p ∣ q} = q / q.totient := by
+  have h : {p : ℕ | p.Prime ∧ p ∉ {p : ℕ | ¬ p ∣ q}} = q.primeFactors := by
+    simpa only [Set.mem_ofPred_eq, not_not] using Nat.setOf_prime_and_dvd hq
+  rw [excludedWeight_def, h, finprod_mem_coe_finset,
+    Nat.prod_inv_one_sub_inv_eq_div_totient (Nat.cast_ne_zero.2 hq)]
+
+/-! ### Bounds for the restricted logarithmic sum -/
+
+/-- For `B ≥ 0`, if `|m(y)| ≤ B` for every `y ∈ [1, x]`, then `|m_S(x)| ≤ w_S B`, provided that only
+finitely many primes lie outside `S`. -/
+theorem abs_moebiusDivSumIn_le_excludedWeight_mul (hS : {p : ℕ | p.Prime ∧ p ∉ S}.Finite)
+    {B : ℝ} (hB : 0 ≤ B) (hm : ∀ y, 1 ≤ y → y ≤ x → |moebiusDivSum y| ≤ B) :
+    |moebiusDivSumIn S x| ≤ excludedWeight S * B := by
+  classical
+  rw [moebiusDivSumIn_eq_sum_moebiusDivSum, mul_comm]
+  set A := (Icc 1 ⌊x⌋₊).filter fun a ↦ ∀ p ∈ a.primeFactors, p ∉ S
+  calc |∑ a ∈ A, moebiusDivSum (x / a) / a|
+      ≤ ∑ a ∈ A, |moebiusDivSum (x / a) / a| := abs_sum_le_sum_abs _ _
+    _ ≤ ∑ a ∈ A, B * (a : ℝ)⁻¹ := sum_le_sum fun a ha ↦ ?_
+    _ = B * ∑ a ∈ A, (a : ℝ)⁻¹ := (mul_sum _ _ _).symm
+    _ ≤ B * excludedWeight S :=
+        mul_le_mul_of_nonneg_left (sum_filter_inv_le_excludedWeight hS _) hB
+  rw [mem_filter, mem_Icc] at ha
+  have ha1 : (1 : ℝ) ≤ a := Nat.one_le_cast.2 ha.1.1
+  have hax : (a : ℝ) ≤ x := (Nat.le_floor_iff' (by omega)).1 ha.1.2
+  rw [abs_div, Nat.abs_cast, div_eq_mul_inv]
+  refine mul_le_mul_of_nonneg_right (hm _ ?_ ?_) (inv_nonneg.2 a.cast_nonneg)
+  · rwa [le_div_iff₀ (by linarith), one_mul]
+  · exact div_le_self (by linarith) ha1
+
+/-- For the coprime restriction with `q ≠ 0` and `B ≥ 0`: if `|m(y)| ≤ B` for every `y ∈ [1, x]`,
+then `|m_q(x)| ≤ (q / φ(q)) B`. -/
+theorem abs_moebiusDivSumIn_setOf_not_dvd_le {q : ℕ} (hq : q ≠ 0) {B : ℝ} (hB : 0 ≤ B)
+    (hm : ∀ y, 1 ≤ y → y ≤ x → |moebiusDivSum y| ≤ B) :
+    |moebiusDivSumIn {p | ¬ p ∣ q} x| ≤ q / q.totient * B := by
+  have hfin : {p : ℕ | p.Prime ∧ p ∉ {p : ℕ | ¬ p ∣ q}}.Finite :=
+    q.primeFactors.finite_toSet.subset fun p hp ↦ Nat.mem_primeFactors.2 ⟨hp.1, not_not.1 hp.2, hq⟩
+  rw [← excludedWeight_setOf_not_dvd hq]
+  exact abs_moebiusDivSumIn_le_excludedWeight_mul hfin hB hm
 
 end TauCeti

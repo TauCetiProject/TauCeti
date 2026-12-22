@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.Filtration
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
 public import Mathlib.RingTheory.Spectrum.Prime.Defs
 public import TauCeti.RingTheory.Ideal.AssociatedGraded
+import Mathlib.RingTheory.Nakayama
 import Mathlib.RingTheory.LocalRing.RingHom.Basic
 
 /-!
@@ -72,6 +73,44 @@ theorem natCast_le_localOrder_iff (I : Ideal R) (n : ℕ) :
       exact hI.trans (Ideal.pow_le_pow_right (Nat.succ_le_of_lt (Nat.cast_lt.mp hk)))
   · intro h
     exact le_iSup_of_le n (le_iSup_of_le h le_rfl)
+
+/-- An ideal has finite order `n` exactly when it lies in `𝔪^n` and not in `𝔪^(n + 1)`. -/
+theorem localOrder_eq_natCast_iff (I : Ideal R) (n : ℕ) :
+    I.localOrder = n ↔ I ≤ maximalIdeal R ^ n ∧ ¬ I ≤ maximalIdeal R ^ (n + 1) := by
+  refine ⟨fun h ↦ ⟨(natCast_le_localOrder_iff I n).mp h.ge, fun h1 ↦ ?_⟩, fun ⟨h1, h2⟩ ↦ ?_⟩
+  · have hle := (natCast_le_localOrder_iff I (n + 1)).mpr h1
+    rw [h, Nat.cast_le] at hle
+    omega
+  · have hlt : I.localOrder < (n : ℕ∞) + 1 := by
+      refine lt_of_not_ge fun hge ↦ h2 ?_
+      rw [← Nat.cast_add_one, natCast_le_localOrder_iff] at hge
+      exact hge
+    exact le_antisymm (Order.le_of_lt_add_one hlt) ((natCast_le_localOrder_iff I n).mpr h1)
+
+/-- Each nonzero power of a finitely generated maximal ideal in a local ring has order
+equal to its exponent. -/
+theorem localOrder_maximalIdeal_pow_of_ne_bot
+    (hfg : (maximalIdeal R).FG) {n : ℕ}
+    (h : maximalIdeal R ^ n ≠ ⊥) : (maximalIdeal R ^ n).localOrder = n := by
+  rw [localOrder_eq_natCast_iff]
+  refine ⟨le_rfl, fun hle ↦ h ?_⟩
+  rw [pow_succ'] at hle
+  exact Submodule.eq_bot_of_le_smul_of_le_jacobson _ _ hfg.pow hle
+    (by rw [ringJacobson_eq_maximalIdeal])
+
+/-- A finitely generated maximal ideal of a local ring that is not a field has order one. -/
+theorem localOrder_maximalIdeal_eq_one_of_not_isField
+    (hfg : (maximalIdeal R).FG)
+    (h : ¬ IsField R) : (maximalIdeal R).localOrder = 1 := by
+  have hm : maximalIdeal R ^ 1 ≠ ⊥ := by
+    rwa [pow_one, ne_eq, ← isField_iff_maximalIdeal_eq]
+  simpa only [pow_one, Nat.cast_one] using localOrder_maximalIdeal_pow_of_ne_bot hfg hm
+
+/-- A principal ideal has order `1` exactly when its generator lies in `𝔪 \ 𝔪²`. -/
+theorem localOrder_span_singleton_eq_one_iff (x : R) :
+    (span {x}).localOrder = 1 ↔ x ∈ maximalIdeal R ∧ x ∉ maximalIdeal R ^ 2 := by
+  simpa only [Nat.cast_one, pow_one, span_singleton_le_iff_mem] using
+    localOrder_eq_natCast_iff (span {x}) 1
 
 /-- Inclusion of ideals reverses their local orders. -/
 theorem localOrder_anti {I J : Ideal R} (h : I ≤ J) : J.localOrder ≤ I.localOrder := by
@@ -153,11 +192,8 @@ theorem localOrder_span_range {ι : Type*} (f : ι → R) :
 /-- An ideal of finite order `r` contains an element outside the `(r + 1)`-st power of the
 maximal ideal. -/
 theorem exists_mem_notMem_maximalIdeal_pow_succ {I : Ideal R} {r : ℕ}
-    (h : I.localOrder = r) : ∃ x ∈ I, x ∉ maximalIdeal R ^ (r + 1) := by
-  refine Set.not_subset.mp fun hI ↦ ?_
-  have := (natCast_le_localOrder_iff I (r + 1)).mpr hI
-  rw [h, Nat.cast_le] at this
-  omega
+    (h : I.localOrder = r) : ∃ x ∈ I, x ∉ maximalIdeal R ^ (r + 1) :=
+  Set.not_subset.mp ((localOrder_eq_natCast_iff I r).mp h).2
 
 /-- Local order is superadditive on products. Equality holds in a regular local ring, but not
 in general: in `k[ε] ⧸ (ε²)` the maximal ideal has order one and its square has order `∞`. -/
@@ -188,23 +224,21 @@ is the sum of their orders. -/
 @[simp]
 theorem localOrder_mul [NoZeroDivisors (maximalIdeal R).AssociatedGraded] (I J : Ideal R) :
     (I * J).localOrder = I.localOrder + J.localOrder := by
-  refine le_antisymm ?_ (localOrder_add_le_localOrder_mul I J)
+  have hlower := localOrder_add_le_localOrder_mul I J
   cases hI : I.localOrder with
-  | top => simp
+  | top => simpa [hI] using hlower
   | coe r =>
     cases hJ : J.localOrder with
-    | top => simp
+    | top => simpa [hJ] using hlower
     | coe s =>
       obtain ⟨x, hxI, hx⟩ := exists_mem_notMem_maximalIdeal_pow_succ hI
       obtain ⟨y, hyJ, hy⟩ := exists_mem_notMem_maximalIdeal_pow_succ hJ
       have hxy := AssociatedGraded.mul_notMem_pow_succ
         ((natCast_le_localOrder_iff I r).mp hI.ge hxI) hx
         ((natCast_le_localOrder_iff J s).mp hJ.ge hyJ) hy
-      have hlt : (I * J).localOrder < ((r + s : ℕ) : ℕ∞) + 1 := by
-        refine lt_of_not_ge fun h ↦ hxy ?_
-        rw [← Nat.cast_add_one, natCast_le_localOrder_iff] at h
-        exact h (mul_mem_mul hxI hyJ)
-      rwa [ENat.lt_add_one_iff (ENat.natCast_ne_top _), Nat.cast_add] at hlt
+      rw [← Nat.cast_add, localOrder_eq_natCast_iff]
+      refine ⟨(natCast_le_localOrder_iff _ _).mp ?_, fun h ↦ hxy (h (mul_mem_mul hxI hyJ))⟩
+      simpa only [hI, hJ, Nat.cast_add] using hlower
 
 /-- **Ideal order of a power.** If `gr_𝔪 R` has no zero divisors, as for a regular local ring, the
 `n`-th power of an ideal has exactly `n` times its order. This includes `n = 0`, where both sides
@@ -237,6 +271,17 @@ theorem localOrder_eq_top_iff_eq_bot [IsNoetherianRing R] (I : Ideal R) :
 
 end Local
 
+/-- A local homomorphism of local rings does not decrease ideal order. -/
+theorem localOrder_le_localOrder_map {R S : Type*} [CommRing R] [CommRing S]
+    [IsLocalRing R] [IsLocalRing S] (I : Ideal R) (f : R →+* S) [IsLocalHom f] :
+    I.localOrder ≤ (I.map f).localOrder := by
+  refine ENat.forall_natCast_le_iff_le.mp fun n hn ↦ ?_
+  rw [natCast_le_localOrder_iff] at hn ⊢
+  calc
+    I.map f ≤ (maximalIdeal R ^ n).map f := Ideal.map_mono hn
+    _ = (maximalIdeal R).map f ^ n := Ideal.map_pow f _ n
+    _ ≤ maximalIdeal S ^ n := Ideal.pow_right_mono (IsLocalRing.map_maximalIdeal_le f) n
+
 /-- A ring equivalence between local rings preserves ideal order. -/
 @[simp]
 theorem localOrder_map_equiv {R S : Type*} [CommRing R] [CommRing S]
@@ -268,6 +313,12 @@ theorem natCast_le_orderAt_iff (I : Ideal R) (p : PrimeSpectrum R) (n : ℕ) :
       I.map (algebraMap R (Localization.AtPrime p.asIdeal)) ≤
         maximalIdeal (Localization.AtPrime p.asIdeal) ^ n :=
   natCast_le_localOrder_iff _ _
+
+/-- An ideal contained in the `n`-th power of a prime has order at least `n` there. -/
+theorem natCast_le_orderAt_of_le_pow {I : Ideal R} {p : PrimeSpectrum R} {n : ℕ}
+    (h : I ≤ p.asIdeal ^ n) : (n : ℕ∞) ≤ I.orderAt p := by
+  rw [natCast_le_orderAt_iff, ← Localization.AtPrime.map_eq_maximalIdeal, ← Ideal.map_pow]
+  exact map_mono h
 
 /-- If the associated graded ring of a prime has no zero divisors, order thresholds at that
 prime are given by containment in its ordinary powers. -/
@@ -314,10 +365,17 @@ theorem orderAt_sup (I J : Ideal R) (p : PrimeSpectrum R) :
     (I ⊔ J).orderAt p = min (I.orderAt p) (J.orderAt p) := by
   simp [orderAt, map_sup]
 
+/-- The order at a prime of an ideal generated by a family of ideals is the infimum of their
+orders. -/
+@[simp]
+theorem orderAt_iSup {ι : Sort*} (I : ι → Ideal R) (p : PrimeSpectrum R) :
+    (⨆ i, I i).orderAt p = ⨅ i, (I i).orderAt p := by
+  simp only [orderAt, map_iSup, localOrder_iSup]
+
 /-- At a prime, generator orders compute the ideal order, including for an empty family. -/
 theorem orderAt_span_range {ι : Type*} (f : ι → R) (p : PrimeSpectrum R) :
     (span (Set.range f)).orderAt p = ⨅ i, (span {f i}).orderAt p := by
-  simp only [orderAt, span_range_eq_iSup, map_iSup, localOrder_iSup]
+  rw [span_range_eq_iSup, orderAt_iSup]
 
 /-- Order at a prime is superadditive on products. -/
 theorem orderAt_add_le_orderAt_mul (I J : Ideal R) (p : PrimeSpectrum R) :
@@ -354,6 +412,21 @@ theorem orderAt_prod {ι : Type*} (s : Finset ι) (I : ι → Ideal R) (p : Prim
     [NoZeroDivisors (maximalIdeal (Localization.AtPrime p.asIdeal)).AssociatedGraded] :
     (∏ i ∈ s, I i).orderAt p = ∑ i ∈ s, (I i).orderAt p := by
   simp only [orderAt_def, ← Ideal.mapHom_apply, map_prod, localOrder_prod]
+
+/-- At a prime whose local ring has an associated graded ring without zero divisors, for instance
+a prime with regular localization, if each `x i` lying in `p` has order one there, the order of
+the monomial `∏ i ∈ s, x i ^ e i` at `p` is the sum of the exponents of the `x i` lying in `p`. -/
+theorem orderAt_span_singleton_prod_pow {ι : Type*} (s : Finset ι) (x : ι → R) (e : ι → ℕ)
+    {p : PrimeSpectrum R} [DecidablePred fun i ↦ x i ∈ p.asIdeal]
+    [NoZeroDivisors (maximalIdeal (Localization.AtPrime p.asIdeal)).AssociatedGraded]
+    (hx : ∀ i ∈ s, x i ∈ p.asIdeal → (span {x i}).orderAt p = 1) :
+    (span {∏ i ∈ s, x i ^ e i}).orderAt p = ∑ i ∈ s with x i ∈ p.asIdeal, (e i : ℕ∞) := by
+  rw [← prod_span_singleton, orderAt_prod, Finset.sum_filter]
+  refine Finset.sum_congr rfl fun i hi ↦ ?_
+  rw [← span_singleton_pow, orderAt_pow]
+  split_ifs with hp
+  · rw [hx i hi hp, nsmul_one]
+  · rw [(orderAt_eq_zero_iff _ _).2 (by rwa [span_singleton_le_iff_mem]), smul_zero]
 
 end AtPrime
 

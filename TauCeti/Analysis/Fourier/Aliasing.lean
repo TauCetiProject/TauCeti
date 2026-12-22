@@ -31,6 +31,7 @@ there is no aliasing: `sampleDFT N f k = c_k` for `2|k| < N`.
 
 ## Main results
 
+* `TauCeti.norm_sub_le_tsum_aliases`: the tail estimate shared by sample and translate aliasing.
 * `TauCeti.hasSum_sampleDFT_and_norm_sub_le`: the aliasing formula and its error bound.
 * `TauCeti.sampleDFT_eq_of_band`: no aliasing for band-limited data.
 
@@ -93,6 +94,18 @@ theorem sampleDFT_one (f : ℝ → ℂ) (k : ℤ) : sampleDFT 1 f k = f 0 := by
   rw [sampleDFT_def, ZMod.dft_apply, Fintype.sum_subsingleton _ 0]
   simp
 
+/-- For an alias series whose term norms are `c (k + r * N)`, the distance from its sum to
+its zeroth term is bounded by the sum of the remaining coefficient norms. -/
+theorem norm_sub_le_tsum_aliases {E : Type*} [SeminormedAddCommGroup E] {N : ℕ} [NeZero N]
+    (k : ℤ) {c : ℤ → ℝ} (hs : Summable c) {g : ℤ → E} {s : E} (h : HasSum g s)
+    (hnorm : ∀ r, ‖g r‖ = c (k + r * N)) :
+    ‖s - g 0‖ ≤ ∑' r : ℤ, if r = 0 then 0 else c (k + r * N) := by
+  have hinj : Function.Injective fun r : ℤ ↦ k + r * N := fun r t hrt ↦ by
+    simpa [NeZero.ne N] using hrt
+  have ht := (hasSum_ite_sub_hasSum (hs.comp_injective hinj).hasSum 0).summable
+  exact (hasSum_ite_sub_hasSum h 0).norm_le_of_bounded ht.hasSum
+    (fun r ↦ by split_ifs <;> simp [hnorm])
+
 /-- **Aliasing.** If `f` is continuous on `[0, 2π]` with absolutely summable Fourier coefficients
 `cₙ` on `[0, 2π]`, then the trapezoidal value `sampleDFT N f k` is the sum of the aliases
 `c_{k + lN}` over `l ∈ ℤ`, and its distance to `c_k` is at most `∑_{l ≠ 0} ‖c_{k + lN}‖`. -/
@@ -136,12 +149,8 @@ theorem hasSum_sampleDFT_and_norm_sub_le {N : ℕ} [NeZero N] (f : ℝ → ℂ)
     obtain ⟨m, hm⟩ := (ZMod.intCast_zmod_eq_zero_iff_dvd _ N).1 h0
     exact (hl ⟨m, by simp only; linarith⟩).elim
   refine ⟨halias, ?_⟩
-  have herr := hasSum_ite_sub_hasSum halias 0
-  simp only [zero_mul, add_zero] at herr
-  rw [← herr.tsum_eq]
-  refine (norm_tsum_le_tsum_norm ?_).trans_eq (tsum_congr fun l ↦ by split_ifs <;> simp)
-  refine (hs.comp_injective hinj).of_nonneg_of_le (fun _ ↦ norm_nonneg _) fun l ↦ ?_
-  split_ifs <;> simp
+  simpa only [zero_mul, add_zero] using
+    norm_sub_le_tsum_aliases (N := N) k hs halias (fun _ ↦ rfl)
 
 /-- **No aliasing for band-limited data.** If `f` is continuous on `[0, 2π]` and its Fourier
 coefficients on `[0, 2π]` vanish for `2|n| ≥ N`, then the trapezoidal value `sampleDFT N f k` is

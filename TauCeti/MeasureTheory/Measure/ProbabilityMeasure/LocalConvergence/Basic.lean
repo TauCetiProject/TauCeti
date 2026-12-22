@@ -27,7 +27,10 @@ convergence differs in general (`TauCeti.localConvergence_real_ne`). So statemen
 * The topology of local convergence is Hausdorff (`TauCeti.t2Space_localConvergence`), because a
   probability measure on `X` is determined by its masses of cylinder events.
 * The integral `μ ↦ ∫ f dμ` of a bounded measurable function `f` of finitely many spins is
-  continuous for local convergence (`TauCeti.continuous_integral_localConvergence`).
+  continuous for local convergence (`TauCeti.continuous_integral_localConvergence`); more
+  generally, such integrals converge along every family of measures, finite or not, whose masses
+  of cylinder events converge to those of a finite measure
+  (`TauCeti.tendsto_integral_of_forall_tendsto_cylinder`).
 * For countably many sites and a countable spin space with the discrete topology and σ-algebra,
   local convergence is the weak topology of `MeasureTheory.ProbabilityMeasure`
   (`TauCeti.localConvergence_eq_of_countable`). Here the countably many cylinder sets
@@ -106,6 +109,36 @@ theorem t2Space_localConvergence : @T2Space (ProbabilityMeasure X) (localConverg
     simpa only [F, ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure] using
       congr_arg ((↑) : ℝ≥0 → ℝ≥0∞) (congr_fun hμν ⟨C, hC⟩)
 
+/-- **Integrals of local functions converge along local limits.** If the masses of all
+measurable cylinder events under the measures `μs i` converge to those under a finite measure `μ`
+along a filter, then for a bounded measurable function `g` of the spins in a finite set `Δ`,
+the integrals `∫ g (ω|_Δ) dμs i` converge to `∫ g (ω|_Δ) dμ`. The measures `μs i` need not be
+finite: their total masses converge to that of `μ`, so they are eventually finite. -/
+theorem tendsto_integral_of_forall_tendsto_cylinder {ι : Type*} {l : Filter ι}
+    {μs : ι → Measure X} {μ : Measure X} [IsFiniteMeasure μ]
+    (h : ∀ C ∈ measurableCylinders (fun _ : I ↦ E),
+      Tendsto (fun i ↦ μs i ((↑) ⁻¹' C)) l (𝓝 (μ ((↑) ⁻¹' C))))
+    {Δ : Finset I} {g : (Δ → E) → ℝ} (hg : Measurable g) {C : ℝ} (hC : ∀ x, |g x| ≤ C) :
+    Tendsto (fun i ↦ ∫ ω, g (Δ.restrict ω.val) ∂μs i) l
+      (𝓝 (∫ ω, g (Δ.restrict ω.val) ∂μ)) := by
+  -- The total masses converge to the finite mass of `μ`, so the `μs i` are eventually finite,
+  -- and it suffices to prove the convergence along the indices of finite measures.
+  have huniv := h univ (univ_mem_measurableCylinders _)
+  simp only [preimage_univ] at huniv
+  have hfin : {i | IsFiniteMeasure (μs i)} ∈ l :=
+    (huniv.eventually (gt_mem_nhds (measure_lt_top μ univ))).mono fun i hi ↦ ⟨hi⟩
+  rw [← map_comap_of_mem (f := l) (m := ((↑) : {i // IsFiniteMeasure (μs i)} → ι))
+    (by rwa [Subtype.range_coe_subtype]), tendsto_map'_iff]
+  have (i : {i // IsFiniteMeasure (μs i)}) : IsFiniteMeasure (μs i) := i.property
+  have hπ : Measurable fun ω : X ↦ Δ.restrict ω.val :=
+    (Finset.measurable_restrict Δ).comp measurable_subtypeVal
+  simp_rw [Function.comp_def, ← integral_map hπ.aemeasurable hg.aestronglyMeasurable]
+  refine tendsto_integral_of_forall_tendsto_measureReal (fun B hB ↦ ?_) hg hC
+  -- The mass of `B` under the law of the spins in `Δ` is the mass of a cylinder event.
+  simp_rw [map_measureReal_apply hπ hB, measureReal_def]
+  exact ((ENNReal.tendsto_toReal (measure_ne_top μ _)).comp
+    (h _ (cylinder_mem_measurableCylinders _ _ hB))).comp tendsto_comap
+
 /-- **Integrals of local functions are continuous.** For a bounded measurable function `g` of
 the spins in a finite set `Δ`, the integral `μ ↦ ∫ g (ω|_Δ) dμ(ω)` is continuous for local
 convergence (Georgii, Remark (4.3)(2)). -/
@@ -113,15 +146,11 @@ theorem continuous_integral_localConvergence {Δ : Finset I} {g : (Δ → E) →
     (hg : Measurable g) {C : ℝ} (hC : ∀ x, |g x| ≤ C) :
     Continuous[localConvergence X, _] fun μ : ProbabilityMeasure X ↦
       ∫ ω, g (Δ.restrict ω.val) ∂(μ : Measure X) := by
-  have hπ : Measurable fun ω : X ↦ Δ.restrict ω.val :=
-    (Finset.measurable_restrict Δ).comp measurable_subtypeVal
-  refine @continuous_iff_continuousAt _ _ (localConvergence X) _ _ |>.2 fun μ ↦ ?_
-  simp_rw [ContinuousAt, ← integral_map hπ.aemeasurable hg.aestronglyMeasurable]
-  refine tendsto_integral_of_forall_tendsto_measureReal (fun B hB ↦ ?_) hg hC
-  -- The mass of `B` under the law of the spins in `Δ` is the mass of a cylinder event.
-  simp_rw [map_measureReal_apply hπ hB, ProbabilityMeasure.measureReal_eq_coe_coeFn]
-  exact NNReal.tendsto_coe.2 (@Continuous.tendsto _ _ (localConvergence X) _ _
-    (continuous_localConvergence_apply (cylinder_mem_measurableCylinders _ _ hB)) μ)
+  refine @continuous_iff_continuousAt _ _ (localConvergence X) _ _ |>.2 fun μ ↦
+    tendsto_integral_of_forall_tendsto_cylinder (fun B hB ↦ ?_) hg hC
+  simp_rw [← ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure]
+  exact ENNReal.tendsto_coe.2 (@Continuous.tendsto _ _ (localConvergence X) _ _
+    (continuous_localConvergence_apply hB) μ)
 
 section Countable
 

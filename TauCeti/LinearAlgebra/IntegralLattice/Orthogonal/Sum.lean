@@ -257,6 +257,15 @@ theorem integralForm_orthogonalSum (L : IntegralLattice V) (M : IntegralLattice 
     orthogonalSumFst_apply, orthogonalSumSnd_apply, coe_orthogonalSumCarrierEquiv_fst,
     coe_orthogonalSumCarrierEquiv_snd]
 
+/-- The integral form on two pairs transported to an orthogonal sum is componentwise. -/
+theorem integralForm_orthogonalSumCarrierEquiv_symm (L : IntegralLattice V)
+    (M : IntegralLattice W) (p q : L × M) :
+    (L.orthogonalSum M).integralForm ((orthogonalSumCarrierEquiv L M).symm p)
+        ((orthogonalSumCarrierEquiv L M).symm q) =
+      L.integralForm p.1 q.1 + M.integralForm p.2 q.2 := by
+  simp only [integralForm_orthogonalSum, orthogonalSumFst_apply, orthogonalSumSnd_apply,
+    LinearEquiv.apply_symm_apply]
+
 /-- The carrier-product equivalence preserves the integral forms of an orthogonal sum. -/
 def orthogonalSumCarrierIsometry (L : IntegralLattice V) (M : IntegralLattice W) :
     (L.orthogonalSum M).integralForm.IsometryEquiv (L.integralForm.prod M.integralForm) where
@@ -283,6 +292,12 @@ theorem orthogonalSumCarrierIsometry_symm_apply (L : IntegralLattice V) (M : Int
   simp only [LinearMap.BilinForm.IsometryEquiv.coe_toLinearEquiv,
     orthogonalSumCarrierIsometry_apply, map_add, orthogonalSumCarrierEquiv_inl,
     orthogonalSumCarrierEquiv_inr, Prod.mk_add_mk, add_zero, zero_add]
+
+/-- The rational norm of an orthogonal-sum vector is the sum of its component norms. -/
+@[simp]
+theorem norm_orthogonalSum (L : IntegralLattice V) (M : IntegralLattice W) (p : V × W) :
+    (L.orthogonalSum M).norm p = L.norm p.1 + M.norm p.2 := by
+  simp only [norm_apply, orthogonalSum_form, LinearMap.BilinForm.prod_apply]
 
 /-- The integral norm of an orthogonal-sum vector is the sum of its component norms. -/
 @[simp]

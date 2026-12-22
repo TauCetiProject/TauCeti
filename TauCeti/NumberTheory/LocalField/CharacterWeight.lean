@@ -62,6 +62,8 @@ The logarithms of a `ℤ_p`-basis of `U(K,i)` span `K` over `ℚ_p`, so this map
 * `MonoidHom.weight_eq_intCast_iff`: a continuous character has integral weights `k_σ` exactly
   when it agrees near `1` with the algebraic character `∏_σ σ ^ k_σ`, that is, when it is locally
   algebraic of that weight.
+* `MonoidHom.mem_algebraicCharacters_iff_eq_one_of_isOpen_ker`: the only algebraic character with
+  open kernel, that is, the only smooth algebraic character, is the trivial one.
 * `MonoidHom.weight_normUnitPartCharacter_self`: the character `x ↦ x |x|` of `ℚ_pˣ` has
   weight `1`.
 
@@ -212,19 +214,17 @@ theorem HasLogDeriv.mul (h : δ.HasLogDeriv L) (h' : δ'.HasLogDeriv L') :
     (δ * δ').HasLogDeriv (L + L') := by
   refine ⟨h.continuous.mul h'.continuous, ?_⟩
   filter_upwards [h.eventually_log_eq, h'.eventually_log_eq,
-    eventually_mem_unitFiltration h.continuous (absoluteRamificationIndex E p + 1),
-    eventually_mem_unitFiltration h'.continuous (absoluteRamificationIndex E p + 1)]
+    eventually_mem_unitFiltration h.continuous 1, eventually_mem_unitFiltration h'.continuous 1]
     with u hu hu' hδu hδu'
-  rw [mul_apply, Units.val_mul, log_mul_of_mem_unitFiltration
-    (absoluteRamificationIndex_lt_sub_one_mul_succ E p) hδu hδu', hu, hu', LinearMap.add_apply]
+  rw [mul_apply, Units.val_mul, log_mul_of_mem_unitFiltration_one p hδu hδu', hu, hu',
+    LinearMap.add_apply]
 
 /-- **Logarithmic derivatives negate under inverses.** -/
 theorem HasLogDeriv.inv (h : δ.HasLogDeriv L) : δ⁻¹.HasLogDeriv (-L) := by
   refine ⟨continuous_inv_iff.2 h.continuous, ?_⟩
-  filter_upwards [h.eventually_log_eq,
-    eventually_mem_unitFiltration h.continuous (absoluteRamificationIndex E p + 1)] with u hu hδu
-  rw [inv_apply, LinearMap.neg_apply, log_inv_of_mem_unitFiltration
-    (absoluteRamificationIndex_lt_sub_one_mul_succ E p) hδu, hu]
+  filter_upwards [h.eventually_log_eq, eventually_mem_unitFiltration h.continuous 1]
+    with u hu hδu
+  rw [inv_apply, LinearMap.neg_apply, log_inv_of_mem_unitFiltration_one p hδu, hu]
 
 /-- Logarithmic derivatives of integer powers are integer multiples. -/
 theorem HasLogDeriv.zpow (h : δ.HasLogDeriv L) (n : ℤ) : (δ ^ n).HasLogDeriv (n • L) := by
@@ -485,6 +485,21 @@ theorem weight_eq_intCast_iff (hE : Fintype.card (K →ₐ[ℚ_[p]] E) = Module.
       ∀ᶠ u in 𝓝 (1 : Kˣ), δ u = algebraicCharacter ℚ_[p] K E k u := by
   rw [weight_eq_iff hE, ← logDeriv_algebraicCharacter,
     logDeriv_eq_logDeriv_iff hδ (hasLogDeriv_algebraicCharacter k).continuous]
+
+/-- **Smooth algebraic characters are trivial.** A character with open kernel is an algebraic
+character `∏_σ σ ^ k_σ` only if it is `1`: the logarithmic derivative `∑_σ k_σ σ` of an algebraic
+character with open kernel vanishes, and the embeddings are linearly independent over `E`, so
+every `k_σ` is `0`. This holds whether or not `E` contains the images of all embeddings of `K`. -/
+theorem mem_algebraicCharacters_iff_eq_one_of_isOpen_ker (ho : IsOpen (δ.ker : Set Kˣ)) :
+    δ ∈ algebraicCharacters ℚ_[p] K E ↔ δ = 1 := by
+  refine ⟨fun hδ ↦ ?_, fun h ↦ h ▸ Subgroup.one_mem _⟩
+  obtain ⟨k, rfl⟩ := mem_algebraicCharacters.1 hδ
+  have h0 := weight_eq_zero_of_logDeriv_eq_zero
+    ((logDeriv_eq_zero_iff (p := p) (hasLogDeriv_algebraicCharacter k).continuous).2 ho)
+  rw [weight_algebraicCharacter] at h0
+  have : CharZero E := charZero_of_injective_algebraMap (algebraMap ℚ_[p] E).injective
+  have hk : k = 0 := funext fun σ ↦ Int.cast_eq_zero.1 (congrFun h0 σ)
+  rw [hk, algebraicCharacter_zero]
 
 omit [Fintype (K →ₐ[ℚ_[p]] E)] in
 /-- **The character `x ↦ x |x|` of `ℚ_pˣ` has weight `1`.** It agrees with the identity

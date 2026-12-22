@@ -27,7 +27,10 @@ nontrivial at every place of `Q`. On the norm-one torus the residue characters a
 places could cancel, so without the condition on `Q` a character with trivial finite part could
 have a presentation that is nontrivial at every place of `Q`. When `Q` is the set of primes
 dividing a proper ideal `𝔪`, the character of a ramified pair is tame for `𝔪`
-(`TauCeti.CriticalPair.IsRamified.exists_isTameFor`). Lowering the point keeps a pair ramified
+(`TauCeti.CriticalPair.IsRamified.exists_isTameFor`). The same holds for the character of a
+ramified pair times a character whose tame part is nontrivial at every place of a set `Q'` disjoint
+from `Q`, for an ideal whose prime divisors are the places of `Q ∪ Q'`
+(`TauCeti.CriticalPair.IsRamified.exists_isTameFor_mul`). Lowering the point keeps a pair ramified
 (`TauCeti.CriticalPair.isRamified_lowerPoint`). The tame part is not shown to be unique, so
 the presentation is part of the statement, as in `TauCeti.CMType.IsTameFor`.
 
@@ -35,6 +38,10 @@ The definitions follow `New.Data.CriticalPair`, `New.Data.CriticalPair.lowerPoin
 `New.Data.CriticalPair.IsRamified` in `New/Derivatives/Field/ChosenPlaces.lean`,
 `New/OneLift/HeckeValues/TwistedRatio.lean` and `New/Determinant/Twist/FitTwists.lean` of
 [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at `72fead1`.
+`TauCeti.CriticalPair.IsRamified.exists_isTameFor_mul` is adapted from
+`New.Data.CriticalPair.isTameFor_mul` in `src/New/Determinant/Chain/Moduli.lean` of
+leanprover-community/riemann-hypothesis at `bc0e48a9c6` (Apache 2.0), where the second character
+is a twist and the ideal is the twist modulus.
 -/
 
 public section
@@ -98,18 +105,14 @@ theorem character_apply_of_integralUnitsReduction_eq_one (p : CriticalPair Φ Q 
       v.val.integralUnitsReduction ⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx⟩ = 1) :
     p.character x = Φ.normOneWeightCharacter (fun w ↦ -(p.negWeight w : ℤ)) x := by
   obtain ⟨ψ, hψ⟩ := p.exists_residueCharacter
-  rw [hψ.apply x hx]
-  simp [hred]
+  exact hψ.apply_of_integralUnitsReduction_eq_one x hx hred
 
 /-- On ideles with trivial finite part, only the weight contributes to the character. -/
 theorem character_apply_of_toFiniteIdele_eq_one (p : CriticalPair Φ Q t B) (x : U)
     (hx : IdeleGroup.toFiniteIdele (𝓞 E) E x.val = 1) :
     p.character x = Φ.normOneWeightCharacter (fun w ↦ -(p.negWeight w : ℤ)) x := by
-  have hx' : IdeleGroup.toFiniteIdele (𝓞 E) E x.val ∈ integralUnits (𝓞 E) E :=
-    hx ▸ (integralUnits (𝓞 E) E).one_mem
-  have hone : (⟨IdeleGroup.toFiniteIdele (𝓞 E) E x.val, hx'⟩ : integralUnits (𝓞 E) E) = 1 :=
-    Subtype.ext hx
-  exact p.character_apply_of_integralUnitsReduction_eq_one x hx' fun v ↦ by simp [hone]
+  obtain ⟨ψ, hψ⟩ := p.exists_residueCharacter
+  exact hψ.apply_of_toFiniteIdele_eq_one x hx
 
 /-- A signed weight is the weight of the pair exactly when its weight character agrees with the
 pair's character on norm-one ideles with trivial finite part. -/
@@ -123,6 +126,16 @@ theorem weight_eq_iff (p : CriticalPair Φ Q t B) (e : InfinitePlace E → ℤ) 
   · intro h
     exact Φ.eq_of_normOneWeightCharacter_eq_on_trivialFinite fun x hx ↦
       (p.character_apply_of_toFiniteIdele_eq_one x hx).symm.trans (h x hx)
+
+/-- Any weight presentation of the character, with any tame part on any set of places, gives the
+negative weight of the pair. -/
+theorem negWeight_eq_of_hasWeightTamePart (p : CriticalPair Φ Q t B) {c : InfinitePlace E → ℕ}
+    {Q' : Finset (HeightOneSpectrum (𝓞 E))}
+    {ψ : (v : Q') → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+    (h : Φ.HasWeightTamePart (fun w ↦ -(c w : ℤ)) ψ p.character) : p.negWeight = c := by
+  have hw := (p.weight_eq_iff _).2 h.apply_of_toFiniteIdele_eq_one
+  funext w
+  exact_mod_cast neg_injective (congrFun hw w)
 
 /-- The negative weight is determined by the restriction of the character to ideles with
 trivial finite part, even for pairs with different tame supports and bounds. -/
@@ -201,6 +214,21 @@ theorem IsRamified.exists_isTameFor {p : CriticalPair Φ Q t B} (hp : p.IsRamifi
     ∃ χ, Φ.IsTameFor 𝔪 p.character (fun w ↦ -(p.negWeight w : ℤ)) χ := by
   obtain ⟨-, ψ, hψ, hne⟩ := hp
   exact ⟨_, hψ.isTameFor hne hQ h𝔪⟩
+
+open scoped Classical in
+/-- Let `p` be a ramified pair with tame support `Q`, and `ξ` a character of weight `e` with a tame
+part on a set `Q'` disjoint from `Q`, nontrivial at every place of `Q'`. If `Q ∪ Q'` is the set of
+primes dividing a proper ideal `𝔪`, then the product of the character of `p` and `ξ` is tame for
+`𝔪`, with weight the sum of the two weights and some character of `(𝓞_E ⧸ 𝔪)ˣ`. -/
+theorem IsRamified.exists_isTameFor_mul {p : CriticalPair Φ Q t B} (hp : p.IsRamified)
+    {Q' : Finset (HeightOneSpectrum (𝓞 E))} {e : InfinitePlace E → ℤ}
+    {ψ' : (v : Q') → (IsLocalRing.ResidueField (v.val.adicCompletionIntegers E))ˣ →* Circle}
+    {ξ : U →ₜ* Circle} (hξ : Φ.HasWeightTamePart e ψ' ξ) (hψ' : ∀ v, ψ' v ≠ 1)
+    (hQQ' : Disjoint Q Q') {𝔪 : Ideal (𝓞 E)} (hQ : ∀ v, v ∈ Q ∪ Q' ↔ 𝔪 ≤ v.asIdeal)
+    (h𝔪 : 𝔪 ≠ ⊤) :
+    ∃ χ, Φ.IsTameFor 𝔪 (p.character * ξ) ((fun w ↦ -(p.negWeight w : ℤ)) + e) χ := by
+  obtain ⟨-, ψ, hψ, hne⟩ := hp
+  exact ⟨_, (hψ.mul_union hξ).isTameFor (CMType.extendTamePart_mul_ne_one hQQ' hne hψ') hQ h𝔪⟩
 
 end CriticalPair
 

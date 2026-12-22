@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
+public import TauCeti.Algebra.Group.Subgroup.Map
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
 # Gradings of a Gram matrix
@@ -37,10 +39,16 @@ those of `TauCeti.gradedStringGram m N`.
 * `Matrix.Grading.grade`, `Matrix.Grading.shift`: the grade of an index and the shift.
 * `Matrix.Grading.stringIncl`: the matrix of the string inclusion, with columns the `e_a`.
 * `Matrix.Grading.map`: the image of a grading under a ring homomorphism.
+* `Matrix.Grading.unitaryGroupEquiv`: `U(J)` read in the coordinates of the grading, as the
+  unitary group of the graded Gram matrix.
+* `TauCeti.splitGramGrading`: the canonical grading of `splitGram ϱ (middleGram N)` by
+  `(X, 2ϱ + 1, N, 0)` along `(gradedSplitEquiv X ϱ).symm`.
 
 ## Main results
 
-* `Matrix.Grading.gram_apply_eq_zero_of_grade_add_ne_zero`: `J` pairs only opposite grades.
+* `Matrix.Grading.gram_apply_eq_zero_of_grade_add_ne_zero`,
+  `Matrix.Grading.inv_gram_apply_eq_zero_of_grade_add_ne_zero`: `J` and `J⁻¹` pair only opposite
+  grades.
 * `Matrix.Grading.raisesDegree_shift`: the shift raises the grade by at least `-2`.
 * `Matrix.Grading.gram_mul_apply_symm_inl`: the rows of `J` at `X` are those of the identity.
 * `Matrix.Grading.transpose_stringIncl_mul`: multiplying by the transpose of the string inclusion
@@ -103,6 +111,11 @@ theorem gram_apply (i j : ι) : J i j = gradedGram X m N (Y.indexEquiv i) (Y.ind
   ext a b
   simp [Y.gram_apply]
 
+include Y in
+/-- If `J` is hermitian, so is the graded Gram matrix. -/
+theorem isHermitian_gradedGram [Star R] (hJ : J.IsHermitian) : (gradedGram X m N).IsHermitian :=
+  Y.submatrix_gram ▸ hJ.submatrix _
+
 /-- The **grade** of an index: `0` on `X` and `m - 1 - 2a` on the string vector `e_a`. -/
 def grade : ι → ℤ :=
   gradedGrade X m ∘ Y.indexEquiv
@@ -138,6 +151,21 @@ def stringIncl : Matrix ι (Fin m) R :=
   rw [stringIncl, submatrix_apply, Matrix.one_apply]
 
 end Basic
+
+section Inverse
+
+variable [CommRing R] [Fintype ι] [DecidableEq ι] {J : Matrix ι ι R} {N c : R}
+  (Y : J.Grading X m N c)
+
+/-- **`J⁻¹` pairs only opposite grades.** -/
+theorem inv_gram_apply_eq_zero_of_grade_add_ne_zero {i j : ι}
+    (h : Y.grade i + Y.grade j ≠ 0) : J⁻¹ i j = 0 := by
+  -- `X` is finite, as it embeds in `ι`
+  let : Fintype X := @Fintype.sumLeft X (Fin m) (Fintype.ofEquiv ι Y.indexEquiv)
+  rw [Y.gram_eq, inv_submatrix_equiv]
+  exact inv_gradedGram_apply_eq_zero_of_add_ne_zero (by simpa [grade_def] using h)
+
+end Inverse
 
 /-! ### The shift -/
 
@@ -258,6 +286,54 @@ end NonAssocRing
     (Y : J.Grading X m N c) (f : R →+* S) : (Y.map f).shift = Y.shift.map f := by
   rw [shift_def, shift_def, map_indexEquiv, ← submatrix_map, gradedShift_map]
 
+/-! ### The unitary group in the coordinates of a grading -/
+
+section Unitary
+
+variable [Ring R] [StarRing R] [Fintype ι] [DecidableEq ι] [Fintype X] {J : Matrix ι ι R}
+  {N c : R} (Y : J.Grading X m N c)
+
+/-- The **unitary group in graded coordinates**: reindexing along the identification of a grading
+`Y` of `J` is an isomorphism from `U(J)` onto the unitary group of the graded Gram matrix. -/
+def unitaryGroupEquiv : unitaryGroupOf J ≃* unitaryGroupOf (gradedGram X m N) :=
+  TauCeti.Subgroup.congrOfMapEq (Y.indexEquiv.reindexGL R) <| by
+    rw [Equiv.map_reindexGL_unitaryGroupOf, reindex_apply, Y.submatrix_gram]
+
+/-- In graded coordinates the matrix of `g` is reindexed along the identification. -/
+@[simp] theorem coe_unitaryGroupEquiv (g : unitaryGroupOf J) :
+    ((Y.unitaryGroupEquiv g : GL (X ⊕ Fin m) R) : Matrix (X ⊕ Fin m) (X ⊕ Fin m) R) =
+      ((g : GL ι R) : Matrix ι ι R).submatrix Y.indexEquiv.symm Y.indexEquiv.symm := by
+  rw [unitaryGroupEquiv, TauCeti.Subgroup.coe_congrOfMapEq_apply, Equiv.coe_reindexGL]
+
+/-- Back from graded coordinates, the matrix of `h` is reindexed along the identification. -/
+@[simp] theorem coe_unitaryGroupEquiv_symm (h : unitaryGroupOf (gradedGram X m N)) :
+    ((Y.unitaryGroupEquiv.symm h : GL ι R) : Matrix ι ι R) =
+      ((h : GL (X ⊕ Fin m) R) : Matrix (X ⊕ Fin m) (X ⊕ Fin m) R).submatrix Y.indexEquiv
+        Y.indexEquiv := by
+  rw [unitaryGroupEquiv, TauCeti.Subgroup.coe_congrOfMapEq_symm_apply, Equiv.reindexGL_symm,
+    Equiv.coe_reindexGL, Equiv.symm_symm]
+
+end Unitary
+
 end Grading
 
 end Matrix
+
+namespace TauCeti
+
+/-- For an odd string length `2 * ϱ + 1`, the split Gram matrix
+`splitGram ϱ (middleGram (κ := X) N)` carries a canonical grading by `(X, 2 * ϱ + 1, N, 0)` along
+`(gradedSplitEquiv X ϱ).symm`. -/
+def splitGramGrading {R : Type*} [Zero R] [One R] [Neg R] (X : Type*) [DecidableEq X] (ϱ : ℕ)
+    (N : R) :
+    (splitGram ϱ (middleGram (κ := X) N)).Grading X (2 * ϱ + 1) N 0 where
+  indexEquiv := (gradedSplitEquiv X ϱ).symm
+  gram_eq := by
+    rw [← reindex_gradedGram (R := R) (X := X) ϱ N, Matrix.reindex_apply]
+
+/-- The index identification of `splitGramGrading` is `(gradedSplitEquiv X ϱ).symm`. -/
+@[simp] theorem splitGramGrading_indexEquiv {R : Type*} [Zero R] [One R] [Neg R]
+    (X : Type*) [DecidableEq X] (ϱ : ℕ) (N : R) :
+    (splitGramGrading X ϱ N).indexEquiv = (gradedSplitEquiv X ϱ).symm := (rfl)
+
+end TauCeti

@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.Kernel.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.KilledByRank
 public import TauCeti.CategoryTheory.Monoidal.Cartesian.CommGrp
+import TauCeti.Algebra.Group.Coprime
 import TauCeti.CategoryTheory.Linear.CoprimeKernels
 import TauCeti.CategoryTheory.Preadditive.NSMul
 
@@ -63,8 +64,13 @@ commutative group schemes.
 * `TauCeti.GroupScheme.exists_comp_torsionι_iff`: the points of `G[n]` are the points of `G`
   killed by `n`.
 * `TauCeti.GroupScheme.torsion_zpow_eq_one`: `G[n]` is killed by `n`.
+* `TauCeti.GroupScheme.isIso_torsionMap_of_comp_eq_intCast`: homomorphisms `f : G ⟶ H` and
+  `g : H ⟶ G` whose two composites are multiplication by an integer prime to `n` induce an
+  isomorphism `G[n] ≅ H[n]`.
 * `TauCeti.GroupScheme.isPullback_torsionι`: `G[n]` is the fibre of multiplication by `n` over the
   unit section.
+* `TauCeti.GroupScheme.isPullback_pullback_map_zpow`: base change preserves fibres of
+  multiplication by `n` over the unit section.
 * `TauCeti.GroupScheme.torsionBaseChangeIso_hom_hom_hom_comp_torsionMap`: the base-change
   comparison for the `n`-torsion is natural in `G`.
 * `TauCeti.GroupScheme.isIso_tensorHom_torsionι_comp_mul`: for `G` killed by `m * n` with `m` and
@@ -200,9 +206,6 @@ theorem torsionMulBy_torsionι :
 
 /-- The torsion transition is a homomorphism of group schemes. -/
 instance isMonHom_torsionMulBy : IsMonHom (torsionMulBy G m n) := by
-  have : IsMonHom (𝟙 G.X ^ m) := by
-    rw [← CommGrp.intCast_hom_hom_hom]
-    infer_instance
   unfold torsionMulBy
   infer_instance
 
@@ -379,9 +382,47 @@ theorem torsionMap_comp (f : G ⟶ H) (g : H ⟶ K) (n : ℤ) :
     torsionMap (f ≫ g) n = torsionMap f n ≫ torsionMap g n :=
   torsion_hom_ext K (by simp)
 
+variable (G) in
+/-- Multiplication by `d` on `G` induces multiplication by `d` on `G[n]`. -/
+@[simp]
+theorem torsionMap_intCast (d n : ℤ) :
+    torsionMap (d : End G).asHom n = 𝟙 (torsion G n).X ^ d :=
+  torsion_hom_ext G (by simp [CommGrp.intCast_hom_hom_hom, GrpObj.comp_zpow, GrpObj.zpow_comp])
+
+/-- **Homomorphisms inverse to each other up to an integer prime to `n` are isomorphisms on the
+`n`-torsion.** If `g ≫ f` and `f ≫ g` are multiplication by `d`, with `d` and `n` coprime, then
+`f` induces an isomorphism `G[n] ≅ H[n]`. -/
+theorem isIso_torsionMap_of_comp_eq_intCast (f : G ⟶ H) (g : H ⟶ G) {d n : ℤ}
+    (hfg : f ≫ g = (d : End G).asHom) (hgf : g ≫ f = (d : End H).asHom) (h : IsCoprime d n) :
+    IsIso (torsionMap f n) := by
+  -- A single exponent `a` inverts multiplication by `d` on the `n`-torsion of both `G` and `H`:
+  -- apply the Bézout lemma to the pair of identities in the product of endomorphism groups.
+  obtain ⟨a, ha⟩ := h.exists_zpow_zpow_eq_of_zpow_eq_one
+    (G := ((torsion G n).X ⟶ (torsion G n).X) × ((torsion H n).X ⟶ (torsion H n).X))
+  have key := ha (𝟙 _, 𝟙 _) (Prod.ext (torsion_zpow_eq_one _) (torsion_zpow_eq_one _))
+  refine ⟨torsionMap g n ^ a, ?_, ?_⟩
+  · rw [GrpObj.comp_zpow, ← torsionMap_comp, hfg, torsionMap_intCast]
+    exact congrArg Prod.fst key
+  · rw [GrpObj.zpow_comp, ← torsionMap_comp, hgf, torsionMap_intCast]
+    exact congrArg Prod.snd key
+
 variable (G)
 
 /-! ### Base change of the `n`-torsion -/
+
+/-- **Base change of the kernel of multiplication by `n`.** If `i : A ⟶ B` is the fibre of
+multiplication by `n` on a group object `B` of `Over S` over the unit section, then its base
+change along `f : T ⟶ S` is the fibre of multiplication by `n` on the base change of `B`. -/
+theorem isPullback_pullback_map_zpow {T : Scheme.{u}} (f : T ⟶ S) {A B : Over S} [GrpObj B]
+    {i : A ⟶ B} {n : ℤ} (hi : IsPullback i (toUnit A) (𝟙 B ^ n) η[B]) :
+    IsPullback ((Over.pullback f).map i) (toUnit ((Over.pullback f).obj A))
+      (𝟙 ((Over.pullback f).obj B) ^ n) η[(Over.pullback f).obj B] := by
+  refine (hi.map (Over.pullback f)).of_iso (Iso.refl _) (Iso.refl _)
+    (Functor.Monoidal.εIso (Over.pullback f)).symm (Iso.refl _) ?_ ?_ ?_ ?_
+  · simp
+  · exact toUnit_unique _ _
+  · simp
+  · simp
 
 /-- Base change along `s : T ⟶ S` takes multiplication by `n` on `G` to multiplication by `n` on
 the base change of `G`. -/
@@ -401,12 +442,10 @@ noncomputable def torsionBaseChangeIso {T : Scheme.{u}} (s : T ⟶ S) (n : ℤ) 
 @[reassoc (attr := simp)]
 theorem torsionBaseChangeIso_hom_hom_hom_torsionι {T : Scheme.{u}} (s : T ⟶ S) (n : ℤ) :
     (torsionBaseChangeIso G s n).hom.hom.hom ≫ torsionι ((Over.pullback s).mapCommGrp.obj G) n =
-      (Over.pullback s).map (torsionι G n) := by
-  -- the inclusion of the base change of `G[n]` is the base change of the inclusion of `G[n]`
-  have h := ((Category.assoc _ _ _).trans ((kernelBaseChangeIso s _).hom ≫=
-    kernelIsoOfEq_hom_comp_ι (pullback_mapGrp_map_intCast G s n))).trans
-      (kernelBaseChangeIso_hom_comp_ι s _)
-  exact congrArg (fun f ↦ f.hom.hom) h
+      (Over.pullback s).map (torsionι G n) :=
+  congrArg (fun f ↦ f.hom.hom)
+    (kernelBaseChangeIso_hom_comp_kernelIsoOfEq_hom_comp_ι s _
+      (pullback_mapGrp_map_intCast G s n))
 
 variable {G} in
 /-- The base-change comparison for the `n`-torsion is natural: it intertwines the base change of
