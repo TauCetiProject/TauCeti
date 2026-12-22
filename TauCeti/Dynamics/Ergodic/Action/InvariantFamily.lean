@@ -39,19 +39,17 @@ theorem MeasureTheory.exists_ae_closure_eq_of_forall_ae_smul_eq (R : Type*) [SMu
     (he : ∀ r : R, ∀ᵐ x ∂μ, D (r • x) = D x) :
     ∃ C : Set Y, ∀ᵐ x ∂μ, closure (D x) = C := by
   obtain ⟨B, hb, _, hB⟩ := exists_countable_basis Y
-  let H := {U : Set Y | ∀ᵐ x ∂μ, (U ∩ D x).Nonempty}
-  have ha : ∀ᵐ x ∂μ, ∀ U ∈ B, (U ∩ D x).Nonempty ↔ U ∈ H := by
+  have ha : ∀ᵐ x ∂μ, ∀ U ∈ B, (U ∩ D x).Nonempty ↔ ∀ᵐ y ∂μ, (U ∩ D y).Nonempty := by
     refine (ae_ball_iff hb).mpr fun U hu ↦ ?_
     have hc := MeasureTheory.aeconst_of_forall_preimage_smul_ae_eq R (hm U (hB.isOpen hu))
       (fun r ↦ by
         filter_upwards [he r] with x hx
         simp [hx])
-    by_cases h : U ∈ H
-    · exact Eventually.mono (show ∀ᵐ x ∂μ, (U ∩ D x).Nonempty from h)
-        fun _ hx ↦ iff_of_true hx h
-    have hn := (eventuallyEmptyOrUniv_iff.mp hc).resolve_left h
-    exact hn.mono fun _ hx ↦ iff_of_false hx h
-  refine ⟨{v | ∀ U ∈ B, v ∈ U → U ∈ H}, ha.mono fun x hx ↦ ?_⟩
+    by_cases h : ∀ᵐ x ∂μ, (U ∩ D x).Nonempty
+    · exact h.mono fun _ hx ↦ iff_of_true hx h
+    simp only [eventuallyEmptyOrUniv_iff, mem_ofPred_eq] at hc
+    exact (hc.resolve_left h).mono fun _ hx ↦ iff_of_false hx h
+  refine ⟨{v | ∀ U ∈ B, v ∈ U → ∀ᵐ x ∂μ, (U ∩ D x).Nonempty}, ha.mono fun x hx ↦ ?_⟩
   ext v
   rw [hB.mem_closure_iff, mem_ofPred_eq]
   exact forall_congr' fun U ↦ forall_congr' fun hu ↦ forall_congr' fun _ ↦ hx U hu
