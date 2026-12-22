@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.STFT.Localization.Trace
 public import TauCeti.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Algebra.Algebra.Spectrum.Quasispectrum
 import TauCeti.Analysis.InnerProductSpace.Positive.Basic
+import TauCeti.Analysis.Normed.Operator.Spectrum
 
 /-!
 # Time-frequency concentration
@@ -157,8 +158,8 @@ theorem eq_setIntegral_of_concentration_eq_smul (hΩ : MeasurableSet Ω)
 
 /-- A full Hilbert basis of eigenvectors, with real eigenvalues indexed with multiplicity.
 Vectors in the kernel are included. -/
-theorem exists_hilbertBasis_concentration (g : H) (hΩ : MeasurableSet Ω)
-    (hfin : volume Ω ≠ ∞) :
+theorem exists_hilbertBasis_concentration_apply_eq_smul (g : H)
+    (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞) :
     ∃ (s : Set H) (b : HilbertBasis s ℂ H) (μ : s → ℝ),
       ∀ i, concentration g hΩ (b i) = (μ i : ℂ) • b i := by
   obtain ⟨s, b, ν, hb, hev⟩ :=
@@ -184,21 +185,13 @@ theorem hasSum_concentration_eigenvalues (hg : ‖g‖ = 1) (hΩ : MeasurableSet
     ContinuousLinearMap.hasSum_eigenvalues_re_trace b
       (concentration_mem_traceClass g hΩ hfin) he
 
-private theorem concentration_eigenvalue_mem_spectrum (hΩ : MeasurableSet Ω)
-    {f : H} (hf : f ≠ 0) {a : ℝ} (he : concentration g hΩ f = (a : ℂ) • f) :
-    a ∈ spectrum ℝ (concentration g hΩ) := by
-  apply (spectrum.algebraMap_mem_iff ℂ).mp
-  rw [ContinuousLinearMap.spectrum_eq]
-  exact Module.End.HasEigenvalue.mem_spectrum
-    (Module.End.hasEigenvalue_of_hasEigenvector ⟨Module.End.mem_eigenspace_iff.mpr he, hf⟩)
-
 /-- For a window of norm at most one, every real eigenvalue lies in `[0, 1]`. -/
 theorem concentration_eigenvalue_mem_Icc (hg : ‖g‖ ≤ 1) (hΩ : MeasurableSet Ω)
     {f : H} (hf : f ≠ 0) {a : ℝ} (he : concentration g hΩ f = (a : ℂ) • f) :
     a ∈ Set.Icc (0 : ℝ) 1 :=
   spectrum_subset_Icc_of_nonneg_of_le_algebraMap (concentration_nonneg g hΩ)
     (by simpa only [map_one] using concentration_le_one hg hΩ)
-    (concentration_eigenvalue_mem_spectrum hΩ hf he)
+    ((concentration g hΩ).mem_spectrum_of_apply_eq_algebraMap_smul hf he)
 
 /-- The operator norm also admits a bound by the volume times the squared window norm. -/
 theorem norm_concentration_le_volume_mul (g : H) (hΩ : MeasurableSet Ω)
@@ -216,8 +209,9 @@ theorem concentration_eigenvalue_le_min (hg : ‖g‖ ≤ 1) (hΩ : MeasurableSe
     a ≤ min 1 (volume.real Ω) := by
   refine le_min (concentration_eigenvalue_mem_Icc hg hΩ hf he).2
     (le_trans ?_ ((norm_concentration_le_volume_mul g hΩ hfin).trans ?_))
-  · exact (Real.le_norm_self a).trans
-      (spectrum.norm_le_norm_of_mem (concentration_eigenvalue_mem_spectrum hΩ hf he))
+  · have ha : a ∈ spectrum ℝ (concentration g hΩ) :=
+      (concentration g hΩ).mem_spectrum_of_apply_eq_algebraMap_smul hf he
+    exact (Real.le_norm_self a).trans (spectrum.norm_le_norm_of_mem ha)
   · exact mul_le_of_le_one_right measureReal_nonneg ((sq_le_one_iff₀ (norm_nonneg _)).mpr hg)
 
 end TauCeti.TimeFrequencyAnalysis

@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.Set.Card
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import Mathlib.Topology.Algebra.Order.Field
-import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # Order lemmas for infinite sums and products
@@ -44,9 +43,9 @@ theorem HasSum.finite_and_ncard_le_of_le {ι K : Type*} [Field K] [LinearOrder K
     {f : ι → K} {a c : K} {s : Set ι} (hf : HasSum f a) (hc : 0 < c)
     (hs : ∀ i ∈ s, c ≤ f i) (h : ∀ i ∉ s, 0 ≤ f i) :
     s.Finite ∧ (s.ncard : K) ≤ a / c := by
+  have hsmall := hf.summable.tendsto_cofinite_zero.eventually_lt_const hc
   have hfin : s.Finite :=
-    (TauCeti.finite_setOf_le_of_tendsto_cofinite_zero hf.summable.tendsto_cofinite_zero hc).subset
-      fun i hi ↦ hs i hi
+    (Filter.eventually_cofinite.mp hsmall).subset fun i hi ↦ (hs i hi).not_gt
   refine ⟨hfin, (le_div_iff₀ hc).mpr ?_⟩
   rw [Set.ncard_eq_toFinset_card s hfin, ← nsmul_eq_mul]
   exact (hfin.toFinset.card_nsmul_le_sum f c fun i hi ↦ hs i (by simpa using hi)).trans

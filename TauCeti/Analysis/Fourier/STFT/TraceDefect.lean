@@ -13,10 +13,11 @@ import TauCeti.MeasureTheory.Integral.Bochner.Set
 /-!
 # Trace defect and transition eigenvalues
 
-For a unit window, the trace of `T - T²` measures STFT energy crossing from a
-region to its complement. In a Hilbert eigenbasis each eigenvalue `a` contributes
-`a * (1 - a)`, so this energy bounds the number of eigenvalues away from both
-endpoints, counted with multiplicity.
+For a unit window, `re_trace_concentration_sub_sq` identifies the real part of
+the trace of `T - T²` with the STFT energy crossing from a region to its complement.
+By `hasSum_re_trace_concentration_sub_sq`, each eigenvalue `a` contributes `a * (1 - a)`.
+Thus `finite_and_ncard_le_re_trace_concentration_sub_sq_div` bounds the number of
+eigenvalues in `[δ, 1 - δ]`, counted with multiplicity.
 
 Compare Abreu–Gröchenig–Romero, *On accumulated spectrograms*, Lemma 2.1,
 (21)–(22), p. 9, for the two traces on compact regions. We only require
@@ -64,7 +65,8 @@ theorem berezin_concentration (u g : H) (hΩ : MeasurableSet Ω) (z : E × E) :
 variable {g : Lp ℂ 2 (volume : Measure E)}
 
 /-- The trace defect is precisely the energy leaking across the boundary of the region. -/
-theorem concentration_defect (hg : ‖g‖ = 1) (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞) :
+theorem re_trace_concentration_sub_sq (hg : ‖g‖ = 1) (hΩ : MeasurableSet Ω)
+    (hfin : volume Ω ≠ ∞) :
     (concentration g hΩ - concentration g hΩ ^ 2).trace.re =
       ∫ z in Ω, ∫ w in Ωᶜ, ‖stft g g (w - z)‖ ^ 2 := by
   rw [sq]
@@ -77,7 +79,7 @@ theorem concentration_defect (hg : ‖g‖ = 1) (hΩ : MeasurableSet Ω) (hfin :
 variable {ι : Type*} {b : HilbertBasis ι ℂ (Lp ℂ 2 (volume : Measure E))} {μ : ι → ℝ}
 
 /-- The trace defect as a sum over any full Hilbert eigenbasis. -/
-theorem hasSum_concentration_defect (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞)
+theorem hasSum_re_trace_concentration_sub_sq (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞)
     (he : ∀ i, concentration g hΩ (b i) = (μ i : ℂ) • b i) :
     HasSum (fun i ↦ μ i * (1 - μ i)) (concentration g hΩ - concentration g hΩ ^ 2).trace.re := by
   have ht := concentration_mem_traceClass g hΩ hfin
@@ -92,13 +94,14 @@ theorem hasSum_concentration_defect (hΩ : MeasurableSet Ω) (hfin : volume Ω �
 /-- Count transition eigenvalues by basis index, so repeated eigenvalues count
 with multiplicity. For `δ = 1/2` this bounds the multiplicity of `1/2` by four
 times the trace defect. -/
-theorem finite_and_ncard_le_concentration_defect (hg : ‖g‖ ≤ 1) (hΩ : MeasurableSet Ω)
-    (hfin : volume Ω ≠ ∞) (he : ∀ i, concentration g hΩ (b i) = (μ i : ℂ) • b i)
+theorem finite_and_ncard_le_re_trace_concentration_sub_sq_div (hg : ‖g‖ ≤ 1)
+    (hΩ : MeasurableSet Ω) (hfin : volume Ω ≠ ∞)
+    (he : ∀ i, concentration g hΩ (b i) = (μ i : ℂ) • b i)
     {δ : ℝ} (hδ : 0 < δ) (hδ' : δ < 1) :
     {i | μ i ∈ Set.Icc δ (1 - δ)}.Finite ∧
       ({i | μ i ∈ Set.Icc δ (1 - δ)}.ncard : ℝ) ≤
         (concentration g hΩ - concentration g hΩ ^ 2).trace.re / (δ * (1 - δ)) := by
-  apply (hasSum_concentration_defect hΩ hfin he).finite_and_ncard_le_of_le
+  apply (hasSum_re_trace_concentration_sub_sq hΩ hfin he).finite_and_ncard_le_of_le
     (mul_pos hδ (sub_pos.mpr hδ'))
   · rintro i ⟨hl, hu⟩
     nlinarith [mul_nonneg (sub_nonneg.mpr hl) (sub_nonneg.mpr hu)]
