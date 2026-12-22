@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
-import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Classes of adelic frames with a rational matrix
@@ -29,24 +28,24 @@ class exactly when they are conjugate in `U(J)`, so the conjugacy classes of `U(
 
 * `TauCeti.FrameClass E ι`: the orbits of `GL_n(E)` on the pairs `(x G_f, y)`.
 * `TauCeti.FrameClass.mk x y`: the class of `(x G_f, y)`.
+* `TauCeti.FrameClass.lift`: the function on classes defined by a function of `(x, y)` that is
+  constant on classes.
 * `TauCeti.FrameClass.charpoly`: the characteristic polynomial of `y`, which only depends on the
   class.
 * `TauCeti.FramedHermitianSpace.frameClass V γ`: the class of a rational point `γ` of `V`.
 
 ## Main results
 
-* `TauCeti.FramedHermitianSpace.inv_frame_mul_map_mul_frame_mem_iff`: `x_f⁻¹ z x'_f` lies in `G_f`
-  exactly when `z* J z = J'`.
 * `TauCeti.FramedHermitianSpace.frameClass_eq_frameClass_iff`: equality of classes for two spaces.
-* `TauCeti.FramedHermitianSpace.frameClass_eq_iff_isConj`: equality of classes in one space is
-  conjugacy.
+* `TauCeti.FramedHermitianSpace.frameClass_eq_frameClass_iff_isConj`: equality of classes in one
+  space is conjugacy.
 
 ## Attribution
 
-Adapted from https://github.com/leanprover-community/riemann-hypothesis at commit bc0e48a9c6
-(Apache 2.0), file `src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean`, declarations
-`New.FrameClass`, `New.frameClass`, `New.frameClass_eq_iff`, `New.Space.mem_U_one_iff_gram_eq` and
-`New.Space.frameClass_eq_iff_mem_orbit`.
+Adapted from `New.FrameClass`, `New.frameClass`, `New.frameClass_eq_iff` and
+`New.Space.frameClass_eq_iff_mem_orbit` in `src/Lib/Adelic/TraceFormula/OrbitalUnfolding.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0;
+descended from https://github.com/lsernau/grh-lean).
 -/
 
 public section
@@ -110,52 +109,38 @@ theorem mk_map_mul_conj (z : GL ι E) (x : GL ι 𝔸ᶠ[E]) (y : GL ι E) :
     mk (GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * x) (z * y * z⁻¹) = mk x y :=
   mk_eq_mk_iff.2 ⟨z, by simp [one_mem], rfl⟩
 
+/-- A function `f x y` of a frame `x ∈ GL_n(𝔸_f)` and a matrix `y ∈ GL_n(E)` that is constant on
+classes defines a function on `FrameClass E ι`. -/
+def lift {α : Sort*} (f : GL ι 𝔸ᶠ[E] → GL ι E → α)
+    (h : ∀ (x x' : GL ι 𝔸ᶠ[E]) (y y' z : GL ι E),
+      x⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * x' ∈ finiteAdelicUnitaryGroup E ι →
+      z * y' * z⁻¹ = y → f x y = f x' y') : FrameClass E ι → α :=
+  Quotient.lift (fun a ↦ f a.1 a.2) fun a b ⟨z, hz, hy⟩ ↦ h a.1 b.1 a.2 b.2 z hz hy
+
+/-- The lift of `f` takes the value `f x y` at the class of `(x, y)`. -/
+@[simp]
+theorem lift_mk {α : Sort*} (f : GL ι 𝔸ᶠ[E] → GL ι E → α)
+    (h : ∀ (x x' : GL ι 𝔸ᶠ[E]) (y y' z : GL ι E),
+      x⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * x' ∈ finiteAdelicUnitaryGroup E ι →
+      z * y' * z⁻¹ = y → f x y = f x' y') (x : GL ι 𝔸ᶠ[E]) (y : GL ι E) :
+    lift f h (mk x y) = f x y :=
+  (rfl)
+
 /-- The characteristic polynomial of the rational matrix of a class. -/
 def charpoly : FrameClass E ι → Polynomial E :=
-  Quotient.lift (fun a ↦ (a.2 : Matrix ι ι E).charpoly) fun a b ⟨z, _, h⟩ ↦ by
-    simp [← h]
+  lift (fun _ y ↦ (y : Matrix ι ι E).charpoly) fun _ _ _ _ z _ h ↦ by simp [← h]
 
 /-- The characteristic polynomial of the class of `(x, y)` is that of `y`. -/
 @[simp]
 theorem charpoly_mk (x : GL ι 𝔸ᶠ[E]) (y : GL ι E) :
     (mk x y).charpoly = (y : Matrix ι ι E).charpoly :=
-  (rfl)
+  lift_mk _ _ x y
 
 end FrameClass
 
 namespace FramedHermitianSpace
 
 variable {s s' : ι → ℤˣ} (V : FramedHermitianSpace E s) (V' : FramedHermitianSpace E s')
-
-/-- **Rational isometries in terms of frames.** Let `x_f` and `x'_f` be the finite frames of
-`V = (J, x)` and `V' = (J', x')`. A rational matrix `z` satisfies `z* J z = J'` exactly when
-`x_f⁻¹ z x'_f` lies in the finite adelic unitary group `G_f`. -/
-theorem inv_frame_mul_map_mul_frame_mem_iff {z : GL ι E} :
-    V.frame.2⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * V'.frame.2 ∈
-        finiteAdelicUnitaryGroup E ι ↔
-      star (z : Matrix ι ι E) * V.gram * z = V'.gram := by
-  have h_inj := FiniteAdeleRing.algebraMap_injective E (RingOfIntegers.not_isField E)
-  -- With `u = x_f⁻¹ z x'_f`, `u* u = x'_f* (z* J z) x'_f`, since `(x_f⁻¹)* x_f⁻¹ = J`.
-  have h_gram : star (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) * (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) =
-      V.gram.map (algebraMap E 𝔸ᶠ[E]) := by
-    rw [V.star_inv_frame_snd, Units.mul_inv_cancel_right]
-  have h_map : (star (z : Matrix ι ι E) * V.gram * z).map (algebraMap E 𝔸ᶠ[E]) =
-      star ((z : Matrix ι ι E).map (algebraMap E 𝔸ᶠ[E])) * V.gram.map (algebraMap E 𝔸ᶠ[E]) *
-        (z : Matrix ι ι E).map (algebraMap E 𝔸ᶠ[E]) :=
-    (conjTranspose_map_mul_mul (f := algebraMap E 𝔸ᶠ[E]) (fun a ↦ algebraMap_star_comm a)
-      _ _ _).symm
-  have h_star : star ((V.frame.2⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * V'.frame.2 :
-      GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) *
-        (V.frame.2⁻¹ * GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) z * V'.frame.2 : GL ι 𝔸ᶠ[E]) =
-      star (V'.frame.2 : Matrix ι ι 𝔸ᶠ[E]) *
-        (star (z : Matrix ι ι E) * V.gram * z).map (algebraMap E 𝔸ᶠ[E]) * V'.frame.2 := by
-    rw [h_map, ← h_gram]
-    simp only [Units.val_mul, GeneralLinearGroup.val_map_apply, star_mul, mul_assoc]
-  rw [finiteAdelicUnitaryGroup, ← unitaryGroupOf_one, mem_unitaryGroupOf_iff, Matrix.mul_one,
-    h_star]
-  refine ⟨fun h ↦ Matrix.map_injective h_inj ?_, fun h ↦ h ▸ V'.star_mul_gram_mul_snd⟩
-  exact V'.frame.2.isUnit.star.mul_left_cancel
-    (V'.frame.2.isUnit.mul_right_cancel (h.trans V'.star_mul_gram_mul_snd.symm))
 
 /-- The class of a rational point `γ` of `V = (J, x)`: the class of `(x_f, γ)`, for `x_f` the finite
 component of the frame. -/
@@ -179,11 +164,11 @@ theorem charpoly_frameClass (γ : unitaryGroupOf V.gram) :
 theorem frameClass_eq_frameClass_iff {γ : unitaryGroupOf V.gram} {γ' : unitaryGroupOf V'.gram} :
     V.frameClass γ = V'.frameClass γ' ↔ ∃ z : GL ι E,
       star (z : Matrix ι ι E) * V.gram * z = V'.gram ∧ z * γ' * z⁻¹ = (γ : GL ι E) := by
-  simp only [frameClass_def, FrameClass.mk_eq_mk_iff, inv_frame_mul_map_mul_frame_mem_iff]
+  simp only [frameClass_def, FrameClass.mk_eq_mk_iff, inv_frame_snd_mul_map_mul_frame_snd_mem_iff]
 
 /-- **Classes in one space are conjugacy classes**: two rational points of `V = (J, x)` have the
 same class exactly when they are conjugate in `U(J)`. -/
-theorem frameClass_eq_iff_isConj {γ δ : unitaryGroupOf V.gram} :
+theorem frameClass_eq_frameClass_iff_isConj {γ δ : unitaryGroupOf V.gram} :
     V.frameClass γ = V.frameClass δ ↔ IsConj γ δ := by
   rw [frameClass_eq_frameClass_iff, isConj_comm, isConj_iff]
   refine ⟨fun ⟨z, hz, h⟩ ↦ ⟨⟨z, mem_unitaryGroupOf_iff.2 hz⟩, Subtype.ext h⟩,
