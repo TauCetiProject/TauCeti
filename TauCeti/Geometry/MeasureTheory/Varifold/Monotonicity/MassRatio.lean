@@ -138,27 +138,16 @@ private theorem firstVariation_radialCutoffField_le [IsFiniteMeasureOnCompacts V
   rw [← ofReal_norm, ENNReal.ofReal_le_ofReal_iff (by positivity)] at hδ
   exact (le_abs_self _).trans hδ
 
-/-- In the weighted monotonicity identity with weight `1`, the term with the normal part of
+/-- In the weighted monotonicity identity with weight `1`, the integral of the normal part of
 `y - x` has a nonnegative derivative in the radius when the profile `φ` is non-increasing. -/
-private theorem deriv_integral_comp_norm_sub_div_mul_normal_nonneg [IsFiniteMeasureOnCompacts V]
-    {ρ : ℝ} (hφ : ContDiff ℝ 1 φ) (hφ1 : ∀ t, 1 ≤ t → φ t = 0) (hφa : Antitone φ) (hρ : 0 < ρ)
-    (hρW : closedBall x ρ ⊆ W) :
-    0 ≤ deriv (fun s ↦ ∫ p, φ (‖(p.1 : E) - x‖ / s) *
-      (1 * (‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 / ‖(p.1 : E) - x‖ ^ 2)) ∂V) ρ := by
+private theorem exists_hasDerivAt_integral_comp_norm_sub_div_mul_normal_nonneg
+    [IsFiniteMeasureOnCompacts V] {ρ : ℝ} (hφ : ContDiff ℝ 1 φ) (hφ1 : ∀ t, 1 ≤ t → φ t = 0)
+    (hφa : Antitone φ) (hρ : 0 < ρ) (hρW : closedBall x ρ ⊆ W) :
+    ∃ J, 0 ≤ J ∧ HasDerivAt (fun s ↦ ∫ p, φ (‖(p.1 : E) - x‖ / s) *
+      (1 * (‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 / ‖(p.1 : E) - x‖ ^ 2)) ∂V) J ρ := by
   obtain ⟨R, hρR, hRW⟩ := W.isOpen.exists_gt_closedBall_subset hρW
-  have hy : Continuous fun p : W × grassmannian ℝ E k ↦ (p.1 : E) :=
-    continuous_subtypeVal.comp continuous_fst
-  have hPv : Continuous fun p : W × grassmannian ℝ E k ↦ (p.2 : E →L[ℝ] E) (p.1 - x) :=
-    (continuous_subtypeVal.comp continuous_snd).clm_apply (hy.sub continuous_const)
-  -- The normal part `|P^⊥(y - x)|² / |y - x|²` lies in `[0, 1]`.
-  have hJ := hasDerivAt_integral_comp_norm_sub_div_mul (V := V) hφ hφ1 hρ hρR hRW
-    (c := fun p ↦ 1 * (‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 / ‖(p.1 : E) - x‖ ^ 2))
-    (B := 1) (measurable_const.mul ((((hy.sub continuous_const).sub hPv).norm.measurable.pow_const
-      2).div ((hy.sub continuous_const).norm.measurable.pow_const 2))).aestronglyMeasurable
-    fun p _ ↦ by
-      rw [one_mul]
-      exact abs_norm_sub_apply_sq_div_le_one p.2.property _
-  rw [hJ.deriv]
+  refine ⟨_, ?_, hasDerivAt_integral_comp_norm_sub_div_mul_normal hφ hφ1 hρ hρR hRW
+    aestronglyMeasurable_const (B := 1) fun _ _ ↦ by simp⟩
   exact mul_nonneg_of_nonpos_of_nonpos (neg_nonpos.2 (inv_nonneg.2 hρ.le))
     (integral_nonpos fun p ↦ mul_nonpos_of_nonpos_of_nonneg
       (mul_nonpos_of_nonneg_of_nonpos (by positivity) hφa.deriv_nonpos) (by positivity))
@@ -181,12 +170,14 @@ theorem monotoneOn_exp_mul_zpow_neg_mul_integral_comp_norm_sub_div [IsFiniteMeas
     -- The weighted monotonicity identity for the weight `1`.
     have hid := hasDerivAt_zpow_neg_mul_integral_comp_norm_sub_div_mul (V := V)
       (h := fun _ ↦ (1 : ℝ)) hφ hφ0 hφ1 contDiffOn_const hρ hρW
+    obtain ⟨J, hJ0, hJ⟩ :=
+      exists_hasDerivAt_integral_comp_norm_sub_div_mul_normal_nonneg (V := V) hφ hφ1 hφa hρ hρW
+    rw [hJ.deriv] at hid
     simp only [mul_one, fderiv_fun_const] at hid
     have hfd :
         ∫ p, φ (‖(p.1 : E) - x‖ / ρ) * (0 : E →L[ℝ] ℝ) ((p.2 : E →L[ℝ] E) (p.1 - x)) ∂V = 0 :=
       by simp
     rw [hfd, zero_sub] at hid
-    have hJ0 := deriv_integral_comp_norm_sub_div_mul_normal_nonneg (V := V) hφ hφ1 hφa hρ hρW
     -- The first variation term is controlled by `Λ`.
     have hδ := firstVariation_radialCutoffField_le hV (fun t ht ↦ hΛ t ⟨ht.1, ht.2.trans hρρ₀⟩)
       hφ hφ0 hφ1 hφa hρ hρW
@@ -202,9 +193,7 @@ theorem monotoneOn_exp_mul_zpow_neg_mul_integral_comp_norm_sub_div [IsFiniteMeas
     have hexp : HasDerivAt (fun s ↦ Real.exp (Λ * s)) (Real.exp (Λ * ρ) * Λ) ρ := by
       simpa using ((hasDerivAt_id ρ).const_mul (Λ : ℝ)).exp
     refine ⟨_, ?_, hexp.mul hid⟩
-    have key : 0 ≤ Λ * (ρ ^ (-(k : ℤ)) * I) + (ρ ^ (-(k : ℤ)) * deriv (fun s ↦
-        ∫ p, φ (‖(p.1 : E) - x‖ / s) * (1 * (‖(p.1 : E) - x - (p.2 : E →L[ℝ] E) (p.1 - x)‖ ^ 2 /
-          ‖(p.1 : E) - x‖ ^ 2)) ∂V) ρ + ρ ^ (-(k : ℤ) - 1) * -δ) := by
+    have key : 0 ≤ Λ * (ρ ^ (-(k : ℤ)) * I) + (ρ ^ (-(k : ℤ)) * J + ρ ^ (-(k : ℤ) - 1) * -δ) := by
       have := mul_nonneg (zpow_nonneg hρ.le (-(k : ℤ))) hJ0
       linarith
     convert mul_nonneg (Real.exp_pos (Λ * ρ)).le key using 1
@@ -221,15 +210,6 @@ theorem monotoneOn_exp_mul_zpow_neg_mul_integral_comp_norm_sub_div [IsFiniteMeas
     rwa [hd.deriv]
 
 /-! ### Sharp balls -/
-
-/-- The cut-off profiles `radialCutoffDeriv (n + 1)` are constant near `0`. -/
-private theorem radialCutoffDeriv_add_one_eventuallyEq (n : ℕ) :
-    TauCeti.radialCutoffDeriv (n + 1) =ᶠ[𝓝 0] fun _ ↦ TauCeti.radialCutoffDeriv (n + 1) 0 := by
-  filter_upwards [Iic_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2)] with t (ht : t ≤ 1 / 2)
-  rw [TauCeti.radialCutoffDeriv_zero]
-  refine TauCeti.radialCutoffDeriv_eq_one ?_
-  push_cast
-  nlinarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
 
 /-- The smooth cut-offs of a closed ball contained in `W` give the weight of the open ball in the
 limit. -/
@@ -268,7 +248,10 @@ private theorem monotoneOn_exp_mul_zpow_neg_mul_measureReal_ball [IsFiniteMeasur
       (Real.exp (Λ * s))
   exact le_of_tendsto_of_tendsto' (hlim hσ) (hlim hρ) fun n ↦
     monotoneOn_exp_mul_zpow_neg_mul_integral_comp_norm_sub_div hV hρ₀ hΛ
-      (TauCeti.contDiff_radialCutoffDeriv (n + 1)) (radialCutoffDeriv_add_one_eventuallyEq n)
+      (TauCeti.contDiff_radialCutoffDeriv (n + 1))
+      (by
+        rw [TauCeti.radialCutoffDeriv_zero]
+        exact TauCeti.radialCutoffDeriv_eventuallyEq_one n.succ_ne_zero)
       (fun _ ↦ TauCeti.radialCutoffDeriv_of_one_le) (TauCeti.antitone_radialCutoffDeriv (n + 1))
       hσ hρ hσρ
 
