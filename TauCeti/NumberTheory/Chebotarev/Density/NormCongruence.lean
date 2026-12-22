@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
-public import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Algebra.Group.Conj
 import TauCeti.FieldTheory.Galois.Restriction
@@ -14,6 +13,8 @@ import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligibl
 import TauCeti.NumberTheory.Chebotarev.Crossing.CompositumFrobenius
 import TauCeti.NumberTheory.Cyclotomic.Aut
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
+import TauCeti.NumberTheory.Padics.HeightOneSpectrum.Norm
 
 /-!
 # Frobenius fibres with a prescribed norm residue

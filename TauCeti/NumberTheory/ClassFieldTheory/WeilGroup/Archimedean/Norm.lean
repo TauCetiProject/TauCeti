@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.Basic
+public import TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.ArtinMap
+public import TauCeti.Topology.Algebra.Group.TopologicalAbelianization.Lift
 import Mathlib.Algebra.Order.Ring.Abs
 import TauCeti.RingTheory.Norm.Complex
 
@@ -15,6 +16,21 @@ import TauCeti.RingTheory.Norm.Complex
 For the complex Weil group the normalized absolute value is `z ↦ |z|²`. For the real Weil
 group it is the absolute value of the reciprocity norm, so it restricts to the complex norm and
 sends `j` to `1`. Both are continuous homomorphisms into the group of positive real units.
+
+The identifications `W_ℂ = ℂˣ` and `W_ℝ^ab ≅ ℝˣ` (`WeilGroupReal.topologicalAbelianizationEquiv`,
+through the reciprocity norm) send `x` to an element of Weil norm `|x|_v`, the normalized
+absolute value; they belong to the geometric normalization of reciprocity. The
+arithmetic normalization, the one of the nonarchimedean Artin map `weilArtinMap`, composes them
+with `x ↦ x⁻¹`: `WeilGroupComplex.localWeilArtinEquiv` and `WeilGroupReal.localWeilArtinEquiv`
+(in `TauCeti.NumberTheory.ClassFieldTheory.WeilGroup.Archimedean.ArtinMap`). For these the Weil
+norm of the Artin symbol of `x` is the inverse `|x|_v⁻¹` of the normalized absolute value, `|x|²`
+at `ℂ` and `|x|` at `ℝ`, as at every nonarchimedean place
+(`coe_weilAbsNormAbelianization_weilArtinMap`).
+
+## References
+
+* B. H. Gross, M. Reeder, *Arithmetic invariants of discrete Langlands parameters*, §2.
+* T. J. Haines, *The stable Bernstein center and test functions for Shimura varieties*, §4.
 -/
 
 public section
@@ -56,6 +72,11 @@ theorem absNorm_surjective : Function.Surjective absNorm := by
   obtain ⟨z, hz⟩ := mem_normGroup_iff.mp hr
   exact ⟨z, Subtype.ext (Units.ext ((Algebra.norm_complex_apply _).symm.trans hz))⟩
 
+/-- The Weil norm of the arithmetic Artin symbol of `z ∈ ℂˣ` is `|z|_ℂ⁻¹ = (|z|²)⁻¹`. -/
+theorem coe_absNorm_localWeilArtinEquiv (z : ℂˣ) :
+    ((absNorm (localWeilArtinEquiv z) : ℝˣ) : ℝ) = (‖(z : ℂ)‖ ^ 2)⁻¹ := by
+  rw [localWeilArtinEquiv_apply, coe_absNorm, Units.val_inv_eq_inv_val, norm_inv, inv_pow]
+
 end WeilGroupComplex
 
 namespace WeilGroupReal
@@ -95,6 +116,30 @@ theorem absNorm_surjective : Function.Surjective absNorm := by
   intro r
   obtain ⟨z, hz⟩ := WeilGroupComplex.absNorm_surjective r
   exact ⟨includeComplex z, (absNorm_includeComplex z).trans hz⟩
+
+/-- The positive Weil norm on the topological abelianization of `W_ℝ`, through which `absNorm`
+factors. -/
+def absNormAbelianization : TopologicalAbelianization WeilGroupReal →ₜ* Units.posSubgroup ℝ :=
+  TopologicalAbelianization.lift absNorm
+
+/-- The norm on the abelianization agrees with the Weil norm on representatives. -/
+@[simp]
+theorem absNormAbelianization_mk (w : WeilGroupReal) :
+    absNormAbelianization (w : TopologicalAbelianization WeilGroupReal) = absNorm w :=
+  TopologicalAbelianization.lift_mk _ _
+
+/-- The norm on the abelianization is the absolute value of its image in `ℝˣ`. -/
+@[simp]
+theorem coe_absNormAbelianization (w : TopologicalAbelianization WeilGroupReal) :
+    ((absNormAbelianization w : ℝˣ) : ℝ) = |(topologicalAbelianizationEquiv w : ℝ)| := by
+  induction w using QuotientGroup.induction_on with
+  | H w => simp
+
+/-- The Weil norm of the arithmetic Artin symbol of `x ∈ ℝˣ` is `|x|⁻¹`. -/
+theorem coe_absNormAbelianization_localWeilArtinEquiv (x : ℝˣ) :
+    ((absNormAbelianization (localWeilArtinEquiv x) : ℝˣ) : ℝ) = |(x : ℝ)|⁻¹ := by
+  rw [coe_absNormAbelianization, topologicalAbelianizationEquiv_localWeilArtinEquiv,
+    Units.val_inv_eq_inv_val, abs_inv]
 
 end WeilGroupReal
 
