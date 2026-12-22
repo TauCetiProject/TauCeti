@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Point
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
+import TauCeti.Algebra.Group.Coprime
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 
 /-!
@@ -30,10 +31,17 @@ are equal: the `n`-torsion does not ramify when multiplication by `n` is unramif
   set where two points killed by `n` agree is open and closed.
 * `TauCeti.GroupScheme.eq_of_zpow_eq_one_of_comp_eq`: for `G` separated and `Z` connected, two
   points killed by `n` that agree after composition with some `W ⟶ Z`, `W` nonempty, are equal.
+* `TauCeti.GroupScheme.eq_one_of_zpow_eq_one_of_comp_zpow_eq_one`: for `G` separated and `Z`
+  connected, a point killed by `n` whose composition with some `W ⟶ Z`, `W` nonempty, is killed by
+  an integer prime to `n` is the unit point.
 
 ## References
 
 * The Stacks Project, Tag 024T.
+* `TauCeti.GroupScheme.eq_one_of_zpow_eq_one_of_comp_zpow_eq_one` is adapted from a step of
+  `New.ThetaObject.HasSpanningCoords.eq_zero_of_isTranslationLift` in
+  `src/Lib/Shimura/ThetaModuli/ThetaFamilyRigidity.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0).
 -/
 
 public section
@@ -98,5 +106,18 @@ theorem eq_of_zpow_eq_one_of_comp_eq [IsSeparated G.hom] [Unramified (𝟙 G ^ n
   have : IsIso ((Over.forget S).map (equalizer.ι x y)) := hiso
   have : IsIso (equalizer.ι x y) := isIso_of_reflects_iso _ (Over.forget S)
   exact eq_of_epi_equalizer
+
+/-- **Torsion of coprime orders.** Let `G` be a separated group scheme over `S` on which
+multiplication by `n` is unramified, and let `Z` be connected. A point `x` of `G` with values in `Z`
+that is killed by `n`, and whose composition with some `q : W ⟶ Z`, `W` nonempty, is killed by an
+integer `m` prime to `n`, is the unit point. -/
+theorem eq_one_of_zpow_eq_one_of_comp_zpow_eq_one [IsSeparated G.hom]
+    [Unramified (𝟙 G ^ n).left] [PreconnectedSpace Z.left] {x : Z ⟶ G} (hx : x ^ n = 1) {m : ℤ}
+    (hmn : IsCoprime m n) {W : Over S} [Nonempty W.left] (q : W ⟶ Z) (hq : (q ≫ x) ^ m = 1) :
+    x = 1 := by
+  refine eq_of_zpow_eq_one_of_comp_eq hx (one_zpow n) q ?_
+  rw [MonObj.comp_one]
+  exact hmn.eq_of_zpow_eq_zpow (by rw [hq, one_zpow])
+    (by rw [← GrpObj.comp_zpow, hx, MonObj.comp_one, one_zpow])
 
 end TauCeti.GroupScheme
