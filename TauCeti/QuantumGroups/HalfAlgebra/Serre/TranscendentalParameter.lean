@@ -10,6 +10,7 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 public import TauCeti.QuantumGroups.HalfAlgebra.Serre.CoefficientRing
 
 import Mathlib.RingTheory.Localization.Integral
+import TauCeti.Algebra.CharP.RingHom
 
 /-!
 # Specializations that factor through the fraction field
@@ -30,8 +31,6 @@ need the ring `R` and do not follow from statements over `ℚ(v)` by base change
 * `TauCeti.SerreCoefficientRing.exists_comp_algebraMap_eq_specialize_iff`: the specialization at `q`
   extends to the fraction field exactly when `q` is transcendental over `ℤ`.
 * `RatFunc.exists_ringHom_apply_X_eq_iff`: the same criterion for maps `ℚ(v) → K` with `v ↦ q`.
-* `RingHom.isEmpty_of_charZero_of_charP`: a division ring of characteristic zero, such as `ℚ(v)`,
-  has no ring homomorphism to a nontrivial ring of positive characteristic.
 * `RatFunc.isGenericQuantumParameter_X`, `RatFunc.isEmpty_ringHom_ratFunc_zmod`: the instance
   `t ∈ 𝔽_p(t)`.
 * `TauCeti.isGenericQuantumParameter_two`, `RatFunc.not_exists_ringHom_apply_X_eq_two`: the instance
@@ -60,13 +59,6 @@ theorem Transcendental.isGenericQuantumParameter {k K : Type*} [CommRing k] [Non
 theorem RatFunc.isGenericQuantumParameter_X (k : Type*) [Field k] :
     TauCeti.IsGenericQuantumParameter (RatFunc.X : RatFunc k) :=
   (RatFunc.transcendental_X (K := k)).isGenericQuantumParameter
-
-/-- There is no ring homomorphism from a division ring of characteristic zero to a nontrivial ring
-of positive characteristic. -/
-theorem RingHom.isEmpty_of_charZero_of_charP (F K : Type*) [DivisionRing F] [CharZero F] [Ring K]
-    [Nontrivial K] (p : ℕ) [CharP K p] (hp : p ≠ 0) : IsEmpty (F →+* K) :=
-  ⟨fun g => have := charZero_of_injective_ringHom g.injective
-    Nat.cast_ne_zero.2 hp (CharP.cast_eq_zero K p)⟩
 
 /-- For a prime `p` there is no map of fields `ℚ(v) → 𝔽_p(t)`, and so none with `v ↦ t`, although
 `t` is a generic quantum parameter by `RatFunc.isGenericQuantumParameter_X`. -/
