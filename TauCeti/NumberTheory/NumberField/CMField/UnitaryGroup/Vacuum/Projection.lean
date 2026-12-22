@@ -57,6 +57,8 @@ indicator of the vectors `x` whose finite coordinate `α⁻¹ x_f` is integral a
 * `TauCeti.WeilData.projOn_dataHeisenbergRep_finVec`,
   `TauCeti.WeilData.projOn_finHeisenbergOp_of_projectPlaces_eq_zero`: `P^S` commutes with
   `ϱ(finVec v)` and with `ϱ_f(v)` for `v` zero above `S ∪ conj S`.
+* `TauCeti.WeilData.projOn_dataHeisenbergRep_of_projectPlaces_eq_zero`: `P^S` commutes with `ϱ(y)`
+  for every adelic vector `y` whose finite part is zero above `S ∪ conj S`.
 * `TauCeti.WeilData.projOn_congr`: `P^S` depends only on `S ∪ conj S`.
 * `TauCeti.WeilData.projOn_realIntegrated`, `TauCeti.WeilData.projReal_projOn`: `P^S` commutes
   with the real insertion `v ⊗ ·` and with the real projection `pr_∞`.
@@ -220,6 +222,21 @@ theorem projOn_dataHeisenbergRep_finVec {v : n → 𝔸ᶠ[E]}
     dataHeisenbergRep_finVec_eq_inv_smul_finHeisenbergOp, map_smul,
     finHeisenbergOp_finHeisenbergOp_eq_smul_swap, star_dotProduct_projectPlaces, hv]
   simp
+
+/-- The vacuum projection `P^S` commutes with the Heisenberg operator of an adelic vector `y` that
+vanishes at every finite place of `S ∪ conj S`. -/
+theorem projOn_dataHeisenbergRep_of_projectPlaces_eq_zero
+    {y : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])}
+    (hy : projectPlaces (S ∪ conjPlace ⁻¹' S) y.2 = 0) (f : W.spaceOfData s) :
+    W.projOn s S (W.dataHeisenbergRep s y f) = W.dataHeisenbergRep s y (W.projOn s S f) := by
+  obtain ⟨⟨a, z⟩, rfl⟩ := W.coordEquiv.surjective y
+  have hz : projectPlaces (S ∪ conjPlace ⁻¹' S) z = 0 := by
+    rw [← W.inv_smul_coordEquiv_snd a z, projectPlaces_smul, hy, smul_zero]
+  have hsplit (u : W.spaceOfData s) : W.dataHeisenbergRep s (W.coordEquiv (a, z)) u =
+      W.dataHeisenbergRep s (W.realVec a) (W.dataHeisenbergRep s (W.finVec z) u) := by
+    rw [HeisenbergDatum.Representation.apply_apply, adelicHeisenbergDatum_realVec_finVec, one_smul,
+      realVec_add_finVec]
+  rw [hsplit, hsplit, projOn_dataHeisenbergRep_realVec, W.projOn_dataHeisenbergRep_finVec hz]
 
 /-- The vacuum projection `P^S` commutes with the finite Heisenberg operator of a vector `y` that
 vanishes at every place of `S ∪ conj S`. -/

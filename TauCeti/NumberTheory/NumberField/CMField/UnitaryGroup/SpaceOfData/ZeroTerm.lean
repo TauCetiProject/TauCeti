@@ -73,6 +73,8 @@ The adelic vectors `x⁻¹ l a`, `x⁻¹ k b` and `x⁻¹ ι x₀ w` of the spli
   the rational vectors of `V` and a finite right-invariant `ν₀`, the slices satisfy the mixed law.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.apply_zero_dataHeisenbergRep_lVec`: a family with the
   mixed law is determined by its value at `0`, `T_ξ f = T_0(ϱ(x⁻¹ l ξ) f)`.
+* `TauCeti.IsotropicSplitting.IsMixedLaw.apply_dataHeisenbergRep_kVec`: in a family with the mixed
+  law, the operators along `k` act by characters, `T_ξ(ϱ(x⁻¹ k b) f) = β_1(2ξ, b) T_ξ f`.
 * `TauCeti.IsotropicSplitting.IsMixedLaw.apply_add`,
   `TauCeti.IsotropicSplitting.IsMixedLaw.continuous_apply`,
   `TauCeti.IsotropicSplitting.IsMixedLaw.norm_apply_le`: a family with the mixed law moves along
@@ -256,6 +258,17 @@ theorem IsMixedLaw.apply_zero_dataHeisenbergRep_lVec
     (hT : D.IsMixedLaw W T) (ξ : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) (f : W.spaceOfData s) :
     T 0 (W.dataHeisenbergRep s (D.lVec ξ) f) = T ξ f := by
   simpa using (isMixedLaw_iff D W).1 hT 0 ξ 0 0 f
+
+variable {D W} in
+/-- In a family with the mixed law, the Heisenberg operator of a vector `x⁻¹ k b` acts at the index
+`ξ` as the scalar `β_1(2ξ, b)`. -/
+theorem IsMixedLaw.apply_dataHeisenbergRep_kVec
+    {T : ((p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E])) → W.spaceOfData s →L[ℂ] W.spaceOfData s₀}
+    (hT : D.IsMixedLaw W T) (ξ b : (p → InfiniteAdeleRing E) × (p → 𝔸ᶠ[E]))
+    (f : W.spaceOfData s) :
+    T ξ (W.dataHeisenbergRep s (D.kVec b) f) =
+      adelicHeisenbergDatum p (W.j / 2) W.half_j_mem_skewAdjoint 1 (ξ + ξ) b • T ξ f := by
+  simpa using (isMixedLaw_iff D W).1 hT ξ 0 0 b f
 
 variable {D W} in
 /-- A family with the mixed law moves along `l`: `T_{ξ+a} f = T_ξ(ϱ(x⁻¹ l a) f)`. -/

@@ -1,0 +1,138 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Hom
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Projection
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Slice
+
+/-!
+# Matrix slices of translated vacua
+
+Let `D` be an isotropic splitting of a framed hermitian space `V` over `V₀` with isotropic frames
+`k, l` of rank `p`, and `T` a framed hermitian space of signs `s′` on `n′`. The matrix slices
+`f ↦ f[X]` of `Hom(V, T)` are indexed by the adelic `n′ × p` matrices `X`. For a base-adapted `D`,
+the slices of the vacuum are a constant times the Gaussian weight `|vac(X)|²` times the vacuum
+`vac₀` of `Hom(V₀, T)`. Translating the vacuum by the isotropic vector `Z lCoord x`, for an adelic
+`n′ × p` matrix `Z`, multiplies this by the character `X ↦ β_{s′}(2X, Z)`.
+
+If `Z` vanishes at the finite places of `S ∪ conj S`, the translate is still a vacuum above `S`. The
+characters of these `Z` separate the matrices `X` up to their components at `S ∪ conj S`
+(`TauCeti.forall_adelicHeisenbergDatum_eq_iff_projectPlaces`).
+
+## Main results
+
+* `TauCeti.IsotropicSplitting.projOn_dataHeisenbergRep_mul_lCoord_dataVacuum`: the translate of the
+  vacuum by `Z lCoord x` is a vacuum above `S` if `Z` vanishes at the finite places of `S ∪ conj S`.
+* `TauCeti.IsotropicSplitting.exists_ne_zero_homSlice_dataHeisenbergRep_dataVacuum`: its slice at
+  `X` is `c · β_{s′}(2X, Z) · |vac(X)|² · vac₀`, with `c ≠ 0` independent of `X` and `Z`.
+
+## Attribution
+
+Adapted from `New.SiegelWeil.exists_theta_homSlice_eq_mul_frameChar` in
+`src/Lib/Weil/Periods/DescentVanishing.lean` of the community Riemann Hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
+descends from https://github.com/lsernau/grh-lean). The source treats the theta value of the
+slice for the hyperbolic space `V` over the zero space `V₀` and a definite standard space `T`, with
+the factor of the character named `frameChar` and the weight named `frameWeight`.
+-/
+
+public section
+noncomputable section
+
+open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOneSpectrum
+open Matrix MeasureTheory NumberField
+open scoped NumberField.AdeleRing
+
+namespace TauCeti.IsotropicSplitting
+
+open ReproducingModel WeilData FramedHermitianSpace
+
+variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ p : Type*} [Fintype n]
+  [DecidableEq n] [Fintype n₀] [DecidableEq n₀] [Fintype p] [DecidableEq p]
+  {s : n → ℤˣ} {s₀ : n₀ → ℤˣ} {V : FramedHermitianSpace E s} {V₀ : FramedHermitianSpace E s₀}
+  (D : IsotropicSplitting V.gram V₀.gram p) {Φ : CMType E} (W : WeilData Φ)
+  {n' : Type*} [Fintype n'] [DecidableEq n'] {s' : n' → ℤˣ}
+
+/-- If the adelic `n′ × p` matrix `Z` vanishes at the finite places of `S ∪ conj S`, the translate
+`ϱ(Z lCoord x) vac` of the vacuum of `Hom(V, T)` is still a vacuum above `S`. -/
+theorem projOn_dataHeisenbergRep_mul_lCoord_dataVacuum {S : Set (HeightOneSpectrum (𝓞 E))}
+    {Z : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]}
+    (hZ : projectPlaces (S ∪ conjPlace ⁻¹' S) (adelicUncurry E n' p Z).2 = 0) :
+    W.projOn (pairSigns s' s) S (W.dataHeisenbergRep (pairSigns s' s) (adelicUncurry E n' n
+        (Z.1 * (D.lCoord.map (algebraMap E _) * (V.frame.1 : Matrix n n _)),
+          Z.2 * (D.lCoord.map (algebraMap E _) * (V.frame.2 : Matrix n n _))))
+        (W.dataVacuum (pairSigns s' s))) =
+      W.dataHeisenbergRep (pairSigns s' s) (adelicUncurry E n' n
+        (Z.1 * (D.lCoord.map (algebraMap E _) * (V.frame.1 : Matrix n n _)),
+          Z.2 * (D.lCoord.map (algebraMap E _) * (V.frame.2 : Matrix n n _))))
+        (W.dataVacuum (pairSigns s' s)) := by
+  rw [W.projOn_dataHeisenbergRep_of_projectPlaces_eq_zero ?_, projOn_dataVacuum]
+  have h (i : n') (c : p) :
+      indicatorOne (K := E) (S ∪ conjPlace ⁻¹' S) * Z.2 i c = 0 := by
+    simpa only [projectPlaces_eq_smul, adelicUncurry_apply, Pi.smul_apply, smul_eq_mul,
+      Matrix.vec, Matrix.transpose_apply, Pi.zero_apply] using congrFun hZ (i, c)
+  generalize D.lCoord.map (algebraMap E 𝔸ᶠ[E]) * (V.frame.2 : Matrix n n _) = M
+  funext ⟨i, k⟩
+  simp only [projectPlaces_eq_smul, adelicUncurry_apply, Pi.smul_apply, smul_eq_mul, Matrix.vec,
+    Matrix.transpose_apply, Matrix.mul_apply, Finset.mul_sum, ← mul_assoc, h, zero_mul,
+    Finset.sum_const_zero, Pi.zero_apply]
+
+variable (T : FramedHermitianSpace E s')
+  (μ : Measure (((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) ⧸
+    (FramedHermitianSpace.standard E (n' × p)).rationalVectors.range))
+  [IsProbabilityMeasure μ] [μ.IsAddRightInvariant]
+  {θ : W.spaceOfData (pairSigns s' s) →L[ℂ] ℂ} {θ₀ : W.spaceOfData (pairSigns s' s₀) →L[ℂ] ℂ}
+  (hθ : IsLatticeInvariant (V.hom T).rationalVectors θ)
+  {ν₀ : Measure (((n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) ⧸
+    (V₀.hom T).rationalVectors.range)}
+  [IsProbabilityMeasure ν₀] [ν₀.IsAddRightInvariant] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
+  (h₇ : IsPrimitiveRoot ζ₇ 7) (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
+
+include hθ h₄ h₇ hθ₀ in
+/-- **The matrix slices of a translated vacuum are characters times a Gaussian weight.** Let `D` be
+base-adapted and `θ ≠ 0`. There is `c ≠ 0` such that for all adelic `n′ × p` matrices `X` and `Z`,
+`(ϱ(Z lCoord x) vac)[X] = c · β_{s′}(2X, Z) · |vac(X)|² · vac₀`, where `β_{s′}` is the Heisenberg
+datum of the signs `(i, c) ↦ s′_i` on `𝔸^{n′ × p}`. -/
+theorem exists_ne_zero_homSlice_dataHeisenbergRep_dataVacuum (hD : IsBaseAdapted V V₀ D)
+    (h_ne : θ ≠ 0) :
+    ∃ c ≠ (0 : ℂ), ∀ X Z : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E],
+      D.homSlice T W μ θ θ₀ X (W.dataHeisenbergRep (pairSigns s' s) (adelicUncurry E n' n
+          (Z.1 * (D.lCoord.map (algebraMap E _) * (V.frame.1 : Matrix n n _)),
+            Z.2 * (D.lCoord.map (algebraMap E _) * (V.frame.2 : Matrix n n _))))
+          (W.dataVacuum (pairSigns s' s))) =
+        (c * adelicHeisenbergDatum (n' × p) (W.j / 2) W.half_j_mem_skewAdjoint (pairSigns s' 1)
+            (adelicUncurry E n' p (X + X)) (adelicUncurry E n' p Z) *
+          ‖W.adelicVacuum (n' × p) (adelicUncurry E n' p X)‖ ^ 2) •
+          W.dataVacuum (pairSigns s' s₀) := by
+  obtain ⟨c, hc, h⟩ := (D.isAdapted_homSource T hD).exists_ne_zero_slice_dataWeilRep_dataVacuum
+    (D.homSource T) W μ hθ h₄ h₇ hθ₀ h_ne
+  refine ⟨c, hc, fun X Z ↦ ?_⟩
+  -- The slice of the vacuum at `X`: the scaling `t` cancels against the index `t^{−*} X`.
+  have h_vac : D.homSlice T W μ θ θ₀ X (W.dataVacuum (pairSigns s' s)) =
+      (c * ‖W.adelicVacuum (n' × p) (adelicUncurry E n' p X)‖ ^ 2) •
+        W.dataVacuum (pairSigns s' s₀) := by
+    have h' := h (Prod.adelicMulVec
+      ((((T.homScaling p).1⁻¹ : GL (n' × p) _) : Matrix (n' × p) (n' × p) _)ᴴ,
+        (((T.homScaling p).2⁻¹ : GL (n' × p) _) : Matrix (n' × p) (n' × p) _)ᴴ)
+      (adelicUncurry E n' p X))
+    rw [map_one, one_apply_eq_self, ← homSlice_eq_slice_adelicMulVec] at h'
+    rw [h']
+    simp only [Prod.adelicMulVec_apply, mulVec_mulVec, ← conjTranspose_mul, ← Units.val_mul,
+      inv_mul_cancel, Units.val_one, conjTranspose_one, one_mulVec, Prod.mk.eta]
+  have h_law := ((D.homSource T).isMixedLaw_slice W μ hθ hθ₀).apply_dataHeisenbergRep_kVec
+    (adelicUncurry E n' p ((T.frame.1 : Matrix n' n' _) * X.1, (T.frame.2 : Matrix n' n' _) * X.2))
+    (adelicUncurry E n' p (T.gram.map (algebraMap E _) * (T.frame.1 : Matrix n' n' _) * Z.1,
+      T.gram.map (algebraMap E _) * (T.frame.2 : Matrix n' n' _) * Z.2))
+    (W.dataVacuum (pairSigns s' s))
+  rw [homSource_kVec, ← homSlice_def, ← map_add, Prod.mk_add_mk, ← Matrix.mul_add,
+    ← Matrix.mul_add, h_vac] at h_law
+  rw [h_law, ← T.adelicHeisenbergDatum_adelicUncurry_frame_mul, smul_smul]
+  congr 1
+  simp only [Prod.fst_add, Prod.snd_add]
+  ring
+
+end TauCeti.IsotropicSplitting
