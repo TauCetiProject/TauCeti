@@ -68,9 +68,8 @@ theorem irreducible_X_pow_sub_C_algebraMap_ratFunc_of_coprime_natDegree {k : Typ
     {n : ℕ} {f : k[X]} (hn : n ≠ 0) (hcop : n.Coprime f.natDegree) :
     Irreducible (X ^ n - C (algebraMap k[X] (RatFunc k) f)) := by
   refine (Place.infty k).valuation.X_pow_sub_C_irreducible_of_gcd_ord_eq_one hn ?_
-  rw [Place.ord_valuation, Place.ord_infty, RatFunc.intDegree_polynomial, Int.gcd_neg,
-    Int.gcd_natCast_natCast]
-  exact hcop
+  rw [Place.ord_valuation]
+  exact Place.gcd_ord_infty_algebraMap_eq_one_of_coprime hcop
 
 /-- **`Y ^ n - f` is irreducible over `k[t]` when `n` is coprime to `deg f`**: if `n ≠ 0` is
 coprime to the degree of `f ∈ k[t]`, then `Y ^ n - f` is irreducible over `k[t]`. -/
