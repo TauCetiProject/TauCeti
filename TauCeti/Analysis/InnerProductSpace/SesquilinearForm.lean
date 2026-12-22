@@ -35,6 +35,9 @@ It does not assume that the form being compared is already represented by an ope
 Conversely, a positive definite Hermitian form `h` on a vector space makes it an inner product
 space with inner product `h` (`LinearMap.IsSymm.innerProductCore`), and a sesquilinear form which
 is real diagonal in some basis is Hermitian (`LinearMap.isSymm_of_basis_diag`).
+On a finite-dimensional space such an `h` has an orthonormal basis
+(`LinearMap.IsSymm.exists_basis_orthonormal`). The coordinates in such a basis are given by
+`Module.Basis.repr_apply_eq_apply_of_dual` for the flipped form.
 -/
 
 public section
@@ -207,6 +210,19 @@ theorem isSymm_of_basis_diag {ι : Type*} [DecidableEq ι] {B : E →ₗ⋆[𝕜
   by_cases hij : i = j
   · subst hij; simp
   · simp [hij, Ne.symm hij]
+
+/-- **A positive definite Hermitian form on a finite-dimensional space has an orthonormal
+basis.** -/
+theorem IsSymm.exists_basis_orthonormal [FiniteDimensional 𝕜 E] (hh : h.IsSymm)
+    (hpos : ∀ v, v ≠ 0 → 0 < RCLike.re (h v v)) :
+    ∃ b : Module.Basis (Fin (Module.finrank 𝕜 E)) 𝕜 E,
+      ∀ i j, h (b i) (b j) = if i = j then 1 else 0 := by
+  let _ : NormedAddCommGroup E := (hh.innerProductCore hpos).toNormedAddCommGroup
+  let _ : InnerProductSpace 𝕜 E := .ofCore (hh.innerProductCore hpos).toCore
+  let b := stdOrthonormalBasis 𝕜 E
+  refine ⟨b.toBasis, fun i j ↦ ?_⟩
+  rw [← hh.inner_ofCore_innerProductCore hpos, b.coe_toBasis]
+  exact orthonormal_iff_ite.1 b.orthonormal i j
 
 end InnerProductCore
 
