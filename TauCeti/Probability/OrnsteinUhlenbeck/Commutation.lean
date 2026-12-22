@@ -31,7 +31,7 @@ Together with `D(P_t f)(x) x = e^(-t) P_t (Df(·) x) x`
 (`TauCeti.Probability.fderiv_ouSemigroup_apply`) this gives
 `L (P_t f) x = e^(-2t) P_t (Δ f) x - e^(-t) P_t (Df(·) x) x`, and Stein's identity for the
 Gaussian law `ouKernel t x` identifies the right side with `P_t (L f) x`
-(`TauCeti.Probability.ouSemigroup_ouGenerator_eq`).
+(`TauCeti.Probability.ouSemigroup_ouGenerator_eq_laplacian_sub_fderiv`).
 
 The formulas for `D²(P_t f)` and `Δ (P_t f)` hold for every real `t`: for `t < 0` they are the
 chain rule for `x ↦ f (e^(-t) • x)`. The commutation fails for `t < 0`: there
@@ -121,6 +121,6 @@ theorem ouGenerator_ouSemigroup {f : EuclideanSpace ℝ ι → ℝ} (hf : Differ
     ouGenerator (ouSemigroup t f) x = ouSemigroup t (ouGenerator f) x := by
   rw [ouGenerator_eq_laplacian_sub_fderiv, laplacian_ouSemigroup hf hf' hf₂ t x,
     fderiv_ouSemigroup_apply hf (hf'.norm_fderiv_le_mul_one_add_norm_pow_succ hf₂) t x x,
-    ouSemigroup_ouGenerator_eq hf' hf₂ ht x]
+    ouSemigroup_ouGenerator_eq_laplacian_sub_fderiv hf' hf₂ ht x]
 
 end TauCeti.Probability

@@ -46,7 +46,7 @@ For `t < 0` the backward equation fails: there `P_t f x = f (e^(-t) • x)`.
   `[0, ∞)`; at `t = 0` it is the right derivative `P_0 (L f) x = L f x`.
 * `TauCeti.Probability.integral_fderiv_sub_ouKernel`: Stein's identity for the kernel, for `t ≥ 0`,
   `∫ Df(y) (y - e^(-t) • x) d(ouKernel t x) = (1 - e^(-2t)) P_t (Δ f) x`.
-* `TauCeti.Probability.ouSemigroup_ouGenerator_eq`: for `t ≥ 0`,
+* `TauCeti.Probability.ouSemigroup_ouGenerator_eq_laplacian_sub_fderiv`: for `t ≥ 0`,
   `P_t (L f) x = e^(-2t) P_t (Δ f) x - e^(-t) P_t (Df(·) x) x`.
 
 ## References
@@ -187,7 +187,7 @@ theorem integral_fderiv_sub_ouKernel {f : EuclideanSpace ℝ ι → ℝ}
 `P_t (L f) x = e^(-2t) P_t (Δ f) x - e^(-t) P_t (Df(·) x) x`.
 Stein's identity `TauCeti.Probability.integral_fderiv_sub_ouKernel` turns the average of the drift
 `Df(y) y` into `(1 - e^(-2t)) P_t (Δ f) x + e^(-t) P_t (Df(·) x) x`. -/
-theorem ouSemigroup_ouGenerator_eq {f : EuclideanSpace ℝ ι → ℝ}
+theorem ouSemigroup_ouGenerator_eq_laplacian_sub_fderiv {f : EuclideanSpace ℝ ι → ℝ}
     (hf : Differentiable ℝ (fderiv ℝ f)) {C : ℝ} {m : ℕ}
     (hf₂ : ∀ y, ‖iteratedFDeriv ℝ 2 f y‖ ≤ C * (1 + ‖y‖) ^ m) {t : ℝ} (ht : 0 ≤ t)
     (x : EuclideanSpace ℝ ι) :
@@ -239,7 +239,8 @@ private theorem integral_ouKernel_fderiv_eq_ouSemigroup_ouGenerator {f : Euclide
     IsGaussian.integrable_clm_apply_of_norm_le hDf (by fun_prop) hf₁
       (norm_sub_le_one_add_norm_mul (Real.exp (-t) • x))
   rw [integral_add (hB.const_mul _) (hS.const_mul _), integral_const_mul, integral_const_mul,
-    integral_fderiv_sub_ouKernel hf' hf₂ ht.le x, ouSemigroup_ouGenerator_eq hf' hf₂ ht.le x]
+    integral_fderiv_sub_ouKernel hf' hf₂ ht.le x,
+    ouSemigroup_ouGenerator_eq_laplacian_sub_fderiv hf' hf₂ ht.le x]
   simp only [ouSemigroup_def]
   have hv : 1 - Real.exp (-2 * t) ≠ 0 := (Real.one_sub_exp_neg_two_mul_pos ht).ne'
   set e := Real.exp (-2 * t)
