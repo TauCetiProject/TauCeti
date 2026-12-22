@@ -100,13 +100,22 @@ theorem comap_integralSubgroupOf_level (hS : S.Finite)
 
 /-- A product level `∏_v U_v` is open if every `U_v` is open and contains the integral points of an
 integral model at almost all places. -/
-theorem isOpen_productLevel (hS : S.Finite) {U : ∀ v, Subgroup (LocalPoints R K H v)}
+theorem isOpen_productLevel {U : ∀ v, Subgroup (LocalPoints R K H v)}
     (hU : ∀ v, IsOpen (U v : Set (LocalPoints R K H v)))
     (hMU : ∀ᶠ v in cofinite, M.level v ≤ U v) :
     IsOpen (productLevel U : Set (FiniteAdelicPoints R K H)) := by
-  rw [← M.comap_integralSubgroupOf_level hS]
-  exact (isOpen_integralSubgroupOf_of_eventually_le M.level U hU hMU).preimage
-    (M.restrictedProductContinuousMulEquiv hS).continuous
+  -- `∏_v U_v` contains the open neighbourhood of `1` of the points with every component in the
+  -- restricting subgroup and, at the finitely many `v` where `M.level v ≤ U v` fails, in `U v`.
+  refine Subgroup.isOpen_of_mem_nhds _ (g := 1) <| mem_of_superset
+    (inter_mem (M.isOpen_setOf_forall_finiteLocalProjection_mem_level.mem_nhds fun v ↦ ?_)
+      ((biInter_mem (eventually_cofinite.1 hMU)).2 fun v _ ↦
+        ((hU v).preimage (continuous_finiteLocalProjection v)).mem_nhds ?_))
+    fun x ⟨hx, hxU⟩ ↦ mem_productLevel.2 fun v ↦ ?_
+  · simp
+  · simp
+  · by_cases hv : M.level v ≤ U v
+    · exact hv (hx v)
+    · exact Set.mem_iInter₂.1 hxU v hv
 
 /-- A product level `∏_v U_v` is compact if every `U_v` is compact and is contained in the integral
 points of an integral model at almost all places. -/

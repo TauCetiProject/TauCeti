@@ -39,7 +39,9 @@ example [Algebra (S.integer K) (S'.integer K)] [IsScalarTower (S.integer K) (S'.
         (M.eventually_level_eq (M.enlarge S') hS hS')
         (M.restrictedProductContinuousMulEquiv hS x) =
       (M.enlarge S').restrictedProductContinuousMulEquiv hS' x :=
-  M.restrictedProductCongr_restrictedProductContinuousMulEquiv _ hS hS' _ x
+  DFunLike.congr_fun
+    (M.restrictedProductContinuousMulEquiv_trans_restrictedProductCongrContinuousMulEquiv _ hS
+      hS') x
 
 -- A product level defined with the model `M` is compact and open for the model `N`.
 example (hS : S.Finite) (hS' : S'.Finite) {U : ∀ v, Subgroup (LocalPoints R K H v)}
@@ -50,7 +52,7 @@ example (hS : S.Finite) (hS' : S'.Finite) {U : ∀ v, Subgroup (LocalPoints R K 
       IsCompact (productLevel U : Set (FiniteAdelicPoints R K H)) := by
   have h : ∀ᶠ v in cofinite, U v = N.level v := by
     filter_upwards [hU, M.eventually_level_eq N hS hS'] with v h₁ h₂ using h₁.trans h₂
-  exact ⟨N.isOpen_productLevel hS' ho (h.mono fun _ hv ↦ hv.ge),
+  exact ⟨N.isOpen_productLevel ho (h.mono fun _ hv ↦ hv.ge),
     N.isCompact_productLevel hS' hc (h.mono fun _ hv ↦ hv.le)⟩
 
 -- Compact open subgroups of `G(𝔸_{K,f})` are commensurable.

@@ -32,8 +32,9 @@ function is integral on `M(𝒪_v)` at almost all `v`. It uses only that `S` is 
 * `TauCeti.IntegralModel.SIntegerModel.eventually_level_le`,
   `TauCeti.IntegralModel.SIntegerModel.eventually_level_eq`: the restricting subgroups of two
   integral models are contained in one another, and agree, at almost all places.
-* `TauCeti.IntegralModel.SIntegerModel.restrictedProductContinuousMulEquiv_trans_congr`: the
-  comparisons for two integral models differ by `TauCeti.restrictedProductCongrContinuousMulEquiv`.
+* `restrictedProductContinuousMulEquiv_trans_restrictedProductCongrContinuousMulEquiv`, in the
+  same namespace: the comparisons for two integral models differ by
+  `TauCeti.restrictedProductCongrContinuousMulEquiv`.
 
 ## References
 
@@ -78,24 +79,13 @@ theorem eventually_level_eq (hS : S.Finite) (hS' : S'.Finite) :
 group `G`, away from finite sets of places, the comparison of `G(𝔸_{K,f})` with the restricted
 product for `N` is the comparison for `M` followed by the canonical isomorphism of topological
 groups between the two restricted products, which is the identity in every coordinate. -/
-theorem restrictedProductContinuousMulEquiv_trans_congr (hS : S.Finite) (hS' : S'.Finite) :
+theorem restrictedProductContinuousMulEquiv_trans_restrictedProductCongrContinuousMulEquiv
+    (hS : S.Finite) (hS' : S'.Finite) :
     (M.restrictedProductContinuousMulEquiv hS).trans
         (restrictedProductCongrContinuousMulEquiv M.level N.level
           (M.eventually_level_eq N hS hS')) =
       N.restrictedProductContinuousMulEquiv hS' := by
   ext x v : 2
-  simp
-
-/-- The canonical isomorphism between the restricted products of two integral models carries the
-family of local components of a finite adelic point for one model to that for the other. This is
-`SIntegerModel.restrictedProductContinuousMulEquiv_trans_congr` at a point. -/
-theorem restrictedProductCongr_restrictedProductContinuousMulEquiv (hS : S.Finite)
-    (hS' : S'.Finite) (h : ∀ᶠ v in cofinite, M.level v = N.level v)
-    (x : FiniteAdelicPoints R K H) :
-    restrictedProductCongrContinuousMulEquiv M.level N.level h
-        (M.restrictedProductContinuousMulEquiv hS x) =
-      N.restrictedProductContinuousMulEquiv hS' x := by
-  ext v : 1
   simp
 
 end TauCeti.IntegralModel.SIntegerModel
