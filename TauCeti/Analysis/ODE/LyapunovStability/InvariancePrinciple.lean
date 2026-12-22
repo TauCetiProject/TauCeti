@@ -10,10 +10,10 @@ public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.ODE.LyapunovStability.CompleteOrbit
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
-import Mathlib.Topology.Order.MonotoneConvergence
 import TauCeti.Analysis.ODE.LyapunovStability.OmegaLimit
 import TauCeti.Topology.MapClusterPt
 import TauCeti.Topology.OmegaLimit
+import TauCeti.Topology.Order.Monotone.Convergence
 
 /-!
 # LaSalle's invariance principle
@@ -65,17 +65,10 @@ private theorem exists_tendsto_comp_of_fderiv_apply_nonpos
     antitoneOn_of_hasDerivWithinAt_nonpos (convex_Ici 0) (fun t ht ↦ (hd t ht).continuousWithinAt)
       (fun t ht ↦ (hd t (interior_subset ht)).mono interior_subset)
       fun t ht ↦ hdec t (interior_subset ht)
-  -- Extend `V ∘ γ` to negative times by its value at `0`, to get a globally antitone function.
-  set w : ℝ → ℝ := fun t ↦ V (γ (max 0 t))
-  have hw : Antitone w := fun s t hst ↦
-    hanti (le_max_left 0 s) (le_max_left 0 t) (max_le_max_left 0 hst)
-  have hbdd : BddBelow (range w) :=
-    (hb.isCompact_closure.bddBelow_image fun x hx ↦ (hV x hx).continuousAt.continuousWithinAt).mono
-      (range_subset_iff.2 fun t ↦ mem_image_of_mem V
-        (subset_closure (mem_image_of_mem γ (le_max_left 0 t))))
-  refine ⟨⨅ t, w t, (tendsto_atTop_ciInf hw hbdd).congr' ?_⟩
-  filter_upwards [eventually_ge_atTop 0] with t ht
-  simp only [w, max_eq_right ht, Function.comp_apply]
+  refine ⟨_, tendsto_atTop_ciInf_of_antitoneOn_Ici hanti ?_⟩
+  rw [image_comp]
+  exact (hb.isCompact_closure.bddBelow_image fun x hx ↦
+    (hV x hx).continuousAt.continuousWithinAt).mono (image_mono subset_closure)
 
 /-- **The ω-limit set in LaSalle's invariance principle.** Let `f` be a locally Lipschitz vector
 field on a proper real normed space, let `γ` solve `x′ = f x` on `[0, ∞)` with bounded image, and
