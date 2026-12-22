@@ -75,7 +75,7 @@ def compatibleRoots : TimesBNat (CommAlgCat.{u} R) ⥤ Type u where
     simp only [prod_comp, SingleObj.comp_as_mul, CommAlgCat.hom_comp, AlgHom.toRingHom_eq_coe,
       RingHom.toMonoidHom_eq_coe, AlgHom.toRingHom_toMonoidHom, TypeCat.hom_ofHom,
       TypeCat.Fun.toFun_apply, TypeCat.Fun.coe_mk, MonoidHom.toAdditiveRight_apply_apply,
-      MonoidHom.mul_apply, MonoidHom.pow_apply, MonoidHom.coe_comp, MonoidHom.coe_ofClass,
+      mul_apply, pow_apply, MonoidHom.coe_comp, MonoidHom.coe_ofClass,
       Function.comp_apply, AlgHom.coe_comp, ofMul_mul, ofMul_pow, toMul_add, toMul_nsmul,
       toMul_ofMul, comp_apply, map_mul, map_pow, AlgHom.commutes]
     rw [toAdd_mul, pow_add]
