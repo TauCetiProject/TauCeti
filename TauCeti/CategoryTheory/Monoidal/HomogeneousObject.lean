@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.CategoryTheory.Linear.LinearFunctor
 public import Mathlib.CategoryTheory.Monoidal.Linear
 public import Mathlib.CategoryTheory.Monoidal.Transport
 
 /-!
-# Homogeneous objects of a graded linear category
+# Objects of a preadditive category placed in a degree
 
 Let `C` be a preadditive category and `G` a type. A **homogeneous object** is a pair `(X, g)` of an
 object of `C` and a degree `g : G`; a morphism `(X, g) ⟶ (Y, h)` is a morphism `X ⟶ Y` of `C` which
-is zero when `g ≠ h`. The category `CategoryTheory.HomogeneousObject C G` of these pairs is
+is zero when `g ≠ h`. The category `TauCeti.HomogeneousObject C G` of these pairs is
 preadditive, and `R`-linear when `C` is. If `C` is monoidal preadditive and `G` is an additive
 monoid, then `(X, g) ⊗ (Y, h) = (X ⊗ Y, g + h)` makes it a monoidal category.
 
@@ -29,7 +30,7 @@ open CategoryTheory MonoidalCategory
 
 universe v u w
 
-namespace CategoryTheory
+namespace TauCeti
 
 /-- An object of `C` placed in a degree of `G`. -/
 @[ext]
@@ -149,6 +150,43 @@ instance : Linear R (HomogeneousObject C G) where
 
 instance : (forget C G).Linear R where
 
+/-- The morphisms between objects of the same degree are those of the underlying objects. -/
+def homLinearEquiv (h : X.deg = Y.deg) : (X ⟶ Y) ≃ₗ[R] (X.obj ⟶ Y.obj) where
+  toFun f := f.hom
+  invFun f := homMk f h
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  left_inv _ := rfl
+  right_inv _ := rfl
+
+@[simp]
+theorem homLinearEquiv_apply (h : X.deg = Y.deg) (f : X ⟶ Y) :
+    homLinearEquiv R h f = f.hom := (rfl)
+
+@[simp]
+theorem homLinearEquiv_symm_apply (h : X.deg = Y.deg) (f : X.obj ⟶ Y.obj) :
+    (homLinearEquiv R h).symm f = homMk f h := (rfl)
+
+/-- The endomorphisms of a homogeneous object are those of the underlying object. -/
+def endAlgEquiv (S : Type*) [CommSemiring S] [Linear S C] (X : HomogeneousObject C G) :
+    End X ≃ₐ[S] End X.obj :=
+  AlgEquiv.ofLinearEquiv
+    { toFun f := End.of f.asHom.hom
+      invFun g := End.of (homMk g.asHom rfl)
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl
+      left_inv _ := rfl
+      right_inv _ := rfl } fun _ _ => rfl
+
+@[simp]
+theorem endAlgEquiv_apply (S : Type*) [CommSemiring S] [Linear S C] (X : HomogeneousObject C G)
+    (f : End X) : endAlgEquiv S X f = End.of f.asHom.hom := (rfl)
+
+@[simp]
+theorem endAlgEquiv_symm_apply (S : Type*) [CommSemiring S] [Linear S C]
+    (X : HomogeneousObject C G) (g : End X.obj) :
+    (endAlgEquiv S X).symm g = End.of (homMk g.asHom rfl) := (rfl)
+
 end Preadditive
 
 /-! ### The monoidal structure -/
@@ -210,4 +248,4 @@ end Monoidal
 
 end HomogeneousObject
 
-end CategoryTheory
+end TauCeti
