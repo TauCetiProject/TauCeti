@@ -469,7 +469,8 @@ theorem prod_add_pow_eq_sum_gaussianBinomial {R : Type*} [CommSemiring R] (t z :
         t ^ (n + 1).choose 2 + ∑ k ∈ range (n + 1),
           t ^ (n - k).choose 2 * t ^ (k + 1) * gaussianBinomial t n (k + 1) * z ^ (k + 1) := by
       rw [sum_range_succ', sum_range_succ _ n, gaussianBinomial_eq_zero_of_lt t n.lt_succ_self,
-        mul_zero, zero_mul, add_zero, add_comm]
+        mul_zero, zero_mul, add_zero,
+        add_comm _ (t ^ (n - 0).choose 2 * gaussianBinomial t n 0 * z ^ 0 * t ^ n)]
       congr 1
       · simp [← pow_add, Nat.choose_succ_succ, add_comm]
       refine sum_congr rfl fun k hk ↦ ?_
@@ -480,7 +481,9 @@ theorem prod_add_pow_eq_sum_gaussianBinomial {R : Type*} [CommSemiring R] (t z :
     rw [prod_range_succ, ih, sum_mul, sum_range_succ' _ (n + 1), sum_congr rfl fun k _ ↦ hterm k,
       sum_add_distrib]
     simp only [mul_add, sum_add_distrib, hshift]
-    simp
+    -- The split-off `k = 0` term `t ^ (n + 1 - 0).choose 2 * [n + 1 0]_t * z ^ 0` is
+    -- `t ^ (n + 1).choose 2`.
+    simp only [tsub_zero, gaussianBinomial_zero_right, mul_one, pow_zero]
     ring
 
 private theorem bilateralExponent_eq (r N : ℕ) :
