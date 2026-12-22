@@ -45,9 +45,9 @@ formal inverse is restricted, of norm `‖f‖⁻¹`.
 
 Evaluation at a point `b` of the polydisc of radii `c`, along a contractive homomorphism
 `φ : R → S` into a complete ring, is contractive for the Gauss norm. So if `‖f - a‖ < ‖a‖`, then
-`f(b)` is within less than `‖a‖ = ‖φ(a)‖` of `φ(a)`, and the Neumann series criterion in `S` shows
-that `f(b)` is a multiplicative unit of norm `‖a‖`. This needs no completeness of `R`. When `R` is
-complete, `f` itself is invertible and `f⁻¹(b) = f(b)⁻¹`.
+`f(b)` is within less than `‖a‖` of `φ(a)`. The Neumann series criterion in `S` then shows that
+`f(b)` is a multiplicative unit, of norm `‖φ(a)‖ = ‖a‖` when `S` is nontrivial. This needs no
+completeness of `R`. When `R` is complete, `f` itself is invertible and `f⁻¹(b) = f(b)⁻¹`.
 
 ## Main results
 
@@ -72,7 +72,8 @@ complete, `f` itself is invertible and `f⁻¹(b) = f(b)⁻¹`.
 * `MvPowerSeries.isNormMulUnit_restrictedEval₂_of_norm_sub_C_lt`,
   `MvPowerSeries.norm_restrictedEval₂_of_norm_sub_C_lt` and
   `MvPowerSeries.restrictedEval₂_inverse_of_norm_sub_C_lt`: under the Neumann series criterion, the
-  values `f(b)` are multiplicative units of norm `‖a‖`, and `f⁻¹(b) = f(b)⁻¹`.
+  values `f(b)` are multiplicative units (of norm `‖a‖` when `S` is nontrivial), and
+  `f⁻¹(b) = f(b)⁻¹`.
 
 ## References
 
@@ -334,9 +335,7 @@ private theorem norm_restrictedEval₂_sub_lt_of_norm_sub_C_lt [Nontrivial S] {a
     (ha : IsNormMulUnit a) {f : IsRestricted.subring (R := R) c}
     (hf : ‖f - ⟨C a, isRestricted_C c a⟩‖ < ‖a‖) :
     ‖restrictedEval₂ φ b hφ hb f - φ a‖ < ‖φ a‖ := by
-  have hC : restrictedEval₂ φ b hφ hb ⟨C a, isRestricted_C c a⟩ = φ a := by
-    rw [restrictedEval₂_apply, TauCeti.Huber.weightedEval_C]
-  rw [← hC, ← map_sub, hC]
+  rw [← restrictedEval₂_C φ b hφ hb a, ← map_sub, restrictedEval₂_C]
   exact (norm_restrictedEval₂_le φ b hφ hb _).trans_lt
     (hf.trans_eq (ha.norm_map φ.toMonoidHom hφ).symm)
 

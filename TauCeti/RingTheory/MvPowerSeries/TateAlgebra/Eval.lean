@@ -44,8 +44,9 @@ algebras, as in Kedlaya's Lemma 4.9 for the interval rings of the Fargues–Font
 ## Main results
 
 * `MvPowerSeries.hasSum_restrictedEval₂`: `f(a)` is the sum of the monomial values `φ(fₜ) aᵗ`.
-* `MvPowerSeries.restrictedEval₂_monomial`, `MvPowerSeries.restrictedEval₂_algebraMap` and
-  `MvPowerSeries.restrictedEval₂_X`: the values on monomials, constants and variables.
+* `MvPowerSeries.restrictedEval₂_monomial`, `MvPowerSeries.restrictedEval₂_algebraMap`,
+  `MvPowerSeries.restrictedEval₂_C` and `MvPowerSeries.restrictedEval₂_X`: the values on
+  monomials, constants and variables.
 * `MvPowerSeries.restrictedEval₂_polynomial`: on polynomials, evaluation is `MvPolynomial.eval₂`.
 * `MvPowerSeries.norm_restrictedEval₂_le`: evaluation does not increase the Gauss norm.
 * `MvPowerSeries.norm_restrictedEval₂_sub_le`: ultrametric Lipschitz bound for `a ↦ f(a)`.
@@ -144,6 +145,12 @@ theorem restrictedEval₂_monomial (t : Fin k →₀ ℕ) (r : R) :
 theorem restrictedEval₂_algebraMap (r : R) :
     restrictedEval₂ φ a hφ ha (algebraMap R (IsRestricted.subring (R := R) c) r) = φ r := by
   rw [restrictedEval₂_apply, coe_algebraMap_isRestrictedSubring, weightedEval_C]
+
+/-- The evaluation of the constant series `C r` is `φ r`. -/
+@[simp]
+theorem restrictedEval₂_C (r : R) :
+    restrictedEval₂ φ a hφ ha ⟨C r, isRestricted_C c r⟩ = φ r := by
+  rw [restrictedEval₂_apply, weightedEval_C]
 
 /-- Evaluation sends the variable `X i` to `a i`. -/
 @[simp]
