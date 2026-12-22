@@ -15,7 +15,9 @@ The ordinary wedge of real-valued forms and the wedge of forms valued in a norme
 are the multiplication specializations of the paired wedge. They use its determinant
 normalization: the wedge of two one-forms evaluates as a two-term determinant. The scalar
 product is graded commutative, while the algebra-valued product is graded commutative when
-the algebra is commutative.
+the algebra is commutative. The paired wedge of decomposable vector-valued forms `a x` and `b y`,
+with real forms `a` and `b`, is the real wedge `a ∧ b` with coefficient `μ(x, y)`
+(`ContinuousAlternatingMap.pairedWedge_smulRight_smulRight`).
 
 The convention follows John M. Lee, *Introduction to Smooth Manifolds*, second edition,
 Chapter 14. The underlying paired construction is `ContinuousAlternatingMap.pairedWedge`.
@@ -214,5 +216,43 @@ theorem wedgeMul_comm {A : Type*} [NormedCommRing A] [NormedAlgebra ℝ A]
       wedgeMul ψ φ (v ∘ Fin.cast (Nat.add_comm l k)) := by
   exact pairedWedge_comm (ContinuousLinearMap.mul ℝ A).continuous₂
     (fun a b : A => mul_comm a b) φ ψ v
+
+end ContinuousAlternatingMap
+
+/-! ### Wedges of decomposable vector-valued forms -/
+
+namespace ContinuousAlternatingMap
+
+section Decomposable
+
+variable {M F₁ F₂ F₃ : Type*} [AddCommGroup M] [Module ℝ M] [TopologicalSpace M]
+  [AddCommGroup F₁] [Module ℝ F₁] [TopologicalSpace F₁] [ContinuousSMul ℝ F₁]
+  [AddCommGroup F₂] [Module ℝ F₂] [TopologicalSpace F₂] [ContinuousSMul ℝ F₂]
+  [AddCommGroup F₃] [Module ℝ F₃] [TopologicalSpace F₃] [IsTopologicalAddGroup F₃]
+  [ContinuousSMul ℝ F₃]
+
+/-- The decomposable form `a z`, with `a` real-valued, is the image of `a` under the continuous
+linear map `t ↦ t • z` of the coefficients. -/
+theorem smulRight_eq_compContinuousAlternatingMap (a : M [⋀^Fin k]→L[ℝ] ℝ) (z : F₁) :
+    a.smulRight z = ((ContinuousLinearMap.id ℝ ℝ).smulRight z).compContinuousAlternatingMap a := by
+  ext v
+  simp
+
+/-- The paired wedge of the decomposable forms `a x` and `b y`, with real forms `a` and `b`, is
+`(a ∧ b) μ(x, y)`. -/
+theorem pairedWedge_smulRight_smulRight (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃)
+    (hμ : Continuous (Function.uncurry fun x y ↦ μ x y)) (a : M [⋀^Fin k]→L[ℝ] ℝ)
+    (b : M [⋀^Fin l]→L[ℝ] ℝ) (x : F₁) (y : F₂) :
+    pairedWedge μ hμ (a.smulRight x) (b.smulRight y) =
+      (pairedWedge (ContinuousLinearMap.mul ℝ ℝ) (ContinuousLinearMap.mul ℝ ℝ).continuous₂ a
+        b).smulRight (μ x y) := by
+  -- Both decomposable forms, and the result, are images of real forms under `t ↦ t • z`.
+  rw [smulRight_eq_compContinuousAlternatingMap a x, smulRight_eq_compContinuousAlternatingMap b y,
+    smulRight_eq_compContinuousAlternatingMap _ (μ x y),
+    compContinuousAlternatingMap_pairedWedge _ _ μ hμ]
+  intro s t
+  simp [smul_smul, mul_comm]
+
+end Decomposable
 
 end ContinuousAlternatingMap

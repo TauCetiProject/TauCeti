@@ -85,7 +85,9 @@ is the fibre of the type law of the Hodge star of complex-valued differential fo
 * `Orientation.compContinuousAlternatingMap_complexFormHodgeStar`: real-linear functionals of the
   coefficients commute with `⋆`, so `⋆(a + i b) = ⋆a + i ⋆b`.
 * `Orientation.vectorFormHodgeStar_continuousAlternatingMapLinearEquiv_complex`: `⋆` is the Hodge
-  star `Orientation.vectorFormHodgeStar` of vector-valued forms with values in `ℂ`.
+  star `Orientation.vectorFormHodgeStar` of vector-valued forms with values in `ℂ`, and
+  `Orientation.valuedFormHodgeStar_eq_complexFormHodgeStar`: it is the Hodge star
+  `Orientation.valuedFormHodgeStar` of continuous forms with values in `ℂ`.
 * `Orientation.isOfType_complexFormHodgeStar_iff`: the type law of the complex Hodge star.
 
 ## References
@@ -463,6 +465,15 @@ theorem vectorFormHodgeStar_continuousAlternatingMapLinearEquiv_complex
       vectorFormHodgeStar_continuousAlternatingMapLinearEquiv,
       compContinuousAlternatingMap_complexFormHodgeStar]
   exact LinearMap.ext fun x ↦ Complex.ext congr($(h reCLM) x) congr($(h imCLM) x)
+
+/-- On complex-valued forms the Hodge star `Orientation.valuedFormHodgeStar` of vector-valued forms
+is the complex-linear Hodge star of complex-valued forms. -/
+@[simp]
+theorem valuedFormHodgeStar_eq_complexFormHodgeStar (hkl : k + l = finrank ℝ V)
+    (α : V [⋀^Fin k]→L[ℝ] ℂ) : o.valuedFormHodgeStar hkl α = o.complexFormHodgeStar hkl α := by
+  apply (continuousAlternatingMapLinearEquiv ℝ V l ℂ).injective
+  rw [continuousAlternatingMapLinearEquiv_valuedFormHodgeStar,
+    vectorFormHodgeStar_continuousAlternatingMapLinearEquiv_complex]
 
 /-- **The type law for the complex Hodge star of complex-valued forms.** For a skew-adjoint
 endomorphism `J` of `V`, such as an orthogonal complex structure, `⋆` maps the `k`-forms of type
