@@ -29,6 +29,10 @@ left `Γ_V`-invariant, and `f g = ∫_{G_∞} F (z, g) dν(z)` is fixed by a lev
   `Γ_V \ G` as a class sum.
 * `TauCeti.FramedHermitianSpace.classIntegral_eq_relIndex_smul_integral`: the class integral as an
   integral over `Γ_V \ G`.
+* `TauCeti.FramedHermitianSpace.measureReal_univ_cutoffMeasure_of_isEmpty`: for a space of rank
+  zero, `Γ_V \ G` has the volume of `G_∞`.
+* `TauCeti.FramedHermitianSpace.isProbabilityMeasure_cutoffMeasure_of_isEmpty`: this volume is
+  one if `ν` has mass one.
 * `TauCeti.standardGenusMass E n`: the mass `S_{Γ_{I_n,f},K₀}(1)` of the standard genus.
 * `TauCeti.standardGenusMass_pos`: `0 < mass(n)`.
 
@@ -41,6 +45,12 @@ https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d97720
 and `standardGenusMass` follows `New.mass` of
 https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Adelic/Unitary/Defs.lean
 and `standardGenusMass_pos` follows `New.mass_pos` of `grh/src/Lib/SiegelWeil/Mass.lean` there.
+
+`isProbabilityMeasure_cutoffMeasure_of_isEmpty` is adapted from
+`New.Rows.integral_one_quotMeasure_of_isEmpty` in
+`src/New/Determinant/Exchange/ExplicitMatching.lean` of
+<https://github.com/leanprover-community/riemann-hypothesis> at commit `bc0e48a9c6` (Apache 2.0),
+which descends from grh-lean.
 -/
 
 public section
@@ -195,6 +205,34 @@ theorem classIntegral_eq_relIndex_smul_integral [Module ℚ W] [CompleteSpace W]
     classIntegral_eq_inv_relIndex_smul_doubleCosetClassSum hy_left inf_le_right inf_le_left,
     ← Subgroup.relIndex_mul_relIndex J K _ inf_le_right hK.le_integralAdelicUnitaryGroup,
     smul_smul, h_index, inv_natCast_smul_eq ℚ ℝ]
+
+/-- **The volume of the quotient in rank zero.** If `V` has rank zero, then `Γ_V \ G`, with the
+measure `Γ_V.cutoffMeasure (ν × vol)`, has the same volume as `G_∞` with the Haar measure `ν`. All
+the groups are trivial here, but `ν` need not have mass one. -/
+theorem measureReal_univ_cutoffMeasure_of_isEmpty [IsEmpty ι]
+    (ν : Measure (infiniteAdelicUnitaryGroup E s)) [ν.IsHaarMeasure] :
+    (V.rationalPoints.cutoffMeasure (prodHaar E s ν)).real Set.univ = ν.real Set.univ := by
+  obtain rfl : s = 1 := Subsingleton.elim s 1
+  -- A space of rank zero is definite, so the volume is a class sum, with one class of weight one.
+  have : Subsingleton (DoubleCoset.Quotient (V.finiteRationalPoints :
+      Set (finiteAdelicUnitaryGroup E ι)) (integralAdelicUnitaryGroup E ι)) :=
+    Quotient.mk''_surjective.subsingleton
+  let : Unique (DoubleCoset.Quotient (V.finiteRationalPoints :
+      Set (finiteAdelicUnitaryGroup E ι)) (integralAdelicUnitaryGroup E ι)) :=
+    uniqueOfSubsingleton (DoubleCoset.mk _ _ 1)
+  have h := V.integral_cutoffMeasure_eq_doubleCosetClassSum ν (F := fun _ ↦ (1 : ℝ))
+    (f := fun _ ↦ ν.real Set.univ) continuous_const (fun _ _ _ ↦ rfl) (fun _ ↦ by simp)
+    (isUnitaryLevel_integralAdelicUnitaryGroup E ι) fun _ _ ↦ by
+      simp [mem_rightTranslationStabilizer]
+  simpa [doubleCosetClassSum_def, finsum_unique] using h
+
+/-- If `V` has rank zero and `ν` is a Haar probability measure on `G_∞`, then `Γ_V \ G` has volume
+one for the measure `Γ_V.cutoffMeasure (ν × vol)`. -/
+theorem isProbabilityMeasure_cutoffMeasure_of_isEmpty [IsEmpty ι]
+    (ν : Measure (infiniteAdelicUnitaryGroup E s)) [ν.IsHaarMeasure] [IsProbabilityMeasure ν] :
+    IsProbabilityMeasure (V.rationalPoints.cutoffMeasure (prodHaar E s ν)) := by
+  have h := (V.measureReal_univ_cutoffMeasure_of_isEmpty ν).trans probReal_univ
+  exact ⟨(ENNReal.toReal_eq_one_iff _).1 h⟩
 
 end FramedHermitianSpace
 
