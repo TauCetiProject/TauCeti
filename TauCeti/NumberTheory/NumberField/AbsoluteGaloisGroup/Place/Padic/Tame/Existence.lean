@@ -27,9 +27,9 @@ and it is a primitive `n`-th root of unity because the character generates. This
 of
 `exists_topologicalClosure_zpowers_inertiaTameCharacter_eq_top_of_isTameGeneratorAt`.
 
-Every place of `Kᵃˡᵍ` above `v` is of this form
-(`ValuationSubring.LiesOver.exists_comap_integerValuationSubring_eq`), so tame generators exist at
-every prime `Q` of the integral closure of `𝓞 K` in `Kᵃˡᵍ`.
+The place of every prime `Q` of the integral closure of `𝓞 K` in `Kᵃˡᵍ` is of this form
+(`ValuationSubring.exists_padicEmbedding_of_liesOver`), so tame generators exist at every such
+`Q`.
 
 ## Main results
 
@@ -141,22 +141,11 @@ theorem exists_isTameGeneratorAt {v : HeightOneSpectrum (𝓞 K)}
     (Q : Ideal (integralClosure (𝓞 K) (AlgebraicClosure K))) [Q.IsPrime] [Q.LiesOver v.asIdeal] :
     ∃ γ : Field.absoluteGaloisGroup K,
       (Q.valuationSubringAtPrime (AlgebraicClosure K)).IsTameGeneratorAt v γ := by
-  -- the residue characteristic `p` is generalised so that `v` can be replaced by the place
-  -- induced by a `p`-adic embedding
-  obtain ⟨p, hpv, hp⟩ : ∃ p : ℕ, (p : 𝓞 K) ∈ v.asIdeal ∧ p.Prime :=
-    ⟨ringChar (𝓞 K ⧸ v.asIdeal), Ideal.Quotient.eq_zero_iff_mem.mp
-      (by rw [map_natCast, ringChar.Nat.cast_ringChar]), CharP.prime_ringChar _⟩
-  have : Fact p.Prime := ⟨hp⟩
-  have hL : (Q.valuationSubringAtPrime (AlgebraicClosure K)).LiesOver v := by
-    rw [ValuationSubring.LiesOver, Ideal.over_def Q v.asIdeal]
-    exact Ideal.isCenteredAt_valuationSubringAtPrime.under
-  obtain ⟨e, he⟩ := hL.exists_comap_integerValuationSubring_eq p hpv
-  have hv : (e.comp (algebraMap K (AlgebraicClosure K))).padicPrime p = v :=
-    ValuationSubring.LiesOver.unique _
-      (he ▸ ValuationSubring.liesOver_comap_integerValuationSubring _ e rfl) hL
-  rw [← he]
-  subst hv
+  have : Fact (ringChar (𝓞 K ⧸ v.asIdeal)).Prime := ⟨CharP.prime_ringChar _⟩
+  obtain ⟨e, he, hv⟩ := ValuationSubring.exists_padicEmbedding_of_liesOver v Q
   obtain ⟨γ, hγ⟩ := PadicAlgCl.exists_isTameGeneratorAt K e
+  rw [hv] at hγ
+  rw [← he]
   exact ⟨(γ : AlgebraicClosure K ≃ₐ[K] AlgebraicClosure K), hγ⟩
 
 end TauCeti.GaloisRep

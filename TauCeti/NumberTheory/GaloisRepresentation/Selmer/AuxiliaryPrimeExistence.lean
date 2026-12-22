@@ -101,19 +101,6 @@ namespace ValuationSubring
 
 variable {E Ω : Type*} [Field E] [NumberField E] [Field Ω] [Algebra E Ω] {A : ValuationSubring Ω}
 
-/-- At a place `A` of `Ω` above a finite place `w` of the number field `E`, an element of `E` of
-`w`-adic valuation `1` has valuation `1`. -/
-theorem IsCenteredAt.valuation_algebraMap_eq_one {w : HeightOneSpectrum (𝓞 E)}
-    (hA : A.IsCenteredAt w.asIdeal) {x : E} (hx : w.valuation E x = 1) :
-    A.valuation (algebraMap E Ω x) = 1 := by
-  have hAF : A.comap (algebraMap E Ω) = (w.valuation E).valuationSubring :=
-    (hA.comap (K := E)).eq (w.isCenteredAt_valuationSubring (K := E))
-  have hequiv : (A.valuation.comap (algebraMap E Ω)).IsEquiv (w.valuation E) := by
-    rw [Valuation.isEquiv_iff_valuationSubring, ← hAF]
-    ext x
-    simp
-  exact (hequiv.eq_one_iff_eq_one (x := x)).mpr hx
-
 omit [NumberField E] in
 /-- **Inertia fixes Kummer roots.** Let `g` lie in the inertia group of `A` and `n` be a unit at
 `A`. If `y` has valuation `1` and `g` fixes `y ^ n`, then `g` fixes `y`: `g y / y` is an `n`-th
@@ -203,7 +190,8 @@ theorem apply_eq_self_of_mem_normalClosure_inertiaAbove {q : ℕ} (hq : q ≠ 0)
     obtain ⟨w, hw, A, hA, hgA⟩ := mem_inertiaAbove_iff.mp hg
     have hqA : A.valuation (q : AlgebraicClosure E) = 1 :=
       (hA.valuation_natCast_eq_one_iff q).mpr (hR'q w hw)
-    have hxA := hA.valuation_algebraMap_eq_one (hx w (hR'T w hw))
+    have hxA :=
+      (ValuationSubring.LiesOver.valuation_algebraMap_eq_one_iff A hA _).mpr (hx w (hR'T w hw))
     have htA : A.valuation t = 1 := (pow_eq_one_iff_left hq).mp (by rw [← map_pow, ht, hxA])
     exact A.apply_eq_self_of_mem_map_inertiaSubgroup hgA hqA htA (by rw [ht, AlgEquiv.commutes])
   exact Subgroup.normalClosure_le_normal hIU hz x hx t ht
@@ -309,17 +297,14 @@ theorem exists_unit_finiteIdeleArtinMap_eq_of_isTameGeneratorAt
       ClassFieldTheory.finiteIdeleArtinMap E (FiniteAdeleRing.unitsOfAdicCompletion E P u) =
         (γ : Field.absoluteGaloisGroupAbelianization E) := by
   -- read `Q` through a `p`-adic embedding `e`, generalising `p` so that `P` can be replaced
-  obtain ⟨p, hpP, hp⟩ : ∃ p : ℕ, (p : 𝓞 E) ∈ P.asIdeal ∧ p.Prime :=
-    ⟨ringChar (𝓞 E ⧸ P.asIdeal), Ideal.Quotient.eq_zero_iff_mem.mp
-      (by rw [map_natCast, ringChar.Nat.cast_ringChar]), CharP.prime_ringChar _⟩
-  have : Fact p.Prime := ⟨hp⟩
-  have hL : (Q.valuationSubringAtPrime (AlgebraicClosure E)).LiesOver P := by
-    rw [ValuationSubring.LiesOver, Ideal.over_def Q P.asIdeal]
-    exact Ideal.isCenteredAt_valuationSubringAtPrime.under
-  obtain ⟨e, he⟩ := hL.exists_comap_integerValuationSubring_eq p hpP
-  have hP : (e.comp (algebraMap E (AlgebraicClosure E))).padicPrime p = P :=
-    ValuationSubring.LiesOver.unique _
-      (he ▸ ValuationSubring.liesOver_comap_integerValuationSubring _ e rfl) hL
+  -- a `p`-adic embedding `e` inducing `Q`, with `p` generalised so that `P` can be replaced by
+  -- the place induced by `e`
+  obtain ⟨p, _, e, he, hP⟩ : ∃ (p : ℕ) (_ : Fact p.Prime)
+      (e : AlgebraicClosure E →+* PadicAlgCl p),
+      (PadicAlgCl.integerValuationSubring p).comap e =
+        Q.valuationSubringAtPrime (AlgebraicClosure E) ∧
+        (e.comp (algebraMap E (AlgebraicClosure E))).padicPrime p = P :=
+    ⟨_, ⟨CharP.prime_ringChar _⟩, ValuationSubring.exists_padicEmbedding_of_liesOver P Q⟩
   rw [← he] at hγ
   subst hP
   obtain ⟨g, -, rfl⟩ := Subgroup.mem_map.1 hγ.mem_inertia
