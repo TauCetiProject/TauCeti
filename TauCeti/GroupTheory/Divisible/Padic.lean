@@ -8,8 +8,6 @@ module
 public import TauCeti.GroupTheory.Divisible.Classification
 public import TauCeti.GroupTheory.Divisible.MaxDivisible
 public import TauCeti.NumberTheory.Padics.PruferQuotient
-import TauCeti.Algebra.Module.Torsion.Basic
-import Mathlib.LinearAlgebra.Dimension.Constructions
 
 /-!
 # Classification of divisible abelian groups using p-adic quotients
@@ -181,21 +179,9 @@ theorem _root_.AddEquiv.lift_rank_torsionBy_eq_lift_mk_of_padicQuotientSum
     [Module (ZMod p) A[(p : ℤ)]]
     (e : A ≃+ (ι →₀ ℚ_[p] ⧸ (1 : Submodule ℤ_[p] ℚ_[p]))) :
     Cardinal.lift.{v} (Module.rank (ZMod p) A[(p : ℤ)]) =
-      Cardinal.lift.{u} (Cardinal.mk ι) := by
-  let E := e.trans (Finsupp.mapRange.addEquiv (ratCirclePrimaryEquivPadicQuotient p).symm)
-  let f : (ι →₀ ZMod p) →+ (ι →₀ ratCirclePrimaryComponent p) :=
-    Finsupp.mapRange.addMonoidHom (ZMod.toRatCirclePrimaryComponent p)
-  have hf : Function.Injective f :=
-    Finsupp.mapRange_injective _ (map_zero _) (ZMod.toRatCirclePrimaryComponent_injective p)
-  have hr : f.range = _root_.AddSubgroup.torsionBy (ι →₀ ratCirclePrimaryComponent p) (p : ℤ) := by
-    ext x
-    rw [AddMonoidHom.mem_range, ← Set.mem_range, _root_.AddSubgroup.torsionBy.nsmul_iff]
-    exact mem_range_mapRange_toRatCirclePrimaryComponent_iff x
-  let g := (AddMonoidHom.ofInjective hf).trans (AddEquiv.addSubgroupCongr hr)
-  let eT := (E.torsionByCongr (p : ℤ)).trans g.symm
-  let eL := LinearEquiv.ofBijective (eT.toAddMonoidHom.toZModLinearMap p)
-    (by simpa only [AddMonoidHom.coe_toZModLinearMap, AddEquiv.coe_toAddMonoidHom]
-      using eT.bijective)
-  simpa only [rank_finsupp_self, Cardinal.lift_uzero] using eL.lift_rank_eq
+      Cardinal.lift.{u} (Cardinal.mk ι) :=
+  AddEquiv.lift_rank_torsionBy_eq_lift_mk_of_ratCirclePrimarySum
+    (e.trans (Finsupp.mapRange.addEquiv (ratCirclePrimaryEquivPadicQuotient p).symm))
+    (Fact.out : p.Prime).one_lt
 
 end TauCeti

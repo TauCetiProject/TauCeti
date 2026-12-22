@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.IntegerQuotient
-public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Duality
 public import TauCeti.NumberTheory.Padics.PruferQuotient
 public import TauCeti.Topology.Algebra.PontryaginDual.ZMod
 import TauCeti.NumberTheory.Padics.InverseLimit
@@ -146,8 +145,8 @@ private theorem dualToLimit_bijective : Bijective (dualToLimit p) := by
       rw [← compat n hnn, ← compat m hmn]
       apply PontryaginDual.ext
       intro x
-      simp [PontryaginDual.map_apply, ContinuousMonoidHom.subgroupInclusion_apply]
-      rfl
+      simp only [PontryaginDual.map_apply, ContinuousMonoidHom.subgroupInclusion_apply]
+      exact congrArg (ψ (max m n)) (Subtype.ext (by simp only [Subgroup.coe_inclusion]))
     obtain ⟨χ, hχ⟩ := hr
     refine ⟨χ, ?_⟩
     apply toAdd.injective
@@ -215,7 +214,7 @@ noncomputable def padicIntDualEquiv :
 
 /-- The two duality isomorphisms respect the evaluation pairing. -/
 @[simp]
-theorem padicIntDualEquiv_apply_eval (χ : PontryaginDual (Multiplicative ℤ_[p]))
+theorem apply_padicIntDualEquiv (χ : PontryaginDual (Multiplicative ℤ_[p]))
     (ψ : PontryaginDual (Multiplicative D)) :
     ψ (padicIntDualEquiv p χ) = χ (padicQuotientDualEquiv p ψ) := by
   rw [padicIntDualEquiv, ContinuousMulEquiv.trans_apply,
@@ -226,7 +225,7 @@ theorem padicIntDualEquiv_apply_eval (χ : PontryaginDual (Multiplicative ℤ_[p
 of the dual character associated to the input integer. -/
 theorem padicIntDualEquiv_symm_apply (x : Multiplicative D) (a : Multiplicative ℤ_[p]) :
     (padicIntDualEquiv p).symm x a = (padicQuotientDualEquiv p).symm a x := by
-  simpa using (padicIntDualEquiv_apply_eval p ((padicIntDualEquiv p).symm x)
+  simpa using (apply_padicIntDualEquiv p ((padicIntDualEquiv p).symm x)
     ((padicQuotientDualEquiv p).symm a)).symm
 
 end TauCeti
