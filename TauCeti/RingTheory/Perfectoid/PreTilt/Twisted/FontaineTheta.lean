@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.Algebra
-public import TauCeti.RingTheory.WittVector.Ramified.Twisted.Basic
+public import TauCeti.RingTheory.WittVector.Ramified.Twisted.Teichmuller
 
 import Mathlib.RingTheory.AdicCompletion.RingHom
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
@@ -34,8 +34,9 @@ is their limit.
 
 Modulo `π`, `θ_Q(x)` is the zeroth coordinate of the compatible system `x_0`
 (`TauCeti.RamifiedWittVector.mk_fontaineTheta`). When `Q(0) = 0`, the `Q`-Teichmüller
-representative `[a]_Q`, whose twisted coordinates are `(a, 0, 0, …)`, is sent to the zeroth
-coordinate `a⁽⁰⁾` of `a` (`TauCeti.RamifiedWittVector.fontaineTheta_ramifiedEquiv_single`). The map
+representative `[a]_Q` (`TauCeti.RamifiedWittVector.twistedTeichmuller`), whose twisted
+coordinates are `(a, 0, 0, …)`, is sent to the zeroth coordinate `a⁽⁰⁾` of `a`
+(`TauCeti.RamifiedWittVector.fontaineTheta_twistedTeichmuller`). The map
 `θ_Q` is natural in `R` (`TauCeti.RamifiedWittVector.fontaineTheta_map`) and is surjective when
 Frobenius is surjective on `R ⧸ π` (`TauCeti.RamifiedWittVector.surjective_fontaineTheta`), by
 lifting one `π`-adic digit at a time.
@@ -51,7 +52,7 @@ The construction follows Mathlib's `WittVector.fontaineTheta`, which is the case
 
 * `TauCeti.RamifiedWittVector.mk_pow_fontaineTheta`: `θ_Q(x) ≡ ∑_{i ≤ n} πⁱ yᵢ⁽ⁱ⁾` modulo
   `π ^ (n + 1)`, for the twisted coordinates `y` of `x`.
-* `TauCeti.RamifiedWittVector.fontaineTheta_ramifiedEquiv_single`: `θ_Q([a]_Q) = a⁽⁰⁾` if
+* `TauCeti.RamifiedWittVector.fontaineTheta_twistedTeichmuller`: `θ_Q([a]_Q) = a⁽⁰⁾` if
   `Q(0) = 0`.
 * `TauCeti.RamifiedWittVector.fontaineTheta_map`: naturality in `R`.
 * `TauCeti.RamifiedWittVector.surjective_fontaineTheta`: surjectivity when Frobenius is surjective
@@ -231,24 +232,24 @@ theorem mk_fontaineTheta (x : RamifiedWittVector π T) :
     ← coeff_ramifiedEquiv_zero (ramifiedEquiv.symm x), AlgEquiv.apply_symm_apply] at h
   exact Ideal.Quotient.eq.2 h
 
-/-- **`θ_Q` on `Q`-Teichmüller representatives.** If `Q(0) = 0`, the Witt vector with twisted
-coordinates `(a, 0, 0, …)`, which is the `Q`-Teichmüller representative `[a]_Q`, is sent to the
-zeroth coordinate of `a`. -/
+/-- **`θ_Q` on `Q`-Teichmüller representatives.** If `Q(0) = 0`, the `Q`-Teichmüller
+representative `[a]_Q`, whose twisted coordinates are `(a, 0, 0, …)`, is sent to the zeroth
+coordinate of `a`. -/
 @[simp]
-theorem fontaineTheta_ramifiedEquiv_single (hQ₀ : Q.eval 0 = 0) (a : T) :
-    fontaineTheta (ramifiedEquiv (⟨Pi.single 0 a⟩ : TW T)) = a.coeff 0 := by
+theorem fontaineTheta_twistedTeichmuller (hQ₀ : Q.eval 0 = 0) (a : T) :
+    fontaineTheta (twistedTeichmuller Q a : RamifiedWittVector π T) = a.coeff 0 := by
   have hP₀ : (Q.map (algebraMap O R)).eval 0 = 0 := by
     rw [← map_zero (algebraMap O R), eval_map_apply, hQ₀]
   refine congrFun (IsHausdorff.StrictMono.funext' 𝔭 (a := (· + 1)) (strictMono_id.add_const 1)
     (f := fun _ : Unit ↦ _) (g := fun _ ↦ _) fun n _ ↦ ?_) ()
-  rw [mk_pow_fontaineTheta, AlgEquiv.symm_apply_apply, Finset.sum_eq_single 0]
+  rw [mk_pow_fontaineTheta, ramifiedEquiv_symm_twistedTeichmuller hQ₀, Finset.sum_eq_single 0]
   · simp
   · intro i _ hi
     simp [hi, TwistedPreTilt.coeff_zero hP₀]
   · simp
 
 /-- **Surjectivity of `θ_Q`.** If Frobenius is surjective on `R ⧸ π`, then `θ_Q` is surjective. -/
-theorem surjective_fontaineTheta (hF : Function.Surjective (frobenius (R ⧸ 𝔭) p)) :
+theorem surjective_fontaineTheta (hF : Function.Surjective (_root_.frobenius (R ⧸ 𝔭) p)) :
     Function.Surjective (fontaineTheta (π := π) (R := R) (p := p) (f := f) (Q := Q)) := by
   intro b
   -- Every element is a `π`-adic digit `y⁽ⁱ⁾` plus `π` times a remainder.
