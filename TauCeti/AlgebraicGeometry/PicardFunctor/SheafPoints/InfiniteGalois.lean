@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.SheafPoints.Galois
+public import TauCeti.AlgebraicGeometry.Fibers.FieldTower
 public import TauCeti.AlgebraicGeometry.LineBundle.Limit.FieldExtension
 public import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
 public import Mathlib.AlgebraicGeometry.Geometrically.Integral
