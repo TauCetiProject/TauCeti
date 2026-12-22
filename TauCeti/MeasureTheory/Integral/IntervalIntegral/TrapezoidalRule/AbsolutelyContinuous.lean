@@ -16,13 +16,12 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.TrapezoidalRule.Basic
 Mathlib bounds the error of the trapezoidal rule through a bound on the second derivative
 (`trapezoidal_error_le`). For a function that is only absolutely continuous, the natural measure
 of its oscillation is `∫_a^b ‖f'‖`, the integral of the norm of its almost-everywhere derivative,
-and the errors of the elementary quadrature rules are bounded by the step times this quantity.
+and the error of the trapezoidal rule is bounded by the step times this quantity. On each cell the
+trapezoid value is the average of two rectangle values, so the bound follows from the rectangle
+rule `AbsolutelyContinuousOnInterval.norm_integral_sub_smul_le`.
 
 ## Main results
 
-* `AbsolutelyContinuousOnInterval.norm_integral_sub_smul_le`: the rectangle rule with an
-  arbitrary node `c ∈ [a, b]`, `‖∫_a^b γ - (b - a) γ c‖ ≤ (b - a) ∫_a^b ‖γ'‖`, for a curve in a
-  finite-dimensional real normed space.
 * `AbsolutelyContinuousOnInterval.abs_trapezoidal_error_le`: the composite trapezoidal rule with
   `N ≥ 1` cells has error at most `((b - a) / N) ∫_a^b |f'|` for a real absolutely continuous `f`.
 * `AbsolutelyContinuousOnInterval.abs_integral_sub_mul_sum_range_sub_le`: the same bound for the
@@ -35,29 +34,20 @@ open MeasureTheory Set intervalIntegral
 
 namespace AbsolutelyContinuousOnInterval
 
-section FiniteDimensional
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {γ : ℝ → F} {a b : ℝ}
-
-/-- **The rectangle rule for an absolutely continuous curve.** Replacing an absolutely continuous
-curve by its value at any point `c` of `[a, b]` changes its integral over `[a, b]` by at most
-`(b - a) ∫_a^b ‖γ'‖`. -/
-theorem norm_integral_sub_smul_le (hγ : AbsolutelyContinuousOnInterval γ a b) {c : ℝ}
-    (hc : c ∈ Icc a b) :
-    ‖(∫ t in a..b, γ t) - (b - a) • γ c‖ ≤ (b - a) * ∫ t in a..b, ‖deriv γ t‖ := by
-  have hab : a ≤ b := hc.1.trans hc.2
-  have h : (∫ t in a..b, γ t) - (b - a) • γ c = ∫ t in a..b, (γ t - γ c) := by
-    rw [integral_sub hγ.continuousOn.intervalIntegrable intervalIntegrable_const,
-      intervalIntegral.integral_const]
-  rw [h, ← abs_of_nonneg (sub_nonneg.2 hab), mul_comm]
-  refine norm_integral_le_of_norm_le_const fun t ht ↦ ?_
-  rw [uIoc_of_le hab] at ht
-  exact hγ.norm_sub_le_integral_norm_deriv_of_mem hc (Ioc_subset_Icc_self ht)
-
-end FiniteDimensional
-
 variable {f : ℝ → ℝ} {a b : ℝ}
+
+/-- The trapezoidal rule with one cell: since the trapezoid value is the average of the two
+rectangle values at the ends, its error is at most `(r - l) ∫_l^r |f'|`. -/
+private theorem abs_trapezoidal_error_one_le {l r : ℝ} (hf : AbsolutelyContinuousOnInterval f l r)
+    (hlr : l ≤ r) : |trapezoidal_error f 1 l r| ≤ (r - l) * ∫ t in l..r, |deriv f t| := by
+  have h₁ := hf.norm_integral_sub_smul_le (left_mem_Icc.2 hlr)
+  have h₂ := hf.norm_integral_sub_smul_le (right_mem_Icc.2 hlr)
+  simp only [Real.norm_eq_abs, smul_eq_mul] at h₁ h₂
+  rw [trapezoidal_error, trapezoidal_integral_one, abs_sub_comm,
+    show (∫ t in l..r, f t) - (r - l) / 2 * (f l + f r) =
+      ((∫ t in l..r, f t) - (r - l) * f l + ((∫ t in l..r, f t) - (r - l) * f r)) / 2 by ring,
+    abs_div, abs_two, div_le_iff₀ two_pos]
+  linarith [abs_add_le ((∫ t in l..r, f t) - (r - l) * f l) ((∫ t in l..r, f t) - (r - l) * f r)]
 
 /-- **The trapezoidal rule for an absolutely continuous function.** With `N ≥ 1` cells, the error
 of the composite trapezoidal rule between `a` and `b` is at most the step `(b - a) / N` times
@@ -82,21 +72,11 @@ theorem abs_trapezoidal_error_le (hf : AbsolutelyContinuousOnInterval f a b) {N 
   have hcell : ∀ i ∈ Finset.range N, |trapezoidal_error f 1 (a + i * h) (a + (i + 1) * h)| ≤
       h * ∫ t in a + i * h..a + (i + 1) * h, |deriv f t| := fun i hi ↦ by
     have hi := Finset.mem_range.1 hi
-    have hfi := hf.mono (uIcc_subset_uIcc (Icc_subset_uIcc (hp i hi.le))
-      (Icc_subset_uIcc (hp' i hi)))
-    set l := a + i * h with hl
-    set r := a + (i + 1) * h with hr
-    have hrl : r - l = h := by rw [hl, hr]; ring
-    have hle : l ≤ r := by linarith
-    have h₁ := hfi.norm_integral_sub_smul_le (left_mem_Icc.2 hle)
-    have h₂ := hfi.norm_integral_sub_smul_le (right_mem_Icc.2 hle)
-    simp only [Real.norm_eq_abs, smul_eq_mul, hrl] at h₁ h₂
-    -- On each cell, the trapezoid value is the average of the two rectangle values at the ends.
-    rw [trapezoidal_error, trapezoidal_integral_one, abs_sub_comm, hrl,
-      show (∫ t in l..r, f t) - h / 2 * (f l + f r) =
-        ((∫ t in l..r, f t) - h * f l + ((∫ t in l..r, f t) - h * f r)) / 2 by ring,
-      abs_div, abs_two, div_le_iff₀ two_pos]
-    linarith [abs_add_le ((∫ t in l..r, f t) - h * f l) ((∫ t in l..r, f t) - h * f r)]
+    have hrl : a + (i + 1) * h - (a + i * h) = h := by ring
+    have := abs_trapezoidal_error_one_le
+      (hf.mono (uIcc_subset_uIcc (Icc_subset_uIcc (hp i hi.le)) (Icc_subset_uIcc (hp' i hi))))
+      (by linarith)
+    rwa [hrl] at this
   have hVi : IntervalIntegrable (fun t ↦ |deriv f t|) volume a (a + N * h) :=
     hb ▸ hf.intervalIntegrable_deriv.abs
   have hfi : IntervalIntegrable f volume a (a + N * h) := hb ▸ hf.continuousOn.intervalIntegrable

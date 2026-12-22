@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 public import Mathlib.Data.Int.ModEq
 import Mathlib.Data.Int.Interval
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.TrapezoidalRule.AbsolutelyContinuous
 
 /-!
@@ -69,7 +70,7 @@ private theorem abs_integral_sub_mul_sum_range_le (hf : AbsolutelyContinuousOnIn
     |(∫ t in a..b, f t) - h * ∑ j ∈ Finset.range (K + 1), f (p₀ + j * h)| ≤
       h * (M + ∫ t in a..b, |deriv f t|) := by
   set q := p₀ + K * h
-  have hab : a ≤ b := by nlinarith [mul_nonneg K.cast_nonneg hh.le]
+  have hab : a ≤ b := by linarith [mul_nonneg K.cast_nonneg hh.le]
   have hp₀q : p₀ ≤ q := le_add_of_nonneg_right (by positivity)
   have hp₀ : p₀ ∈ Icc a b := ⟨h₁, hp₀q.trans h₃⟩
   have hq : q ∈ Icc a b := ⟨h₁.trans hp₀q, h₃⟩
@@ -174,8 +175,9 @@ theorem abs_inv_mul_integral_sub_sum_le (hf : AbsolutelyContinuousOnInterval f a
       (mul_lt_mul_of_pos_right (Int.ceil_lt_add_one ((a - u) / h)) hh).trans_eq (by field_simp)
     have c₃ := (le_div_iff₀ hh).1 (Int.floor_le ((b - u) / h))
     have c₄ := (div_lt_iff₀ hh).1 (Int.lt_floor_add_one ((b - u) / h))
+    rw [hKr, add_mul] at c₃ c₄
     have hcore := hf.abs_integral_sub_mul_sum_range_le (p₀ := u + ⌈(a - u) / h⌉ * h) (K := K) hh hM
-      (by linarith) (by nlinarith) (by nlinarith) (by nlinarith)
+      (by linarith) (by linarith) (by linarith) (by linarith)
     rw [hsum]
     have he : h⁻¹ * (∫ t in a..b, f t) - ∑ i ∈ Finset.range (K + 1),
         f ((u + ⌈(a - u) / h⌉ * h) + i * h) = h⁻¹ * ((∫ t in a..b, f t) -
