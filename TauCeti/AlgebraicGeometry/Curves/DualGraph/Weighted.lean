@@ -28,7 +28,10 @@ finite rank, so the Gram map is a nondegenerate lattice pairing
 (`TauCeti.WeightedGraph.isNondegenerate_gram`): its cokernel, the *discriminant group*
 `G.gram.componentGroup = Hom(H1, ℤ) / gram(H1)`, is finite. For the graph of a semistable curve
 the Gram map is the monodromy pairing of its Jacobian, and the discriminant group is the
-geometric component group of the Néron model of the Jacobian.
+geometric component group of the Néron model of the Jacobian. Lattice maps `a : G.H1 → H.H1` and
+`b : H.H1 → G.H1` that are adjoint for the Gram maps (`LinearMap.IsAdjointPair G.gram H.gram a b`)
+induce a map of discriminant groups `TauCeti.LatticePairing.componentGroupMap`, precomposition
+with `b`.
 
 For a loop of thickness `n` (`TauCeti.WeightedGraph.loop n`), the dual graph of the nodal
 special fibre of a Tate curve with parameter of valuation `n`, `H1` is all of `ℤ`, the Gram map
