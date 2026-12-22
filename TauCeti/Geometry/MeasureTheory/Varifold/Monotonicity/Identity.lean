@@ -260,7 +260,7 @@ private theorem zpow_mul_integral_sub_eq [IsFiniteMeasureOnCompacts V]
   have hsW : closedBall x s ⊆ W := (closedBall_subset_closedBall hs.2).trans hρW
   have key := hasDerivAt_zpow_mul_integral_sub (V := V) (x := x)
     (contDiff_radialCutoffDeriv (n + 1) (n := 1))
-    (by rw [radialCutoffDeriv_zero]; exact radialCutoffDeriv_eventuallyEq_one n.succ_ne_zero)
+    (radialCutoffDeriv_succ_eventuallyEq n)
     (fun t ↦ radialCutoffDeriv_of_one_le) hs0 hsW
   rw [firstVariation_radialCutoffField_eq hrep] at key
   convert key using 1
@@ -388,9 +388,8 @@ private theorem setIntegral_inner_le [IsFiniteMeasureOnCompacts V]
   have hset : {y : W | ‖(y : E) - x‖ < s} = (↑) ⁻¹' ball x s := by
     ext y
     exact (mem_ball_iff_norm (a := x) (b := (y : E))).symm
-  have hw : Λ * weight V (ball x s) < ∞ := ENNReal.mul_lt_top ENNReal.coe_lt_top
-    ((measure_mono ball_subset_closedBall).trans_lt
-      (weight_lt_top_of_isCompact (isCompact_closedBall x s) hsW))
+  have hw : Λ * weight V (ball x s) < ∞ :=
+    ENNReal.mul_lt_top ENNReal.coe_lt_top (weight_ball_ne_top hsW).lt_top
   have hm : firstVariationMeasure V {y : W | ‖(y : E) - x‖ < s} ≤ Λ * weight V (ball x s) := by
     rwa [hset, firstVariationMeasure_preimage_coe hV isOpen_ball]
   refine (Real.le_norm_self _).trans ((norm_setIntegral_le_of_norm_le_const_ae' (C := s)
@@ -549,7 +548,13 @@ theorem IsStationary.hasDensity_weight [IsFiniteMeasureOnCompacts V] (hV : IsSta
   rw [Measure.hasDensity_iff]
   refine (ENNReal.Tendsto.div_const hlim' (Or.inr (unitBallVolume_ne_zero k))).congr' ?_
   filter_upwards [Ioc_mem_nhdsGT hρ] with s hs
+  have hω : 0 < (unitBallVolume k).toReal :=
+    ENNReal.toReal_pos (unitBallVolume_ne_zero k) (unitBallVolume_ne_top k)
   rw [id, restrict_restrict_annulus hs.1, ← hV.monotonicity_identity hs.1 hs.2 hρW, sub_sub_cancel,
-    densityRatio_weight_eq hs.1 ((closedBall_subset_closedBall hs.2).trans hρW)]
+    ← ENNReal.ofReal_toReal (unitBallVolume_ne_top k), ← ENNReal.ofReal_div_of_pos hω,
+    Measure.densityRatio_eq_ofReal k (weight_ball_ne_top
+      ((closedBall_subset_closedBall hs.2).trans hρW)), zpow_neg, zpow_natCast]
+  congr 1
+  ring
 
 end Euclidean

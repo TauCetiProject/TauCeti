@@ -13,6 +13,7 @@ import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Measure
 import TauCeti.Geometry.MeasureTheory.Varifold.FirstVariation.Restrict
 import TauCeti.Geometry.MeasureTheory.Varifold.Monotonicity.Basic
 import TauCeti.MeasureTheory.Integral.Radial.Comparison
+import TauCeti.MeasureTheory.Integral.Radial.CutoffLimit
 
 /-!
 # Monotonicity of the mass ratio and densities of Euclidean varifolds
@@ -242,42 +243,24 @@ private theorem monotoneOn_exp_mul_toReal_weight [IsFiniteMeasureOnCompacts V]
     (hδ : ∀ t ∈ Ioo 0 ρ₀, firstVariationMass V (ball x t) ≤ Λ * weight V (ball x t)) :
     MonotoneOn (fun s ↦ exp (Λ * s) * (s ^ (-(k : ℤ)) * (weight V (ball x s)).toReal))
       (Ioo 0 ρ₀) := by
-  -- The profiles `radialCutoffDeriv (n + 1)` are constant near `0`.
-  have hφ0 (n : ℕ) : TauCeti.radialCutoffDeriv (n + 1) =ᶠ[𝓝 0]
-      fun _ ↦ TauCeti.radialCutoffDeriv (n + 1) 0 := by
-    rw [TauCeti.radialCutoffDeriv_zero]
-    exact TauCeti.radialCutoffDeriv_eventuallyEq_one n.succ_ne_zero
   -- The profile integrals converge to the masses of the balls.
   have hlim (s : ℝ) (hs : s ∈ Ioo 0 ρ₀) : Tendsto (fun n ↦ exp (Λ * s) *
       (s ^ (-(k : ℤ)) * ∫ y, TauCeti.radialCutoffDeriv (n + 1) (‖y - x‖ / s) ∂weight V)) atTop
       (𝓝 (exp (Λ * s) * (s ^ (-(k : ℤ)) * (weight V (ball x s)).toReal))) := by
     refine tendsto_const_nhds.mul (tendsto_const_nhds.mul ?_)
-    have hfin := weight_ball_ne_top (V := V) ((closedBall_subset_ball hs.2).trans hW)
-    rw [← measureReal_def, ← integral_indicator_one measurableSet_ball]
-    refine tendsto_integral_of_dominated_convergence ((ball x s).indicator 1)
-      (fun n ↦ ((TauCeti.contDiff_radialCutoffDeriv (n + 1) (n := 0)).continuous.comp
-        ((continuous_id.sub continuous_const).norm.div_const s)).aestronglyMeasurable)
-      ((integrable_indicator_iff measurableSet_ball).2 (integrableOn_const hfin))
-      (fun n ↦ ae_of_all _ fun y ↦ ?_) (ae_of_all _ fun y ↦ ?_)
-    · by_cases hy : y ∈ ball x s
-      · rw [indicator_of_mem hy, Pi.one_apply,
-          Real.norm_of_nonneg (TauCeti.radialCutoffDeriv_nonneg _ _)]
-        exact TauCeti.radialCutoffDeriv_le_one _ _
-      · rw [mem_ball, dist_eq_norm, not_lt] at hy
-        rw [TauCeti.radialCutoffDeriv_of_one_le ((one_le_div hs.1).2 hy), norm_zero]
-        exact indicator_nonneg (fun _ _ ↦ zero_le_one) _
-    · have hmem : y ∈ ball x s ↔ ‖y - x‖ / s < 1 := by
-        rw [mem_ball, dist_eq_norm, div_lt_one hs.1]
-      have hy : (ball x s).indicator 1 y = if ‖y - x‖ / s < 1 then (1 : ℝ) else 0 := by
-        by_cases h : ‖y - x‖ / s < 1
-        · rw [ite_eq_left h, indicator_of_mem (hmem.2 h), Pi.one_apply]
-        · rw [ite_eq_right h, indicator_of_notMem (mt hmem.1 h)]
-      rw [hy]
-      exact (TauCeti.tendsto_radialCutoffDeriv _).comp (tendsto_add_atTop_nat 1)
+    have hfin : weight V {y | ‖y - x‖ ≤ s} ≠ ∞ := by
+      simpa only [closedBall, dist_eq_norm] using (weight_lt_top_of_isCompact (V := V)
+        (isCompact_closedBall x s) ((closedBall_subset_ball hs.2).trans hW)).ne
+    have hball : {y | ‖y - x‖ < s} = ball x s := by simp only [ball, dist_eq_norm]
+    have h := (TauCeti.tendsto_integral_radialCutoffDeriv_div_mul (ν := weight V)
+      (r := fun y ↦ ‖y - x‖) (g := fun _ ↦ 1) (measurable_id.sub_const x).norm
+      (integrableOn_const hfin) hs.1 le_rfl).comp (tendsto_add_atTop_nat 1)
+    simpa only [Function.comp_def, mul_one, setIntegral_const, smul_eq_mul, hball,
+      measureReal_def] using h
   intro a ha b hb hab
   exact le_of_tendsto_of_tendsto' (hlim a ha) (hlim b hb) fun n ↦
     monotoneOn_exp_mul_zpow_neg_mul_integral_comp_norm_sub_div hV hW hδ
-      (TauCeti.contDiff_radialCutoffDeriv (n + 1)) (hφ0 n)
+      (TauCeti.contDiff_radialCutoffDeriv (n + 1)) (TauCeti.radialCutoffDeriv_succ_eventuallyEq n)
       (fun _ ↦ TauCeti.radialCutoffDeriv_of_one_le) (TauCeti.antitone_radialCutoffDeriv (n + 1))
       ha hb hab
 
@@ -304,21 +287,6 @@ private theorem hasLocallyBoundedFirstVariation_restrictOpens_ball [IsFiniteMeas
   exact ENNReal.mul_ne_top ENNReal.coe_ne_top
     (weight_ball_ne_top ((closedBall_subset_ball ht.2).trans hW))
 
-/-- The density ratio of the weight at a radius `s > 0` is the real mass ratio
-`s⁻ᵏ ‖V‖(B_s(x))` divided by `ω_k`, when the closed ball of radius `s` about `x` lies in `W`. -/
-theorem densityRatio_weight_eq [IsFiniteMeasureOnCompacts V] {s : ℝ} (hs : 0 < s)
-    (hsW : closedBall x s ⊆ W) :
-    (weight V).densityRatio k x s =
-      ENNReal.ofReal (s ^ (-(k : ℤ)) * (weight V).real (ball x s)) / TauCeti.unitBallVolume k := by
-  -- Clear `measureReal` and the negative power on the right.
-  rw [ENNReal.ofReal_mul (zpow_nonneg hs.le _), ofReal_measureReal (weight_ball_ne_top hsW),
-    zpow_neg, zpow_natCast, ENNReal.ofReal_inv_of_pos (pow_pos hs k), ENNReal.ofReal_pow hs.le]
-  -- Write both sides as products of inverses.
-  rw [Measure.densityRatio_def, eball_ofReal]
-  simp only [ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl (TauCeti.unitBallVolume_ne_zero k))
-    (Or.inl (TauCeti.unitBallVolume_ne_top k))]
-  ring
-
 /-- The density ratio of the weight at a radius `s > 0`, multiplied by `e^{Λs}`, in terms of the
 real mass ratio, when the closed ball of radius `s` about `x` lies in `W`. -/
 private theorem ofReal_exp_mul_densityRatio_eq [IsFiniteMeasureOnCompacts V] {s : ℝ} (hs : 0 < s)
@@ -326,8 +294,17 @@ private theorem ofReal_exp_mul_densityRatio_eq [IsFiniteMeasureOnCompacts V] {s 
     ENNReal.ofReal (exp (Λ * s)) * (weight V).densityRatio k x s =
       ENNReal.ofReal (exp (Λ * s) * (s ^ (-(k : ℤ)) * (weight V (ball x s)).toReal)) /
         TauCeti.unitBallVolume k := by
-  rw [densityRatio_weight_eq hs hsW, ENNReal.ofReal_mul (exp_pos _).le, measureReal_def,
-    mul_div_assoc]
+  -- Clear `toReal` and the negative power on the right.
+  have hR : ENNReal.ofReal (exp (Λ * s) * (s ^ (-(k : ℤ)) * (weight V (ball x s)).toReal)) =
+      ENNReal.ofReal (exp (Λ * s)) * ((ENNReal.ofReal s ^ k)⁻¹ * weight V (ball x s)) := by
+    rw [ENNReal.ofReal_mul (exp_pos _).le, ENNReal.ofReal_mul (zpow_nonneg hs.le _),
+      ENNReal.ofReal_toReal (weight_ball_ne_top hsW), zpow_neg, zpow_natCast,
+      ENNReal.ofReal_inv_of_pos (pow_pos hs k), ENNReal.ofReal_pow hs.le]
+  -- Write both sides as products of inverses.
+  rw [hR, Measure.densityRatio_eq_measure_ball_div]
+  simp only [ENNReal.div_eq_inv_mul, ENNReal.mul_inv (Or.inl (TauCeti.unitBallVolume_ne_zero k))
+    (Or.inl (TauCeti.unitBallVolume_ne_top k))]
+  ring
 
 /-! ### Monotonicity of the mass ratio -/
 

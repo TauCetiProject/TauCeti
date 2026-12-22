@@ -36,6 +36,7 @@ submanifold inside the ball of radius `r` about `p`.
 * `TauCeti.antitone_radialCutoffDeriv`: each `radialCutoffDeriv k` is nonincreasing.
 * `TauCeti.radialCutoffDeriv_eventuallyEq_one`: for `k ≠ 0`, `radialCutoffDeriv k` is `1` near
   `0`.
+* `TauCeti.radialCutoffDeriv_succ_eventuallyEq`: `radialCutoffDeriv (n + 1)` is constant near `0`.
 * `TauCeti.monotone_radialCutoffDeriv_apply`: `radialCutoffDeriv k t` is nondecreasing in `k`.
 * `TauCeti.contDiff_radialCutoffDeriv`: each `radialCutoffDeriv k` is smooth.
 * `TauCeti.hasDerivAt_radialCutoff` and `TauCeti.contDiff_radialCutoff`: `radialCutoff k` is a
@@ -102,6 +103,13 @@ theorem radialCutoffDeriv_eventuallyEq_one {k : ℕ} (hk : k ≠ 0) :
   filter_upwards [Iic_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2)] with t (ht : t ≤ 1 / 2)
   have hk1 : (1 : ℝ) ≤ k := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hk
   exact radialCutoffDeriv_eq_one (by nlinarith)
+
+/-- Each `radialCutoffDeriv (n + 1)` is constant near `0`, in the form used by the radial cut-off
+fields. -/
+theorem radialCutoffDeriv_succ_eventuallyEq (n : ℕ) :
+    radialCutoffDeriv (n + 1) =ᶠ[𝓝 0] fun _ ↦ radialCutoffDeriv (n + 1) 0 := by
+  rw [radialCutoffDeriv_zero]
+  exact radialCutoffDeriv_eventuallyEq_one n.succ_ne_zero
 
 /-- The cutoff derivative vanishes exactly on `[1, ∞)`. -/
 @[simp]

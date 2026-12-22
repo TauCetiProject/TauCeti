@@ -13,14 +13,17 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 /-!
 # Checks for the monotonicity identity
 
-Two examples in which both sides of `Euclidean.monotonicity_identity` are computed.
+Two examples in which the terms of `Euclidean.monotonicity_identity` are computed directly.
 
 * *A line at distance `α > 0` from the centre.* For `V` the varifold of the line `q + ℝu`, with `u`
-  a unit vector orthogonal to `q` and `‖q‖ = α`, the centre `0` and radii `0 < σ ≤ α < ρ`, the left
-  side is `ρ⁻¹ · 2√(ρ² - α²)` (`weight_real_ball_lineVarifold`), and the normal term is
+  a unit vector orthogonal to `q` and `‖q‖ = α`, the centre `0` and radii `0 < σ ≤ α < ρ`, the mass
+  in `B_ρ(0)` is `2√(ρ² - α²)` (`weight_real_ball_lineVarifold`), so the mass-ratio side is
+  `ρ⁻¹ · 2√(ρ² - α²)` (`monotonicity_identity_lineVarifold`), and the normal term is
   `∫ α² (α² + t²)^{-3/2} dt` over `|t| < √(ρ² - α²)` (`integral_normal_lineVarifold`). The
-  fundamental theorem of calculus evaluates the last integral to the left side
-  (`intervalIntegral_sq_mul_sqrt_zpow`), as the identity predicts for a stationary varifold.
+  fundamental theorem of calculus evaluates the last integral to the mass-ratio side
+  (`intervalIntegral_sq_mul_sqrt_zpow`). This is what the identity gives once its first variation
+  term vanishes, as it does for the line, which is stationary; that stationarity is not proved
+  here, so this example checks the mass-ratio side against the normal term only.
 * *The unit circle.* For the centre `0` and radii `0 < σ ≤ 1 < ρ`, the left side is `2π / ρ`, the
   normal term is `2π` and the first variation term is `2π (1 - 1/ρ)`
   (`monotonicity_identity_circleVarifold`). This fixes the sign of the first variation term.
@@ -200,7 +203,7 @@ theorem weight_real_ball_circleVarifold (s : ℝ) :
     filter_upwards [ae_norm_eq_one_and_apply_eq_zero_circleVarifold] with p hp h
     exact hs (hp.1.symm.trans_lt (mem_ball_zero_iff.1 h))
 
-/-- The mean curvature vector of the unit circle is `H(y) = -y`: its first variation is
+/-- The first variation of the unit circle is represented with mean curvature field `H(y) = -y`:
 `δ[C](X) = -∫ ⟪-y, X(y)⟫ d‖[C]‖(y)`, a representation as in `Euclidean.monotonicity_identity`. -/
 theorem firstVariation_circleVarifold_eq_neg_integral (X : 𝓓^{1}((⊤ : Opens ℂ), ℂ)) :
     firstVariation circleVarifold X =
