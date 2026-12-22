@@ -53,6 +53,10 @@ the summand of `torusPartitionFunction` (`prod_edge_torusChoice_eq_prod`).
   to the choices `f` making `u ↦ torusColumn u (f u)` bijective, and so are counted by them.
 * `TauCeti.IsTorusTiling.torusChoice_vadd`: translating a torus tiling by `v` shifts its directions
   by the class of `v`.
+* `TauCeti.IsTorusTiling.card_filter_torusChoice_eq_zero_eq_mul_heightChange_fst`,
+  `TauCeti.IsTorusTiling.card_filter_torusChoice_eq_one_eq_mul_heightChange_snd`: for a torus
+  tiling of height change `(h₁, h₂)`, `n₂ h₁` white faces of the fundamental domain carry a
+  lozenge of type 1 and `n₁ h₂` one of type 2.
 * `TauCeti.det_twistedKasteleyn_eq_sum`: **the Leibniz expansion**, `det K_{ab}` as a signed sum
   over torus tilings of their weights.
 * `TauCeti.torusTilingSign_eq_one_or_neg_one`: the signs are `±1`.
@@ -213,6 +217,63 @@ theorem IsTiling.edge_mem_iff_eq_torusChoice {M : Set TriEdge} (h : IsTiling Set
     (h.existsUnique (Set.mem_univ (⟨torusPoint u, true⟩ : TriFace)))
   rw [torusChoice_eq_of_unique hj hu]
   exact ⟨fun hk => hu k hk, fun hk => hk ▸ hj⟩
+
+omit [NeZero n₁] [NeZero n₂] in
+/-- A plane tiling picks direction `0` at `W(u)` iff it contains the edge of direction `e₁` from
+the representative of `u`. -/
+theorem IsTiling.torusChoice_eq_zero_iff {M : Set TriEdge} (h : IsTiling Set.univ M)
+    (u : Fin n₁ × Fin n₂) : torusChoice n₁ n₂ M u = 0 ↔ (⟨torusPoint u, 0⟩ : TriEdge) ∈ M := by
+  rw [eq_comm, ← h.edge_mem_iff_eq_torusChoice u]
+  simp
+
+omit [NeZero n₁] [NeZero n₂] in
+/-- A plane tiling picks direction `1` at `W(u)` iff it contains the edge of direction `e₂` from
+the representative of `u` shifted by `e₁`. -/
+theorem IsTiling.torusChoice_eq_one_iff {M : Set TriEdge} (h : IsTiling Set.univ M)
+    (u : Fin n₁ × Fin n₂) :
+    torusChoice n₁ n₂ M u = 1 ↔ (⟨torusPoint u + (1, 0), 1⟩ : TriEdge) ∈ M := by
+  rw [eq_comm, ← h.edge_mem_iff_eq_torusChoice u]
+  simp
+
+omit [NeZero n₁] [NeZero n₂] in
+/-- The points of the fundamental domain with a property `P` are counted over
+`[0, n₁) × [0, n₂)` in `ℕ²`. -/
+private theorem card_filter_torusPoint (P : ℤ × ℤ → Prop) [DecidablePred P] :
+    (Finset.univ.filter fun u : Fin n₁ × Fin n₂ => P (torusPoint u)).card =
+      ((Finset.range n₁ ×ˢ Finset.range n₂).filter
+        fun p : ℕ × ℕ => P ((p.1 : ℤ), (p.2 : ℤ))).card := by
+  refine Finset.card_bij (fun u _ => ((u.1 : ℕ), (u.2 : ℕ))) (fun u hu => ?_)
+    (fun u _ u' _ h => ?_) fun p hp => ?_
+  · simpa [torusPoint_def] using hu
+  · simp only [Prod.mk.injEq] at h
+    exact Prod.ext (Fin.ext h.1) (Fin.ext h.2)
+  · simp only [Finset.mem_filter, Finset.mem_product, Finset.mem_range] at hp
+    exact ⟨(⟨p.1, hp.1.1⟩, ⟨p.2, hp.1.2⟩), by simpa [torusPoint_def] using hp.2, rfl⟩
+
+omit [NeZero n₁] [NeZero n₂] in
+/-- **Type-1 lozenges of a torus tiling**: `n₂ h₁` white faces of the fundamental domain pick
+direction `0`. -/
+theorem IsTorusTiling.card_filter_torusChoice_eq_zero_eq_mul_heightChange_fst {M : Set TriEdge}
+    (h : IsTorusTiling n₁ n₂ M) :
+    (Finset.univ.filter fun u => torusChoice n₁ n₂ M u = 0).card =
+      n₂ * (heightChange n₁ n₂ M).1 := by
+  classical
+  simp_rw [h.isTiling.torusChoice_eq_zero_iff]
+  rw [card_filter_torusPoint fun v => (⟨v, 0⟩ : TriEdge) ∈ M]
+  simpa only [zero_add] using h.card_filter_type_one 0 0
+
+omit [NeZero n₁] [NeZero n₂] in
+/-- **Type-2 lozenges of a torus tiling**: `n₁ h₂` white faces of the fundamental domain pick
+direction `1`. -/
+theorem IsTorusTiling.card_filter_torusChoice_eq_one_eq_mul_heightChange_snd {M : Set TriEdge}
+    (h : IsTorusTiling n₁ n₂ M) :
+    (Finset.univ.filter fun u => torusChoice n₁ n₂ M u = 1).card =
+      n₁ * (heightChange n₁ n₂ M).2 := by
+  classical
+  simp_rw [h.isTiling.torusChoice_eq_one_iff]
+  rw [card_filter_torusPoint fun v => (⟨v + (1, 0), 1⟩ : TriEdge) ∈ M]
+  simpa only [zero_add, add_comm (1 : ℤ), Prod.mk_add_mk, add_zero] using
+    h.card_filter_type_two 1 0
 
 @[simp] theorem torusChoice_choiceEdges (f : Fin n₁ × Fin n₂ → Fin 3) :
     torusChoice n₁ n₂ (choiceEdges n₁ n₂ f) = f := by

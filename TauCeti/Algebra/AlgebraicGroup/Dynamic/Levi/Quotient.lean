@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Codex
+Authors: Codex, The Tau Ceti contributors
 -/
 module
 
@@ -15,6 +15,9 @@ For a cocharacter `λ` of an affine group scheme, the limit morphism on the dyna
 parabolic factors through the dynamic Levi. Its section is the Levi inclusion and its
 scheme-theoretic kernel is the dynamic unipotent subgroup. Consequently the fppf
 quotient `P(λ)/U(λ)` is represented by `Z(λ)`, compatibly with the limit projection.
+On coordinate rings, the constant Laurent coefficient of the conjugation family of a function
+vanishing on `Z(λ)` vanishes on `P(λ)`
+(`TauCeti.Cocharacter.coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal`).
 
 These statements hold over an arbitrary commutative base ring, without smoothness,
 reductivity or finite-type hypotheses, and retain the full subgroup scheme structures.
@@ -117,6 +120,19 @@ injective: the limit morphism has the Levi inclusion as a section. -/
 theorem parabolicLimitToLeviCoordinateMap_injective (l : H →ₐc[R] LaurentPolynomial R) :
     Function.Injective (parabolicLimitToLeviCoordinateMap l).hom :=
   Function.LeftInverse.injective (quotientMapOfLe_parabolicLimitToLeviCoordinateMap_apply l)
+
+/-- If the dynamic parabolic is flat over the base, so is the dynamic Levi. Its coordinate
+ring is a retract of the parabolic coordinate ring via the limit and the inclusion. -/
+instance flat_levi_of_flat_parabolic (l : H →ₐc[R] LaurentPolynomial R)
+    [Module.Flat R (CommHopfAlgCat.quotient (.of R H) (parabolicDefiningHopfIdeal l))] :
+    Module.Flat R (CommHopfAlgCat.quotient (.of R H) (leviDefiningHopfIdeal l)) := by
+  refine Module.Flat.of_retract l.parabolicLimitToLeviCoordinateMap.hom.toCoalgHom.toLinearMap
+    (CommHopfAlgCat.quotientMapOfLe (.of R H)
+      (parabolicDefiningHopfIdeal_le_leviDefiningHopfIdeal l)).hom.toCoalgHom.toLinearMap ?_
+  apply LinearMap.ext
+  intro z
+  simp only [LinearMap.comp_apply, LinearMap.id_apply, CoalgHom.coe_toLinearMap,
+    BialgHom.coe_toCoalgHom, l.quotientMapOfLe_parabolicLimitToLeviCoordinateMap_apply]
 
 /-- The kernel of the Levi-valued dynamic limit is the dynamic unipotent subgroup,
 with its defining ideal transported into the parabolic coordinate algebra. -/
@@ -231,3 +247,24 @@ theorem fppfQuotientProjection_comp_parabolicLeviFppfQuotientIso_hom
   rw [ht, CommHopfAlgCat.fppfQuotientProjection_comp_kernelFppfQuotientHom]
 
 end BialgHom
+
+namespace TauCeti.Cocharacter
+
+universe u
+
+variable {R H : Type u} [CommRing R] [CommRing H] [HopfAlgebra R H]
+
+/-- **The limit of a point of the dynamic parabolic lies in the dynamic Levi.** If a function `h`
+vanishes on the dynamic Levi `Z(λ)`, the constant Laurent coefficient of its conjugation family
+vanishes on the dynamic parabolic `P(λ)`. -/
+theorem coeff_zero_conjugationAlgHom_mem_parabolicDefiningHopfIdeal
+    (l : H →ₐc[R] LaurentPolynomial R) {h : H} (hh : h ∈ leviDefiningHopfIdeal l) :
+    (conjugationAlgHom l h).coeff 0 ∈ parabolicDefiningHopfIdeal l := by
+  have hz := (CommHopfAlgCat.mkQuotient_eq_zero_iff
+    (_root_.CommHopfAlgCat.of R H) (leviDefiningHopfIdeal l) h).mpr hh
+  have h₀ := l.parabolicLimitToLeviCoordinateMap_mk h
+  rw [hz, map_zero] at h₀
+  exact (CommHopfAlgCat.mkQuotient_eq_zero_iff
+    (_root_.CommHopfAlgCat.of R H) (parabolicDefiningHopfIdeal l) _).mp h₀.symm
+
+end TauCeti.Cocharacter

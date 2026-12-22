@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Commutator.Basic
 public import Mathlib.RepresentationTheory.Homological.GroupCohomology.Functoriality
 public import TauCeti.RepresentationTheory.Homological.GroupCohomology.Cocycle
 
@@ -35,6 +36,8 @@ a unit, every class has exactly one cocycle vanishing at `γ`.
 * `groupCohomology.H1Eval_H1π`: the evaluation of the class of `c` at `g` is the class of `c g`.
 * `groupCohomology.H1Eval_H1π_eq_zero_iff`: it vanishes exactly when `c g = ρ g v - v` for some
   `v`; `groupCohomology.H1Eval_H1π_eq_zero_iff_of_eq_one`: if `ρ g = 1`, exactly when `c g = 0`.
+* `TauCeti.groupCohomology.H1Eval_commutatorElement_H1π_eq_zero_iff` shows that when `n` acts
+  trivially, evaluation at `⁅g, n⁆` vanishes exactly when `g` fixes the cocycle value at `n`.
 * `groupCohomology.H1Eval_eq_zero_of_resNatTrans_app_eq_zero`: a class restricting to `0` on a
   subgroup `S` has evaluation `0` at every element of `S`.
 * `groupCohomology.resNatTrans_app_closure_eq_zero_iff_forall_H1Eval_eq_zero`: if the elements of
@@ -65,7 +68,7 @@ variable {k G : Type u} [CommRing k] [Group G] (A : Rep k G)
 well defined as a coboundary takes at `g` a value in the range of `ρ g - 1`. -/
 noncomputable def H1Eval (g : G) : H1 A →ₗ[k] A ⧸ LinearMap.range (A.ρ g - 1) :=
   LinearMap.liftOfSurjective (f := (H1π A).hom)
-    ((ModuleCat.epi_iff_surjective (H1π A)).1 inferInstance)
+    (H1π_surjective A)
     ⟨(LinearMap.range (A.ρ g - 1)).mkQ ∘ₗ LinearMap.proj g ∘ₗ (cocycles₁ A).subtype,
       fun c hc ↦ by
         -- A coboundary `g ↦ ρ g v - v` takes at `g` the value `(ρ g - 1) v`.
@@ -100,6 +103,36 @@ theorem apply_eq_apply_of_H1π_eq {g : G} (hg : A.ρ g = 1) {c c' : cocycles₁ 
     (h : H1π A c = H1π A c') : c g = c' g := by
   exact sub_eq_zero.1 ((H1Eval_H1π_eq_zero_iff_of_eq_one hg (c - c')).1
     (by rw [map_sub, h, sub_self, map_zero]))
+
+end groupCohomology
+
+namespace TauCeti.groupCohomology
+
+open _root_.groupCohomology
+open scoped commutatorElement
+
+variable {k G : Type u} [CommRing k] [Group G] {A : Rep k G}
+
+/-- When `n` acts trivially, a class evaluates to zero at `⁅g, n⁆` exactly when `g` fixes the
+value of its representing cocycle at `n`. -/
+theorem H1Eval_commutatorElement_H1π_eq_zero_iff (g : G) {n : G} (hn : A.ρ n = 1)
+    (c : cocycles₁ A) :
+    H1Eval A ⁅g, n⁆ (H1π A c) = 0 ↔ A.ρ g (c n) = c n := by
+  have hcomm : A.ρ ⁅g, n⁆ = 1 :=
+    MonoidHom.mem_ker.mp <| Subgroup.commutator_le_right ⊤ A.ρ.ker <|
+      Subgroup.commutator_mem_commutator (Subgroup.mem_top g) (MonoidHom.mem_ker.mpr hn)
+  rw [H1Eval_H1π_eq_zero_iff_of_eq_one hcomm]
+  have he : ⁅g, n⁆ * (n * g) = g * n := by simp [commutatorElement_def, mul_assoc]
+  have h := congrArg c he
+  simp only [cocycles₁_map_mul, hcomm, hn, one_apply_eq_self] at h
+  rw [add_comm (A.ρ g (c n)), add_assoc, add_right_inj] at h
+  rw [← h, add_eq_left]
+
+end TauCeti.groupCohomology
+
+namespace groupCohomology
+
+variable {k G : Type u} [CommRing k] [Group G] {A : Rep k G}
 
 /-- **Evaluations of a class restricting to `0`.** If a class restricts to `0` on a subgroup `S`,
 its evaluation at every element of `S` is `0`. -/

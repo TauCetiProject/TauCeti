@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Calculus.Bilinear
 public import TauCeti.Geometry.Manifold.Riemannian.Basic
 public import Mathlib.Geometry.Manifold.VectorBundle.Riemannian
 public import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
+import Mathlib.Geometry.Manifold.VectorBundle.ContMDiffSection
 import TauCeti.Geometry.Manifold.ContMDiff.MFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.OpensModelSpace
 
@@ -45,11 +46,17 @@ the metric that a manifold with a geometric structure receives through its chart
 * `Bundle.contMDiffAt_bilinearForm_pullback`: the pullback of a family of bilinear forms that is
   `C^n` at `f x₀`, along a map `f` that is `C^(n+1)` at `x₀`, is a `C^n` section at `x₀`.
 * `Bundle.RiemannianMetric.pullback`, `Bundle.RiemannianMetric.pullback_id`,
+  `Bundle.RiemannianMetric.pullback_comp_inner_mfderiv`,
   `Bundle.RiemannianMetric.pullback_comp_inner`, and
   `Bundle.RiemannianMetric.pullback_comp`: the bare Riemannian metric pulled back along a map
   with injective manifold derivative and its identity/composition laws.
 * `Bundle.ContMDiffRiemannianMetric.contMDiffAt_pullback`: the special case of a `C^n` Riemannian
   metric.
+* `ContMDiff.isContMDiffRiemannianBundle_of_inner_mfderiv`: a map preserving tangent inner
+  products transfers metric regularity from its target to its source.
+* `Bundle.ContMDiffRiemannianMetric.contMDiff_smul_pullback_of_tsupport`: a weighted pullback
+  is a `C^n` section when the weight is `C^n` and the map is `C^(n+1)` on an open set
+  containing the topological support of the weight.
 * `Bundle.ContMDiffRiemannianMetric.pullback` and
   `Bundle.ContMDiffRiemannianMetric.orthonormal_pullback_iff`: the `C^n` Riemannian metric obtained
   from an immersion by pulling back the target metric (built on `Bundle.RiemannianMetric.pullback`),
@@ -324,6 +331,22 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P]
 
 omit [IsManifold I 1 M] [IsManifold J 1 N] in
+/-- **Chain rule for the bare pullback metric.** At a point where `f` and `h` are differentiable,
+the bare pullback metric `(h ∘ f)^* g` at `x` applies `g` at `h (f x)` to the images of the two
+tangent vectors under `dh_{f x} ∘ df_x`. The intermediate manifold need not be
+finite-dimensional. -/
+theorem pullback_comp_inner_mfderiv
+    (g : RiemannianMetric (fun z : P ↦ TangentSpace K z)) {h : N → P} {f : M → N} {x : M}
+    (hh : MDifferentiableAt J K h (f x)) (hf : MDifferentiableAt I J f x)
+    (hinj : ∀ z, Function.Injective (mfderiv I K (h ∘ f) z))
+    (v w : TangentSpace I x) :
+    (g.pullback (h ∘ f) hinj).inner x v w =
+      g.inner (h (f x)) (mfderiv J K h (f x) (mfderiv I J f x v))
+        (mfderiv J K h (f x) (mfderiv I J f x w)) := by
+  rw [pullback_inner, mfderiv_comp x hh hf, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, Function.comp_apply]
+
+omit [IsManifold I 1 M] [IsManifold J 1 N] in
 /-- For a composite map `h ∘ f`, the bare pullback metric `(h ∘ f)^* g` at `x` evaluates as
 `h^* g` applied to the differential of `f` at `x`. -/
 theorem pullback_comp_inner [FiniteDimensional ℝ F]
@@ -334,8 +357,7 @@ theorem pullback_comp_inner [FiniteDimensional ℝ F]
     (v w : TangentSpace I x) :
     (g.pullback (h ∘ f) hinj).inner x v w =
       (g.pullback h hinjh).inner (f x) (mfderiv I J f x v) (mfderiv I J f x w) := by
-  rw [pullback_inner, pullback_inner, mfderiv_comp x hh hf,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, Function.comp_apply]
+  rw [pullback_comp_inner_mfderiv g hh hf, pullback_inner]
 
 omit [IsManifold I 1 M] [IsManifold J 1 N] in
 /-- Pulling a bare metric back along a composite is the same as pulling it back successively. -/
@@ -369,6 +391,24 @@ theorem contMDiffAt_pullback
         ((ContinuousLinearMap.precomp ℝ (mfderiv I J f x)).comp
           ((g.inner (f x)).comp (mfderiv I J f x)))) x₀ :=
   contMDiffAt_bilinearForm_pullback (g.contMDiff (f x₀)) hf
+
+open Function Set in
+/-- Weighting the pullback of a `C^n` metric by a `C^n` scalar function gives a global
+`C^n` section if the map is `C^(n+1)` on an open set containing the weight's topological
+support. -/
+theorem contMDiff_smul_pullback_of_tsupport
+    (g : ContMDiffRiemannianMetric J n F (fun y : N ↦ TangentSpace J y))
+    {f : M → N} {a : M → ℝ} {U : Set M} (ha : ContMDiff I 𝓘(ℝ) n a)
+    (hU : IsOpen U) (haU : tsupport a ⊆ U) (hf : ContMDiffOn I J (n + 1) f U) :
+    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
+      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
+        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) x
+        (a x • ((ContinuousLinearMap.precomp ℝ (mfderiv I J f x)).comp
+          ((g.inner (f x)).comp (mfderiv I J f x))))) := by
+  refine ha.contMDiffOn.smul_section_of_tsupport (F := E →L[ℝ] E →L[ℝ] ℝ)
+    (s := fun x ↦ (ContinuousLinearMap.precomp ℝ (mfderiv I J f x)).comp
+      ((g.inner (f x)).comp (mfderiv I J f x))) hU haU fun x hx ↦ ?_
+  exact (g.contMDiffAt_pullback (hf.contMDiffAt (hU.mem_nhds hx))).contMDiffWithinAt
 
 /-- **Joint regularity of pulled-back bilinear forms.** For a `C^n` Riemannian metric `g` and a
 family of maps `Φ_t`, parametrised by a manifold and jointly `C^(n+1)` at `(t₀, x₀)`, the bilinear
@@ -647,5 +687,28 @@ theorem conformalClass_pullback {f' : N → M} (hf' : ContMDiff J I n f')
 
 
 end ContMDiffRiemannianMetric
+
+open scoped InnerProductSpace
+
+/-- The metric of `M` is `C^n` when a `C^(n+1)` map from `M` into a manifold with a `C^n`
+Riemannian metric preserves the inner products of the tangent spaces: it is the pullback of the
+metric of the target. -/
+theorem _root_.ContMDiff.isContMDiffRiemannianBundle_of_inner_mfderiv
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+    [IsContMDiffRiemannianBundle J n F (fun y : N ↦ TangentSpace J y)]
+    {f : M → N} (hf : ContMDiff I J (n + 1) f)
+    (hiso : ∀ (x : M) (v w : TangentSpace I x),
+      ⟪mfderiv I J f x v, mfderiv I J f x w⟫_ℝ = ⟪v, w⟫_ℝ) :
+    IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x) :=
+  -- The regularity witness is `Bundle.ContMDiffRiemannianMetric.contMDiffAt_pullback`.
+  ⟨_, fun x ↦ (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := J) (n := n)
+    (F := F) (V := fun y : N ↦ TangentSpace J y)).contMDiffAt_pullback (hf x),
+    fun x v w ↦ by
+      simpa only [ContinuousLinearMap.precomp_apply, ContinuousLinearMap.comp_apply] using
+        (hiso x v w).symm.trans
+          (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle_inner_eq_inner
+            (IB := J) (n := n) (F := F) (V := fun y : N ↦ TangentSpace J y) (f x)
+            (mfderiv I J f x v) (mfderiv I J f x w)).symm⟩
 
 end Bundle

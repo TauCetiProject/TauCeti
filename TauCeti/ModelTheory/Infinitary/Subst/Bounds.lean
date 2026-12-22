@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.Infinitary.Symbols
 public import TauCeti.ModelTheory.Term.Substitution
+import TauCeti.ModelTheory.Semantics
 
 /-!
 # Substitution for bound positions of infinitary formulas
@@ -14,7 +15,7 @@ public import TauCeti.ModelTheory.Term.Substitution
 `BoundedFormulaInf.substBounds σ φ` replaces the bound position `i` of an infinitary formula
 `φ` with `m` bound positions by the term `σ i`, whose variables are the free variables `α` and
 `k` bound positions. Free variables are left in place. Past a quantifier the substitution is
-lifted by `BoundedFormulaInf.liftSubst`: the old positions of the substituted terms shift by
+lifted by `Term.liftSubst`: the old positions of the substituted terms shift by
 `Fin.castSucc`, and the newly quantified position goes to the new last position, so no
 substituted term is captured by a binder.
 
@@ -25,8 +26,6 @@ and more generally instantiates the `n` bound positions of a formula at a tuple 
 
 ## Main definitions
 
-* `FirstOrder.Language.BoundedFormulaInf.liftSubst`: a bound substitution lifted past a
-  quantifier.
 * `FirstOrder.Language.BoundedFormulaInf.substBounds`: substitution of terms for bound positions.
 * `FirstOrder.Language.BoundedFormulaInf.inst`: instantiation of the single bound position of a
   formula at a term.
@@ -77,28 +76,9 @@ variable {L : Language.{u, v}} {ι : Type uι} {α : Type uα}
 
 open Term
 
-/-- Lift a substitution for bound positions past a quantifier: each substituted term has its
-bound positions shifted by `Fin.castSucc`, and the newly quantified position goes to the new last
-position. -/
-def liftSubst {m k : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) :
-    Fin (m + 1) → L.Term (α ⊕ Fin (k + 1)) :=
-  Fin.snoc (fun i => (σ i).relabel (Sum.map id Fin.castSucc)) (var (Sum.inr (Fin.last k)))
-
-/-- A lifted substitution shifts the bound positions of each old substituted term. -/
-@[simp]
-theorem liftSubst_castSucc {m k : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) (i : Fin m) :
-    liftSubst σ i.castSucc = (σ i).relabel (Sum.map id Fin.castSucc) := by
-  simp [liftSubst]
-
-/-- A lifted substitution sends the newly quantified position to the new last position. -/
-@[simp]
-theorem liftSubst_last {m k : ℕ} (σ : Fin m → L.Term (α ⊕ Fin k)) :
-    liftSubst σ (Fin.last m) = var (Sum.inr (Fin.last k)) := by
-  simp [liftSubst]
-
 /-- **Substitute terms for the bound positions** of an infinitary formula: bound position `i` is
 replaced by `σ i`, and free variables are kept. Past a quantifier, `σ` is lifted by
-`liftSubst`, so the substituted terms are not captured. -/
+`Term.liftSubst`, so the substituted terms are not captured. -/
 def substBounds : ∀ {m k : ℕ}, (Fin m → L.Term (α ⊕ Fin k)) → L.BoundedFormulaInf ι α m →
     L.BoundedFormulaInf ι α k
   | _, _, _, .falsum => .falsum
@@ -178,24 +158,6 @@ theorem substBounds_iff (φ ψ : L.BoundedFormulaInf ι α m) :
 
 end SubstBoundsEqs
 
-/-- The valuation of an atom's variables after bound substitution. -/
-private theorem realize_sumElim_comp {M : Type w} [L.Structure M] {m k : ℕ}
-    (σ : Fin m → L.Term (α ⊕ Fin k)) (v : α → M) (xs : Fin k → M) :
-    (fun a => (Sum.elim (var ∘ Sum.inl) σ a).realize (Sum.elim v xs)) =
-      Sum.elim v fun i => (σ i).realize (Sum.elim v xs) := by
-  funext a
-  cases a <;> rfl
-
-/-- The values of a lifted substitution, at an extended valuation. -/
-private theorem realize_liftSubst {M : Type w} [L.Structure M] {m k : ℕ}
-    (σ : Fin m → L.Term (α ⊕ Fin k)) (v : α → M) (xs : Fin k → M) (y : M) :
-    (fun i => (liftSubst σ i).realize (Sum.elim v (Fin.snoc xs y))) =
-      Fin.snoc (fun i => (σ i).realize (Sum.elim v xs)) y := by
-  funext i
-  induction i using Fin.lastCases with
-  | last => simp
-  | cast i => simp [Sum.elim_comp_map]
-
 /-- **Bound substitution is realization at the substituted values**: the substituted formula is
 realized at `xs` exactly when the original is realized at the values of the substituted terms. -/
 @[simp]
@@ -208,12 +170,12 @@ theorem realize_substBounds {M : Type w} [L.Structure M] :
   | falsum => intro v xs; simp
   | equal t₁ t₂ =>
     intro v xs
-    simp only [substBounds_equal, realize_equal, realize_subst, realize_sumElim_comp]
+    simp only [substBounds_equal, realize_equal, realize_subst, Term.realize_sumElim_var_inl]
   | rel R ts =>
     intro v xs
-    simp only [substBounds_rel, realize_rel, realize_subst, realize_sumElim_comp]
+    simp only [substBounds_rel, realize_rel, realize_subst, Term.realize_sumElim_var_inl]
   | imp φ ψ ihφ ihψ => intro v xs; simp only [substBounds_imp, realize_imp, ihφ, ihψ]
-  | all φ ih => intro v xs; simp only [substBounds_all, realize_all, ih, realize_liftSubst]
+  | all φ ih => intro v xs; simp only [substBounds_all, realize_all, ih, Term.realize_liftSubst]
   | iSup φs ih => intro v xs; simp only [substBounds_iSup, realize_iSup, ih]
   | iInf φs ih => intro v xs; simp only [substBounds_iInf, realize_iInf, ih]
 
@@ -223,23 +185,15 @@ theorem substBounds_var : ∀ {m : ℕ} (φ : L.BoundedFormulaInf ι α m),
     substBounds (fun i => var (Sum.inr i)) φ = φ := by
   have hvar {m : ℕ} :
       (Sum.elim (var ∘ Sum.inl) fun i => var (Sum.inr i) : α ⊕ Fin m → L.Term (α ⊕ Fin m)) =
-        var := by
-    funext a
-    cases a <;> rfl
-  have hlift {m : ℕ} :
-      liftSubst (fun i => var (Sum.inr i) : Fin m → L.Term (α ⊕ Fin m)) =
-        fun i => var (Sum.inr i) := by
-    funext i
-    induction i using Fin.lastCases with
-    | last => simp
-    | cast i => simp
+        var :=
+    Sum.elim_comp_inl_inr var
   intro m φ
   induction φ with
   | falsum => rfl
   | equal t₁ t₂ => simp [hvar]
   | rel R ts => simp [hvar]
   | imp φ ψ ihφ ihψ => simp [ihφ, ihψ]
-  | all φ ih => simp only [substBounds_all, hlift, ih]
+  | all φ ih => simp only [substBounds_all, Term.liftSubst_var, ih]
   | iSup φs ih => simp [ih]
   | iInf φs ih => simp [ih]
 
@@ -261,10 +215,8 @@ theorem substBounds_substBounds : ∀ {m k l : ℕ} (σ : Fin m → L.Term (α �
     induction i using Fin.lastCases with
     | last => simp
     | cast i =>
-      simp only [liftSubst_castSucc, subst_relabel, relabel_subst]
-      congr 1
-      funext a
-      cases a <;> simp
+      simpa only [liftSubst_castSucc, ← Term.liftAt_one_self] using
+        Term.subst_liftAt_one_self_liftSubst τ (σ i)
   intro m k l σ τ φ
   induction φ generalizing k l with
   | falsum => rfl
@@ -304,10 +256,8 @@ theorem _root_.TauCeti.BoundedFormulaInf.subst_substBounds {β : Type*} :
     induction i using Fin.lastCases with
     | last => simp
     | cast i =>
-      simp only [liftSubst_castSucc, Term.subst_relabel, Term.relabel_subst]
-      congr 1
-      funext x
-      rcases x with a | j <;> simp [Term.relabel_relabel, Function.comp_def]
+      simpa only [liftSubst_castSucc] using
+        (Term.relabel_sumMap_subst f Fin.castSucc (σ i)).symm
   intro m k σ φ f
   induction φ generalizing k with
   | falsum => simp

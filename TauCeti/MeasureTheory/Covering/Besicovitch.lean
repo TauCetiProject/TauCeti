@@ -105,7 +105,7 @@ end MeasureTheory
 configuration in the domain maps to one in the codomain. -/
 theorem Isometry.hasBesicovitchCovering {α β : Type*} [MetricSpace α] [MetricSpace β]
     [HasBesicovitchCovering β] {f : α → β} (hf : Isometry f) : HasBesicovitchCovering α := by
-  obtain ⟨N, τ, hτ, hN⟩ := HasBesicovitchCovering.no_satelliteConfig (α := β)
+  obtain ⟨N, τ, hτ, hN⟩ := HasBesicovitchCovering.no_satelliteConfig (X := β)
   refine ⟨N, τ, hτ, ⟨fun a => hN.false ?_⟩⟩
   exact
     { c := f ∘ a.c

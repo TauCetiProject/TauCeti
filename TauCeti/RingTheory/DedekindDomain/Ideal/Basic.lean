@@ -34,7 +34,12 @@ finite set of primes into a finite Euler product in
 `TauCeti/NumberTheory/ArithmeticDirichletSeries/EulerProduct/Basic.lean`.
 
 The carrier `IsDedekindDomain.HeightOneSpectrum.primeIdealPow` represents prime powers as nonzero
-ideals over any integral domain, with injectivity in the exponent over a Dedekind domain.
+ideals over any integral domain, with injectivity in the exponent over a Dedekind domain; the
+multiplicity of a height-one prime in `P ^ n` is `n` or `0`
+(`IsDedekindDomain.HeightOneSpectrum.multiplicity_primeIdealPow_self`,
+`IsDedekindDomain.HeightOneSpectrum.multiplicity_primeIdealPow_of_ne`), and multiplicities add
+over products of nonzero ideals
+(`IsDedekindDomain.HeightOneSpectrum.multiplicity_mul_nonZeroDivisors`).
 `Ideal.eventually_isPrimeTo_compl` records that a nonzero ideal is supported on every sufficiently
 large finite set of primes. These constructions use only ideal arithmetic, independently of norms.
 An element is a unit modulo a nonzero ideal `I` exactly when it lies in no nonzero prime (point of
@@ -51,6 +56,8 @@ ring), and a power of that intersection lies in the ideal
 `Ideal.eq_of_forall_count_normalizedFactors_eq` recovers a nonzero ideal from the multiplicities
 of its prime factors: two nonzero ideals with the same multiplicity at every prime factor of
 either are equal.
+A member of `IsDedekindDomain.primesOverFinset p B`, that is, a prime factor of the extension to
+`B` of an ideal `p`, is a maximal ideal (`Ideal.isMaximal_of_mem_primesOverFinset`).
 
 It also collects how an isomorphism `e : R ≃+* R'` moves ideals: `Ideal.map e` preserves
 divisibility (`Ideal.map_dvd_map_iff_of_ringEquiv`, `Ideal.map_pow_dvd_map_iff_of_ringEquiv`,
@@ -64,8 +71,10 @@ input to the adic-valuation transport in
 [AINTLIB](https://github.com/CBirkbeck/AINTLIB) (Apache-2.0), commit `513e83879e2f`,
 `projects/HasseWeil/HasseWeil/WeilPairing/DivisorGalois.lean`. The inverse transport
 `(equivOfRingEquiv e).symm` is `Ideal.comap e` on underlying ideals
-(`IsDedekindDomain.HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm`). The transport sends the
-identity, inverses and composites to the identity, inverses and composites
+(`IsDedekindDomain.HeightOneSpectrum.asIdeal_equivOfRingEquiv_symm`); a natural number lies in
+the transported prime exactly when it lies in the prime itself
+(`IsDedekindDomain.HeightOneSpectrum.natCast_mem_asIdeal_equivOfRingEquiv_iff`). The transport
+sends the identity, inverses and composites to the identity, inverses and composites
 (`IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_refl`,
 `IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_symm`,
 `IsDedekindDomain.HeightOneSpectrum.equivOfRingEquiv_trans`), so `equivOfRingEquiv e.symm` carries
@@ -215,6 +224,15 @@ theorem isMaximal_of_mem_normalizedFactors {P I : Ideal B} (hP : P ∈ normalize
   have hPp := prime_of_normalized_factor P hP
   (isPrime_of_prime hPp).isMaximal (by simpa using hPp.ne_zero)
 
+open _root_.IsDedekindDomain UniqueFactorizationMonoid in
+/-- In a Dedekind domain `B` that is an algebra over a commutative ring `A`, every member of
+`primesOverFinset p B`, that is, every prime factor of the extension to `B` of an ideal `p` of
+`A`, is a maximal ideal. -/
+theorem isMaximal_of_mem_primesOverFinset {A : Type*} [CommRing A] [Algebra A B] {p : Ideal A}
+    {P : Ideal B} (hP : P ∈ primesOverFinset p B) : P.IsMaximal :=
+  have hPp := prime_of_factor P (Multiset.mem_toFinset.mp hP)
+  (isPrime_of_prime hPp).isMaximal hPp.ne_zero
+
 open UniqueFactorizationMonoid in
 /-- In a Dedekind domain, let `I ≠ 0` be an ideal contained in a prime `Q`. An element `y` of order
 one at `Q`, and outside every other prime containing `I`, generates `Q` together with `I`:
@@ -342,6 +360,34 @@ theorem primeIdealPow_injective {R : Type*} [CommRing R] [IsDedekindDomain R]
   pow_injective_of_not_isUnit P.prime.not_isUnit P.prime.ne_zero
     (by simpa only [coe_primeIdealPow] using congrArg Subtype.val h)
 
+section Multiplicity
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R]
+
+/-- The multiplicity of a height-one prime `P` in the prime power `P ^ n` is `n`. -/
+theorem multiplicity_primeIdealPow_self (P : HeightOneSpectrum R) (n : ℕ) :
+    multiplicity P.asIdeal (P.primeIdealPow n : Ideal R) = n := by
+  rw [coe_primeIdealPow, multiplicity_pow_self_of_prime P.prime]
+
+/-- A height-one prime `Q` does not occur in a power of a different height-one prime `P`. -/
+theorem multiplicity_primeIdealPow_of_ne {P Q : HeightOneSpectrum R} (hQP : Q ≠ P) (n : ℕ) :
+    multiplicity Q.asIdeal (P.primeIdealPow n : Ideal R) = 0 := by
+  rw [coe_primeIdealPow]
+  refine multiplicity_eq_zero_of_not_dvd fun hdvd ↦ hQP ?_
+  have hQP' := Q.prime.dvd_of_dvd_pow hdvd
+  rw [Q.prime.dvd_prime_iff_associated P.prime, associated_iff_eq] at hQP'
+  exact HeightOneSpectrum.ext hQP'
+
+/-- The multiplicity of a height-one prime in a product of nonzero ideals is the sum of its
+multiplicities in the factors. -/
+theorem multiplicity_mul_nonZeroDivisors (P : HeightOneSpectrum R) (I J : (Ideal R)⁰) :
+    multiplicity P.asIdeal ((I * J : (Ideal R)⁰) : Ideal R) =
+      multiplicity P.asIdeal (I : Ideal R) + multiplicity P.asIdeal (J : Ideal R) :=
+  multiplicity_mul P.prime
+    (FiniteMultiplicity.of_prime_left P.prime (nonZeroDivisors.coe_ne_zero (I * J)))
+
+end Multiplicity
+
 section Comap
 
 variable {B C : Type*} [CommRing B] [CommRing C]
@@ -394,6 +440,14 @@ theorem asIdeal_equivOfRingEquiv (e : R ≃+* R') (v : HeightOneSpectrum R) :
 `((equivOfRingEquiv e).symm w).asIdeal = Ideal.comap e w.asIdeal`. -/
 theorem asIdeal_equivOfRingEquiv_symm (e : R ≃+* R') (w : HeightOneSpectrum R') :
     ((equivOfRingEquiv e).symm w).asIdeal = Ideal.comap e w.asIdeal := rfl
+
+/-- A natural number lies in the transport of `v` along a ring isomorphism `e` exactly when it lies
+in `v`, since `e` fixes the natural numbers: `v` and `equivOfRingEquiv e v` lie over the same
+rational prime. -/
+theorem natCast_mem_asIdeal_equivOfRingEquiv_iff (e : R ≃+* R') (v : HeightOneSpectrum R)
+    (n : ℕ) : (n : R') ∈ (equivOfRingEquiv e v).asIdeal ↔ (n : R) ∈ v.asIdeal := by
+  rw [asIdeal_equivOfRingEquiv]
+  simpa using Ideal.apply_mem_of_equiv_iff (I := v.asIdeal) (f := e) (x := (n : R))
 
 /-- The identity ring isomorphism induces the identity on height one primes. -/
 @[simp]

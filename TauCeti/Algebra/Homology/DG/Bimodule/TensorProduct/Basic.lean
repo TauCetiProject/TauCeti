@@ -67,25 +67,6 @@ local instance : IsScalarTower R Cᵐᵒᵖ (BalancedTensorProduct R B M N) :=
 local instance : SMulCommClass A Cᵐᵒᵖ (BalancedTensorProduct R B M N) :=
   outerSMulCommClass (k := R) (A := B) (M := M) (N := N) A Cᵐᵒᵖ
 
--- The characteristic piece equation transports the graded actions through `ofDecomposition`.
-local instance : SetLike.GradedSMul 𝒜 (InternalGrading.ofDecomposition ℳ).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance : SetLike.GradedSMul (InternalGrading.ofDecomposition ℬ).opposite.piece
-    (InternalGrading.ofDecomposition ℳ).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance : SetLike.GradedSMul ℬ (InternalGrading.ofDecomposition 𝒩).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance : SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒞).opposite.piece
-    (InternalGrading.ofDecomposition 𝒩).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
 local instance tensorGradedOuterLeft : SetLike.GradedSMul 𝒜
     (grading (𝒜 := ℬ) (InternalGrading.ofDecomposition ℳ)
       (InternalGrading.ofDecomposition 𝒩)).piece :=

@@ -33,12 +33,17 @@ import TauCeti.Data.Nat.Periodic.Basic
 * `TauCeti.pow_eq_self_of_sq_eq_one_of_odd`: if `x ^ 2 = 1`, every odd power of `x` is `x`.
 * `TauCeti.mul_zpow_mul_mul_zpow`: in a commutative group, integer powers of monomials
   `a ^ i * b ^ j` multiply by adding their exponent vectors.
+* `TauCeti.conj_zpow_eq_zpow_iff`: in a commutative group, `y * x ^ n * y⁻¹ = x ^ m` if and only if
+  `x ^ (m - n) = 1`.
 * `TauCeti.mul_pow_mul_eq_pow_succ_mul_pow`: in a commutative monoid, a natural power of a product
   times the first factor gives consecutive monomial exponents.
+* `TauCeti.zpow_sub_one_eq_one_of_zpow_eq_self`: if `a ^ n = a`, then `a ^ (n - 1) = 1`.
 * `TauCeti.eq_mul_zpow_sub_iff_mul_zpow_eq`: in a group, `a = b * h ^ (n - m)` if and only if
   `a * h ^ m = b * h ^ n`.
 * `TauCeti.zpow_sub_mul_zpow_sub_mul_zpow`: shifting an ordered integer-power product by an
   integer power of the right factor pulls the inverse power of the left factor outside.
+* `TauCeti.zpow_neg_natCast_mul` and `TauCeti.neg_natCast_mul_zsmul`: in a division monoid,
+  `x ^ (-(s * a)) = (x ^ (-a)) ^ s` for `s : ℕ` and `a : ℤ`.
 * `TauCeti.pow_mul_mul_pow_mul_eq`: the carry of `Nat.add_eq_mod_add_carry`, read in the
   powers of an `n`-th root of `a`.
 * `TauCeti.pow_two_pow_of_odd` and `TauCeti.nsmul_two_nsmul_of_odd`: for odd `n`, raising to the
@@ -46,6 +51,8 @@ import TauCeti.Data.Nat.Periodic.Basic
 * `TauCeti.directed_dvd_pow`: the powers of an element form a directed family for divisibility.
 * `Function.Surjective.surjective_pow`: a surjective multiplicative map preserves surjectivity of
   the `n`-th power map.
+* `Function.Bijective.bijective_pow_iff`: a bijective multiplicative map identifies bijectivity of
+  the `n`-th power maps of its source and target.
 * `IsUnit.isPeriodicPt_pow_iff`: a unit `x` is periodic of period `k` under `y ↦ y ^ q` (`0 < q`)
   if and only if `x ^ (q ^ k - 1) = 1`.
 
@@ -127,6 +134,12 @@ theorem mul_pow_mul_eq_pow_succ_mul_pow {M : Type*} [CommMonoid M] (a b : M) (n 
   simp only [mul_pow, pow_succ]
   ac_rfl
 
+/-- If an integer power of an element equals that element, subtracting one from the exponent
+makes the power equal to one. -/
+theorem zpow_sub_one_eq_one_of_zpow_eq_self {A : Type*} [Group A] {a : A} {n : ℤ}
+    (h : a ^ n = a) : a ^ (n - 1) = 1 := by
+  rw [zpow_sub_one, h, mul_inv_cancel]
+
 /-- Moving a power of `h` across an equation: `a = b * h ^ (n - m)` if and only if
 `a * h ^ m = b * h ^ n`. -/
 theorem eq_mul_zpow_sub_iff_mul_zpow_eq {G : Type*} [Group G] {a b h : G} {m n : ℤ} :
@@ -198,6 +211,19 @@ theorem zpow_sub_mul_zpow_sub_mul_zpow {G : Type*} [Group G] (a b : G) (N i : �
     (a ^ (N - i) * b ^ (N - i)) * b ^ i = a ^ (-i) * (a ^ N * b ^ N) := by
   group
 
+/-- In a division monoid, the power `x ^ (-(s * a))` with `s : ℕ` is the `s`-th power of
+`x ^ (-a)`. -/
+@[to_additive neg_natCast_mul_zsmul /-- In a subtraction monoid, the multiple `(-(s * a)) • x`
+with `s : ℕ` is `s` times `(-a) • x`. -/]
+theorem zpow_neg_natCast_mul {M : Type*} [DivisionMonoid M] (x : M) (s : ℕ) (a : ℤ) :
+    x ^ (-(s * a)) = (x ^ (-a)) ^ s := by
+  rw [← Int.mul_neg, zpow_mul', zpow_natCast]
+
+/-- Raising an integral power commutes with the given natural power. -/
+theorem zpow_pow_eq_of_pow_eq {G : Type*} [DivisionMonoid G] {p q : G} {r : ℕ}
+    (hp : p ^ r = q) (k : ℤ) : (p ^ k) ^ r = q ^ k := by
+  rw [← zpow_natCast, zpow_comm, zpow_natCast, hp]
+
 end TauCeti
 
 /-- A surjective multiplicative map preserves surjectivity of the `n`-th power map. For instance,
@@ -210,6 +236,14 @@ theorem Function.Surjective.surjective_pow {F M N : Type*} [Monoid M] [Monoid N]
   obtain ⟨x, rfl⟩ := hf y
   obtain ⟨z, rfl⟩ := h x
   exact ⟨f z, (map_pow f z n).symm⟩
+
+/-- If `f : M → N` is a bijective multiplicative map, the `n`-th power map of `M` is bijective if
+and only if that of `N` is. This transports unique `n`-divisibility. -/
+theorem Function.Bijective.bijective_pow_iff {F M N : Type*} [Monoid M] [Monoid N] [FunLike F M N]
+    [MonoidHomClass F M N] {f : F} (hf : Function.Bijective f) {n : ℕ} :
+    (Function.Bijective fun x : M ↦ x ^ n) ↔ Function.Bijective fun y : N ↦ y ^ n := by
+  rw [← hf.of_comp_iff' fun x : M ↦ x ^ n, ← hf.of_comp_iff fun y : N ↦ y ^ n]
+  simp only [Function.comp_def, map_pow]
 
 /-- A unit `x` in a monoid is periodic of period `k` under `y ↦ y ^ q` (`0 < q`) if and only if
 `x ^ (q ^ k - 1) = 1`. -/
@@ -270,5 +304,10 @@ theorem powSucc_eq_pow {M : Type*} [Monoid M] (x : M) (n : ℕ) : powSucc x n = 
   | succ n ih => rw [powSucc_succ, ih, ← pow_succ]
 
 end PowSucc
+
+/-- In a commutative group, the equation `y * x ^ n * y⁻¹ = x ^ m` is a condition on `x` only. -/
+theorem conj_zpow_eq_zpow_iff {M : Type*} [CommGroup M] {m n : ℤ} {x y : M} :
+    y * x ^ n * y⁻¹ = x ^ m ↔ x ^ (m - n) = 1 := by
+  rw [mul_inv_cancel_comm, zpow_sub, mul_inv_eq_one, eq_comm]
 
 end TauCeti

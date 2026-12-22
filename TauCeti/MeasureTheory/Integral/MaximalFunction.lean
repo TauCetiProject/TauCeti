@@ -252,6 +252,18 @@ theorem setLIntegral_ball_le_measure_mul_maximalFunction (hμ : μ (ball x r) �
   gcongr
   exact setLAverage_le_maximalFunction μ f x hr
 
+/-- For `0 ≤ s`, on a ball of finite measure,
+`(∫⁻ y in ball x r, ‖f y‖ₑ ^ s ∂μ) ^ s⁻¹ ≤
+  μ (ball x r) ^ s⁻¹ * maximalFunction μ (fun y => ‖f y‖ₑ ^ s) x ^ s⁻¹`. -/
+theorem setLIntegral_rpow_rpow_inv_ball_le_measure_mul_maximalFunction {s : ℝ} (hs : 0 ≤ s)
+    (hμ : μ (ball x r) ≠ ∞) :
+    (∫⁻ y in ball x r, ‖f y‖ₑ ^ s ∂μ) ^ s⁻¹ ≤
+      μ (ball x r) ^ s⁻¹ * maximalFunction μ (fun y => ‖f y‖ₑ ^ s) x ^ s⁻¹ := by
+  rw [← ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hs)]
+  gcongr
+  simpa only [eNorm_eq_self] using
+    setLIntegral_ball_le_measure_mul_maximalFunction (f := fun y => ‖f y‖ₑ ^ s) (x := x) hμ
+
 /-- A function whose maximal function is finite at `x` is integrable on every ball of finite
 measure centred at `x`. -/
 theorem integrableOn_ball_of_maximalFunction_ne_top {G : Type*} [TopologicalSpace G]
@@ -745,6 +757,22 @@ theorem lintegral_rpow_maximalFunction_le (μ : Measure E) [μ.IsAddHaarMeasure]
         .of_forall fun y : E => by simpa only [ENNReal.ofReal_one, one_mul] using
           maximalFunction_le_eLpNormEssSup μ g y)
 
+/-- **The maximal inequality for `M_q f = (M (‖f‖ₑ ^ q)) ^ q⁻¹` between lintegrals.** For
+`0 < q < r`,
+`(∫⁻ x, (M_q f x) ^ r ∂μ) ^ r⁻¹ ≤
+  maximalFunctionConst (finrank ℝ E) (r / q) ^ r⁻¹ * (∫⁻ x, ‖f x‖ₑ ^ r ∂μ) ^ r⁻¹`. -/
+theorem lintegral_maximalFunction_rpow_rpow_inv_le (μ : Measure E) [μ.IsAddHaarMeasure]
+    {f : E → F} (hf : AEMeasurable (fun x => ‖f x‖ₑ) μ) {q r : ℝ} (hq : 0 < q) (hqr : q < r) :
+    (∫⁻ x, (maximalFunction μ (fun y => ‖f y‖ₑ ^ q) x ^ q⁻¹) ^ r ∂μ) ^ r⁻¹ ≤
+      maximalFunctionConst (finrank ℝ E) (r / q) ^ r⁻¹ * (∫⁻ x, ‖f x‖ₑ ^ r ∂μ) ^ r⁻¹ := by
+  have hr : 0 < r := hq.trans hqr
+  have hM := lintegral_rpow_maximalFunction_le μ (f := fun y => ‖f y‖ₑ ^ q) (hf.pow_const q)
+    ((one_lt_div hq).2 hqr)
+  simp only [eNorm_eq_self, ENNReal.rpow_rpow_div_cancel _ _ hq.ne'] at hM
+  simp only [← ENNReal.rpow_mul, inv_mul_eq_div]
+  rw [← ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hr.le)]
+  exact ENNReal.rpow_le_rpow hM (inv_nonneg.2 hr.le)
+
 /-- **The maximal inequality for `M_q f = (M (‖f‖ₑ ^ q)) ^ (1 / q)`.** For `0 < q < p < ∞`, the
 strong type `(p / q, p / q)` bound applied to `‖f‖ₑ ^ q` bounds `M_q` on `Lᵖ`:
 
@@ -764,20 +792,10 @@ theorem eLpNorm_maximalFunction_rpow_rpow_inv_le [TopologicalSpace F] (μ : Meas
     by_cases hfm : AEStronglyMeasurable f μ
     · exact (eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp_top hfm).ge
     · simp [eLpNorm_of_not_aestronglyMeasurable hfm]
-  have hM := lintegral_rpow_maximalFunction_le μ (f := fun y => ‖f y‖ₑ ^ q) (hf.pow_const q)
-    ((one_lt_div hq).2 hqp)
-  simp only [eNorm_eq_self, ENNReal.rpow_rpow_div_cancel _ _ hq.ne'] at hM
   rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp_top
     ((measurable_maximalFunction μ _).pow_const _).aestronglyMeasurable]
-  simp only [eNorm_eq_self, ← ENNReal.rpow_mul, inv_mul_eq_div]
-  calc (∫⁻ x, maximalFunction μ (fun y => ‖f y‖ₑ ^ q) x ^ (p.toReal / q) ∂μ) ^ (1 / p.toReal)
-      ≤ (maximalFunctionConst (finrank ℝ E) (p.toReal / q) * ∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^
-          (1 / p.toReal) :=
-        ENNReal.rpow_le_rpow hM (by positivity)
-    _ = maximalFunctionConst (finrank ℝ E) (p.toReal / q) ^ (1 / p.toReal) *
-          (∫⁻ x, ‖f x‖ₑ ^ p.toReal ∂μ) ^ (1 / p.toReal) :=
-        ENNReal.mul_rpow_of_nonneg _ _ (by positivity)
-    _ ≤ _ := by gcongr
+  simp only [eNorm_eq_self, one_div] at hfle ⊢
+  exact (lintegral_maximalFunction_rpow_rpow_inv_le μ hf hq hqp).trans (by gcongr)
 
 /-- **The Hardy–Littlewood maximal inequality**, the strong-type `(p, p)` bound for `1 < p < ∞`,
 in terms of representative-level `Lᵖ` seminorms.

@@ -51,6 +51,10 @@ of the discounted process `e^{-μ t} S_t` and the conditional moments `E[S_t ^ q
   value bounded by a polynomial in `S_t` belongs to every finite `Lᵖ` space.
 * `ProbabilityTheory.IsPreBrownianReal.integral_rpow_geometricBrownianMotion`:
   `E[S_t ^ q] = s ^ q exp ((q μ + q (q - 1) σ² / 2) t)` for real `q`.
+* `ProbabilityTheory.IsPreBrownianReal.integral_sq_geometricBrownianMotion`:
+  `E[S_t²] = s² exp ((2 μ + σ²) t)`.
+* `ProbabilityTheory.IsPreBrownianReal.tendsto_integral_sq_geometricBrownianMotion_iff`: for
+  `s ≠ 0`, `E[S_t²] → 0` as `t → ∞` if and only if `μ + σ² / 2 < 0` (mean-square stability).
 * `TauCeti.Probability.IsFilteredPreBrownianReal.martingale_discounted_geometricBrownianMotion`:
   the discounted process `e^{-μ t} S_t` is a martingale.
 * `TauCeti.Probability.IsFilteredPreBrownianReal.condExp_rpow_geometricBrownianMotion`: the
@@ -61,6 +65,8 @@ of the discounted process `e^{-μ t} S_t` and the conditional moments `E[S_t ^ q
 * I. Karatzas, S. E. Shreve, *Brownian Motion and Stochastic Calculus*, Springer, 1991, §5.6.
 * S. E. Shreve, *Stochastic Calculus for Finance II: Continuous-Time Models*, Springer, 2004,
   §3.4.2 and §4.4.
+* P. E. Kloeden and E. Platen, *Numerical Solution of Stochastic Differential Equations*,
+  Springer, 1992, §6.3, pp. 234–235 (mean-square stability of the linear equation).
 -/
 
 public section
@@ -256,6 +262,31 @@ theorem integral_rpow_geometricBrownianMotion (hB : IsPreBrownianReal B P)
       s ^ q * exp ((q * μ + q * (q - 1) * σ ^ 2 / 2) * t) := by
   simp_rw [rpow_geometricBrownianMotion, integral_const_mul,
     hB.integral_exponentialMartingale, mul_one]
+
+/-- **The second moment of geometric Brownian motion.** `E[S_t²] = s² e^{(2 μ + σ²) t}`. -/
+theorem integral_sq_geometricBrownianMotion (hB : IsPreBrownianReal B P) (s μ σ : ℝ) (t : ℝ≥0) :
+    ∫ ω, geometricBrownianMotion s μ σ B t ω ^ 2 ∂P = s ^ 2 * exp ((2 * μ + σ ^ 2) * t) := by
+  have h2 := hB.integral_rpow_geometricBrownianMotion s μ σ 2 t
+  simp only [rpow_two] at h2
+  rw [h2]
+  congr 3
+  ring
+
+open Filter Topology in
+/-- **Mean-square stability of the linear equation `dS = μ S dt + σ S dW`.** For `s ≠ 0`, the
+second moment of geometric Brownian motion tends to `0` as `t → ∞` if and only if
+`μ + σ² / 2 < 0`. -/
+theorem tendsto_integral_sq_geometricBrownianMotion_iff (hB : IsPreBrownianReal B P) (hs : s ≠ 0)
+    (μ σ : ℝ) :
+    Tendsto (fun t ↦ ∫ ω, geometricBrownianMotion s μ σ B t ω ^ 2 ∂P) atTop (𝓝 0) ↔
+      μ + σ ^ 2 / 2 < 0 := by
+  simp_rw [hB.integral_sq_geometricBrownianMotion]
+  have hmul := tendsto_const_smul_iff₀ (f := fun t : ℝ≥0 ↦ exp ((2 * μ + σ ^ 2) * t))
+    (l := atTop) (a := 0) (pow_ne_zero 2 hs)
+  simp only [smul_eq_mul, mul_zero] at hmul
+  rw [hmul, tendsto_exp_comp_nhds_zero, tendsto_const_mul_atBot_iff_neg
+    (f := fun t : ℝ≥0 ↦ (t : ℝ)) (NNReal.tendsto_coe_atTop.2 tendsto_id)]
+  constructor <;> intro <;> linarith
 
 end ProbabilityTheory.IsPreBrownianReal
 

@@ -157,6 +157,18 @@ lemma freeYonedaSheafSectionsEquiv_naturality_left {U V : C} (i : U ⟶ V)
   exact AddCommGrpCat.adj.freeYonedaSectionsAddEquiv_naturality_left
     (A := 𝟭 AddCommGrpCat) J i F f
 
+/-- A morphism sending a section on `U` to the restriction of a section on `V` induces the
+same map out of the free sheaf on `U` as precomposition along `i`. -/
+lemma freeYonedaSheafSectionsEquiv_symm_comp_eq_map_comp {U V : C} (i : U ⟶ V)
+    {F G : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}} (g : F ⟶ G)
+    (q : F.obj.obj (op U)) (p : G.obj.obj (op V))
+    (hq : g.hom.app (op U) q = G.obj.map i.op p) :
+    (freeYonedaSheafSectionsEquiv J U F).symm q ≫ g =
+      (freeYonedaSheafFunctor J).map i ≫ (freeYonedaSheafSectionsEquiv J V G).symm p := by
+  apply (freeYonedaSheafSectionsEquiv J U G).injective
+  rw [freeYonedaSheafSectionsEquiv_naturality_left]
+  simpa only [freeYonedaSheafSectionsEquiv_naturality_right, AddEquiv.apply_symm_apply] using hq
+
 /-- The free abelian sheaf on an object `U` covered by the empty sieve is zero: morphisms out of it
 are the sections over `U` of a sheaf, and these are trivial. -/
 lemma isZero_freeYonedaSheaf_of_bot_mem {U : C} (hU : ⊥ ∈ J U) :
@@ -240,6 +252,15 @@ lemma cohomologyZeroSectionsEquiv_apply (F : _root_.CategoryTheory.Sheaf J AddCo
       freeYonedaSheafSectionsEquiv J U F
         (Abelian.Ext.addEquiv₀ (X := (freeYonedaSheafFunctor J).obj U) x) :=
   (rfl)
+
+/-- The degree-zero class of a section is the Ext class of its free-Yoneda morphism. -/
+lemma cohomologyZeroSectionsEquiv_symm_apply
+    (F : _root_.CategoryTheory.Sheaf J AddCommGrpCat.{v}) (U : C) (s : F.obj.obj (op U)) :
+    (cohomologyZeroSectionsEquiv F U).symm s =
+      Abelian.Ext.mk₀ ((freeYonedaSheafSectionsEquiv J U F).symm s) := by
+  exact (AddEquiv.symm_trans_apply
+    (Abelian.Ext.addEquiv₀ (X := (freeYonedaSheafFunctor J).obj U))
+    (freeYonedaSheafSectionsEquiv J U F) s).trans (Abelian.Ext.addEquiv₀_symm_apply _)
 
 /-- The degree-zero identification with sections commutes with restriction. -/
 @[simp]

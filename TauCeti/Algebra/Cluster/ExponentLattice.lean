@@ -26,7 +26,7 @@ namespace TauCeti
 
 /-- The subgroup of Laurent exponents vanishing at both coordinates `i` and `j`. -/
 noncomputable def pairLattice {I : Type*} (i j : I) : AddSubgroup (I →₀ ℤ) :=
-  (Finsupp.applyAddHom i).ker ⊓ (Finsupp.applyAddHom j).ker
+  (FunLike.evalAddMonoidHom _ i).ker ⊓ (FunLike.evalAddMonoidHom _ j).ker
 
 @[simp]
 theorem mem_pairLattice {I : Type*} {i j : I} {a : I →₀ ℤ} :
@@ -35,8 +35,8 @@ theorem mem_pairLattice {I : Type*} {i j : I} {a : I →₀ ℤ} :
 
 /-- The submonoid of Laurent exponents vanishing at `i` and nonnegative at `j`. -/
 noncomputable def pairHalfspace {I : Type*} (i j : I) : AddSubmonoid (I →₀ ℤ) :=
-  (Finsupp.applyAddHom i).ker.toAddSubmonoid ⊓
-    (AddSubmonoid.nonneg ℤ).comap (Finsupp.applyAddHom j)
+  (FunLike.evalAddMonoidHom _ i).ker.toAddSubmonoid ⊓
+    (AddSubmonoid.nonneg ℤ).comap (FunLike.evalAddMonoidHom (I →₀ ℤ) j)
 
 @[simp]
 theorem mem_pairHalfspace {I : Type*} {i j : I} {a : I →₀ ℤ} :

@@ -7,8 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
+public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
@@ -72,6 +74,8 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 * `TauCeti.FramedHermitianSpace.lattice`: the lattice `Λ_V`.
 * `TauCeti.FramedHermitianSpace.frameCoords`: the frame coordinates `u ↦ x u` of `𝔸^ι`, an
   additive homeomorphism `E_∞^ι × 𝔸_f^ι ≃ₜ+ 𝔸[E]^ι`.
+* `TauCeti.FramedHermitianSpace.rationalCoords`: the rational coordinates `g ↦ x g x⁻¹` of
+  `G(s)` in `M_n(E_∞) × M_n(𝔸_f)`, a monoid homomorphism.
 * The right action `V · g` of `G(s)`, as a `MulAction` of `G(s)ᵐᵒᵖ`.
 * `TauCeti.FramedHermitianSpace.standard E ι`: the standard space `I_n`.
 
@@ -82,15 +86,29 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
   `Γ_V` in `G_f`, and `TauCeti.FramedHermitianSpace.rationalPointsEquivFinite`: the bijection
   `Γ_V ≃ Γ_{V,f}`, `γ ↦ γ_f`.
 * `TauCeti.FramedHermitianSpace.isHermitian_gram`, `TauCeti.FramedHermitianSpace.isUnit_gram`: the
-  matrix `J` of a space is hermitian and invertible, and
+  matrix `J` of a space is hermitian and invertible, and so are the matrices `J x_∞` and `J x_f`
+  (`TauCeti.FramedHermitianSpace.isUnit_gram_map_mul_frame_fst`,
+  `TauCeti.FramedHermitianSpace.isUnit_gram_map_mul_frame_snd`);
   `TauCeti.FramedHermitianSpace.posDef_map_gram`: for a definite frame it is positive definite at
   every complex embedding.
 * `TauCeti.FramedHermitianSpace.star_inv_frame_fst_mul_diagonal`,
   `TauCeti.FramedHermitianSpace.star_inv_frame_snd`: the frame equations as
-  `(x_∞⁻¹)* diag(s) = J x_∞` and `(x_f⁻¹)* = J x_f`.
+  `(x_∞⁻¹)* diag(s) = J x_∞` and `(x_f⁻¹)* = J x_f`, and
+  `TauCeti.FramedHermitianSpace.inv_frame_fst_mul_inv_gram_map_mul_inv_star`,
+  `TauCeti.FramedHermitianSpace.inv_frame_snd_mul_inv_gram_map_mul_inv_star`: their inverses
+  `x_∞⁻¹ J⁻¹ (x_∞*)⁻¹ = diag(s)` and `x_f⁻¹ J⁻¹ (x_f*)⁻¹ = 1`;
+  `TauCeti.FramedHermitianSpace.algebraMap_star_dotProduct_gram_mulVec_of_star_mul`,
+  `TauCeti.FramedHermitianSpace.algebraMap_star_dotProduct_gram_mulVec`,
+  `TauCeti.FramedHermitianSpace.algebraMap_finiteAdele_star_dotProduct_gram_mulVec`: the Gram
+  pairing in general, infinite, and finite inverse-frame coordinates, and for matrices
+  `TauCeti.FramedHermitianSpace.conjTranspose_inv_mul_mul_of_star_mul`: `(P⁻¹ u)* D (P⁻¹ v) =
+  u* J v` whenever `P* J P = D`.
 * `TauCeti.FramedHermitianSpace.rationalEmbedding_injective`: `γ ↦ x⁻¹ γ x` is injective.
 * `TauCeti.FramedHermitianSpace.rationalPoints_smul`: `Γ_{V·g} = g⁻¹ Γ_V g`, and
   `TauCeti.FramedHermitianSpace.finiteRationalPoints_smul`: `Γ_{V·g, f} = g_f⁻¹ Γ_{V,f} g_f`.
+* `TauCeti.FramedHermitianSpace.exists_nsmul_mulVec_mem_lattice_smul`: for a compact set `Ω` of
+  `G_f` there is `N ≠ 0` such that a rational point `γ` with `(x⁻¹ γ x)_f ∈ Ω` maps the lattice of
+  `V · x` into `N⁻¹` times itself.
 * `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_standard_iff`: `Γ_{I_n,f}` consists of
   the elements of `G_f` with entries in `E` (adapted from grh-lean `New.mem_stdRatPoints_iff`).
 * `TauCeti.FramedHermitianSpace.mem_lattice_standard_iff`: the lattice of `I_n` is `𝓞_E^n`.
@@ -176,6 +194,16 @@ theorem isUnit_gram : IsUnit V.gram := by
   exact (Matrix.isUnit_map_iff (algebraMap E 𝔸ᶠ[E]) V.gram).1
     (IsUnit.mul_iff.1 (IsUnit.mul_iff.1 h).1).2
 
+/-- The matrix `J x_∞` is invertible. -/
+theorem isUnit_gram_map_mul_frame_fst :
+    IsUnit (V.gram.map (algebraMap E (InfiniteAdeleRing E)) * (V.frame.1 : Matrix ι ι _)) :=
+  (V.isUnit_gram.map (algebraMap E (InfiniteAdeleRing E)).mapMatrix).mul V.frame.1.isUnit
+
+/-- The matrix `J x_f` is invertible. -/
+theorem isUnit_gram_map_mul_frame_snd :
+    IsUnit (V.gram.map (algebraMap E 𝔸ᶠ[E]) * (V.frame.2 : Matrix ι ι _)) :=
+  (V.isUnit_gram.map (algebraMap E 𝔸ᶠ[E]).mapMatrix).mul V.frame.2.isUnit
+
 /-- At the infinite places, the frame equation `x* J x = diag(s)` gives `(x⁻¹)* diag(s) = J x`. -/
 theorem star_inv_frame_fst_mul_diagonal :
     star (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *
@@ -188,6 +216,27 @@ theorem star_inv_frame_snd :
     star (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) =
       V.gram.map (algebraMap E _) * (↑V.frame.2 : Matrix ι ι 𝔸ᶠ[E]) :=
   (Matrix.mul_one _).symm.trans (Units.star_inv_mul_eq_of_star_mul_mul_eq V.star_mul_gram_mul_snd)
+
+/-- At the infinite places, `x⁻¹ J⁻¹ (x*)⁻¹ = diag(s)`: the inverse of the frame equation
+`x* J x = diag(s)`. -/
+theorem inv_frame_fst_mul_inv_gram_map_mul_inv_star :
+    (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E))⁻¹ * V.gram⁻¹.map (algebraMap E _) *
+        (star (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)))⁻¹ =
+      diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E) := by
+  have hJ : (V.gram.map (algebraMap E (InfiniteAdeleRing E)))⁻¹ = V.gram⁻¹.map (algebraMap E _) :=
+    inv_eq_right_inv (GeneralLinearGroup.coe_map_mul_map_inv _ V.isUnit_gram.unit)
+  have h := congrArg Inv.inv V.star_mul_gram_mul_fst
+  rwa [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.mul_assoc, hJ,
+    inv_eq_left_inv (diagonal_intCast_units_mul_self (R := InfiniteAdeleRing E) s)] at h
+
+/-- At the finite places, `x⁻¹ J⁻¹ (x*)⁻¹ = 1`: the inverse of the frame equation `x* J x = 1`. -/
+theorem inv_frame_snd_mul_inv_gram_map_mul_inv_star :
+    (V.frame.2 : Matrix ι ι 𝔸ᶠ[E])⁻¹ * V.gram⁻¹.map (algebraMap E _) *
+        (star (V.frame.2 : Matrix ι ι 𝔸ᶠ[E]))⁻¹ = 1 := by
+  have hJ : (V.gram.map (algebraMap E 𝔸ᶠ[E]))⁻¹ = V.gram⁻¹.map (algebraMap E _) :=
+    inv_eq_right_inv (GeneralLinearGroup.coe_map_mul_map_inv _ V.isUnit_gram.unit)
+  have h := congrArg Inv.inv V.star_mul_gram_mul_snd
+  rwa [Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← Matrix.mul_assoc, hJ, inv_one] at h
 
 /-- The moved finite frame still pulls the finite Gram form back to the identity form. -/
 theorem star_mul_gram_mul_finiteFrame (g : finiteAdelicUnitaryGroup E ι) :
@@ -227,20 +276,57 @@ theorem nondegenerate_gramForm : V.gramForm.Nondegenerate := by
     simpa using h
   · simpa only [gramForm_apply, star_star] using hy (star z)
 
+/-- Over any star `E`-algebra `R` in which an invertible matrix `P` transforms `V.gram` to `D`
+(`star P * V.gram.map (algebraMap E R) * P = D`), the Gram pairing in `R` becomes the `D`-pairing
+in inverse-frame coordinates `P⁻¹ *ᵥ (algebraMap E R ∘ ·)`. -/
+theorem algebraMap_star_dotProduct_gram_mulVec_of_star_mul {R : Type*} [CommRing R] [StarRing R]
+    [Algebra E R] [StarModule E R] {P : GL ι R} {D : Matrix ι ι R}
+    (hPD : star (P : Matrix ι ι R) * V.gram.map (algebraMap E R) * (P : Matrix ι ι R) = D)
+    (x y : ι → E) :
+    let f := algebraMap E R
+    let u (z : ι → E) := (↑P⁻¹ : Matrix ι ι R) *ᵥ (f ∘ z)
+    f (star x ⬝ᵥ V.gram *ᵥ y) = star (u x) ⬝ᵥ D *ᵥ u y := by
+  intro f u
+  have hcoord (z : ι → E) : (P : Matrix ι ι R) *ᵥ u z = f ∘ z :=
+    GeneralLinearGroup.mulVec_inv_mulVec P (f ∘ z)
+  have hstar : f ∘ star x = star (f ∘ x) := funext fun i ↦ algebraMap_star_comm (x i)
+  rw [f.map_dotProduct_mulVec V.gram (star x) y, hstar, ← hcoord x, ← hcoord y,
+    ← star_dotProduct_conjTranspose_mul_mul_mulVec, ← star_eq_conjTranspose, hPD]
+
 /-- In the infinite adeles, the rational Gram pairing is the signed diagonal pairing in
 inverse-frame coordinates. -/
 theorem algebraMap_star_dotProduct_gram_mulVec (x y : ι → E) :
     let f := algebraMap E (InfiniteAdeleRing E)
     let u (z : ι → E) := (↑V.frame.1⁻¹ : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ (f ∘ z)
     f (star x ⬝ᵥ V.gram *ᵥ y) =
-      star (u x) ⬝ᵥ (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *ᵥ u y := by
-  intro f u
-  have hcoord (z : ι → E) : (V.frame.1 : Matrix ι ι (InfiniteAdeleRing E)) *ᵥ u z = f ∘ z :=
-    GeneralLinearGroup.mulVec_inv_mulVec V.frame.1 (f ∘ z)
-  have hstar : f ∘ star x = star (f ∘ x) := funext fun i ↦ algebraMap_star_comm (x i)
-  rw [f.map_dotProduct_mulVec V.gram (star x) y, hstar, ← hcoord x, ← hcoord y,
-    ← star_dotProduct_conjTranspose_mul_mul_mulVec, ← star_eq_conjTranspose,
-    V.star_mul_gram_mul_fst]
+      star (u x) ⬝ᵥ (diagonal fun i ↦ ((s i : ℤ) : InfiniteAdeleRing E)) *ᵥ u y :=
+  V.algebraMap_star_dotProduct_gram_mulVec_of_star_mul V.star_mul_gram_mul_fst x y
+
+/-- In the finite adeles, the rational Gram pairing is the standard dot product in inverse-frame
+coordinates. -/
+theorem algebraMap_finiteAdele_star_dotProduct_gram_mulVec (x y : ι → E) :
+    let f := algebraMap E 𝔸ᶠ[E]
+    let u (z : ι → E) := (↑V.frame.2⁻¹ : Matrix ι ι 𝔸ᶠ[E]) *ᵥ (f ∘ z)
+    f (star x ⬝ᵥ V.gram *ᵥ y) = star (u x) ⬝ᵥ u y := by
+  simpa only [one_mulVec] using
+    V.algebraMap_star_dotProduct_gram_mulVec_of_star_mul V.star_mul_gram_mul_snd x y
+
+/-- Over any star `E`-algebra `R` in which an invertible matrix `P` transforms `V.gram` to `D`
+(`star P * V.gram.map (algebraMap E R) * P = D`), `P` reads the form `J` as `D`:
+`(P⁻¹ u)* D (P⁻¹ v) = u* J v` for matrices `u`, `v` over `E`. -/
+theorem conjTranspose_inv_mul_mul_of_star_mul {R : Type*} [CommRing R] [StarRing R] [Algebra E R]
+    [StarModule E R] {P : GL ι R} {D : Matrix ι ι R}
+    (hPD : star (P : Matrix ι ι R) * V.gram.map (algebraMap E R) * (P : Matrix ι ι R) = D)
+    {m : Type*} (u v : Matrix ι m E) :
+    ((P : Matrix ι ι R)⁻¹ * u.map (algebraMap E R))ᴴ * D *
+        ((P : Matrix ι ι R)⁻¹ * v.map (algebraMap E R)) =
+      (uᴴ * V.gram * v).map (algebraMap E R) := by
+  have hdet : IsUnit (P : Matrix ι ι R).det := isUnits_det_units P
+  rw [← hPD, star_eq_conjTranspose, conjTranspose_mul, conjTranspose_nonsing_inv]
+  simp only [Matrix.mul_assoc]
+  rw [nonsing_inv_mul_cancel_left _ _ (det_conjTranspose (P : Matrix ι ι R) ▸ hdet.star),
+    mul_nonsing_inv_cancel_left _ _ hdet]
+  simp only [Matrix.map_mul, conjTranspose_map _ fun x ↦ algebraMap_star_comm x]
 
 /-- The Hermitian dual over the ring of integers of an `𝓞 E`-submodule `L` of `E^n`, with respect
 to the Gram pairing: the vectors whose pairings with all of `L` are integral. -/
@@ -538,6 +624,29 @@ theorem frameCoords_symm_apply (w : ι → 𝔸[E]) :
     funext i
     simp [mulVec_mulVec]
 
+/-! ### Rational coordinates -/
+
+/-- The **rational coordinates** `g ↦ x g x⁻¹` of `G(s)`, at the infinite and at the finite
+places: the conjugation by the frame, read in the matrix rings, a monoid homomorphism. -/
+def rationalCoords :
+    adelicUnitaryGroup E s →* Matrix ι ι (InfiniteAdeleRing E) × Matrix ι ι 𝔸ᶠ[E] :=
+  ((Units.coeHom _).prodMap (Units.coeHom _)).comp
+    ((MulAut.conj V.frame).toMonoidHom.comp (adelicUnitaryGroup E s).subtype)
+
+/-- The rational coordinates of `g` at the infinite places are `x_∞ g_∞ x_∞⁻¹`. -/
+theorem rationalCoords_fst (g : adelicUnitaryGroup E s) :
+    (V.rationalCoords g).1 = (V.frame.1 : Matrix ι ι _) *
+      ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 : Matrix ι ι _) *
+        (V.frame.1 : Matrix ι ι _)⁻¹ := by
+  simp [rationalCoords, MulAut.conj_apply, coe_units_inv]
+
+/-- The rational coordinates of `g` at the finite places are `x_f g_f x_f⁻¹`. -/
+theorem rationalCoords_snd (g : adelicUnitaryGroup E s) :
+    (V.rationalCoords g).2 = (V.frame.2 : Matrix ι ι _) *
+      ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι _) *
+        (V.frame.2 : Matrix ι ι _)⁻¹ := by
+  simp [rationalCoords, MulAut.conj_apply, coe_units_inv]
+
 /-! ### The moved space -/
 
 /-- The right action of the adelic unitary group `G(s)` on the spaces with an adelic frame of
@@ -587,6 +696,13 @@ theorem rationalEmbedding_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) (γ : uni
   simp only [coe_rationalEmbedding, frame_smul, MulAut.conj_apply, inv_inv, Subgroup.coe_mul,
     Subgroup.coe_inv, Prod.fst_mul, Prod.snd_mul, Prod.fst_inv, Prod.snd_inv, _root_.mul_inv_rev,
     mul_assoc]
+
+/-- The rational embedding of the space `V · x` moved by `x ∈ G(s)` is that of `V` conjugated by
+`x`: it sends `γ` to `x⁻¹ (V.rationalEmbedding γ) x`. -/
+theorem rationalEmbedding_op_smul (x : adelicUnitaryGroup E s) (γ : unitaryGroupOf V.gram) :
+    (MulOpposite.op x • V).rationalEmbedding γ = x⁻¹ * V.rationalEmbedding γ * x := by
+  simpa only [MulOpposite.unop_op, MulAut.conj_apply, inv_inv] using
+    V.rationalEmbedding_smul (MulOpposite.op x) γ
 
 /-- **Rational points of a moved space**: `Γ_{V·g} = g⁻¹ Γ_V g`. -/
 theorem rationalPoints_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) :
@@ -671,6 +787,24 @@ theorem exists_nsmul_mem_lattice_of_mem_lattice_smul {S : Set (adelicUnitaryGrou
   refine sum_mem fun j _ ↦ ?_
   rw [← mul_assoc]
   exact mul_mem (hN i j) (hy j)
+
+/-- **A common denominator for rational points with finite part in a compact set.** For a compact
+set `Ω` of `G_f` there is a positive integer `N` such that, for every space `V`, every
+`x ∈ G(s)` and every rational point `γ` with `(x⁻¹ γ x)_f ∈ Ω`, the vector `N (γ y)` lies in the
+lattice of the moved space `V · x` whenever `y` does. -/
+theorem exists_nsmul_mulVec_mem_lattice_smul {Ω : Set (finiteAdelicUnitaryGroup E ι)}
+    (hΩ : IsCompact Ω) : ∃ N : ℕ, N ≠ 0 ∧ ∀ (V : FramedHermitianSpace E s)
+      (x : adelicUnitaryGroup E s) (γ : unitaryGroupOf V.gram) (y : ι → E),
+      adelicUnitaryGroup.finitePart E s (x⁻¹ * V.rationalEmbedding γ * x) ∈ Ω →
+      y ∈ (MulOpposite.op x • V).lattice →
+      N • (((γ : GL ι E) : Matrix ι ι E) *ᵥ y) ∈ (MulOpposite.op x • V).lattice := by
+  obtain ⟨N, hN0, hN⟩ := exists_nsmul_mem_lattice_of_mem_lattice_smul
+    (hΩ.image (adelicUnitaryGroup.continuous_ofFinite s))
+  refine ⟨N, hN0, fun V x γ y hγ hy ↦ hN _ ⟨_, hγ, rfl⟩ _ _ ?_⟩
+  -- the lattice of `(V · x) · (x⁻¹ γ x)` only depends on the finite component of `x⁻¹ γ x`
+  simpa only [rationalEmbedding_op_smul, mem_lattice_iff, frame_smul, MulOpposite.unop_op,
+    Prod.snd_mul, adelicUnitaryGroup.coe_ofFinite, adelicUnitaryGroup.coe_finitePart] using
+    ((MulOpposite.op x • V).mulVec_mem_lattice_smul_rationalEmbedding_iff γ).2 hy
 
 
 /-- Moving a space by an element of `G(s)` whose finite component lies in

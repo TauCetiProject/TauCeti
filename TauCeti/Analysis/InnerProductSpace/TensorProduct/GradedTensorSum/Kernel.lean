@@ -409,6 +409,32 @@ theorem coe_gradedTensorSumKerEvenEquivOfHermitianDilation_apply_tmul (x : A.ker
   simp [gradedTensorSumKerEvenEquivOfHermitianDilation, kerEquivDiagonalPMapEven,
     kerAdjointEquivDiagonalPMapOdd]
 
+/-- `HilbertBasis.gradedTensorSumKerEvenEquivOfHermitianDilation` sends `(x ⊗ y, 0)` to
+`(x, 0) ⊗ (y, 0)`. -/
+@[simp]
+theorem coe_gradedTensorSumKerEvenEquivOfHermitianDilation_apply_tmul_zero
+    (x : A.ker) (y : B.ker) :
+    (gradedTensorSumKerEvenEquivOfHermitianDilation hA hAd hB hBd hb hc (x ⊗ₜ y, 0) :
+        Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) =
+      ((WithLp.toLp 2 ((x : V₀), 0) ⊗ₜ[𝕜] WithLp.toLp 2 ((y : W₀), 0) :
+          WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)) :
+        Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) := by
+  simpa [Prod.mk_zero_zero] using
+    coe_gradedTensorSumKerEvenEquivOfHermitianDilation_apply_tmul hA hAd hB hBd hb hc x y 0 0
+
+/-- `HilbertBasis.gradedTensorSumKerEvenEquivOfHermitianDilation` sends `(0, x' ⊗ y')` to
+`(0, x') ⊗ (0, y')`. -/
+@[simp]
+theorem coe_gradedTensorSumKerEvenEquivOfHermitianDilation_apply_zero_tmul
+    (x' : A†.ker) (y' : B†.ker) :
+    (gradedTensorSumKerEvenEquivOfHermitianDilation hA hAd hB hBd hb hc (0, x' ⊗ₜ y') :
+        Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) =
+      ((WithLp.toLp 2 (0, (x' : V₁)) ⊗ₜ[𝕜] WithLp.toLp 2 (0, (y' : W₁)) :
+          WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)) :
+        Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) := by
+  simpa [Prod.mk_zero_zero] using
+    coe_gradedTensorSumKerEvenEquivOfHermitianDilation_apply_tmul hA hAd hB hBd hb hc 0 0 x' y'
+
 /-- **The odd part of the kernel of the graded tensor sum of two Hermitian dilations.** Under the
 hypotheses of `HilbertBasis.gradedTensorSumKerEvenEquivOfHermitianDilation`, the vectors of
 `ker (D_A ⊗ 1 + Γ ⊗ D_B)` negated by the total grading `Γ ⊗ Γ` are
@@ -452,6 +478,32 @@ theorem coe_gradedTensorSumKerOddEquivOfHermitianDilation_apply_tmul (x' : A†.
         Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) := by
   simp [gradedTensorSumKerOddEquivOfHermitianDilation, kerEquivDiagonalPMapEven,
     kerAdjointEquivDiagonalPMapOdd]
+
+/-- `HilbertBasis.gradedTensorSumKerOddEquivOfHermitianDilation` sends `(x' ⊗ y, 0)` to
+`(0, x') ⊗ (y, 0)`. -/
+@[simp]
+theorem coe_gradedTensorSumKerOddEquivOfHermitianDilation_apply_tmul_zero
+    (x' : A†.ker) (y : B.ker) :
+    (gradedTensorSumKerOddEquivOfHermitianDilation hA hAd hB hBd hb hc (x' ⊗ₜ y, 0) :
+        Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) =
+      ((WithLp.toLp 2 (0, (x' : V₁)) ⊗ₜ[𝕜] WithLp.toLp 2 ((y : W₀), 0) :
+          WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)) :
+        Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) := by
+  simpa [Prod.mk_zero_zero] using
+    coe_gradedTensorSumKerOddEquivOfHermitianDilation_apply_tmul hA hAd hB hBd hb hc x' y 0 0
+
+/-- `HilbertBasis.gradedTensorSumKerOddEquivOfHermitianDilation` sends `(0, x ⊗ y')` to
+`(x, 0) ⊗ (0, y')`. -/
+@[simp]
+theorem coe_gradedTensorSumKerOddEquivOfHermitianDilation_apply_zero_tmul
+    (x : A.ker) (y' : B†.ker) :
+    (gradedTensorSumKerOddEquivOfHermitianDilation hA hAd hB hBd hb hc (0, x ⊗ₜ y') :
+        Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) =
+      ((WithLp.toLp 2 ((x : V₀), 0) ⊗ₜ[𝕜] WithLp.toLp 2 (0, (y' : W₁)) :
+          WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)) :
+        Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) := by
+  simpa [Prod.mk_zero_zero] using
+    coe_gradedTensorSumKerOddEquivOfHermitianDilation_apply_tmul hA hAd hB hBd hb hc 0 0 x y'
 
 /-- The even part of the kernel of the graded tensor sum of two Hermitian dilations has dimension
 `dim ker A · dim ker B + dim ker A† · dim ker B†`. -/

@@ -14,7 +14,7 @@ import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Basic
-import TauCeti.Analysis.Calculus.SecondDerivative
+import TauCeti.Analysis.Calculus.FDeriv.Pi.SeparatedProduct
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Probability.Distributions.Gaussian.Hermite.Rotation
 import TauCeti.RingTheory.Polynomial.Hermite.Derivative
@@ -106,7 +106,7 @@ private theorem laplacian_hermiteProd [DecidableEq ι] (α : ι → ℕ) (x : Eu
   rw [hermiteProd_eq_comp, Function.comp_def,
     laplacian_comp_ofLp_apply (fun z : ι → ℝ ↦ ∏ i, aeval (z i) (hermite (α i)))]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [fderiv_fderiv_prod_comp_eval_apply_single_single
+  rw [fderiv_fderiv_prod_comp_eval_apply_single_single_self
       (φ := fun j y ↦ aeval y (hermite (α j))) (fun j ↦ (contDiff_aeval _ _).contDiffAt) i,
     ← Finset.mul_prod_erase _ _ (Finset.mem_univ i), update_self]
   congr 1
@@ -150,7 +150,7 @@ theorem ouSemigroup_hermiteProd {t : ℝ} (ht : 0 ≤ t) (α : ι → ℕ) (x : 
   have hρσ : Real.exp (-t) ^ 2 + √(1 - Real.exp (-2 * t)) ^ 2 = 1 := by
     rw [Real.sq_sqrt (sub_nonneg.2 (Real.exp_le_one_iff.2 (by linarith))), ← Real.exp_natCast_mul]
     norm_num
-  rw [ouSemigroup_eq_integral_stdGaussian, ← map_pi_eq_stdGaussian,
+  rw [ouSemigroup_def, integral_ouKernel_eq_integral_stdGaussian, ← map_pi_eq_stdGaussian,
     integral_map (f := fun z ↦ hermiteProd α (Real.exp (-t) • x + √(1 - Real.exp (-2 * t)) • z))
       (by fun_prop)
       ((contDiff_hermiteProd α (n := 0)).continuous.comp (by fun_prop)).aestronglyMeasurable]
