@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.GradedModule.FormalCharacter
-public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
-
-import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Graded
+public import TauCeti.LinearAlgebra.FiniteDimensional.ScalarTower
+public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Graded
 
 /-!
 # Characters of type-1 modules
@@ -35,8 +34,8 @@ isomorphism, and it is additive on short exact sequences of `U_k`-linear maps.
 * `SatisfiesWeightLaws.formalCharacter_congr`: isomorphic type-1 modules have the same character.
 * `SatisfiesWeightLaws.formalCharacter_unique`: the character does not depend on the grading.
 * `SatisfiesWeightLaws.formalCharacter_eq_add_of_exact`: additivity on short exact sequences.
-* `SatisfiesWeightLaws.formalCharacter_submodule_add_quotient`: additivity for a homogeneous
-  `U_k`-submodule and the quotient by it.
+* `SatisfiesWeightLaws.formalCharacter_submodule_add_quotient`: additivity for a `U_k`-submodule
+  and the quotient by it.
 
 ## References
 
@@ -112,13 +111,13 @@ theorem SatisfiesWeightLaws.formalCharacter_eq_add_of_exact (hG : SatisfiesWeigh
     (LinearMap.isHomogeneous_def.2 fun _ _ hm ↦ by
       rw [add_zero]; exact hH.map_mem_piece hL g hm) hinj hex hsurj
 
-/-- The character of a type-1 module is the sum of those of a homogeneous `U_k`-submodule and of
-the quotient by it. -/
+/-- The character of a type-1 module is the sum of those of a `U_k`-submodule and of the quotient by
+it. Every `U_k`-submodule is graded, by `SatisfiesWeightLaws.isHomogeneous_submodule`. -/
 theorem SatisfiesWeightLaws.formalCharacter_submodule_add_quotient
-    (h : SatisfiesWeightLaws D M G.piece) (U : Submodule (IntegralFormBaseChange D k) M)
-    (hU : DirectSum.SetLike.IsHomogeneous G.piece U) [FiniteDimensional k U] :
-    (h.submodule U hU).formalCharacter + (h.quotient U hU).formalCharacter = h.formalCharacter :=
-  G.formalCharacter_submodule_add_quotient U hU
+    (h : SatisfiesWeightLaws D M G.piece) (U : Submodule (IntegralFormBaseChange D k) M) :
+    (h.submodule U (h.isHomogeneous_submodule U)).formalCharacter +
+        (h.quotient U (h.isHomogeneous_submodule U)).formalCharacter = h.formalCharacter :=
+  G.formalCharacter_submodule_add_quotient U (h.isHomogeneous_submodule U)
 
 end QuantizedEnvelopingAlgebra
 

@@ -9,11 +9,10 @@ public import Mathlib.Algebra.MonoidAlgebra.Defs
 public import Mathlib.LinearAlgebra.Dimension.RankNullity
 public import Mathlib.RingTheory.Finiteness.Prod
 public import TauCeti.Algebra.Module.GradedModule.Basis
-public import TauCeti.Algebra.Module.GradedModule.FiniteRank
+public import TauCeti.Algebra.Module.GradedModule.Finite.Rank
 public import TauCeti.Algebra.Module.GradedModule.Prod
 public import TauCeti.Algebra.Module.GradedModule.Quotient
 
-import TauCeti.Algebra.Module.GradedModule.HomogeneousRange
 import TauCeti.LinearAlgebra.Dimension.Prod
 import TauCeti.LinearAlgebra.Dimension.RankNullity
 
@@ -140,7 +139,7 @@ end Free
 
 section Exact
 
-variable [AddMonoid X] [Ring K] [StrongRankCondition K] {M P : Type*} {N : Type v}
+variable [Ring K] [StrongRankCondition K] {M P : Type*} {N : Type v}
   [HasRankNullity.{v} K]
   [AddCommGroup M] [Module K M] [Module.Finite K M]
   [AddCommGroup N] [Module K N] [Module.Finite K N]
@@ -150,8 +149,9 @@ variable [AddMonoid X] [Ring K] [StrongRankCondition K] {M P : Type*} {N : Type 
 condition and the rank-nullity theorem, as a division ring does. For a short exact sequence
 `0 → M → N → P → 0` of maps homogeneous of degree zero, `ch N = ch M + ch P`. The maps may be linear
 over any semiring `S` such that `S`-linear maps are `K`-linear. -/
-theorem formalCharacter_eq_add_of_exact {S : Type*} [Semiring S] [Module S M] [Module S N]
-    [Module S P] [LinearMap.CompatibleSMul M N K S] [LinearMap.CompatibleSMul N P K S]
+theorem formalCharacter_eq_add_of_exact [AddZeroClass X] {S : Type*} [Semiring S]
+    [Module S M] [Module S N] [Module S P] [LinearMap.CompatibleSMul M N K S]
+    [LinearMap.CompatibleSMul N P K S]
     {G : InternalGrading K M X} {H : InternalGrading K N X}
     {L : InternalGrading K P X} {f : M →ₗ[S] N} {g : N →ₗ[S] P}
     (hf : LinearMap.IsHomogeneous f G.piece H.piece 0)
@@ -182,8 +182,8 @@ theorem formalCharacter_eq_add_of_exact {S : Type*} [Semiring S] [Module S M] [M
 
 /-- The formal character of a graded module is the sum of those of a homogeneous `S`-submodule and
 of the quotient by it, when `K` satisfies the strong rank condition and the rank-nullity theorem. -/
-theorem formalCharacter_submodule_add_quotient {S : Type*} [Ring S] [SMul K S] [Module S N]
-    [IsScalarTower K S N] (H : InternalGrading K N X) (U : Submodule S N)
+theorem formalCharacter_submodule_add_quotient [AddMonoid X] {S : Type*} [Ring S] [SMul K S]
+    [Module S N] [IsScalarTower K S N] (H : InternalGrading K N X) (U : Submodule S N)
     (hU : SetLike.IsHomogeneous H.piece U) [Module.Finite K U] :
     (H.submodule U hU).formalCharacter + (H.quotient U hU).formalCharacter =
       H.formalCharacter :=
