@@ -24,9 +24,8 @@ linear maps at an invertible base point, including its action on a varying vecto
 analytic input for differentiating a vector-field pullback along a parametric family. For families
 on a general domain, with values in the `𝕜'`-linear maps and differentiated over a subfield `𝕜`, it
 gives the smoothness of the inverse family and the derivative formula `∂ᵥ(f⁻¹) = -f⁻¹ (∂ᵥ f) f⁻¹`.
-The last part works in an arbitrary normed algebra: it shows that the ring inverse of a `C^n`
-family of units is `C^n`, and computes the velocity `Z * C - C * Z` of a family that intertwines a
-curve through `1` with the constant `C`; the latter involves no inversion.
+The last part works in an arbitrary normed algebra. It shows that the ring inverse of a `C^n`
+family of units is `C^n` and computes the iterated derivatives of the inverse of an affine pencil.
 
 ## Main results
 
@@ -72,9 +71,6 @@ curve through `1` with the constant `C`; the latter involves no inversion.
   affine pencil, at any parameter where the pencil is a unit;
   `TauCeti.iteratedDeriv_ringInverse_one_sub_smul` is the commutative form for `1 - r • P`, and
   `TauCeti.iteratedDeriv_succ_smul_ringInverse_one_sub_smul` gives those of `r • (1 - r • P)⁻¹`.
-* `DifferentiableAt.deriv_eq_mul_sub_mul_of_mul_eq_mul`: a family `K` with `K t * P t = P t * C`
-  and `P` of velocity `Z` through `1` has velocity `Z * C - C * Z` at that point.
-
 -/
 
 public section
@@ -549,19 +545,5 @@ theorem TauCeti.iteratedDeriv_succ_smul_ringInverse_one_sub_smul (P : R) (j : �
   rw [hsum, hcast, key, Nat.factorial_succ]
   push_cast
   module
-
-omit [HasSummableGeomSeries R] in
-/-- If `K t * P t = P t * C` for all `t`, `P t₀ = 1`, `P` has derivative `Z` at `t₀` and `K` is
-differentiable at `t₀`, then `K` has derivative `Z * C - C * Z` at `t₀`. -/
-theorem DifferentiableAt.deriv_eq_mul_sub_mul_of_mul_eq_mul {P K : 𝕜 → R} {Z C : R} {t₀ : 𝕜}
-    (hK : DifferentiableAt 𝕜 K t₀) (hP : HasDerivAt P Z t₀) (hKP : ∀ t, K t * P t = P t * C)
-    (hP0 : P t₀ = 1) : deriv K t₀ = Z * C - C * Z := by
-  have hK0 : K t₀ = C := by simpa [hP0] using hKP t₀
-  have hL : HasDerivAt (fun t => K t * P t) (deriv K t₀ * P t₀ + K t₀ * Z) t₀ :=
-    hK.hasDerivAt.mul hP
-  have heq := hL.unique ((hP.mul (hasDerivAt_const t₀ C)).congr_of_eventuallyEq
-    (Filter.Eventually.of_forall hKP))
-  simp only [hP0, hK0, mul_one, mul_zero, add_zero] at heq
-  exact eq_sub_of_add_eq heq
 
 end RingInverse

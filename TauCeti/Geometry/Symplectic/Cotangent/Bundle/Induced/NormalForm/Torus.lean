@@ -612,7 +612,7 @@ theorem exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative
     (ν := (LinearMap.toContinuousLinearMap (μ p) : E →L[ℝ] ℝ)) (P := P) (R := R)
     (V := EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) (ωV := stdSymplecticForm)
     (fun k a ↦ by rw [Lie.strongDualCoadjointAction_smul_eq_self])
-    (fun k u w ↦ by rw [hχ, hχ]; exact stdSymplecticForm_weightRotation _ u w)
+    (stdSymplecticForm_smul_characterRotationAction χ)
   -- `Φ` carries `μ` to the moment map of the model.
   have hΦμ (x : M) (hx : x ∈ Φ.source) : balancedProductInducedMomentMap G hfK (Φ x) = μ x := by
     induction hΦx : Φ x using BalancedProduct.induction_on_toRightTranslation with

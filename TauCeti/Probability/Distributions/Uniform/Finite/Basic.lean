@@ -51,6 +51,9 @@ are in `TauCeti.Probability.Distributions.Uniform.Quantile`.
   `TauCeti.Probability.isAddLeftInvariant_uniformOn_univ`: in particular the uniform law on a
   group is left-invariant (an instance), so on a nonempty finite group it is the left-invariant
   probability measure.
+* `TauCeti.Probability.isMulLeftInvariant_uniformOfFinset_univ`,
+  `TauCeti.Probability.isAddLeftInvariant_uniformOfFinset_univ`: the same instance for the uniform
+  law `Measure.uniformOfFinset Finset.univ` on a finite group.
 * `TauCeti.Probability.uniformOn_univ_pi` identifies the uniform law on a finite dependent product
   with the product of the uniform laws on its factors.
 * `TauCeti.Probability.uniformOn_univ_prod`: the uniform law on a product `α × β` is the
@@ -335,6 +338,20 @@ instance isMulLeftInvariant_uniformOn_univ {G : Type*} [Group G] [MeasurableSpac
   have := smulInvariantMeasure_uniformOn (G := G) (s := Set.univ) fun _ _ ↦ by simp
   (forall_measure_preimage_mul_iff _).1 fun g _ hA ↦ by
     simpa only [smul_eq_mul] using this.measure_preimage_smul g hA
+
+/-- The uniform measure on a finite group, written with `Measure.uniformOfFinset`, is
+left-invariant. -/
+@[to_additive /-- The uniform measure on a finite additive group, written with
+`Measure.uniformOfFinset`, is left-invariant. -/]
+instance isMulLeftInvariant_uniformOfFinset_univ {G : Type*} [Group G] [Fintype G]
+    [MeasurableSpace G] [MeasurableMul G] :
+    (Measure.uniformOfFinset (Finset.univ : Finset G)).IsMulLeftInvariant := by
+  refine (forall_measure_preimage_mul_iff _).1 fun g A hA ↦ ?_
+  simp only [Measure.uniformOfFinset, sum_apply, smul_apply,
+    Measure.dirac_apply' _ hA, Measure.dirac_apply' _ (hA.preimage (measurable_const_mul g))]
+  -- Left multiplication by `g` permutes the atoms of the uniform law.
+  refine Fintype.sum_equiv (Equiv.mulLeft g) _ _ fun x ↦ ?_
+  rw [Equiv.coe_mulLeft, ← Set.indicator_comp_right, Pi.one_comp]
 
 /-- The uniform measure on all of a nonempty finite type is a probability measure. -/
 instance isProbabilityMeasure_uniformOfFinset_univ {α : Type*} [Fintype α] [Nonempty α]
