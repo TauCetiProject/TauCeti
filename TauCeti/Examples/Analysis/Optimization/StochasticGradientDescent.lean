@@ -11,12 +11,14 @@ import TauCeti.Analysis.Calculus.Gradient
 /-!
 # Stochastic gradient descent on an isotropic quadratic
 
-Let `f` have gradient `∇ f y = μ • y`, for instance `f y = μ / 2 * ‖y‖ ^ 2`, so that `0` is a
-critical point of `f`, and its minimizer when `0 < μ`. If the oracle of stochastic gradient descent
-has conditional variance exactly `σ ^ 2`, the comparison of a stochastic step with the exact
-gradient step towards `u = 0` (`TauCeti.IsSGD.condExp_norm_succ_sub_sq_le_gradientStep`) becomes
-an equality: the conditional mean square of the next iterate is
-`(1 - η n * μ) ^ 2 * ‖x n‖ ^ 2 + η n ^ 2 * σ ^ 2`
+Let `f` have gradient `∇ f y = μ • y`, for instance `f y = μ / 2 * ‖y‖ ^ 2`; the moment
+computations below use only this hypothesis. Since `∇ f` is `0` wherever `f` is not differentiable,
+their optimization interpretation also needs `f` to be differentiable: then
+`f y = μ / 2 * ‖y‖ ^ 2 + c` for a constant `c`, so that `0` is a critical point of `f`, and its
+minimizer when `0 < μ`. If the oracle of stochastic gradient descent has conditional variance
+exactly `σ ^ 2`, the comparison of a stochastic step with the exact gradient step towards `u = 0`
+(`TauCeti.IsSGD.condExp_norm_succ_sub_sq_le_gradientStep`) becomes an equality: the
+conditional mean square of the next iterate is `(1 - η n * μ) ^ 2 * ‖x n‖ ^ 2 + η n ^ 2 * σ ^ 2`
 (`TauCeti.Examples.StochasticGradientDescent.condExp_norm_succ_sq`). With a constant step `η` the
 second moments are therefore known exactly
 (`TauCeti.Examples.StochasticGradientDescent.integral_norm_sq_eq`), and these computations test the
@@ -25,13 +27,14 @@ constants of the general theory.
 * **The noise floor is attained.** With `η * μ = 1` one step reaches `0` up to noise,
   and `E[‖x (n + 1)‖ ^ 2] = η ^ 2 * σ ^ 2 = η * σ ^ 2 / μ` for every `n`
   (`TauCeti.Examples.StochasticGradientDescent.integral_norm_succ_sq_of_mul_eq_one`). When
-  `0 < μ`, so that `f` is strongly convex with minimizer `0`, this is the floor `η * σ ^ 2 / μ` in
-  the rate of stochastic gradient descent with a constant step on a strongly convex function.
+  `f` is differentiable and `0 < μ`, so that `f` is strongly convex with minimizer `0`, this is
+  the floor `η * σ ^ 2 / μ` in the rate of stochastic gradient descent with a constant step on a
+  strongly convex function.
 * **A constant step leaves a positive floor.** For `0 < η * μ < 2` the second moments tend to
   `η * σ ^ 2 / (μ * (2 - η * μ))`
   (`TauCeti.Examples.StochasticGradientDescent.tendsto_integral_norm_sq`), which is positive when
   `σ ≠ 0`. So the iterates do not converge in mean square to `0`, the minimizer of `f` when
-  `0 < μ`, which is why convergence needs decreasing steps.
+  `f` is differentiable and `0 < μ`, which is why convergence needs decreasing steps.
 * **Rademacher noise.** On `ℝ`, with `f x = x ^ 2 / 2` and the oracle `x n + ξ n` for noise
   `ξ n` taking the values `±1`, independent of the past and centred, the process is stochastic
   gradient descent with `σ = 1` (`TauCeti.Examples.StochasticGradientDescent.isSGD_rademacher`),
@@ -105,8 +108,9 @@ theorem integral_norm_sq_eq [IsProbabilityMeasure P] {η : ℝ}
 
 /-- **The noise floor is attained.** On an isotropic quadratic with exact conditional variance
 `σ ^ 2`, a step `η n = 1 / μ` lands the next iterate at mean square distance
-`E[‖x (n + 1)‖ ^ 2] = η n ^ 2 * σ ^ 2 = η n * σ ^ 2 / μ` from the critical point `0` of `f`, its
-minimizer when `0 < μ`, whatever the distribution of `x n`. -/
+`E[‖x (n + 1)‖ ^ 2] = η n ^ 2 * σ ^ 2 = η n * σ ^ 2 / μ` from `0`, whatever the distribution of
+`x n`. When `f` is moreover differentiable, `0` is its critical point, and its minimizer when
+`0 < μ`. -/
 theorem integral_norm_succ_sq_of_mul_eq_one [IsProbabilityMeasure P] {η : ℕ → ℝ}
     (h : IsSGD ℱ P f η σ x g) (hgrad : ∀ y, ∇ f y = μ • y)
     (hvar : ∀ n, P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P] fun _ ↦ σ ^ 2)
@@ -118,8 +122,8 @@ theorem integral_norm_succ_sq_of_mul_eq_one [IsProbabilityMeasure P] {η : ℕ �
 /-- **A constant step leaves a positive floor.** On an isotropic quadratic with exact conditional
 variance `σ ^ 2` and a constant step `η` with `0 < η * μ < 2`, the second moments of stochastic
 gradient descent started in `L²` tend to `η * σ ^ 2 / (μ * (2 - η * μ))`, whatever the start. When
-`σ ≠ 0` this limit is positive, so the iterates do not converge in mean square to the critical
-point `0` of `f`, its minimizer when `0 < μ`. -/
+`σ ≠ 0` this limit is positive, so the iterates do not converge in mean square to `0`, which is
+the minimizer of `f` when `f` is moreover differentiable and `0 < μ`. -/
 theorem tendsto_integral_norm_sq [IsProbabilityMeasure P] {η : ℝ}
     (h : IsSGD ℱ P f (fun _ ↦ η) σ x g) (hgrad : ∀ y, ∇ f y = μ • y)
     (hvar : ∀ n, P[fun ω ↦ ‖g n ω - ∇ f (x n ω)‖ ^ 2 | ℱ n] =ᵐ[P] fun _ ↦ σ ^ 2)
