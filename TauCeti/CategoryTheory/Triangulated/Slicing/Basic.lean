@@ -509,6 +509,7 @@ lemma snoc_mor_castSucc (i : Fin F.n) :
 @[simp]
 lemma range_snoc_phase :
     Set.range (F.snoc f g h hT hA hA' hφ).phase = insert φ (Set.range F.phase) :=
+  -- the phases of `F.snoc ..` are `Fin.snoc F.phase φ`, by definition
   Fin.range_snoc _ _
 
 end snoc

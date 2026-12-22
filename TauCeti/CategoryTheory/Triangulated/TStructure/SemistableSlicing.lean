@@ -8,8 +8,6 @@ module
 public import TauCeti.CategoryTheory.Abelian.HNFiltration
 public import TauCeti.CategoryTheory.Triangulated.TStructure.Slicing
 import TauCeti.Algebra.Homology.ShortComplex.ShortExact
-import TauCeti.CategoryTheory.Triangulated.Slicing.Filtration
-import Mathlib.Tactic.Linarith
 
 /-!
 # The slicing of a bounded heart with Harder–Narasimhan filtrations
@@ -123,7 +121,8 @@ theorem semistableSlice_not_isZero_const_one :
     exact ⟨1 - n, by push_cast; linarith, by simpa using t.heart.prop_of_iso e.symm Y.property⟩
   · rintro ⟨n, hn, h⟩
     refine ⟨1 - n, ⟨_, h⟩, fun h₀ ↦ hX ?_, by push_cast; linarith, ⟨Iso.refl _⟩⟩
-    exact ((shiftFunctor C (1 - n)).isZero_obj_iff_of_isEquivalence X).1 (t.heart.ι.map_isZero h₀)
+    rw [← (shiftFunctor C (1 - n)).isZero_obj_iff_of_isEquivalence X]
+    simpa only [ι_obj] using t.heart.ι.map_isZero h₀
 
 /-- The shift axiom of a slicing for the slices, for every integer `a`: `X⟦a⟧` lies in the slice of
 phase `ψ + a` exactly when `X` lies in the slice of phase `ψ`. -/
@@ -133,10 +132,10 @@ lemma semistableSlice_shift_iff (ψ : ℝ) (a : ℤ) (X : C) :
   rw [semistableSlice_def, semistableSlice_def]
   refine or_congr ((shiftFunctor C a).isZero_obj_iff_of_isEquivalence X) ⟨?_, ?_⟩
   · rintro ⟨m, Y, hY, hm, ⟨e⟩⟩
-    exact ⟨a + m, Y, hY, by push_cast; linarith, ⟨(shiftFunctorAdd C a m).app X ≪≫ e⟩⟩
+    exact ⟨a + m, Y, hY, by push_cast; linarith, ⟨shiftAdd X a m ≪≫ e⟩⟩
   · rintro ⟨n, Y, hY, hn, ⟨e⟩⟩
-    exact ⟨n - a, Y, hY, by push_cast; linarith,
-      ⟨((shiftFunctorAdd' C a (n - a) n (by lia)).app X).symm ≪≫ e⟩⟩
+    obtain ⟨m, rfl⟩ : ∃ m, n = a + m := ⟨n - a, by lia⟩
+    exact ⟨m, Y, hY, by push_cast at hn; linarith, ⟨(shiftAdd X a m).symm ≪≫ e⟩⟩
 
 /-- The shift axiom of a slicing for the slices: `X⟦1⟧` lies in the slice of phase `ψ + 1` exactly
 when `X` lies in the slice of phase `ψ`. -/
@@ -158,7 +157,7 @@ variable {P φ}
 /-- An object of `P` lies in the slice of its phase. -/
 lemma semistableSlice_phase {X : t.heart.FullSubcategory} (hX : P X) :
     t.semistableSlice P φ (φ X) X.obj :=
-  Or.inr ⟨0, X, hX, by simp, ⟨(shiftFunctorZero C ℤ).app X.obj⟩⟩
+  Or.inr ⟨0, X, hX, by simp, ⟨shiftZero ℤ X.obj⟩⟩
 
 section Phase
 
@@ -178,9 +177,9 @@ lemma semistableSlice_iff_exists_iso {ψ : ℝ} (hψ : ψ ∈ Set.Ioc (0 : ℝ) 
       have h₂ : (-1 : ℝ) < n := by linarith [(hφ _ hY).1, hψ.2]
       norm_cast at h₁ h₂
       lia
-    exact ⟨Y, hY, by simpa using hn, ⟨((shiftFunctorZero C ℤ).app X).symm ≪≫ e⟩⟩
+    exact ⟨Y, hY, by simpa using hn, ⟨(shiftZero ℤ X).symm ≪≫ e⟩⟩
   · rintro ⟨Y, hY, hn, ⟨e⟩⟩
-    exact ⟨0, Y, hY, by simpa using hn, ⟨(shiftFunctorZero C ℤ).app X ≪≫ e⟩⟩
+    exact ⟨0, Y, hY, by simpa using hn, ⟨shiftZero ℤ X ≪≫ e⟩⟩
 
 variable [P.HomVanishing φ]
 
@@ -243,8 +242,9 @@ theorem exists_hnFiltration_of_heart {Q : ℝ → ObjectProperty C} (hQ : ∀ X,
   suffices ∀ k ≤ F.n, ∃ H : HNFiltration Q (F.chain k : t.heart.FullSubcategory).obj,
       Set.range H.phase = (fun j ↦ φ (F.factor j)) '' {j | j < k ∧ ¬ IsZero (F.factor j)} by
     obtain ⟨H, hH⟩ := this F.n le_rfl
-    let e := Subobject.isoOfEq _ _ (F.chain_eq_top _ le_rfl) ≪≫ asIso (⊤ : Subobject E).arrow
-    exact ⟨H.ofIso (t.heart.ι.mapIso e), by rw [HNFiltration.range_ofIso_phase, hH]⟩
+    let e : (F.chain F.n : t.heart.FullSubcategory).obj ≅ E.obj := t.heart.ι.mapIso
+      (Subobject.isoOfEq _ _ (F.chain_eq_top _ le_rfl) ≪≫ asIso (⊤ : Subobject E).arrow)
+    exact ⟨H.ofIso e, by rw [HNFiltration.range_ofIso_phase, hH]⟩
   intro k hk
   induction k with
   | zero =>
@@ -252,7 +252,8 @@ theorem exists_hnFiltration_of_heart {Q : ℝ → ObjectProperty C} (hQ : ∀ X,
     rw [F.chain_zero]
     exact (isZero_zero _).of_iso Subobject.botCoeIsoZero
   | succ k ih =>
-    obtain ⟨H, hH⟩ := ih (by lia)
+    have hk' : k < F.n := by lia
+    obtain ⟨H, hH⟩ := ih hk'.le
     -- the triangle of the short exact sequence `0 → Eₖ → Eₖ₊₁ → Eₖ₊₁ / Eₖ → 0` of the heart; for
     -- the heart structure `t.hasHeartFullSubcategory`, `t.ιHeart` is `t.heart.ι` by definition
     let f := Subobject.ofLE _ _ (F.monotone_chain k.le_succ)
@@ -267,10 +268,10 @@ theorem exists_hnFiltration_of_heart {Q : ℝ → ObjectProperty C} (hQ : ∀ X,
         ext j
         grind
       exact ⟨H.ofIso (asIso f.hom), by rw [HNFiltration.range_ofIso_phase, hH, h_eq]⟩
-    · refine ⟨H.snoc (φ := φ (F.factor k)) _ _ δ hδ (hQ _ (F.isSemistable_factor k hk))
+    · refine ⟨H.snoc (φ := φ (F.factor k)) _ _ δ hδ (hQ _ (F.isSemistable_factor k hk'))
         (fun h ↦ h₀ (h.of_full_of_faithful_of_isZero t.heart.ι _)) fun i ↦ ?_, ?_⟩
       · obtain ⟨j, ⟨hj, -⟩, h⟩ := hH.subset (Set.mem_range_self i)
-        exact (F.phase_factor_lt hj hk).trans_eq h
+        exact (F.phase_factor_lt hj hk').trans_eq h
       · have h_insert : {j | j < k + 1 ∧ ¬ IsZero (F.factor j)} =
             insert k {j | j < k ∧ ¬ IsZero (F.factor j)} := by
           ext j

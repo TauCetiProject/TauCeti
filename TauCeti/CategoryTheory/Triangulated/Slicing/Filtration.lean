@@ -7,7 +7,6 @@ module
 
 public import TauCeti.CategoryTheory.Triangulated.Slicing.Basic
 public import Mathlib.CategoryTheory.Triangulated.Orthogonal
-public import Mathlib.CategoryTheory.Triangulated.Triangulated
 import TauCeti.CategoryTheory.ObjectProperty.Orthogonal
 import TauCeti.CategoryTheory.Triangulated.HomExact
 import TauCeti.CategoryTheory.Triangulated.TriangleIso
