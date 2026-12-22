@@ -21,6 +21,8 @@ elements take their arguments.
 
 ## Main results
 
+* `TauCeti.GlobalNumberFields.ofInfiniteIdele_mul_ofFiniteIdele_toFiniteIdele`: an idele is the
+  product of its infinite and its finite part.
 * `TauCeti.GlobalNumberFields.ofInfiniteIdele_det_mul_ofFiniteIdele_det_ideleScalar`: its
   determinant, as an idele, is `x ^ |p|`.
 * `TauCeti.GlobalNumberFields.ideleScalar_mul_scalar_mul_ideleScalar`: the scalar matrix of an adele
@@ -36,6 +38,15 @@ open scoped NumberField.AdeleRing
 namespace TauCeti.GlobalNumberFields
 
 variable {K : Type*} [Field K] [NumberField K]
+
+/-- An idele is the product of its infinite and its finite part, each extended by `1`. -/
+theorem ofInfiniteIdele_mul_ofFiniteIdele_toFiniteIdele (x : IdeleGroup (𝓞 K) K) :
+    IdeleGroup.ofInfiniteIdele (𝓞 K) K (Units.map (MonoidHom.fst _ _) x) *
+      IdeleGroup.ofFiniteIdele (𝓞 K) K (IdeleGroup.toFiniteIdele (𝓞 K) K x) = x := by
+  refine Units.ext ?_
+  rw [Units.val_mul, IdeleGroup.coe_ofInfiniteIdele, IdeleGroup.coe_ofFiniteIdele,
+    IdeleGroup.coe_toFiniteIdele]
+  exact Prod.fst_mul_snd (x : AdeleRing (𝓞 K) K)
 
 variable (K) in
 /-- The scalar matrix of an idele `x` in `GL_p(𝔸)`, given by its archimedean and its finite
@@ -78,13 +89,8 @@ theorem ofInfiniteIdele_det_mul_ofFiniteIdele_det_ideleScalar
     IdeleGroup.ofInfiniteIdele (𝓞 K) K (GeneralLinearGroup.det (ideleScalar K p x).1) *
         IdeleGroup.ofFiniteIdele (𝓞 K) K (GeneralLinearGroup.det (ideleScalar K p x).2) =
       x ^ Fintype.card p := by
-  have h : IdeleGroup.ofInfiniteIdele (𝓞 K) K (Units.map (MonoidHom.fst _ _) x) *
-      IdeleGroup.ofFiniteIdele (𝓞 K) K (IdeleGroup.toFiniteIdele (𝓞 K) K x) = x := by
-    refine Units.ext ?_
-    rw [Units.val_mul, IdeleGroup.coe_ofInfiniteIdele, IdeleGroup.coe_ofFiniteIdele,
-      IdeleGroup.coe_toFiniteIdele]
-    exact Prod.fst_mul_snd (x : AdeleRing (𝓞 K) K)
   simp only [ideleScalar, MonoidHom.prod_apply, MonoidHom.comp_apply,
-    GeneralLinearGroup.det_scalar, map_pow, ← mul_pow, h]
+    GeneralLinearGroup.det_scalar, map_pow, ← mul_pow,
+    ofInfiniteIdele_mul_ofFiniteIdele_toFiniteIdele]
 
 end TauCeti.GlobalNumberFields
