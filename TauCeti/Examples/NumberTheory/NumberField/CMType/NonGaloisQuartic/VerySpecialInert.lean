@@ -219,7 +219,8 @@ theorem isVerySpecialInert_span_sub_intCast_iff {p : ℕ} [hp : Fact p.Prime] {c
   have h2 : (2 : 𝓞 E⁺) ∉ v := by simpa using hq Nat.prime_two hp2
   have h7 : (7 : 𝓞 E⁺) ∉ v := by simpa using hq (by norm_num) hp7
   rw [ncard_primesOver_eq_finrank_iff_isSquare_quotientMk
-    finrank_maximalRealSubfield_E_maximalRealSubfield_reflexiveClosure sqrtSeven_sq sqrtSeven_notMem_range v h2 h7]
+    finrank_maximalRealSubfield_E_maximalRealSubfield_reflexiveClosure sqrtSeven_sq
+    sqrtSeven_notMem_range v h2 h7]
   simpa using isSquare_quotientMk_intCast_iff_of_absNorm_eq hN 7
 
 /-- The prime `(17, θ - 6)` of `E⁺` is special inert in `E`: modulo it `a² ≡ 3`, which is not a
