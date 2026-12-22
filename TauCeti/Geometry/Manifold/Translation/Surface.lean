@@ -7,11 +7,12 @@ module
 
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import TauCeti.Geometry.Manifold.TranslationGroupoid
+public import TauCeti.Geometry.Manifold.Translation.Groupoid
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.Deriv.Pow
-import Mathlib.Analysis.Complex.RemovableSingularity
 import Mathlib.Tactic.LinearCombination
+import Mathlib.Topology.Algebra.Module.Cardinality
+import TauCeti.Analysis.Complex.OffCountable
 
 /-!
 # Translation surfaces
@@ -41,8 +42,8 @@ biholomorphism off `0`, and a homeomorphism that is holomorphic off a finite set
 
 * `TauCeti.IsConeChart.mem_maximalAtlas`: where it is injective, `φ ^ k / k` is a chart of the
   maximal translation atlas.
-* `TauCeti.mem_maximalAtlas_translationGroupoid_of_forall_notMem`: a chart that is a translation
-  chart off a finite set is a translation chart.
+* `TauCeti.mem_maximalAtlas_translationGroupoid_of_eventuallyEq_add_chartAt_of_countable`:
+  a chart that is a translation chart off a countable set is a translation chart.
 * `TauCeti.TranslationSurface.atlas_ofMarkedPoints_subset`: marked points do not change the surface.
 * `TauCeti.TranslationSurface.isManifold`: a translation surface is a complex-analytic manifold.
 
@@ -62,27 +63,6 @@ open scoped Manifold ContDiff
 namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X]
-
-/-! ### Translation charts from functions -/
-
-/-- If `f` differs from the translation chart at `q` by a constant near `q`, then on some
-neighbourhood of `q` inside a given one it is a chart of the maximal translation atlas. -/
-theorem exists_mem_maximalAtlas_of_eventuallyEq_add_chartAt [ChartedSpace ℂ X]
-    [HasGroupoid X (translationGroupoid ℂ)] {f : X → ℂ} {q : X} {c : ℂ}
-    (h : f =ᶠ[𝓝 q] fun y ↦ c + chartAt ℂ q y) {s : Set X} (hs : s ∈ 𝓝 q) :
-    ∃ e ∈ (translationGroupoid ℂ).maximalAtlas X, q ∈ e.source ∧
-      ∀ y ∈ e.source, y ∈ s ∧ e y = f y := by
-  obtain ⟨t, ht, hto, hqt⟩ := eventually_nhds_iff.1 (h.and hs)
-  refine ⟨((chartAt ℂ q).transHomeomorph (Homeomorph.vadd c)).restr t,
-    mem_maximalAtlas_smulGroupoid_iff.2 fun y hy ↦ ?_, by simp [hto.interior_eq, hqt],
-    fun y hy ↦ ?_⟩
-  · have hy' : y ∈ (chartAt ℂ q).source := by simpa using hy.1
-    obtain ⟨g, hg⟩ := exists_smul_eventuallyEq_chartAt (G := Multiplicative ℂ)
-      (chart_mem_atlas ℂ q) hy'
-    refine ⟨Multiplicative.ofAdd c * g, hg.mono fun z hz ↦ ?_⟩
-    exact (congrArg (c + ·) hz).trans (mul_smul (Multiplicative.ofAdd c) g _).symm
-  · have hyt : y ∈ t := by simpa [hto.interior_eq] using hy.2
-    exact ⟨(ht y hyt).2, (ht y hyt).1.symm⟩
 
 /-! ### Cone charts -/
 
@@ -117,23 +97,21 @@ theorem IsConeChart.exists_eventuallyEq (hφ : IsConeChart S k p φ) {q : ↥S�
     (hq : ↑q ∈ φ.source) :
     ∃ c : ℂ, (fun y : ↥Sᶜ ↦ φ y ^ k / k) =ᶠ[𝓝 q] fun y ↦ c + chartAt ℂ q y := by
   obtain ⟨e, he, hqe, hey⟩ := hφ.exists_mem_maximalAtlas q hq
-  obtain ⟨c, hc⟩ := mem_maximalAtlas_smulGroupoid_iff.1 he q hqe
-  refine ⟨c.toAdd, ?_⟩
+  obtain ⟨c, hc⟩ := mem_maximalAtlas_translationGroupoid_iff.1 he q hqe
+  refine ⟨c, ?_⟩
   filter_upwards [hc, e.open_source.mem_nhds hqe] with y hy hye
   rw [← (hey y hye).2, hy]
-  rfl
 
 /-- Where it is injective, `φ ^ k / k` is a chart of the maximal translation atlas: this holds for
 every open partial homeomorphism that agrees with it on a subset of the source of `φ`. -/
 theorem IsConeChart.mem_maximalAtlas (hφ : IsConeChart S k p φ) {e : OpenPartialHomeomorph ↥Sᶜ ℂ}
     (he : ∀ y ∈ e.source, ↑y ∈ φ.source ∧ e y = φ y ^ k / k) :
     e ∈ (translationGroupoid ℂ).maximalAtlas ↥Sᶜ :=
-  mem_maximalAtlas_smulGroupoid_iff.2 fun y hy ↦ by
+  mem_maximalAtlas_translationGroupoid_iff.2 fun y hy ↦ by
     obtain ⟨c, hc⟩ := hφ.exists_eventuallyEq (he y hy).1
-    refine ⟨Multiplicative.ofAdd c, ?_⟩
+    refine ⟨c, ?_⟩
     filter_upwards [hc, e.open_source.mem_nhds hy] with z hz hze
     rw [(he z hze).2, hz]
-    rfl
 
 omit [HasGroupoid ↥Sᶜ (translationGroupoid ℂ)] in
 /-- A cone chart vanishes at its centre only. -/
@@ -143,7 +121,7 @@ theorem IsConeChart.apply_eq_zero_iff (hφ : IsConeChart S k p φ) {x : X} (hx :
 
 end IsConeChart
 
-/-! ### Charts that are conformal off a finite set -/
+/-! ### Charts that are conformal off a countable set -/
 
 section Conformal
 
@@ -189,21 +167,17 @@ private theorem IsConformalOff.differentiableAt {hS : IsOpen Sᶜ} {e e' : OpenP
   obtain ⟨y, hy, hyw⟩ := hw'
   simp [inChartAt, ← hyw, (chartAt ℂ q).left_inv hy]
 
-/-- The transition map between two charts that are conformal off a finite set is analytic. -/
-private theorem IsConformalOff.contDiffOn (hSf : S.Finite) {hS : IsOpen Sᶜ}
+/-- The transition map between two charts that are conformal off a countable set is analytic. -/
+private theorem IsConformalOff.contDiffOn (hS' : S.Countable) {hS : IsOpen Sᶜ}
     {e e' : OpenPartialHomeomorph X ℂ} (he : IsConformalOff hS e) (he' : IsConformalOff hS e') :
     ContDiffOn ℂ ω (e.symm ≫ₕ e') (e.symm ≫ₕ e').source := by
-  refine fun z hz ↦ AnalyticAt.contDiffAt ?_ |>.contDiffWithinAt
-  refine Complex.analyticAt_of_differentiable_on_punctured_nhds_of_continuousAt ?_
-    ((e.symm ≫ₕ e').continuousAt hz)
   -- The points of `S` are removable singularities.
-  have hfin : (e '' S \ {z}).Finite := (hSf.image e).subset sdiff_subset
-  filter_upwards [nhdsWithin_le_nhds ((e.symm ≫ₕ e').open_source.mem_nhds hz),
-    nhdsWithin_le_nhds (hfin.isClosed.isOpen_compl.mem_nhds fun h ↦ h.2 rfl),
-    self_mem_nhdsWithin] with w hw hwS hwz
-  have hwe : e (e.symm w) = w := e.right_inv hw.1
-  have hq : e.symm w ∈ Sᶜ := fun h ↦ hwS ⟨⟨_, h, hwe⟩, hwz⟩
-  have := he.differentiableAt he' (q := ⟨_, hq⟩) (e.map_target hw.1) hw.2
+  refine fun z hz ↦ AnalyticAt.contDiffAt (Complex.analyticOnNhd_of_differentiable_off_countable
+    (e.symm ≫ₕ e').open_source (hS'.image e) (e.symm ≫ₕ e').continuousOn (fun w hw ↦ ?_) z hz)
+      |>.contDiffWithinAt
+  have hwe : e (e.symm w) = w := e.right_inv hw.1.1
+  have := he.differentiableAt he' (q := ⟨e.symm w, fun h ↦ hw.2 ⟨_, h, hwe⟩⟩)
+    (e.map_target hw.1.1) hw.1.2
   rwa [hwe] at this
 
 variable [HasGroupoid ↥Sᶜ (translationGroupoid ℂ)]
@@ -296,53 +270,49 @@ theorem exists_isConeChart_one (hS : S.Finite) (p : X) :
     rw [mem_preimage, χ.left_inv (hφs.1 hq).1] at this
     by_contra hqp
     exact this ⟨hqS, hqp⟩
-  · obtain ⟨g, hg⟩ := exists_smul_eventuallyEq_chartAt (G := Multiplicative ℂ)
-      (chart_mem_atlas ℂ p) (y := (q : X)) (hφs.1 hq).1
+  · obtain ⟨c, hc⟩ := exists_add_eventuallyEq_chartAt (chart_mem_atlas ℂ p) (y := (q : X))
+      (hφs.1 hq).1
     refine exists_mem_maximalAtlas_of_eventuallyEq_add_chartAt
-      (f := fun y : ↥Sᶜ ↦ φ y ^ 1 / ((1 : ℕ) : ℂ)) (c := -chartAt ℂ p p + g.toAdd) ?_
+      (f := fun y : ↥Sᶜ ↦ φ y ^ 1 / ((1 : ℕ) : ℂ)) (c := -chartAt ℂ p p + c) ?_
       (continuous_subtypeVal.continuousAt.preimage_mem_nhds (φ.open_source.mem_nhds hq))
-    filter_upwards [continuous_subtypeVal.continuousAt.eventually hg] with y hy
+    filter_upwards [continuous_subtypeVal.continuousAt.eventually hc] with y hy
     rw [pow_one, Nat.cast_one, div_one, hφa, hχa, hy, add_assoc]
+    -- The preferred chart of the open subset `Sᶜ` is the restriction of the one of `X`.
     rfl
 
 omit [T1Space X] in
-/-- A chart that is a translation chart off a finite set is a translation chart: the points of the
-finite set are removable singularities of its transition maps. -/
-theorem mem_maximalAtlas_translationGroupoid_of_forall_notMem (hS : S.Finite)
-    {φ : OpenPartialHomeomorph X ℂ}
+/-- A chart that is a translation chart off a countable set is a translation chart: the points of
+the countable set are removable singularities of its transition maps. -/
+theorem mem_maximalAtlas_translationGroupoid_of_eventuallyEq_add_chartAt_of_countable
+    (hS : S.Countable) {φ : OpenPartialHomeomorph X ℂ}
     (h : ∀ q ∈ φ.source, q ∉ S → ∃ c : ℂ, φ =ᶠ[𝓝 q] fun y ↦ c + chartAt ℂ q y) :
     φ ∈ (translationGroupoid ℂ).maximalAtlas X := by
   refine mem_maximalAtlas_smulGroupoid_iff.2 fun p hp ↦ ?_
   set χ := chartAt ℂ p
   set T := χ.symm ≫ₕ φ with hT
-  have hoff (v : ℂ) (hv : v ∈ T.source) (hvS : χ.symm v ∉ S) : HasDerivAt T 1 v := by
-    obtain ⟨c, hc⟩ := h (χ.symm v) hv.2 hvS
-    obtain ⟨g, hg⟩ := exists_smul_eventuallyEq_chartAt (G := Multiplicative ℂ)
-      (chart_mem_atlas ℂ p) (χ.map_target hv.1)
-    refine ((hasDerivAt_id v).const_add (c - g.toAdd)).congr_of_eventuallyEq ?_
-    filter_upwards [(χ.continuousAt_symm hv.1).eventually (hc.and hg),
+  have hoff (v : ℂ) (hv : v ∈ T.source) (hvS : v ∉ χ '' S) : HasDerivAt T 1 v := by
+    obtain ⟨c, hc⟩ := h (χ.symm v) hv.2 fun h ↦ hvS ⟨_, h, χ.right_inv hv.1⟩
+    obtain ⟨d, hd⟩ := exists_add_eventuallyEq_chartAt (chart_mem_atlas ℂ p) (χ.map_target hv.1)
+    refine ((hasDerivAt_id v).const_add (c - d)).congr_of_eventuallyEq ?_
+    filter_upwards [(χ.continuousAt_symm hv.1).eventually (hc.and hd),
       χ.open_target.mem_nhds hv.1] with w hw hwt
-    have h₁ : w = g.toAdd + chartAt ℂ (χ.symm v) (χ.symm w) := (χ.right_inv hwt).symm.trans hw.2
+    have h₁ : w = d + chartAt ℂ (χ.symm v) (χ.symm w) := (χ.right_inv hwt).symm.trans hw.2
     simp only [hT, OpenPartialHomeomorph.coe_trans, Function.comp_apply, hw.1, id_eq]
     linear_combination -h₁
   have hTG : T ∈ translationGroupoid ℂ := mem_translationGroupoid_iff_hasDerivAt.2 fun w hw ↦ by
-    have hfin : (χ '' S \ {w}).Finite := (hS.image χ).subset sdiff_subset
-    have hev : ∀ᶠ v in 𝓝[≠] w, HasDerivAt T 1 v := by
-      filter_upwards [nhdsWithin_le_nhds (T.open_source.mem_nhds hw),
-        nhdsWithin_le_nhds (hfin.isClosed.isOpen_compl.mem_nhds fun h ↦ h.2 rfl),
-        self_mem_nhdsWithin] with v hv hvS hvw
-      exact hoff v hv fun h ↦ hvS ⟨⟨_, h, χ.right_inv hv.1⟩, hvw⟩
-    have hA := Complex.analyticAt_of_differentiable_on_punctured_nhds_of_continuousAt
-      (hev.mono fun v hv ↦ hv.differentiableAt) (T.continuousAt hw)
-    have hd : deriv T w = 1 := tendsto_nhds_unique
-      (hA.deriv.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
-      (tendsto_const_nhds.congr' (hev.mono fun v hv ↦ hv.deriv.symm))
+    have hc := hS.image χ
+    have hA := Complex.analyticOnNhd_of_differentiable_off_countable T.open_source hc T.continuousOn
+      (fun v hv ↦ (hoff v hv.1 hv.2).differentiableAt) w hw
+    -- The derivative of `T` is continuous, and is `1` on a dense set.
+    have : (𝓝[(χ '' S)ᶜ] w).NeBot := mem_closure_iff_nhdsWithin_neBot.1 (hc.dense_compl ℂ w)
+    have hd : deriv T w = 1 := by
+      refine tendsto_nhds_unique (l := 𝓝[(χ '' S)ᶜ] w)
+        (hA.deriv.continuousAt.tendsto.mono_left nhdsWithin_le_nhds)
+        (tendsto_const_nhds.congr' ?_)
+      filter_upwards [nhdsWithin_le_nhds (T.open_source.mem_nhds hw), self_mem_nhdsWithin]
+        with v hv hvS using (hoff v hv hvS).deriv.symm
     exact hd ▸ hA.differentiableAt.hasDerivAt
-  have hpχ := mem_chart_source ℂ p
-  obtain ⟨c, hc⟩ := mem_translationGroupoid_iff.1 hTG (χ p) (by simp [hT, χ, hp])
-  refine ⟨Multiplicative.ofAdd c, ?_⟩
-  filter_upwards [(χ.continuousAt hpχ).eventually hc, χ.open_source.mem_nhds hpχ] with y hy hys
-  simpa [hT, χ.left_inv hys] using hy
+  exact exists_smul_eventuallyEq_of_symm_trans_mem hTG (mem_chart_source ℂ p) hp
 
 end Marked
 
@@ -417,6 +387,21 @@ theorem mem_atlas_iff {e : OpenPartialHomeomorph X ℂ} :
       ∃ p : T.conePoints, IsConeChart T.conePoints (T.multiplicity p) p e :=
   Iff.rfl
 
+/-- The preferred chart at a cone point is a cone chart. -/
+theorem isConeChart_chartAt {x : X} (hx : x ∈ T.conePoints) :
+    letI := T.chartedSpace
+    IsConeChart T.conePoints (T.multiplicity ⟨x, hx⟩) x (chartAt ℂ x) := by
+  let := T.chartedSpace
+  have h : chartAt ℂ x = (T.exists_isConeChart ⟨x, hx⟩).choose := dite_eq_left hx
+  exact h ▸ (T.exists_isConeChart ⟨x, hx⟩).choose_spec
+
+/-- The preferred chart at a point that is not a cone point is the translation chart there. -/
+theorem chartAt_of_notMem {x : X} (hx : x ∉ T.conePoints) :
+    letI := T.chartedSpace
+    chartAt ℂ x = (chartAt ℂ (⟨x, hx⟩ : ↥T.conePointsᶜ)).liftOpenEmbedding
+      T.isOpen_compl_conePoints.isOpenEmbedding_subtypeVal :=
+  dite_eq_right hx
+
 /-- **A translation surface is a Riemann surface.** The translation charts and the cone charts have
 complex-analytic transition maps. -/
 theorem isManifold :
@@ -429,7 +414,7 @@ theorem isManifold :
     · exact isConformalOff_liftOpenEmbedding _ he₀
     · exact hp.isConformalOff _ (T.multiplicity_pos p).ne' p.property
   exact isManifold_of_contDiffOn _ _ _ fun e e' he he' ↦ by
-    simpa using (h e he).contDiffOn T.finite_conePoints (h e' he')
+    simpa using (h e he).contDiffOn T.finite_conePoints.countable (h e' he')
 
 /-! ### Marked points -/
 
@@ -475,9 +460,12 @@ cone charts at the marked points, belongs to the maximal translation atlas of `X
 theorem atlas_ofMarkedPoints_subset (S : Set X) (hS : S.Finite) :
     (ofMarkedPoints S hS).chartedSpace.atlas ⊆ (translationGroupoid ℂ).maximalAtlas X := by
   intro e he
-  refine mem_maximalAtlas_translationGroupoid_of_forall_notMem hS fun q hq hqS ↦ ?_
+  refine
+    mem_maximalAtlas_translationGroupoid_of_eventuallyEq_add_chartAt_of_countable
+      hS.countable fun q hq hqS ↦ ?_
   have hemb : IsOpenEmbedding (Subtype.val : ↥Sᶜ → X) :=
     hS.isClosed.isOpen_compl.isOpenEmbedding_subtypeVal
+  -- By definition the cone points of `ofMarkedPoints S hS` are the points of `S`.
   let : ChartedSpace ℂ ↥Sᶜ := (ofMarkedPoints S hS).translationAtlas
   -- It is enough to compare `e` with the translation chart on the complement of `S`.
   suffices h : ∃ c : ℂ, (fun y : ↥Sᶜ ↦ e y) =ᶠ[𝓝 ⟨q, hqS⟩]
@@ -487,11 +475,11 @@ theorem atlas_ofMarkedPoints_subset (S : Set X) (hS : S.Finite) :
   rcases (ofMarkedPoints S hS).mem_atlas_iff.1 he with ⟨e₀, he₀, rfl⟩ | ⟨p, hp⟩
   · obtain ⟨y, hy, rfl⟩ := hq
     have : HasGroupoid ↥Sᶜ (translationGroupoid ℂ) := (ofMarkedPoints S hS).hasGroupoid
-    obtain ⟨g, hg⟩ := exists_smul_eventuallyEq_chartAt (G := Multiplicative ℂ) he₀ hy
-    exact ⟨g.toAdd, hg.mono fun z hz ↦ (e₀.liftOpenEmbedding_apply hemb).trans hz⟩
+    obtain ⟨c, hc⟩ := exists_add_eventuallyEq_chartAt he₀ hy
+    exact ⟨c, hc.mono fun z hz ↦ (e₀.liftOpenEmbedding_apply hemb).trans hz⟩
   · obtain ⟨c, hc⟩ := hp.exists_eventuallyEq (q := ⟨q, hqS⟩) hq
-    exact ⟨c, hc.mono fun z hz ↦
-      (by simp : e z = e z ^ 1 / ((1 : ℕ) : ℂ)).trans hz⟩
+    simp only [multiplicity_ofMarkedPoints, pow_one, Nat.cast_one, div_one] at hc
+    exact ⟨c, hc⟩
 
 end Marked
 

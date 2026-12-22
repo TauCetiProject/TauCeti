@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.MeanValue
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 public import TauCeti.Geometry.Manifold.SMulGroupoid
-public import TauCeti.Topology.Algebra.MulAction.TypeTags
+public import TauCeti.Topology.Algebra.ConstMulAction.TypeTags
 import TauCeti.Geometry.Manifold.Algebra.SMul.Basic
 import TauCeti.Geometry.Manifold.Algebra.TypeTags
 
@@ -22,8 +22,8 @@ translations. For `E = ℂ` it is the groupoid of the charts of a translation su
 charts obtained by integrating an Abelian differential away from its zeros.
 
 A member need not be a translation, only a translation on each connected component of its source.
-Equivalently, its derivative is the identity at every point of the source; for `E = ℂ` this says
-that its complex derivative is `1`.
+For a real or complex normed space `E`, equivalently, its derivative is the identity at every point
+of the source; for `E = ℂ` this says that its complex derivative is `1`.
 
 ## Main definitions
 
@@ -32,16 +32,19 @@ that its complex derivative is `1`.
 ## Main results
 
 * `TauCeti.mem_translationGroupoid_iff_hasFDerivAt`,
-  `TauCeti.mem_translationGroupoid_iff_hasDerivAt`: membership by the derivative.
+  `TauCeti.mem_translationGroupoid_iff_hasDerivAt`: membership by the derivative, over `ℝ` or
+  `ℂ`.
 * `TauCeti.mem_translationGroupoid_iff_connectedComponentIn`: membership on the connected
   components of the source; `TauCeti.mem_translationGroupoid_iff_of_isPreconnected`: on a connected
   source the members are the translations.
+* `TauCeti.mem_maximalAtlas_translationGroupoid_iff`: the charts of the maximal translation atlas
+  are the open partial homeomorphisms that near each point differ from a chart by a constant.
 * `TauCeti.translationGroupoid_le_contDiffGroupoid`: members of the translation groupoid are `C^n`,
   for every `n` including `ω`.
 * `TauCeti.isManifold_of_hasGroupoid_translationGroupoid`: a space with a translation atlas is a
   `C^n` manifold.
-* `TauCeti.tangentCoordChange_of_hasGroupoid_translationGroupoid`: the coordinate changes of its
-  tangent bundle are the identity, so a vector of `E` defines a direction at every point.
+* `TauCeti.tangentCoordChange_eq_id_of_hasGroupoid_translationGroupoid`: the coordinate changes
+  of its tangent bundle are the identity, so a vector of `E` defines a direction at every point.
 * `TauCeti.hasGroupoid_translationGroupoid_quotient`: the quotient of `E` by a discrete group of
   translations has a translation atlas.
 
@@ -73,13 +76,38 @@ abbrev translationGroupoid : StructureGroupoid E :=
 /-- An open partial homeomorphism lies in the translation groupoid iff it agrees with a translation
 near each point of its source. -/
 theorem mem_translationGroupoid_iff {e : OpenPartialHomeomorph E E} :
-    e ∈ translationGroupoid E ↔ ∀ x ∈ e.source, ∃ c : E, e =ᶠ[𝓝 x] (c + ·) :=
-  mem_smulGroupoid_iff
+    e ∈ translationGroupoid E ↔ ∀ x ∈ e.source, ∃ c : E, e =ᶠ[𝓝 x] (c + ·) := by
+  simp only [mem_smulGroupoid_iff, Multiplicative.exists, ofAdd_smul, vadd_eq_add]
 
 /-- Every translation of `E` lies in the translation groupoid. -/
 theorem vadd_mem_translationGroupoid (c : E) :
     (Homeomorph.vadd c : E ≃ₜ E).toOpenPartialHomeomorph ∈ translationGroupoid E :=
   mem_translationGroupoid_iff.2 fun _ _ ↦ ⟨c, .rfl⟩
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [HasGroupoid M (translationGroupoid E)]
+
+/-- Near a point `y` of its source, every chart of a translation atlas differs from the preferred
+chart at `y` by a constant. -/
+theorem exists_add_eventuallyEq_chartAt {e : OpenPartialHomeomorph M E} (he : e ∈ atlas E M) {y : M}
+    (hy : y ∈ e.source) : ∃ c : E, e =ᶠ[𝓝 y] fun z ↦ c + chartAt E y z := by
+  simpa only [Multiplicative.exists, ofAdd_smul, vadd_eq_add] using
+    exists_smul_eventuallyEq_chartAt (G := Multiplicative E) he hy
+
+/-- An open partial homeomorphism is a chart of the maximal translation atlas iff, near each point
+`y` of its source, it differs from the preferred chart at `y` by a constant. -/
+theorem mem_maximalAtlas_translationGroupoid_iff {e : OpenPartialHomeomorph M E} :
+    e ∈ (translationGroupoid E).maximalAtlas M ↔
+      ∀ y ∈ e.source, ∃ c : E, e =ᶠ[𝓝 y] fun z ↦ c + chartAt E y z := by
+  simp only [mem_maximalAtlas_smulGroupoid_iff, Multiplicative.exists, ofAdd_smul, vadd_eq_add]
+
+/-- If `f` differs from the preferred chart at `q` by a constant near `q`, then on some
+neighbourhood of `q` inside a given one it is a chart of the maximal translation atlas. -/
+theorem exists_mem_maximalAtlas_of_eventuallyEq_add_chartAt {f : M → E} {q : M} {c : E}
+    (h : f =ᶠ[𝓝 q] fun y ↦ c + chartAt E q y) {s : Set M} (hs : s ∈ 𝓝 q) :
+    ∃ e ∈ (translationGroupoid E).maximalAtlas M, q ∈ e.source ∧
+      ∀ y ∈ e.source, y ∈ s ∧ e y = f y :=
+  exists_mem_maximalAtlas_of_eventuallyEq_smul_chartAt (g := Multiplicative.ofAdd c)
+    (by simpa only [ofAdd_smul, vadd_eq_add] using h) hs
 
 end Topological
 
@@ -96,22 +124,30 @@ theorem hasFDerivAt_of_mem_translationGroupoid (he : e ∈ translationGroupoid E
   obtain ⟨c, hc⟩ := mem_translationGroupoid_iff.1 he x hx
   exact ((hasFDerivAt_id x).const_add c).congr_of_eventuallyEq hc
 
+/-- On a preconnected open set, a map whose derivative is the identity is a translation. -/
+theorem exists_eqOn_add_of_hasFDerivAt_id [IsRCLikeNormedField 𝕜] {f : E → E} {s : Set E}
+    (hs : IsOpen s) (hs' : IsPreconnected s)
+    (h : ∀ x ∈ s, HasFDerivAt f (ContinuousLinearMap.id 𝕜 E) x) : ∃ c : E, EqOn f (c + ·) s := by
+  let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
+  let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
+  obtain ⟨c, hc⟩ := hs.exists_eq_add_of_fderiv_eq (𝕜 := 𝕜) (g := id) hs'
+    (fun y hy ↦ (h y hy).differentiableAt.differentiableWithinAt)
+    differentiableOn_id fun y hy ↦ by rw [(h y hy).fderiv, fderiv_id]
+  exact ⟨c, fun y hy ↦ (hc hy).trans (add_comm _ _)⟩
+
 /-- An open partial homeomorphism lies in the translation groupoid iff its derivative is the
 identity at every point of its source. -/
 theorem mem_translationGroupoid_iff_hasFDerivAt [IsRCLikeNormedField 𝕜] :
     e ∈ translationGroupoid E ↔ ∀ x ∈ e.source, HasFDerivAt e (ContinuousLinearMap.id 𝕜 E) x := by
   refine ⟨fun he x ↦ hasFDerivAt_of_mem_translationGroupoid he, fun h ↦
     mem_translationGroupoid_iff.2 fun x hx ↦ ?_⟩
-  -- On a ball inside the source, `e` differs from the identity by a constant.
+  -- Apply the previous lemma on a ball inside the source.
   let : RCLike 𝕜 := IsRCLikeNormedField.rclike 𝕜
   let : NormedSpace ℝ E := .restrictScalars ℝ 𝕜 E
   obtain ⟨r, hr, hball⟩ := Metric.isOpen_iff.1 e.open_source x hx
-  obtain ⟨c, hc⟩ := Metric.isOpen_ball.exists_eq_add_of_fderiv_eq (𝕜 := 𝕜) (g := id)
-    (convex_ball x r).isPreconnected
-    (fun y hy ↦ (h y (hball hy)).differentiableAt.differentiableWithinAt)
-    differentiableOn_id fun y hy ↦ by rw [(h y (hball hy)).fderiv, fderiv_id]
-  exact ⟨c, eventually_of_mem (Metric.ball_mem_nhds x hr) fun y hy ↦
-    (hc hy).trans (add_comm _ _)⟩
+  obtain ⟨c, hc⟩ := exists_eqOn_add_of_hasFDerivAt_id (𝕜 := 𝕜) Metric.isOpen_ball
+    (convex_ball x r).isPreconnected fun y hy ↦ h y (hball hy)
+  exact ⟨c, hc.eventuallyEq_of_mem (Metric.ball_mem_nhds x hr)⟩
 
 /-- An open partial homeomorphism of `𝕜 = ℝ` or `ℂ` lies in the translation groupoid iff it has
 derivative `1` at every point of its source. -/
@@ -134,12 +170,9 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {e : OpenPartial
 translation. -/
 theorem exists_eqOn_add_of_mem_translationGroupoid (he : e ∈ translationGroupoid E) {s : Set E}
     (hs : IsOpen s) (hs' : IsPreconnected s) (hse : s ⊆ e.source) :
-    ∃ c : E, EqOn e (c + ·) s := by
-  have h (x) (hx : x ∈ s) := hasFDerivAt_of_mem_translationGroupoid (𝕜 := ℝ) he (hse hx)
-  obtain ⟨c, hc⟩ := hs.exists_eq_add_of_fderiv_eq (𝕜 := ℝ) (g := id) hs'
-    (fun y hy ↦ (h y hy).differentiableAt.differentiableWithinAt)
-    differentiableOn_id fun y hy ↦ by rw [(h y hy).fderiv, fderiv_id]
-  exact ⟨c, fun y hy ↦ (hc hy).trans (add_comm _ _)⟩
+    ∃ c : E, EqOn e (c + ·) s :=
+  exists_eqOn_add_of_hasFDerivAt_id (𝕜 := ℝ) hs hs' fun _ hx ↦
+    hasFDerivAt_of_mem_translationGroupoid he (hse hx)
 
 /-- An open partial homeomorphism lies in the translation groupoid iff it is a translation on each
 connected component of its source. -/
@@ -191,7 +224,7 @@ theorem isManifold_of_hasGroupoid_translationGroupoid : IsManifold 𝓘(𝕜, E)
 variable {M} in
 /-- The coordinate changes of the tangent bundle of a manifold with a translation atlas are the
 identity: a vector of the model space defines the same tangent vector in every chart. -/
-theorem tangentCoordChange_of_hasGroupoid_translationGroupoid
+theorem tangentCoordChange_eq_id_of_hasGroupoid_translationGroupoid
     [IsManifold 𝓘(𝕜, E) 1 M] {x y z : M}
     (hx : z ∈ (chartAt E x).source) (hy : z ∈ (chartAt E y).source) :
     tangentCoordChange 𝓘(𝕜, E) x y z = ContinuousLinearMap.id 𝕜 E := by
@@ -221,8 +254,10 @@ theorem hasGroupoid_translationGroupoid_quotient (h : ∀ γ : Γ, ∃ c : E, �
     |>.hasGroupoid_smulGroupoid_chartedSpaceOfRightInverse Quotient.out_eq fun z w hzw ↦ by
       obtain ⟨γ, hγ⟩ := Quotient.exact hzw.symm
       obtain ⟨c, hc⟩ := h γ
-      exact ⟨Multiplicative.ofAdd c, (hc z).symm.trans hγ, .of_eq <| funext fun y ↦
-        Quotient.sound ⟨γ, hc y⟩⟩
+      refine ⟨Multiplicative.ofAdd c, ?_, .of_eq <| funext fun y ↦ Quotient.sound ⟨γ, ?_⟩⟩
+      · rw [ofAdd_smul, vadd_eq_add, ← hc z]
+        exact hγ
+      · simpa only [ofAdd_smul, vadd_eq_add] using hc y
 
 end Quotient
 

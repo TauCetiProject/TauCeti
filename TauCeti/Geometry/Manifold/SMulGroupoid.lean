@@ -174,17 +174,24 @@ theorem hasGroupoid_smulGroupoid_iff {M : Type*} [TopologicalSpace M] [ChartedSp
   ⟨fun h _ he _ he' ↦ mem_smulGroupoid_iff.1 (h.compatible he he'),
     fun h ↦ ⟨fun he he' ↦ mem_smulGroupoid_iff.2 (h _ he _ he')⟩⟩
 
+/-- If the transition map between `e` and `e'` is locally given by the action of `G`, then near a
+point of both sources they differ by the action of an element of `G`. -/
+theorem exists_smul_eventuallyEq_of_symm_trans_mem {M : Type*} [TopologicalSpace M]
+    {e e' : OpenPartialHomeomorph M X} (h : e.symm ≫ₕ e' ∈ smulGroupoid G X) {y : M}
+    (hy : y ∈ e.source) (hy' : y ∈ e'.source) : ∃ g : G, e' =ᶠ[𝓝 y] fun z ↦ g • e z := by
+  obtain ⟨g, hg⟩ := mem_smulGroupoid_iff.1 h (e y) (by simp [hy, hy'])
+  refine ⟨g, ?_⟩
+  filter_upwards [(e.continuousAt hy).eventually hg, e.open_source.mem_nhds hy] with z hz hzs
+  simpa [e.left_inv hzs] using hz
+
 /-- Near a point of both sources, two charts of the maximal (G, X)-atlas differ by the action of an
 element of `G`. -/
 theorem exists_smul_eventuallyEq_of_mem_maximalAtlas {M : Type*} [TopologicalSpace M]
     [ChartedSpace X M] {e e' : OpenPartialHomeomorph M X}
     (he : e ∈ (smulGroupoid G X).maximalAtlas M) (he' : e' ∈ (smulGroupoid G X).maximalAtlas M)
-    {y : M} (hy : y ∈ e.source) (hy' : y ∈ e'.source) : ∃ g : G, e' =ᶠ[𝓝 y] fun z ↦ g • e z := by
-  obtain ⟨g, hg⟩ := mem_smulGroupoid_iff.1
-    ((smulGroupoid G X).compatible_of_mem_maximalAtlas he he') (e y) (by simp [hy, hy'])
-  refine ⟨g, ?_⟩
-  filter_upwards [(e.continuousAt hy).eventually hg, e.open_source.mem_nhds hy] with z hz hzs
-  simpa [e.left_inv hzs] using hz
+    {y : M} (hy : y ∈ e.source) (hy' : y ∈ e'.source) : ∃ g : G, e' =ᶠ[𝓝 y] fun z ↦ g • e z :=
+  exists_smul_eventuallyEq_of_symm_trans_mem
+    ((smulGroupoid G X).compatible_of_mem_maximalAtlas he he') hy hy'
 
 /-- Near a point `y` of its source, every chart of a (G, X)-manifold is the preferred chart at `y`
 followed by the action of an element of `G`. -/
@@ -218,6 +225,24 @@ theorem mem_maximalAtlas_smulGroupoid_iff {M : Type*} [TopologicalSpace M] [Char
   have h₁ : g'⁻¹ • z = chartAt X (e'.symm x) (e'.symm z) := by
     rw [inv_smul_eq_iff, ← hz.2, e'.right_inv hzt]
   simpa [mul_smul, h₁] using hz.1
+
+/-- If a function `f` agrees near `q` with the preferred chart at `q` followed by the action of an
+element of `G`, then on some neighbourhood of `q` inside a given one it is a chart of the maximal
+(G, X)-atlas. -/
+theorem exists_mem_maximalAtlas_of_eventuallyEq_smul_chartAt {M : Type*} [TopologicalSpace M]
+    [ChartedSpace X M] [HasGroupoid M (smulGroupoid G X)] {f : M → X} {q : M} {g : G}
+    (h : f =ᶠ[𝓝 q] fun y ↦ g • chartAt X q y) {s : Set M} (hs : s ∈ 𝓝 q) :
+    ∃ e ∈ (smulGroupoid G X).maximalAtlas M, q ∈ e.source ∧
+      ∀ y ∈ e.source, y ∈ s ∧ e y = f y := by
+  obtain ⟨t, ht, hto, hqt⟩ := eventually_nhds_iff.1 (h.and hs)
+  refine ⟨((chartAt X q).transHomeomorph (Homeomorph.smul g)).restr t,
+    mem_maximalAtlas_smulGroupoid_iff.2 fun y hy ↦ ?_, by simp [hto.interior_eq, hqt],
+    fun y hy ↦ ?_⟩
+  · obtain ⟨g', hg'⟩ := exists_smul_eventuallyEq_chartAt (G := G) (chart_mem_atlas X q)
+      (y := y) (by simpa using hy.1)
+    exact ⟨g * g', hg'.mono fun z hz ↦ by simp [mul_smul, hz]⟩
+  · have hyt : y ∈ t := by simpa [hto.interior_eq] using hy.2
+    exact ⟨(ht y hyt).2, by simp [(ht y hyt).1]⟩
 
 /-- The groupoid `smulGroupoid G X` is closed under restriction, so open subsets of a
 (G, X)-manifold inherit the same (G, X)-structure. -/

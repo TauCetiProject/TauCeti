@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Complex.Basic
-public import TauCeti.Geometry.Manifold.TranslationGroupoid
+public import TauCeti.Geometry.Manifold.Translation.Groupoid
 
 /-!
 # Checks for the translation groupoid of `ℂ`
@@ -59,79 +59,54 @@ theorem neg_notMem : (Homeomorph.neg ℂ).toOpenPartialHomeomorph ∉ translatio
   have := apply_eq_of_mem h 1
   norm_num at this
 
+open Classical in
 /-- The map equal to `z` on `{Re z < 0}` and to `z + 1` on `{Re z > 0}`. -/
-noncomputable def shiftRight : OpenPartialHomeomorph ℂ ℂ where
-  toFun z := if z.re < 0 then z else z + 1
-  invFun z := if z.re < 0 then z else z - 1
-  source := {z | z.re ≠ 0}
-  target := {z | z.re < 0 ∨ 1 < z.re}
-  map_source' z hz := by
-    rcases lt_or_gt_of_ne hz with h | h
-    · simp [h]
-    · simp [h.not_gt, h]
-  map_target' z hz := by
-    rcases hz with h | h
-    · simp [h, h.ne]
-    · simp [(zero_lt_one.trans h).not_gt, (sub_pos.2 h).ne']
-  left_inv' z hz := by
-    rcases lt_or_gt_of_ne hz with h | h
-    · simp [h]
-    · have : ¬ z.re + 1 < 0 := by linarith
-      simp [h.not_gt, this]
-  right_inv' z hz := by
-    rcases hz with h | h
-    · simp [h]
-    · have h₁ : ¬ z.re < 0 := by linarith
-      simp [h₁, (sub_pos.2 h).not_gt]
-  open_source := isOpen_ne_fun Complex.continuous_re continuous_const
-  open_target := (isOpen_lt Complex.continuous_re continuous_const).union
-    (isOpen_lt continuous_const Complex.continuous_re)
-  continuousOn_toFun z hz := by
-    refine ContinuousAt.continuousWithinAt ?_
-    rcases lt_or_gt_of_ne hz with h | h
-    · refine continuousAt_id.congr ?_
-      filter_upwards [(isOpen_lt Complex.continuous_re continuous_const).mem_nhds h] with w hw
-      exact (ite_eq_left hw).symm
-    · refine (continuousAt_id.add_const 1).congr ?_
-      filter_upwards [(isOpen_lt continuous_const Complex.continuous_re).mem_nhds h] with w hw
-      exact (ite_eq_right (not_lt_of_gt hw)).symm
-  continuousOn_invFun z hz := by
-    refine ContinuousAt.continuousWithinAt ?_
-    rcases hz with h | h
-    · refine continuousAt_id.congr ?_
-      filter_upwards [(isOpen_lt Complex.continuous_re continuous_const).mem_nhds h] with w hw
-      exact (ite_eq_left hw).symm
-    · refine (continuous_sub_right (1 : ℂ)).continuousAt.congr ?_
-      filter_upwards [(isOpen_lt continuous_const Complex.continuous_re).mem_nhds
-        (zero_lt_one.trans h)] with w hw
-      exact (ite_eq_right (not_lt_of_gt hw)).symm
+noncomputable def shiftRight : OpenPartialHomeomorph ℂ ℂ :=
+  (OpenPartialHomeomorph.ofSet {z : ℂ | z.re < 0}
+    (isOpen_lt Complex.continuous_re continuous_const)).disjointUnion
+  ((Homeomorph.addRight (1 : ℂ)).toOpenPartialHomeomorph.restrOpen {z | 0 < z.re}
+    (isOpen_lt continuous_const Complex.continuous_re))
+  (disjoint_left.2 fun z hz hz' ↦ by
+    have h₁ : z.re < 0 := hz
+    have h₂ : 0 < z.re := hz'.2
+    linarith)
+  (disjoint_left.2 fun z hz hz' ↦ by
+    have h₁ : z.re < 0 := hz
+    have h₂ : 0 < (z + -1).re := hz'.2
+    rw [Complex.add_re, Complex.neg_re, Complex.one_re] at h₂
+    linarith)
+
+/-- The source of `shiftRight` is the complement of the imaginary axis. -/
+theorem mem_source_shiftRight {z : ℂ} : z ∈ shiftRight.source ↔ z.re ≠ 0 := by
+  have h : z ∈ shiftRight.source ↔ z.re < 0 ∨ z ∈ univ ∧ 0 < z.re := .rfl
+  simp [h, lt_or_lt_iff_ne]
 
 /-- On `{Re z < 0}` the map `shiftRight` is the identity. -/
 theorem shiftRight_of_re_neg {z : ℂ} (hz : z.re < 0) : shiftRight z = z :=
-  ite_eq_left hz
+  piecewise_eq_of_mem {z : ℂ | z.re < 0} _ _ hz
 
 /-- On `{Re z > 0}` the map `shiftRight` is `z ↦ z + 1`. -/
 theorem shiftRight_of_re_pos {z : ℂ} (hz : 0 < z.re) : shiftRight z = z + 1 :=
-  ite_eq_right hz.not_gt
+  piecewise_eq_of_notMem {z : ℂ | z.re < 0} _ _ hz.not_gt
 
 /-- The map `shiftRight` lies in the translation groupoid. -/
 theorem shiftRight_mem : shiftRight ∈ translationGroupoid ℂ := by
-  refine mem_translationGroupoid_iff.2 fun z (hz : z.re ≠ 0) ↦ ?_
-  rcases lt_or_gt_of_ne hz with h | h
+  refine mem_translationGroupoid_iff.2 fun z hz ↦ ?_
+  rcases lt_or_gt_of_ne (mem_source_shiftRight.1 hz) with h | h
   · refine ⟨0, ?_⟩
-    filter_upwards [(isOpen_lt Complex.continuous_re continuous_const).mem_nhds h] with w hw
+    filter_upwards [(Complex.continuous_re.tendsto z).eventually_lt_const h] with w hw
     rw [shiftRight_of_re_neg hw, zero_add]
   · refine ⟨1, ?_⟩
-    filter_upwards [(isOpen_lt continuous_const Complex.continuous_re).mem_nhds h] with w hw
+    filter_upwards [(Complex.continuous_re.tendsto z).eventually_const_lt h] with w hw
     rw [shiftRight_of_re_pos hw, add_comm]
 
 /-- The map `shiftRight` is not the restriction of a translation. -/
 theorem not_exists_eqOn_shiftRight : ¬ ∃ c : ℂ, EqOn shiftRight (c + ·) shiftRight.source := by
   rintro ⟨c, hc⟩
   have h₁ : (-1 : ℂ) = c + -1 :=
-    (shiftRight_of_re_neg (by simp)).symm.trans (hc (show (-1 : ℂ).re ≠ 0 by simp))
+    (shiftRight_of_re_neg (by simp)).symm.trans (hc (mem_source_shiftRight.2 (by simp)))
   have h₂ : (1 : ℂ) + 1 = c + 1 :=
-    (shiftRight_of_re_pos (by simp)).symm.trans (hc (show (1 : ℂ).re ≠ 0 by simp))
+    (shiftRight_of_re_pos (by simp)).symm.trans (hc (mem_source_shiftRight.2 (by simp)))
   rw [right_eq_add] at h₁
   simp [h₁] at h₂
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.ZLattice.Quotient
-public import TauCeti.Geometry.Manifold.TranslationSurface
+public import TauCeti.Geometry.Manifold.Translation.Surface
 
 /-!
 # Checks for translation surfaces
