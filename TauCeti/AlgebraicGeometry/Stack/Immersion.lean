@@ -180,10 +180,7 @@ theorem IsImmersion.pointSetMap_injective {f : Hom X Y} (hf : f.IsImmersion) :
 /-- A fiberwise equivalence of stacks in groupoids is an open immersion. -/
 lemma IsFiberwiseEquiv.isOpenImmersion {f : Hom X Y} (hf : f.IsFiberwiseEquiv) :
     f.IsOpenImmersion :=
-  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (f.app S).toFunctor.IsEquivalence :=
-    (isFiberwiseEquiv_iff f).1 hf S.as.unop
-  RepresentableProperty.of_isEquivalence
-    (MorphismProperty.isomorphisms_le_of_containsIdentities _) f
+  hf.representableProperty (MorphismProperty.isomorphisms_le_of_containsIdentities _)
 
 /-- The identity of a stack in groupoids is an open immersion. -/
 @[simp]
@@ -194,8 +191,6 @@ lemma isOpenImmersion_id (X : StackInGroupoids.{u}) :
 /-- A fiberwise equivalence of stacks in groupoids is a closed immersion. -/
 lemma IsFiberwiseEquiv.isClosedImmersion {f : Hom X Y} (hf : f.IsFiberwiseEquiv) :
     f.IsClosedImmersion :=
-  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (f.app S).toFunctor.IsEquivalence :=
-    (isFiberwiseEquiv_iff f).1 hf S.as.unop
   -- Instance search does not unify the predicate `IsClosedImmersion`, a class, with the property in
   -- these two instances.
   have : (MorphismProperty.presheaf
@@ -203,8 +198,7 @@ lemma IsFiberwiseEquiv.isClosedImmersion {f : Hom X Y} (hf : f.IsFiberwiseEquiv)
     MorphismProperty.relative_isMultiplicative _
   have : (MorphismProperty.presheaf @_root_.AlgebraicGeometry.IsClosedImmersion.{u}).RespectsIso :=
     MorphismProperty.relative_respectsIso _
-  RepresentableProperty.of_isEquivalence
-    (MorphismProperty.isomorphisms_le_of_containsIdentities _) f
+  hf.representableProperty (MorphismProperty.isomorphisms_le_of_containsIdentities _)
 
 /-- The identity of a stack in groupoids is a closed immersion. -/
 @[simp]

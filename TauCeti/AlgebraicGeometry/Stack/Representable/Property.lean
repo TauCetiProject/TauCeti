@@ -33,6 +33,8 @@ condition is not vacuous.
   change.
 * `TauCeti.AlgebraicGeometry.RepresentableProperty.of_isEquivalence`: a morphism whose components
   are equivalences has the property, when `P` contains the isomorphisms.
+* `StackInGroupoids.Hom.IsFiberwiseEquiv.representableProperty`: the same for a fiberwise
+  equivalence of stacks in groupoids.
 * `TauCeti.AlgebraicGeometry.StackInGroupoids.exists_isIso_comp_eq`: presentations by stacks in
   setoids of fppf sheaves are unique up to isomorphism of sheaves.
 
@@ -161,6 +163,16 @@ lemma of_isEquivalence (hP : MorphismProperty.isomorphisms _ ≤ P) (f : X ⟶ Y
   exact (sheafToPresheaf _ _).map_isIso α
 
 end RepresentableProperty
+
+/-- A fiberwise equivalence of stacks in groupoids has the representable property `P` for every
+property `P` containing the isomorphisms. -/
+lemma StackInGroupoids.Hom.IsFiberwiseEquiv.representableProperty
+    {P : MorphismProperty SchemePresheaf.{u}} (hP : MorphismProperty.isomorphisms _ ≤ P)
+    {X Y : StackInGroupoids.{u}} {f : Hom X Y} (hf : f.IsFiberwiseEquiv) :
+    RepresentableProperty P f :=
+  have (S : LocallyDiscrete Scheme.{u}ᵒᵖ) : (f.app S).toFunctor.IsEquivalence :=
+    (isFiberwiseEquiv_iff f).1 hf S.as.unop
+  .of_isEquivalence hP f
 
 /-- For a property `P` respecting isomorphisms, a morphism `f` has the representable property `P`
 exactly when, for every scheme `T` and every `y : h_T ⟶ Y`, the base change `T ×_Y X` has one
