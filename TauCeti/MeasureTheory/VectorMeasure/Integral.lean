@@ -21,7 +21,9 @@ pairing is linear over those scalars.
 
 Convergence in L¹ of the variation measure gives convergence of set integrals uniformly
 over all sets (`tendstoUniformly_setIntegral_of_L1`). In particular this controls an entire
-indefinite integral, including all its observation times, with one error estimate.
+indefinite integral, including all its observation times, with one error estimate. The integral of
+a bounded function is also continuous in the measure, for the convergence in variation
+(`tendstoUniformlyOn_setIntegral_of_tendsto_variation_sub`).
 
 ## Main declarations
 
@@ -36,6 +38,10 @@ indefinite integral, including all its observation times, with one error estimat
   underlying integration of scalar functions.
 * `MeasureTheory.VectorMeasure.tendstoUniformly_setIntegral_of_L1`: uniform convergence of
   set integrals under L¹ convergence for the variation measure.
+* `MeasureTheory.VectorMeasure.norm_setIntegral_sub_setIntegral_le` and
+  `MeasureTheory.VectorMeasure.tendstoUniformlyOn_setIntegral_of_tendsto_variation_sub`: comparison
+  of the integrals of a bounded function against two vector measures, and uniform convergence of set
+  integrals under convergence in variation of the measures.
 -/
 
 public section
@@ -173,5 +179,58 @@ theorem tendstoUniformly_setIntegral_of_L1
   simp_rw [eDist_eq_eNorm_sub]
   gcongr
   exact variation_restrict_le.trans Measure.restrict_le_self
+
+/-- The integrals of a bounded function over a set against two vector measures differ by at most
+the bound of the function, times the norm of the pairing and the variation of the difference of
+the measures. -/
+theorem norm_setIntegral_sub_setIntegral_le
+    {X E F G : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {μ ν : VectorMeasure X F} {B : E →L[ℝ] F →L[ℝ] G} {f : X → E} {s : Set X} {C : ℝ}
+    (hμ : μ.IntegrableOn f s) (hν : ν.IntegrableOn f s) (hμν : (μ - ν).variation s ≠ ∞)
+    (hC : ∀ x ∈ s, ‖f x‖ ≤ C) :
+    ‖∫ᵛ x in s, f x ∂[B; μ] - ∫ᵛ x in s, f x ∂[B; ν]‖ ≤
+      C * ‖B‖ * (μ - ν).variation.real s := by
+  have : IsFiniteMeasure ((μ - ν).variation.restrict s) := ⟨by simpa using hμν.lt_top⟩
+  have hsub : (μ - ν).restrict s = μ.restrict s - ν.restrict s := by
+    by_cases hs : MeasurableSet s
+    · ext t ht
+      simp [restrict_apply, hs, ht]
+    · simp [restrict_not_measurable, hs]
+  rw [← integral_sub_vectorMeasure hμ hν, ← hsub]
+  exact norm_setIntegral_le_of_norm_le_const hC
+
+/-- **Continuity of the integral in the vector measure.** If the variation of `μ i - ν` on `s`
+tends to `0`, then the integrals of a bounded function against `μ i` converge to its integral
+against `ν`, uniformly over the subsets of `s`. -/
+theorem tendstoUniformlyOn_setIntegral_of_tendsto_variation_sub
+    {X E F G ι : Type*} [MeasurableSpace X]
+    [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [NormedAddCommGroup G] [NormedSpace ℝ G]
+    {μ : ι → VectorMeasure X F} {ν : VectorMeasure X F} {B : E →L[ℝ] F →L[ℝ] G}
+    {f : X → E} {s : Set X} {l : Filter ι} (hs : MeasurableSet s)
+    (hμ : ∀ᶠ i in l, (μ i).IntegrableOn f s) (hν : ν.IntegrableOn f s)
+    (hf : Bornology.IsBounded (f '' s))
+    (hlim : Tendsto (fun i ↦ (μ i - ν).variation s) l (𝓝 0)) :
+    TendstoUniformlyOn (fun i t ↦ ∫ᵛ x in t, f x ∂[B; μ i])
+      (fun t ↦ ∫ᵛ x in t, f x ∂[B; ν]) l (𝒫 s) := by
+  obtain ⟨C, hC0, hC⟩ := hf.exists_pos_norm_le
+  have hbound : Tendsto (fun i ↦ C * ‖B‖ * (μ i - ν).variation.real s) l (𝓝 0) := by
+    simpa [Measure.real] using
+      ((ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hlim).const_mul (C * ‖B‖)
+  refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_
+  filter_upwards [hμ, hbound.eventually (gt_mem_nhds hε),
+    hlim.eventually (gt_mem_nhds ENNReal.zero_lt_top)] with i hi hsmall hfin t hts
+  rw [dist_comm, dist_eq_norm]
+  have hCt (x : X) (hx : x ∈ t) : ‖f x‖ ≤ C := hC _ (Set.mem_image_of_mem f (hts hx))
+  calc
+    _ ≤ C * ‖B‖ * (μ i - ν).variation.real t := norm_setIntegral_sub_setIntegral_le
+      (hi.mono hs hts) (hν.mono hs hts) (measure_ne_top_of_subset hts hfin.ne) hCt
+    _ ≤ C * ‖B‖ * (μ i - ν).variation.real s :=
+      mul_le_mul_of_nonneg_left (measureReal_mono hts hfin.ne) (by positivity)
+    _ < ε := hsmall
 
 end MeasureTheory.VectorMeasure
