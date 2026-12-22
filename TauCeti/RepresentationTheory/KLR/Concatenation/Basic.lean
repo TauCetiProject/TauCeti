@@ -35,7 +35,7 @@ needed.
   §2.6, for the concatenation embedding, restriction and induction.
 * R. Rouquier, *Quiver Hecke algebras and 2-Lie algebras*, §3.2.2, for the presentation used
   here.
-* The construction follows `TauCeti.Algebra.NilHecke.Concatenation`.
+* The construction follows `TauCeti.Algebra.NilHecke.Concatenation.Basic`.
 -/
 
 public section

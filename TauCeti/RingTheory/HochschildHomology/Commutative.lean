@@ -5,28 +5,56 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.HochschildHomology.Functoriality
-public import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
-public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRingsExact
-import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
+public import TauCeti.RingTheory.HochschildHomology.Basic
+import TauCeti.RingTheory.HochschildHomology.Functoriality
 
 /-!
-# Hochschild homology over a commutative algebra
+# Hochschild chains of a commutative algebra as a complex of modules over the algebra
 
-For a commutative `k`-algebra `R`, the Hochschild chains with coefficients in an `R`-bimodule
-`M` are `R`-modules through the left action on the coefficient factor. The boundary is
-`R`-linear, since the left and right actions on `M` commute and `R` is commutative. Thus the
-Hochschild complex and its homology can be formed in `ModuleCat R`. Restriction of scalars to
-`k` recovers the classical complex and its homology.
+Let `R` be a commutative `k`-algebra and `M` an `R`-bimodule. The ring `R` acts on the Hochschild
+chains `Cₙ(R, M) = M ⊗[k] R^{⊗n}` through the coefficient factor,
+`r • (m ⊗ a₁ ⊗ ⋯ ⊗ aₙ) = (r m) ⊗ a₁ ⊗ ⋯ ⊗ aₙ`. This is the map of chains induced by `r • ·` on
+`M`, so every face, and hence the Hochschild boundary `b`, commutes with it: the zeroth face uses
+`(r m) a₁ = r (m a₁)`, which holds because the two actions on `M` commute, and the last face uses
+`aₙ (r m) = r (aₙ m)`, which holds because `R` is commutative. So the Hochschild chain complex of
+`R` is a complex of `R`-modules, and Hochschild homology `HHₙ(R, M)` is an `R`-module. Restricting
+scalars along `k → R` recovers the Hochschild chain complex and Hochschild homology over `k`.
+
+For a noncommutative algebra the left action of `A` on the coefficients does not commute with `b`:
+for `A = M = Mat₂(k)`, `b(E₁₁ E₁₂ ⊗ E₂₁) = E₁₁ - E₂₂` while `E₁₁ b(E₁₂ ⊗ E₂₁) = E₁₁`.
+
+The `R`-module structure is the one through which the Hochschild chains of `R` pair with the
+Hochschild cochains as complexes of `R`-modules, and in which the Hochschild–Kostant–Rosenberg
+theorem identifies `HHₙ(R, R)` with the module of differential `n`-forms for smooth `R`.
+
+## Main definitions
+
+* `TauCeti.hochschildCommBoundary`: the Hochschild boundary of a commutative algebra, as an
+  `R`-linear map.
+* `TauCeti.hochschildCommChainComplex`: the Hochschild chain complex of a commutative algebra, as
+  a complex of `R`-modules.
+* `TauCeti.hochschildCommHomology`: Hochschild homology of a commutative algebra, as an
+  `R`-module.
+* `TauCeti.hochschildCommChainComplexRestrictScalarsIso`: restricting scalars along `k → R`
+  recovers the Hochschild chain complex over `k`.
+* `TauCeti.hochschildCommHomologyRestrictScalarsIso`: restricting scalars along `k → R` recovers
+  Hochschild homology over `k`.
+* `LinearMap.hochschildCommChainComplexMap`: the `R`-linear chain map induced by a bimodule
+  homomorphism.
+
+## Main results
+
+* `TauCeti.hochschildBoundary_smul`: the Hochschild boundary commutes with the action of `R` on
+  the coefficients.
 
 ## References
 
+* J.-L. Loday, *Cyclic Homology*, §1.1.
 * V. Ginzburg, *Lectures on noncommutative geometry*, §9.2.
 -/
 
 public section
-
-noncomputable section
 
 open CategoryTheory MulOpposite PiTensorProduct
 open scoped TensorProduct
@@ -35,100 +63,142 @@ namespace TauCeti
 
 universe u
 
-variable {k R M : Type u} [CommRing k] [CommRing R] [Algebra k R]
-  [AddCommGroup M] [Module k M] [Module R M] [Module Rᵐᵒᵖ M]
-  [IsScalarTower k R M] [IsScalarTower k Rᵐᵒᵖ M] [SMulCommClass R Rᵐᵒᵖ M]
+variable (k R M : Type u) [CommRing k] [CommRing R] [Algebra k R] [AddCommGroup M] [Module k M]
+  [Module R M] [Module Rᵐᵒᵖ M] [IsScalarTower k R M] [IsScalarTower k Rᵐᵒᵖ M]
+  [SMulCommClass R Rᵐᵒᵖ M]
 
-/-- The Hochschild boundary commutes with the action on the coefficient factor. -/
+variable {k R M} in
+/-- The Hochschild boundary of a commutative algebra commutes with the action of the algebra on
+the coefficients. -/
 theorem hochschildBoundary_smul (n : ℕ) (r : R) (x : hochschildChains k R M (n + 1)) :
     hochschildBoundary k R M n (r • x) = r • hochschildBoundary k R M n x := by
-  have h (j : ℕ) (y : hochschildChains k R M j) :
-      hochschildChainsMap (AlgHom.id k R) (Algebra.lsmul k k M r) j y = r • y := by
-    rw [hochschildChainsMap_id_eq_rTensor, TensorProduct.AlgebraTensorModule.smul_eq_lsmul_rTensor]
-  have he := hochschildBoundary_comp_hochschildChainsMap (AlgHom.id k R)
-    (Algebra.lsmul k k M r) (fun a m ↦ smul_comm r a m) (fun a m ↦ smul_comm r (op a) m) n
-  simpa only [LinearMap.comp_apply, h] using LinearMap.congr_fun he x
+  -- Acting by `r` on the coefficients is the map of chains induced by the identity of `R` and by
+  -- `r • ·` on `M`. The latter commutes with the left action of `R` on `M`, used by the last face,
+  -- because `R` is commutative, and with the right action, used by the zeroth face, because the
+  -- two actions commute.
+  have h (m : ℕ) : hochschildChainsMap (AlgHom.id k R) (DistribSMul.toLinearMap k M r) m =
+      DistribSMul.toLinearMap k _ r :=
+    hochschildChains_hom_ext fun _ _ ↦ by simp [TensorProduct.smul_tmul']
+  simpa [h] using LinearMap.congr_fun (hochschildBoundary_comp_hochschildChainsMap (AlgHom.id k R)
+    (DistribSMul.toLinearMap k M r) (fun a m ↦ smul_comm r a m) (fun a m ↦ smul_comm r (op a) m)
+    n) x
 
-variable (k R M)
-
-/-- The Hochschild boundary as a linear map over the commutative algebra `R`. -/
-def hochschildBoundaryOver (n : ℕ) :
+/-- The Hochschild boundary `b : Cₙ₊₁(R, M) → Cₙ(R, M)` of a commutative `k`-algebra `R`, as an
+`R`-linear map for the action of `R` on the coefficients. -/
+noncomputable def hochschildCommBoundary (n : ℕ) :
     hochschildChains k R M (n + 1) →ₗ[R] hochschildChains k R M n where
   toFun := hochschildBoundary k R M n
   map_add' := map_add _
   map_smul' := hochschildBoundary_smul n
 
-/-- The `R`-linear boundary acts by the classical Hochschild boundary. -/
+variable {k R M} in
+/-- The `R`-linear Hochschild boundary is the Hochschild boundary. -/
 @[simp]
-theorem hochschildBoundaryOver_apply (n : ℕ) (x : hochschildChains k R M (n + 1)) :
-    hochschildBoundaryOver k R M n x = hochschildBoundary k R M n x :=
+theorem hochschildCommBoundary_apply (n : ℕ) (x : hochschildChains k R M (n + 1)) :
+    hochschildCommBoundary k R M n x = hochschildBoundary k R M n x :=
   (rfl)
 
-/-- The Hochschild chain complex over the commutative algebra `R`. -/
-abbrev hochschildChainComplexOver : ChainComplex (ModuleCat.{u} R) ℕ :=
+/-- Restricting the scalars of the `R`-linear Hochschild boundary to `k` gives the Hochschild
+boundary. -/
+@[simp]
+theorem restrictScalars_hochschildCommBoundary (n : ℕ) :
+    (hochschildCommBoundary k R M n).restrictScalars k = hochschildBoundary k R M n :=
+  (rfl)
+
+/-- The Hochschild chain complex `C•(R, M)` of a commutative `k`-algebra `R` with coefficients in
+an `R`-bimodule `M`, as a complex of `R`-modules: its term of degree `n` is `M ⊗[k] R^{⊗n}`, on
+which `R` acts through `M`, and its differential is the Hochschild boundary. -/
+-- Exposed so that its terms unfold to the chain modules in the statements below.
+@[expose] noncomputable def hochschildCommChainComplex : ChainComplex (ModuleCat.{u} R) ℕ :=
   ChainComplex.of (fun n ↦ ModuleCat.of R (hochschildChains k R M n))
-    (fun n ↦ ModuleCat.ofHom (hochschildBoundaryOver k R M n)) fun n ↦ by
-      ext x
-      simp
+    (fun n ↦ ModuleCat.ofHom (hochschildCommBoundary k R M n))
+    (fun n ↦ by ext x; simp)
 
-/-- The term of degree `n` is the Hochschild chain module with scalars acting on the
-coefficient factor. -/
+/-- The term of degree `n` of the Hochschild chain complex of a commutative algebra is
+`M ⊗[k] R^{⊗n}`, as an `R`-module. -/
 @[simp]
-theorem hochschildChainComplexOver_X (n : ℕ) :
-    (hochschildChainComplexOver k R M).X n = ModuleCat.of R (hochschildChains k R M n) :=
+theorem hochschildCommChainComplex_X (n : ℕ) :
+    (hochschildCommChainComplex k R M).X n = ModuleCat.of R (hochschildChains k R M n) :=
   (rfl)
 
-/-- The differential of the `R`-linear Hochschild complex is the `R`-linear boundary. -/
-theorem hochschildChainComplexOver_d (n : ℕ) :
-    (hochschildChainComplexOver k R M).d (n + 1) n =
-      ModuleCat.ofHom (hochschildBoundaryOver k R M n) :=
-  ChainComplex.of_d (fun j ↦ ModuleCat.of R (hochschildChains k R M j))
-    (fun j ↦ ModuleCat.ofHom (hochschildBoundaryOver k R M j)) n
+/-- The differential of the Hochschild chain complex of a commutative algebra is the `R`-linear
+Hochschild boundary. -/
+@[simp]
+theorem hochschildCommChainComplex_d (n : ℕ) :
+    (hochschildCommChainComplex k R M).d (n + 1) n =
+      ModuleCat.ofHom (hochschildCommBoundary k R M n) :=
+  ChainComplex.of_d (fun n ↦ ModuleCat.of R (hochschildChains k R M n))
+    (fun n ↦ ModuleCat.ofHom (hochschildCommBoundary k R M n)) n
 
-/-- Restricting the `R`-linear Hochschild complex along `k → R` recovers the usual complex. -/
-def hochschildChainComplexOverRestrictScalarsIso :
+/-- Restricting scalars along `k → R` turns the Hochschild chain complex of a commutative algebra,
+a complex of `R`-modules, back into the Hochschild chain complex over `k`. Each component is the
+identity of `M ⊗[k] R^{⊗n}`. -/
+noncomputable def hochschildCommChainComplexRestrictScalarsIso :
     ((ModuleCat.restrictScalars (algebraMap k R)).mapHomologicalComplex _).obj
-        (hochschildChainComplexOver k R M) ≅ hochschildChainComplex k R M :=
+        (hochschildCommChainComplex k R M) ≅
+      hochschildChainComplex k R M :=
   HomologicalComplex.Hom.isoOfComponents
     (fun n ↦ ModuleCat.restrictScalarsAlgebraMapIso (R := k) (S := R)
-      (hochschildChains k R M n)) (by
-    intro i j hij
-    simp only [ComplexShape.down_Rel] at hij
-    subst i
-    rw [Functor.mapHomologicalComplex_obj_d, hochschildChainComplex_d]
-    apply ModuleCat.hom_ext
-    refine LinearMap.ext fun x ↦ ?_
-    -- Identify the terms of the two complexes with their tensor-product carriers.
-    let x' : hochschildChains k R M (j + 1) := x
-    have he := congrArg ((ModuleCat.restrictScalars (algebraMap k R)).map)
-      (hochschildChainComplexOver_d k R M j)
-    have hx := congrArg (fun g ↦ g x) he
-    exact (congrArg (hochschildBoundary k R M j)
-      (ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := k) (S := R) _ x')).trans
-      ((ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := k) (S := R) _
-        (hochschildBoundary k R M j x')).symm.trans
-        (congrArg (ModuleCat.restrictScalarsAlgebraMapIso (R := k) (S := R)
-          (hochschildChains k R M j)).hom hx.symm)))
+      (hochschildChains k R M n)) <| by
+      rintro _ n rfl
+      ext x
+      simp only [ModuleCat.hom_comp, LinearMap.comp_apply, Functor.mapHomologicalComplex_obj_d,
+        hochschildCommChainComplex_d, hochschildChainComplex_d]
+      -- Both composites send `x` to its Hochschild boundary, the components being identity
+      -- functions. The evaluation lemma `ModuleCat.restrictScalarsAlgebraMapIso_hom_apply` is
+      -- stated on the unrestricted carrier, so it does not rewrite here and is applied by `exact`.
+      exact (congrArg (hochschildBoundary k R M n)
+        (ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := k) (S := R)
+          (hochschildChains k R M (n + 1)) x)).trans
+        (ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := k) (S := R)
+          (hochschildChains k R M n) (hochschildBoundary k R M n x)).symm
 
-/-- The comparison after restriction of scalars is the identity on the underlying tensors. -/
-theorem hochschildChainComplexOverRestrictScalarsIso_hom_f_apply (n : ℕ)
+variable {k R M} in
+/-- In each degree, the identification of the restricted Hochschild chain complex is the identity
+of `M ⊗[k] R^{⊗n}`. -/
+theorem hochschildCommChainComplexRestrictScalarsIso_hom_f_apply (n : ℕ)
     (x : hochschildChains k R M n) :
-    (hochschildChainComplexOverRestrictScalarsIso k R M).hom.f n x = x :=
+    (hochschildCommChainComplexRestrictScalarsIso k R M).hom.f n x = x :=
   ModuleCat.restrictScalarsAlgebraMapIso_hom_apply (R := k) (S := R) _ x
 
-/-- Hochschild homology of a commutative algebra, with its module structure over that algebra. -/
-abbrev hochschildHomologyOver (n : ℕ) : ModuleCat.{u} R :=
-  (hochschildChainComplexOver k R M).homology n
+variable {k R M} in
+/-- In each degree, the inverse identification of the restricted Hochschild chain complex is the
+identity of `M ⊗[k] R^{⊗n}`. -/
+theorem hochschildCommChainComplexRestrictScalarsIso_inv_f_apply (n : ℕ)
+    (x : hochschildChains k R M n) :
+    (hochschildCommChainComplexRestrictScalarsIso k R M).inv.f n x = x :=
+  ModuleCat.restrictScalarsAlgebraMapIso_inv_apply (R := k) (S := R) _ x
 
-/-- The underlying `k`-module of `R`-linear Hochschild homology is classical Hochschild homology. -/
-def hochschildHomologyOverRestrictScalarsIso (n : ℕ) :
-    (ModuleCat.restrictScalars (algebraMap k R)).obj (hochschildHomologyOver k R M n) ≅
+/-- Hochschild homology `HHₙ(R, M)` of a commutative `k`-algebra `R` with coefficients in an
+`R`-bimodule `M`, as an `R`-module: the homology of the Hochschild chain complex of `R`-modules.
+Its restriction of scalars to `k` is `HHₙ(R, M)`
+(`TauCeti.hochschildCommHomologyRestrictScalarsIso`). -/
+noncomputable abbrev hochschildCommHomology (n : ℕ) : ModuleCat.{u} R :=
+  (hochschildCommChainComplex k R M).homology n
+
+/-- Restricting scalars along `k → R` turns Hochschild homology of a commutative algebra, an
+`R`-module, back into Hochschild homology over `k`. Restriction of scalars is exact, so it commutes
+with homology, and it carries the Hochschild chain complex of `R`-modules to the one over `k`. -/
+noncomputable def hochschildCommHomologyRestrictScalarsIso (n : ℕ) :
+    (ModuleCat.restrictScalars (algebraMap k R)).obj (hochschildCommHomology k R M n) ≅
       hochschildHomology k R M n :=
-  let F := ModuleCat.restrictScalars (algebraMap k R)
-  ((F.mapHomologicalComplexCompHomologyFunctorIso _ n).app
-    (hochschildChainComplexOver k R M)).symm ≪≫
-    (HomologicalComplex.homologyFunctor _ _ n).mapIso
-      (hochschildChainComplexOverRestrictScalarsIso k R M)
+  ((ModuleCat.restrictScalars (algebraMap k R)).mapHomologicalComplexCompHomologyFunctorIso
+      _ n).symm.app (hochschildCommChainComplex k R M) ≪≫
+    HomologicalComplex.homologyMapIso (hochschildCommChainComplexRestrictScalarsIso k R M) n
+
+variable {k R M} in
+/-- Restricting scalars and identifying sends the class in `HHₙ(R, M)`, as an `R`-module, of a
+cycle of the Hochschild chain complex of `R`-modules to the class in `HHₙ(R, M)` over `k` of the
+same chain. -/
+theorem hochschildCommHomologyRestrictScalarsIso_hom_homologyπ {n : ℕ}
+    (z : (hochschildCommChainComplex k R M).cycles n) (w : (hochschildChainComplex k R M).cycles n)
+    (h : (hochschildChainComplex k R M).iCycles n w =
+      (hochschildCommChainComplex k R M).iCycles n z) :
+    (hochschildCommHomologyRestrictScalarsIso k R M n).hom
+        ((hochschildCommChainComplex k R M).homologyπ n z) =
+      (hochschildChainComplex k R M).homologyπ n w :=
+  HomologicalComplex.homologyMap_restrictScalars_homologyπ _ _ _ n z w
+    (h.trans (hochschildCommChainComplexRestrictScalarsIso_hom_f_apply n _).symm)
 
 section Coefficients
 
@@ -136,45 +206,56 @@ variable {k R M} {N : Type u} [AddCommGroup N] [Module k N] [Module R N] [Module
   [IsScalarTower k R N] [IsScalarTower k Rᵐᵒᵖ N] [SMulCommClass R Rᵐᵒᵖ N]
 
 /-- A bimodule homomorphism induces an `R`-linear map of Hochschild chain complexes. -/
-def _root_.LinearMap.hochschildChainComplexOverMap (f : M →ₗ[R] N)
+noncomputable def _root_.LinearMap.hochschildCommChainComplexMap (f : M →ₗ[R] N)
     (hr : ∀ (a : R) (m : M), f (op a • m) = op a • f m) :
-    hochschildChainComplexOver k R M ⟶ hochschildChainComplexOver k R N :=
+    hochschildCommChainComplex k R M ⟶ hochschildCommChainComplex k R N :=
   ChainComplex.ofHom (fun n ↦ ModuleCat.ofHom
     (TensorProduct.AlgebraTensorModule.rTensor k (⨂[k]^n R) f)) fun n ↦ by
-    rw [hochschildChainComplexOver_d, hochschildChainComplexOver_d]
+    rw [hochschildCommChainComplex_d, hochschildCommChainComplex_d]
     apply ModuleCat.hom_ext
     have h := hochschildBoundary_comp_hochschildChainsMap (AlgHom.id k R)
       (f.restrictScalars k) (fun a m ↦ f.map_smul a m) hr n
     rw [hochschildChainsMap_id_eq_rTensor, hochschildChainsMap_id_eq_rTensor] at h
-    exact LinearMap.ext fun x ↦ LinearMap.congr_fun h x
+    refine LinearMap.ext fun x ↦ ?_
+    change hochschildCommBoundary k R N n
+        (TensorProduct.AlgebraTensorModule.rTensor k (⨂[k]^(n + 1) R) f x) =
+      TensorProduct.AlgebraTensorModule.rTensor k (⨂[k]^n R) f
+        (hochschildCommBoundary k R M n x)
+    rw [TensorProduct.AlgebraTensorModule.coe_rTensor,
+      TensorProduct.AlgebraTensorModule.coe_rTensor]
+    exact LinearMap.congr_fun h x
 
 /-- The coefficient map induces its tensor product with the identity in each degree. -/
 @[simp]
-theorem _root_.LinearMap.hochschildChainComplexOverMap_f (f : M →ₗ[R] N)
+theorem _root_.LinearMap.hochschildCommChainComplexMap_f (f : M →ₗ[R] N)
     (hr : ∀ (a : R) (m : M), f (op a • m) = op a • f m) (n : ℕ) :
-    (f.hochschildChainComplexOverMap hr).f n = ModuleCat.ofHom
+    (f.hochschildCommChainComplexMap hr).f n = ModuleCat.ofHom
       (TensorProduct.AlgebraTensorModule.rTensor k (⨂[k]^n R) f) :=
   (rfl)
 
 /-- The identity on coefficients induces the identity on the `R`-linear Hochschild complex. -/
 @[simp]
-theorem _root_.LinearMap.hochschildChainComplexOverMap_id :
-    (LinearMap.id : M →ₗ[R] M).hochschildChainComplexOverMap (k := k) (fun _ _ ↦ rfl) =
-      𝟙 (hochschildChainComplexOver k R M) := by
-  ext n
+theorem _root_.LinearMap.hochschildCommChainComplexMap_id :
+    (LinearMap.id : M →ₗ[R] M).hochschildCommChainComplexMap (k := k) (fun _ _ ↦ rfl) =
+      𝟙 (hochschildCommChainComplex k R M) := by
+  apply HomologicalComplex.hom_ext
+  intro n
   simp
+  rfl
 
 variable {P : Type u} [AddCommGroup P] [Module k P] [Module R P] [Module Rᵐᵒᵖ P]
   [IsScalarTower k R P] [IsScalarTower k Rᵐᵒᵖ P] [SMulCommClass R Rᵐᵒᵖ P]
 
 /-- The `R`-linear maps of Hochschild chain complexes compose. -/
-theorem _root_.LinearMap.hochschildChainComplexOverMap_comp (f : M →ₗ[R] N) (g : N →ₗ[R] P)
+theorem _root_.LinearMap.hochschildCommChainComplexMap_comp (f : M →ₗ[R] N) (g : N →ₗ[R] P)
     (hf : ∀ (a : R) (m : M), f (op a • m) = op a • f m)
     (hg : ∀ (a : R) (m : N), g (op a • m) = op a • g m) :
-    (g ∘ₗ f).hochschildChainComplexOverMap (k := k) (fun a m ↦ by simp [hf, hg]) =
-      f.hochschildChainComplexOverMap hf ≫ g.hochschildChainComplexOverMap hg := by
-  ext n
+    (g ∘ₗ f).hochschildCommChainComplexMap (k := k) (fun a m ↦ by simp [hf, hg]) =
+      f.hochschildCommChainComplexMap hf ≫ g.hochschildCommChainComplexMap hg := by
+  apply HomologicalComplex.hom_ext
+  intro n
   simp [TensorProduct.AlgebraTensorModule.rTensor_comp]
+  rfl
 
 end Coefficients
 
