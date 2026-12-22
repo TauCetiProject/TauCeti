@@ -30,6 +30,9 @@ homotopy of collapse maps does not raise `f₀`
 (`TauCeti.IsAdaptedPseudoGradient.barraudCorneaCollapseCocycle_ν_eq_zero_of_lt`), so the same holds
 for the continuation cocycle of the direct map (`morseDirectCocycle_ν_eq_zero_of_mapsTo`) and for
 its transpose, the cochain continuation cocycle (`morseDirectCochainCocycle_ν_eq_zero_of_mapsTo`).
+These vanishing lemmas are stated beside the cocycles they concern, in
+`TauCeti.Geometry.Manifold.Morse.DG.Continuation`, `TauCeti.Geometry.Manifold.Morse.DG.DirectMap`
+and `TauCeti.Geometry.Manifold.Morse.DG.Cochain`.
 
 **The pullbacks of pairs.** On the cochain side the critical points above a level span the strict
 superlevel DG Morse cochain complex
@@ -39,7 +42,7 @@ the sublevel, and those at or below it the sublevel DG Morse cochain complex
 The cochain continuation cocycle never runs from the critical points of `f₁` above `b` to the
 critical points of `f₀` at or below `a`, so it restricts to both. With the identification of the
 pulled-back coefficients, matched on the restrictions by
-`TauCeti.TwistingCocycle.map_restrict`, this gives
+`TauCeti.TwistingCocycle.restrict_map`, this gives
 
 * the **relative cochain pullback**
   `C^*(M', {f₁ ≤ b}; 𝓕) → C^*(M, {f₀ ≤ a}; g^* 𝓕)`
@@ -77,8 +80,6 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `morseDirectCochainCocycle_ν_eq_zero_of_mapsTo`: the cochain continuation cocycle of a map of
-  sublevel pairs never runs from above `b` to the sublevel `{f₀ ≤ a}`.
 * `dgMorseStrictSuperlevelCochainShortComplex_f_comp_dgMorseCochainPullbackHom`,
   `dgMorseStrictSuperlevelCochainShortComplex_g_comp_dgMorseSublevelCochainPullbackHom`: the
   pullbacks of pairs commute with the inclusions and the projections.
@@ -148,72 +149,6 @@ variable {R : Type v} [CommRing R] [Fintype (criticalPoints 𝓘(ℝ, E) f₀)]
       hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ x y z) S₀ S₁)
   {a b : ℝ} (hφ : MapsTo φ {m | f₀ m ≤ a} {m | f₁ m ≤ b})
 
-omit [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
-include hφ in
-/-- **The continuation cocycle along a map of sublevels.** If `φ` maps `{f₀ ≤ a}` into
-`{f₁ ≤ b}`, the entry of the continuation cocycle along `φ` from a critical point `x` of `f₀` with
-`f₀ x ≤ a` to a critical point `z` of `f₁` with `b < f₁ z` vanishes: the continuation space from
-`x` to `z` is empty. -/
-theorem morseContinuationCocycle_ν_eq_zero_of_mapsTo (ψ : C(M, Y)) (hψ : ∀ x, θ (φ x) = ψ x)
-    {x : criticalPoints 𝓘(ℝ, E) f₀} {z : criticalPoints 𝓘(ℝ, E') f₁} (hx : f₀ x ≤ a)
-    (hz : b < f₁ z) :
-    (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ ψ hψ T).ν x z =
-      0 := by
-  have := isEmpty_morseContinuationSpace_of_mapsTo (hX₀ := hX₀) (hX₁ := hX₁) (hf₁ := hf₁)
-    (c₀ := c₀) (c₁ := c₁) hφ hx hz
-  rw [morseContinuationCocycle_ν, Subsingleton.elim (T.chain x z) 0, map_zero]
-
-include hφ in
-/-- **The continuation cocycle of the direct map along a map of sublevels.** If `φ` maps
-`{f₀ ≤ a}` into `{f₁ ≤ b}`, the entry of the continuation cocycle of the direct map from a critical
-point `x` of `f₀` with `f₀ x ≤ a` to a critical point `z` of `f₁` with `b < f₁ z` vanishes: the
-homotopy of collapse maps does not raise `f₀`, and the continuation cocycle along `φ` vanishes from
-the sublevel `{f₀ ≤ a}` to the points above `b`. -/
-theorem morseDirectCocycle_ν_eq_zero_of_mapsTo {x : criticalPoints 𝓘(ℝ, E) f₀}
-    {z : criticalPoints 𝓘(ℝ, E') f₁} (hx : f₀ x ≤ a) (hz : b < f₁ z) :
-    (hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T).ν x
-      z = 0 := by
-  rw [morseDirectCocycle_ν]
-  refine Finset.sum_eq_zero fun y _ ↦ ?_
-  rcases lt_or_ge (f₀ x) (f₀ y) with hxy | hyx
-  · rw [barraudCorneaCollapseCocycle_ν_eq_zero_of_lt _ _ _ _ _ _ _ _ hxy, zero_mul]
-  · rw [morseContinuationCocycle_ν_eq_zero_of_mapsTo hX₀ φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀
-      hdense₁ hθφ hθ T hφ _ _ (hyx.trans hx) hz, mul_zero]
-
-include hφ in
-/-- **The cochain continuation cocycle of a map of sublevels.** If `φ` maps `{f₀ ≤ a}` into
-`{f₁ ≤ b}`, the entry of the cochain continuation cocycle from a critical point `z` of `f₁` with
-`b < f₁ z` to a critical point `x` of `f₀` with `f₀ x ≤ a` vanishes. -/
-theorem morseDirectCochainCocycle_ν_eq_zero_of_mapsTo {z : criticalPoints 𝓘(ℝ, E') f₁}
-    {x : criticalPoints 𝓘(ℝ, E) f₀} (hz : b < f₁ z) (hx : f₀ x ≤ a) :
-    (hX₀.morseDirectCochainCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm
-      T).ν z x = 0 := by
-  rw [morseDirectCochainCocycle_ν, morseDirectCocycle_ν_eq_zero_of_mapsTo hX₀ φ hX₁ h₀ h₁ hf₀ hf₁
-    hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ hx hz]
-  simp
-
-omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
-/-- The image of the cochain cocycle of `f₀` under `C_*(Ωg)` never leaves the critical points
-above `a`. -/
-theorem map_barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt (a : ℝ) :
-    ∀ x y, x ∈ {x : criticalPoints 𝓘(ℝ, E) f₀ | a < f₀ x} →
-      y ∉ {x : criticalPoints 𝓘(ℝ, E) f₀ | a < f₀ x} →
-        ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).map
-          (loopChainMap R g hg)).m x y = 0 := fun x y hx hy ↦ by
-  rw [TwistingCocycle.map_m, hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hf₀ hdense₀
-    hθ₀ hc₀ S₀ a x y hx hy, map_zero]
-
-omit [Countable ι] [DecidableEq (criticalPoints 𝓘(ℝ, E) f₀)] in
-/-- The image of the cochain cocycle of `f₀` under `C_*(Ωg)` never enters the critical points at
-or below `a` from outside. -/
-theorem map_barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le (a : ℝ) :
-    ∀ x y, x ∉ {x : criticalPoints 𝓘(ℝ, E) f₀ | f₀ x ≤ a} →
-      y ∈ {x : criticalPoints 𝓘(ℝ, E) f₀ | f₀ x ≤ a} →
-        ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).map
-          (loopChainMap R g hg)).m x y = 0 := fun x y hx hy ↦ by
-  rw [TwistingCocycle.map_m, hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf₀
-    hdense₀ hθ₀ hc₀ S₀ a x y hx hy, map_zero]
-
 /-- **The cochain pullback relative to the sublevels.** If `φ` maps `{f₀ ≤ a}` into `{f₁ ≤ b}`,
 the cochain pullback restricts to the strict superlevel DG Morse cochain complexes, the cochains
 relative to the sublevels:
@@ -228,13 +163,15 @@ def dgMorseStrictSuperlevelCochainPullbackHom (𝓕 : DGLocalSystem Y y₀ R) :
       T).restrictSubcomplex {z | b < f₁ z}
       (hX₁.barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hf₁ hdense₁ hθ hc₁ S₁ b)
       {x | a < f₀ x}
-      (map_barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hX₀ hf₀ hc₀ hdense₀ hθ₀ g hg a)
+      ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).map_m_eq_zero_of_forall_eq_zero
+        (loopChainMap R g hg)
+        (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hf₀ hdense₀ hθ₀ hc₀ S₀ a))
       (fun _ _ hz hx ↦ hX₀.morseDirectCochainCocycle_ν_eq_zero_of_mapsTo φ hX₁ h₀ h₁ hf₀ hf₁ hc₀
         hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ hz (not_lt.1 hx))).continuationHom
       𝓕.isDGRightModule ≫
     (ContinuationCocycle.ofEq (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
-      ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).map_restrict (loopChainMap R g hg)
-        {x | a < f₀ x} _ _)).continuationHom 𝓕.isDGRightModule ≫
+      ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).restrict_map (loopChainMap R g hg)
+        {x | a < f₀ x} _)).continuationHom 𝓕.isDGRightModule ≫
     (((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).restrict {x | a < f₀ x}
       ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).mul_eq_zero_of_forall_eq_zero
         (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hf₀ hdense₀ hθ₀ hc₀ S₀
@@ -253,13 +190,15 @@ def dgMorseSublevelCochainPullbackHom (𝓕 : DGLocalSystem Y y₀ R) :
       T).restrictQuotient {z | f₁ z ≤ b}
       (hX₁.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf₁ hdense₁ hθ hc₁ S₁ b)
       {x | f₀ x ≤ a}
-      (map_barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hX₀ hf₀ hc₀ hdense₀ hθ₀ g hg a)
+      ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).map_m_eq_zero_of_forall_eq_zero'
+        (loopChainMap R g hg)
+        (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf₀ hdense₀ hθ₀ hc₀ S₀ a))
       (fun _ _ hz hx ↦ hX₀.morseDirectCochainCocycle_ν_eq_zero_of_mapsTo φ hX₁ h₀ h₁ hf₀ hf₁ hc₀
         hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ (not_le.1 hz) hx)).continuationHom
       𝓕.isDGRightModule ≫
     (ContinuationCocycle.ofEq (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
-      ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).map_restrict (loopChainMap R g hg)
-        {x | f₀ x ≤ a} _ _)).continuationHom 𝓕.isDGRightModule ≫
+      ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).restrict_map (loopChainMap R g hg)
+        {x | f₀ x ≤ a} _)).continuationHom 𝓕.isDGRightModule ≫
     (((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).restrict {x | f₀ x ≤ a}
       ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).mul_eq_zero_of_forall_eq_zero'
         (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf₀ hdense₀ hθ₀ hc₀ S₀
@@ -275,14 +214,15 @@ theorem dgMorseStrictSuperlevelCochainPullbackHom_def (𝓕 : DGLocalSystem Y y�
           Tm T).restrictSubcomplex {z | b < f₁ z}
           (hX₁.barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hf₁ hdense₁ hθ hc₁ S₁ b)
           {x | a < f₀ x}
-          (map_barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hX₀ hf₀ hc₀ hdense₀ hθ₀ g hg
-            a)
+          ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).map_m_eq_zero_of_forall_eq_zero
+            (loopChainMap R g hg)
+            (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hf₀ hdense₀ hθ₀ hc₀ S₀ a))
           (fun _ _ hz hx ↦ hX₀.morseDirectCochainCocycle_ν_eq_zero_of_mapsTo φ hX₁ h₀ h₁ hf₀ hf₁
             hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ hz (not_lt.1 hx))).continuationHom
           𝓕.isDGRightModule ≫
         (ContinuationCocycle.ofEq (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
-          ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).map_restrict
-            (loopChainMap R g hg) {x | a < f₀ x} _ _)).continuationHom 𝓕.isDGRightModule ≫
+          ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).restrict_map
+            (loopChainMap R g hg) {x | a < f₀ x} _)).continuationHom 𝓕.isDGRightModule ≫
         (((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).restrict {x | a < f₀ x}
           ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).mul_eq_zero_of_forall_eq_zero
             (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hf₀ hdense₀ hθ₀ hc₀ S₀
@@ -299,14 +239,15 @@ theorem dgMorseSublevelCochainPullbackHom_def (𝓕 : DGLocalSystem Y y₀ R) :
           Tm T).restrictQuotient {z | f₁ z ≤ b}
           (hX₁.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf₁ hdense₁ hθ hc₁ S₁ b)
           {x | f₀ x ≤ a}
-          (map_barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hX₀ hf₀ hc₀ hdense₀ hθ₀ g hg
-            a)
+          ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).map_m_eq_zero_of_forall_eq_zero'
+            (loopChainMap R g hg)
+            (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf₀ hdense₀ hθ₀ hc₀ S₀ a))
           (fun _ _ hz hx ↦ hX₀.morseDirectCochainCocycle_ν_eq_zero_of_mapsTo φ hX₁ h₀ h₁ hf₀ hf₁
             hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ (not_le.1 hz) hx)).continuationHom
           𝓕.isDGRightModule ≫
         (ContinuationCocycle.ofEq (loopChain_isDGAlgebra Y y₀ R).map_one_eq_zero
-          ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).map_restrict
-            (loopChainMap R g hg) {x | f₀ x ≤ a} _ _)).continuationHom 𝓕.isDGRightModule ≫
+          ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).restrict_map
+            (loopChainMap R g hg) {x | f₀ x ≤ a} _)).continuationHom 𝓕.isDGRightModule ≫
         (((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).restrict {x | f₀ x ≤ a}
           ((hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).mul_eq_zero_of_forall_eq_zero'
             (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf₀ hdense₀ hθ₀ hc₀ S₀
@@ -334,8 +275,9 @@ theorem dgMorseStrictSuperlevelCochainShortComplex_f_comp_dgMorseCochainPullback
   refine (ContinuationCocycle.ofRestrict_continuationHom_comp_assoc (loopChain_isDGAlgebra Y y₀ R)
     (S := {z : criticalPoints 𝓘(ℝ, E') f₁ | b < f₁ z})
     (S' := {x : criticalPoints 𝓘(ℝ, E) f₀ | a < f₀ x})
-    (hS' :=
-      map_barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hX₀ hf₀ hc₀ hdense₀ hθ₀ g hg a)
+    (hS' := (hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).map_m_eq_zero_of_forall_eq_zero
+      (loopChainMap R g hg)
+      (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hf₀ hdense₀ hθ₀ hc₀ S₀ a))
     (hν := fun _ _ hz hx ↦ hX₀.morseDirectCochainCocycle_ν_eq_zero_of_mapsTo φ hX₁ h₀ h₁ hf₀ hf₁ hc₀
       hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ hz (not_lt.1 hx))
     (hM := 𝓕.isDGRightModule) ..).trans ?_
@@ -343,7 +285,6 @@ theorem dgMorseStrictSuperlevelCochainShortComplex_f_comp_dgMorseCochainPullback
     (loopChainMap R g hg) (hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀) 𝓕
     {x : criticalPoints 𝓘(ℝ, E) f₀ | a < f₀ x}
     (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hf₀ hdense₀ hθ₀ hc₀ S₀ a)
-    (map_barraudCorneaCochainCocycle_m_eq_zero_of_mem_setOf_lt hX₀ hf₀ hc₀ hdense₀ hθ₀ g hg a)
   -- `h` matches the goal only up to unfolding of its implicit arguments (the coefficient module
   -- structures of `𝓕`), so `rw` does not find it syntactically.
   erw [h]
@@ -368,9 +309,10 @@ theorem dgMorseStrictSuperlevelCochainShortComplex_g_comp_dgMorseSublevelCochain
   refine (ContinuationCocycle.toRestrict_continuationHom_comp_assoc (loopChain_isDGAlgebra Y y₀ R)
     (T := {z : criticalPoints 𝓘(ℝ, E') f₁ | f₁ z ≤ b})
     (T' := {x : criticalPoints 𝓘(ℝ, E) f₀ | f₀ x ≤ a})
-    (hT' := map_barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hX₀ hf₀ hc₀ hdense₀ hθ₀ g
-      hg
-      a)
+    (hT' :=
+      (hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀).map_m_eq_zero_of_forall_eq_zero'
+        (loopChainMap R g hg)
+        (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf₀ hdense₀ hθ₀ hc₀ S₀ a))
     (hν := fun _ _ hz hx ↦ hX₀.morseDirectCochainCocycle_ν_eq_zero_of_mapsTo φ hX₁ h₀ h₁ hf₀ hf₁ hc₀
       hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T hφ (not_le.1 hz) hx)
     (hM := 𝓕.isDGRightModule) ..).trans ?_
@@ -378,7 +320,6 @@ theorem dgMorseStrictSuperlevelCochainShortComplex_g_comp_dgMorseSublevelCochain
     (loopChainMap R g hg) (hX₀.barraudCorneaCochainCocycle hf₀ hdense₀ hθ₀ hc₀ S₀) 𝓕
     {x : criticalPoints 𝓘(ℝ, E) f₀ | f₀ x ≤ a}
     (hX₀.barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hf₀ hdense₀ hθ₀ hc₀ S₀ a)
-    (map_barraudCorneaCochainCocycle_m_eq_zero_of_notMem_setOf_le hX₀ hf₀ hc₀ hdense₀ hθ₀ g hg a)
   -- `h` matches the goal only up to unfolding of its implicit arguments (the coefficient module
   -- structures of `𝓕`), so `rw` does not find it syntactically.
   erw [h]
