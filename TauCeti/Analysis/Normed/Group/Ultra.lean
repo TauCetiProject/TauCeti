@@ -47,18 +47,18 @@ Iterates of a non-expanding additive map `f` move each point by at most the firs
 
 public section
 
-namespace IsUltrametricDist
-
 /-- A norm-preserving multiplicative homomorphism into an ultrametric seminormed group gives the
 source the ultrametric inequality. -/
-@[to_additive of_norm /-- A norm-preserving additive homomorphism into an ultrametric seminormed
+@[to_additive /-- A norm-preserving additive homomorphism into an ultrametric seminormed
 additive group gives the source the ultrametric inequality. -/]
-theorem of_norm_mul {A E F : Type*} [SeminormedGroup A]
+theorem MonoidHomClass.isUltrametricDist_of_norm {A E F : Type*} [SeminormedGroup A]
     [SeminormedGroup E] [IsUltrametricDist E] [FunLike F A E] [MonoidHomClass F A E]
     (f : F) (hf : ∀ a : A, ‖f a‖ = ‖a‖) : IsUltrametricDist A :=
-  isUltrametricDist_of_forall_norm_mul_le_max_norm fun x y ↦ by
+  IsUltrametricDist.isUltrametricDist_of_forall_norm_mul_le_max_norm fun x y ↦ by
     rw [← hf (x * y), map_mul, ← hf x, ← hf y]
-    exact norm_mul_le_max _ _
+    exact IsUltrametricDist.norm_mul_le_max _ _
+
+namespace IsUltrametricDist
 
 variable {S : Type*} [SeminormedGroup S] [IsUltrametricDist S]
 
