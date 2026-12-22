@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.JHolomorphic.MultipleCover
+public import Mathlib.Algebra.Ring.Parity
+public import Mathlib.Data.Int.Cast.Lemmas
+import Mathlib.Tactic.Ring
 
 /-!
 # The virtual dimension of a moduli space of marked pseudoholomorphic curves
@@ -22,16 +24,20 @@ almost complex structure enter only through the number `c`.
 
 This file proves the arithmetic of `v` used in the deformation theory of marked and nodal curves:
 
-* `v = D + 2 n`, where `D` is the unmarked virtual dimension (`TauCeti.unmarkedVirtualDimension`);
+* `v = D + 2 n`, where `D(g, c) = (m - 3) (2 - 2 g) + 2 c` is the unmarked virtual dimension
+  (`TauCeti.unmarkedVirtualDimension`);
 * `v` is even, and each marked point adds `2`;
 * `v` is the Riemann–Roch index `m (2 - 2 g) + 2 c` of the linearized operator plus
   `6 g - 6 + 2 n`, the signed dimension of the deformations of the marked domain;
 * gluing at a node: two marked points are matched, which imposes `2 m` real conditions, and the
-  nodal curves have codimension `2` in the glued moduli space;
-* the virtual dimension of a multiple cover, from the Riemann–Hurwitz formula.
+  nodal curves have codimension `2` in the glued moduli space.
+
+The virtual dimension of a multiple cover, from the Riemann–Hurwitz formula, is in
+`TauCeti.Geometry.Symplectic.JHolomorphic.MultipleCover`.
 
 ## Main definitions
 
+* `TauCeti.unmarkedVirtualDimension`: the unmarked virtual dimension `(m - 3) (2 - 2 g) + 2 c`.
 * `TauCeti.virtualDimension`: the virtual dimension `2 ((m - 3) (1 - g) + c + n)`.
 
 ## Main results
@@ -43,8 +49,6 @@ This file proves the arithmetic of `v` used in the deformation theory of marked 
 * `TauCeti.virtualDimension_add_virtualDimension_sub`,
   `TauCeti.virtualDimension_add_two_marks_sub`: the codimension of the curves with a separating or
   a nonseparating node.
-* `TauCeti.RiemannSurface.FiniteHolomorphicMap.virtualDimension_eq_degree_mul_virtualDimension_sub`:
-  the virtual dimension of a multiple cover with marked points.
 
 ## References
 
@@ -54,11 +58,17 @@ This file proves the arithmetic of `v` used in the deformation theory of marked 
 
 public section
 
-open scoped Manifold
-
-universe u
-
 namespace TauCeti
+
+/-- The unmarked virtual dimension `(m - 3)(2 - 2 g) + 2 c` of a closed pseudoholomorphic curve of
+genus `g` and first Chern number `c` in a target of complex dimension `m`. -/
+def unmarkedVirtualDimension (m : ℤ) (g : ℕ) (c : ℤ) : ℤ :=
+  (m - 3) * (2 - 2 * g) + 2 * c
+
+/-- The defining formula of `TauCeti.unmarkedVirtualDimension`. -/
+theorem unmarkedVirtualDimension_def (m : ℤ) (g : ℕ) (c : ℤ) :
+    unmarkedVirtualDimension m g c = (m - 3) * (2 - 2 * g) + 2 * c := by
+  rw [unmarkedVirtualDimension]
 
 /-- **The virtual dimension** `2 ((m - 3) (1 - g) + c + n)` of the moduli space of closed
 pseudoholomorphic curves of genus `g` with `n` marked points and first Chern number `c` in a target
@@ -130,35 +140,6 @@ theorem virtualDimension_add_two_marks_sub (m : ℤ) (g n : ℕ) (c : ℤ) :
   simp only [virtualDimension_def]
   push_cast
   ring
-
-namespace RiemannSurface
-
-namespace FiniteHolomorphicMap
-
-variable {X Y : Type u} [TopologicalSpace X] [ChartedSpace ℂ X]
-  [TopologicalSpace Y] [ChartedSpace ℂ Y]
-  [IsManifold 𝓘(ℂ) 1 X] [IsManifold 𝓘(ℂ) 1 Y]
-  [CompactSpace X] [T2Space X] [T2Space Y] [PreconnectedSpace Y]
-  [FiniteCWType Y] (f : FiniteHolomorphicMap X Y)
-
-/-- **The virtual dimension of a multiple cover with marked points.** Let `f : X → Y` be a finite
-holomorphic map of compact connected Riemann surfaces of degree `d` and ramification degree `R`.
-With `k` marked points on `X` and `n` on `Y`,
-`v(genus X, k, d c) = d v(genus Y, n, c) - (m - 3) R + 2 (k - d n)`. The last term vanishes when
-the marked points of `X` are `d n` in number, as for the preimages of `n` regular values. -/
-theorem virtualDimension_eq_degree_mul_virtualDimension_sub [ConnectedSpace X] (m c : ℤ)
-    (k n : ℕ) :
-    virtualDimension m (genus X) k (degree f * c) =
-      degree f * virtualDimension m (genus Y) n c - (m - 3) * ramificationDegree f +
-        2 * (k - degree f * n) := by
-  rw [virtualDimension_eq_unmarkedVirtualDimension_add,
-    virtualDimension_eq_unmarkedVirtualDimension_add,
-    unmarkedVirtualDimension_eq_degree_mul_unmarkedVirtualDimension_sub]
-  ring
-
-end FiniteHolomorphicMap
-
-end RiemannSurface
 
 /-! ### Examples -/
 
