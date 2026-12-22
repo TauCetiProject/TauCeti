@@ -192,8 +192,7 @@ the conjugate `g N g⁻¹` of the stabilizer `N` of `x`. Here `g` is a section o
 an `R`-point of `H` through `Spec.mapMulEquiv`. -/
 theorem stabilizerHopfIdeal_smul
     (g : 𝟙_ (Over (Spec (CommRingCat.of R))) ⟶
-      (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R)))
-    [IsClosedImmersion (g • x).left] :
+      (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of R))) :
     stabilizerHopfIdeal H (g • x) =
       (stabilizerHopfIdeal H x).conjugate (Spec.mapMulEquiv.symm (toUnit _ ≫ g)) := by
   refine HopfIdeal.eq_of_forall_quotientPointsSubgroup_eq fun A ↦ ?_
@@ -216,18 +215,17 @@ variable {k : Type u} [Field k] (H : _root_.CommHopfAlgCat.{u} k)
   {X : Over (Spec (CommRingCat.of k))}
   [ModObj ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))) X]
 
-/-- **Stabilizers of a homogeneous scheme are conjugate.** If `G(k)` acts transitively on the
-rational points of `X`, the scheme-theoretic stabilizers of any two rational points `x` and `y`
-are conjugate by a rational point of `G`. -/
+/-- **Stabilizers along an orbit are conjugate.** If rational points `x` and `y` of `X` lie in
+the same `G(k)`-orbit, their scheme-theoretic stabilizers are conjugate by a rational point
+of `G`. -/
 theorem exists_conjugate_stabilizerHopfIdeal_eq
     {x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X}
-    (htrans : ∀ y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X,
-      ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
-        (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k)), g • x = y)
-    (y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X) :
+    (y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X)
+    (hy : ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
+      (Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k)), g • x = y) :
     ∃ g : WithConv (H →ₐ[k] k),
       (stabilizerHopfIdeal H x).conjugate g = stabilizerHopfIdeal H y := by
-  obtain ⟨g, rfl⟩ := htrans y
+  obtain ⟨g, rfl⟩ := hy
   exact ⟨_, (stabilizerHopfIdeal_smul H x g).symm⟩
 
 end SchemeAction

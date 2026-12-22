@@ -49,33 +49,32 @@ variable {k : Type u} [Field k] (G : FiniteTypeCommHopfAlgCat.{u, u} k)
   {X : Over (Spec (CommRingCat.of k))}
   [ModObj ((Spec (CommRingCat.of G)).asOver (Spec (CommRingCat.of k))) X]
   {x : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X}
-  (htrans : ∀ y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X,
-    ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
-      (Spec (CommRingCat.of G)).asOver (Spec (CommRingCat.of k)), g • x = y)
   (y : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶ X)
 
-include htrans
-
-/-- **Smoothness of the stabilizer does not depend on the point.** If `G(k)` acts transitively
-on the rational points of `X`, the scheme-theoretic stabilizer of a rational point `y` is smooth
+/-- **Smoothness of the stabilizer does not depend on the point.** If rational points `x` and `y`
+lie in the same `G(k)`-orbit, the scheme-theoretic stabilizer of `y` is smooth
 exactly when that of `x` is, since the two stabilizers are conjugate. -/
-theorem smoothCommHopfAlgProperty_quotient_stabilizerHopfIdeal_iff :
+theorem smoothCommHopfAlgProperty_quotient_stabilizerHopfIdeal_iff
+    (hy : ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
+      (Spec (CommRingCat.of G)).asOver (Spec (CommRingCat.of k)), g • x = y) :
     smoothCommHopfAlgProperty k
         (FiniteTypeCommHopfAlgCat.quotient G (stabilizerHopfIdeal G.obj y)).obj ↔
       smoothCommHopfAlgProperty k
         (FiniteTypeCommHopfAlgCat.quotient G (stabilizerHopfIdeal G.obj x)).obj := by
-  obtain ⟨g, hg⟩ := exists_conjugate_stabilizerHopfIdeal_eq G.obj htrans y
+  obtain ⟨g, hg⟩ := exists_conjugate_stabilizerHopfIdeal_eq G.obj y hy
   exact (smoothCommHopfAlgProperty k).prop_iff_of_iso
     ((forget₂ _ _).mapIso (HopfIdeal.quotientConjugationIso _ _ g hg.symm))
 
-/-- **Parabolicity of the stabilizer does not depend on the point.** If `G(k)` acts transitively
-on the rational points of `X`, the scheme-theoretic stabilizer of a rational point `y` is
+/-- **Parabolicity of the stabilizer does not depend on the point.** If rational points `x` and `y`
+lie in the same `G(k)`-orbit, the scheme-theoretic stabilizer of `y` is
 geometrically parabolic exactly when that of `x` is, since the two stabilizers are conjugate.
 Parabolicity is tested after base change to an algebraic closure of `k`. -/
-theorem isParabolic_stabilizerHopfIdeal_iff :
+theorem isParabolic_stabilizerHopfIdeal_iff
+    (hy : ∃ g : 𝟙_ (Over (Spec (CommRingCat.of k))) ⟶
+      (Spec (CommRingCat.of G)).asOver (Spec (CommRingCat.of k)), g • x = y) :
     HopfIdeal.IsParabolic k G.obj (stabilizerHopfIdeal G.obj y) ↔
       HopfIdeal.IsParabolic k G.obj (stabilizerHopfIdeal G.obj x) := by
-  obtain ⟨g, hg⟩ := exists_conjugate_stabilizerHopfIdeal_eq G.obj htrans y
+  obtain ⟨g, hg⟩ := exists_conjugate_stabilizerHopfIdeal_eq G.obj y hy
   rw [← hg]
   exact HopfIdeal.isParabolic_conjugate_iff _ g
 
