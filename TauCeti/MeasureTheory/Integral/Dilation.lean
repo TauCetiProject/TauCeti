@@ -649,7 +649,7 @@ theorem integrable_and_integral_prod_inv_pow_finrank_smul_comp_inv_smul
   exact TauCeti.integral_inv_pow_finrank_smul_comp_inv_smul (μ := μ) ht (fun x ↦ F (x, t))
 
 /-- The integral of a profile paired with the derivative along positively dilated rays
-factors as the mass of the profile times the drop of the test function from the origin. -/
+factors as the mass of the profile times the negative of the test value at the origin. -/
 theorem integrable_and_integral_Ioi_inv_pow_finrank_mul_fderiv_comp_inv_smul
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
     [MeasurableSpace E] [BorelSpace E] [Nontrivial E] (μ : Measure E) [μ.IsAddHaarMeasure]
