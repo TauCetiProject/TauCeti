@@ -28,8 +28,8 @@ The field need not split the simple modules.
 
 * `TauCeti.coeff_gradedProjectiveSimplePairing_of_left_eq_card`: the graded multiplicity pairing
   counts composition factors.
-* `TauCeti.coeff_gradedCartanMatrix_ofPrimitive_eq_card`: the graded Cartan matrix of the graded
-  projectives `A eⱼ` counts their composition factors.
+* `TauCeti.coeff_gradedCartanMatrix_gradedIdempotentProjectiveBasisOfPrimitive_eq_card`: the graded
+  Cartan matrix of the graded projectives `A eⱼ` counts their composition factors.
 
 ## References
 
@@ -106,7 +106,7 @@ theorem coeff_gradedProjectiveSimplePairing_of_left_eq_card
 composition series `s` of `A eⱼ` from `⊥` to `⊤`, the coefficient of `qᵈ` in the `(i, j)` entry of
 the graded Cartan matrix in the bases `[A eⱼ]` and `[Sᵢ]` is the number of factors of `s` isomorphic
 to `Sᵢ{d}`. -/
-theorem coeff_gradedCartanMatrix_ofPrimitive_eq_card (j : I)
+theorem coeff_gradedCartanMatrix_gradedIdempotentProjectiveBasisOfPrimitive_eq_card (j : I)
     (s : CompositionSeries (Subobject (P j).obj)) (h₀ : s.head = ⊥) (h₁ : s.last = ⊤) (i : I)
     (d : ℤ) :
     (gradedCartanMatrix 𝒜 (bP) (bS) i j).coeff d =

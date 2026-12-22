@@ -18,12 +18,15 @@ In an abelian category, the quotient of an object by a maximal subobject is simp
 of a monomorphism `i : X ⟶ Y` whose subobject `Subobject.mk i` is a coatom of the subobject
 lattice of `Y` is a simple object. This is how maximal subobjects produce simple quotients, for
 instance when a projective cover of a finitely generated object is assembled from projective
-covers of its simple quotients. Conversely, the kernel of an epimorphism onto a simple object is a
-maximal subobject, so an object with a simple quotient has a maximal subobject.
+covers of its simple quotients. More generally, the quotient `B' / B` of a covering pair `B ⋖ B'`
+of subobjects is simple, so the factors of a composition series are simple. Conversely, the kernel
+of an epimorphism onto a simple object is a maximal subobject, so an object with a simple quotient
+has a maximal subobject.
 
 ## Main results
 
 * `TauCeti.simple_cokernel_of_isCoatom`: the cokernel of a maximal subobject is simple.
+* `TauCeti.simple_cokernel_ofLE_of_covBy`: the quotient of a covering pair of subobjects is simple.
 * `TauCeti.isCoatom_kernelSubobject`: the kernel of an epimorphism onto a simple object is a
   maximal subobject.
 
@@ -78,6 +81,15 @@ theorem simple_cokernel_of_isCoatom {X Y : C} (i : X ⟶ Y) [Mono i]
         exact hq
       rw [← cancel_epi (pullback.fst g (cokernel.π i)), pullback.condition, hπ, comp_zero]
     exact isIso_of_mono_of_epi f
+
+/-- **The quotient of a covering pair of subobjects is simple.** If `B ⋖ B'` are subobjects of `X`,
+then the cokernel `B' / B` of the inclusion is a simple object. -/
+theorem simple_cokernel_ofLE_of_covBy {X : C} {B B' : Subobject X} (h : B ⋖ B') :
+    Simple (cokernel (Subobject.ofLE B B' h.le)) :=
+  -- The order isomorphism `Subobject B' ≃o Set.Iic B'` matches `mk (ofLE B B' _)` with `B`.
+  simple_cokernel_of_isCoatom _ <|
+    ((Subobject.subobjectOrderIso B').symm.isCoatom_iff ⟨B, h.le⟩).2
+      ((covBy_iff_coatom_Iic h.le).1 h)
 
 /-- **The kernel of an epimorphism onto a simple object is a maximal subobject.** -/
 theorem isCoatom_kernelSubobject {X Y : C} (p : X ⟶ Y) [Epi p] [Simple Y] :
