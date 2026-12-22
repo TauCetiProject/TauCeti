@@ -95,6 +95,8 @@ ones, so the public `LinearMap.baseChange` API applies.
   naturality of tensor multiplication and cancellation of an inserted middle factor `1`.
 * `Algebra.TensorProduct.map_rTensor_eq_rTensor_lTensor`: `g ⊗ φ` after `f ⊗ id` is
   `(g ∘ f) ⊗ id` after `id ⊗ φ`, for algebra maps `g, φ` and a linear map `f`.
+* `Algebra.TensorProduct.map_baseChange_apply`: `φ ⊗ id` after the base change of a linear map
+  `L` is the base change of `L` after `φ ⊗ id`.
 * `Algebra.TensorProduct.map_assoc_tmul_one`: applying `f : B ⊗[R] C → D` after
   reassociating `y ⊗ 1` is the base change of `b ↦ f (b ⊗ 1)`.
 * `Algebra.TensorProduct.assoc_comp_includeLeft_comp_includeLeft`,
@@ -511,6 +513,16 @@ theorem map_rTensor_eq_rTensor_lTensor {M C D : Type*} [AddCommMonoid M] [Module
     map g φ (f.rTensor B z) = (g.toLinearMap ∘ₗ f).rTensor D (φ.toLinearMap.lTensor M z) := by
   induction z using TensorProduct.inductionOn with
   | tmul m b => simp
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- Applying `φ ⊗ id` after the base change of a linear map `L` is base changing `L` after
+`φ ⊗ id`: base change of linear maps is natural in the coefficient algebra. -/
+theorem map_baseChange_apply {P T C D : Type*} [CommSemiring P] [Algebra R P] [CommSemiring T]
+    [Algebra R T] [Semiring C] [Algebra R C] [Semiring D] [Algebra R D] (φ : P →ₐ[R] T)
+    (L : C →ₗ[R] D) (z : P ⊗[R] C) :
+    map φ (AlgHom.id R D) (L.baseChange P z) = L.baseChange T (map φ (AlgHom.id R C) z) := by
+  induction z using TensorProduct.inductionOn with
+  | tmul p c => simp
   | add x y hx hy => simp only [map_add, hx, hy]
 
 section AssocInclude

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CliffordGroup.Equations
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.Scheme
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Scheme.Basic
+public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Order
 
 /-!
 # The group schemes `GPin(q)` and `GSpin(q)`
@@ -34,7 +35,9 @@ The first four exist in both namespaces `TauCeti.GeneralPin` and `TauCeti.Genera
 * `leftRegular_pointsMulEquiv`, `coe_pointsMulEquiv_mapValue`: the matrix of a point is left
   multiplication by the corresponding element of `C(q_A)`, and the identification of points is
   natural in `A`.
-* `TauCeti.GeneralSpin.toGeneralPin`: the closed immersion `GSpin(q) ⟶ GPin(q)`.
+* `TauCeti.GeneralSpin.toGeneralPin`: the closed immersion `GSpin(q) ⟶ GPin(q)`, which is the
+  inclusion `GSpin(q_A) ⊆ GPin(q_A)` on points
+  (`TauCeti.GeneralSpin.coe_generalPin_pointsMulEquiv_quotientMapOfLe`).
 
 ## References
 
@@ -229,25 +232,31 @@ end Points
 
 end GeneralSpin
 
-namespace GeneralSpin
+namespace GeneralPin
 
 /-- The Hopf ideal of `GPin(q)` is contained in that of `GSpin(q)`. -/
-theorem definingHopfIdeal_generalPin_le :
-    GeneralPin.definingHopfIdeal b ≤ definingHopfIdeal b := by
+theorem definingHopfIdeal_le_generalSpin_definingHopfIdeal :
+    definingHopfIdeal b ≤ GeneralSpin.definingHopfIdeal b := by
   rw [← HopfIdeal.toIdeal_le_toIdeal, definingHopfIdeal_toIdeal,
-    GeneralPin.definingHopfIdeal_toIdeal]
+    GeneralSpin.definingHopfIdeal_toIdeal]
   exact UnitGroup.unitsIdeal_le_unitsIdeal (fun A ↦ CliffordGroup.cutsOut_specialEquations b A)
     (fun A ↦ CliffordGroup.cutsOut_equations b A)
     fun A ↦ CliffordGroup.specialUnitsSubgroup_le_unitsSubgroup q A
 
+end GeneralPin
+
+namespace GeneralSpin
+
 /-- **The closed immersion `GSpin(q) ⟶ GPin(q)`**. -/
 noncomputable def toGeneralPin : groupScheme b ⟶ GeneralPin.groupScheme b :=
-  CommHopfAlgCat.quotientSpecMapOfLe _ (definingHopfIdeal_generalPin_le b)
+  CommHopfAlgCat.quotientSpecMapOfLe _
+    (GeneralPin.definingHopfIdeal_le_generalSpin_definingHopfIdeal b)
 
 /-- `toGeneralPin` is induced by the inclusion of the defining Hopf ideals. -/
 theorem toGeneralPin_def :
     toGeneralPin b =
-      CommHopfAlgCat.quotientSpecMapOfLe _ (definingHopfIdeal_generalPin_le b) := by
+      CommHopfAlgCat.quotientSpecMapOfLe _
+        (GeneralPin.definingHopfIdeal_le_generalSpin_definingHopfIdeal b) := by
   unfold toGeneralPin
   rfl
 
@@ -256,6 +265,21 @@ instance isClosedImmersion_toGeneralPin :
     AlgebraicGeometry.IsClosedImmersion (toGeneralPin b).hom.hom.left := by
   rw [toGeneralPin_def]
   infer_instance
+
+/-- **`toGeneralPin` is the inclusion `GSpin(q_A) ⊆ GPin(q_A)` on points**: the point of `GPin(q)`
+that the coordinate morphism underlying `toGeneralPin` induces from a point of `GSpin(q)`
+corresponds to the same element of `C(q_A)`. -/
+theorem coe_generalPin_pointsMulEquiv_quotientMapOfLe {A : Type w} [CommRing A] [Algebra R A]
+    (f : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra b) (CommAlgCat.of R A)) :
+    (GeneralPin.pointsMulEquiv b A
+        ((CommHopfAlgCat.Hom.mapPointsFunctor (CommHopfAlgCat.quotientMapOfLe _
+          (GeneralPin.definingHopfIdeal_le_generalSpin_definingHopfIdeal b))).app
+            (CommAlgCat.of R A) f) : (CliffordAlgebra (baseChangeForm q A))ˣ) =
+      (pointsMulEquiv b A f : (CliffordAlgebra (baseChangeForm q A))ˣ) := by
+  refine (CliffordGroup.unitsEquiv q A).symm.injective (UnitGroup.leftRegular_injective b ?_)
+  refine (GeneralPin.leftRegular_pointsMulEquiv b _).trans ?_
+  rw [leftRegular_pointsMulEquiv,
+    CommHopfAlgCat.quotientPointsHom_mapPointsFunctor_quotientMapOfLe_app]
 
 /-- The inclusion of `GSpin(q)` into `GPin(q)` is compatible with the inclusions into
 `GL(C(q))`. -/

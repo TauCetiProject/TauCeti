@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Conjugation
+public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
 public import Mathlib.LinearAlgebra.ExteriorAlgebra.Basis
 import Mathlib.LinearAlgebra.Projection
 import TauCeti.Algebra.DirectSum.Component
+import TauCeti.RingTheory.GradedAlgebra.Basic
+import TauCeti.RingTheory.GradedAlgebra.GradeInvolution
 
 /-!
 # Reading the `ℤ/2`-grading: ordered products, involution eigenspaces, and exterior bases
@@ -53,6 +56,8 @@ belongs to the grading API independently of any spin representation.
   `CliffordAlgebra.evenOddProdEquiv_symm_apply_of_mem_even`, and
   `CliffordAlgebra.evenOddProdEquiv_symm_apply_of_mem_odd`: forward and homogeneous-summand
   inverse evaluation of `evenOddProdEquiv`.
+* `CliffordAlgebra.mem_even_iff_proj_evenOdd_one_eq_zero`: an element is even exactly when its
+  odd part vanishes.
 * `CliffordAlgebra.involute_eq_uzpow_smul_of_mem_evenOdd`: the grade involution acts on the graded
   piece of parity `p` by `(-1) ^ p`.
 * `CliffordAlgebra.apply_smul_eq_involute_smul`: a linear map between Clifford modules
@@ -125,6 +130,14 @@ theorem evenOddProdEquiv_symm_apply_of_mem_odd {x : CliffordAlgebra Q} (hx : x �
     (evenOddProdEquiv Q).symm x = (0, ⟨x, hx⟩) :=
   Submodule.prodEquivOfIsCompl_symm_apply_right (evenOdd Q 0) (evenOdd Q 1) (evenOdd_isCompl Q)
     ⟨x, hx⟩
+
+/-- A Clifford element is even exactly when its odd part vanishes. -/
+theorem mem_even_iff_proj_evenOdd_one_eq_zero {x : CliffordAlgebra Q} :
+    x ∈ even Q ↔ GradedAlgebra.proj (evenOdd Q) 1 x = 0 := by
+  rw [← Subalgebra.mem_toSubmodule, even_toSubmodule]
+  refine ⟨fun hx ↦ TauCeti.GradedAlgebra.proj_of_mem_ne hx (by decide), fun hx ↦ ?_⟩
+  rw [← TauCeti.proj_zero_add_proj_one (evenOdd Q) x, hx, add_zero]
+  exact TauCeti.GradedAlgebra.proj_mem _ 0 x
 
 /-! ### The graded pieces as eigenspaces of the grade involution -/
 

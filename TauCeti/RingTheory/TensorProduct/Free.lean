@@ -29,8 +29,10 @@ independent family `b j ⊗ₜ[R] c j` in `M ⊗[R] K`.
 
 * `Algebra.TensorProduct.lift_bijective_of_basis`: the lift `S ⊗[R] U → T` of `S → T` and `u` is
   bijective if `u` carries a basis of `U` over `R` to a basis of `T` over `S`.
-* `Algebra.TensorProduct.basis_repr_rTensor`: the coordinates of `(φ ⊗ id) x` are `φ` applied to
-  the coordinates of `x`.
+* `Algebra.TensorProduct.basis_repr_rTensor`, `Algebra.TensorProduct.basis_repr_map`: the
+  coordinates of `(φ ⊗ id) x` are `φ` applied to the coordinates of `x`.
+* `Algebra.TensorProduct.map_toLin_basis`: the endomorphism with a given matrix in these bases is
+  natural in the algebra.
 * `Algebra.TensorProduct.basis_toMatrix_basis`: the change-of-basis matrix between two
   base-changed bases is the image of the change-of-basis matrix.
 * `Algebra.TensorProduct.linearIndependent_basis_tmul`: rescaling a `B`-basis `b` of `M` by
@@ -71,6 +73,25 @@ theorem basis_repr_rTensor {R A A' M ι : Type*} [CommSemiring R] [Semiring A] [
   induction x using _root_.TensorProduct.inductionOn with
   | tmul a m => simp
   | add x y hx hy => simp_all
+
+/-- The coordinates of `(φ ⊗ id) x` in the basis `1 ⊗ bᵢ` of `A' ⊗[R] C` are `φ` applied to the
+coordinates of `x`: `Algebra.TensorProduct.basis_repr_rTensor` for the algebra map `φ ⊗ id`. -/
+theorem basis_repr_map {R A A' C ι : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [CommSemiring A'] [Algebra R A'] [Semiring C] [Algebra R C] (b : Module.Basis ι R C)
+    (φ : A →ₐ[R] A') (x : A ⊗[R] C) (i : ι) :
+    (basis A' b).repr (map φ (AlgHom.id R C) x) i = φ ((basis A b).repr x i) :=
+  basis_repr_rTensor b φ x i
+
+/-- The endomorphism of `A ⊗[R] C` with matrix `M` in the basis `1 ⊗ bᵢ` is natural in `A`: after
+`φ ⊗ id` it is the endomorphism of `A' ⊗[R] C` with matrix `M.map φ`. -/
+theorem map_toLin_basis {R A A' C ι : Type*} [CommSemiring R] [CommSemiring A] [Algebra R A]
+    [CommSemiring A'] [Algebra R A'] [Semiring C] [Algebra R C] [Fintype ι] [DecidableEq ι]
+    (b : Module.Basis ι R C) (φ : A →ₐ[R] A') (M : Matrix ι ι A) (y : A ⊗[R] C) :
+    map φ (AlgHom.id R C) (Matrix.toLin (basis A b) (basis A b) M y) =
+      Matrix.toLin (basis A' b) (basis A' b) (M.map φ) (map φ (AlgHom.id R C) y) := by
+  refine (basis A' b).ext_elem fun i ↦ ?_
+  rw [basis_repr_map, Matrix.repr_toLin, Matrix.repr_toLin]
+  simp only [Matrix.mulVec, dotProduct, map_sum, map_mul, Matrix.map_apply, basis_repr_map]
 
 /-- The change-of-basis matrix between the base-changed bases `1 ⊗ bᵢ` and `1 ⊗ b'ⱼ` of
 `A ⊗[R] M` is the image in `A` of the change-of-basis matrix between `b` and `b'`. -/

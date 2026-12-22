@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Contraction
 public import Mathlib.LinearAlgebra.QuadraticForm.Radical
 public import Mathlib.LinearAlgebra.CliffordAlgebra.Even
+public import Mathlib.Algebra.Module.Projective
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 import Mathlib.LinearAlgebra.BilinearForm.Properties
 import Mathlib.Tactic.NoncommRing
@@ -35,6 +36,11 @@ scalars (`CliffordAlgebra.exists_leftInverse_ι_of_free`,
 scalars (`CliffordAlgebra.ι_injective_of_free`, `CliffordAlgebra.algebraMap_injective_of_free`),
 and invertibility of `Q(m)` for an invertible vector `ι(m)`
 (`CliffordAlgebra.isUnit_of_isUnit_ι_of_free`).
+
+For a projective module `M`, the Clifford algebra is a retract of the Clifford algebra of a form on
+the free module `M →₀ R` (`CliffordAlgebra.exists_map_comp_map_eq_id_of_projective`), so the
+scalars still have a linear left inverse
+(`CliffordAlgebra.exists_leftInverse_algebraMap_of_projective`).
 
 Twisted conjugation `ι m ↦ involute x * ι m * x⁻¹` by a unit preserves the square of a vector
 (`CliffordAlgebra.algebraMap_apply_eq_of_ι_eq_involute_mul_ι_mul_inv`), in every characteristic.
@@ -296,6 +302,35 @@ theorem isUnit_of_isUnit_ι_of_free {Q : QuadraticForm R M} {m : M} (h : IsUnit 
     hsq.algebraMap_of_algebraMap f (by simpa only [map_one] using hf 1)
 
 end Free
+
+/-! ### Projective modules -/
+
+section Projective
+
+variable [Module.Projective R M]
+
+/-- **The Clifford algebra of a form on a projective module is a retract of the Clifford algebra
+of a form on a free module**: `M` is a retract of `M →₀ R`, and pulling `Q` back along the
+retraction makes both maps isometries. -/
+theorem exists_map_comp_map_eq_id_of_projective (Q : QuadraticForm R M) :
+    ∃ (Q' : QuadraticForm R (M →₀ R)) (i : Q →qᵢ Q') (s : Q' →qᵢ Q),
+      (map s).comp (map i) = AlgHom.id R (CliffordAlgebra Q) := by
+  obtain ⟨g, hg⟩ := Module.projective_def'.mp ‹Module.Projective R M›
+  refine ⟨Q.comp (Finsupp.linearCombination R id),
+    ⟨g, fun m ↦ congrArg Q (LinearMap.congr_fun hg m)⟩, ⟨_, fun _ ↦ rfl⟩, ?_⟩
+  rw [map_comp_map, ← map_id]
+  exact congrArg map (QuadraticMap.Isometry.ext fun m ↦ LinearMap.congr_fun hg m)
+
+/-- **The scalars have a linear left inverse for a projective module**, in every characteristic:
+restrict that of the Clifford algebra of a form on a free module. -/
+theorem exists_leftInverse_algebraMap_of_projective (Q : QuadraticForm R M) :
+    ∃ f : CliffordAlgebra Q →ₗ[R] R,
+      Function.LeftInverse f (algebraMap R (CliffordAlgebra Q)) := by
+  obtain ⟨Q', i, -, -⟩ := exists_map_comp_map_eq_id_of_projective Q
+  obtain ⟨φ, hφ⟩ := exists_leftInverse_algebraMap_of_free Q'
+  exact ⟨φ ∘ₗ (map i).toLinearMap, fun r ↦ by simpa using hφ r⟩
+
+end Projective
 
 /-- A Clifford element annihilated by every left contraction is a scalar. -/
 theorem exists_eq_algebraMap_of_contractLeft_eq_zero [Module.Free R M]

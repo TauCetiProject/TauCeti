@@ -9,7 +9,10 @@ public import TauCeti.Algebra.AlgebraicGroup.UnitGroup.LeftRegular
 public import TauCeti.LinearAlgebra.CliffordAlgebra.BaseChange.FormEquiv
 public import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.CliffordGroup
 import TauCeti.LinearAlgebra.CliffordAlgebra.Basic
+import TauCeti.LinearAlgebra.CliffordAlgebra.Grading
 import TauCeti.LinearAlgebra.CliffordAlgebra.GSpin.LocallyHomogeneous
+import TauCeti.RingTheory.TensorProduct.Free
+import TauCeti.RingTheory.TensorProduct.Maps
 
 /-!
 # Equations of the Clifford group and of the general spin group
@@ -75,6 +78,14 @@ theorem coe_unitsEquiv (x : (A ⊗[R] CliffordAlgebra q)ˣ) :
       baseChangeFormEquiv q A (x : A ⊗[R] CliffordAlgebra q) := by
   simp [unitsEquiv]
 
+variable {q A} in
+/-- The inverse of `unitsEquiv` applies the inverse of `CliffordAlgebra.baseChangeFormEquiv`. -/
+@[simp]
+theorem coe_unitsEquiv_symm (y : (CliffordAlgebra (baseChangeForm q A))ˣ) :
+    ((unitsEquiv q A).symm y : A ⊗[R] CliffordAlgebra q) =
+      (baseChangeFormEquiv q A).symm (y : CliffordAlgebra (baseChangeForm q A)) := by
+  simp [unitsEquiv]
+
 /-- The Clifford group `GPin(q_A)`, as a group of units of `A ⊗[R] C(q)`. -/
 noncomputable def unitsSubgroup : Subgroup (A ⊗[R] CliffordAlgebra q)ˣ :=
   (cliffordGroup (baseChangeForm q A)).comap (unitsEquiv q A).toMonoidHom
@@ -100,27 +111,35 @@ theorem mem_specialUnitsSubgroup_iff {x : (A ⊗[R] CliffordAlgebra q)ˣ} :
 
 variable (q A)
 
+private theorem map_unitsSubgroup :
+    (unitsSubgroup q A).map
+        (unitsEquiv q A : (A ⊗[R] CliffordAlgebra q)ˣ →* (CliffordAlgebra (baseChangeForm q A))ˣ) =
+      cliffordGroup (baseChangeForm q A) :=
+  Subgroup.map_comap_eq_self_of_surjective (unitsEquiv q A).surjective _
+
 /-- `unitsSubgroup q A` is `GPin(q_A)`, through `unitsEquiv`. -/
 noncomputable def unitsSubgroupEquiv :
     unitsSubgroup q A ≃* cliffordGroup (baseChangeForm q A) :=
-  ((unitsEquiv q A).subgroupMap _).trans
-    (MulEquiv.subgroupCongr
-      (Subgroup.map_comap_eq_self_of_surjective (unitsEquiv q A).surjective _))
+  ((unitsEquiv q A).subgroupMap _).trans (MulEquiv.subgroupCongr (map_unitsSubgroup q A))
 
 variable {q A} in
 /-- `unitsSubgroupEquiv` is the restriction of `unitsEquiv`. -/
 @[simp]
 theorem coe_unitsSubgroupEquiv (x : unitsSubgroup q A) :
     (unitsSubgroupEquiv q A x : (CliffordAlgebra (baseChangeForm q A))ˣ) = unitsEquiv q A x := by
-  rw [unitsSubgroupEquiv]
-  rfl
+  rw [unitsSubgroupEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    MulEquiv.coe_subgroupMap_apply]
+
+private theorem map_specialUnitsSubgroup :
+    (specialUnitsSubgroup q A).map
+        (unitsEquiv q A : (A ⊗[R] CliffordAlgebra q)ˣ →* (CliffordAlgebra (baseChangeForm q A))ˣ) =
+      specialCliffordGroup (baseChangeForm q A) :=
+  Subgroup.map_comap_eq_self_of_surjective (unitsEquiv q A).surjective _
 
 /-- `specialUnitsSubgroup q A` is `GSpin(q_A)`, through `unitsEquiv`. -/
 noncomputable def specialUnitsSubgroupEquiv :
     specialUnitsSubgroup q A ≃* specialCliffordGroup (baseChangeForm q A) :=
-  ((unitsEquiv q A).subgroupMap _).trans
-    (MulEquiv.subgroupCongr
-      (Subgroup.map_comap_eq_self_of_surjective (unitsEquiv q A).surjective _))
+  ((unitsEquiv q A).subgroupMap _).trans (MulEquiv.subgroupCongr (map_specialUnitsSubgroup q A))
 
 variable {q A} in
 /-- `specialUnitsSubgroupEquiv` is the restriction of `unitsEquiv`. -/
@@ -128,8 +147,8 @@ variable {q A} in
 theorem coe_specialUnitsSubgroupEquiv (x : specialUnitsSubgroup q A) :
     (specialUnitsSubgroupEquiv q A x : (CliffordAlgebra (baseChangeForm q A))ˣ) =
       unitsEquiv q A x := by
-  rw [specialUnitsSubgroupEquiv]
-  rfl
+  rw [specialUnitsSubgroupEquiv, MulEquiv.trans_apply, MulEquiv.subgroupCongr_apply,
+    MulEquiv.coe_subgroupMap_apply]
 
 /-- `GSpin(q_A)` lies in `GPin(q_A)`. -/
 theorem specialUnitsSubgroup_le_unitsSubgroup : specialUnitsSubgroup q A ≤ unitsSubgroup q A :=
@@ -243,19 +262,12 @@ section Naturality
 variable {q} {A : Type w} {B : Type w'} [CommRing A] [CommRing B] [Algebra R A] [Algebra R B]
   (φ : A →ₐ[R] B)
 
-private theorem map_baseChange (L : CliffordAlgebra q →ₗ[R] CliffordAlgebra q)
-    (z : A ⊗[R] CliffordAlgebra q) :
-    Algebra.TensorProduct.map φ (AlgHom.id R (CliffordAlgebra q)) (L.baseChange A z) =
-      L.baseChange B (Algebra.TensorProduct.map φ (AlgHom.id R (CliffordAlgebra q)) z) := by
-  induction z using TensorProduct.inductionOn with
-  | tmul a c => simp
-  | add x y hx hy => simp only [map_add, hx, hy]
-
 private theorem map_normalizerEquation (x y : A ⊗[R] CliffordAlgebra q) (k : Fin n) :
     Algebra.TensorProduct.map φ (AlgHom.id R (CliffordAlgebra q)) (normalizerEquation x y k) =
       normalizerEquation (Algebra.TensorProduct.map φ (AlgHom.id R (CliffordAlgebra q)) x)
         (Algebra.TensorProduct.map φ (AlgHom.id R (CliffordAlgebra q)) y) k := by
-  simp only [normalizerEquation, map_baseChange, map_mul (Algebra.TensorProduct.map _ _),
+  simp only [normalizerEquation, Algebra.TensorProduct.map_baseChange_apply,
+    map_mul (Algebra.TensorProduct.map _ _),
     Algebra.TensorProduct.map_tmul, map_one, AlgHom.id_apply]
 
 private theorem map_homogeneousEquation (b : Module.Basis (Fin N) R (CliffordAlgebra q))
@@ -268,7 +280,8 @@ private theorem map_homogeneousEquation (b : Module.Basis (Fin N) R (CliffordAlg
         φ a • Algebra.TensorProduct.map φ (AlgHom.id R (CliffordAlgebra q)) z := by
     rw [Algebra.smul_def, Algebra.smul_def, map_mul]
     simp [Algebra.TensorProduct.algebraMap_apply]
-  rw [homogeneousEquation, hsmul, map_baseChange, ← UnitGroup.basis_repr_map, map_baseChange,
+  rw [homogeneousEquation, hsmul, Algebra.TensorProduct.map_baseChange_apply,
+    ← Algebra.TensorProduct.basis_repr_map, Algebra.TensorProduct.map_baseChange_apply,
     homogeneousEquation]
 
 end Naturality
@@ -331,7 +344,8 @@ theorem cutsOut_specialEquations :
   intro p x hx
   rw [mem_specialUnitsSubgroup_iff, mem_specialCliffordGroup_iff,
     ← forall_normalizerEquations_iff b hx, mem_even_unitsEquiv_iff]
-  simp only [specialEquations, Set.union_singleton, Set.forall_mem_insert, map_baseChange,
+  simp only [specialEquations, Set.union_singleton, Set.forall_mem_insert,
+    Algebra.TensorProduct.map_baseChange_apply,
     UnitGroup.map_genericElement b hx, and_comm]
 
 end Equations

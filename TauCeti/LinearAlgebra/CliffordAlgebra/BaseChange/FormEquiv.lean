@@ -61,6 +61,17 @@ private theorem tensorVector_algebraMap_comp (x : n → R) :
   simp only [tensorVector_apply, Function.comp_apply, map_sum, map_smul, TensorProduct.tmul_sum,
     TensorProduct.tmul_smul, algebraMap_smul]
 
+/-- A sum `Σᵢⱼ (mᵢ mⱼ) • cᵢⱼ` over an alternating array `c` vanishes: the terms at `(i, j)` and
+`(j, i)` cancel, and the diagonal terms are zero. -/
+private theorem sum_mul_smul_eq_zero_of_alternating {ι S X : Type*} [Fintype ι] [CommSemiring S]
+    [AddCommMonoid X] [Module S X] (m : ι → S) {c : ι → ι → X} (hdiag : ∀ i, c i i = 0)
+    (hswap : ∀ i j, c i j + c j i = 0) : ∑ p : ι × ι, (m p.1 * m p.2) • c p.1 p.2 = 0 := by
+  refine Finset.sum_involution (fun p _ ↦ p.swap) (fun p _ ↦ ?_) (fun p _ hp h ↦ hp ?_)
+    (fun _ _ ↦ Finset.mem_univ _) (fun _ _ ↦ Prod.swap_swap _)
+  · rw [Prod.fst_swap, Prod.snd_swap, mul_comm (m p.2), ← smul_add, hswap, smul_zero]
+  · have h12 : p.1 = p.2 := by simpa using (congrArg Prod.fst h).symm
+    rw [h12, hdiag, smul_zero]
+
 /-- The square of `Σ mᵢ ⊗ ι(eᵢ)` is `q_A(m)`: the products `ι(eᵢ) ι(eⱼ)` differ from the
 coefficients of `q` by an alternating array. -/
 private theorem tensorVector_mul_self (m : n → A) :
@@ -83,14 +94,9 @@ private theorem tensorVector_mul_self (m : n → A) :
     · rw [hdiag, add_zero]
     · rw [add_comm]
       exact hlt h
-  have hzero : ∑ p : n × n, (m p.1 * m p.2) • ((1 : A) ⊗ₜ[R] c p.1 p.2) = 0 := by
-    refine Finset.sum_involution (fun p _ ↦ p.swap) (fun p _ ↦ ?_) (fun p _ hp ↦ ?_)
-      (fun _ _ ↦ Finset.mem_univ _) (fun _ _ ↦ Prod.swap_swap _)
-    · rw [Prod.fst_swap, Prod.snd_swap, mul_comm (m p.2), ← smul_add, ← TensorProduct.tmul_add,
-        hswap, TensorProduct.tmul_zero, smul_zero]
-    · intro h
-      have h12 : p.1 = p.2 := by simpa using (congrArg Prod.fst h).symm
-      exact hp (by rw [h12, hdiag, TensorProduct.tmul_zero, smul_zero])
+  have hzero := sum_mul_smul_eq_zero_of_alternating m (c := fun i j ↦ (1 : A) ⊗ₜ[R] c i j)
+    (fun i ↦ by rw [hdiag, TensorProduct.tmul_zero])
+    (fun i j ↦ by rw [← TensorProduct.tmul_add, hswap, TensorProduct.tmul_zero])
   rw [tensorVector_apply, Finset.sum_mul_sum, ← Finset.sum_product', Finset.univ_product_univ,
     ← sub_eq_zero, ← hzero, baseChangeForm_apply, dotProduct, map_sum]
   simp only [Matrix.mulVec, dotProduct, Finset.mul_sum, map_sum]
@@ -98,11 +104,9 @@ private theorem tensorVector_mul_self (m : n → A) :
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   have halg : algebraMap A (A ⊗[R] CliffordAlgebra q) (m p.1 * (M.map (algebraMap R A) p.1 p.2 *
       m p.2)) = (m p.1 * m p.2) • ((1 : A) ⊗ₜ[R] algebraMap R (CliffordAlgebra q) (M p.1 p.2)) := by
-    rw [Algebra.TensorProduct.algebraMap_apply, TensorProduct.smul_tmul', smul_eq_mul, mul_one,
-      Algebra.algebraMap_eq_smul_one (A := CliffordAlgebra q), ← TensorProduct.smul_tmul,
-      Algebra.smul_def, Algebra.algebraMap_self_apply, Matrix.map_apply]
-    congr 1
-    ring
+    rw [Matrix.map_apply, ← Algebra.TensorProduct.algebraMap_apply',
+      IsScalarTower.algebraMap_apply R A (A ⊗[R] CliffordAlgebra q), Algebra.smul_def, ← map_mul]
+    ring_nf
   rw [halg, smul_mul_smul_comm, Algebra.TensorProduct.tmul_mul_tmul, one_mul, ← smul_sub,
     ← TensorProduct.tmul_sub]
 
@@ -139,44 +143,6 @@ theorem baseChangeFormEquiv_tmul (a : A) (x : CliffordAlgebra q) :
 theorem baseChangeFormEquiv_symm_baseChangeHom (x : CliffordAlgebra q) :
     (baseChangeFormEquiv q A).symm (baseChangeHom q A x) = 1 ⊗ₜ[R] x := by
   rw [AlgEquiv.symm_apply_eq, baseChangeFormEquiv_tmul, one_smul]
-
-/-- `baseChangeHom` commutes with the grade involution. -/
-theorem baseChangeHom_involute (x : CliffordAlgebra q) :
-    baseChangeHom q A (involute x) = involute (baseChangeHom q A x) := by
-  induction x using CliffordAlgebra.induction with
-  | algebraMap r =>
-    simp only [AlgHom.commutes, IsScalarTower.algebraMap_apply R A (CliffordAlgebra _)]
-  | ι x => rw [involute_ι, map_neg, baseChangeHom_ι, involute_ι]
-  | mul x y hx hy => simp only [map_mul, hx, hy]
-  | add x y hx hy => simp only [map_add, hx, hy]
-
-/-- `baseChangeHom` preserves the parity-`i` part. -/
-theorem baseChangeHom_mem_evenOdd {i : ZMod 2} {x : CliffordAlgebra q} (hx : x ∈ evenOdd q i) :
-    baseChangeHom q A x ∈ evenOdd (baseChangeForm q A) i := by
-  have hpow : ∀ (k : ℕ) (y : CliffordAlgebra q), y ∈ LinearMap.range (ι q) ^ k →
-      baseChangeHom q A y ∈ LinearMap.range (ι (baseChangeForm q A)) ^ k := by
-    intro k
-    induction k with
-    | zero =>
-      intro y hy
-      rw [pow_zero] at hy ⊢
-      obtain ⟨r, rfl⟩ := Submodule.mem_one.mp hy
-      exact Submodule.mem_one.mpr ⟨algebraMap R A r, by
-        rw [AlgHom.commutes, ← IsScalarTower.algebraMap_apply]⟩
-    | succ k ih =>
-      intro y hy
-      rw [pow_succ] at hy ⊢
-      refine Submodule.mul_induction_on hy (fun a ha b hb ↦ ?_) fun a b ha hb ↦ ?_
-      · obtain ⟨m, rfl⟩ := hb
-        rw [map_mul, baseChangeHom_ι]
-        exact Submodule.mul_mem_mul (ih a ha) (LinearMap.mem_range_self _ _)
-      · rw [map_add]
-        exact add_mem ha hb
-  rw [evenOdd] at hx
-  induction hx using Submodule.iSup_induction' with
-  | mem k y hy => exact Submodule.mem_iSup_of_mem k (hpow k y hy)
-  | zero => simp only [map_zero, zero_mem]
-  | add y z _ _ hy hz => simpa only [map_add] using add_mem hy hz
 
 /-- `baseChangeFormEquiv` carries the scalar extension of the grade involution of `C(q)` to the
 grade involution of `C(q_A)`. -/

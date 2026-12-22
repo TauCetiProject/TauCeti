@@ -19,8 +19,9 @@ assumes `2` invertible. The inclusion `R^n → A^n` sends `q` to `q_A`
 (`QuadraticForm.baseChangeForm_algebraMap_comp`), so it induces a morphism of `R`-algebras
 `CliffordAlgebra.baseChangeHom q A : C(q) → C(q_A)` with `ι(x) ↦ ι(x_A)`. This is the
 characteristic-free analogue of Mathlib's `CliffordAlgebra.ofBaseChangeAux`, which is stated for
-Mathlib's `QuadraticForm.baseChange` and so needs `2` invertible. It preserves the even part and
-commutes with `reverse`, and `ι(A^n)` is the `A`-span of the images of the coordinate vectors.
+Mathlib's `QuadraticForm.baseChange` and so needs `2` invertible. It preserves the `ℤ/2`-grading
+and commutes with the grade involution and with `reverse`, and `ι(A^n)` is the `A`-span of the
+images of the coordinate vectors.
 
 ## Main results
 
@@ -28,8 +29,10 @@ commutes with `reverse`, and `ι(A^n)` is the `A`-span of the images of the coor
   `CliffordAlgebra.baseChangeHom_ι`.
 * `CliffordAlgebra.ι_eq_sum_smul_baseChangeHom`: every vector of `ι(A^n)` is an `A`-linear
   combination of images of the coordinate vectors.
-* `CliffordAlgebra.baseChangeHom_mem_even`, `CliffordAlgebra.baseChangeHom_reverse`: it preserves
-  the even part and commutes with `reverse`.
+* `CliffordAlgebra.baseChangeHom_mem_evenOdd`, `CliffordAlgebra.baseChangeHom_mem_even`: it
+  preserves the `ℤ/2`-grading and the even part.
+* `CliffordAlgebra.baseChangeHom_involute`, `CliffordAlgebra.baseChangeHom_reverse`: it commutes
+  with the grade involution and with `reverse`.
 * `CliffordAlgebra.baseChangeHom_self`, `CliffordAlgebra.baseChangeHom_baseChangeHom`:
   functoriality in `A`. Over `A = R` it is the identity, and for a tower `R → A → B` the
   composite `C(q) → C(q_A) → C((q_A)_B)` is `C(q) → C(q_B)`, both up to the identification of
@@ -83,20 +86,47 @@ theorem ι_eq_sum_smul_baseChangeHom (m : n → A) :
     simp
   · simp [hj, Ne.symm hj]
 
-/-- `baseChangeHom` preserves the even part. -/
-theorem baseChangeHom_mem_even {x : CliffordAlgebra q} (hx : x ∈ even q) :
-    baseChangeHom q A x ∈ even (baseChangeForm q A) := by
-  rw [← Subalgebra.mem_toSubmodule, even_toSubmodule] at hx ⊢
-  induction x, hx using even_induction with
-  | algebraMap r =>
-    rw [AlgHom.commutes, IsScalarTower.algebraMap_apply R A]
-    exact SetLike.algebraMap_mem_graded _ _
+/-- `baseChangeHom` preserves the parity-`i` part. -/
+theorem baseChangeHom_mem_evenOdd {i : ZMod 2} {x : CliffordAlgebra q} (hx : x ∈ evenOdd q i) :
+    baseChangeHom q A x ∈ evenOdd (baseChangeForm q A) i := by
+  induction x, hx using evenOdd_induction with
+  | range_ι_pow v hv =>
+    have hpow {k : ℕ} {y : CliffordAlgebra q} (hy : y ∈ LinearMap.range (ι q) ^ k) :
+        baseChangeHom q A y ∈ LinearMap.range (ι (baseChangeForm q A)) ^ k := by
+      induction hy using Submodule.pow_induction_on_left' with
+      | algebraMap r =>
+        rw [AlgHom.commutes, IsScalarTower.algebraMap_apply R A, pow_zero]
+        exact Submodule.algebraMap_mem _
+      | add x y k _ _ hx hy =>
+        rw [map_add]
+        exact add_mem hx hy
+      | mem_mul m hm k x _ hx =>
+        obtain ⟨m, rfl⟩ := hm
+        rw [map_mul, baseChangeHom_ι, pow_succ']
+        exact Submodule.mul_mem_mul (LinearMap.mem_range_self _ _) hx
+    exact Submodule.mem_iSup_of_mem ⟨i.val, i.natCast_zmod_val⟩ (hpow hv)
   | add x y _ _ hx hy =>
     rw [map_add]
     exact add_mem hx hy
   | ι_mul_ι_mul m₁ m₂ x _ hx =>
     rw [map_mul, map_mul, baseChangeHom_ι, baseChangeHom_ι]
-    simpa only [add_zero] using SetLike.mul_mem_graded (ι_mul_ι_mem_evenOdd_zero _ _ _) hx
+    simpa only [zero_add] using SetLike.mul_mem_graded (ι_mul_ι_mem_evenOdd_zero _ _ _) hx
+
+/-- `baseChangeHom` preserves the even part. -/
+theorem baseChangeHom_mem_even {x : CliffordAlgebra q} (hx : x ∈ even q) :
+    baseChangeHom q A x ∈ even (baseChangeForm q A) := by
+  rw [← Subalgebra.mem_toSubmodule, even_toSubmodule] at hx ⊢
+  exact baseChangeHom_mem_evenOdd hx
+
+/-- `baseChangeHom` commutes with the grade involution. -/
+theorem baseChangeHom_involute (x : CliffordAlgebra q) :
+    baseChangeHom q A (involute x) = involute (baseChangeHom q A x) := by
+  induction x using CliffordAlgebra.induction with
+  | algebraMap r =>
+    simp only [AlgHom.commutes, IsScalarTower.algebraMap_apply R A (CliffordAlgebra _)]
+  | ι x => rw [involute_ι, map_neg, baseChangeHom_ι, involute_ι]
+  | mul x y hx hy => simp only [map_mul, hx, hy]
+  | add x y hx hy => simp only [map_add, hx, hy]
 
 /-- `baseChangeHom` commutes with `reverse`. -/
 theorem baseChangeHom_reverse (x : CliffordAlgebra q) :
