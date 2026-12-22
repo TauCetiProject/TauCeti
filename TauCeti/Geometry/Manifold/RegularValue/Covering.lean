@@ -72,11 +72,12 @@ theorem IsRegularValue.isLocalHomeomorphOn_preimage [BoundarylessManifold I M]
     (hy.isRegularPoint x.property).isLocalDiffeomorphAt hdim hf hn
       BoundarylessManifold.isInteriorPoint
 
-variable [FiniteDimensional 𝕜 E'] [T2Space M] [BoundarylessManifold I M]
+variable [T2Space M] [BoundarylessManifold I M]
 
-/-- A proper `C^n` map between finite-dimensional manifolds of equal dimension covers its
-regular values. The covering need not be surjective: values outside the image have empty fibre.
-The source is boundaryless; the target may have boundary or corners. -/
+/-- A proper `C^n` map, `1 ≤ n`, from a finite-dimensional manifold, whose source and target model
+spaces have the same `Module.finrank`, covers its regular values. The covering need not be
+surjective: values outside the image have empty fibre. The source is boundaryless; the target may
+have boundary or corners. -/
 theorem isCoveringMapOn_setOf_isRegularValue
     (hdim : Module.finrank 𝕜 E = Module.finrank 𝕜 E') (hf : ContMDiff I J n f) (hn : 1 ≤ n)
     (hp : IsProperMap f) : IsCoveringMapOn f {y | IsRegularValue I J f y} := by
@@ -104,6 +105,13 @@ theorem IsRegularValue.exists_trivialization_contMDiffOn_symm
   have : Nonempty (f ⁻¹' {y}) := by
     obtain ⟨x, hx⟩ := hyf
     exact ⟨⟨x, hx⟩⟩
+  -- The derivative at a point of the fibre maps onto the target model space, which is therefore
+  -- finite-dimensional.
+  have : FiniteDimensional 𝕜 E' := by
+    obtain ⟨⟨x, hx⟩⟩ := ‹Nonempty (f ⁻¹' {y})›
+    have : FiniteDimensional 𝕜 (TangentSpace I x) := inferInstanceAs (FiniteDimensional 𝕜 E)
+    exact Module.Finite.of_surjective (mfderiv I J f x).toLinearMap
+      (isRegularPoint_iff.1 (hy.isRegularPoint hx))
   let h := isCoveringMapOn_setOf_isRegularValue hdim hf hn hp y hy
   let t := h.toTrivialization.restrOpen {z | IsRegularValue I J f z}
     (isOpen_setOf_isRegularValue_of_isClosedMap hf hn hp.isClosedMap)

@@ -196,29 +196,19 @@ theorem isRegularPoint_iff_surjective_fderivWithin [IsManifold I 1 M] [IsManifol
     (hfx : f x ∈ (chartAt H' y₀).source) :
     IsRegularPoint I J f x ↔ Surjective (fderivWithin 𝕜
       (extChartAt J y₀ ∘ f ∘ (extChartAt I x₀).symm) (range I) (extChartAt I x₀ x)) := by
-  by_cases hf : MDifferentiableAt I J f x
-  swap
-  · -- Then the coordinate expression is not differentiable either, and both derivatives are `0`.
-    have hd := fun hd ↦ hf ((mdifferentiableAt_iff_of_mem_source hx hfx).2 ⟨hc, hd⟩)
-    rw [isRegularPoint_iff, mfderiv_zero_of_not_mdifferentiableAt hf,
-      fderivWithin_zero_of_not_differentiableWithinAt hd]
-    -- Both sides say that the zero map is surjective, that is, that every `v` is `0`. The tangent
-    -- space `TangentSpace J (f x)` is `E'` by definition.
-    simp only [Surjective, zero_apply, exists_const]
-    exact Iff.rfl
   have hx' : x ∈ (extChartAt I x₀).source := by rwa [extChartAt_source]
   have hfx' : f x ∈ (extChartAt J y₀).source := by rwa [extChartAt_source]
-  have hmem : extChartAt I x₀ x ∈ range I :=
-    extChartAt_target_subset_range x₀ ((extChartAt I x₀).map_source hx')
-  rw [(hf.hasMFDerivAt.hasFDerivWithinAt_of_mem_source hx hfx).fderivWithin
-    (I.uniqueDiffOn _ hmem)]
-  -- Both chart derivatives are invertible, so they do not affect surjectivity. The coercion of a
-  -- composite of continuous linear maps is the composite of their coercions.
-  obtain ⟨A, hA⟩ := isInvertible_mfderiv_extChartAt (I := J) hfx'
-  obtain ⟨B, hB⟩ := isInvertible_mfderivWithin_extChartAt_symm (I := I)
-    ((extChartAt I x₀).map_source hx')
-  rw [← hA, ← hB, isRegularPoint_iff]
-  exact ((EquivLike.comp_surjective _ A).trans (EquivLike.surjective_comp B _)).symm
+  rw [hc.fderivWithin_extChartAt_comp_extChartAt_symm hx' hfx', isRegularPoint_iff]
+  -- Both tangent coordinate changes are invertible, so they do not affect surjectivity.
+  have hy₀ := mem_extChartAt_source (I := J) (f x)
+  have hxx := mem_extChartAt_source (I := I) x
+  have hT : Bijective (tangentCoordChange J (f x) y₀ (f x)) :=
+    bijective_iff_has_inverse.2 ⟨tangentCoordChange J y₀ (f x) (f x),
+      tangentCoordChange_tangentCoordChange hy₀ hfx',
+      tangentCoordChange_tangentCoordChange hfx' hy₀⟩
+  have hS : Surjective (tangentCoordChange I x₀ x x) := fun v ↦
+    ⟨tangentCoordChange I x x₀ x v, tangentCoordChange_tangentCoordChange hxx hx' v⟩
+  exact ((Surjective.of_comp_iff' hT _).trans (Surjective.of_comp_iff _ hS)).symm
 
 /-- For a map into a normed space, regularity is surjectivity of the vector-valued manifold
 derivative. The canonical target tangent-space identification preserves surjectivity. -/
