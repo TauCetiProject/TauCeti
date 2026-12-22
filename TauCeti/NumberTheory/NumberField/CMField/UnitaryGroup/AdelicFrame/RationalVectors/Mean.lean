@@ -8,13 +8,11 @@ module
 public import TauCeti.MeasureTheory.Measure.Haar.Quotient
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.CompactQuotient.Matrix
-public import TauCeti.NumberTheory.NumberField.Global.Adeles.MulVec.Uncurry
 import TauCeti.LinearAlgebra.Matrix.Bilinear
 import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 import TauCeti.MeasureTheory.Group.FundamentalDomain.Compact
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.RationalVectors.FundamentalDomain
 import TauCeti.Topology.Algebra.Group.Quotient.Basic
-import TauCeti.Topology.Algebra.Group.Quotient.Periodic
 import Mathlib.MeasureTheory.Integral.Prod
 
 /-!
