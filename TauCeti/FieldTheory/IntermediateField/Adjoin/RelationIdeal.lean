@@ -22,19 +22,21 @@ ideal `V.relationIdeal` of the symmetric algebra `Sym V`: the kernel of the eval
 homogeneous, and a form of degree `n` lies in it exactly when its value in `F` vanishes
 (`Submodule.mem_relationIdeal_iff_of_mem_homogeneousSubmodule`).
 
-A linear automorphism `g` of `V` is a projective transformation of the projective space of `V`.
+A linear automorphism `g` of `V` induces a projective transformation of the projective space of `V`.
 That it preserves the image of the rational map is expressed by `Sym g` carrying
 `V.relationIdeal` onto itself. This file shows that, when the ratios `s / t` of the elements of
-`V` by a nonzero `t ∈ V` generate `F`, these projective transformations are exactly the twisted
-field automorphisms: `g` preserves the relations of `V` if and only if there are a `k`-automorphism
+`V` by a nonzero `t ∈ V` generate `F`, the linear automorphisms preserving the relations are
+exactly the twisted field automorphisms: there are a `k`-automorphism
 `σ` of `F` and a `c ∈ F` with `g s = c σ(s)` for every `s ∈ V`
 (`Submodule.comap_map_relationIdeal_eq_iff`). The automorphism `σ` sends `s / t` to
 `g s / g t`; that it is well defined is the content of the theorem, and comes from homogenizing
 polynomial relations among the ratios.
 
-For a complete linear system `V = L(D)` of a function field whose sections generate `F`, this
-identifies the projective transformations preserving the image of the curve in the projective
-space of `L(D)` with automorphisms of the function field.
+Here `c ≠ 0` and `c σ(V) = V`. A projective identification with the field automorphisms admitting
+such a twist additionally requires every nonzero multiplier `c` with `cV = V` to be a nonzero
+`k`-scalar. This holds for nonzero finite-dimensional `V` when `k` is integrally closed in `F`.
+The function-field applications, including the identification for large pluricanonical systems,
+are in `TauCeti.FieldTheory.FunctionField.Automorphism.ProjectiveStabilizer`.
 
 ## Main declarations
 
@@ -235,9 +237,9 @@ theorem exists_algEquiv_of_comap_map_relationIdeal_eq (ht : t ∈ V) (ht0 : t �
 `k`-subspace of `F` and `t ∈ V` nonzero, such that the ratios `s / t`, `s ∈ V`, generate `F`
 over `k`. A linear automorphism `g` of `V` induces a map `Sym g` carrying the ideal of relations
 of `V` onto itself exactly when `g` is `s ↦ c σ(s)` for a `k`-automorphism `σ` of `F` and some
-`c ∈ F`. In projective terms, the projective transformations of the projective space of `V`
-preserving the image of the rational map defined by `V` are the automorphisms of `F` that carry
-the linear system `V` to itself. -/
+`c ∈ F`. Here `c ≠ 0` and the twisted map satisfies `c σ(V) = V`. Identifying the projective
+stabilizer with the field automorphisms admitting such a twist additionally requires that every
+nonzero multiplier preserving `V` be a nonzero `k`-scalar. -/
 theorem comap_map_relationIdeal_eq_iff (ht : t ∈ V) (ht0 : t ≠ 0)
     (hgen : IntermediateField.adjoin k ((· / t) '' (V : Set F)) = ⊤) (g : V ≃ₗ[k] V) :
     V.relationIdeal.comap (SymmetricAlgebra.map k (g : V →ₗ[k] V)) = V.relationIdeal ↔
