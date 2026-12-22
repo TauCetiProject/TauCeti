@@ -114,9 +114,7 @@ theorem existsUnique_dotAction_add_weylVector_mem_fundamentalAlcove_levelPairing
     have hpos := ((P.mem_fundamentalAlcove_levelPairing_iff hd ℓ b).mp hfA i
       (b.isPos_of_mem_support hi)).1
     rw [hn, Int.cast_pos] at hpos
-    refine ⟨(n - 1).toNat, ?_⟩
-    rw [map_sub, hn, coroot'_weylVector P b hi, ← Int.cast_natCast,
-      Int.toNat_of_nonneg (by omega : (0 : ℤ) ≤ n - 1), Int.cast_sub, Int.cast_one]
+    exact exists_natCast_eq_coroot'_sub_weylVector P b hi hn hpos
   · rintro y ⟨⟨-, hyA⟩, g, hg, rfl⟩
     rw [AffineEquiv.dotAction_apply, sub_add_cancel] at hyA
     rw [AffineEquiv.dotAction_apply,

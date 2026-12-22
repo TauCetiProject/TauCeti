@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Vector
-import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 
 /-!
 # Values of a coroot on the strictly dominant integral weights
@@ -32,12 +31,12 @@ open TauCeti
 
 namespace RootPairing.Base
 
-variable {ι K M N : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
-  [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N] [Finite ι]
-  {P : RootPairing ι K M N} [P.IsCrystallographic] [P.IsReduced] [Invertible (2 : K)] (b : P.Base)
+variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
+  [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Finite ι]
+  {P : RootPairing ι R M N} [P.IsCrystallographic] [P.IsReduced] [Invertible (2 : R)] (b : P.Base)
 
-/-- In a finite, reduced, crystallographic root pairing over a linearly ordered field, if `β^∨`
-takes the value `1` on a dominant integral weight `u`, then every natural number
+/-- In a finite, reduced, crystallographic root pairing over a linearly ordered commutative
+ring, if `β^∨` takes the value `1` on a dominant integral weight `u`, then every natural number
 `k ≥ ⟨ρ, β^∨⟩` is `⟨z + ρ, β^∨⟩` for a dominant integral `z`. -/
 theorem exists_dominant_coroot'_add_weylVector_eq_natCast_of_eq_one {j : ι} {k : ℕ}
     (hj : P.coroot' j (weylVector P b) ≤ k) {u : M}
@@ -52,11 +51,11 @@ theorem exists_dominant_coroot'_add_weylVector_eq_natCast_of_eq_one {j : ι} {k 
   refine ⟨m • u, fun i hi ↦ ?_, ?_⟩
   · obtain ⟨n, hn⟩ := hu i hi
     exact ⟨m * n, by rw [map_nsmul, hn, nsmul_eq_mul, Nat.cast_mul]⟩
-  · have : (m : K) = k - c := by exact_mod_cast hm.symm
+  · have : (m : R) = k - c := by exact_mod_cast hm.symm
     rw [map_add, map_nsmul, hu1, hc, nsmul_one, this, sub_add_cancel]
 
-/-- In a finite, reduced, crystallographic root pairing over a linearly ordered field, if `β^∨`
-takes the values `2` and `3` on dominant integral weights `u` and `v`, then every
+/-- In a finite, reduced, crystallographic root pairing over a linearly ordered commutative
+ring, if `β^∨` takes the values `2` and `3` on dominant integral weights `u` and `v`, then every
 natural number `k ≥ ⟨ρ, β^∨⟩ + 2` is `⟨z + ρ, β^∨⟩` for a dominant integral `z`. For `β^∨` the
 highest coroot this applies in types `E₈`, `F₄` and `G₂`, where no value on a fundamental weight is
 `1`. The bound cannot be lowered to `⟨ρ, β^∨⟩ + 1`, which is `30` for `E₈` and is not a value. -/
@@ -80,8 +79,9 @@ theorem exists_dominant_coroot'_add_weylVector_eq_natCast_of_eq_two_of_eq_three 
   · obtain ⟨n, hn⟩ := hu i hi
     obtain ⟨m, hm⟩ := hv i hi
     exact ⟨r * n + s * m, by
-      rw [map_add, map_nsmul, map_nsmul, hn, hm]; simp only [nsmul_eq_mul]; push_cast; rfl⟩
-  · have : (k : K) - c = 2 * r + 3 * s := by exact_mod_cast hrs
+      rw [map_add, map_nsmul, map_nsmul, hn, hm, nsmul_eq_mul, nsmul_eq_mul, Nat.cast_add,
+        Nat.cast_mul, Nat.cast_mul]⟩
+  · have : (k : R) - c = 2 * r + 3 * s := by exact_mod_cast hrs
     rw [map_add, map_add, map_nsmul, map_nsmul, hu2, hv3, hc, nsmul_eq_mul, nsmul_eq_mul]
     linear_combination -this
 

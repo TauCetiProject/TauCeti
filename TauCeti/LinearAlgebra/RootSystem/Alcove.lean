@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Convex.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Affine.CartanMatrix
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.CoweightLattice.Basis
+import TauCeti.LinearAlgebra.RootSystem.Dominance
 
 /-!
 # The fundamental alcove of a base
@@ -82,6 +83,8 @@ open dominant chamber of the flipped pairing `P.flip`, which contains `A`.
   fundamental alcove is the set of points at which every affine simple root is nonnegative.
 * `RootPairing.Base.sum_affineMarks_mul_affineSimpleRoot`: the null-root relation `∑ₖ mₖ aₖ = 1`,
   where the marks `mₖ` are the coefficients of `θ` and `m₀ = 1`.
+* `RootPairing.Base.root'_sub_eq_affineSimpleRoot_or_eq_neg`: a point of the open facet of a wall of
+  the fundamental alcove lies on no other affine root hyperplane.
 * `RootPairing.Base.exists_affineSimpleRoot_eq_of_height_eq_one`: an affine root `α + n` of height
   `ht(α) + n (ht(θ) + 1) = 1` is an affine simple root.
 * `RootPairing.Base.affineSimpleRoot_fundamentalCoweightBasis_of_mem_specialNodes` and
@@ -470,6 +473,98 @@ theorem Base.exists_mem_coweightLattice_affineSimpleRoot_eq {k : Option b.suppor
     simp [b.affineSimpleRoot_fundamentalCoweightBasis_of_mem_specialNodes hk, hl]
 
 end AffineSimpleRoot
+
+/-! ### The open facets of the fundamental alcove -/
+
+section Facet
+
+variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] [AddCommGroup M]
+  [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N} (b : P.Base) [Finite ι]
+  [Nonempty ι]
+
+namespace Base
+
+/-- A point of the open facet of the `k`-th wall of the fundamental alcove, where `aₖ` is zero and
+the other affine simple roots are positive, lies in the closed fundamental alcove. -/
+theorem mem_closedFundamentalAlcove_of_affineSimpleRoot_eq_zero {k : Option b.support} {z : N}
+    (hz0 : b.affineSimpleRoot k z = 0) (hz : ∀ l ≠ k, 0 < b.affineSimpleRoot l z) :
+    z ∈ closedFundamentalAlcove P b :=
+  (mem_closedFundamentalAlcove_iff_forall_affineSimpleRoot_nonneg b).mpr fun l ↦ by
+    rcases eq_or_ne l k with rfl | h
+    exacts [hz0.ge, (hz l h).le]
+
+variable [P.IsCrystallographic] [P.IsReduced] [P.IsIrreducible]
+
+/-- The value of a positive root at a point of the open facet of a wall of the fundamental alcove is
+an integer only if the hyperplane is that wall. -/
+private theorem root'_sub_eq_of_isPos {k : Option b.support} {z : N}
+    (hz0 : b.affineSimpleRoot k z = 0) (hz : ∀ l ≠ k, 0 < b.affineSimpleRoot l z) {j : ι}
+    (hj : b.IsPos j) {m : ℤ} (h : P.root' j z = m) :
+    (∀ x, P.root' j x - m = b.affineSimpleRoot k x) ∨
+      ∀ x, P.root' j x - m = -b.affineSimpleRoot k x := by
+  rcases k with _ | ⟨i, hi⟩
+  · -- the wall `θ = 1`: every simple root is positive at `z`
+    have hpos : ∀ i ∈ b.support, 0 < P.root' i z := fun i hi ↦ by
+      simpa using hz (some ⟨i, hi⟩) (by simp)
+    have hθ : P.root' b.highestRoot z = 1 := by
+      rw [affineSimpleRoot_none] at hz0; linarith
+    have h0 : 0 < m := by
+      have := root'_pos_of_isPos hpos hj
+      rw [h] at this
+      exact_mod_cast this
+    have h1 : m ≤ 1 := by
+      have := root'_le_root'_highestRoot (fun i hi ↦ (hpos i hi).le) j
+      rw [h, hθ] at this
+      exact_mod_cast this
+    obtain rfl : m = 1 := by omega
+    obtain rfl : j = b.highestRoot := by
+      by_contra hne
+      have := P.toLinearMap_apply_lt_of_rootLE_of_ne b
+        ((P.rootLE_iff_sub_mem_posRootCone b).mpr (b.root_highestRoot_sub_mem_posRootCone j))
+        (P.root.injective.ne hne) hpos
+      simp only [root'] at h hθ
+      rw [h, hθ, Int.cast_one] at this
+      exact lt_irrefl _ this
+    exact .inr fun x ↦ by simp
+  · -- the wall `αᵢ = 0`
+    have hzi : P.root' i z = 0 := by simpa using hz0
+    have hpos : ∀ l ∈ b.support, l ≠ i → 0 < P.root' l z := fun l hl hli ↦ by
+      simpa using hz (some ⟨l, hl⟩) (by simpa using hli)
+    have hnn : ∀ l ∈ b.support, 0 ≤ P.root' l z := fun l hl ↦ by
+      rcases eq_or_ne l i with rfl | h
+      exacts [hzi.ge, (hpos l hl h).le]
+    have hθ : P.root' b.highestRoot z < 1 := by simpa using hz none (by simp)
+    have h1 : m < 1 := by
+      have := (root'_le_root'_highestRoot hnn j).trans_lt hθ
+      rw [h] at this
+      exact_mod_cast this
+    obtain rfl : j = i := by
+      by_contra hne
+      have := b.root'_pos_of_isPos_of_ne hi hzi.ge hpos hj hne
+      rw [h, Int.cast_pos] at this
+      omega
+    obtain rfl : m = 0 := by exact_mod_cast h.symm.trans hzi
+    exact .inl fun x ↦ by simp
+
+/-- **A point of the open facet of the `k`-th wall of the fundamental alcove lies on no other affine
+root hyperplane**, for a finite, reduced, irreducible, crystallographic root pairing: if `αⱼ(z) = m`
+for an integer `m`, then `αⱼ - m` is `aₖ` or `-aₖ`. -/
+theorem root'_sub_eq_affineSimpleRoot_or_eq_neg {k : Option b.support} {z : N}
+    (hz0 : b.affineSimpleRoot k z = 0) (hz : ∀ l ≠ k, 0 < b.affineSimpleRoot l z) {j : ι} {m : ℤ}
+    (h : P.root' j z = m) :
+    (∀ x, P.root' j x - m = b.affineSimpleRoot k x) ∨
+      ∀ x, P.root' j x - m = -b.affineSimpleRoot k x := by
+  let := P.indexNeg
+  rcases IsPos.or_neg b j with hj | hj
+  · exact b.root'_sub_eq_of_isPos hz0 hz hj h
+  · have hx (x : N) : P.root' (-j) x = -P.root' j x := by simp [root']
+    rcases b.root'_sub_eq_of_isPos hz0 hz hj (m := -m) (by rw [hx, h, Int.cast_neg]) with h' | h'
+    · exact .inr fun x ↦ by have := h' x; rw [hx, Int.cast_neg] at this; linarith
+    · exact .inl fun x ↦ by have := h' x; rw [hx, Int.cast_neg] at this; linarith
+
+end Base
+
+end Facet
 
 /-! ### Nonemptiness -/
 
