@@ -33,8 +33,8 @@ sympathetic Vector Spaces on which Banach–Colmez spaces are built. When `C` is
 algebraically closed, `C` itself is a sympathetic algebra (`TauCeti.SympatheticAlgebra.point`), the
 point at which those functors are evaluated to recover their `C`-points. It is an initial object
 (`TauCeti.SympatheticAlgebra.isInitialPoint`): the structure map `C → Λ` is the only continuous
-`C`-algebra map, so a functor on sympathetic algebras is determined on constants by its value at
-the point.
+`C`-algebra map, so a natural transformation out of a constant functor on sympathetic algebras
+is determined by its component at the point (`TauCeti.SympatheticVectorSpace.constHomEquiv`).
 
 ## Main definitions
 

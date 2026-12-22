@@ -8,6 +8,7 @@ module
 public import Mathlib.CategoryTheory.Adjunction.Basic
 public import Mathlib.CategoryTheory.Functor.Const
 public import Mathlib.CategoryTheory.Limits.Shapes.IsTerminal
+public import Mathlib.CategoryTheory.Linear.FunctorCategory
 public import Mathlib.CategoryTheory.Products.Basic
 public import Mathlib.CategoryTheory.Whiskering
 
@@ -26,6 +27,8 @@ This file supplements `Mathlib.CategoryTheory.Functor.Const` with:
   transformation from a constant functor `X` to `F` is the same as a morphism `X ⟶ F.obj i`.
   Mathlib's `CategoryTheory.constantPresheafAdj`, evaluation of presheaves at a terminal object,
   is the case `J = Cᵒᵖ`.
+* `CategoryTheory.Limits.IsInitial.constEvaluationHomLinearEquiv`: for an `R`-linear category `C`,
+  the bijection of `CategoryTheory.Limits.IsInitial.constEvaluationAdj` is `R`-linear.
 -/
 
 public section
@@ -120,5 +123,32 @@ theorem constEvaluationAdj_homEquiv_symm_apply_app {X : C} {F : J ⥤ C} (g : X 
     (j : J) :
     dsimp% (((h.constEvaluationAdj C).homEquiv X F).symm g).app j = g ≫ F.map (h.to j) := by
   simp [Adjunction.homEquiv_counit]
+
+variable (R : Type*) [Semiring R] [Preadditive C] [Linear R C]
+
+/-- For an `R`-linear category `C` and an initial object `i` of `J`, taking the component at `i`
+is an `R`-linear bijection from natural transformations `(Functor.const J).obj X ⟶ F` to morphisms
+`X ⟶ F.obj i`: the bijection of `CategoryTheory.Limits.IsInitial.constEvaluationAdj`. -/
+def constEvaluationHomLinearEquiv (X : C) (F : J ⥤ C) :
+    ((Functor.const J).obj X ⟶ F) ≃ₗ[R] (X ⟶ F.obj i) :=
+  { (h.constEvaluationAdj C).homEquiv X F with
+    map_add' _ _ := by simp
+    map_smul' _ _ := by simp }
+
+/-- `CategoryTheory.Limits.IsInitial.constEvaluationHomLinearEquiv` takes a natural
+transformation out of a constant functor to its component at the initial object. -/
+@[simp]
+theorem constEvaluationHomLinearEquiv_apply {X : C} {F : J ⥤ C}
+    (f : (Functor.const J).obj X ⟶ F) :
+    h.constEvaluationHomLinearEquiv R X F f = f.app i := by
+  simp [constEvaluationHomLinearEquiv]
+
+/-- The inverse of `CategoryTheory.Limits.IsInitial.constEvaluationHomLinearEquiv` extends
+`g : X ⟶ F.obj i` to the natural transformation with component `g ≫ F.map (h.to j)` at `j`. -/
+@[simp]
+theorem constEvaluationHomLinearEquiv_symm_apply_app {X : C} {F : J ⥤ C} (g : X ⟶ F.obj i)
+    (j : J) :
+    ((h.constEvaluationHomLinearEquiv R X F).symm g).app j = g ≫ F.map (h.to j) := by
+  simp [constEvaluationHomLinearEquiv]
 
 end CategoryTheory.Limits.IsInitial
