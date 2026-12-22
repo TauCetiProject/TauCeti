@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Dynamics.CDense
 public import TauCeti.Dynamics.LocalProduct
 public import TauCeti.Dynamics.SpectralDecomposition
 public import Mathlib.Dynamics.PeriodicPts.Defs
 
 import Mathlib.SetTheory.Cardinal.Finite
-import Mathlib.Topology.MetricSpace.ProperSpace.Lemmas
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Dynamics.LocalProduct.Shadowing
 import TauCeti.Dynamics.PeriodicPts.Basic
@@ -41,10 +41,9 @@ the pieces, and shadowing the chains gives mixing.
 
 * `Homeomorph.HasHyperbolicLocalProductStructure.exists_isSpectralDecomposition`: existence of the
   spectral decomposition.
-* `Homeomorph.IsSpectralDecomposition.subset_closure_unstable`: for a homeomorphism with hyperbolic
-  local product structure, if `f^[r]` maps a piece `P i` to itself, then for every periodic point
-  `p ∈ P i` the points of `P i` whose backward orbit under `f^[r]` is asymptotic to that of `p` are
-  dense in `P i`. This is Bowen's C-density.
+* `Homeomorph.IsSpectralDecomposition.isCDenseOn_pow`: for a homeomorphism with hyperbolic local
+  product structure, a power `f ^ r` that maps a piece `P i` to itself is C-dense on `P i`
+  (`Homeomorph.IsCDenseOn`).
 
 ## References
 
@@ -112,6 +111,16 @@ private theorem exists_pos_forall_chain_periodicPts (hf : f.HasHyperbolicLocalPr
       _ < ε := (hK _ (hle hA)).1
   exact h₁.trans (h₂.trans h₃)
 
+/-- If the periodic points are dense, then close to every point `a` there is a periodic point whose
+image under `f^[N]` is close to that of `a`. -/
+private theorem exists_periodicPts_dist_lt (hper : Dense (periodicPts f)) (N : ℕ) (a : X) {η : ℝ}
+    (hη : 0 < η) : ∃ p ∈ periodicPts f, dist a p < η ∧ dist (f^[N] a) (f^[N] p) < η := by
+  obtain ⟨p, ⟨hpa, hpN⟩, hp⟩ := hper.inter_open_nonempty
+    (Metric.ball a η ∩ f^[N] ⁻¹' Metric.ball (f^[N] a) η)
+    (Metric.isOpen_ball.inter (Metric.isOpen_ball.preimage (f.continuous.iterate N)))
+    ⟨a, Metric.mem_ball_self hη, Metric.mem_ball_self hη⟩
+  exact ⟨p, hp, Metric.mem_ball'.1 hpa, Metric.mem_ball'.1 hpN⟩
+
 /-- If moreover the periodic points are dense, there are chains of every iterate between any two
 points that are close to each other. -/
 private theorem exists_pos_forall_chain (hf : f.HasHyperbolicLocalProductStructure)
@@ -120,24 +129,17 @@ private theorem exists_pos_forall_chain (hf : f.HasHyperbolicLocalProductStructu
   obtain ⟨e, he, h⟩ := exists_pos_forall_chain_periodicPts hf
   refine ⟨e, he, fun N hN x y hxy ↦ chainReachable_iff.2 fun ε hε ↦ ?_⟩
   have hη : 0 < (e - dist x y) / 2 := by linarith
-  obtain ⟨p, ⟨hpx, hpε⟩, hp⟩ := hper.inter_open_nonempty
-    (Metric.ball x ((e - dist x y) / 2) ∩ f^[N] ⁻¹' Metric.ball (f^[N] x) ε)
-    (Metric.isOpen_ball.inter (Metric.isOpen_ball.preimage (f.continuous.iterate N)))
-    ⟨x, Metric.mem_ball_self hη, Metric.mem_ball_self hε⟩
-  obtain ⟨q, ⟨hqy, hqε⟩, hq⟩ := hper.inter_open_nonempty
-    (Metric.ball y ((e - dist x y) / 2) ∩ Metric.ball y ε)
-    (Metric.isOpen_ball.inter Metric.isOpen_ball) ⟨y, Metric.mem_ball_self hη,
-      Metric.mem_ball_self hε⟩
-  rw [Metric.mem_ball] at hpx hqy hqε
-  rw [mem_preimage, Metric.mem_ball'] at hpε
+  obtain ⟨p, hp, hpx, hpε⟩ := exists_periodicPts_dist_lt hper N x (lt_min hη hε)
+  obtain ⟨q, hq, hqy, -⟩ := exists_periodicPts_dist_lt hper N y (lt_min hη hε)
+  rw [lt_min_iff] at hpx hpε hqy
   have hqp : dist q p < e := by
-    linarith [dist_triangle4 q y x p, dist_comm x y, dist_comm x p]
-  have h₁ : EpsilonChain f^[N] ε x p := (EpsilonChain.step .refl hpε).trans
+    linarith [dist_triangle4 q y x p, dist_comm x y, dist_comm y q]
+  have h₁ : EpsilonChain f^[N] ε x p := ((EpsilonChain.refl _ _ _).step hpε.2).trans
     ((chainReachable_iterate_self (mem_periodicPts_iterate hp N) 1).epsilonChain hε)
   -- the last step goes from the point before `q` in its cycle to `y`
   obtain ⟨a, ha, haq⟩ := exists_chainReachable_apply_eq (mem_periodicPts_iterate hq N)
   exact h₁.trans (((h N hN q hq p hp hqp).epsilonChain hε).trans
-    ((ha.epsilonChain hε).step (haq.symm ▸ hqε)))
+    ((ha.epsilonChain hε).step (by rw [haq, dist_comm]; exact hqy.2)))
 
 /-- If close points are joined by chains of `f^[N]`, and the periodic points of `f` are dense, the
 relation of being joined by chains is symmetric. -/
@@ -147,17 +149,14 @@ private theorem chainReachable_symm (hper : Dense (periodicPts f)) {N : ℕ} {e 
     ChainReachable f^[N] y x := by
   -- go back from `f^[N] a` to `a` along the cycle of a nearby periodic point
   have hback (a : X) : ChainReachable f^[N] (f^[N] a) a := by
-    obtain ⟨p, ⟨hpa, hpe⟩, hp⟩ := hper.inter_open_nonempty
-      (Metric.ball a e ∩ f^[N] ⁻¹' Metric.ball (f^[N] a) e)
-      (Metric.isOpen_ball.inter (Metric.isOpen_ball.preimage (f.continuous.iterate N)))
-      ⟨a, Metric.mem_ball_self he, Metric.mem_ball_self he⟩
-    exact (h _ _ (Metric.mem_ball'.1 hpe)).trans
-      ((chainReachable_iterate_self (mem_periodicPts_iterate hp N) 1).trans (h _ _ hpa))
+    obtain ⟨p, hp, hpa, hpe⟩ := exists_periodicPts_dist_lt hper N a he
+    exact (h _ _ hpe).trans ((chainReachable_iterate_self (mem_periodicPts_iterate hp N) 1).trans
+      (h _ _ (by rwa [dist_comm])))
   have hxy' := hxy.epsilonChain he
   clear hxy
-  induction hxy' with
+  induction hxy' using EpsilonChain.induction_on with
   | refl => exact .refl _ _
-  | @tail b c _ hbc ih => exact ((h _ _ (by rwa [dist_comm])).trans (hback b)).trans ih
+  | step b c _ hbc ih => exact ((h _ _ (by rwa [dist_comm])).trans (hback b)).trans ih
 
 /-! ### The classes of the chain relation -/
 
@@ -202,12 +201,13 @@ private theorem exists_setoid_chain (hf : f.HasHyperbolicLocalProductStructure)
     have hNk : 0 < N * k := Nat.mul_pos hN hk
     let F : Quotient (S (N * k) hNk) → Quotient (S N hN) :=
       Quotient.map id fun a b hab ↦ ChainReachable.of_iterate hk (by rwa [← iterate_mul])
-    have hF : Surjective F := Quotient.ind fun x ↦ ⟨Quotient.mk _ x, rfl⟩
+    have hFmk (z : X) : F (Quotient.mk _ z) = Quotient.mk _ z := Quotient.map_mk _ _ z
+    have hF : Surjective F := Quotient.ind fun x ↦ ⟨Quotient.mk _ x, hFmk x⟩
     have hcard : Nat.card (Quotient (S (N * k) hNk)) ≤ Nat.card (Quotient (S N hN)) :=
       hmax ▸ le_csSup hC ⟨_, hNk, rfl⟩
     have := hfin (N * k) hNk
     exact Quotient.exact ((hF.bijective_of_nat_card_le hcard).1
-      (Quotient.sound hxy : F (Quotient.mk _ x) = F (Quotient.mk _ y)))
+      (by rw [hFmk, hFmk]; exact Quotient.sound hxy))
 
 /-! ### Mixing -/
 
@@ -264,8 +264,9 @@ theorem exists_isSpectralDecomposition (hf : f.HasHyperbolicLocalProductStructur
   · exact eq_univ_of_forall fun x ↦ mem_iUnion.2 ⟨_, rfl⟩
   · ext x
     obtain ⟨y, rfl⟩ := f.surjective x
-    rw [f.injective.mem_set_image, mem_ofPred_eq, mem_ofPred_eq, ← Equiv.apply_eq_iff_eq
-      (Quotient.congr f.toEquiv hfs), Quotient.congr_mk, coe_toEquiv]
+    have hy : Quotient.mk s (f y) = Quotient.congr f.toEquiv hfs (Quotient.mk s y) := by
+      rw [Quotient.congr_mk, coe_toEquiv]
+    simp only [f.injective.mem_set_image, mem_ofPred_eq, hy, EmbeddingLike.apply_eq_iff_eq]
   -- a periodic point `p` of `U ∩ P i`, fixed by `f^[r * D]` with `D = N * Q`
   obtain ⟨p, ⟨hpU, hpi⟩, Q, hQ, hp⟩ := hper.inter_open_nonempty _ (hU.inter (hPopen i)) hU₀
   have hD : 0 < N * Q := Nat.mul_pos hN hQ
@@ -300,14 +301,13 @@ variable {ι : Type*} {P : ι → Set X} {σ : Equiv.Perm ι}
 
 omit [CompactSpace X] in
 /-- **C-density.** Let `f` have hyperbolic local product structure and a spectral decomposition, and
-let `f^[r]`, `r > 0`, map the piece `P i` to itself. Then for every periodic point `p ∈ P i` the
-points of `P i` whose backward orbit under `f^[r]` is asymptotic to that of `p` are dense in
-`P i`. -/
-theorem subset_closure_unstable (h : f.IsSpectralDecomposition P σ)
+let `f^[r]`, `r > 0`, map the piece `P i` to itself. Then `f ^ r` is C-dense on `P i`: the unstable
+set of every periodic point of `P i` is dense in `P i`. -/
+theorem isCDenseOn_pow (h : f.IsSpectralDecomposition P σ)
     (hf : f.HasHyperbolicLocalProductStructure) {i : ι} {r : ℕ} (hr : 0 < r)
-    (hi : MapsTo f^[r] (P i) (P i)) {p : X} (hp : p ∈ periodicPts f) (hpi : p ∈ P i) :
-    P i ⊆ closure {y ∈ P i | Tendsto (fun n : ℕ ↦
-      dist ((f.symm^[r])^[n] y) ((f.symm^[r])^[n] p)) atTop (𝓝 0)} := by
+    (hi : MapsTo f^[r] (P i) (P i)) : (f ^ r).IsCDenseOn (P i) := by
+  refine isCDenseOn_iff.2 fun p hp hpi ↦ ?_
+  simp only [coe_pow, coe_pow_symm] at hp ⊢
   intro x hx
   refine Metric.mem_closure_iff.2 fun ε hε ↦ ?_
   obtain ⟨δs, hδs, ρ, ⟨hρ₀, hρ₁⟩, c, -, -, hu⟩ := hf.contraction
@@ -322,8 +322,8 @@ theorem subset_closure_unstable (h : f.IsSpectralDecomposition P σ)
     (Metric.isOpen_ball (x := x) (ε := δ)) ⟨x, Metric.mem_ball_self hδ, hx⟩)
   obtain ⟨_, ⟨u, ⟨hup, -⟩, rfl⟩, hux⟩ := hn (n * Q) (Nat.le_mul_of_pos_right n hQ)
   have hpn : f^[r * (n * Q)] p = p := by
-    rw [← mul_assoc]
-    exact (hpQ.const_mul (r * n)).eq
+    rw [iterate_mul]
+    exact (hpQ.const_mul n).eq
   -- the point `w` follows `u` forward in time and `p` backward in time
   obtain ⟨w, hws, hwu⟩ := hprod (Metric.mem_ball.1 hup)
   have hwx : dist (f^[r * (n * Q)] w) x < 2 * δ := by

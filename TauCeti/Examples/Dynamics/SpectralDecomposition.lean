@@ -23,7 +23,7 @@ open Function MulAction Set
 
 namespace TauCeti.Examples
 
-/-- **Check**: a bijection `σ` of a finite discrete space has the spectral decomposition into
+/-- A bijection `σ` of a finite discrete space has the spectral decomposition into
 points, permuted by `σ`. -/
 theorem isSpectralDecomposition_singleton {X : Type*} [TopologicalSpace X] [DiscreteTopology X]
     [Finite X] (σ : Equiv.Perm X) :
@@ -43,18 +43,18 @@ theorem isSpectralDecomposition_singleton {X : Type*} [TopologicalSpace X] [Disc
     · obtain ⟨_, hy, rfl⟩ := hV
       exact hy
 
-/-- **Check**: the swap of two points is topologically transitive, so it permutes its two pieces in
+/-- The swap of two points is topologically transitive, so it permutes its two pieces in
 a single cycle. -/
 example : Equiv.boolNot.IsCycleOn univ :=
   (isSpectralDecomposition_singleton Equiv.boolNot).isTopologicallyTransitive_iff.1
     isTopologicallyTransitive_not
 
-/-- **Check**: the swap of two points has more than one piece, so it is not topologically mixing. -/
+/-- The swap of two points has more than one piece, so it is not topologically mixing. -/
 example : ¬ IsTopologicallyMixing Equiv.boolNot.toHomeomorphOfDiscrete := by
   rw [(isSpectralDecomposition_singleton Equiv.boolNot).isTopologicallyMixing_iff]
   exact not_subsingleton Bool
 
-/-- **Check**: the identity of a finite discrete space with two points or more is not topologically
+/-- The identity of a finite discrete space with two points or more is not topologically
 transitive, so it does not permute its pieces in a single cycle. -/
 example {X : Type*} [TopologicalSpace X] [DiscreteTopology X] [Finite X] [Nontrivial X] :
     ¬ (1 : Equiv.Perm X).IsCycleOn univ := fun h ↦
