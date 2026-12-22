@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Complex.Convex
+public import Mathlib.Analysis.Complex.Exponential
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Module.Convex
+import Mathlib.Analysis.SpecialFunctions.Exp
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.ReImTopology
 
@@ -58,6 +60,16 @@ particular about `0`), and preconnected, and is preserved under scaling by `[0, 
 every `m`, the pullback `{z : ℂ | 1 - z ^ m ∈ slitPlane}` is open, star-convex about `0`, and
 connected for `0 < m`. By the identity theorem, two functions analytic on the principal cut plane
 that agree on the open unit disc agree on all of it, and likewise on each such pullback.
+
+Clockwise rotation `w ↦ exp (-t I) * w` by a small angle `t > 0` tends to the identity as
+`t → 0+` (`Complex.tendsto_exp_neg_mul_I_mul_nhdsGT_zero`), and it moves a point `w > 0` of the
+positive real axis into the open lower half-plane (`Complex.eventually_im_exp_neg_mul_I_mul_neg`).
+Consequently, every point is eventually rotated into the principal cut plane
+(`Complex.eventually_one_sub_exp_neg_mul_I_mul_mem_slitPlane`): a point off the cut `[1, ∞)`
+stays there by openness, and a point of the cut leaves the real axis. Functions with a branch cut
+along `[1, ∞)` whose values on the cut are their limits from the lower half-plane, such as the
+principal polylogarithms, are therefore limits of their values on the cut plane along this
+rotation.
 
 The doubly cut plane `ℂ \ ((-∞, -1] ∪ [1, ∞)) = {z | 1 - z ∈ slitPlane ∧ 1 + z ∈ slitPlane}` is
 exactly where `1 - z²` lies in the slit plane, so it is open and connected; the Möbius map
@@ -1003,6 +1015,44 @@ theorem closedBall_one_subset_slitPlane_iff {r : ℝ} :
   refine ⟨fun h => lt_of_not_ge fun hr => zero_notMem_slitPlane (h ?_),
     fun hr => (Metric.closedBall_subset_ball hr).trans ball_one_subset_slitPlane⟩
   simpa [Metric.mem_closedBall] using hr
+
+section Rotation
+
+open Filter Topology
+
+/-- Clockwise rotation `w ↦ exp (-t I) * w` tends to the identity as `t → 0+`. -/
+theorem tendsto_exp_neg_mul_I_mul_nhdsGT_zero (w : ℂ) :
+    Tendsto (fun t : ℝ ↦ exp (-(t * I)) * w) (𝓝[>] 0) (𝓝 w) := by
+  have hcont : Continuous fun t : ℝ ↦ exp (-(t * I)) * w := by fun_prop
+  exact tendsto_nhdsWithin_of_tendsto_nhds (by simpa using hcont.tendsto 0)
+
+/-- Clockwise rotation `w ↦ exp (-t I) * w` by a small angle `t > 0` moves a point `w` of the
+open positive real axis into the open lower half-plane. -/
+theorem eventually_im_exp_neg_mul_I_mul_neg {w : ℂ} (him : w.im = 0) (hre : 0 < w.re) :
+    ∀ᶠ t : ℝ in 𝓝[>] 0, (exp (-(t * I)) * w).im < 0 := by
+  filter_upwards [Ioc_mem_nhdsGT one_pos] with t ht
+  have hsin := Real.sin_pos_of_pos_of_le_one ht.1 ht.2
+  have h : (exp (-(t * I)) * w).im = -(Real.sin t * w.re) := by
+    simp [mul_im, exp_re, exp_im, him]
+  rw [h]
+  nlinarith
+
+/-- Clockwise rotation `w ↦ exp (-t I) * w` by a small angle `t > 0` eventually moves every point
+`w` into the principal cut plane `{z | 1 - z ∈ slitPlane}`. -/
+theorem eventually_one_sub_exp_neg_mul_I_mul_mem_slitPlane (w : ℂ) :
+    ∀ᶠ t : ℝ in 𝓝[>] 0, 1 - exp (-(t * I)) * w ∈ slitPlane := by
+  by_cases hw : 1 - w ∈ slitPlane
+  · exact ((tendsto_exp_neg_mul_I_mul_nhdsGT_zero w).const_sub 1).eventually
+      (isOpen_slitPlane.mem_nhds hw)
+  have hw' : w.im = 0 ∧ 1 ≤ w.re := by
+    simp only [mem_slitPlane_iff, sub_re, one_re, sub_im, one_im, not_or, not_lt, not_not] at hw
+    exact ⟨by linarith [hw.2], by linarith [hw.1]⟩
+  filter_upwards [eventually_im_exp_neg_mul_I_mul_neg hw'.1 (by linarith [hw'.2])] with t ht
+  refine mem_slitPlane_iff.mpr (Or.inr ?_)
+  rw [sub_im, one_im, zero_sub, neg_ne_zero]
+  exact ht.ne
+
+end Rotation
 
 end Complex
 

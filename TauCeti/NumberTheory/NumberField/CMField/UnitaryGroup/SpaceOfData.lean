@@ -694,6 +694,17 @@ theorem projReal_dataVacuum (s : n → ℤˣ) : W.projReal s (W.dataVacuum s) = 
   rw [projReal_apply_coordEquiv, dataVacuum_apply, dataVacuum_apply, finVec_eq_coordEquiv,
     adelicVacuum_coordEquiv, adelicVacuum_coordEquiv, Fock.gaussian_zero, one_mul]
 
+/-- On the zero space the real insertion `v ⊗ ·` of a Fock vector `v` is multiplication by
+`v 0`. -/
+@[simp]
+theorem realIntegrated_of_isEmpty [IsEmpty n] [DecidableEq (InfinitePlace E)] {s : n → ℤˣ}
+    (v : Fock.FockSpace (Fock.blockSign (InfinitePlace E) s)) (f : W.spaceOfData s) :
+    W.realIntegrated s v f = v 0 • f := by
+  have hf : W.realIntegrated s ReproducingModel.vacuum f = f := by
+    rw [← projReal_apply, ReproducingModel.eq_apply_zero_smul_vacuum f, map_smul, ← dataVacuum_eq,
+      projReal_dataVacuum]
+  conv_lhs => rw [ReproducingModel.eq_apply_zero_smul_vacuum v, map_smul, _root_.smul_apply, hf]
+
 /-- The real projection is idempotent: `pr_∞ (pr_∞ f) = pr_∞ f`. -/
 @[simp]
 theorem projReal_projReal (s : n → ℤˣ) (f : W.spaceOfData s) :
