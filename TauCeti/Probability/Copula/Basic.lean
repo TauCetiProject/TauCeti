@@ -45,6 +45,8 @@ coordinatewise order, so that `Set.Iic x` is the lower orthant `{y | ∀ i, y i 
 * `MeasureTheory.Measure.map_eval_zero_countermonotoneLaw` and
   `MeasureTheory.Measure.map_eval_one_countermonotoneLaw`: the margins of the countermonotone law
   of probability measures `μ₁` and `μ₂` are `μ₁` and `μ₂`;
+* `TauCeti.isCopula_comonotoneLaw_uniform` and `TauCeti.isCopula_countermonotoneLaw_uniform`:
+  with uniform margins on `[0, 1]`, the comonotone and countermonotone laws are copulas;
 * `TauCeti.frechetHoeffding_attained`: the conjunction of the three attainment
   statements.
 
@@ -100,25 +102,6 @@ theorem IsCopula.cdf_map_eval [Finite ι] {C : Measure (ι → ℝ)} (hC : IsCop
     (ht : t ∈ Icc (0 : ℝ) 1) : cdf (C.map fun u ↦ u i) t = t := by
   rw [hC.map_eval i]
   exact Probability.cdf_volume_restrict_Icc_zero_one ht
-
-/-- Under a copula, the probability that coordinate `i` is at most `t ∈ [0, 1]` is `t`. -/
-theorem IsCopula.measureReal_eval_le [Finite ι] {C : Measure (ι → ℝ)} (hC : IsCopula C) (i : ι)
-    {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) : C.real {u | u i ≤ t} = t := by
-  have := hC.isProbabilityMeasure
-  have h := Measure.cdf_map C _ (measurable_pi_apply i).aemeasurable t
-  rw [hC.cdf_map_eval i ht] at h
-  exact h.symm
-
-/-- A copula is carried by the unit cube: almost every point has all its coordinates in
-`[0, 1]`. -/
-theorem IsCopula.ae_mem_Icc [Finite ι] {C : Measure (ι → ℝ)} (hC : IsCopula C) :
-    ∀ᵐ u ∂C, u ∈ Icc (0 : ι → ℝ) 1 := by
-  have h (i : ι) : ∀ᵐ u ∂C, u i ∈ Icc (0 : ℝ) 1 := by
-    refine ae_of_ae_map (measurable_pi_apply i).aemeasurable ?_
-    rw [hC.map_eval i]
-    exact ae_restrict_mem measurableSet_Icc
-  filter_upwards [ae_all_iff.2 h] with u hu
-  exact ⟨fun i ↦ (hu i).1, fun i ↦ (hu i).2⟩
 
 /-- `C` is a **copula of the law** `ν` (Sklar's identity): `C` is a copula and the joint
 distribution function of `ν` at `x` is the distribution function of `C` at the vector of
@@ -324,6 +307,14 @@ theorem _root_.MeasureTheory.Measure.map_eval_one_countermonotoneLaw (μ₁ μ�
   rw [Measure.countermonotoneLaw_def,
     Measure.map_map (measurable_pi_apply 1) (μ₁.measurable_countermonotoneLaw_map μ₂)]
   simp only [Function.comp_def, Matrix.cons_val_one, Matrix.cons_val_fin_one]
+
+/-- The countermonotone law of two uniform laws on `[0, 1]`, the joint law of `U` and `1 - U`, is
+a copula. -/
+theorem isCopula_countermonotoneLaw_uniform :
+    IsCopula ((volume.restrict (Icc (0 : ℝ) 1)).countermonotoneLaw
+      (volume.restrict (Icc (0 : ℝ) 1))) := by
+  have : IsProbabilityMeasure (volume.restrict (Icc (0 : ℝ) 1)) := ⟨by simp⟩
+  exact ⟨inferInstance, Fin.forall_fin_two.2 ⟨by simp, by simp⟩⟩
 
 /-- **Joint distribution function of the countermonotone law.** For any measures `μ₁` and `μ₂`
 on `ℝ`, the countermonotone law of `μ₁` and `μ₂`, the joint law of `μ₁.quantile U` and

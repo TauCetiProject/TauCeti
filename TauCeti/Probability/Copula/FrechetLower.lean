@@ -17,17 +17,18 @@ the distribution function of a copula exactly when `d ≤ 2`.
 
 For `d ≤ 1` the comonotone copula does it. For `d = 2` it is the countermonotone law of two
 uniform laws, the joint law of `U` and `1 - U`, carried to the index type by a bijection with
-`Fin 2`. For `d ≥ 3` there is no such copula: pick three distinct coordinates and let `E k` be the
-event that coordinate `k` is at most `1 / 2`. Each `E k` has probability `1 / 2`, while `W`
-vanishes at the point with two coordinates `1 / 2` and the others `1`, so the events are pairwise
-almost disjoint and their union would have probability `3 / 2`.
+`Fin 2`. For `d ≥ 3` no measure at all, copula or not, has distribution function `W` on the cube:
+pick three distinct coordinates and let `E k` be the orthant below the point with coordinate `k`
+equal to `1 / 2` and the others `1`. Each `E k` has mass `W = 1 / 2`, the pairwise intersections
+are orthants on which `W` vanishes, and all three lie in the orthant below `1`, of mass `1`; so
+`3 / 2 ≤ 1`.
 
 ## Main statements
 
 * `TauCeti.exists_isCopula_forall_measureReal_Iic_eq_frechetLower`: for `d ≤ 2` some copula
   has distribution function `W` on the cube;
-* `TauCeti.IsCopula.exists_measureReal_Iic_ne_frechetLower`: for `d ≥ 3` the distribution
-  function of every copula differs from `W` somewhere on the cube;
+* `MeasureTheory.Measure.exists_measureReal_Iic_ne_frechetLower`: for `d ≥ 3` the distribution
+  function of every measure on `ι → ℝ` differs from `W` somewhere on the cube;
 * `TauCeti.exists_isCopula_eq_frechetLower_iff`: the two together.
 
 ## References
@@ -78,16 +79,14 @@ private theorem exists_isCopula_forall_measureReal_Iic_eq_frechetLower_of_card_e
       ∀ u ∈ Icc (0 : ι → ℝ) 1, C.real (Iic u) = frechetLower u := by
   let e : ι ≃ Fin 2 := Fintype.equivFinOfCardEq hι
   set U : Measure ℝ := volume.restrict (Icc (0 : ℝ) 1)
-  have : IsProbabilityMeasure U := ⟨by simp [U]⟩
   have hf : Measurable fun (y : Fin 2 → ℝ) (i : ι) ↦ y (e i) :=
     Measurable.of_eval fun i ↦ measurable_pi_apply (e i)
-  have hmargin : ∀ j : Fin 2, (U.countermonotoneLaw U).map (fun y ↦ y j) = U :=
-    Fin.forall_fin_two.2 ⟨by simp, by simp⟩
+  have hC : IsCopula (U.countermonotoneLaw U) := isCopula_countermonotoneLaw_uniform
   refine ⟨(U.countermonotoneLaw U).map fun y i ↦ y (e i),
     isCopula_iff.2 ⟨(Measure.isProbabilityMeasure_map_iff hf.aemeasurable).2 inferInstance,
       fun i ↦ ?_⟩, fun u hu ↦ ?_⟩
   · rw [Measure.map_map (measurable_pi_apply i) hf, Function.comp_def]
-    exact hmargin (e i)
+    exact hC.map_eval (e i)
   · have hpre : (fun (y : Fin 2 → ℝ) (i : ι) ↦ y (e i)) ⁻¹' Iic u = Iic (u ∘ e.symm) := by
       ext y
       simp only [mem_preimage, mem_Iic, Pi.le_def, Function.comp_apply]
@@ -111,62 +110,50 @@ theorem exists_isCopula_forall_measureReal_Iic_eq_frechetLower (hι : Fintype.ca
       (Nat.lt_succ_iff.1 h)
   · exact exists_isCopula_forall_measureReal_Iic_eq_frechetLower_of_card_eq_two h
 
-/-- If the distribution function of a copula `C` equals `W` on the cube, then for distinct
-coordinates `i` and `j` the events that coordinates `i` and `j` are at most `1 / 2` are almost
-disjoint under `C`: `W` vanishes at the point with coordinates `1 / 2` at `i` and `j` and `1`
-elsewhere, and `C` is carried by the cube. -/
-private theorem IsCopula.measure_eval_le_half_inter_eq_zero {C : Measure (ι → ℝ)}
-    (hC : IsCopula C) {i j : ι} (hij : i ≠ j)
-    (hW : ∀ u ∈ Icc (0 : ι → ℝ) 1, C.real (Iic u) = frechetLower u) :
-    C ({u | u i ≤ 1 / 2} ∩ {u | u j ≤ 1 / 2}) = 0 := by
+/-- **The lower Fréchet-Hoeffding bound is not a distribution function in dimension at least
+three.** If `ι` has at least three elements, the distribution function of every measure `ν` on
+`ι → ℝ`, copula or not, differs from `W` at some point of the cube `[0, 1]^ι`. -/
+theorem _root_.MeasureTheory.Measure.exists_measureReal_Iic_ne_frechetLower
+    (ν : Measure (ι → ℝ)) (hι : 2 < Fintype.card ι) :
+    ∃ u ∈ Icc (0 : ι → ℝ) 1, ν.real (Iic u) ≠ frechetLower u := by
   classical
-  have := hC.isProbabilityMeasure
-  set p : ι → ℝ := 1 - (Pi.single i (1 / 2) + Pi.single j (1 / 2)) with hp_def
-  have hp (k : ι) : p k = if k = i then 1 / 2 else if k = j then 1 / 2 else 1 := by
-    rcases eq_or_ne k i with rfl | hki
-    · simp [hp_def, hij]
-      norm_num
-    rcases eq_or_ne k j with rfl | hkj
-    · simp [hp_def, hki]
-      norm_num
-    simp [hp_def, hki, hkj]
-  have hpIcc : p ∈ Icc (0 : ι → ℝ) 1 := by
-    refine ⟨fun k ↦ ?_, fun k ↦ ?_⟩ <;> rw [hp k] <;> split_ifs <;> norm_num
-  have hWp : frechetLower p = 0 := by
-    simp [frechetLower_def, hp_def, Finset.sum_add_distrib, Finset.sum_sub_distrib]
-    norm_num
-  have hsub : {u : ι → ℝ | u i ≤ 1 / 2} ∩ {u | u j ≤ 1 / 2} ∩ Icc 0 1 ⊆ Iic p := by
-    rintro u ⟨⟨hui, huj⟩, -, hu1⟩ k
-    rw [hp k]
-    split_ifs with hki hkj
-    · exact hki ▸ hui
-    · exact hkj ▸ huj
-    · exact hu1 k
-  rw [← measure_inter_conull (ae_iff.1 hC.ae_mem_Icc)]
-  refine measure_mono_null hsub ?_
-  rw [← measureReal_eq_zero_iff, hW p hpIcc, hWp]
-
-/-- **The lower Fréchet-Hoeffding bound is not a copula in dimension at least three.** If `ι`
-has at least three elements, the distribution function of every copula `C` on `ι → ℝ` differs
-from `W` at some point of the cube `[0, 1]^ι`. -/
-theorem IsCopula.exists_measureReal_Iic_ne_frechetLower {C : Measure (ι → ℝ)} (hC : IsCopula C)
-    (hι : 2 < Fintype.card ι) : ∃ u ∈ Icc (0 : ι → ℝ) 1, C.real (Iic u) ≠ frechetLower u := by
   by_contra! hW
-  have := hC.isProbabilityMeasure
+  -- `p s` is the point of the cube with coordinates `1 / 2` on `s` and `1` elsewhere.
+  set p : Finset ι → ι → ℝ := fun s k ↦ if k ∈ s then 1 / 2 else 1 with hp
+  have hpIcc (s : Finset ι) : p s ∈ Icc 0 1 := by
+    refine ⟨fun k ↦ ?_, fun k ↦ ?_⟩ <;> simp only [hp] <;> split_ifs <;> norm_num
+  have hWp (s : Finset ι) : ν.real (Iic (p s)) = max (1 - (s.card : ℝ) / 2) 0 := by
+    rw [hW _ (hpIcc s), frechetLower_def]
+    congr 1
+    have h (k : ι) : p s k = 1 - if k ∈ s then 1 / 2 else 0 := by split_ifs <;> norm_num [hp, *]
+    simp only [h, Finset.sum_sub_distrib, Finset.sum_ite_mem, Finset.univ_inter, Finset.sum_const,
+      Finset.card_univ, nsmul_eq_mul, mul_one]
+    ring
+  have hinter (s t : Finset ι) : Iic (p s) ∩ Iic (p t) = Iic (p (s ∪ t)) := by
+    rw [Iic_inter_Iic]
+    congr 1
+    ext k
+    by_cases hs : k ∈ s <;> by_cases ht : k ∈ t <;> norm_num [hp, hs, ht]
+  have hsub (s : Finset ι) : Iic (p s) ⊆ Iic (p ∅) :=
+    Iic_subset_Iic.2 fun k ↦ by by_cases hk : k ∈ s <;> norm_num [hp, hk]
+  have hfin : ν (Iic (p ∅)) ≠ ⊤ := fun h ↦ by
+    simpa [measureReal_def, h] using hWp ∅
+  have hfin' (s : Finset ι) : ν (Iic (p s)) ≠ ⊤ :=
+    ne_top_of_le_ne_top hfin (measure_mono (hsub s))
   obtain ⟨a, b, c, hab, hac, hbc⟩ := Fintype.two_lt_card_iff.1 hι
-  set E : ι → Set (ι → ℝ) := fun k ↦ {u | u k ≤ 1 / 2}
-  have hE (k : ι) : C.real (E k) = 1 / 2 :=
-    hC.measureReal_eval_le k ⟨by norm_num, by norm_num⟩
-  have hmeas (k : ι) : NullMeasurableSet (E k) C :=
-    (measurableSet_le (measurable_pi_apply k) measurable_const).nullMeasurableSet
-  have hnull {k l : ι} (hkl : k ≠ l) : C (E k ∩ E l) = 0 :=
-    hC.measure_eval_le_half_inter_eq_zero hkl hW
-  have hunion : C.real (E a ∪ E b ∪ E c) = 1 / 2 + 1 / 2 + 1 / 2 := by
-    have hdisj : AEDisjoint C (E a ∪ E b) (E c) := by
-      rw [AEDisjoint, union_inter_distrib_right]
-      exact measure_union_null (hnull hac) (hnull hbc)
-    rw [measureReal_union₀ (hmeas c) hdisj, measureReal_union₀ (hmeas b) (hnull hab), hE, hE, hE]
-  linarith [measureReal_le_one (μ := C) (s := E a ∪ E b ∪ E c)]
+  have hnull {k l : ι} (hkl : k ≠ l) : ν (Iic (p {k}) ∩ Iic (p {l})) = 0 := by
+    rw [hinter, ← measureReal_eq_zero_iff (hfin' _), hWp,
+      Finset.card_union_of_disjoint (Finset.disjoint_singleton.2 hkl)]
+    norm_num
+  have hdisj : AEDisjoint ν (Iic (p {a}) ∪ Iic (p {b})) (Iic (p {c})) := by
+    rw [AEDisjoint, union_inter_distrib_right]
+    exact measure_union_null (hnull hac) (hnull hbc)
+  have hle := measureReal_mono (union_subset (union_subset (hsub {a}) (hsub {b})) (hsub {c})) hfin
+  rw [measureReal_union₀ measurableSet_Iic.nullMeasurableSet hdisj
+      (measure_union_ne_top (hfin' _) (hfin' _)) (hfin' _),
+    measureReal_union₀ measurableSet_Iic.nullMeasurableSet (hnull hab) (hfin' _) (hfin' _),
+    hWp, hWp, hWp, hWp] at hle
+  norm_num at hle
 
 /-- **The lower Fréchet-Hoeffding bound is a copula exactly in dimension at most two.** Some
 copula `C` on `ι → ℝ` has distribution function `W` on the cube `[0, 1]^ι` if and only if `ι` has
@@ -174,9 +161,9 @@ at most two elements. -/
 theorem exists_isCopula_eq_frechetLower_iff :
     (∃ C : Measure (ι → ℝ), IsCopula C ∧
       ∀ u ∈ Icc (0 : ι → ℝ) 1, C.real (Iic u) = frechetLower u) ↔ Fintype.card ι ≤ 2 := by
-  refine ⟨fun ⟨C, hC, hW⟩ ↦ not_lt.1 fun hι ↦ ?_,
+  refine ⟨fun ⟨C, _, hW⟩ ↦ not_lt.1 fun hι ↦ ?_,
     exists_isCopula_forall_measureReal_Iic_eq_frechetLower⟩
-  obtain ⟨u, hu, hne⟩ := hC.exists_measureReal_Iic_ne_frechetLower hι
+  obtain ⟨u, hu, hne⟩ := C.exists_measureReal_Iic_ne_frechetLower hι
   exact hne (hW u hu)
 
 end TauCeti
