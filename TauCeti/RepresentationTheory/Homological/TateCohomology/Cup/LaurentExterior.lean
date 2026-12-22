@@ -257,6 +257,11 @@ theorem zmodCoeff_symm_intCast (r m : ℤ) :
   zmodAddEquivOfGenerator_apply_intCast (mem_zmultiples_zmodMonomial hg hn r)
     (natCard_tateCohomology_zmod_of_generator hg hn r) m
 
+/-- The class with coefficient `1` is the monomial. -/
+@[simp]
+theorem zmodCoeff_symm_one (r : ℤ) : (zmodCoeff hg hn r).symm 1 = zmodMonomial hg hn r := by
+  simpa using zmodCoeff_symm_intCast hg hn r 1
+
 /-- The coefficient of `m` times the monomial is `m`. -/
 @[simp]
 theorem zmodCoeff_zsmul_zmodMonomial (r m : ℤ) :
