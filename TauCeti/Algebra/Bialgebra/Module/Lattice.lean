@@ -5,27 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Bialgebra.Module.TensorProduct
+public import TauCeti.Algebra.Bialgebra.Module.TensorProduct.Bilinear
+import TauCeti.Algebra.Module.Submodule.Bilinear
 
 /-!
 # Lattices in tensor products of modules over a bialgebra
 
 Let `H` be a bialgebra over a commutative semiring `R`, and let `O` be a commutative semiring with
 an algebra map `O → R`. For `H`-modules `M` and `N` with `O`-submodules `L` and `L'`, the `O`-span
-of the vectors `x ⊗ y` with `x ∈ L` and `y ∈ L'` is an `O`-submodule of the `H`-module `M ⊗ N`.
-This file shows that spanning sets of `L` and `L'` give a spanning set of it, and that the
-associativity equivalence of `H`-modules respects these submodules. No submodule has to be stable
-under `H`.
+of the vectors `x ⊗ y` with `x ∈ L` and `y ∈ L'` is an `O`-submodule of the `H`-module `M ⊗ N`. It
+is `Submodule.map₂ f L L'`, where `f` is the bilinear map `TauCeti.BialgebraModule.Tensor.mk` with
+scalars restricted to `O`. This file shows that the associativity equivalence of `H`-modules
+respects these submodules. No submodule has to be stable under `H`.
 
 For the quantized enveloping algebra and a local ring `O`, this is the lattice of the tensor product
 of two crystal bases.
 
 ## Main results
 
-* `TauCeti.BialgebraModule.span_image2_tmul_span`: spanning sets of tensor products.
 * `TauCeti.BialgebraModule.assoc_image_image2_tmul`: the associativity equivalence sends the vectors
   `(x ⊗ y) ⊗ z` to the vectors `x ⊗ (y ⊗ z)`.
-* `TauCeti.BialgebraModule.map_assoc_span_image2_tmul`: the associativity equivalence sends
+* `TauCeti.BialgebraModule.map_assoc_map₂_mk`: the associativity equivalence sends
   `(L ⊗ L') ⊗ L''` onto `L ⊗ (L' ⊗ L'')`.
 
 ## References
@@ -54,42 +54,18 @@ theorem assoc_image_image2_tmul (s : Set M) (t : Set N) (u : Set P) :
   exact Set.image2_assoc fun x y z => assoc_tmul R H x y z
 
 variable {O : Type*} [CommSemiring O] [Algebra O R] [Module O M] [IsScalarTower O R M]
-  [Module O N] [IsScalarTower O R N]
-  [Module O (Tensor R H M N)] [IsScalarTower O R (Tensor R H M N)]
+  [Module O N] [IsScalarTower O R N] [Module O P] [IsScalarTower O R P]
 
-/-- The `O`-span of the `x ⊗ y`, for `x` and `y` in the `O`-spans of `s` and `t`, is spanned by the
-`x ⊗ y` with `x ∈ s` and `y ∈ t`. -/
-theorem span_image2_tmul_span (s : Set M) (t : Set N) :
-    span O (Set.image2 (tmul R H) (span O s : Set M) (span O t : Set N)) =
-      span O (Set.image2 (tmul R H) s t) := by
-  let f := ((TensorProduct.mk R M N).compr₂
-    (tensorEquiv R H M N).symm.toLinearMap).restrictScalars₁₂ O O
-  have hf (x : M) (y : N) : f x y = tmul R H x y := tensorEquiv_symm_tmul R H x y
-  have h := map₂_span_span O f s t
-  rw [map₂_eq_span_image2] at h
-  simpa only [hf] using h
-
-variable [Module O P] [IsScalarTower O R P]
-  [Module O (Tensor R H N P)] [IsScalarTower O R (Tensor R H N P)]
-  [Module O (Tensor R H (Tensor R H M N) P)] [IsScalarTower O R (Tensor R H (Tensor R H M N) P)]
-  [Module O (Tensor R H M (Tensor R H N P))] [IsScalarTower O R (Tensor R H M (Tensor R H N P))]
-
-omit [IsScalarTower O R N] in
-/-- The associativity equivalence sends the span of the `(x ⊗ y) ⊗ z`, for `x ∈ L`, `y ∈ L'` and
-`z ∈ L''`, onto the span of the `x ⊗ (y ⊗ z)`. -/
-theorem map_assoc_span_image2_tmul (L : Submodule O M) (L' : Submodule O N) (L'' : Submodule O P) :
-    (span O (Set.image2 (tmul R H)
-        (span O (Set.image2 (tmul R H) (L : Set M) (L' : Set N)) : Set (Tensor R H M N))
-        (L'' : Set P))).map
+/-- The associativity equivalence sends `(L ⊗ L') ⊗ L''` onto `L ⊗ (L' ⊗ L'')`, where the tensor
+product of two `O`-submodules is the `O`-span of the `x ⊗ y`, for `x` in the first and `y` in the
+second. -/
+theorem map_assoc_map₂_mk (L : Submodule O M) (L' : Submodule O N) (L'' : Submodule O P) :
+    (map₂ ((Tensor.mk R H (Tensor R H M N) P).restrictScalars₁₂ O O)
+        (map₂ ((Tensor.mk R H M N).restrictScalars₁₂ O O) L L') L'').map
         (((assoc R H M N P).toLinearMap.restrictScalars R).restrictScalars O) =
-      span O (Set.image2 (tmul R H) (L : Set M)
-        (span O (Set.image2 (tmul R H) (L' : Set N) (L'' : Set P)) : Set (Tensor R H N P))) := by
-  have h1 := span_image2_tmul_span R H (O := O)
-    (Set.image2 (tmul R H) (L : Set M) (L' : Set N)) (L'' : Set P)
-  have h2 := span_image2_tmul_span R H (O := O)
-    (L : Set M) (Set.image2 (tmul R H) (L' : Set N) (L'' : Set P))
-  rw [span_eq] at h1 h2
-  rw [h1, h2, ← assoc_image_image2_tmul, map_span]
-  rfl
+      map₂ ((Tensor.mk R H M (Tensor R H N P)).restrictScalars₁₂ O O) L
+        (map₂ ((Tensor.mk R H N P).restrictScalars₁₂ O O) L' L'') := by
+  rw [map_map₂]
+  exact map₂_assoc (fun x y z => by simp) L L' L''
 
 end TauCeti.BialgebraModule
