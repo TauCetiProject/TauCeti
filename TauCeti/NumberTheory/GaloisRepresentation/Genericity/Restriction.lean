@@ -27,7 +27,7 @@ finite extension `F / K`:
   generic for `r` exactly when it is decomposed generic for its inflation
   `r ∘ (Gal(M/K) → Gal(L/K))`. Frobenius elements above `Q` restrict to Frobenius elements
   below, and the inertia group of a prime of `M` restricts onto that of the prime of `L` below
-  it (`NumberField.map_inertia_restrictNormalHom`); so the inertia and eigenvalue conditions
+  it (`Ideal.map_inertia_restrictNormalHom`); so the inertia and eigenvalue conditions
   match.
 * **Descent.** If `K ⊆ F ⊆ L` and `p` is decomposed generic for the restriction of `r` to
   `Gal(L/F)`, then `p` is decomposed generic for `r`. The prime `p` splits completely in `F`,
@@ -106,7 +106,7 @@ theorem isDecomposedGenericPrime_comp_restrictNormalHom_iff :
   have hker (Q : Ideal (𝓞 M)) [Q.IsPrime] : Q.inertia Gal(M/K) ≤
       (r.comp (AlgEquiv.restrictNormalHom L)).ker ↔ (Q.under (𝓞 L)).inertia Gal(L/K) ≤ r.ker := by
     rw [← comap_ker, ← Subgroup.map_le_iff_le_comap,
-      NumberField.map_inertia_restrictNormalHom (M := L) Q]
+      Ideal.map_inertia_restrictNormalHom (M := L) Q]
   constructor
   · intro h Q _ _ σ hσ
     obtain ⟨⟨Q', _, _⟩⟩ := Q.nonempty_primesOver (S := 𝓞 M)
