@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
-import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 
 /-!
 # Coweights representing `2ρ`
@@ -65,6 +63,7 @@ theorem IsTwoRho.mem_span_simpleTorus {y : Y} (hy : D.IsTwoRho y) :
     y ∈ Submodule.span ℤ (Set.range D.simpleTorus) :=
   hy.1
 
+@[simp]
 theorem IsTwoRho.pairing_root {y : Y} (hy : D.IsTwoRho y) (i : ι) :
     D.pairing (D.root i) y = 2 * D.symmetrizer i :=
   hy.2 i
