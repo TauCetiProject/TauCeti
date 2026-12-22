@@ -1413,6 +1413,12 @@ theorem interior_extChartAt_opens_target (U : Opens E) (x : U) :
     interior (extChartAt 𝓘(𝕜, E) x).target = (U : Set E) := by
   rw [extChartAt_opens_target, U.isOpen.interior_eq]
 
+/-- The interior of the target of an inherited chart of an open subset of a normed space, bundled as
+an open set, is that open subset. -/
+theorem mk_interior_extChartAt_opens_target (U : Opens E) (x : U) :
+    (⟨interior (extChartAt 𝓘(𝕜, E) x).target, isOpen_interior⟩ : Opens E) = U :=
+  Opens.ext (interior_extChartAt_opens_target U x)
+
 /-- All charts of an open subset of a normed space are the same restriction of the identity. -/
 theorem chartAt_opens_model_space_eq {U : Opens E} (x y : U) : chartAt E x = chartAt E y := by
   simp only [Opens.chartAt_eq, chartAt_self_eq]
@@ -1423,6 +1429,12 @@ theorem extChartAt_opens_model_space_symm_apply {U : Opens E} (x : U) {z : E} (h
     (extChartAt 𝓘(𝕜, E) x).symm z = ⟨z, hz⟩ :=
   Subtype.ext ((coe_extChartAt_symm_apply U x (by rwa [extChartAt_opens_target])).trans
     (by simp))
+
+/-- On an open subset of a normed space, the restriction of a function `f` read in an inherited
+chart agrees with `f`. -/
+theorem eqOn_comp_extChartAt_opens_model_space_symm {U : Opens E} {α : Type*} (f : E → α) (x : U) :
+    Set.EqOn ((f ∘ ((↑) : U → E)) ∘ (extChartAt 𝓘(𝕜, E) x).symm) f U := fun y hy ↦ by
+  simp only [Function.comp_apply, extChartAt_opens_model_space_symm_apply x hy]
 
 /-- The target of an inherited chart is canonically homeomorphic to the open source. -/
 noncomputable def openChartTargetHomeomorph (U : Opens E) (x : U) :

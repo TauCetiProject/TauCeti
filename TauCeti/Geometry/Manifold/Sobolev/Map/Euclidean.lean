@@ -58,16 +58,6 @@ section Charts
 variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {p : ℝ≥0∞} {Ω : Opens E} {f : E → F}
 
-omit [NormedAddCommGroup F] [NormedSpace ℝ F] in
-/-- The representative of the restriction of `f` to `Ω` in an inherited chart is `f`. -/
-private theorem eqOn_comp_extChartAt_symm (x : Ω) :
-    EqOn ((f ∘ ((↑) : Ω → E)) ∘ (extChartAt 𝓘(ℝ, E) x).symm) f Ω := fun y hy ↦ by
-  simp only [Function.comp_apply, Opens.extChartAt_opens_model_space_symm_apply x hy]
-
-private theorem opens_interior_extChartAt_target (x : Ω) :
-    (⟨interior (extChartAt 𝓘(ℝ, E) x).target, isOpen_interior⟩ : Opens E) = Ω :=
-  Opens.ext (Ω.interior_extChartAt_opens_target x)
-
 variable [MeasureSpace E]
 
 /-- **Functions on an open subset of a normed space.** For `Ω ⊆ E` open, the restriction of
@@ -78,10 +68,10 @@ theorem memW1pLocM_opens_iff [CompleteSpace F] [FiniteDimensional ℝ E] [BorelS
   rw [memW1pLocM_iff]
   refine ⟨fun h ↦ memW1pLoc_iff_locally.2 fun x hx ↦ ⟨Ω, hx, le_rfl, ?_⟩, fun h x ↦ ?_⟩
   · have := h ⟨x, hx⟩
-    rw [opens_interior_extChartAt_target] at this
-    exact this.congr (eqOn_comp_extChartAt_symm _).symm
-  · rw [opens_interior_extChartAt_target]
-    exact h.congr (eqOn_comp_extChartAt_symm _)
+    rw [Opens.mk_interior_extChartAt_opens_target] at this
+    exact this.congr (Opens.eqOn_comp_extChartAt_opens_model_space_symm f _).symm
+  · rw [Opens.mk_interior_extChartAt_opens_target]
+    exact h.congr (Opens.eqOn_comp_extChartAt_opens_model_space_symm f _)
 
 variable [FiniteDimensional ℝ E] [BorelSpace E]
 
@@ -99,9 +89,9 @@ theorem hasWeakMFDerivFun_opens_iff [CompleteSpace F]
       ⟨interior (extChartAt 𝓘(ℝ, E) x).target, isOpen_interior⟩
       ((f ∘ ((↑) : Ω → E)) ∘ (extChartAt 𝓘(ℝ, E) x).symm)
       (chartWeakMFDeriv 𝓘(ℝ, E) (chartAt E x) Df) ↔ HasWeakFDerivOn volume Ω f Du := by
-    rw [opens_interior_extChartAt_target]
+    rw [Opens.mk_interior_extChartAt_opens_target]
     have hf := ae_restrict_of_forall_mem (μ := volume) Ω.isOpen.measurableSet
-      (eqOn_comp_extChartAt_symm (f := f) x)
+      (Opens.eqOn_comp_extChartAt_opens_model_space_symm f x)
     have hD : ∀ᵐ y ∂volume.restrict (Ω : Set E),
         chartWeakMFDeriv 𝓘(ℝ, E) (chartAt E x) Df y = Du y :=
       ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun y hy ↦ by
@@ -116,11 +106,8 @@ theorem hasWeakMFDerivFun_opens_iff [CompleteSpace F]
     exact ⟨fun h ↦ (h.congr_ae hf).congr_ae_deriv hD, fun h ↦
       (h.congr_ae (hf.mono fun _ h ↦ h.symm)).congr_ae_deriv (hD.mono fun _ h ↦ h.symm)⟩
   rw [hasWeakMFDerivFun_iff]
-  refine ⟨fun h ↦ ?_, fun h x ↦ (key x).2 h⟩
-  have hsup : Ω = ⨆ _ : Ω, Ω := le_antisymm
-    (fun x hx ↦ Opens.mem_iSup.2 ⟨⟨x, hx⟩, hx⟩) (iSup_le fun _ ↦ le_rfl)
-  rw [hsup]
-  exact (hasWeakFDerivOn_iSup_iff _).2 fun x ↦ (key x).1 (h x)
+  exact ⟨fun h ↦ hasWeakFDerivOn_iff_locally.2 fun x hx ↦ ⟨Ω, hx, (key ⟨x, hx⟩).1 (h ⟨x, hx⟩)⟩,
+    fun h x ↦ (key x).2 h⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- **Weak differentials of maps from an open subset of a normed space.** The version of
