@@ -7,19 +7,22 @@ module
 
 public import Mathlib.Geometry.Manifold.Instances.Sphere
 public import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Torus
+public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
 public import TauCeti.Geometry.Manifold.Instances.Icc.Product
+public import TauCeti.Geometry.Manifold.Orientation.Euclidean.Basic
 public import TauCeti.LowDimTopology.Surface.Basic
 public import TauCeti.Topology.CWComplex.Classical.ClosedBall
 public import TauCeti.Topology.CWComplex.Classical.Product
 import TauCeti.AlgebraicTopology.Cellular.EulerCharacteristic.Product
 import TauCeti.AlgebraicTopology.Singular.InvarianceOfDomain
+import TauCeti.Analysis.Complex.ClosedAnnulus
 
 /-!
 # The closed annulus as a surface
 
 The closed annulus is the product `Circle × [1, 2]` with the half-plane charts of
 `ModelWithCorners.prodIccBandChartedSpace`. The map `(z, t) ↦ t z` embeds it in the plane, so its
-interior, embedded as an open subset by invariance of domain, inherits an orientation of the plane.
+interior, embedded as an open subset by invariance of domain, inherits the standard orientation of the plane.
 This file records the annulus with this orientation and with no punctures as a surface in the sense
 of `TauCeti.PuncturedSurface`. Its boundary consists of the two circles at the heights `1` and `2`,
 and its Euler characteristic is `0`.
@@ -72,9 +75,10 @@ theorem boundary_annulus : (𝓡∂ 2).boundary 𝔸 = univ ×ˢ {⊥, ⊤} :=
 theorem eulerChar_annulus : eulerChar 𝔸 = 0 := by
   rw [eulerChar_prod, eulerChar_circle, zero_mul]
 
-/-- The embedding `(z, t) ↦ t z` of the annulus in the plane. -/
+/-- The embedding `(z, t) ↦ t z` of the annulus in the plane, the inverse of the polar coordinates
+`Complex.closedAnnulusHomeomorph`. -/
 def annulusEmbedding (x : 𝔸) : EuclideanSpace ℝ (Fin 2) :=
-  Complex.orthonormalBasisOneI.repr ((x.2 : ℝ) • (x.1 : ℂ))
+  Complex.orthonormalBasisOneI.repr ((Complex.closedAnnulusHomeomorph one_pos).symm x : ℂ)
 
 theorem annulusEmbedding_apply (x : 𝔸) :
     annulusEmbedding x = Complex.orthonormalBasisOneI.repr ((x.2 : ℝ) • (x.1 : ℂ)) :=
@@ -82,16 +86,13 @@ theorem annulusEmbedding_apply (x : 𝔸) :
 
 /-- The embedding of the annulus in the plane is continuous. -/
 theorem continuous_annulusEmbedding : Continuous annulusEmbedding :=
-  Complex.orthonormalBasisOneI.repr.continuous.comp (by fun_prop)
+  Complex.orthonormalBasisOneI.repr.continuous.comp
+    (continuous_subtypeVal.comp (Complex.closedAnnulusHomeomorph one_pos).symm.continuous)
 
-/-- The embedding of the annulus in the plane is injective: the norm of `t z` is `t`. -/
-theorem injective_annulusEmbedding : Function.Injective annulusEmbedding := by
-  rintro ⟨z, t, ht⟩ ⟨w, s, hs⟩ h
-  have h : t • (z : ℂ) = s • (w : ℂ) := Complex.orthonormalBasisOneI.repr.injective h
-  have h0 : 0 < t := zero_lt_one.trans_le ht.1
-  obtain rfl : t = s := by
-    simpa [norm_smul, abs_of_pos h0, abs_of_pos (zero_lt_one.trans_le hs.1)] using congrArg norm h
-  exact Prod.ext (Circle.ext (smul_right_injective ℂ h0.ne' h)) rfl
+/-- The embedding of the annulus in the plane is injective. -/
+theorem injective_annulusEmbedding : Function.Injective annulusEmbedding :=
+  Complex.orthonormalBasisOneI.repr.injective.comp
+    (Subtype.val_injective.comp (Complex.closedAnnulusHomeomorph one_pos).symm.injective)
 
 /-- The interior of the annulus is embedded in the plane as an open subset. -/
 theorem isOpenEmbedding_annulusEmbedding_interior :
@@ -100,11 +101,17 @@ theorem isOpenEmbedding_annulusEmbedding_interior :
     (F := EuclideanSpace ℝ (Fin 2)) (continuous_annulusEmbedding.comp continuous_subtypeVal)
     (injective_annulusEmbedding.comp Subtype.val_injective) rfl
 
-/-- The orientation of the annulus induced from an orientation of the plane. -/
+/-- The orientation of the annulus induced from the standard orientation of the plane by the
+embedding `(z, t) ↦ t z`. -/
 def annulusOrientation :
     HomologicalOrientation ((𝓡∂ 2).interior 𝔸) (EuclideanSpace ℝ (Fin 2)) 2 :=
-  (HomologicalOrientation.nonempty_of_simplyConnectedSpace (M := EuclideanSpace ℝ (Fin 2))
-    finrank_euclideanSpace_fin).some.comap isOpenEmbedding_annulusEmbedding_interior
+  ((Manifold.Orientation.euclideanSpace 2).toHomologicalOrientation
+    finrank_euclideanSpace_fin).comap isOpenEmbedding_annulusEmbedding_interior
+
+theorem annulusOrientation_def :
+    annulusOrientation = ((Manifold.Orientation.euclideanSpace 2).toHomologicalOrientation
+      finrank_euclideanSpace_fin).comap isOpenEmbedding_annulusEmbedding_interior :=
+  (rfl)
 
 /-- The annulus is a compact connected surface. -/
 theorem isCompactConnectedSurface_annulus : IsCompactConnectedSurface 𝔸 :=

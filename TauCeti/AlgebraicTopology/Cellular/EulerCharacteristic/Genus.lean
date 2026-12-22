@@ -192,6 +192,11 @@ theorem _root_.ContinuousMap.HomotopyEquiv.genus_eq_zero {X : Type} [Topological
   rw [(e.trans (onePointEquivSphereOfFinrankEq (V := ℂ) (by simp)).symm.toHomotopyEquiv).genus_eq,
     genus_onePoint_complex]
 
+/-- **The unit sphere of Euclidean three-space has genus `0`.** -/
+@[simp]
+theorem genus_sphere : genus (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) = 0 :=
+  (ContinuousMap.HomotopyEquiv.refl _).genus_eq_zero
+
 end RiemannSurface
 
 namespace HomologicalOrientation
