@@ -130,6 +130,7 @@ root datum, and let `ωᵢ` be the fundamental weights. A property `p` holds for
 if it holds for `0`, and if it holds for `x + ωᵢ` whenever `x` is dominant and `p` holds for every
 dominant weight `y ≠ x + ωᵢ` with `y ≤_ℚ x + ωᵢ`. The weight `x` is such a `y`
 (`RootPairing.Base.ratLE_add_of_mem_dominantChamber`), and `p x` is also given separately. -/
+@[elab_as_elim]
 theorem dominantChamber_induction (hP : P.corootKer = ⊥) {ω : ι → M}
     (hω : ∀ i ∈ b.support, P.coroot' i (ω i) = 1)
     (hω' : ∀ i ∈ b.support, ∀ j ∈ b.support, j ≠ i → P.coroot' j (ω i) = 0)

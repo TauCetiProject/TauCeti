@@ -31,6 +31,7 @@ coefficient ring, so over `ℤ` it is integral dominance and not this relation.
   rational dominance is a partial order, for a domain of coefficients of characteristic zero.
 * `RootPairing.Base.ratLE_add_right_iff`, `RootPairing.Base.ratLE_add_left_iff`,
   `RootPairing.Base.RatLE.add`: it is compatible with addition.
+* `RootPairing.Base.ratLE_zero_left_iff`: `0 ≤_ℚ x` exactly when `x` lies in the saturation of `Q⁺`.
 * `RootPairing.Base.RatLE.toLinearMap_apply_lt`: a coweight positive on the simple roots is strictly
   monotone for it.
 
@@ -66,6 +67,12 @@ theorem ratLE_iff {μ lam : M} :
 /-- Integral dominance implies rational dominance. -/
 theorem ratLE_of_rootLE {μ lam : M} (h : P.rootLE b μ lam) : b.RatLE μ lam :=
   AddSubmonoid.le_nsmulSaturation ((P.rootLE_iff_sub_mem_posRootCone b).mp h)
+
+/-- The weights above zero in rational dominance are exactly the members of the saturation of the
+monoid of sums of simple roots. -/
+@[simp]
+theorem ratLE_zero_left_iff (x : M) : b.RatLE 0 x ↔ x ∈ (posRootCone P b).nsmulSaturation := by
+  rw [ratLE_iff_sub_mem_nsmulSaturation, sub_zero]
 
 /-- Every weight is below itself in rational dominance. -/
 @[refl, simp]
