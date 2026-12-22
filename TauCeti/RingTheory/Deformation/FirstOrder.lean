@@ -110,13 +110,12 @@ theorem adRepresentationResHom_hom_apply (ρ : G →* GL n A) (f : G' →* G) (X
 /-- The inclusion `ad⁰ ρ ⟶ ad ρ` of the trace-zero matrices into all matrices. -/
 noncomputable def adZeroInclusion (ρ : G →* GL n A) :
     Rep.of (adZeroRepresentation ρ) ⟶ Rep.of (adRepresentation ρ) :=
-  Rep.ofHom ⟨(LinearMap.ker (traceLinearMap n A A)).subtype, fun _ ↦ LinearMap.ext fun _ ↦ by
-    simp⟩
+  Rep.ofHom (adZeroSubtype ρ)
 
 @[simp]
 theorem adZeroInclusion_hom_apply (ρ : G →* GL n A) (X : LinearMap.ker (traceLinearMap n A A)) :
     (adZeroInclusion ρ).hom X = X :=
-  (rfl)
+  adZeroSubtype_apply ρ X
 
 /-- The identification of the restriction of `ad⁰ ρ` along `f : G' →* G` with `ad⁰ (ρ ∘ f)`. -/
 noncomputable def adZeroRepresentationResHom (ρ : G →* GL n A) (f : G' →* G) :
@@ -140,7 +139,9 @@ theorem map_adRepresentationResHom_map_adZeroInclusion (ρ : G →* GL n A) (f :
   induction c using H1_induction_on with
   | h X =>
     simp only [H1π_comp_map_apply]
-    exact congr_arg _ (cocycles₁_ext fun _ ↦ rfl)
+    -- Both sides include `X (f g)` in all matrices.
+    exact congr_arg _ (cocycles₁_ext fun g ↦
+      (adZeroSubtype_apply ρ (X (f g))).trans (adZeroSubtype_apply (ρ.comp f) (X (f g))).symm)
 
 /-- The map `H¹(G, ad⁰ ρ) → H¹(G, ad ρ)` induced by the inclusion of the trace-zero matrices is
 injective when the rank is a unit in `A` (or zero). -/
@@ -414,7 +415,9 @@ the lift. -/
 theorem mapCocycles₁_adZeroInclusion_adZeroCocycle (σ : DualNumberLift ρ) (hσ : σ.HasConstDet) :
     mapCocycles₁ (MonoidHom.id G) (adZeroInclusion ρ) (σ.adZeroCocycle hσ) =
       (cocycleEquiv ρ).symm σ :=
-  cocycles₁_ext fun _ ↦ rfl
+  cocycles₁_ext fun g ↦ by
+    rw [groupCohomology.mapCocycles₁_apply, MonoidHom.id_apply, adZeroInclusion_hom_apply,
+      coe_adZeroCocycle_apply, cocycleEquiv_symm_apply]
 
 end DualNumberLift
 
