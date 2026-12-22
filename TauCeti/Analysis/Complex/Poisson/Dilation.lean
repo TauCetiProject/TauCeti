@@ -254,3 +254,26 @@ theorem eLpNorm_poissonDilation_le_iff_scalar [CompleteSpace E] [Nontrivial E]
   · exact fun h _ hf ↦ eLpNorm_poissonDilation_le_of_scalar hρ0 hρ1 h hf
 
 end TauCeti
+
+namespace ContinuousLinearMap
+
+/-- A continuous real linear map commutes with Poisson dilation of integrable
+Banach-valued data, including at the identity radius. -/
+theorem poissonDilation_comp {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    (L : E →L[ℝ] F) {ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ1 : ρ ≤ 1)
+    {f : UnitAddCircle → E} (hf : Integrable f AddCircle.haarAddCircle) :
+    TauCeti.poissonDilation ρ (L ∘ f) = L ∘ TauCeti.poissonDilation ρ f := by
+  by_cases hρ : ρ = 1
+  · simp [hρ]
+  have hr : ‖(ρ : ℂ)‖ < 1 :=
+    (Complex.norm_of_nonneg hρ0).trans_lt (lt_of_le_of_ne hρ1 hρ)
+  have hk := TauCeti.continuous_poissonKernel_toCircle (T := (1 : ℝ)) hr
+  obtain ⟨M, hM⟩ := (isCompact_range hk).isBounded.exists_norm_le
+  ext x
+  simp only [TauCeti.poissonDilation_apply hρ, Function.comp_apply, ← map_smul]
+  apply L.integral_comp_comm
+  exact convolutionExists_of_ae_norm_le_of_integrable (lsmul ℝ ℝ)
+    hk.aestronglyMeasurable (.of_forall fun t ↦ hM _ ⟨t, rfl⟩) hf x
+
+end ContinuousLinearMap
