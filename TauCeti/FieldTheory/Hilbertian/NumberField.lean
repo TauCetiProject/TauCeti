@@ -84,9 +84,8 @@ private theorem exists_map_eq_C_mul (p : (RatFunc ℚ)[X]) :
       ((map_ne_zero_iff _ hφ).mpr (nonZeroDivisors.ne_zero hb)), ?_, fun t ht y hy ↦ ?_⟩
   · rw [hq', Polynomial.map_mul, map_C, hp₁, ← mul_assoc, ← C_mul]
   · have hCreg (n : ℕ) :
-        ((C (algebraMap ℚ[X] (RatFunc ℚ) b)).coeff n).denom.eval t ≠ 0 := by
-      rw [coeff_C]
-      split_ifs <;> simp [RatFunc.denom_algebraMap]
+        ((C (algebraMap ℚ[X] (RatFunc ℚ) b)).coeff n).denom.eval t ≠ 0 :=
+      eval_denomProduct_ne_zero_iff.mp (by simp) n
     have hspec : p₁.map (evalRingHom t) =
         specialize t (C (algebraMap ℚ[X] (RatFunc ℚ) b)) * specialize t p := by
       rw [← specialize_map_algebraMap, hp₁, specialize_mul hCreg ht]
@@ -112,10 +111,7 @@ private theorem exists_monic_model {p : (RatFunc ℚ)[X]} (hirr : Irreducible p)
   have hdegq : q.natDegree = p.natDegree := by
     rw [← natDegree_map_eq_of_injective hι, ← natDegree_map_eq_of_injective hφ, hq,
       natDegree_C_mul hc]
-  have hq0 : q ≠ 0 := by
-    rintro rfl
-    rw [natDegree_zero] at hdegq
-    omega
+  have hq0 : q ≠ 0 := ne_zero_of_natDegree_gt (n := 1) (by omega)
   have hlc : mapRingHom (algebraMap ℤ ℚ) q.leadingCoeff ≠ 0 :=
     (map_ne_zero_iff _ hι).mpr (leadingCoeff_ne_zero.mpr hq0)
   have hQ : ((integralNormalization q).map (mapRingHom (algebraMap ℤ ℚ))).map

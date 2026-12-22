@@ -99,10 +99,8 @@ theorem _root_.ContDiffOn.eq_eval_interpolate_of_iteratedDeriv_eq_zero {ι : Typ
   · -- If all the points coincide, `x` is a node, or there are no nodes and `f` vanishes at `x`.
     rcases s.eq_empty_or_nonempty with rfl | ⟨i, hi⟩
     · simpa using h0 x hx
-    · have hxi : x = v i := by
-        have h1 := hmem x hxS
-        have h2 := hmem _ (hvS i hi)
-        linarith [h1.1, h1.2, h2.1, h2.2]
+    · have hxi : x = v i :=
+        subsingleton_Icc_of_ge hab.ge (hmem x hxS) (hmem _ (hvS i hi))
       rw [hxi, eval_interpolate_at_node _ hv hi, Function.comp_apply]
   have huniq := uniqueDiffOn_Icc hab
   -- The derivative within `[a, b]` vanishes inside, hence at the end points by continuity.

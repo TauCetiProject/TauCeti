@@ -14,13 +14,13 @@ public import Mathlib.Algebra.Polynomial.Eval.Defs
 public import Mathlib.FieldTheory.Separable
 import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.Analytic.Polynomial
-import Mathlib.Analysis.Calculus.Deriv.ZPow
 import Mathlib.Analysis.Calculus.FDeriv.Analytic
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import Mathlib.RingTheory.Polynomial.ScaleRoots
+import TauCeti.Analysis.Calculus.Deriv.RescaledProfile
 import TauCeti.Analysis.Calculus.IteratedDeriv.IntegerValues
 import TauCeti.Analysis.Polynomial.InterpolationError
 import TauCeti.Analysis.Polynomial.Puiseux.Monic
@@ -88,62 +88,55 @@ private theorem rpow_neg_inv_mem_ball (hN : N ≠ 0) {r t : ℝ} (hr : 0 < r) (h
   simpa [neg_div, one_div] using h
 
 /-- The coefficients `w_k` of the derivatives of `t ^ D a(t ^ (-1 / N))`: `w_0 = a` and
-`w_{k + 1}(τ) = -(e_k w_k(τ) + τ w_k'(τ)) / N` with `e_k = N k - N D`. -/
+`w_{k + 1}(τ) = (D - k) w_k(τ) - τ w_k'(τ) / N`. -/
 private noncomputable def branchCoeff (N D : ℕ) (a : ℝ → ℝ) : ℕ → ℝ → ℝ
   | 0 => a
-  | k + 1 => fun τ ↦ -(N : ℝ)⁻¹ *
-      ((((N : ℤ) * k - N * D : ℤ) : ℝ) * branchCoeff N D a k τ + τ * deriv (branchCoeff N D a k) τ)
+  | k + 1 => fun τ ↦
+      ((D : ℝ) - k) * branchCoeff N D a k τ + -(N : ℝ)⁻¹ * (τ * deriv (branchCoeff N D a k) τ)
 
 private theorem analyticOnNhd_branchCoeff {a : ℝ → ℝ} {U : Set ℝ} (ha : AnalyticOnNhd ℝ a U)
     (D k : ℕ) : AnalyticOnNhd ℝ (branchCoeff N D a k) U := by
   induction k with
   | zero => exact ha
   | succ k ih =>
-    exact analyticOnNhd_const.mul ((analyticOnNhd_const.mul ih).add (analyticOnNhd_id.mul ih.deriv))
+    exact (analyticOnNhd_const.mul ih).add (analyticOnNhd_const.mul (analyticOnNhd_id.mul ih.deriv))
 
-/-- **Derivatives of `t ^ D a(t ^ (-1 / N))`.** With `ρ = t ^ (-1 / N)`, the `k`-th derivative is
-`ρ ^ (N k - N D) w_k(ρ)` as long as `ρ` stays in the disc where `a` is analytic. -/
-private theorem iteratedDeriv_eq_branchCoeff (hN : N ≠ 0) {a : ℝ → ℝ} {r : ℝ} (hr : 0 < r)
+/-- **Derivatives of `t ^ D a(t ^ (-1 / N))`.** The `k`-th derivative is
+`t ^ (D - k) w_k(t ^ (-1 / N))` as long as `t ^ (-1 / N)` stays in the disc where `a` is
+analytic. -/
+private theorem iteratedDeriv_eq_branchCoeff {a : ℝ → ℝ} {r : ℝ} (hr : 0 < r)
     (ha : AnalyticOnNhd ℝ a (ball 0 r)) (D k : ℕ) {t : ℝ} (ht : (r ^ N)⁻¹ < t) :
     iteratedDeriv k (fun t ↦ t ^ D * a (t ^ (-(N : ℝ)⁻¹))) t =
-      (t ^ (-(N : ℝ)⁻¹)) ^ ((N : ℤ) * k - N * D) * branchCoeff N D a k (t ^ (-(N : ℝ)⁻¹)) := by
+      t ^ ((D : ℝ) - k) * branchCoeff N D a k (t ^ (-(N : ℝ)⁻¹)) := by
   induction k generalizing t with
-  | zero =>
-    simp only [iteratedDeriv_zero, CharP.cast_eq_zero, mul_zero, zero_sub]
-    congr 1
-    rw [zpow_neg, ← Nat.cast_mul, zpow_natCast, pow_mul,
-      rpow_neg_inv_pow hN (pos_of_inv_pow_lt hr ht).le, inv_pow, inv_inv]
+  | zero => simp [branchCoeff]
   | succ k ih =>
-    set ρ := t ^ (-(N : ℝ)⁻¹) with hρ
-    have ht0 := pos_of_inv_pow_lt hr ht
-    have hρ0 : ρ ≠ 0 := (Real.rpow_pos_of_pos ht0 _).ne'
-    set e : ℤ := (N : ℤ) * k - N * D
-    set w := branchCoeff N D a k with hw_def
     have heq : iteratedDeriv k (fun t ↦ t ^ D * a (t ^ (-(N : ℝ)⁻¹))) =ᶠ[𝓝 t]
-        ((fun x : ℝ ↦ x ^ e) ∘ fun t ↦ t ^ (-(N : ℝ)⁻¹)) * (w ∘ fun t ↦ t ^ (-(N : ℝ)⁻¹)) :=
-      Filter.eventually_of_mem (Ioi_mem_nhds ht) fun y hy ↦ by
-        rw [ih hy, Pi.mul_apply, Function.comp_apply, Function.comp_apply]
-    have hρd : HasDerivAt (fun t : ℝ ↦ t ^ (-(N : ℝ)⁻¹)) (-(N : ℝ)⁻¹ * ρ ^ (N + 1)) t := by
-      have h := Real.hasDerivAt_rpow_const (p := -(N : ℝ)⁻¹) (Or.inl ht0.ne')
-      rwa [Real.rpow_sub_one ht0.ne', div_eq_mul_inv, ← rpow_neg_inv_pow hN ht0.le,
-        ← pow_succ'] at h
-    have hw : HasDerivAt w (deriv w ρ) ρ :=
-      (analyticOnNhd_branchCoeff ha D k ρ
-        (rpow_neg_inv_mem_ball hN hr ht)).differentiableAt.hasDerivAt
-    have hd := ((hasDerivAt_zpow e ρ (Or.inl hρ0)).comp t hρd).mul (hw.comp t hρd)
+        fun t ↦ t ^ ((D : ℝ) - k) * branchCoeff N D a k (t ^ (-(N : ℝ)⁻¹)) :=
+      Filter.eventually_of_mem (Ioi_mem_nhds ht) fun y hy ↦ ih hy
+    have ht0 := pos_of_inv_pow_lt hr ht
+    rcases eq_or_ne N 0 with rfl | hN
+    · -- For `N = 0` the argument of `w_k` is constantly `1`.
+      rw [iteratedDeriv_succ, heq.deriv_eq]
+      simp [branchCoeff, Real.deriv_rpow_const, ← sub_sub]
+      ring
+    have hw : DifferentiableAt ℝ (branchCoeff N D a k) (t ^ (-(N : ℝ)⁻¹)) :=
+      (analyticOnNhd_branchCoeff ha D k _ (rpow_neg_inv_mem_ball hN hr ht)).differentiableAt
+    have hd := hasDerivAt_rpow_smul_comp_rpow_smul ((k : ℝ) - D) (-(N : ℝ)⁻¹) (1 : ℝ) ht0
+      (by simpa using hw)
+    simp only [smul_eq_mul, mul_one, neg_sub, fderiv_eq_smul_deriv] at hd
     rw [iteratedDeriv_succ, heq.deriv_eq, hd.deriv, branchCoeff]
-    simp only [Function.comp_apply, ← hρ, ← hw_def]
-    have he : (N : ℤ) * ↑(k + 1) - N * D = e + N := by push_cast [e]; ring
-    rw [he, zpow_add₀ hρ0, zpow_sub_one₀ hρ0, zpow_natCast]
-    simp only [e, pow_succ]
-    field_simp
+    congr 2
+    push_cast
     ring
 
 /-- `t ^ D a(t ^ (-1 / N))` is smooth for `t > (r ^ N)⁻¹` when `a` is analytic on the ball of
 radius `r` about `0`. -/
-private theorem contDiffOn_pow_mul_comp_rpow (hN : N ≠ 0) {a : ℝ → ℝ} {r : ℝ} (hr : 0 < r)
+private theorem contDiffOn_pow_mul_comp_rpow {a : ℝ → ℝ} {r : ℝ} (hr : 0 < r)
     (ha : AnalyticOnNhd ℝ a (ball 0 r)) (D k : ℕ) :
     ContDiffOn ℝ k (fun t ↦ t ^ D * a (t ^ (-(N : ℝ)⁻¹))) (Ioi (r ^ N)⁻¹) := by
+  rcases eq_or_ne N 0 with rfl | hN
+  · simpa using ((contDiff_id.pow D).mul contDiff_const).contDiffOn
   intro t ht
   refine ContDiffAt.contDiffWithinAt ((contDiffAt_id.pow D).mul ?_)
   refine ContDiffAt.comp t ?_ (Real.contDiffAt_rpow_const_of_ne (pos_of_inv_pow_lt hr ht).ne')
@@ -159,22 +152,19 @@ theorem _root_.AnalyticAt.exists_contDiffOn_iteratedDeriv_eq_zero_or_ne_zero_le 
       ((∀ t > T, iteratedDeriv (D + 1) (fun t ↦ t ^ D * a (t ^ (-(N : ℝ)⁻¹))) t = 0) ∨
         ∃ C : ℝ, ∀ t > T, iteratedDeriv (D + 1) (fun t ↦ t ^ D * a (t ^ (-(N : ℝ)⁻¹))) t ≠ 0 ∧
           |iteratedDeriv (D + 1) (fun t ↦ t ^ D * a (t ^ (-(N : ℝ)⁻¹))) t| ≤ C / t) := by
+  obtain ⟨r, hr, har⟩ := ha.exists_ball_analyticOnNhd
+  have hcont := contDiffOn_pow_mul_comp_rpow (N := N) hr har D (D + 1)
   rcases eq_or_ne N 0 with rfl | hN
   · -- For `N = 0` the function is `t ^ D a(1)`, a polynomial of degree `D`.
-    refine ⟨0, ?_, Or.inl fun t _ ↦ ?_⟩
-    · simpa using ((contDiff_id.pow D).mul contDiff_const).contDiffOn
-    · simp
-  obtain ⟨r, hr, har⟩ := ha.exists_ball_analyticOnNhd
+    exact ⟨_, hcont, Or.inl fun t _ ↦ by simp⟩
   set w := branchCoeff N D a (D + 1)
   have hwa : AnalyticOnNhd ℝ w (ball 0 r) := analyticOnNhd_branchCoeff har D (D + 1)
   -- The `(D + 1)`-st derivative is `t⁻¹ w(t ^ (-1 / N))`.
   have hderiv (t : ℝ) (ht : (r ^ N)⁻¹ < t) :
       iteratedDeriv (D + 1) (fun t ↦ t ^ D * a (t ^ (-(N : ℝ)⁻¹))) t =
         t⁻¹ * w (t ^ (-(N : ℝ)⁻¹)) := by
-    rw [iteratedDeriv_eq_branchCoeff hN hr har D (D + 1) ht]
-    rw [show (N : ℤ) * ↑(D + 1) - N * D = N by push_cast; ring, zpow_natCast,
-      rpow_neg_inv_pow hN (pos_of_inv_pow_lt hr ht).le]
-  have hcont := contDiffOn_pow_mul_comp_rpow hN hr har D (D + 1)
+    rw [iteratedDeriv_eq_branchCoeff hr har D (D + 1) ht, Nat.cast_add_one,
+      sub_add_cancel_left, Real.rpow_neg_one]
   -- Since `t ^ (-1 / N) → 0`, what holds for `w` near `0` holds at `t ^ (-1 / N)` for large `t`.
   have hlim : Tendsto (fun t : ℝ ↦ t ^ (-(N : ℝ)⁻¹)) atTop (𝓝 0) :=
     tendsto_rpow_neg_atTop (inv_pos.mpr (Nat.cast_pos.mpr (Nat.pos_of_ne_zero hN)))
