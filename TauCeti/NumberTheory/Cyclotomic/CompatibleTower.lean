@@ -13,9 +13,7 @@ public import TauCeti.RingTheory.Cyclotomic.Basic
 public import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.RingTheory.RootsOfUnity.TateModule.Complex
 import Mathlib.RingTheory.Norm.Transitivity
-import TauCeti.Algebra.Field.Basic
 import TauCeti.FieldTheory.IntermediateField.Adjoin.AddInv
-import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 
 /-!
 # Compatible cyclotomic towers
@@ -476,9 +474,8 @@ theorem apply_algebraMap_realField {σ : T.field K m ≃ₐ[K] T.field K m}
   have : σ.toAlgHom.comp (IsScalarTower.toAlgHom K (T.realField K m) (T.field K m)) =
       IsScalarTower.toAlgHom K _ _ :=
     algHom_ext_of_eq_adjoin K (T.realField_def K m) fun y hy ↦ by
-      obtain rfl : y = T.root m + (T.root m)⁻¹ := hy
-      rw [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', AlgEquiv.coe_toAlgHom,
-        algebraMap_realField_root_add_inv, map_add, map_inv₀, hσ, inv_inv, add_comm]
+      obtain rfl := Set.mem_singleton_iff.1 hy
+      simp [algebraMap_realField_root_add_inv, hσ, add_comm]
   exact DFunLike.congr_fun this x
 
 /-- An automorphism of `K(ζ_m) / K` inverting `ζ_m`, viewed as an automorphism of `K(ζ_m)` over
