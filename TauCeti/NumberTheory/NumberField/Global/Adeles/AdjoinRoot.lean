@@ -43,6 +43,13 @@ and only if `P` divides `q`.
 The evaluation statements also occur in grh-lean (https://github.com/lsernau/grh-lean,
 Apache 2.0, Copyright 2026 Anthropic, PBC), `src/Lib/General/NumberTheory/CMFields.lean`:
 `New.aeval_root_finAdele_surjective` and `New.aeval_root_finAdele_eq_zero_iff`.
+
+`AdjoinRoot.finiteAdeleEquiv_aeval_finiteAdele` is adapted from the step `θ_T` of
+`New.exists_isSelfAdjoint_principalIdele_of_forall_minimalPeriod` and the step `T_conj` of
+`New.IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow` in
+`src/Lib/GaloisRep/BaseChange/GlobalRoot.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean, Copyright 2026 Anthropic, PBC).
 -/
 
 public section

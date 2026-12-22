@@ -589,7 +589,12 @@ theorem adeleGaloisAction_fst (σ : L ≃ₐ[K] L) (a : AdeleRing (𝓞 L) L) :
 
 /-- **Transport commutes with extension of finite adeles.** If ring isomorphisms `e : K ≃+* K'` and
 `f : L ≃+* L'` are compatible with `K → L` and `K' → L'`, then transporting the extension of a
-finite adele `a` along `f` is extending the transport of `a` along `e`. -/
+finite adele `a` along `f` is extending the transport of `a` along `e`. Adapted from the step `θ_T`
+of `New.exists_isSelfAdjoint_principalIdele_of_forall_minimalPeriod` and the step `T_conj` of
+`New.IsStep.exists_isSelfAdjoint_principalIdele_of_dvd_pow` in
+`src/Lib/GaloisRep/BaseChange/GlobalRoot.lean` of `riemann-hypothesis`
+(https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0,
+Copyright 2026 Anthropic, PBC). -/
 theorem finiteAdeleEquiv_finiteAdeleExtension [NumberField K] {K' L' : Type*} [Field K']
     [NumberField K'] [Field L'] [NumberField L'] [Algebra K' L'] {e : K ≃+* K'} {f : L ≃+* L'}
     (hef : ∀ x, f (algebraMap K L x) = algebraMap K' L' (e x)) (a : FiniteAdeleRing (𝓞 K) K) :
