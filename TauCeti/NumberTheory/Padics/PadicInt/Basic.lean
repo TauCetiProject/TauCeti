@@ -11,6 +11,7 @@ public import Mathlib.NumberTheory.Padics.ProperSpace
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Algebra.Module.Cardinality
 public import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+public import Mathlib.Topology.Perfect
 public import TauCeti.Analysis.Normed.Ring.Units
 public import TauCeti.RingTheory.ProfiniteRing
 public import TauCeti.Topology.Algebra.Group.Units.TotallyDisconnected
@@ -18,11 +19,13 @@ import Mathlib.Algebra.AlgebraicCard
 import Mathlib.RingTheory.Filtration
 import Mathlib.Data.Int.Associated
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
+import Mathlib.Topology.Algebra.Module.PerfectSpace
 import Mathlib.Topology.Algebra.Ring.Compact
 import TauCeti.GroupTheory.PGroup.Basic
 import TauCeti.LinearAlgebra.Quotient.Pi.SpanSingleton
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.Topology.Perfect
 
 /-!
 # The `p`-adic integers: units, norms and local-global statements
@@ -55,6 +58,8 @@ The ring `ℤ_[p]` is also profinite in the sequence-ultralimit sense
   `PadicInt.tendsto_norm_p_pow_mul_cofinite`).
 * `PadicInt.not_isOpen_singleton_zero`, `PadicInt.not_isOpen_singleton_one_multiplicative`: `ℤ_p`
   is not discrete, as a ring or as the group `Multiplicative ℤ_[p]`.
+* `PadicInt.perfectSpace`: more strongly, `ℤ_p` has no isolated point, being an open subset of the
+  nontrivially normed field `ℚ_p`.
 * `PadicInt.isUnit_one_add_of_dvd`: `1 + x` is a unit of `ℤ_[p]` whenever `p ∣ x`.
 * `PadicInt.isUnit_of_dvd_one_sub_sq`: `d` is a unit of `ℤ_[p]` whenever `p ∣ 1 - d ^ 2`.
 * `PadicInt.isUnit_two`: `2` is a unit of `ℤ_[p]` for odd `p`.
@@ -204,6 +209,12 @@ theorem not_isOpen_singleton_one_multiplicative : ¬IsOpen ({1} : Set (Multiplic
     convert h.preimage continuous_ofAdd
     ext x
     simp
+
+/-- The `p`-adic integers have no isolated point: `ℤ_[p]` is an open subset of the nontrivially
+normed field `ℚ_[p]`, which has none. -/
+instance perfectSpace : PerfectSpace ℤ_[p] :=
+  (isOpenEmbedding_coe (p := p)).isEmbedding.preperfect_range.1
+    isOpenEmbedding_coe.isOpen_range.preperfect
 
 /-- On `ι × ℕ` with `ι` finite, the weights `‖p‖ ^ j * C` tend to zero along the cofinite
 filter. -/
