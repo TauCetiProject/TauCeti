@@ -37,7 +37,7 @@ theorem serreDerivative_discriminant_pow (n : ℕ) :
         (F := ModularForm.discriminant ^ n) (G := ModularForm.discriminant)
           (CuspForm.discriminant.holo'.pow n) CuspForm.discriminant.holo' using 1
       · push_cast
-        ring
+        ring_nf
       · rw [ih, ModularForm.serreDerivative_discriminant]
         simp
 theorem serreDerivative_discriminant_zpow (c : ℤ) :

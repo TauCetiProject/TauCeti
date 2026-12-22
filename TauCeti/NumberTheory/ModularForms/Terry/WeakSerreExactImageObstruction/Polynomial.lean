@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 public import Mathlib.NumberTheory.ModularForms.RamanujanFormula
 public import TauCeti.NumberTheory.ModularForms.LevelOne.WeaklyHolomorphic
-public import TauCeti.NumberTheory.ModularForms.WeakForm
+public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
 /-!
 # Core calculations for the exact image of the level-one Serre derivative
 This file determines the image of the Serre derivative on scalar weakly holomorphic level-one
