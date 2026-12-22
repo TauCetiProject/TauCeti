@@ -106,9 +106,9 @@ theorem modKernel_prod_variableMinor_ofFinite_finitePart_mul
   have hA : (A : Matrix n n ℂ).det ≠ 0 := A.det_ne_zero
   have hAinv : ((A⁻¹ : GL n ℂ) : Matrix n n ℂ).det = (A : Matrix n n ℂ).det⁻¹ := by
     rw [coe_units_inv, det_nonsing_inv, Ring.inverse_eq_inv']
-  simp only [det_transpose, hAinv, zpow_add₀ hA, zpow_add₀ hA', _root_.zpow_neg, zpow_natCast]
+  simp only [det_transpose, hAinv, zpow_add₀ hA, zpow_add₀ hA', _root_.zpow_neg, zpow_natCast,
+    mul_pow, inv_pow]
   field_simp
-  rw [div_pow, div_mul_cancel₀ _ (pow_ne_zero _ hA)]
 
 /-- **Rational invariance of determinant kernels modulo `𝔪`**: if all the signs of `S` and `T` are
 one sign, `a` and `b` both have weight `−c` and `P = ∏_τ det(x_τ)^{c(τ)}`, then
