@@ -15,8 +15,8 @@ import Mathlib.Data.Nat.Cast.SetInterval
 import Mathlib.Order.Interval.Finset.Floor
 import TauCeti.Analysis.SumIntegralComparisons.AbsolutelyContinuous
 import TauCeti.Data.Nat.Squarefree
+import TauCeti.NumberTheory.PrimeCounting.CoprimePrimeProduct
 import TauCeti.NumberTheory.SelbergSieve.Legendre
-import TauCeti.NumberTheory.SelbergSieve.Prime.Progression
 import TauCeti.NumberTheory.SelbergSieve.UnitWeight
 import TauCeti.NumberTheory.SelbergSieve.WeightMass
 
