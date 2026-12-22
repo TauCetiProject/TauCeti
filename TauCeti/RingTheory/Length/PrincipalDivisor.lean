@@ -81,7 +81,8 @@ private lemma length_torsionBy_quotient_self (I : Ideal R) (b : R) :
       Module.length R (torsionBy R (R ⧸ I) b) := by
   rw [← Module.length_eq_of_surjective (S := R) (R := R ⧸ I) Ideal.Quotient.mk_surjective]
   exact LinearEquiv.length_eq
-    { toFun x := ⟨x, x.2⟩, invFun x := ⟨x, x.2⟩, map_add' _ _ := rfl, map_smul' _ _ := rfl }
+    { toFun x := ⟨x, x.property⟩, invFun x := ⟨x, x.property⟩
+      map_add' _ _ := rfl, map_smul' _ _ := rfl }
 
 /-- **The length of `R ⧸ (a, b)`.** Let `R` be a Noetherian ring and `a`, `b` elements such that
 `R ⧸ aR` has dimension at most one and `b` lies in no minimal prime of `aR`. Then
@@ -97,9 +98,6 @@ theorem length_quotient_span_singleton_sup_span_singleton [IsNoetherianRing R] {
           Ring.ord (R ⧸ q.asIdeal) (Ideal.Quotient.mk q.asIdeal b) := by
   let π := Ideal.Quotient.mk (span {a})
   have hπ : Function.Surjective π := Ideal.Quotient.mk_surjective
-  have hker (q : Ideal (R ⧸ span {a})) : span {a} ≤ q.comap π := by
-    conv_lhs => rw [← Ideal.mk_ker (I := span {a})]
-    exact Ideal.comap_mono bot_le
   have hmin (q : Ideal (R ⧸ span {a})) :
       q ∈ minimalPrimes (R ⧸ span {a}) ↔ q.comap π ∈ (span {a}).minimalPrimes := by
     rw [Ideal.minimalPrimes_eq_comap]
