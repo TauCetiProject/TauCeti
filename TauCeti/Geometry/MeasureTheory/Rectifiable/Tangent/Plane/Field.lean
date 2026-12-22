@@ -5,7 +5,7 @@ Authors: Riccardo Brasca, The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane
+public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Basic
 public import TauCeti.Topology.Grassmannian.StarProjection.Basic
 
 /-!
@@ -37,9 +37,6 @@ construction is adapted from Riccardo Brasca's
 
 ## Main declarations
 
-* `TauCeti.CountablyRectifiable.ae_isApproximateTangentPlane_of_subset`: at almost every point of a
-  rectifiable subset `B` of finite measure, the approximate tangent planes of a larger set are
-  those of `B`.
 * `TauCeti.IsTangentPlaneField`: tangent plane fields.
 * `TauCeti.IsTangentPlaneField.ae_eq_of_mem_inter`: almost everywhere uniqueness.
 * `TauCeti.isTangentPlaneField_iUnion_iff`: a field is tangent to a countable union exactly when it
@@ -62,43 +59,7 @@ open scoped ENNReal NNReal Topology
 namespace TauCeti
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  [MeasurableSpace E] [BorelSpace E] {k : ℕ} {S S₁ S₂ A B : Set E} {T T₁ T₂ : E → Submodule ℝ E}
-
-/-! ### Approximate tangent planes of subsets -/
-
-/-- At almost every point of a countably `k`-rectifiable null-measurable set `B` of finite measure,
-every approximate tangent plane of a set `A ⊇ B` is one of `B`. No finiteness of `A` is needed. -/
-theorem CountablyRectifiable.ae_isApproximateTangentPlane_of_subset
-    (hB : CountablyRectifiable k B) (hBm : NullMeasurableSet B μHE[k]) (hBfin : μHE[k] B ≠ ∞)
-    (hBA : B ⊆ A) :
-    ∀ᵐ x ∂μHE[k], x ∈ B → ∀ P : Submodule ℝ E,
-      IsApproximateTangentPlane k A x P → IsApproximateTangentPlane k B x P := by
-  have : IsFiniteMeasure (μHE[k].restrict B) := isFiniteMeasure_restrict.2 hBfin
-  filter_upwards [hB.ae_existsUnique_isApproximateTangentPlane hBm,
-    hB.ae_eq_of_densityZeroOutsideCones hBm] with x hex huniq hx P hP
-  obtain ⟨Q, hQ, -⟩ := hex hx
-  rwa [huniq hx P Q hP.finrank_eq hQ.finrank_eq (hP.densityZeroOutsideCones.mono hBA)
-    hQ.densityZeroOutsideCones]
-
-/-- At almost every point of a null-measurable subset `B` of a countably `k`-rectifiable set `A` of
-finite measure, `B` and `A` have the same approximate tangent planes. -/
-theorem CountablyRectifiable.ae_isApproximateTangentPlane_iff_of_subset
-    (hA : CountablyRectifiable k A) (hAm : NullMeasurableSet A μHE[k]) (hAfin : μHE[k] A ≠ ∞)
-    (hBA : B ⊆ A) (hBm : NullMeasurableSet B μHE[k]) :
-    ∀ᵐ x ∂μHE[k], x ∈ B → ∀ P : Submodule ℝ E,
-      IsApproximateTangentPlane k B x P ↔ IsApproximateTangentPlane k A x P := by
-  have hBfin : μHE[k] B ≠ ∞ := ne_top_of_le_ne_top hAfin (measure_mono hBA)
-  have : IsFiniteMeasure (μHE[k].restrict A) := isFiniteMeasure_restrict.2 hAfin
-  have : IsFiniteMeasure (μHE[k].restrict B) := isFiniteMeasure_restrict.2 hBfin
-  filter_upwards [hA.ae_existsUnique_isApproximateTangentPlane hAm,
-    (hA.mono hBA).ae_existsUnique_isApproximateTangentPlane hBm,
-    (hA.mono hBA).ae_isApproximateTangentPlane_of_subset hBm hBfin hBA] with x hxA hxB hsub hx P
-  obtain ⟨PA, hPA, -⟩ := hxA (hBA hx)
-  obtain ⟨PB, -, hPB'⟩ := hxB hx
-  have hAB : PA = PB := hPB' PA (hsub hx PA hPA)
-  exact ⟨fun h ↦ ((hPB' P h).trans hAB.symm) ▸ hPA, hsub hx P⟩
-
-/-! ### Tangent plane fields -/
+  [MeasurableSpace E] [BorelSpace E] {k : ℕ} {S S₁ S₂ : Set E} {T T₁ T₂ : E → Submodule ℝ E}
 
 /-- A plane field `T` is a **tangent plane field** of a set `S` when, for every null-measurable
 subset `A` of `S` of finite `μHE[k]` measure, `T x` is the approximate tangent `k`-plane of `A` at

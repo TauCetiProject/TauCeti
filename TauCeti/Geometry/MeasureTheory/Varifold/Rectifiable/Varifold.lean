@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.PlaneField
+public import TauCeti.Geometry.MeasureTheory.Rectifiable.Tangent.Plane.Field
 public import TauCeti.Geometry.MeasureTheory.Varifold.PlaneField
 import TauCeti.MeasureTheory.Measure.WithDensity
 
