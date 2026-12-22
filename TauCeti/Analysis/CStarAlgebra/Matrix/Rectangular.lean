@@ -250,7 +250,7 @@ theorem norm_ofMatrix_one_submatrix_id_le [DecidableEq m] {e : l → m}
     (he : Function.Injective e) : ‖ofMatrix ((1 : Matrix m m ℂ).submatrix e id)‖ ≤ 1 := by
   refine (sq_le_one_iff₀ (norm_nonneg _)).1 <|
     norm_ofMatrix_sq_le_of_orthogonal_rows zero_le_one (fun i j hij ↦ ?_) fun i ↦ ?_
-  · simp [Matrix.one_apply, he.ne hij.symm]
+  · simp [Matrix.one_apply, he.ne hij]
   · simp [Matrix.one_apply, apply_ite norm, ite_pow]
 
 /-- The scalar matrix `[δ i (e j)]` of an injective map `e` of index types has norm at most `1`:
