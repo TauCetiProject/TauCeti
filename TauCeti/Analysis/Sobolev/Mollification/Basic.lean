@@ -109,12 +109,13 @@ theorem HasWeakLineDerivOn.lineDeriv_convolution_right {u u' : E → F} {v : E}
 a smooth compactly supported kernel with `x - tsupport rho ⊆ Omega`. Then the mollification
 `g = rho ⋆ U` satisfies `(rho ⋆ U') x = L (∂_v g x)`. -/
 theorem HasWeakLineDerivOn.convolution_eq_apply_fderiv_convolution [mu.IsNegInvariant]
-    [CompleteSpace F] {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [CompleteSpace G]
+    [CompleteSpace F] {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
     {L : F →L[ℝ] G} {U : E → F} {U' : E → G} {v : E}
     (hind : HasWeakLineDerivOn mu Omega (fun y ↦ L (U y)) U' v) (hU : LocallyIntegrable U mu)
     {rho : E → ℝ} (hrho : ContDiff ℝ ∞ rho) (hrho_cpt : HasCompactSupport rho) {x : E}
     (hx : ∀ y ∈ tsupport rho, x - y ∈ Omega) :
     (rho ⋆[lsmul ℝ ℝ, mu] U') x = L (fderiv ℝ (rho ⋆[lsmul ℝ ℝ, mu] U) x v) := by
+  have := hind.completeSpace
   set g := rho ⋆[lsmul ℝ ℝ, mu] U with hg_def
   have hgd : HasFDerivAt g (fderiv ℝ g x) x :=
     ((hrho_cpt.contDiff_convolution_left _ (hrho.of_le (by simp)) hU :
@@ -197,13 +198,14 @@ theorem HasWeakFDerivOn.fderiv_convolution_left_sub [mu.IsNegInvariant] {u f : E
 nonnegative form. -/
 theorem HasWeakFDerivOn.lintegral_ofReal_map_norm_fderiv_convolution_le
     [SecondCountableTopology E] [mu.IsNegInvariant] {u : E → F} {U : E → E →L[ℝ] F}
-    (h : HasWeakFDerivOn mu ⊤ u U)
-    (hu : LocallyIntegrable u mu) (hU : LocallyIntegrable U mu) {Φ : ℝ → ℝ}
+    (h : HasWeakFDerivOn mu ⊤ u U) (hU : LocallyIntegrable U mu) {Φ : ℝ → ℝ}
     (hΦ : ConvexOn ℝ (Set.Ici 0) Φ) (hΦm : MonotoneOn Φ (Set.Ici 0)) {rho : E → ℝ}
     (hrho : ContDiff ℝ ∞ rho) (hrho_cpt : HasCompactSupport rho) (hrho0 : 0 ≤ᵐ[mu] rho)
     (hrho1 : ∫ x, rho x ∂mu = 1) :
     ∫⁻ x, ENNReal.ofReal (Φ ‖fderiv ℝ (u ⋆[(lsmul ℝ ℝ).flip, mu] rho) x‖) ∂mu ≤
       ∫⁻ x, ENNReal.ofReal (Φ ‖U x‖) ∂mu := by
+  have hu : LocallyIntegrable u mu :=
+    locallyIntegrableOn_univ.1 (by simpa using h.locallyIntegrableOn)
   have hfderiv : fderiv ℝ (u ⋆[(lsmul ℝ ℝ).flip, mu] rho) = rho ⋆[lsmul ℝ ℝ, mu] U := by
     ext1 x
     rw [convolution_flip, h.fderiv_convolution_left hu hU rho hrho hrho_cpt x fun _ _ => trivial]

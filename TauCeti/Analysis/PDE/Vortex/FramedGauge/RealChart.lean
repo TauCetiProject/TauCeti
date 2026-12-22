@@ -171,11 +171,11 @@ private theorem finrank_real_complex_lt_two_mul_natCast (hk : 2 ≤ k) :
     (finrank ℝ ℂ : ℝ) < 2 * k :=
   finrank_real_complex_lt_two_mul ((Nat.one_lt_cast (α := ℝ)).2 hk)
 
-/-- For `s > 1`, the field of real coordinates `u ∈ (H^s_ℝ)⁴` lies in `H^s`. -/
-theorem continuousRepField_mem_sobolevFields (hs : 1 < s) {h : 0 ≤ s}
+/-- The field of real coordinates `u ∈ (H^s_ℝ)⁴` lies in `H^s`. -/
+theorem continuousRepField_mem_sobolevFields {h : 0 ≤ s}
     (u : Fin 4 → realSubmodule ℂ h) : continuousRepField u ∈ sobolevFields s :=
   mem_sobolevFields.2 fun j ↦
-    continuousRep_mem_realSobolevFunctions (finrank_real_complex_lt_two_mul hs) (u j)
+    continuousRep_mem_realSobolevFunctions (u j)
 
 section Bounded
 
@@ -308,7 +308,7 @@ def ofRealSubRef (hs : 1 < s) {h : 0 ≤ s} (u : Fin 4 → realSubmodule ℂ h) 
   toFun := referenceField f m + continuousRepField u
   mem_framedFieldSpace' := by
     rw [TauCeti.Vortex.mem_framedFieldSpace, add_sub_cancel_left]
-    exact continuousRepField_mem_sobolevFields hs u
+    exact continuousRepField_mem_sobolevFields u
   continuous' := (contDiff_referenceField f m).continuous.add
     (contDiff_continuousRepField (n := 0) (by simpa using hs) u).continuous
 

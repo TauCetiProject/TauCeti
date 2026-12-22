@@ -163,7 +163,6 @@ private theorem integral_mul_gaugeAdjoint_gaugeDirection_eq_of_coulombPhaseDeriv
       ∫ z, continuousRep G z * φ z := by
   rw [coulombPhaseDeriv, ContinuousLinearEquiv.trans_apply] at hFG
   rw [← continuousRep_realSubmoduleCongr
-    (finrank_lt_two_mul_natCast_add_two_add_one j)
     (natCast_add_two_add_one j) (Nat.cast_nonneg _) F]
   exact (realGaugeLaplacian_eq_iff (by omega) (by omega) (by omega) x.mem_framedFieldSpace
     x.continuous).1 hFG φ hφ hc
@@ -851,8 +850,6 @@ private theorem gaugeAdjoint_phaseGauge_sub_eq_zero_of_coulombMap_eq_zero (hj : 
     (hF : coulombMap x (y.realSubRef (Nat.cast_nonneg (j + 2)), F) = 0) (z : ℂ) :
     gaugeAdjoint x (phaseGauge y (continuousRep F) - x) z = 0 := by
   have hj1 : (1 : ℝ) ≤ j := by exact_mod_cast hj
-  have hd2 : (finrank ℝ ℂ : ℝ) < 2 * ((j + 1 : ℕ) : ℝ) :=
-    finrank_real_complex_lt_two_mul (by push_cast; linarith)
   have hx1 : ContDiff ℝ 1 x := x.contDiff (by push_cast; linarith)
   have hy1 : ContDiff ℝ 1 y := y.contDiff (by push_cast; linarith)
   have hφ : ContDiff ℝ 2 (continuousRep F) :=
@@ -867,7 +864,7 @@ private theorem gaugeAdjoint_phaseGauge_sub_eq_zero_of_coulombMap_eq_zero (hj : 
     have hxc := x.continuous
     have hyc := y.continuous
     have hφc := hφ.continuous
-    refine (Continuous.ae_eq_iff_eq volume (continuous_continuousRep hd2 G) (by fun_prop)).1 ?_
+    refine (Continuous.ae_eq_iff_eq volume (continuous_continuousRep G) (by fun_prop)).1 ?_
     have h := coeFn_inclusionLp_coulombMap hj x y F
     rw [hF, ZeroMemClass.coe_zero, map_zero] at h
     filter_upwards [h, Lp.coeFn_zero ℂ 2 (volume : Measure ℂ)] with z h₁ h₂
@@ -878,7 +875,7 @@ private theorem gaugeAdjoint_phaseGauge_sub_eq_zero_of_coulombMap_eq_zero (hj : 
   -- The weak equation makes `d₀* d₀ F` classical.
   have hLap : gaugeAdjoint x (gaugeDirection x φ) z = continuousRep G z :=
     gaugeAdjoint_gaugeDirection_eq_of_integral_mul_eq x.continuous hφ
-      (continuous_continuousRep hd2 G)
+      (continuous_continuousRep G)
       (fun ψ hψ hc ↦ integral_mul_gaugeAdjoint_gaugeDirection_eq_of_coulombPhaseDeriv_eq hj x
         rfl hψ hc) z
   rw [gaugeAdjoint_gaugeDirection x hφ.contDiffAt, hGR] at hLap
