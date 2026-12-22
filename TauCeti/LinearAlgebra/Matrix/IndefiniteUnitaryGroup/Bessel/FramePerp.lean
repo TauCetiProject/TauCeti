@@ -149,11 +149,11 @@ theorem det_besselFramePairGram {N : K} (hN : star N = N)
   have hZ (g : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) :
       Fᴴ * splitGram ϱ (middleGram N) * (g * F) = frameGram (middleGram N) g := by
     dsimp only [F]
-    rw [← Matrix.mul_assoc, Matrix.mul_assoc besselFrameMatrixᴴ, besselFrameMatrix,
-      conjTranspose_submatrix, conjTranspose_one, one_submatrix_mul, mul_submatrix_one]
-    simp only [Equiv.refl_symm, Equiv.coe_refl, Function.id_comp]
+    rw [← Matrix.mul_assoc, Matrix.mul_assoc besselFrameMatrixᴴ,
+      besselFrameMatrix_conjTranspose_mul, besselFrameMatrix, mul_submatrix_one]
     ext a b
-    simp only [submatrix_apply, id_eq, frameGram_apply]
+    simp only [submatrix_apply, id_eq, frameGram_apply, Equiv.refl_symm, Equiv.coe_refl,
+      Function.id_comp]
   have hF : Fᴴ * splitGram ϱ (middleGram N) * F = single (Fin.last ϱ) (Fin.last ϱ) (-N) := by
     simpa only [Matrix.one_mul, frameGram_one, middleGram_inr_inr] using hZ 1
   rw [besselFramePairGram_def, besselFramePairMatrix_def,
@@ -186,10 +186,8 @@ theorem splitGram_mulVec_apply_besselFrame_eq_zero {N : K}
     (hy : y ∈ besselFramePerp N γ) (j : Fin (ϱ + 1)) :
     (splitGram ϱ (middleGram N) *ᵥ y) (besselFrame j) = 0 := by
   have h := (mem_besselFramePerp_iff.mp hy).1
-  rw [← mulVec_mulVec, besselFrameMatrix, conjTranspose_submatrix, conjTranspose_one,
-    submatrix_mulVec_equiv] at h
-  simpa only [Equiv.refl_symm, Equiv.coe_refl, Function.comp_id, one_mulVec, Function.comp_apply,
-    Pi.zero_apply] using congr_fun h j
+  rw [besselFrameMatrix_conjTranspose_mul] at h
+  simpa only [mulVec, dotProduct, submatrix_apply, id_eq, Pi.zero_apply] using congr_fun h j
 
 /-- Vectors orthogonal to both frames have zero coordinates along `e*`. -/
 theorem apply_eStar_eq_zero_of_mem_besselFramePerp {N : K}

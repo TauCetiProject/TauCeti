@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Dual.Columns
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Fiber
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
+import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
 import TauCeti.Topology.Instances.Matrix.FromRows
 
 /-!
@@ -21,7 +22,8 @@ block unitriangular for the levels, with the measure `μ⁰ = TauCeti.besselU0Vo
 The frame is isotropic except for `z`, so its Gram matrix is degenerate and the bounds by Haar
 measure of `G₁` are made for a tuple with a definite orthogonal complement. Adding the dual vectors
 `e* = (e*₀, …, e*_{ϱ-1})` to the frame gives such a tuple `E`, whose complement is `X₀`, and
-convolving with `μ⁰` moves a measure below the Gram fiber at `F` to one below the Gram fiber at `E`:
+convolving with `2^{-ϱ} μ⁰` moves a measure below the Gram fiber at `F` to one below the Gram fiber
+at `E`:
 
 * the `ϱ`-tuples `Y` with the same pairing `Fᴴ J Y` with the frame as `e*` are the tuples
   `e* + e a + x c` (`Matrix.besselDualCols a c`), and Lebesgue measure on `(a, c)` is below the
@@ -33,9 +35,6 @@ convolving with `μ⁰` moves a measure below the Gram fiber at `F` to one below
   (`TauCeti.IsLeFiberMeasure.trans`) to a bound by the fiber measure of `Y ↦ (Fᴴ J Y, Yᴴ J Y)`;
 * `U⁰` fixes the frame, so `Matrix.unitaryGroupOf.isLeFiberMeasure_gram_mconv` appends the
   columns `e*` to `F`.
-
-This is the reduction of HolomorphicDiscreteSeriesOfUnitaryGroups §2.7 (b) to §2.7 (a) in the
-ShortGRH roadmap.
 
 ## Main results
 
@@ -52,10 +51,9 @@ ShortGRH roadmap.
 Adapted from [ShortProof], file `grh/src/Lib/DiscreteSeries/Bessel/FrameFibre.lean`: the first
 step of `New.LeGramFibre.mconv_fixerHaar_le`, which turns the frame into the tuple of the frame and
 its dual vectors before the bound for a tuple with a definite complement
-(`New.LeGramFibre.mconv_embedH_le`, here
-`Matrix.unitaryGroupOf.mconv_le_inv_two_pow_smul_cayleyMeasure`) applies. Here the pairing with
-the frame is split off by a measure-preserving rearrangement of rows, and the Gram fiber on the
-dual tuples is `TauCeti.isLeFiberMeasure_besselDualCols`.
+(`New.LeGramFibre.mconv_embedH_le`) applies; that bound is not proved here for `G₁`. Here the
+pairing with the frame is split off by a measure-preserving rearrangement of rows, and the Gram
+fiber on the dual tuples is `TauCeti.isLeFiberMeasure_besselDualCols`.
 
 ## References
 
@@ -85,24 +83,6 @@ private def besselDualRowEquiv (ϱ : ℕ) (κ : Type*) : BesselIndex ϱ κ ≃ F
     ((Equiv.sumComm Unit (Fin ϱ)).trans
       ((Equiv.optionEquivSumPUnit (Fin ϱ)).symm.trans finSuccEquivLast.symm))))
 
-/-- Negating one row of complex matrices preserves Lebesgue measure. -/
-private theorem measurePreserving_updateRow_neg {r s : Type*} [Fintype r] [Fintype s]
-    [DecidableEq r] (i₀ : r) :
-    MeasurePreserving (fun Y : Matrix r s ℂ ↦ Y.updateRow i₀ (-Y i₀)) := by
-  let f (i : r) : (s → ℂ) → s → ℂ := if i = i₀ then Neg.neg else id
-  have hf (i : r) : MeasurePreserving (f i) := by
-    unfold f
-    split_ifs
-    exacts [Measure.measurePreserving_neg _, .id _]
-  convert (volume_preserving_ofMeasurableEquiv r s ℂ).comp ((volume_preserving_pi hf).comp
-    ((volume_preserving_ofMeasurableEquiv r s ℂ).symm (Matrix.ofMeasurableEquiv r s ℂ))) using 1
-  funext Y
-  ext i j
-  by_cases hi : i = i₀
-  · subst hi
-    simp [f]
-  · simp [f, hi]
-
 /-- **Lebesgue measure on the dual tuples is below the fiber measure of the pairing with the
 frame.** For the split form `J` of `diag(1_κ, -1)`, the `ϱ`-tuples `Y` with the same pairing
 `Fᴴ J Y` with the frame `F = (e₀, …, e_{ϱ-1}, z)` as `e*` are the tuples `e* + e a + x c`
@@ -118,8 +98,8 @@ theorem isLeFiberMeasure_besselFrame_besselDualCols :
   -- The tuple with pairing `t` with the frame and rows `a` at `e` and `c` at `x`.
   let φ (q : Matrix (Fin (ϱ + 1)) (Fin ϱ) ℂ × (Matrix (Fin ϱ) (Fin ϱ) ℂ × Matrix κ (Fin ϱ) ℂ)) :
       Matrix (BesselIndex ϱ κ) (Fin ϱ) ℂ :=
-    let Y := (fromRows q.2.1 (fromRows q.2.2 q.1)).submatrix (besselDualRowEquiv ϱ κ) id
-    Y.updateRow (BesselIndex.z ϱ κ) (-Y (BesselIndex.z ϱ κ))
+    diagonal (Function.update 1 (BesselIndex.z ϱ κ) (-1 : ℂ)) *
+      (fromRows q.2.1 (fromRows q.2.2 q.1)).submatrix (besselDualRowEquiv ϱ κ) id
   have hφ : MeasurePreserving φ (volume.prod volume) volume := by
     have h₁ := (measurePreserving_prodAssoc (volume : Measure (Matrix (Fin ϱ) (Fin ϱ) ℂ))
       (volume : Measure (Matrix κ (Fin ϱ) ℂ))
@@ -128,7 +108,7 @@ theorem isLeFiberMeasure_besselFrame_besselDualCols :
     have h₂ := (volume_preserving_fromRows (s := Fin ϱ) (A := ℂ)).comp
       ((MeasurePreserving.id (volume : Measure (Matrix (Fin ϱ) (Fin ϱ) ℂ))).prod
         (volume_preserving_fromRows (s := Fin ϱ) (A := ℂ) (r₁ := κ) (r₂ := Fin (ϱ + 1))))
-    exact (measurePreserving_updateRow_neg (BesselIndex.z ϱ κ)).comp
+    exact (measurePreserving_mul_left_of_norm_det_eq_one (by simp [Finset.prod_update_of_mem])).comp
       ((volume_preserving_submatrix (besselDualRowEquiv ϱ κ) (Equiv.refl (Fin ϱ))).comp
         (h₂.comp h₁))
   have hfib (t : Matrix (Fin (ϱ + 1)) (Fin ϱ) ℂ) (p) : besselFrameMatrixᴴ * J₁ * φ (t, p) = t := by

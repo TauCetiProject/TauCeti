@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Frame.Volume
 public import TauCeti.LinearAlgebra.Span.LeadingPairs
 import TauCeti.LinearAlgebra.Matrix.Determinant.SharedColumns
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 
 /-!
 # The volume ratio of two Bessel frames modulo their shared vectors
@@ -190,8 +191,7 @@ theorem conjTranspose_mul_splitGram_mul_submatrix_besselFrame {m : Type*} {y : G
     (1 : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ).submatrix id besselFrame with hF
   have hFmul (M : Matrix (BesselIndex r κ) (BesselIndex r κ) ℂ) :
       Fᴴ * M = M.submatrix besselFrame id := by
-    rw [hF, conjTranspose_submatrix, conjTranspose_one]
-    simpa using one_submatrix_mul besselFrame (Equiv.refl _) M
+    simpa [hF, besselFrameMatrix_eq_submatrix] using besselFrameMatrix_conjTranspose_mul M
   calc (ωᴴ * J * g).submatrix id besselFrame
       = (-cᴴ * (Fᴴ * ((1 - J) * y⁻¹.val.val * g))).submatrix id besselFrame := by
         congr 1
