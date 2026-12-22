@@ -25,6 +25,7 @@ import Mathlib.Analysis.Calculus.TangentCone.Prod
 import Mathlib.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Calculus.FDeriv.Equiv
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.LinearAlgebra.Determinant.Prod
 
@@ -120,9 +121,9 @@ submanifold is compared with the normal coordinate of a chart flattening it.
   plus a function of the first variable alone.
 * `TauCeti.fderiv_comp_add_snd`: translating in the second coordinate commutes with taking the
   derivative.
-* `TauCeti.fderiv_comp_skewProd`, `TauCeti.fderiv_comp_skewProd_apply_mk_zero`,
+* `TauCeti.fderiv_comp_skewProd_apply_mk_zero`,
   `TauCeti.fderiv_comp_skewProd_apply_zero_mk`: the derivative of the sheared map
-  `w ↦ u (w.1, w.2 + A w.1)` and its evaluation along the two factors.
+  `w ↦ u (w.1, w.2 + A w.1)` evaluated along the two factors.
 * `TauCeti.fderiv_const_prodMk`: a map with a constant first coordinate has the derivative of its
   second coordinate, with no differentiability assumption.
 * `TauCeti.fderiv_apply_fst`: the first coordinate of the derivative of a map into a product is
@@ -411,33 +412,23 @@ theorem fderiv_comp_add_snd {f : E × F → G} (c : F) (z : E × F) :
   congr 1
   ext <;> simp
 
-/-- The derivative of the sheared map `w ↦ u (w.1, w.2 + A w.1)` at `z` is the derivative of `u`
-at `(z.1, z.2 + A z.1)` precomposed with the continuous linear shear `(v, w) ↦ (v, w + A v)`.
-No differentiability is needed: otherwise both sides are zero. -/
-theorem fderiv_comp_skewProd {u : E × F → G} (A : E →L[𝕜] F) (z : E × F) :
-    fderiv 𝕜 (fun w : E × F ↦ u (w.1, w.2 + A w.1)) z =
-      (fderiv 𝕜 u (z.1, z.2 + A z.1)).comp
-        (((ContinuousLinearEquiv.refl 𝕜 E).skewProd (.refl 𝕜 F) A : (E × F) ≃L[𝕜] E × F) :
-          E × F →L[𝕜] E × F) :=
-  ContinuousLinearEquiv.comp_right_fderiv (f := u) (x := z)
-    ((ContinuousLinearEquiv.refl 𝕜 E).skewProd (.refl 𝕜 F) A)
-
 /-- Evaluating the derivative of the sheared map `w ↦ u (w.1, w.2 + A w.1)` at `(v, 0)` gives the
 derivative of `u` at `(z.1, z.2 + A z.1)` along `(v, 0)` plus its derivative along `(0, A v)`. -/
 theorem fderiv_comp_skewProd_apply_mk_zero {u : E × F → G} (A : E →L[𝕜] F) (z : E × F) (v : E) :
     fderiv 𝕜 (fun w : E × F ↦ u (w.1, w.2 + A w.1)) z (v, 0) =
       fderiv 𝕜 u (z.1, z.2 + A z.1) (v, 0) + fderiv 𝕜 u (z.1, z.2 + A z.1) (0, A v) := by
-  rw [fderiv_comp_skewProd, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-    ContinuousLinearEquiv.skewProd_apply, ContinuousLinearEquiv.refl_apply,
-    ContinuousLinearEquiv.refl_apply, zero_add,
-    show (v, A v) = (v, (0 : F)) + ((0 : E), A v) by ext <;> simp, map_add]
+  let e := (ContinuousLinearEquiv.refl 𝕜 E).skewProd (.refl 𝕜 F) A
+  have h := e.comp_right_fderiv_apply u z (v, 0)
+  rw [← map_add]
+  simpa [e, Function.comp_def, Prod.fst_add_snd] using h
 
 /-- Evaluating the derivative of the sheared map `w ↦ u (w.1, w.2 + A w.1)` at `(0, w)` gives the
 derivative of `u` at `(z.1, z.2 + A z.1)` at `(0, w)`. -/
 theorem fderiv_comp_skewProd_apply_zero_mk {u : E × F → G} (A : E →L[𝕜] F) (z : E × F) (w : F) :
     fderiv 𝕜 (fun w : E × F ↦ u (w.1, w.2 + A w.1)) z (0, w) =
       fderiv 𝕜 u (z.1, z.2 + A z.1) (0, w) := by
-  simp [fderiv_comp_skewProd]
+  let e := (ContinuousLinearEquiv.refl 𝕜 E).skewProd (.refl 𝕜 F) A
+  simpa [e, Function.comp_def] using e.comp_right_fderiv_apply u z (0, w)
 
 /-- A map `w ↦ (c, g w)` with a constant first coordinate has the derivative of `g` in the second
 coordinate, with no differentiability assumption. -/

@@ -7,11 +7,11 @@ module
 
 public import TauCeti.NumericalAnalysis.ConservationLaws.RankineHugoniot
 
-import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -21,6 +21,8 @@ The weak solutions of `∂ₜu + ∂ₓf(u) = 0` on `(0, ∞) × ℝ` with an in
 `TauCeti.IsWeakConservationLaw`, are invariant under the symmetries of the equation:
 
 * translation in space: `u(t, x - c)` is a weak solution with datum `u₀(x - c)`;
+* translation in time: `u(t + s, x)` is a weak solution with datum `u₀` exactly when `u`
+  satisfies the weak formulation on `(s, ∞) × ℝ` with initial term evaluated at time `s`;
 * the change to a frame moving with speed `a`, which adds `a u + b` to the flux:
   `u(t, x - a t)` is a weak solution for the flux `f(u) + a u + b`, with the same datum;
 * the scaling `u(λ t, λ x)` for `λ > 0`, with datum `u₀(λ x)`.
@@ -33,6 +35,7 @@ over each time slice, which vanishes.
 
 * `TauCeti.IsWeakConservationLaw.galilean`: the moving frame and the space translation together.
 * `TauCeti.isWeakConservationLaw_comp_sub_iff`: invariance under space translations.
+* `TauCeti.isWeakConservationLaw_comp_add_right_iff`: invariance under time translations.
 * `TauCeti.isWeakConservationLaw_add_smul_add_iff`: adding `a u + b` to the flux corresponds to
   the frame moving with speed `a`.
 * `TauCeti.isWeakConservationLaw_comp_mul_iff`: invariance under the scaling `(t, x) ↦ (λ t, λ x)`.
@@ -97,12 +100,8 @@ theorem IsWeakConservationLaw.galilean (h : IsWeakConservationLaw f u₀ u) (a c
     have hgbC : ContDiff ℝ 1 (fun x ↦ ψ (t, x) • b) :=
       (hψC.comp (contDiff_prodMk_right t)).smul contDiff_const
     have hgbc : HasCompactSupport (fun x ↦ ψ (t, x) • b) := (hψc.comp_prodMk_right t).smul_right
-    have hgb_eq (x : ℝ) : fderiv ℝ (fun y ↦ ψ (t, y) • b) x 1 = fderiv ℝ ψ (t, x) (0, 1) • b := by
-      have hd := hψC.differentiable one_ne_zero (t, x)
-      have hds : DifferentiableAt ℝ (fun y ↦ ψ (t, y)) x :=
-        hd.comp x (hasFDerivAt_prodMk_right t x).differentiableAt
-      rw [fderiv_smul_const hds b, ContinuousLinearMap.smulRight_apply, fderiv_slice_right hd]
-      rfl
+    have hgb_eq (x : ℝ) : fderiv ℝ (fun y ↦ ψ (t, y) • b) x 1 = fderiv ℝ ψ (t, x) (0, 1) • b :=
+      ((hasDerivAt_slice_right (hψC.differentiable one_ne_zero (t, x))).smul_const b).deriv
     rw [← integral_add_right_eq_self (μ := volume) _ (a * t + c)]
     refine (integral_congr_ae (.of_forall fun x ↦ ?_)).trans
       (integral_add_of_integral_eq_zero
@@ -121,6 +120,67 @@ theorem isWeakConservationLaw_comp_sub_iff (c : ℝ) :
     IsWeakConservationLaw f (fun x ↦ u₀ (x - c)) (fun t x ↦ u t (x - c)) ↔
       IsWeakConservationLaw f u₀ u :=
   ⟨fun h ↦ by simpa using h.galilean 0 (-c) 0, fun h ↦ by simpa using h.galilean 0 c 0⟩
+
+/-- **Translation in time.** `u(t + s, x)` is a weak solution of `∂ₜu + ∂ₓf(u) = 0` on
+`(0, ∞) × ℝ` with datum `u₀` exactly when `u` satisfies the weak formulation on `(s, ∞) × ℝ`
+with the initial term evaluated at time `s` and datum `u₀`. -/
+theorem isWeakConservationLaw_comp_add_right_iff (s : ℝ) :
+    IsWeakConservationLaw f u₀ (fun t x ↦ u (t + s) x) ↔
+      LocallyIntegrable u₀ volume ∧
+      AEStronglyMeasurable (Function.uncurry u) ((volume.restrict (Ioi s)).prod volume) ∧
+      (∃ M : ℝ, ∀ᵐ z ∂((volume.restrict (Ioi s)).prod volume), ‖u z.1 z.2‖ ≤ M) ∧
+      ∀ φ : ℝ × ℝ → ℝ, ContDiff ℝ 1 φ → HasCompactSupport φ →
+        (∫ t in Ioi s, ∫ x,
+          (fderiv ℝ φ (t, x) (1, 0) • u t x + fderiv ℝ φ (t, x) (0, 1) • f (u t x))) +
+          ∫ x, φ (s, x) • u₀ x = 0 := by
+  have hmp (a c : ℝ) :
+      MeasurePreserving (Prod.map (· + c) (id : ℝ → ℝ)) ((volume.restrict (Ioi a)).prod volume)
+        ((volume.restrict (Ioi (a + c))).prod volume) := by
+    have h1 := (measurePreserving_add_right volume c).restrict_preimage_emb
+      (measurableEmbedding_addRight c) (Ioi (a + c))
+    rw [preimage_add_const_Ioi, add_sub_cancel_right] at h1
+    exact h1.prod (MeasurePreserving.id volume)
+  have hint (φ : ℝ × ℝ → ℝ) :
+      (∫ t in Ioi 0, ∫ x, (fderiv ℝ (fun p ↦ φ (p + (s, 0))) (t, x) (1, 0) • u (t + s) x +
+          fderiv ℝ (fun p ↦ φ (p + (s, 0))) (t, x) (0, 1) • f (u (t + s) x))) +
+        ∫ x, φ ((0, x) + (s, 0)) • u₀ x =
+      (∫ t in Ioi s, ∫ x,
+          (fderiv ℝ φ (t, x) (1, 0) • u t x + fderiv ℝ φ (t, x) (0, 1) • f (u t x))) +
+        ∫ x, φ (s, x) • u₀ x := by
+    simp only [fderiv_comp_add_right, Prod.mk_add_mk, add_zero, zero_add]
+    rw [TauCeti.integral_comp_add_right_Ioi
+      (fun t ↦ ∫ x, (fderiv ℝ φ (t, x) (1, 0) • u t x + fderiv ℝ φ (t, x) (0, 1) • f (u t x))) 0 s,
+      zero_add]
+  rw [isWeakConservationLaw_iff]
+  constructor
+  · rintro ⟨h₀, hm, hb, hw⟩
+    have hq : QuasiMeasurePreserving (Prod.map (· + -s) (id : ℝ → ℝ))
+        ((volume.restrict (Ioi s)).prod volume) ((volume.restrict (Ioi 0)).prod volume) := by
+      simpa only [add_neg_cancel] using (hmp s (-s)).quasiMeasurePreserving
+    refine ⟨h₀, ?_, ?_, fun φ hφ hφc ↦ ?_⟩
+    · simpa only [Function.comp_def, Function.uncurry_def, Prod.map, id_eq, add_assoc,
+        neg_add_cancel, add_zero] using hm.comp_quasiMeasurePreserving hq
+    · exact hb.imp fun _ h ↦ by
+        simpa only [Prod.map, id_eq, add_assoc, neg_add_cancel, add_zero] using hq.ae h
+    · rw [← hint φ]
+      exact hw (fun p ↦ φ (p + (s, 0))) (hφ.comp (contDiff_id.add contDiff_const))
+        (hφc.comp_homeomorph (Homeomorph.addRight (s, 0)))
+  · rintro ⟨h₀, hm, hb, hw⟩
+    have hq : QuasiMeasurePreserving (Prod.map (· + s) (id : ℝ → ℝ))
+        ((volume.restrict (Ioi 0)).prod volume) ((volume.restrict (Ioi s)).prod volume) := by
+      simpa only [zero_add] using (hmp 0 s).quasiMeasurePreserving
+    refine ⟨h₀, hm.comp_quasiMeasurePreserving hq, hb.imp fun _ h ↦ hq.ae h, fun φ hφ hφc ↦ ?_⟩
+    let ψ : ℝ × ℝ → ℝ := fun p ↦ φ (p + (-s, 0))
+    have h : (∫ t in Ioi 0, ∫ x, (fderiv ℝ φ (t, x) (1, 0) • u (t + s) x +
+          fderiv ℝ φ (t, x) (0, 1) • f (u (t + s) x))) +
+        ∫ x, φ (0, x) • u₀ x =
+      (∫ t in Ioi s, ∫ x,
+          (fderiv ℝ ψ (t, x) (1, 0) • u t x + fderiv ℝ ψ (t, x) (0, 1) • f (u t x))) +
+        ∫ x, ψ (s, x) • u₀ x := by
+      simpa [ψ, add_assoc, ← Prod.zero_eq_mk] using hint ψ
+    rw [h]
+    exact hw ψ (hφ.comp (contDiff_id.add contDiff_const))
+      (hφc.comp_homeomorph (Homeomorph.addRight (-s, 0)))
 
 /-- **The moving frame.** `u(t, x - a t)` is a weak solution of the conservation law with flux
 `f(u) + a u + b` exactly when `u` is a weak solution of `∂ₜu + ∂ₓf(u) = 0`, with the same datum. -/
