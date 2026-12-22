@@ -83,7 +83,8 @@ private theorem exists_linearEquiv_of_iterate_eq_zpow_smul [Finite ι] (hπ : π
   obtain ⟨H, hH⟩ := exists_forall_apply_apply_eq Φ Ψ e e' fun i ↦ (he' i).symm
   -- the vectors fixed by `H` form a subspace `S` over the fixed field `F` of `σ`
   let F := σ.eqLocusField (RingHom.id L)
-  have : Infinite F := hfix.to_subtype
+  have hF {x : L} : x ∈ F ↔ σ x = x := by rw [RingHom.mem_eqLocusField, RingHom.id_apply]
+  have : Infinite F := (hfix.mono fun x hx ↦ hF.2 (mem_fixedPoints_iff.1 hx)).to_subtype
   let S : Submodule F (V →ₗ[L] W) := span F (fixedPoints H)
   have hS (g) (hg : g ∈ S) : H g = g := by
     induction hg using span_induction with
@@ -91,8 +92,7 @@ private theorem exists_linearEquiv_of_iterate_eq_zpow_smul [Finite ι] (hπ : π
     | zero => exact map_zero H
     | add g g' _ _ hg hg' => rw [map_add, hg, hg']
     | smul t g _ hg =>
-      have ht : σ t = t := t.property
-      rw [Subfield.smul_def, map_smulₛₗ, hg, ht]
+      rw [Subfield.smul_def, map_smulₛₗ, hg, hF.1 t.property]
   -- by cyclic descent, the isomorphism `e i ↦ f i` lies in the `L`-span of the fixed vectors
   have hmem : (e.equiv f (Equiv.refl ι)).toLinearMap ∈ span L (fixedPoints H) := by
     have h : (e.equiv f (Equiv.refl ι)).toLinearMap = ∑ i, e.linearMap f (i, i) :=

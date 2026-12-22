@@ -117,15 +117,20 @@ section IsAlgClosed
 variable {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [IsAlgClosed k] [CharP k p]
   {V V₂ : Type*} [AddCommGroup V] [Isocrystal p k V] [AddCommGroup V₂] [Isocrystal p k V₂]
 
+-- The general theorems speak of the linear map `Φ.toLinearMap` underlying the Frobenius `Φ` of an
+-- isocrystal. Its values are those of `Φ` by definition (`LinearEquiv.coe_toLinearMap`), and the
+-- `exact`s below use this. That lemma cannot be used for rewriting here: the `RingHomInvPair`
+-- instances in the type of `Φ` match only after unfolding `FractionRing.frobeniusRingHom`.
+
 /-- Over an algebraically closed field, two isocrystals with the same Newton slopes, with respect
 to `p`, are isomorphic. -/
 theorem nonempty_isocrystalEquiv_of_hasNewtonSlopes {ι : Type*} [Finite ι] {s : ι → ℚ}
     (hV : (Isocrystal.frobenius p k (V := V)).toLinearMap.HasNewtonSlopes (p : K(p, k)) s)
     (hV₂ : (Isocrystal.frobenius p k (V := V₂)).toLinearMap.HasNewtonSlopes (p : K(p, k)) s) :
     Nonempty (V ≃ᶠⁱ[p, k] V₂) := by
-  obtain ⟨g, hg⟩ := hV.exists_linearEquiv (FractionRing.isUniformizer_natCast p k).ne_zero
-    (map_natCast _ p) (fun n _ ↦ FractionRing.exists_minimalPeriod_frobenius_eq p k n) hV₂
-  exact ⟨g, fun x ↦ (hg x).symm⟩
+  rw [IsocrystalEquiv.nonempty_iff_exists_linearEquiv]
+  exact hV.exists_linearEquiv (FractionRing.isUniformizer_natCast p k).ne_zero (map_natCast _ p)
+    (fun n _ ↦ FractionRing.exists_minimalPeriod_frobenius_eq p k n) hV₂
 
 /-- **Classification of isocrystals by their Newton slopes.** Over an algebraically closed field,
 two isocrystals with Newton slopes `s` and `t`, with respect to `p`, are isomorphic exactly when
@@ -136,11 +141,10 @@ theorem nonempty_isocrystalEquiv_iff_card_filter_eq {ι κ : Type*} [Fintype ι]
     (hV₂ : (Isocrystal.frobenius p k (V := V₂)).toLinearMap.HasNewtonSlopes (p : K(p, k)) t) :
     Nonempty (V ≃ᶠⁱ[p, k] V₂) ↔ ∀ q, #{i | s i = q} = #{j | t j = q} := by
   have hπ := FractionRing.isUniformizer_natCast p k
-  rw [← hV.exists_linearEquiv_iff_card_filter_eq (FractionRing.valuation_frobenius p k)
-    hπ.ne_zero hπ.val_lt_one.ne (map_natCast _ p)
-    (fun n _ ↦ FractionRing.exists_minimalPeriod_frobenius_eq p k n) hV₂]
-  exact ⟨fun ⟨g⟩ ↦ ⟨g.toLinearEquiv, fun x ↦ (g.frob_equivariant x).symm⟩,
-    fun ⟨g, hg⟩ ↦ ⟨g, fun x ↦ (hg x).symm⟩⟩
+  rw [IsocrystalEquiv.nonempty_iff_exists_linearEquiv]
+  exact hV.exists_linearEquiv_iff_card_filter_eq
+    (FractionRing.valuation_frobenius p k) hπ.ne_zero hπ.val_lt_one.ne (map_natCast _ p)
+    (fun n _ ↦ FractionRing.exists_minimalPeriod_frobenius_eq p k n) hV₂
 
 /-- **Classification of isocrystals by their Newton vectors.** Over an algebraically closed field,
 two isocrystals with decreasing tuples `s` and `t` of Newton slopes, with respect to `p`, are
@@ -151,11 +155,10 @@ theorem nonempty_isocrystalEquiv_iff_eq_of_antitone {n : ℕ} {s t : Fin n → �
     (hV₂ : (Isocrystal.frobenius p k (V := V₂)).toLinearMap.HasNewtonSlopes (p : K(p, k)) t) :
     Nonempty (V ≃ᶠⁱ[p, k] V₂) ↔ s = t := by
   have hπ := FractionRing.isUniformizer_natCast p k
-  rw [← LinearMap.HasNewtonSlopes.exists_linearEquiv_iff_eq_of_antitone
+  rw [IsocrystalEquiv.nonempty_iff_exists_linearEquiv]
+  exact LinearMap.HasNewtonSlopes.exists_linearEquiv_iff_eq_of_antitone
     (FractionRing.valuation_frobenius p k) hπ.ne_zero hπ.val_lt_one.ne (map_natCast _ p)
-    (fun n _ ↦ FractionRing.exists_minimalPeriod_frobenius_eq p k n) hs ht hV hV₂]
-  exact ⟨fun ⟨g⟩ ↦ ⟨g.toLinearEquiv, fun x ↦ (g.frob_equivariant x).symm⟩,
-    fun ⟨g, hg⟩ ↦ ⟨g, fun x ↦ (hg x).symm⟩⟩
+    (fun n _ ↦ FractionRing.exists_minimalPeriod_frobenius_eq p k n) hs ht hV hV₂
 
 end IsAlgClosed
 
