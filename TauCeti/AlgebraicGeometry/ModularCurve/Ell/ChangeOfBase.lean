@@ -78,6 +78,14 @@ theorem pullbackHom_base (X : EllObj B) :
     (X.pullbackHom p).base = pullback.fst X.structureMap p :=
   baseChangeHom_base X _
 
+/-- On total spaces, the projection `X.pullbackHom p` is the first projection of the fibre
+product `E ×_S (S ×_B B')`. -/
+@[simp]
+theorem pullbackHom_total (X : EllObj B) :
+    (X.pullbackHom p).total =
+      (X.curve.baseChangeIso (pullback.fst X.structureMap p)).hom ≫ pullback.fst _ _ :=
+  baseChangeHom_total X _
+
 /-- The projection of the base change along a surjective `p` is surjective on bases. -/
 instance surjective_pullbackHom_base [Surjective p] (X : EllObj B) :
     Surjective (X.pullbackHom p).base := by
@@ -130,6 +138,33 @@ noncomputable def baseChangeFunctorCompMapIso (X : EllObj B') :
         hom_inv_id := hom_ext (Category.comp_id _)
         inv_hom_id := hom_ext (Category.comp_id _) })
     fun _ ↦ hom_ext ((Category.comp_id _).trans (Category.id_comp _).symm)
+
+/-- The components of `baseChangeFunctorCompMapIso` are the identity on bases. -/
+@[simp]
+theorem baseChangeFunctorCompMapIso_hom_app_base (X : EllObj B') (T : Over X.base) :
+    ((X.baseChangeFunctorCompMapIso p).hom.app T).base = 𝟙 T.left :=
+  (rfl)
+
+/-- The components of `baseChangeFunctorCompMapIso` are the identity on total spaces. -/
+@[simp]
+theorem baseChangeFunctorCompMapIso_hom_app_total (X : EllObj B') (T : Over X.base) :
+    ((X.baseChangeFunctorCompMapIso p).hom.app T).total =
+      𝟙 (X.curve.baseChange T.hom).carrier :=
+  (rfl)
+
+/-- The components of the inverse of `baseChangeFunctorCompMapIso` are the identity on bases. -/
+@[simp]
+theorem baseChangeFunctorCompMapIso_inv_app_base (X : EllObj B') (T : Over X.base) :
+    ((X.baseChangeFunctorCompMapIso p).inv.app T).base = 𝟙 T.left :=
+  (rfl)
+
+/-- The components of the inverse of `baseChangeFunctorCompMapIso` are the identity on total
+spaces. -/
+@[simp]
+theorem baseChangeFunctorCompMapIso_inv_app_total (X : EllObj B') (T : Over X.base) :
+    ((X.baseChangeFunctorCompMapIso p).inv.app T).total =
+      𝟙 (X.curve.baseChange T.hom).carrier :=
+  (rfl)
 
 end EllObj
 

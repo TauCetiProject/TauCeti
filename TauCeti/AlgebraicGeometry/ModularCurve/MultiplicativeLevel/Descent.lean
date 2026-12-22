@@ -212,6 +212,14 @@ theorem satisfiesFpqcDescent_multiplicativeLevel :
 
 variable {B N}
 
+/-- Regarding an arrow `φ` of `Ell/B'` as an arrow of `Ell/B` does not change the base change of
+morphisms `μ_N ⟶ E[N]` along `φ`. -/
+private theorem muHomPullback_map {B' : Scheme.{u}} (p : B' ⟶ B) {X Y : EllObj B'} (φ : X ⟶ Y)
+    (α : (GroupScheme.mu Y.base N).X ⟶ (Y.curve.torsion N).X) :
+    muHomPullback N ((EllObj.map p).map φ).isPullback ((EllObj.map p).map φ).zero_total α =
+      muHomPullback N φ.isPullback φ.zero_total α :=
+  rfl
+
 /-- The restriction of the multiplicative level problem over `Ell/B` along `B' ⟶ B` is the
 multiplicative level problem over `Ell/B'`. -/
 noncomputable def multiplicativeLevelRestrictIso {B' : Scheme.{u}} (p : B' ⟶ B) :
@@ -222,11 +230,22 @@ noncomputable def multiplicativeLevelRestrictIso {B' : Scheme.{u}} (p : B' ⟶ B
     fun {X Y} φ ↦ by
       ext α
       refine (multiplicativeLevelEquiv Y.unop).injective (Subtype.ext ?_)
-      refine (congrArg Subtype.val (Equiv.apply_symm_apply _ _)).trans
-        (Eq.trans ?_ (multiplicativeLevelEquiv_map φ.unop _).symm)
-      exact (multiplicativeLevelEquiv_map ((EllObj.map p).map φ.unop) α).trans
-        (congrArg (muHomPullback N φ.unop.isPullback φ.unop.zero_total)
-          (congrArg Subtype.val (Equiv.apply_symm_apply _ _)).symm)
+      -- both sides are the base change along `φ` of the closed immersion `a` underlying `α`. The
+      -- type of `a` is written over `X`; it is the one over `(EllObj.map p).obj X` by definition of
+      -- `EllObj.map`, which `simp` does not unfold when cancelling the equivalences
+      let a : {a : (GroupScheme.mu X.unop.base N).X ⟶ (X.unop.curve.torsion N).X //
+          IsMonHom a ∧ IsClosedImmersion a.left} :=
+        multiplicativeLevelEquiv ((EllObj.map p).obj X.unop) α
+      have h₁ : (multiplicativeLevelEquiv ((EllObj.map p).obj Y.unop)
+          ((multiplicativeLevel B N).map ((EllObj.map p).map φ.unop).op α)).val =
+            muHomPullback N φ.unop.isPullback φ.unop.zero_total a.val := by
+        rw [multiplicativeLevelEquiv_map]
+        exact muHomPullback_map p φ.unop a.val
+      have h₂ : (multiplicativeLevelEquiv Y.unop ((multiplicativeLevel B' N).map φ.unop.op
+          ((multiplicativeLevelEquiv X.unop).symm a))).val =
+            muHomPullback N φ.unop.isPullback φ.unop.zero_total a.val := by
+        rw [multiplicativeLevelEquiv_map, Equiv.apply_symm_apply]
+      exact (congrArg Subtype.val (Equiv.apply_symm_apply _ _)).trans (h₁.trans h₂.symm)
 
 /-- The comparison `multiplicativeLevelRestrictIso p` does not change the closed immersion
 `μ_N ↪ E[N]`. -/
@@ -235,6 +254,16 @@ theorem multiplicativeLevelEquiv_multiplicativeLevelRestrictIso_hom_app {B' : Sc
     (p : B' ⟶ B) (X : EllObj B') (α : ((multiplicativeLevel B N).restrict p).obj (op X)) :
     multiplicativeLevelEquiv X ((multiplicativeLevelRestrictIso p).hom.app (op X) α) =
       multiplicativeLevelEquiv ((EllObj.map p).obj X) α :=
+  Equiv.apply_symm_apply _ _
+
+/-- The inverse of the comparison `multiplicativeLevelRestrictIso p` does not change the closed
+immersion `μ_N ↪ E[N]`. -/
+@[simp]
+theorem multiplicativeLevelEquiv_multiplicativeLevelRestrictIso_inv_app {B' : Scheme.{u}}
+    (p : B' ⟶ B) (X : EllObj B') (α : (multiplicativeLevel B' N).obj (op X)) :
+    multiplicativeLevelEquiv ((EllObj.map p).obj X)
+        ((multiplicativeLevelRestrictIso p).inv.app (op X) α) =
+      multiplicativeLevelEquiv X α :=
   Equiv.apply_symm_apply _ _
 
 section Cover

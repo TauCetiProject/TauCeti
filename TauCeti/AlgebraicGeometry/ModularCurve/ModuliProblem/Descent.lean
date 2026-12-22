@@ -79,6 +79,22 @@ noncomputable def restrictFibreIso (P : ModuliProblem B) (X : EllObj B') :
     (P.restrict p).fibre X ≅ P.fibre ((EllObj.map p).obj X) :=
   Functor.isoWhiskerRight (NatIso.op (X.baseChangeFunctorCompMapIso p)).symm P
 
+/-- The components of `restrictFibreIso` are the maps of `P` along the components of
+`EllObj.baseChangeFunctorCompMapIso`, which are identities on bases and on total spaces. -/
+@[simp]
+theorem restrictFibreIso_hom_app (P : ModuliProblem B) (X : EllObj B') (T : (Over X.base)ᵒᵖ) :
+    (P.restrictFibreIso p X).hom.app T =
+      P.map ((X.baseChangeFunctorCompMapIso p).inv.app T.unop).op :=
+  (rfl)
+
+/-- The components of the inverse of `restrictFibreIso` are the maps of `P` along the components of
+`EllObj.baseChangeFunctorCompMapIso`, which are identities on bases and on total spaces. -/
+@[simp]
+theorem restrictFibreIso_inv_app (P : ModuliProblem B) (X : EllObj B') (T : (Over X.base)ᵒᵖ) :
+    (P.restrictFibreIso p X).inv.app T =
+      P.map ((X.baseChangeFunctorCompMapIso p).hom.app T.unop).op :=
+  (rfl)
+
 /-- The restriction of a relatively representable problem is relatively representable, by the same
 schemes. -/
 noncomputable def RelRepData.restrict (D : P.RelRepData) : (P.restrict p).RelRepData where
@@ -107,13 +123,20 @@ theorem SatisfiesFpqcDescent.isSheafFor_fibre (hP : P.SatisfiesFpqcDescent) {X :
     Presieve.IsSheafFor (P.fibre X) (.singleton k) := by
   rw [Presieve.isSheafFor_singleton]
   intro x hx
-  have : Surjective (X.baseChangeFunctor.map k).base := ‹Surjective k.left›
-  have : Flat (X.baseChangeFunctor.map k).base := ‹Flat k.left›
-  have : QuasiCompact (X.baseChangeFunctor.map k).base := ‹QuasiCompact k.left›
+  have : Surjective (X.baseChangeFunctor.map k).base := by
+    rwa [EllObj.baseChangeFunctor_map_base]
+  have : Flat (X.baseChangeFunctor.map k).base := by
+    rwa [EllObj.baseChangeFunctor_map_base]
+  have : QuasiCompact (X.baseChangeFunctor.map k).base := by
+    rwa [EllObj.baseChangeFunctor_map_base]
   refine Presieve.isSheafFor_singleton.1 (hP.isSheafFor (X.baseChangeFunctor.map k)) x
     fun {Z} g₁ g₂ hg ↦ ?_
   -- `Z` is the base change of `X` along `Z ⟶ X`, so that `g₁` and `g₂` come from `Over X.base`
-  have hb : g₁.base ≫ k.left = g₂.base ≫ k.left := congrArg EllObj.Hom.base hg
+  have hb : g₁.base ≫ k.left = g₂.base ≫ k.left := by
+    have h := congrArg EllObj.Hom.base hg
+    rw [EllObj.comp_base, EllObj.comp_base, EllObj.baseChangeFunctor_map_base] at h
+    -- `h` is typed with target `(X.baseChangeFunctor.obj T).base`, which is `T.left` by definition
+    exact h
   have hX : g₂ ≫ X.baseChangeFunctorHom T' = g₁ ≫ X.baseChangeFunctorHom T' := by
     rw [← EllObj.baseChangeFunctor_map_baseChangeFunctorHom k, reassoc_of% hg]
   have hX' : g₂.base ≫ T'.hom = (g₁ ≫ X.baseChangeFunctorHom T').base := by
@@ -160,6 +183,9 @@ theorem SatisfiesFpqcDescent.exists_relRepData_of_restrict [Surjective p] [Flat 
     ∃ D₀ : P.RelRepData, D₀.HasProperty @IsAffineHom := by
   have h (X : EllObj B) : ∃ Z₀ : Over X.base, IsAffineHom Z₀.hom ∧
       Nonempty ((P.fibre X).RepresentableBy Z₀) := by
+    -- `D.rep (X.pullback p)` is a scheme over `(X.pullback p).base`, which is the base of
+    -- `(EllObj.map p).obj (X.pullback p)` by definition (`EllObj.map_obj_base`). Instance search
+    -- does not see through this, so the instance is stated over the base of the image.
     have : @IsAffineHom _ ((EllObj.map p).obj (X.pullback p)).base (D.rep (X.pullback p)).hom :=
       D.hasProperty_iff.1 hD _
     exact hP.exists_representableBy_fibre (X.pullbackHom p)
@@ -196,8 +222,8 @@ theorem isRigid_restrict_iff [Surjective p] [Flat p] : (P.restrict p).IsRigid �
         (by rw [EllObj.Hom.lift_base]; exact Category.id_comp _)
     have hσ' : (EllObj.map p).map σ' ≫ q = q ≫ σ := EllObj.Hom.lift_comp q (q ≫ σ) (𝟙 _) hq
     have h1 : σ' = 𝟙 _ := h σ' (EllObj.Hom.lift_base q (q ≫ σ) (𝟙 _) hq) (P.map q.op α) <| by
-      change P.map ((EllObj.map p).map σ').op (P.map q.op α) = P.map q.op α
-      rw [← Functor.map_comp_apply, ← op_comp, hσ', op_comp, Functor.map_comp_apply, hα]
+      rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, ← Functor.map_comp_apply,
+        ← op_comp, hσ', op_comp, Functor.map_comp_apply, hα]
     rw [h1, CategoryTheory.Functor.map_id, Category.id_comp] at hσ'
     have : Surjective q.total := MorphismProperty.of_isPullback q.isPullback.flip inferInstance
     have : Flat q.total := MorphismProperty.of_isPullback q.isPullback.flip inferInstance
@@ -205,8 +231,10 @@ theorem isRigid_restrict_iff [Surjective p] [Flat p] : (P.restrict p).IsRigid �
     refine EllObj.hom_ext ((cancel_epi q.total).1 ?_)
     rw [← EllObj.comp_total, ← hσ', EllObj.id_total, Category.comp_id]
   · have hσ' : (EllObj.map p).map σ = 𝟙 _ := h _ hσ α hα
-    have := congrArg EllObj.Hom.total hσ'
-    exact EllObj.hom_ext this
+    have h := congrArg EllObj.Hom.total hσ'
+    rw [EllObj.map_map_total, EllObj.id_total] at h
+    -- `h` is typed with the curve of `(EllObj.map p).obj X`, which is that of `X` by definition
+    exact EllObj.hom_ext h
 
 end ModuliProblem
 
