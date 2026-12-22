@@ -150,7 +150,7 @@ theorem finite_preimage_of_injective_liftBaseChange (l : H →ₗ[ℤ] E)
 /-- **A finitely generated abelian group has finitely many elements of bounded norm.** For an
 injective linear map `L` from `ℝ ⊗[ℤ] H` into a normed space, so that `x ↦ ‖L x‖` is a norm on
 `ℝ ⊗[ℤ] H`, only finitely many `x : H` have `‖L (1 ⊗ x)‖ ≤ r`. -/
-theorem finite_setOf_norm_one_tmul_le {L : ℝ ⊗[ℤ] H →ₗ[ℝ] E}
+theorem finite_setOf_norm_one_tmul_le (L : ℝ ⊗[ℤ] H →ₗ[ℝ] E)
     (hL : Function.Injective L) (r : ℝ) : {x : H | ‖L (1 ⊗ₜ x)‖ ≤ r}.Finite := by
   -- `l x = L (1 ⊗ x)` has real extension `L`.
   let l := (LinearMap.liftBaseChangeEquiv ℝ).symm L

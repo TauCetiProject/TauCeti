@@ -176,17 +176,16 @@ variable {v : TriangulatedK0.{w} C →+ Λ} (σ : StabilityCondition v) [Module.
 theorem finite_image_setOf_mass_le (m : ℝ) :
     ((fun E : C ↦ v (TriangulatedK0.of E)) '' {E | σ.mass E ≤ m}).Finite := by
   have : IsAddFG Λ := Module.Finite.iff_addGroup_fg.1 inferInstance
-  -- Coordinates `e` in a basis give a norm on `ℝ ⊗[ℤ] Λ`, and `f x = e (1 ⊗ x)`.
+  -- Coordinates `e` in a basis give a norm on `ℝ ⊗[ℤ] Λ`, and `l x = e (1 ⊗ x)`.
   let e := (Module.finBasis ℝ (ℝ ⊗[ℤ] Λ)).equivFun
-  let f := e.toLinearMap.toAddMonoidHom.comp (TensorProduct.mk ℤ ℝ Λ 1).toAddMonoidHom
+  let l := (LinearMap.liftBaseChangeEquiv ℝ).symm e.toLinearMap
   obtain ⟨K, hK, h⟩ := (PreStabilityCondition.exists_supportProperty_iff_exists_norm_le
     (σ := σ.toPreStabilityCondition) (L := e.toLinearMap) e.injective).1 σ.exists_supportProperty
-  -- By the norm form, `‖f (v[E])‖ ≤ K · σ.mass E ≤ K m`.
-  refine (LinearMap.finite_setOf_norm_one_tmul_le (L := e.toLinearMap) e.injective
-    (K * m)).subset ?_
+  -- By the norm form, `‖l (v[E])‖ ≤ K · σ.mass E ≤ K m`.
+  refine (e.toLinearMap.finite_setOf_norm_one_tmul_le e.injective (K * m)).subset ?_
   rintro _ ⟨E, hE, rfl⟩
-  have := σ.norm_map_le_mul_mass f (fun hA ↦ by simpa [f] using h hA) E
-  simpa [f] using this.trans (mul_le_mul_of_nonneg_left hE hK.le)
+  have := σ.norm_map_le_mul_mass l.toAddMonoidHom (fun hA ↦ by simpa [l] using h hA) E
+  simpa [l] using this.trans (mul_le_mul_of_nonneg_left hE hK.le)
 
 /-- **Finiteness of the classes of semistable objects.** For a stability condition `σ` with `Λ`
 finitely generated and every real `m`, the classes `v[E]` of the objects `E` of the slices with

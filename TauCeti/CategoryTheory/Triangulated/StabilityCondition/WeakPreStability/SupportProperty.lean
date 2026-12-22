@@ -35,10 +35,11 @@ injective linear map `L` into a normed space, there is `K > 0` with `‖L (1 ⊗
 for every object `E` of every slice. This is `LinearMap.exists_negDef_on_ker_and_nonneg_iff` for
 `Z_ℝ` and the set of the classes of the objects of the slices.
 
-For `Λ` finitely generated, the classes `v[E]` of the objects `E` of the slices with `|Z(v[E])| ≤ m`
-form a finite set, for every real `m` (BLMNPS, Remark 12.3): they have `Q (1 ⊗ v[E]) ≥ 0`, so this
-is `TauCeti.finite_setOf_nonneg_and_norm_le`. The objects of central charge zero count, and
-contribute only classes of finite order.
+If `σ` has the support property with respect to `Q` and `Λ` is finitely generated, the classes
+`v[E]` of the objects `E` of the slices with `|Z(v[E])| ≤ m` form a finite set, for every real `m`
+(BLMNPS, Remark 12.3): they have `Q (1 ⊗ v[E]) ≥ 0`, so this is
+`TauCeti.finite_setOf_nonneg_and_norm_le`. The objects of central charge zero count, and contribute
+only classes of finite order.
 
 A pre-stability condition has the support property with respect to `Q` exactly when it has it as a
 weak pre-stability condition. So the stability conditions are the weak stability conditions whose
@@ -100,7 +101,10 @@ torsion-freeness, and instance search derives it from `Module.Free ℤ Λ` and f
   `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/Support/` (MIT licence). Its
   `class_eq_zero_of_zeroCharge`, stated there for a weak stability function on a heart and the norm
   form of the support property, is followed by
-  `TauCeti.WeakPreStabilityCondition.SupportProperty.one_tmul_eq_zero_of_mem_of_map_eq_zero`.
+  `TauCeti.WeakPreStabilityCondition.SupportProperty.one_tmul_eq_zero_of_mem_of_map_eq_zero`. In
+  `Predicate/Finite.lean` of that folder, `HasSupportProperty.finite_classes`, stated for the
+  points of a discrete subgroup in a set with the norm form of the support property, corresponds to
+  `TauCeti.WeakStabilityCondition.finite_image_setOf_mem_norm_Z_le`.
 -/
 
 public section

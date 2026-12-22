@@ -79,11 +79,13 @@ bound is `TauCeti.le_mul_inv_mul_norm_of_norm_sub_le` at each point of `S`.
 * A. Bayer, M. Lahoz, E. Macrì, H. Nuer, A. Perry, P. Stellari, *Stability conditions in
   families*, Publ. Math. IHÉS 133 (2021), Remark 12.3.
 * `derived-alg-geo-lean`, https://github.com/chris-dare-dev/derived-alg-geo-lean, at commit
-  `0f72cbc2`, file `Basic.lean` of the folder
+  `0f72cbc2`, files `Basic.lean` and `Finite.lean` of the folder
   `DerivedAlgGeo/CategoryTheory/Triangulated/StabilityCondition/Weak/Support/Predicate/`
   (MIT licence). Its `hasSupportProperty_of_norm_sub_le`, stated there for linear maps `Z` and `Z'`
   on a normed space with `‖Z' v - Z v‖ ≤ ε ‖v‖` for every `v`, corresponds to
-  `TauCeti.norm_le_mul_inv_mul_norm_of_norm_sub_le`.
+  `TauCeti.norm_le_mul_inv_mul_norm_of_norm_sub_le`. Its `finite_classes_of_isCompatible`, stated
+  there for a discrete subgroup of a normed space and a continuous `Q` homogeneous of degree two,
+  corresponds to `TauCeti.finite_setOf_nonneg_and_norm_le`.
 -/
 
 public section
@@ -160,7 +162,7 @@ theorem finite_setOf_nonneg_and_norm_le [Module.Finite ℤ Λ] {Q : QuadraticFor
   let e := (Module.finBasis ℝ (ℝ ⊗[ℤ] Λ)).equivFun
   obtain ⟨K, hK, h⟩ := ((W.toIntLinearMap.liftBaseChange ℝ).exists_negDef_on_ker_and_nonneg_iff
     (L := e.toLinearMap) e.injective {x | 0 ≤ Q x}).1 ⟨Q, mem_negDefKernelCharges.1 hW, fun _ ↦ id⟩
-  refine (LinearMap.finite_setOf_norm_one_tmul_le (L := e.toLinearMap) e.injective (K * m)).subset
+  refine (e.toLinearMap.finite_setOf_norm_one_tmul_le e.injective (K * m)).subset
     fun x ⟨hx, hm⟩ ↦ (h _ hx).trans ?_
   simpa using mul_le_mul_of_nonneg_left hm hK.le
 
