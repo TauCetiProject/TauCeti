@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Ideal.IntegralClosure
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
+public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 
 import TauCeti.Algebra.Algebra.Operations
 
@@ -21,6 +22,12 @@ is finitely generated, `J` is a reduction of `I` if and only if `J ≤ I ≤ J�
 (`Ideal.isReductionOf_iff_le_integralClosure`). In particular a reduction has the same integral
 closure as the ideal it reduces, and an ideal is a reduction of its integral closure whenever the
 latter is finitely generated, for instance over a Noetherian ring.
+
+Without any finiteness assumption, `r` is integral over `J` exactly when `J` is a reduction of
+`J ⊔ span {r}` (`Ideal.isReductionOf_sup_span_singleton_iff`). Reductions descend along faithfully
+flat algebras, so this criterion shows that integral closure contracts from a faithfully flat
+algebra `S`: `(I S)‾ ∩ R = I‾` (`Ideal.comap_integralClosure_map_of_faithfullyFlat`). This applies
+in particular to the completion of a Noetherian local ring.
 
 The two directions are proved as follows.
 
@@ -42,20 +49,24 @@ The two directions are proved as follows.
 * `Ideal.IsReductionOf.exists_pow_add_eq`: if `J` is a reduction of `I`, then
   `I ^ (n + k) = J ^ k * I ^ n` for some `n` and all `k`.
 * `Ideal.IsReductionOf.trans`: reductions compose.
-* `Ideal.isReductionOf_sup_span_singleton`: if `r` is integral over `J`, then `J` is a reduction
-  of `J ⊔ span {r}`.
+* `Ideal.isReductionOf_sup_span_singleton_iff`: `J` is a reduction of `J ⊔ span {r}` if and only
+  if `r` is integral over `J`.
 * `Ideal.isReductionOf_sup_span`: if `s` is a finite set contained in `J‾`, then `J` is a
   reduction of `J ⊔ span s`.
 * `Ideal.isReductionOf_iff_le_integralClosure`: for finitely generated `I`, `J` is a reduction of
   `I` if and only if `J ≤ I ≤ J‾`.
 * `Ideal.IsReductionOf.integralClosure_eq`: a reduction of a finitely generated ideal has the
   same integral closure.
+* `Ideal.IsReductionOf.map`, `Ideal.isReductionOf_map_iff_of_faithfullyFlat`: reductions are
+  preserved by ring homomorphisms and descend along faithfully flat algebras.
+* `Ideal.comap_integralClosure_map_of_faithfullyFlat`: integral closure contracts from a
+  faithfully flat algebra.
 
 ## References
 
 * I. Swanson and C. Huneke, *Integral Closure of Ideals, Rings, and Modules*, London Math. Soc.
   Lecture Note Ser. 336, Cambridge Univ. Press, 2006: Definition 1.2.1, Proposition 1.1.7,
-  Proposition 1.2.4 and Corollary 1.2.5.
+  Proposition 1.2.4, Corollary 1.2.5 and Proposition 1.6.2.
 
 ## Related formalizations
 
@@ -135,6 +146,12 @@ theorem IsReductionOf.of_le (h : J.IsReductionOf I) (hJK : J ≤ K) (hKI : K ≤
     K.IsReductionOf I :=
   ⟨hKI, h.2.imp fun _ hn ↦ hn.trans (mul_mono_left hJK)⟩
 
+/-- Reductions are preserved by ring homomorphisms. -/
+theorem IsReductionOf.map {S : Type*} [CommSemiring S] (f : R →+* S) (h : J.IsReductionOf I) :
+    (J.map f).IsReductionOf (I.map f) :=
+  ⟨map_mono h.le, h.2.imp fun _ hn ↦ by
+    simpa only [← Ideal.map_pow, ← Ideal.map_mul] using map_mono hn⟩
+
 end CommSemiring
 
 variable {R : Type*} [CommRing R] {I J : Ideal R}
@@ -168,6 +185,54 @@ theorem isReductionOf_sup_span_singleton {r : R} (hr : J.IsIntegralElem r) :
     exact mul_mono_right (pow_right_mono le_sup_left _) this
   have := mul_mem_mul hc (pow_mem_pow (mem_sup_right (mem_span_singleton_self r) : r ∈ L) i)
   rwa [mul_assoc, ← pow_add, Nat.sub_add_cancel hi] at this
+
+/-- If `r ^ (n + 1) ∈ J * (J ⊔ span {r}) ^ n`, then `r` is integral over `J`: expanding the power
+writes `r ^ (n + 1)` as `∑_{m ≤ n} cₘ rᵐ` with `cₘ ∈ J ^ (n + 1 - m)`. -/
+private theorem isIntegralElem_of_pow_succ_mem_mul_sup_pow {r : R} {n : ℕ}
+    (h : r ^ (n + 1) ∈ J * (J ⊔ span {r}) ^ n) : J.IsIntegralElem r := by
+  cases subsingleton_or_nontrivial R
+  · exact isIntegralElem_of_subsingleton J r
+  -- By the binomial theorem, `J * (span {r} ⊔ J) ^ n ≤ ∑_{m ≤ n} J ^ (n + 1 - m) * span {r ^ m}`.
+  have hle : J * (J ⊔ span {r}) ^ n ≤
+      ⨆ m ∈ Finset.range (n + 1), J ^ (n + 1 - m) * span {r ^ m} := by
+    rw [← Finset.sup_eq_iSup, ← Ideal.sum_eq_sup, sup_comm, ← add_eq_sup, add_pow,
+      Finset.mul_sum]
+    refine Finset.sum_le_sum fun m hm ↦ ?_
+    rw [Nat.sub_add_comm (Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)), pow_succ',
+      span_singleton_pow]
+    calc J * (span {r ^ m} * J ^ (n - m) * ↑(n.choose m))
+        ≤ J * (span {r ^ m} * J ^ (n - m)) := mul_mono_right mul_le_left
+      _ = J * J ^ (n - m) * span {r ^ m} := by ring
+  obtain ⟨μ, hμ⟩ := (Submodule.mem_iSup_finset_iff_exists_sum _ _).mp (hle h)
+  choose c hc hcμ using fun m ↦ mem_mul_span_singleton.mp (μ m).property
+  -- `r` is a root of `X ^ (n + 1) - ∑_{m ≤ n} cₘ Xᵐ`.
+  set q : R[X] := ∑ m : Fin (n + 1), C (c m) * X ^ (m : ℕ)
+  have hq : q.degree < (n + 1 : ℕ) := degree_sum_fin_lt _
+  have hdeg : (X ^ (n + 1) - q).natDegree = n + 1 := by
+    refine natDegree_eq_of_degree_eq_some ?_
+    rw [degree_sub_eq_left_of_degree_lt (by rwa [degree_X_pow]), degree_X_pow]
+  refine isIntegralElem_iff.mpr ⟨X ^ (n + 1) - q, monic_X_pow_sub hq, fun i ↦ ?_, ?_⟩
+  · rw [hdeg]
+    rcases le_or_gt (n + 1) i with hi | hi
+    · simp [Nat.sub_eq_zero_of_le hi]
+    simp only [coeff_sub, coeff_X_pow, hi.ne, ↓reduceIte, zero_sub, neg_mem_iff, q,
+      finsetSum_coeff, coeff_C_mul_X_pow]
+    refine Ideal.sum_mem _ fun m _ ↦ ?_
+    split_ifs with him
+    · exact him ▸ hc m
+    · exact zero_mem _
+  · simp only [q, eval_sub, eval_pow, eval_X, eval_finsetSum, eval_mul, eval_C, sub_eq_zero]
+    rw [← hμ, Fin.sum_univ_eq_sum_range (fun m ↦ c m * r ^ m)]
+    exact Finset.sum_congr rfl fun m _ ↦ (hcμ m).symm
+
+/-- `J` is a reduction of `J ⊔ span {r}` if and only if `r` is integral over `J`
+(Huneke–Swanson, Proposition 1.1.7). -/
+theorem isReductionOf_sup_span_singleton_iff {r : R} :
+    J.IsReductionOf (J ⊔ span {r}) ↔ J.IsIntegralElem r := by
+  refine ⟨fun h ↦ ?_, isReductionOf_sup_span_singleton⟩
+  obtain ⟨n, hn⟩ := h.2
+  exact isIntegralElem_of_pow_succ_mem_mul_sup_pow <|
+    hn (pow_mem_pow (mem_sup_right (mem_span_singleton_self r)) _)
 
 /-- If `s` is a finite set of elements of the integral closure `J‾`, then `J` is a reduction of
 `J ⊔ span s` (Huneke–Swanson, Corollary 1.2.5). -/
@@ -238,6 +303,32 @@ theorem IsReductionOf.integralClosure_eq (hI : I.FG) (h : J.IsReductionOf I) :
 theorem isReductionOf_integralClosure (hI : I.integralClosure.FG) :
     I.IsReductionOf I.integralClosure :=
   isReductionOf_of_le_integralClosure hI (le_integralClosure I) le_rfl
+
+section FaithfullyFlat
+
+variable (S : Type*) [CommRing S] [Algebra R S] [Module.FaithfullyFlat R S]
+
+/-- Reductions descend along faithfully flat algebras: `J.map f` is a reduction of `I.map f`
+exactly when `J` is a reduction of `I`, where `f = algebraMap R S`. -/
+theorem isReductionOf_map_iff_of_faithfullyFlat :
+    (J.map (algebraMap R S)).IsReductionOf (I.map (algebraMap R S)) ↔ J.IsReductionOf I := by
+  refine ⟨fun h ↦ ?_, IsReductionOf.map _⟩
+  -- Extension of ideals along `algebraMap R S` reflects inclusions.
+  have hle {K L : Ideal R} (hKL : K.map (algebraMap R S) ≤ L.map (algebraMap R S)) : K ≤ L :=
+    le_comap_map.trans ((comap_mono hKL).trans (comap_map_eq_self_of_faithfullyFlat L).le)
+  exact ⟨hle h.le, h.2.imp fun _ hn ↦ hle <| by simpa only [Ideal.map_pow, Ideal.map_mul]⟩
+
+/-- Integral closure contracts from a faithfully flat algebra: `(I S)‾ ∩ R = I‾`
+(Huneke–Swanson, Proposition 1.6.2). -/
+theorem comap_integralClosure_map_of_faithfullyFlat (I : Ideal R) :
+    (I.map (algebraMap R S)).integralClosure.comap (algebraMap R S) = I.integralClosure := by
+  refine le_antisymm (fun r hr ↦ ?_) (map_le_iff_le_comap.mp (map_integralClosure_le _ I))
+  rw [mem_comap, mem_integralClosure_iff, ← isReductionOf_sup_span_singleton_iff] at hr
+  rw [mem_integralClosure_iff, ← isReductionOf_sup_span_singleton_iff,
+    ← isReductionOf_map_iff_of_faithfullyFlat S]
+  simpa [Ideal.map_sup, Ideal.map_span] using hr
+
+end FaithfullyFlat
 
 end Ideal
 

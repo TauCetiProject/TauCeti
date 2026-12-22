@@ -42,6 +42,8 @@ homogeneous components shows that the integral closure of `R[It]` in `R[t]` is `
 * `Ideal.mem_integralClosure_iff`: `x ∈ I‾` if and only if `x` is integral over `I`.
 * `Ideal.integralClosure_le_iff`: `I‾ ≤ J` if and only if every element integral over `I` lies
   in `J`.
+* `Ideal.IsIntegralElem.map`, `Ideal.map_integralClosure_le`: integral equations persist along
+  ring homomorphisms, so `I‾.map f ≤ (I.map f)‾`.
 * `Ideal.le_integralClosure`, `Ideal.integralClosure_le_radical`: `I ≤ I‾ ≤ √I`.
 * `Ideal.integralClosure_idem`: the integral closure of `I‾` is `I‾`.
 * `Ideal.integralClosure_pow_mul_integralClosure_pow_le`, `Ideal.integralClosure_pow_le` and
@@ -201,6 +203,25 @@ theorem le_integralClosure (I : Ideal R) : I ≤ I.integralClosure := fun x hx �
 @[gcongr]
 theorem integralClosure_mono (h : I ≤ J) : I.integralClosure ≤ J.integralClosure :=
   span_mono fun _ ⟨p, hp, hcoeff, hx⟩ ↦ ⟨p, hp, fun i ↦ pow_right_mono h _ (hcoeff i), hx⟩
+
+/-- Integral equations persist along ring homomorphisms: if `x` is integral over `I`, then `f x`
+is integral over `I.map f`. -/
+theorem IsIntegralElem.map {S : Type*} [CommRing S] (f : R →+* S) (h : I.IsIntegralElem x) :
+    (I.map f).IsIntegralElem (f x) := by
+  cases subsingleton_or_nontrivial S
+  · exact isIntegralElem_of_subsingleton _ _
+  obtain ⟨p, hp, hcoeff, hpx⟩ := h
+  refine ⟨p.map f, hp.map f, fun i ↦ ?_, ?_⟩
+  · rw [coeff_map, hp.natDegree_map, ← Ideal.map_pow]
+    exact mem_map_of_mem f (hcoeff i)
+  · rw [eval_map, eval₂_hom, hpx, map_zero]
+
+/-- The image of the integral closure lies in the integral closure of the image:
+`I‾.map f ≤ (I.map f)‾`. -/
+theorem map_integralClosure_le {S : Type*} [CommRing S] (f : R →+* S) (I : Ideal R) :
+    I.integralClosure.map f ≤ (I.map f).integralClosure :=
+  map_le_iff_le_comap.mpr fun _ hx ↦
+    mem_integralClosure_iff.mpr ((mem_integralClosure_iff.mp hx).map f)
 
 /-- The integral closure of an ideal is contained in its radical: an equation of degree `d` over
 `I` shows `x ^ d ∈ I`. -/
