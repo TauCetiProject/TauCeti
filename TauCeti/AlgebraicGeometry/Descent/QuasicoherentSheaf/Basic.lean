@@ -47,7 +47,8 @@ coherence isomorphisms are those of pullback of modules, so they agree with
   `pullbackComp_inv_app_comp_pullback_map_qcohDescentDataHom` (compatibility with pullback) and
   `qcohDescentDataHom_ofObj` (the descent datum of a pulled-back module).
 * `TauCeti.AlgebraicGeometry.Descent.qcohDescentDataIsoOfHEq`: descent data with equal underlying
-  modules and agreeing gluing morphisms on underlying modules are isomorphic.
+  modules and agreeing gluing morphisms on underlying modules are isomorphic; its components are
+  computed by `qcohDescentDataIsoOfHEq_hom_hom_hom` and `qcohDescentDataIsoOfHEq_inv_hom_hom`.
 * `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_toDescentData_obj_hom`: a transition of
   canonical descent data is the commutative-square comparison of module pullbacks.
 * `TauCeti.AlgebraicGeometry.Descent.qcohPseudofunctor_not_isGroupoid`: on a nonempty scheme the
@@ -593,6 +594,30 @@ noncomputable def qcohDescentDataIsoOfHEq {ι : Type*} {Z : Scheme.{u}} {Y : ι 
         (ObjectProperty.FullSubcategory.comp_hom _ (D₁.hom r f₁ f₂ hf₁ hf₂)
           ((qcohPseudofunctor.map f₂.op.toLoc).toFunctor.map
             (ObjectProperty.isoMk _ (eqToIso (hobj i₂))).hom)).symm
+
+section qcohDescentDataIsoOfHEq
+
+variable {ι : Type*} {Z : Scheme.{u}} {Y : ι → Scheme.{u}} {d : ∀ i, Y i ⟶ Z}
+  {D₁ D₂ : qcohPseudofunctor.DescentData d} (hobj : ∀ i, (D₁.obj i).obj = (D₂.obj i).obj)
+  (comm : ∀ ⦃W : Scheme.{u}⦄ (r : W ⟶ Z) ⦃i₁ i₂ : ι⦄ (f₁ : W ⟶ Y i₁) (f₂ : W ⟶ Y i₂)
+    (hf₁ : f₁ ≫ d i₁ = r) (hf₂ : f₂ ≫ d i₂ = r),
+    (D₁.hom r f₁ f₂ hf₁ hf₂).hom ≍ (D₂.hom r f₁ f₂ hf₁ hf₂).hom)
+
+/-- The components of `qcohDescentDataIsoOfHEq` are, on underlying modules, the identifications
+`eqToHom` of the underlying modules. -/
+@[simp]
+lemma qcohDescentDataIsoOfHEq_hom_hom_hom (i : ι) :
+    ((qcohDescentDataIsoOfHEq hobj comm).hom.hom i).hom = eqToHom (hobj i) :=
+  (rfl)
+
+/-- The components of the inverse of `qcohDescentDataIsoOfHEq` are, on underlying modules, the
+identifications `eqToHom` of the underlying modules. -/
+@[simp]
+lemma qcohDescentDataIsoOfHEq_inv_hom_hom (i : ι) :
+    ((qcohDescentDataIsoOfHEq hobj comm).inv.hom i).hom = eqToHom (hobj i).symm :=
+  (rfl)
+
+end qcohDescentDataIsoOfHEq
 
 end Descent
 

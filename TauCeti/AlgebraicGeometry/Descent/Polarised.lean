@@ -138,8 +138,14 @@ theorem isRelativelyAmple_pullback_and_nonempty_iso_descentData_pullbackAlong
             ((InvertibleSheaf.toQuasicoherent _).obj
               ((InvertibleSheaf.pullback (pullback.fst Y.hom t)).obj L')) ≅
         (φ.pullbackAlong t).descentData (g.baseChangePullbackAlong t).isPullback_act_snd) := by
+  -- The quasi-coherent form of the pulled-back invertible sheaf and the quasi-coherent pullback
+  -- of `L'` have the same underlying sheaf of modules, by `InvertibleSheaf.pullback_obj_obj` and
+  -- `qcohPseudofunctor_map_toFunctor_obj_obj`.
   refine ⟨?_, ⟨(qcohPseudofunctor.toDescentData _).mapIso
-    (ObjectProperty.isoMk _ (Iso.refl _)) ≪≫ ModuleDatum.baseChangeDescentDataIso g t φ e⟩⟩
+    (ObjectProperty.isoMk _ (eqToIso (InvertibleSheaf.pullback_obj_obj (pullback.fst Y.hom t) L') ≪≫
+      eqToIso (qcohPseudofunctor_map_toFunctor_obj_obj (pullback.fst Y.hom t).op.toLoc
+        ((InvertibleSheaf.toQuasicoherent Y.left).obj L')).symm)) ≪≫
+    ModuleDatum.baseChangeDescentDataIso g t φ e⟩⟩
   rw [← LineBundleClass.pullback_mk]
   exact hL'.of_isPullback (IsPullback.of_hasPullback Y.hom t)
 
