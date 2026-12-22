@@ -236,7 +236,7 @@ theorem Multiset.esymm_eq_zero_of_le {R : Type*} [CommSemiring R] [PartialOrder 
     | cons a s ihs =>
       have hs' : ∀ b ∈ s, 0 ≤ b := fun b hb ↦ hs b (Multiset.mem_cons_of_mem hb)
       have ha : 0 ≤ a := hs a (Multiset.mem_cons_self a s)
-      rw [Multiset.esymm_cons, add_eq_zero_iff_of_nonneg (Multiset.esymm_nonneg hs' _)
+      rw [Multiset.esymm_cons, add_eq_zero_iff_of_nonneg_left (Multiset.esymm_nonneg hs' _)
         (mul_nonneg ha (Multiset.esymm_nonneg hs' _))] at ih
       rw [Multiset.esymm_cons, ihs hs' ih.1, ih.1, mul_zero, add_zero]
 

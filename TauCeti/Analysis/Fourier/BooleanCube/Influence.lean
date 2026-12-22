@@ -349,6 +349,12 @@ omit [Fintype ι] in
     𝔼 x, cubeDeriv i f x ^ 2 = influence i f := by
   simp [cubeDeriv_eq_walsh_smul, mul_pow, influence_def, div_eq_inv_mul]
 
+/-- The derivative in direction `i` vanishes exactly when `i` has influence `0`. -/
+theorem cubeDeriv_eq_zero_iff (i : ι) (f : (ι → ZMod 2) → ℝ) :
+    cubeDeriv i f = 0 ↔ influence i f = 0 := by
+  rw [← expect_cubeDeriv_sq, expect_eq_zero_iff_of_nonneg fun _ _ ↦ sq_nonneg _, funext_iff]
+  simp
+
 omit [Fintype ι] in
 /-- A uniform bound on the absolute value of a function bounds its derivatives. -/
 lemma abs_cubeDeriv_le (i : ι) {f : (ι → ZMod 2) → ℝ} {C : ℝ} (hf : ∀ x, |f x| ≤ C)

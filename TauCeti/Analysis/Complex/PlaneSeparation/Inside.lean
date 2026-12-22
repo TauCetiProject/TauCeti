@@ -59,9 +59,11 @@ components of `Jᶜ`.
 * `TauCeti.IsJordanCurve.connectedComponentIn_eq_filledHull_sdiff_or_compl` — every complementary
   component of a Jordan curve is its inside or its outside. The outside is connected for any
   bounded set, by `TauCeti.isConnected_compl_filledHull`.
-* `TauCeti.IsJordanCurve.eq_filledHull_sdiff_of_isOpen_of_isBounded` and
-  `TauCeti.IsJordanCurve.isConnected_of_isOpen_of_isBounded` — a bounded open set whose frontier
-  is a Jordan curve is the inside of the curve, hence connected.
+* `TauCeti.IsJordanCurve.eq_filledHull_sdiff_of_isOpen_of_isBounded`,
+  `TauCeti.IsJordanCurve.isConnected_of_isOpen_of_isBounded` and
+  `TauCeti.IsJordanCurve.interior_closure_eq_of_isOpen_of_isBounded` — a bounded open set whose
+  frontier is a Jordan curve is the inside of the curve, hence connected and the interior of its
+  closure.
 * `TauCeti.IsJordanCurve.natCard_connectedComponents_compl_eq_two` — **the Jordan curve theorem**:
   the complement of a Jordan curve in the plane has exactly two connected components.
 * `TauCeti.IsJordanCurve.closure_filledHull_sdiff_biUnion` and
@@ -271,6 +273,13 @@ theorem IsJordanCurve.isConnected_of_isOpen_of_isBounded {U : Set ℂ}
     IsConnected U := by
   rw [hUJ.eq_filledHull_sdiff_of_isOpen_of_isBounded hUo hUb]
   exact hUJ.isConnected_filledHull_sdiff
+
+/-- A bounded open set whose frontier is a Jordan curve is the interior of its closure. -/
+theorem IsJordanCurve.interior_closure_eq_of_isOpen_of_isBounded {U : Set ℂ}
+    (hUJ : IsJordanCurve (frontier U)) (hUo : IsOpen U) (hUb : IsBounded U) :
+    interior (closure U) = U := by
+  rw [hUJ.eq_filledHull_sdiff_of_isOpen_of_isBounded hUo hUb, hUJ.closure_filledHull_sdiff,
+    hUJ.interior_filledHull]
 
 /-- **The Jordan curve theorem.** The complement of a Jordan curve in the plane has exactly two
 connected components: by `TauCeti.IsJordanCurve.connectedComponentIn_eq_filledHull_sdiff_or_compl`

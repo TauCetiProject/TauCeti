@@ -76,6 +76,8 @@ many.
   dimension of `R ⧸ I`.
 * `Ideal.ringKrullDim_localization_away_quotient_le`: the localization `(R ⧸ I)[1/g']` has Krull
   dimension at most that of any subset of `Spec R` containing `V(I) ∩ D(g)`.
+* `Ideal.ringKrullDim_quotient_quotient_map_ker`: for a surjection `f : R → S`, the dimension of
+  `R ⧸ (I + ker f)`, written as an iterated quotient, is that of `S ⧸ f(I) S`.
 * `TauCeti.isPureDimensional_primeSpectrum_iff`: the spectrum is pure-dimensional exactly when
   every minimal-prime quotient has the prescribed dimension.
 * `TauCeti.isPureDimensional_primeSpectrum_iff_ringKrullDim_eq`: an irreducible spectrum is pure
@@ -84,6 +86,8 @@ many.
 * `TauCeti.ringKrullDim_le_add_one_of_forall_ringKrullDim_quotient_le`: if every quotient by a
   nonzero principal ideal has Krull dimension at most `n`, the ring has Krull dimension at most
   `n + 1`.
+* `TauCeti.ringKrullDim_le_of_forall_ringKrullDim_quotient_le`: a common bound for the Krull
+  dimensions of the quotients by the prime ideals bounds the Krull dimension of the ring.
 * `TauCeti.ringKrullDim_quotient_add_one_le_of_lt`: for a prime `p` strictly contained in an ideal
   `q`, `ringKrullDim (R ⧸ q) + 1 ≤ ringKrullDim (R ⧸ p)`.
 * `Ideal.height_map_quotientMk_nilradical`: reduction preserves the height of a prime ideal.
@@ -151,6 +155,18 @@ theorem ringKrullDim_localization_away_quotient_le (I : Ideal R) (g : R)
   exact (((isClosedEmbedding_comap_of_surjective _ _ Quotient.mk_surjective).isEmbedding.comp
     (localization_away_isOpenEmbedding _ g').isEmbedding).isInducing.codRestrict
       hsub).topologicalKrullDim_le
+
+/-- For a surjection `f : R → S`, the quotient of `R ⧸ I` by the image of the kernel of `f` has the
+Krull dimension of `S ⧸ f(I) S`. -/
+theorem ringKrullDim_quotient_quotient_map_ker {S : Type*} [CommRing S] {f : R →+* S}
+    (hf : Function.Surjective f) (I : Ideal R) :
+    ringKrullDim ((R ⧸ I) ⧸ (RingHom.ker f).map (Quotient.mk I)) = ringKrullDim (S ⧸ I.map f) := by
+  have h : (RingHom.quotientKerEquivOfSurjective hf : R ⧸ RingHom.ker f →+* S).comp
+      (Quotient.mk (RingHom.ker f)) = f :=
+    RingHom.ext fun x ↦ RingHom.quotientKerEquivOfSurjective_apply_mk hf x
+  exact (DoubleQuot.quotQuotEquivComm I (RingHom.ker f)).ringKrullDim.trans
+    (quotientEquiv _ _ (RingHom.quotientKerEquivOfSurjective hf)
+      (by rw [map_map, h])).ringKrullDim
 
 end Ideal
 
@@ -625,3 +641,14 @@ theorem finite_setOf_le_and_mem [IsNoetherianRing R] (q : Ideal R) [q.IsPrime]
   exact sup_le hp.1 ((span_singleton_le_iff_mem _).mpr hp.2)
 
 end Ideal
+
+namespace TauCeti
+
+/-- If each quotient of a ring by a prime ideal has Krull dimension at most `d`, then the ring has
+Krull dimension at most `d`. -/
+theorem ringKrullDim_le_of_forall_ringKrullDim_quotient_le {R : Type*} [CommRing R] {d : WithBot ℕ∞}
+    (h : ∀ p : Ideal R, p.IsPrime → ringKrullDim (R ⧸ p) ≤ d) : ringKrullDim R ≤ d := by
+  rw [ringKrullDim, Order.krullDim_eq_iSup_coheight]
+  exact iSup_le fun p ↦ p.coheight_eq_ringKrullDim_quotient.trans_le (h p.asIdeal p.isPrime)
+
+end TauCeti

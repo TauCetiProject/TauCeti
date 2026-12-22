@@ -18,7 +18,9 @@ and infima are computed objectwise as unions and intersections of sets. The incl
 subfunctors compose (`CategoryTheory.Subfunctor.homOfLe_comp_homOfLe`).
 
 A subfunctor `U` of `F` restricts along a functor `φ : C' ⥤ C` to the subfunctor
-`CategoryTheory.Subfunctor.whiskerLeft φ U` of `φ ⋙ F`, with values `U(φ c')`.
+`CategoryTheory.Subfunctor.whiskerLeft φ U` of `φ ⋙ F`, with values `U(φ c')`. Restriction
+commutes with infima and suprema (`CategoryTheory.Subfunctor.whiskerLeft_inf`,
+`CategoryTheory.Subfunctor.whiskerLeft_iSup`).
 
 Given a natural transformation `q : L ⟶ E` of `Type`-valued functors,
 `CategoryTheory.Subfunctor.graph q` is the graph subfunctor of `E ⊗ L` consisting of pairs
@@ -64,6 +66,12 @@ lemma whiskerLeft_obj {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U : Subfuncto
 lemma mem_whiskerLeft_obj_iff {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U : Subfunctor F)
     {A : C'} (x : F.obj (φ.obj A)) : x ∈ (U.whiskerLeft φ).obj A ↔ x ∈ U.obj (φ.obj A) :=
   Iff.rfl
+
+/-- Restricting an intersection of subfunctors is the intersection of the restrictions. -/
+lemma whiskerLeft_inf {C' : Type*} [Category* C'] (φ : C' ⥤ C) (U V : Subfunctor F) :
+    (U ⊓ V).whiskerLeft φ = U.whiskerLeft φ ⊓ V.whiskerLeft φ := by
+  ext A : 2
+  simp only [whiskerLeft_obj, min_obj]
 
 /-- Restricting a supremum of subfunctors is the supremum of the restrictions. -/
 lemma whiskerLeft_iSup {C' : Type*} [Category* C'] (φ : C' ⥤ C) {ι : Sort*}

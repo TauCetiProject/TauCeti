@@ -17,6 +17,8 @@ its compatibility with fibre products, isomorphisms and Zariski-local descent on
 * `TauCeti.AlgebraicGeometry.GeometricallyIntegral.pullback_fst_comp`: the fibre product of two
   geometrically integral morphisms is geometrically integral over the base when the first
   morphism is locally of finite type.
+* `TauCeti.AlgebraicGeometry.GeometricallyIntegral.isIntegral_pullback`: the fibre of a
+  geometrically integral morphism over a field-valued point is integral.
 * `TauCeti.AlgebraicGeometry.geometricallyIntegral_of_isIso`: an isomorphism of schemes is
   geometrically integral.
 * `TauCeti.AlgebraicGeometry.isClosedUnderIsomorphisms_isIntegral`: `AlgebraicGeometry.IsIntegral`
@@ -51,6 +53,12 @@ theorem GeometricallyIntegral.pullback_fst_comp {X Y T : Scheme.{u}} (f : X ⟶ 
   have : IsLocallyNoetherian (pullback b f) := LocallyOfFiniteType.isLocallyNoetherian q
   exact IsIntegral.of_isIso ((IsPullback.pullback_map (IsPullback.of_hasPullback b f)
     (IsPullback.of_hasPullback b g)).flip.isoPullback.hom ≫ H.isoPullback.inv)
+
+/-- The fibre `Spec k ×_S X` of a geometrically integral morphism `f : X ⟶ S` over a point
+`g : Spec k ⟶ S` with values in a field is integral. -/
+instance GeometricallyIntegral.isIntegral_pullback {k : Type u} [Field k] {X S : Scheme.{u}}
+    (f : X ⟶ S) [GeometricallyIntegral f] (g : Spec (.of k) ⟶ S) : IsIntegral (pullback g f) :=
+  GeometricallyIntegral.geometrically_isIntegral g _ _ (IsPullback.of_hasPullback g f).flip
 
 /-- An isomorphism of schemes is geometrically integral. -/
 lemma geometricallyIntegral_of_isIso {X Y : Scheme.{u}} (f : X ⟶ Y) [IsIso f] :

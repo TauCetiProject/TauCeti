@@ -551,7 +551,7 @@ theorem isDeltaMove_parallelogram (t : Affine.Triangle R P) :
     obtain ⟨-, h⟩ := LinearIndependent.pair_iff.1 hli (w 0 + w 2 - s) (w 1 + w 2) (by
       rw [sub_smul, hx]
       abel)
-    obtain ⟨h₁, h₂⟩ := (add_eq_zero_iff_of_nonneg (hw0 1) (hw0 2)).1 h
+    obtain ⟨h₁, h₂⟩ := (add_eq_zero_iff_of_nonneg_left (hw0 1) (hw0 2)).1 h
     rw [h₁, h₂, add_zero, add_zero] at hw1
     left
     rw [← vsub_left_cancel_iff (p := a), AffineMap.lineMap_vsub_left, hx, h₁, h₂, hw1]
@@ -564,7 +564,7 @@ theorem isDeltaMove_parallelogram (t : Affine.Triangle R P) :
     obtain ⟨h, -⟩ := LinearIndependent.pair_iff.1 hli (w 0 + w 2) (w 1 + w 2 - (1 - s)) (by
       rw [sub_smul, hx]
       abel)
-    obtain ⟨h₀, h₂⟩ := (add_eq_zero_iff_of_nonneg (hw0 0) (hw0 2)).1 h
+    obtain ⟨h₀, h₂⟩ := (add_eq_zero_iff_of_nonneg_left (hw0 0) (hw0 2)).1 h
     rw [h₀, h₂, add_zero, zero_add] at hw1
     right
     rw [mem_singleton_iff, ← vsub_left_cancel_iff (p := a), AffineMap.lineMap_vsub_right, hx, h₀,

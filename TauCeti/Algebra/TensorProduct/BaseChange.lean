@@ -18,6 +18,8 @@ import Mathlib.LinearAlgebra.TensorProduct.Tower
 -- Public: `Algebra.TensorProduct.congr` supplies the scalar-automorphism action exported below,
 -- and `TensorProduct.map` occurs in the type of `ScalarAut.comul_smul` downstream.
 public import Mathlib.RingTheory.TensorProduct.Maps
+-- Proof-only: `LinearMap.baseChangeₛₗ` defines `ScalarAut.semilinearMap`.
+import TauCeti.LinearAlgebra.TensorProduct.ScalarExtension
 
 /-!
 # Base change is compatible with `⊗`, with `ᵐᵒᵖ`, and with itself
@@ -201,6 +203,16 @@ of scalar extension over a tensor product. -/
 theorem baseChangeTensorAlgEquiv_toLinearEquiv :
     (baseChangeTensorAlgEquiv K L A B).toLinearEquiv =
       _root_.TensorProduct.AlgebraTensorModule.distribBaseChange K L A B := (rfl)
+
+/-- Distributing base change over `⊗` carries the first-factor inclusion of the base-changed
+factors to the base change of the first-factor inclusion. -/
+theorem baseChangeTensorAlgEquiv_symm_comp_includeLeft :
+    (baseChangeTensorAlgEquiv K L A B).symm.toAlgHom.comp
+        (Algebra.TensorProduct.includeLeft (R := L) (S := L) (A := L ⊗[K] A) (B := L ⊗[K] B)) =
+      Algebra.TensorProduct.map (AlgHom.id L L) Algebra.TensorProduct.includeLeft := by
+  refine Algebra.TensorProduct.ext' fun l a ↦ ?_
+  rw [AlgHom.comp_apply, Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.one_def]
+  simp
 
 /-- Distributing base change over `⊗` carries the second-factor inclusion of the base-changed
 factors to the base change of the second-factor inclusion. -/
@@ -429,26 +441,6 @@ theorem smul_tmul (σ : L ≃ₐ[K] L) (a : L) (x : A) :
 theorem smul_add_tensor (σ : L ≃ₐ[K] L) (x y : L ⊗[K] A) : σ • (x + y) = σ • x + σ • y :=
   smul_add σ x y
 
-/-- The scalar-factor action is semilinear for the corresponding automorphism of `L`. -/
-theorem smul_smulₛₗ (σ : L ≃ₐ[K] L) (a : L) (x : L ⊗[K] A) :
-    σ • (a • x) = σ a • σ • x := by
-  induction x using TensorProduct.inductionOn with
-  | add x y hx hy => simp [smul_add, smul_add_tensor, hx, hy]
-  | tmul b x => simp [TensorProduct.smul_tmul']
-
-/-- The scalar action as a semilinear map over `L`. -/
-noncomputable def semilinearMap (σ : L ≃ₐ[K] L) :
-    L ⊗[K] A →ₛₗ[σ.toRingHom] L ⊗[K] A where
-  toFun x := σ • x
-  map_add' := smul_add_tensor σ
-  map_smul' := smul_smulₛₗ (A := A) σ
-
-/-- The semilinear scalar map agrees pointwise with the scalar action. -/
-@[simp]
-theorem semilinearMap_apply (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
-    semilinearMap (A := A) σ x = σ • x :=
-  (rfl)
-
 /-- The scalar-factor action of `σ` is `TensorProduct.map σ id`, the form in which Galois
 equivariance of maps between scalar extensions is stated. -/
 theorem tensorProductMap_eq_smul (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
@@ -457,6 +449,23 @@ theorem tensorProductMap_eq_smul (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
   | add x y hx hy => rw [map_add, hx, hy, smul_add_tensor]
   | tmul a x => rw [TensorProduct.map_tmul, smul_tmul, AlgEquiv.toLinearMap_apply,
       LinearMap.id_apply]
+
+/-- The scalar action as a semilinear map over `L`. -/
+noncomputable def semilinearMap (σ : L ≃ₐ[K] L) :
+    L ⊗[K] A →ₛₗ[σ.toRingHom] L ⊗[K] A :=
+  (LinearMap.id : A →ₗ[K] A).baseChangeₛₗ (τ := σ.toRingHom) fun r ↦ by simp
+
+/-- The semilinear scalar map agrees pointwise with the scalar action. -/
+@[simp]
+theorem semilinearMap_apply (σ : L ≃ₐ[K] L) (x : L ⊗[K] A) :
+    semilinearMap (A := A) σ x = σ • x := by
+  rw [semilinearMap, LinearMap.coe_baseChangeₛₗ σ.toLinearMap fun _ ↦ rfl, tensorProductMap_eq_smul]
+
+/-- The scalar-factor action is semilinear for the corresponding automorphism of `L`. -/
+theorem smul_smulₛₗ (σ : L ≃ₐ[K] L) (a : L) (x : L ⊗[K] A) :
+    σ • (a • x) = σ a • σ • x := by
+  simpa only [semilinearMap_apply, RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv] using
+    (semilinearMap (A := A) σ).map_smulₛₗ a x
 
 /-- An `L`-linear map `F` out of `L ⊗[K] A` carries the scalar-factor action of `σ` to a
 `σ`-semilinear map `g`, as soon as `g` fixes the images `F (1 ⊗ a)`. -/
@@ -712,6 +721,30 @@ theorem baseChangeAutHom_tmul (σ : L ≃ₐ[K] L) (a : A) (x : L) :
 theorem _root_.Algebra.TensorProduct.rightMulSemiringAction_smul_eq_baseChangeAutHom
     (σ : L ≃ₐ[K] L) (z : A ⊗[K] L) : σ • z = baseChangeAutHom A L σ z :=
   (rfl)
+
+/-- The right inclusion intertwines an automorphism and its base change. -/
+theorem _root_.AlgEquiv.includeRightRingHom_comp_eq_baseChangeAutHom_comp
+    (σ : L ≃ₐ[K] L) (A : Type*) [CommSemiring A] [Algebra K A] :
+    (Algebra.TensorProduct.includeRightRingHom (R := K) (A := A) (B := L)).comp
+      σ.toRingEquiv.toRingHom =
+      (baseChangeAutHom A L σ).toRingEquiv.toRingHom.comp
+        (Algebra.TensorProduct.includeRightRingHom (R := K) (A := A) (B := L)) := by
+  ext x
+  simp only [RingHom.comp_apply, Algebra.TensorProduct.includeRightRingHom_apply,
+    RingEquiv.coe_toRingHom, AlgEquiv.coe_toRingEquiv, baseChangeAutHom_tmul]
+
+/-- Tensoring an algebra map on the left factor intertwines the base-changed automorphisms. -/
+theorem _root_.AlgEquiv.rTensor_toRingHom_comp_baseChangeAutHom (σ : L ≃ₐ[K] L)
+    {R S : Type*} [CommSemiring R] [CommSemiring S] [Algebra K R] [Algebra K S] (f : R →ₐ[K] S) :
+    (Algebra.TensorProduct.rTensor L f).toRingHom.comp
+        (baseChangeAutHom R L σ).toRingEquiv.toRingHom =
+      (baseChangeAutHom S L σ).toRingEquiv.toRingHom.comp
+        (Algebra.TensorProduct.rTensor L f).toRingHom := by
+  apply Algebra.TensorProduct.ringHom_ext <;>
+    ext x <;>
+    simp [RingHom.comp_apply, Algebra.TensorProduct.rTensor,
+      Algebra.TensorProduct.includeLeftRingHom_apply, Algebra.TensorProduct.includeRight_apply,
+      baseChangeAutHom_tmul]
 
 end AutHom
 

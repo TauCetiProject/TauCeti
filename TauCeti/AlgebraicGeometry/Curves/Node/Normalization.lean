@@ -46,6 +46,9 @@ incidence data of the dual graph of the curve.
   instance `AlgebraicGeometry.Scheme.isRegular_blowup_singularLocus_of_prestableFamily`.
 * `AlgebraicGeometry.Scheme.isModification_blowupToBase_singularLocus`: it is a modification,
   since the smooth locus over which it is an isomorphism is dense.
+* `AlgebraicGeometry.Scheme.isProper_blowup_singularLocus`: the blowup of a proper nodal curve,
+  a scheme over the field through the blowup morphism
+  (`AlgebraicGeometry.Scheme.singularLocusBlowupOver`), is proper over the field.
 * `AlgebraicGeometry.Scheme.natCard_preimage_blowupToBase_singularLocus_eq_two_of_mem_support`:
   over a separably closed field, two points of the blowup lie over each node.
 
@@ -165,6 +168,38 @@ theorem isModification_blowupToBase_singularLocus
   exact IdealSheafData.isModification_blowupToBase
     (fun U ↦ have := IsLocallyNoetherian.component_noetherian U; IsNoetherian.noetherian _)
     (X.interior_support_singularLocus_eq_empty hnodal)
+
+section Blowup
+
+variable [Flat (X ↘ Spec (.of K))] [LocallyOfFinitePresentation (X ↘ Spec (.of K))]
+  [PureRelativeDimension 1 (X ↘ Spec (.of K))]
+
+variable (K) in
+/-- The blowup `X^ν` of a curve `X` along its singular subscheme, as a scheme over `K` through the
+blowup morphism `X^ν ⟶ X`. -/
+abbrev singularLocusBlowupOver : (X.singularLocus K).blowup.Over (Spec (.of K)) :=
+  ⟨(X.singularLocus K).blowupToBase ≫ X ↘ Spec (.of K)⟩
+
+/-- With the structure `AlgebraicGeometry.Scheme.singularLocusBlowupOver` of a scheme over `K`
+on the blowup, the blowup morphism is a morphism over `K`. -/
+theorem isOver_blowupToBase_singularLocus :
+    letI := X.singularLocusBlowupOver K
+    (X.singularLocus K).blowupToBase.IsOver (Spec (.of K)) :=
+  letI := X.singularLocusBlowupOver K
+  ⟨rfl⟩
+
+/-- The blowup of a proper nodal curve along its singular subscheme is proper over `K`, being
+finite over `X`. -/
+theorem isProper_blowup_singularLocus [IsProper (X ↘ Spec (.of K))]
+    (hnodal : AtWorstNodalOfRelativeDimensionOne (X ↘ Spec (.of K)))
+    [(X.singularLocus K).blowup.Over (Spec (.of K))]
+    [(X.singularLocus K).blowupToBase.IsOver (Spec (.of K))] :
+    IsProper ((X.singularLocus K).blowup ↘ Spec (.of K)) := by
+  have : IsFinite (X.singularLocus K).blowupToBase := X.isFinite_blowupToBase_singularLocus hnodal
+  rw [← comp_over (X.singularLocus K).blowupToBase (Spec (.of K))]
+  infer_instance
+
+end Blowup
 
 /-- Blowing up the singular subscheme resolves a nodal curve over any field: every local ring
 of the blowup is regular. -/

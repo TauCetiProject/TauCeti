@@ -12,14 +12,17 @@ import Mathlib.Topology.Compactness.LocallyFinite
 /-!
 # Pointwise sums and finite localization by partitions of unity
 
-Two facts about the finite set `ρ.finsupport x` of indices whose function does not vanish at `x`,
-for a partition of unity `ρ`: every such index `i` has `x ∈ U i` for any cover `U` to which `ρ` is
-subordinate (`PartitionOfUnity.IsSubordinate.mem_of_mem_finsupport`), and a weighted sum
-`∑ i ∈ ρ.finsupport x, ρ i x • w i` whose summands `w i` all equal `v` is `v`
-(`PartitionOfUnity.sum_finsupport_smul_eq_of_forall_eq`). Together they collapse the
-partition-of-unity sums that glue local constructions over the members of a cover. Over a compact
-set `C`, the finitely many functions whose supports meet `C` already sum to one on `C`
-(`PartitionOfUnity.sum_finite_inter_compact_eq_one`).
+For a partition of unity `ρ` subordinate to `U`, each index `i ∈ ρ.finsupport x` satisfies
+`x ∈ U i` (`PartitionOfUnity.IsSubordinate.mem_of_mem_finsupport`). In particular, the positive
+set of each weight lies in the corresponding member of `U`
+(`PartitionOfUnity.IsSubordinate.setOf_pos_subset`).
+
+At a point `x` where the weights sum to one, a weighted sum
+`∑ i ∈ ρ.finsupport x, ρ i x • w i` whose terms `w i` all equal `v` is `v`
+(`PartitionOfUnity.sum_finsupport_smul_eq_of_forall_eq`), and so is the full sum `∑ i, ρ i x • w i`
+over a finite index type (`PartitionOfUnity.sum_smul_eq_of_forall_eq`). Over a compact set `C`
+covered by the partition, the finitely many functions whose supports meet `C` already sum to one on
+`C` (`PartitionOfUnity.sum_finite_inter_compact_eq_one`).
 
 For a compactly supported function `f` and a partition of unity covering `tsupport f`,
 `PartitionOfUnity.exists_finset_eq_sum_smul` reduces `f` to a finite sum of localized pieces
@@ -42,6 +45,13 @@ theorem IsSubordinate.mem_of_mem_finsupport {U : ι → Set X} (hρ : ρ.IsSubor
     (hi : i ∈ ρ.finsupport x) : x ∈ U i :=
   hρ i (subset_tsupport _ ((ρ.mem_finsupport x).1 hi))
 
+/-- For a partition subordinate to `U`, the positive set of each weight lies in the
+corresponding member of `U`. -/
+theorem IsSubordinate.setOf_pos_subset {U : ι → Set X} (hρ : ρ.IsSubordinate U) (i : ι) :
+    {x | 0 < ρ i x} ⊆ U i :=
+  fun x hx ↦ hρ.mem_of_mem_finsupport ((ρ.mem_finsupport x).mpr
+    (Function.mem_support.mpr (mem_ofPred.mp hx).ne'))
+
 /-- At a point `x ∈ s`, a weighted sum `∑ i ∈ ρ.finsupport x, ρ i x • w i` whose summands with
 `ρ i x ≠ 0` all equal `v` is `v`. -/
 theorem sum_finsupport_smul_eq_of_forall_eq {A : Type*} [AddCommMonoid A] [Module ℝ A]
@@ -49,6 +59,17 @@ theorem sum_finsupport_smul_eq_of_forall_eq {A : Type*} [AddCommMonoid A] [Modul
     ∑ i ∈ ρ.finsupport x, ρ i x • w i = v := by
   rw [Finset.sum_congr rfl fun i hi ↦ congrArg (ρ i x • ·) (hw i hi), ← Finset.sum_smul,
     ρ.sum_finsupport hx, one_smul]
+
+/-- At a point `x ∈ s`, a weighted sum `∑ i, ρ i x • w i` over a finite index type whose summands
+with `ρ i x ≠ 0` all equal `v` is `v`. -/
+theorem sum_smul_eq_of_forall_eq [Fintype ι] {A : Type*} [AddCommMonoid A] [Module ℝ A]
+    (hx : x ∈ s) {w : ι → A} {v : A} (hw : ∀ i, ρ i x ≠ 0 → w i = v) :
+    ∑ i, ρ i x • w i = v := by
+  rw [← Finset.sum_subset (Finset.subset_univ (ρ.finsupport x)) fun i _ hi ↦ by
+      rw [show ρ i x = 0 by simpa only [mem_finsupport, Function.mem_support, not_not] using hi,
+        zero_smul]]
+  exact ρ.sum_finsupport_smul_eq_of_forall_eq hx fun i hi ↦
+    hw i (by simpa only [mem_finsupport, Function.mem_support] using hi)
 
 /-- At a point `x ∈ s` of a compact set `C`, the functions of `ρ` whose supports meet `C`, finitely
 many by local finiteness, sum to one. -/
