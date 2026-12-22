@@ -25,9 +25,10 @@ Suppose that `F 1 (G b)` is `[ε b + 1] G (f b)` up to a combination of the `G b
 `ε b' > ε b + 1`. For the lower global basis of a module of a quantized enveloping algebra this is a
 formula of Kashiwara (1993). It is a hypothesis here and is not proved. If `[1], …, [k]` are
 nonzerodivisors of `A`, then `F k (G b)` is `[ε b + k choose k] G (fᵏ b)` up to a combination of the
-`G b'` with `ε b' > ε b + k`. At a root of unity this applies to the `k` below the first `ℓ` with
-`[ℓ] = 0`. If moreover `F k` lowers the weight `φ b - ε b` by `2 k`, then the other terms have
-`ε b' + φ b' > ε b + φ b`. So the span of the `G b` with `ε b + φ b ≥ l` is stable under `F k`.
+`G b'` with `ε b' > ε b + k`. If `A` is a domain and `u` is a root of unity, this applies to the `k`
+below the first `ℓ` with `[ℓ] = 0`. If moreover `F k` lowers the weight `φ b - ε b` by `2 k`, then
+the other terms have `ε b' + φ b' > ε b + φ b`. So the span of the `G b` with `ε b + φ b ≥ l` is
+stable under `F k`.
 Ryom-Hansen (2003) uses this filtration by string length to study Demazure modules.
 
 The statements for the raising operators are the same ones with `ε` and `φ` exchanged.
