@@ -8,6 +8,9 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.Basic
 public import TauCeti.Analysis.Normed.Module.SteinhausSum.Basic
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Whitney
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
+import Mathlib.Algebra.Group.Pointwise.Set.BigOperators
+import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Topology.Instances.Sign
 import TauCeti.Analysis.Normed.Group.Pi
@@ -38,7 +41,11 @@ The derivatives are bundled as a family `D : Finset ι → ℝᵈ → 𝓛(X, Y)
 coordinate derivative identities `∂ᵢ D A = D (insert i A)` for `i ∉ A` at regular points
 (`TauCeti.IsMihlinFamily`).
 
-The class is preserved by sums and complex multiples, with the bounds `B + B'` and `‖c‖ B`.
+The class is preserved by sums, complex multiples and pointwise operator composition, with
+bounds `B + B'`, `‖c‖ B` and `B₂ * B₁`, respectively; sums and composition require `1 ≤ p`.
+Composition uses the mixed-derivative
+Leibniz formula; summing the bounds counts only disjoint pairs of coordinate sets, giving the
+product bound without a dimension-dependent loss.
 Precomposition with a common dyadic dilation and
 reflections of the coordinates, `ξ ↦ (2ʲ σᵢ ξᵢ)ᵢ` with `|σᵢ| = 1`, preserves each Mihlin bound,
 since it permutes the open Whitney cubes and the weights `‖ξ‖∞^|A|` absorb the chain-rule
@@ -52,8 +59,9 @@ vanish at regular points and each dyadic orbit is a single operator.
 * `TauCeti.IsMihlinFamily`: a family of piecewise mixed coordinate derivatives with Rademacher
   bounds on dyadic orbits.
 * `TauCeti.MihlinBound`: the isotropic Mihlin bound of an operator-valued symbol.
-* `TauCeti.MihlinBound.add`, `TauCeti.MihlinBound.smul`: closure under sums and complex
-  multiples.
+* `TauCeti.MihlinBound.add`, `TauCeti.MihlinBound.smul`, `TauCeti.MihlinBound.comp`: closure
+  under sums, complex multiples and pointwise composition.
+* `TauCeti.IsMihlinFamily.comp`: the mixed-derivative Leibniz family for operator composition.
 * `TauCeti.MihlinBound.comp_two_zpow_mul_mul`, `TauCeti.mihlinBound_comp_two_zpow_mul_mul_iff`:
   invariance under dyadic dilations and coordinate reflections.
 * `TauCeti.mihlinBound_of_sign_eq`, `TauCeti.mihlinBound_const`: symbols which only depend on the
@@ -102,6 +110,14 @@ theorem apply_ne_zero_of_mem_mihlinRegularSet {cuts : ℤ → (ι → Fin 4) →
     {ξ : EuclideanSpace ℝ ι} (hξ : ξ ∈ mihlinRegularSet cuts) (i : ι) : ξ i ≠ 0 := by
   obtain ⟨k, s, -, hint, -⟩ := hξ
   exact apply_ne_zero_of_mem_interior_dyadicCube hint i
+
+/-- A regular frequency is nonzero, including when the coordinate type is empty. -/
+theorem ne_zero_of_mem_mihlinRegularSet {cuts : ℤ → (ι → Fin 4) → ι → Finset ℝ}
+    {ξ : EuclideanSpace ℝ ι} (hξ : ξ ∈ mihlinRegularSet cuts) : ξ ≠ 0 := by
+  obtain ⟨k, s, hs, -, -⟩ := mem_mihlinRegularSet.mp hξ
+  obtain ⟨i, -⟩ := mem_dyadicWhitneyShapes.mp hs
+  intro hzero
+  exact apply_ne_zero_of_mem_mihlinRegularSet hξ i (by simp [hzero])
 
 /-! ### Mihlin families -/
 
@@ -209,6 +225,122 @@ theorem smul (hm : MihlinBound p m B) (c : ℂ) : MihlinBound p (c • m) (‖c�
     mul_le_mul_of_nonneg_left hC zero_le
 
 end MihlinBound
+
+/-! ### Pointwise operator composition -/
+
+section Composition
+
+variable {Z : Type*} [NormedAddCommGroup Z] [NormedSpace ℂ Z]
+  {p : ℝ} {cuts : ℤ → (ι → Fin 4) → ι → Finset ℝ}
+  {D : Finset ι → EuclideanSpace ℝ ι → X →L[ℂ] Y}
+  {E : Finset ι → EuclideanSpace ℝ ι → Y →L[ℂ] Z}
+  {C K : Finset ι → ℝ≥0}
+
+private theorem hasDerivAt_mihlin_comp (hE : IsMihlinFamily p cuts E K)
+    (hD : IsMihlinFamily p cuts D C) (A : Finset ι) (i : ι) (hi : i ∉ A)
+    (ξ : EuclideanSpace ℝ ι) (hξ : ξ ∈ mihlinRegularSet cuts) :
+    HasDerivAt (fun t : ℝ ↦ ∑ S ∈ A.powerset,
+      (E S (ξ + t • EuclideanSpace.single i 1)).comp
+        (D (A \ S) (ξ + t • EuclideanSpace.single i 1)))
+      (∑ S ∈ (insert i A).powerset, (E S ξ).comp (D (insert i A \ S) ξ)) 0 := by
+  have hterm (S : Finset ι) (hS : S ∈ A.powerset) :
+      HasDerivAt (fun t : ℝ ↦ (E S (ξ + t • EuclideanSpace.single i 1)).comp
+        (D (A \ S) (ξ + t • EuclideanSpace.single i 1)))
+        ((E S ξ).comp (D (insert i (A \ S)) ξ) +
+          (E (insert i S) ξ).comp (D (A \ S) ξ)) 0 := by
+    -- Composition is complex bilinear; the coordinate curve has a real parameter.
+    simpa only [zero_smul, add_zero, ContinuousLinearMap.bilinearRestrictScalars_apply,
+      ContinuousLinearMap.coe_restrictScalars', ContinuousLinearMap.compL_apply] using
+      ((ContinuousLinearMap.compL ℂ X Y Z).bilinearRestrictScalars ℝ ℝ).hasDerivAt_of_bilinear
+      (fun _ ↦ hE.hasDerivAt S i (fun h ↦ hi (Finset.mem_powerset.mp hS h)) ξ hξ)
+      (fun _ ↦ hD.hasDerivAt (A \ S) i (fun h ↦ hi (Finset.mem_sdiff.mp h).1) ξ hξ)
+  have hsum : (∑ S ∈ (insert i A).powerset, (E S ξ).comp (D (insert i A \ S) ξ)) =
+      ∑ S ∈ A.powerset, ((E S ξ).comp (D (insert i (A \ S)) ξ) +
+        (E (insert i S) ξ).comp (D (A \ S) ξ)) := by
+    rw [Finset.sum_powerset_insert hi, Finset.sum_add_distrib]
+    apply congrArg₂ (· + ·)
+    · apply Finset.sum_congr rfl
+      intro S hS
+      rw [Finset.insert_sdiff_of_notMem _ (fun h ↦ hi (Finset.mem_powerset.mp hS h))]
+    · apply Finset.sum_congr rfl
+      intro S _
+      rw [Finset.insert_sdiff_insert, Finset.sdiff_insert_of_notMem hi]
+  rw [hsum]
+  exact HasDerivAt.fun_sum hterm
+
+private theorem radBound_mihlin_comp (hp : 1 ≤ p) (hE : IsMihlinFamily p cuts E K)
+    (hD : IsMihlinFamily p cuts D C) (A : Finset ι) (ξ : EuclideanSpace ℝ ι) :
+    RadBound p {T | ∃ k : ℤ, (2 : ℝ) ^ k • ξ ∈ mihlinRegularSet cuts ∧
+      T = ‖WithLp.ofLp ((2 : ℝ) ^ k • ξ)‖ ^ A.card •
+        ∑ S ∈ A.powerset, (E S ((2 : ℝ) ^ k • ξ)).comp
+          (D (A \ S) ((2 : ℝ) ^ k • ξ))}
+      (∑ S ∈ A.powerset, K S * C (A \ S)) := by
+  let family (S : Finset ι) := {T | ∃ k : ℤ,
+    (2 : ℝ) ^ k • ξ ∈ mihlinRegularSet cuts ∧
+      T = ‖WithLp.ofLp ((2 : ℝ) ^ k • ξ)‖ ^ A.card •
+        (E S ((2 : ℝ) ^ k • ξ)).comp (D (A \ S) ((2 : ℝ) ^ k • ξ))}
+  have hfamily (S : Finset ι) (hS : S ∈ A.powerset) :
+      RadBound p (family S) (K S * C (A \ S)) := by
+    refine ((hE.radBound S ξ).comp (hD.radBound (A \ S) ξ)).mono ?_ le_rfl
+    rintro _ ⟨k, hk, rfl⟩
+    refine ⟨_, ⟨k, hk, rfl⟩, _, ⟨k, hk, rfl⟩, ?_⟩
+    rw [ContinuousLinearMap.smul_comp, ContinuousLinearMap.comp_smul, smul_smul, ← pow_add,
+      add_comm, Finset.card_sdiff_add_card_eq_card (Finset.mem_powerset.mp hS)]
+  refine (RadBound.finsetSum hp A.powerset hfamily).mono ?_ le_rfl
+  rintro _ ⟨k, hk, rfl⟩
+  rw [Finset.smul_sum]
+  exact Set.finsetSum_mem_finsetSum _ family _ fun S _ ↦ ⟨k, hk, rfl⟩
+
+/-- For `1 ≤ p`, the Leibniz family for pointwise operator composition of two Mihlin families
+with the same coordinate cuts is a Mihlin family with those cuts. Each mixed derivative has
+the sum of the products of the bounds over complementary coordinate sets. -/
+theorem IsMihlinFamily.comp (hp : 1 ≤ p) (hE : IsMihlinFamily p cuts E K)
+    (hD : IsMihlinFamily p cuts D C) :
+    IsMihlinFamily p cuts
+      (fun A ξ ↦ ∑ S ∈ A.powerset, (E S ξ).comp (D (A \ S) ξ))
+      (fun A ↦ ∑ S ∈ A.powerset, K S * C (A \ S)) where
+  continuousOn A := continuousOn_finsetSum _ fun S _ ↦
+    (hE.continuousOn S).clm_comp (hD.continuousOn (A \ S))
+  hasDerivAt := hasDerivAt_mihlin_comp hE hD
+  radBound := radBound_mihlin_comp hp hE hD
+
+/-- For `1 ≤ p`, the pointwise composition of composable operator-valued symbols with Mihlin
+bounds `B₂` and `B₁` has Mihlin bound `B₂ * B₁`. The symbols may have different coordinate cuts. -/
+theorem MihlinBound.comp {m : EuclideanSpace ℝ ι → X →L[ℂ] Y}
+    {n : EuclideanSpace ℝ ι → Y →L[ℂ] Z} {B₁ B₂ : ℝ≥0} (hp : 1 ≤ p)
+    (hn : MihlinBound p n B₂) (hm : MihlinBound p m B₁) :
+    MihlinBound p (fun ξ ↦ (n ξ).comp (m ξ)) (B₂ * B₁) := by
+  obtain ⟨cutsE, E, K, hE, hK, hfE⟩ := hn.exists_isMihlinFamily
+  obtain ⟨cutsD, D, C, hD, hC, hfD⟩ := hm.exists_isMihlinFamily
+  refine ⟨hn.isFourierSymbol.comp hm.isFourierSymbol,
+    fun k s hs ↦ (hn.continuousOn k s hs).clm_comp (hm.continuousOn k s hs),
+    cutsE ⊔ cutsD, _, _, by simp [hE, hD], ?_,
+    (hfE.mono le_sup_left le_rfl).comp hp (hfD.mono le_sup_right le_rfl)⟩
+  -- The Leibniz terms are indexed by disjoint pairs, a subset of all pairs of coordinate sets.
+  calc
+    ∑ A, ∑ S ∈ A.powerset, K S * C (A \ S) ≤ (∑ S, K S) * ∑ T, C T := by
+      rw [Finset.sum_mul_sum, ← Finset.sum_product', Finset.sum_sigma']
+      apply Finset.sum_le_sum_of_injOn (fun a ↦ (a.2, a.1 \ a.2))
+      · intro a ha b hb hab
+        obtain ⟨hS, hT⟩ := Prod.mk.inj hab
+        have ha' := Finset.mem_powerset.mp (Finset.mem_sigma.mp ha).2
+        have hb' := Finset.mem_powerset.mp (Finset.mem_sigma.mp hb).2
+        have hA : a.1 = b.1 := by
+          calc
+            a.1 = a.2 ∪ (a.1 \ a.2) := (Finset.union_sdiff_of_subset ha').symm
+            _ = b.2 ∪ (b.1 \ b.2) := congrArg₂ (· ∪ ·) hS hT
+            _ = b.1 := Finset.union_sdiff_of_subset hb'
+        exact Sigma.ext hA (by simpa using hS)
+      · simp
+      · intro _ _
+        exact le_rfl
+      · intro _ _ _
+        exact zero_le
+    _ ≤ B₂ * B₁ := mul_le_mul' hK hC
+
+end Composition
+
+/-! ### Sign and constant symbols -/
 
 /-- **Sign symbols.** A symbol which, at the points with nonzero coordinates, only depends on the
 signs of the coordinates and is bounded by `B`, such as a tensor product of directional Hilbert

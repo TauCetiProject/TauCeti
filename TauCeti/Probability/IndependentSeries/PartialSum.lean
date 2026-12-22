@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.BigOperators.Intervals
+public import Mathlib.Analysis.Normed.Operator.Basic
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 public import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 public import Mathlib.MeasureTheory.Group.Arithmetic
+import TauCeti.MeasureTheory.Function.ConvergenceInMeasure
 
 /-!
 # Partial sums of a sequence of random variables
@@ -41,6 +44,8 @@ about these partial sums.
 * `TauCeti.Probability.measurable_partialSum`, `TauCeti.Probability.stronglyMeasurable_partialSum`,
   `TauCeti.Probability.aestronglyMeasurable_partialSum`, `TauCeti.Probability.memLp_partialSum`:
   a partial sum of random variables is again a random variable, and is in `Lᵖ` when its terms are.
+* `TauCeti.Probability.tendstoInMeasure_apply_partialSum`: scalar projections of a series
+  converging in a positive finite moment converge in measure.
 * `AEMeasurable.of_partialSum_succ`: for a sequence of functions, `X i` is almost everywhere
   measurable if `partialSum X i` and `partialSum X (i + 1)` are almost everywhere measurable.
 * `TauCeti.Probability.ae_forall_le_partialSum_eq`: sequences that agree almost everywhere at
@@ -225,5 +230,21 @@ theorem memLp_partialSum [TopologicalSpace β] [ESeminormedAddCommMonoid β] [Co
   memLp_finsetSum (range n) fun i hi ↦ hX i (mem_range.1 hi)
 
 end Measurability
+
+open Filter Topology in
+/-- If the partial sums `Sₙ` of `∑ i, gᵢ xᵢ` converge to `S` in some positive finite moment, then
+for every continuous linear functional `f` the real partial sums `∑ i < n, f(xᵢ) gᵢ` converge in
+measure to `f(S)`. -/
+theorem tendstoInMeasure_apply_partialSum {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [MeasurableSpace Ω] {μ : Measure Ω} {g : ℕ → Ω → ℝ} {S : Ω → E} {r : ℝ}
+    (x : ℕ → E) (hr : 0 < r)
+    (hS : Tendsto (fun n ↦ eLpNorm
+      (partialSum (fun i ω ↦ g i ω • x i) n - S) (.ofReal r) μ) atTop (𝓝 0))
+    (f : StrongDual ℝ E) :
+    TendstoInMeasure μ (fun n ω ↦ ∑ i ∈ Finset.range n, f (x i) * g i ω) atTop
+      fun ω ↦ f (S ω) := by
+  have h := (tendstoInMeasure_of_tendsto_eLpNorm (ENNReal.ofReal_pos.2 hr).ne' hS)
+    |>.uniformContinuous_comp f.uniformContinuous
+  simpa [partialSum_apply, map_sum, mul_comm] using h
 
 end TauCeti.Probability
