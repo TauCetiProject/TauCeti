@@ -64,6 +64,10 @@ A monotone map on an order with a least and a greatest element is constant as so
 the same value at both, since every value lies between those two
 (`Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top`).
 
+Composing a function monotone or antitone on `[c, ∞)` with `x ↦ x ⊔ c` yields a globally monotone
+or antitone function (`MonotoneOn.comp_sup_right`, `AntitoneOn.comp_sup_right`), and dually for
+`(-∞, c]` and `x ↦ x ⊓ c` (`MonotoneOn.comp_inf_right`, `AntitoneOn.comp_inf_right`).
+
 A function on a linearly ordered domain that decreases on `s ∩ (-∞, a]` and increases
 on `s ∩ [a, ∞)` attains its global minimum on `s` at `a` (`TauCeti.le_of_antitoneOn_monotoneOn`),
 strictly so away from `a` when both halves are strict (`TauCeti.lt_of_strictAntiOn_strictMonoOn`).
@@ -100,6 +104,10 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   forces `z ≤ x`.
 * `Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top`: a monotone map on an order with `⊥` and
   `⊤` is constant exactly when `f ⊥ = f ⊤`.
+* `MonotoneOn.comp_sup_right`, `AntitoneOn.comp_sup_right`: if `f` is monotone (antitone) on
+  `Ici c`, then `x ↦ f (x ⊔ c)` is monotone (antitone).
+* `MonotoneOn.comp_inf_right`, `AntitoneOn.comp_inf_right`: if `f` is monotone (antitone) on
+  `Iic c`, then `x ↦ f (x ⊓ c)` is monotone (antitone).
 * `TauCeti.le_of_antitoneOn_monotoneOn`: if `f` is antitone on `s ∩ Iic a` and monotone on
   `s ∩ Ici a` with `a ∈ s`, then `f a ≤ f x` for all `x ∈ s`.
 * `TauCeti.lt_of_strictAntiOn_strictMonoOn`: if `f` is strictly antitone on `s ∩ Iic a` and
@@ -280,6 +288,26 @@ theorem Monotone.forall_apply_eq_iff_apply_bot_eq_apply_top {α β : Type*} [Pre
   refine ⟨fun h ↦ h ⊥ ⊤, fun h a b ↦ ?_⟩
   have key (c : α) : f c = f ⊥ := hf.eq_of_ge_of_le h bot_le le_top
   rw [key a, key b]
+
+/-- If `f` is monotone on `[c, ∞)`, then `x ↦ f (x ⊔ c)` is monotone. -/
+theorem MonotoneOn.comp_sup_right {α β : Type*} [SemilatticeSup α] [Preorder β] {f : α → β}
+    {c : α} (hf : MonotoneOn f (Ici c)) : Monotone (fun x => f (x ⊔ c)) :=
+  fun _ _ h => hf le_sup_right le_sup_right (sup_le_sup_right h c)
+
+/-- If `f` is antitone on `[c, ∞)`, then `x ↦ f (x ⊔ c)` is antitone. -/
+theorem AntitoneOn.comp_sup_right {α β : Type*} [SemilatticeSup α] [Preorder β] {f : α → β}
+    {c : α} (hf : AntitoneOn f (Ici c)) : Antitone (fun x => f (x ⊔ c)) :=
+  fun _ _ h => hf le_sup_right le_sup_right (sup_le_sup_right h c)
+
+/-- If `f` is monotone on `(-∞, c]`, then `x ↦ f (x ⊓ c)` is monotone. -/
+theorem MonotoneOn.comp_inf_right {α β : Type*} [SemilatticeInf α] [Preorder β] {f : α → β}
+    {c : α} (hf : MonotoneOn f (Iic c)) : Monotone (fun x => f (x ⊓ c)) :=
+  fun _ _ h => hf inf_le_right inf_le_right (inf_le_inf_right c h)
+
+/-- If `f` is antitone on `(-∞, c]`, then `x ↦ f (x ⊓ c)` is antitone. -/
+theorem AntitoneOn.comp_inf_right {α β : Type*} [SemilatticeInf α] [Preorder β] {f : α → β}
+    {c : α} (hf : AntitoneOn f (Iic c)) : Antitone (fun x => f (x ⊓ c)) :=
+  fun _ _ h => hf inf_le_right inf_le_right (inf_le_inf_right c h)
 
 namespace TauCeti
 
