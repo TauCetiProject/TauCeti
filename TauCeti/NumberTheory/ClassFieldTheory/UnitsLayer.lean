@@ -208,11 +208,11 @@ of `γ` in the Galois group of the layer of `L`. -/
 theorem _root_.AlgHom.restrictNormalHom_layerGalEquiv {M : Type*} [Field M] [Algebra K M]
     [Algebra L M] [IsScalarTower K L M] [FiniteDimensional K M] [IsGalois K M]
     (ι : M →ₐ[K] SeparableClosure K)
-    (T : LayerRefinement (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L))
-      (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K M)))
     (γ : (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K M)).Gal) :
     AlgEquiv.restrictNormalHom L (layerGalEquiv ι γ) =
-      layerGalEquiv (ι.comp (IsScalarTower.toAlgHom K L M)) (T.galHom γ) := by
+      layerGalEquiv (ι.comp (IsScalarTower.toAlgHom K L M))
+        ((LayerRefinement.ofOpenNormal
+          (fixingOpenNormalSubgroup_le_of_isScalarTower (K := K) L M)).galHom γ) := by
   induction γ using QuotientGroup.induction_on with
   | H σ =>
     rw [LayerRefinement.galHom_mk, layerGalEquiv_mk, layerGalEquiv_mk,

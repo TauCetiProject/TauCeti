@@ -160,6 +160,15 @@ theorem ideleClassCohomologyEquiv_symm_apply (n : ℕ)
         (fun τ ↦ LinearMap.ext (L.ideleClassLevelEquiv_ρ hE he τ)) n).hom x :=
   (rfl)
 
+/-- `ideleClassLevelEquiv hE`, read as a `ℤ`-linear equivalence from the coefficient module of
+`ideleClassRep F E` to the coefficient module of the layer, sends `c` to
+`ideleClassLevelEquiv hE c`. -/
+theorem toIntLinearEquiv_ideleClassLevelEquiv_apply (c : (ideleClassRep F E).V) :
+    (AddEquiv.toIntLinearEquiv (ideleClassLevelEquiv hE) :
+        (ideleClassRep F E).V ≃ₗ[ℤ] (L.rep (globalFormation K)).V) c =
+      ideleClassLevelEquiv hE c :=
+  (rfl)
+
 variable [NumberField F]
 
 /-- **The Tate cohomology of a layer of the idele-class formation is the Tate cohomology of the
@@ -226,6 +235,17 @@ def ideleClassCohomologyCongr (e : L ≃ₐ[K] M) (n : ℕ) :
     (fun σ ↦ LinearMap.ext fun c ↦
       congrArg Additive.ofMul (GlobalNumberFields.ideleClassEquiv_smul e σ (Additive.toMul c)))
     n).toLinearEquiv.toAddEquiv
+
+/-- Transport of idele classes along `e : L ≃+* M`, read as a `ℤ`-linear equivalence between the
+coefficient modules of `ideleClassRep K L` and `ideleClassRep K M`, sends `c` to the transport of
+`c`. -/
+@[simp]
+theorem _root_.RingEquiv.toIntLinearEquiv_toAdditive_ideleClassEquiv_apply (e : L ≃+* M)
+    (c : (ideleClassRep K L).V) :
+    (AddEquiv.toIntLinearEquiv (GlobalNumberFields.ideleClassEquiv e).toAdditive :
+        (ideleClassRep K L).V ≃ₗ[ℤ] (ideleClassRep K M).V) c =
+      Additive.ofMul (GlobalNumberFields.ideleClassEquiv e (Additive.toMul c)) :=
+  (rfl)
 
 /-- `ideleClassCohomologyCongr e` is the isomorphism `groupCohomology.mapIso` along `e.autCongr`
 and the transport of idele classes. -/
@@ -442,21 +462,54 @@ theorem globalLayerCohomologyEquiv_symm_apply (ι : L →ₐ[K] SeparableClosure
     ← AddEquiv.trans_apply, ← AlgEquiv.ideleClassCohomologyCongr_trans,
     AlgEquiv.self_trans_symm, AlgEquiv.ideleClassCohomologyCongr_self, AddEquiv.refl_apply]
 
+/-- **Extension of idele classes commutes with the coefficient identifications of the layers**:
+for a tower `K ⊆ L ⊆ M` with `L/K` and `M/K` finite Galois and a `K`-embedding
+`ι : M →ₐ[K] Kˢ`, an idele class `c` of `L`, extended to `M`, transported to the image of `ι` and
+read in the coefficient module of the layer of `M`, is the element of `C_{Kˢ}` that one gets by
+transporting `c` to the image of the restriction of `ι` to `L` and reading it in the coefficient
+module of the layer of `L`. -/
+theorem _root_.AlgHom.coe_ideleClassLevelEquiv_ideleClassEquiv_ideleClassExtension {M : Type}
+    [Field M] [NumberField M] [Algebra K M] [Algebra L M] [IsScalarTower K L M] [IsGalois K M]
+    (ι : M →ₐ[K] SeparableClosure K) [NumberField ι.fieldRange]
+    [NumberField (ι.comp (IsScalarTower.toAlgHom K L M)).fieldRange]
+    (c : IdeleClassGroup (𝓞 L) L) :
+    (ideleClassLevelEquiv (fixedField_top_ofOpenNormal_fixingOpenNormalSubgroup ι)
+        (.ofMul (GlobalNumberFields.ideleClassEquiv (ι.equivFieldRange : M ≃+* ι.fieldRange)
+          (GlobalNumberFields.ideleClassExtension L M c))) : (globalFormation K).toRep.V) =
+      (ideleClassLevelEquiv (fixedField_top_ofOpenNormal_fixingOpenNormalSubgroup
+          (ι.comp (IsScalarTower.toAlgHom K L M)))
+        (.ofMul (GlobalNumberFields.ideleClassEquiv
+          ((ι.comp (IsScalarTower.toAlgHom K L M)).equivFieldRange :
+            L ≃+* (ι.comp (IsScalarTower.toAlgHom K L M)).fieldRange) c)) :
+        (globalFormation K).toRep.V) := by
+  have hle : (ι.comp (IsScalarTower.toAlgHom K L M)).fieldRange ≤ ι.fieldRange := by
+    rintro _ ⟨z, rfl⟩
+    exact ⟨algebraMap L M z, rfl⟩
+  let := (IntermediateField.inclusion hle).toRingHom.toAlgebra
+  have : IsScalarTower (ι.comp (IsScalarTower.toAlgHom K L M)).fieldRange ι.fieldRange
+      (SeparableClosure K) :=
+    .of_algebraMap_eq fun _ ↦ (rfl)
+  rw [GlobalNumberFields.ideleClassEquiv_ideleClassExtension L M
+    (e := ((ι.comp (IsScalarTower.toAlgHom K L M)).equivFieldRange :
+      L ≃+* (ι.comp (IsScalarTower.toAlgHom K L M)).fieldRange))
+    (f := (ι.equivFieldRange : M ≃+* ι.fieldRange)) c
+    fun z ↦ Subtype.ext (by simp [RingHom.algebraMap_toAlgebra])]
+  exact coe_ideleClassLevelEquiv_ideleClassExtension _ _ _
+
 /-- **The identification with the cohomology of the layer commutes with inflation**: for a tower
 `K ⊆ L ⊆ M` with `L/K` and `M/K` finite Galois and any `K`-embeddings `ι` of `L` and `ι'` of `M`
 into `Kˢ`, inflating from the layer of `L` to the layer of `M` corresponds to
 `ideleClassInfl K L M`. -/
 theorem _root_.AlgHom.ideleClassInfl_globalLayerCohomologyEquiv {M : Type} [Field M]
     [NumberField M] [Algebra K M] [Algebra L M] [IsScalarTower K L M] [IsGalois K M]
-    (ι : L →ₐ[K] SeparableClosure K) (ι' : M →ₐ[K] SeparableClosure K)
-    (T : LayerRefinement (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L))
-      (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K M)))
-    (n : ℕ)
+    (ι : L →ₐ[K] SeparableClosure K) (ι' : M →ₐ[K] SeparableClosure K) (n : ℕ)
     (x : (NormalLayer.ofOpenNormal (fixingOpenNormalSubgroup K L)).H (globalFormation K) n) :
     ideleClassInfl K L M n (globalLayerCohomologyEquiv ι n x) =
-      globalLayerCohomologyEquiv ι' n (T.cohomologyInfl (globalFormation K) n x) := by
+      globalLayerCohomologyEquiv ι' n
+        ((LayerRefinement.ofOpenNormal (fixingOpenNormalSubgroup_le_of_isScalarTower (K := K) L M)
+          ).cohomologyInfl (globalFormation K) n x) := by
   rw [AlgHom.globalLayerCohomologyEquiv_eq ι (ι'.comp (IsScalarTower.toAlgHom K L M))]
-  set j := ι'.comp (IsScalarTower.toAlgHom K L M) with hj
+  set j := ι'.comp (IsScalarTower.toAlgHom K L M)
   have := NumberField.of_ringEquiv _ _ j.equivFieldRange.toRingEquiv
   have := NumberField.of_ringEquiv _ _ ι'.equivFieldRange.toRingEquiv
   obtain ⟨y, rfl⟩ := (globalLayerCohomologyEquiv j n).symm.surjective x
@@ -472,25 +525,23 @@ theorem _root_.AlgHom.ideleClassInfl_globalLayerCohomologyEquiv {M : Type} [Fiel
     simp only [MonoidHom.comp_apply, MonoidHom.coe_coe, MonoidHom.coe_ofClass,
       MulEquiv.coe_toMonoidHom, MulEquiv.symm_symm, MulEquiv.trans_apply,
       MulEquiv.symm_apply_apply]
-    exact AlgHom.restrictNormalHom_layerGalEquiv ι' T γ
+    exact AlgHom.restrictNormalHom_layerGalEquiv ι' γ
   · refine LinearMap.ext fun c ↦ Subtype.ext ?_
-    have hle : j.fieldRange ≤ ι'.fieldRange := by
-      rintro _ ⟨z, rfl⟩
-      exact ⟨algebraMap L M z, rfl⟩
-    let := (IntermediateField.inclusion hle).toRingHom.toAlgebra
-    have : IsScalarTower j.fieldRange ι'.fieldRange (SeparableClosure K) :=
-      .of_algebraMap_eq fun _ ↦ (rfl)
-    have h := GlobalNumberFields.ideleClassEquiv_ideleClassExtension L M
-      (e := (j.equivFieldRange : L ≃+* j.fieldRange))
-      (f := (ι'.equivFieldRange : M ≃+* ι'.fieldRange)) (Additive.toMul c)
-      fun z ↦ Subtype.ext (by simp [RingHom.algebraMap_toAlgebra, hj])
-    refine (congrArg (fun d ↦ ((ideleClassLevelEquiv
-      (fixedField_top_ofOpenNormal_fixingOpenNormalSubgroup ι') (.ofMul d) :
-        (globalFormation K).level _) : (globalFormation K).toRep.V)) h).trans ?_
-    refine (coe_ideleClassLevelEquiv_ideleClassExtension
-      (fixedField_top_ofOpenNormal_fixingOpenNormalSubgroup j)
-      (fixedField_top_ofOpenNormal_fixingOpenNormalSubgroup ι') _).trans ?_
-    exact (T.repHom_hom_apply_coe (globalFormation K) _).symm
+    simp only [AlgEquiv.autCongr_symm, MulEquiv.symm_symm, MulEquiv.toMonoidHom_trans,
+      Rep.res_obj_ρ, Rep.resMap_comp, CategoryTheory.Category.assoc, Rep.hom_comp,
+      CategoryTheory.ConcreteCategory.hom_ofHom,
+      Representation.IntertwiningMap.comp_toLinearMap, Rep.resMap_hom_toLinearMap,
+      LinearEquiv.comp_coe, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
+      Representation.IntertwiningMap.coe_toLinearMap, Function.comp_apply,
+      LinearEquiv.trans_apply, LayerRefinement.repHom_hom_apply_coe]
+    -- The coefficient maps are applied at the types of the representations, which `simp` does not
+    -- unify with the types of the equivalences; `rw` does.
+    rw [NormalLayer.toIntLinearEquiv_ideleClassLevelEquiv_apply,
+      NormalLayer.toIntLinearEquiv_ideleClassLevelEquiv_apply,
+      RingEquiv.toIntLinearEquiv_toAdditive_ideleClassEquiv_apply,
+      RingEquiv.toIntLinearEquiv_toAdditive_ideleClassEquiv_apply, ideleClassInflHom_hom_apply,
+      toMul_ofMul]
+    exact AlgHom.coe_ideleClassLevelEquiv_ideleClassEquiv_ideleClassExtension ι' (Additive.toMul c)
 
 /-- **The idele-class cohomology of a finite Galois extension vanishes with that of its layer**:
 for `L/K` finite Galois, `Hⁿ(Gal(L/K), C_L)` is trivial exactly when `Hⁿ` of the layer of

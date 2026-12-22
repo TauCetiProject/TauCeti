@@ -169,9 +169,8 @@ theorem ideleClassInv_ideleClassInfl (x : groupCohomology (ideleClassRep K L) 2)
     ideleClassInv K M (ideleClassInfl K L M 2 x) = ideleClassInv K L x := by
   let ι' : M →ₐ[K] SeparableClosure K := IsSepClosed.lift
   let ι := ι'.comp (IsScalarTower.toAlgHom K L M)
-  have T := LayerRefinement.ofOpenNormal (fixingOpenNormalSubgroup_le_of_isScalarTower (K := K) L M)
   obtain ⟨y, rfl⟩ := (globalLayerCohomologyEquiv ι 2).surjective x
-  rw [AlgHom.ideleClassInfl_globalLayerCohomologyEquiv ι ι' T,
+  rw [AlgHom.ideleClassInfl_globalLayerCohomologyEquiv ι ι',
     AlgHom.ideleClassInv_globalLayerCohomologyEquiv,
     AlgHom.ideleClassInv_globalLayerCohomologyEquiv, globalInv_infl]
 
