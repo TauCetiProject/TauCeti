@@ -23,12 +23,14 @@ operator `C = centeredCovariance μ X` is Mathlib's (uncentered)
 `ProbabilityTheory.covarianceOperator` of the law of `X - m`. The definition and the positivity of
 `C` need neither separability of `H` nor a moment assumption.
 
-The other results assume that `H` is separable. If moreover `E ‖X‖² < ∞`, then `C` is
-characterised by the covariance identity `⟪C x, y⟫ = E ⟪X - m, x⟫ ⟪X - m, y⟫`. In every Hilbert
-basis `(bᵢ)` its diagonal `⟪C bᵢ, bᵢ⟫` sums to `E ‖X - m‖²` (Parseval under the integral), and it is
-compact, since a positive operator with finite positive trace has finite trace norm. Finally
-`X - m` lies almost surely in the closure of the range of `C`: a vector `v` orthogonal to the range
-has `E ⟪X - m, v⟫² = ⟪C v, v⟫ = 0`.
+The other results assume that `H` is separable. For `MemLp X 2 μ`, the covariance identity
+`⟪C x, y⟫ = E ⟪X - m, x⟫ ⟪X - m, y⟫` holds and `X - m` lies almost surely in the closure of
+the range of `C`.
+
+For almost everywhere measurable `X`, the diagonal `⟪C bᵢ, bᵢ⟫` in any Hilbert basis `(bᵢ)`
+sums to `E ‖X - m‖²`, which also equals the trace norm of `C`. When the second moment is
+infinite, both the diagonal sum and the trace norm are zero by convention. The operator `C`
+is compact for every `X`.
 
 These results are stated for a finite measure `μ`, with `E` the integral against `μ`. Only
 translation invariance and the vanishing for constant `X` need a probability measure.

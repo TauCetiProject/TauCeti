@@ -242,12 +242,16 @@ theorem _root_.IsCompactOperator.exists_coe_eq_completion_apply {f : E →SL[σ�
     exact ⟨f x, hx, (f.completion_apply_coe x).symm⟩
   rw [Completion.coe_zero] at hU
   -- The vectors mapped into `F` form a submodule, which is absorbent and hence the whole space.
-  have hV := ((absorbent_nhds_zero (𝕜 := 𝕜) hU).mono (t := ((LinearMap.range
-    (Completion.toComplL : F →L[𝕜₂] Completion F).toLinearMap).comap
-      f.completion.toLinearMap : Set (Completion E))) fun w hw ↦ by
-        obtain ⟨y, -, hy⟩ := hw
-        exact ⟨y, hy⟩).submodule_eq_top
-  exact (Submodule.eq_top_iff'.1 hV z : _)
+  let V := (LinearMap.range (Completion.toComplL : F →L[𝕜₂] Completion F).toLinearMap).comap
+    f.completion.toLinearMap
+  have memV (w : Completion E) : w ∈ V ↔ ∃ y : F, (y : Completion F) = f.completion w := by
+    simp only [V, Submodule.mem_comap, LinearMap.mem_range, ContinuousLinearMap.coe_coe,
+      Completion.coe_toComplL]
+  have hV : Absorbent 𝕜 (V : Set (Completion E)) := by
+    refine (absorbent_nhds_zero hU).mono fun w hw ↦ ?_
+    obtain ⟨y, -, hy⟩ := hw
+    exact (memV w).2 ⟨y, hy⟩
+  exact (memV z).1 (Submodule.eq_top_iff'.1 hV.submodule_eq_top z)
 
 end Semilinear
 
