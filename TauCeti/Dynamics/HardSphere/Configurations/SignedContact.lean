@@ -145,7 +145,6 @@ theorem normalVelocity_boostVelocities (ε : ℝ) (c : EuclideanSpace ℝ (Fin d
   simp only [normalVelocity_def, boostVelocities_apply, add_sub_add_right_eq_sub]
 
 /-- Common position translations preserve and reflect membership in a signed contact piece. -/
-@[simp]
 theorem translatePositions_mem_signedContact_iff (ε sign : ℝ)
     (Z : Fin N → X × EuclideanSpace ℝ (Fin d)) (a : X) (i j : Fin N) :
     translatePositions a Z ∈ signedContact (X := X) d ε sign i j ↔

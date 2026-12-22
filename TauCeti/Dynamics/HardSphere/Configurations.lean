@@ -210,13 +210,11 @@ theorem continuous_negVelocities [TopologicalSpace Y] [TopologicalSpace V] [Neg 
   continuous_pi fun i ↦ (continuous_apply i).fst.prodMk (continuous_apply i).snd.neg
 
 /-- Negating the velocities preserves and reflects weak separation. -/
-@[simp]
 theorem negVelocities_mem_hardCoreSet_iff [PseudoMetricSpace Y] [Neg V] {ε : ℝ}
     (Z : Fin N → Y × V) : negVelocities Z ∈ hardCoreSet ε N ↔ Z ∈ hardCoreSet ε N :=
   mem_hardCoreSet_congr fun i ↦ by rw [negVelocities_apply]
 
 /-- Negating the velocities preserves and reflects strict separation. -/
-@[simp]
 theorem negVelocities_mem_openHardCoreSet_iff [PseudoMetricSpace Y] [Neg V] {ε : ℝ}
     (Z : Fin N → Y × V) : negVelocities Z ∈ openHardCoreSet ε N ↔ Z ∈ openHardCoreSet ε N :=
   mem_openHardCoreSet_congr fun i ↦ by rw [negVelocities_apply]
@@ -268,26 +266,22 @@ theorem continuous_boostVelocities [TopologicalSpace Y] [TopologicalSpace V] [Ad
     ((continuous_apply i).snd.add continuous_const)
 
 /-- A common boost of the velocities preserves and reflects weak separation. -/
-@[simp]
 theorem boostVelocities_mem_hardCoreSet_iff [PseudoMetricSpace Y] [Add V] {ε : ℝ} (c : V)
     (Z : Fin N → Y × V) : boostVelocities c Z ∈ hardCoreSet ε N ↔ Z ∈ hardCoreSet ε N :=
   mem_hardCoreSet_congr fun i ↦ by rw [boostVelocities_apply]
 
 /-- A common boost of the velocities preserves and reflects strict separation. -/
-@[simp]
 theorem boostVelocities_mem_openHardCoreSet_iff [PseudoMetricSpace Y] [Add V] {ε : ℝ} (c : V)
     (Z : Fin N → Y × V) : boostVelocities c Z ∈ openHardCoreSet ε N ↔ Z ∈ openHardCoreSet ε N :=
   mem_openHardCoreSet_congr fun i ↦ by rw [boostVelocities_apply]
 
 /-- A common translation of the positions preserves and reflects weak separation. -/
-@[simp]
 theorem translatePositions_mem_hardCoreSet_iff [SeminormedAddCommGroup Y] {ε : ℝ} (a : Y)
     (Z : Fin N → Y × V) : translatePositions a Z ∈ hardCoreSet ε N ↔ Z ∈ hardCoreSet ε N := by
   simp only [mem_hardCoreSet_iff, translatePositions_apply, dist_eq_norm,
     add_sub_add_right_eq_sub]
 
 /-- A common translation of the positions preserves and reflects strict separation. -/
-@[simp]
 theorem translatePositions_mem_openHardCoreSet_iff [SeminormedAddCommGroup Y] {ε : ℝ} (a : Y)
     (Z : Fin N → Y × V) :
     translatePositions a Z ∈ openHardCoreSet ε N ↔ Z ∈ openHardCoreSet ε N := by
