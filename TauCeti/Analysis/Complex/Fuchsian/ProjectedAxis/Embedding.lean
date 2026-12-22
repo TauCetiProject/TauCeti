@@ -38,29 +38,31 @@ namespace TauCeti.UpperHalfPlane
 
 variable {Γ : Subgroup PSL(2, ℝ)} {g : Γ} {p : PSL(2, ℝ)} {L : ℝ}
 
-/-- The projected axis of positive period is a topological embedding if every subgroup element
+/-- The projected axis of nonzero period is a topological embedding if every subgroup element
 whose translate of the axis meets the axis is an integer power of the deck element. -/
 theorem isEmbedding_projectedAxis [DiscreteTopology Γ]
-    (h : (g : PSL(2, ℝ)) = p * ↑(dilation L) * p⁻¹) (hL : 0 < L)
+    (h : (g : PSL(2, ℝ)) = p * ↑(dilation L) * p⁻¹) (hL : L ≠ 0)
     (htranslate : ∀ γ : Γ, (γ • Set.range (geodesicLine p) ∩
       Set.range (geodesicLine p)).Nonempty → γ ∈ Subgroup.zpowers g) :
     IsEmbedding (projectedAxis h) := by
-  let : Fact (0 < L) := ⟨hL⟩
+  let : Fact (0 < |L|) := ⟨abs_pos.mpr hL⟩
+  let : CompactSpace (AddCircle L) :=
+    (AddCircle.homeomorphAddCircle |L| L (abs_ne_zero.mpr hL) hL).compactSpace
   refine ((projectedAxis h).continuous.isClosedEmbedding ?_).isEmbedding
-  intro a b
-  refine Quotient.inductionOn₂ a b ?_
-  intro s t hst
-  change projectedAxis h (s : AddCircle L) = projectedAxis h (t : AddCircle L) at hst
+  intro a b hst
+  obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective a
+  obtain ⟨t, rfl⟩ := QuotientAddGroup.mk_surjective b
   simp only [projectedAxis_apply] at hst
   obtain ⟨γ, hγ⟩ := MulAction.quotientMk_eq_quotientMk_iff_exists_smul_eq.mp hst.symm
   have hmeet : (γ • Set.range (geodesicLine p) ∩ Set.range (geodesicLine p)).Nonempty :=
     ⟨geodesicLine p s, Set.mem_smul_set.mpr ⟨geodesicLine p t, Set.mem_range_self t, hγ⟩,
       Set.mem_range_self s⟩
   obtain ⟨n, rfl⟩ := Subgroup.mem_zpowers_iff.mp (htranslate γ hmeet)
+  have hpow : (↑(g ^ n) : PSL(2, ℝ)) = p * ↑(dilation ((n : ℝ) * L)) * p⁻¹ := by
+    rw [Subgroup.coe_zpow, h, conj_zpow, ← QuotientGroup.mk_zpow, dilation_zpow]
   have hs : s = (n : ℝ) * L + t := (geodesicLine_injective p) <| by
-    rw [← hγ, Subgroup.smul_def, Subgroup.coe_zpow, h, conj_zpow, ← QuotientGroup.mk_zpow,
-      dilation_zpow, smul_geodesicLine, inv_mul_cancel_right, geodesicLine_mul_dilation]
-  change (s : AddCircle L) = (t : AddCircle L)
+    simpa only [Subgroup.smul_def, hpow, smul_geodesicLine, inv_mul_cancel_right,
+      geodesicLine_mul_dilation] using hγ.symm
   simpa only [hs, add_comm ((n : ℝ) * L) t] using AddCircle.coe_add_int_mul_period L t n
 
 end TauCeti.UpperHalfPlane
