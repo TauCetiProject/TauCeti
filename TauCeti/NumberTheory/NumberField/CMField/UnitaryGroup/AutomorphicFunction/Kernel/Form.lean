@@ -200,11 +200,11 @@ theorem petersson_eq_integral_mul_of_conj_eq_partialKernel (he : Integrable e μ
           ← integral_const_mul]
         exact integral_congr_ae (.of_forall fun z ↦ by ring)
 
-/-- **The reproducing property.** Let `e` be integrable, `K` a compact open subgroup of `G_f`, and
+/-- **The reproducing property.** Let `e` be integrable, `K` a compact subgroup of `G_f`, and
 `F` a function whose complex conjugate is `g ↦ ∑ γ, e((x⁻¹ γ g)_∞) 1_K((x⁻¹ γ g)_f)`. The Petersson
 product of `F` with a form `v` of type `e` and level `K` is `vol(K) v(x)`. -/
 theorem petersson_eq_measureReal_mul_of_conj_eq_partialKernel (he : Integrable e μ)
-    {K : OpenSubgroup (finiteAdelicUnitaryGroup E ι)}
+    {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
     (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι))) {x : adelicUnitaryGroup E s}
     {F : adelicUnitaryGroup E s → ℂ}
     (hF : ∀ g, conj (F g) =
@@ -212,7 +212,7 @@ theorem petersson_eq_measureReal_mul_of_conj_eq_partialKernel (he : Integrable e
     {v : V.BoundedAutomorphicFunction} (hv : v ∈ V.formsOfTypeOfLevel μ e K) :
     petersson (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) F v =
       (finiteAdelicUnitaryGroup.haar E ι).real K * v x := by
-  have hK_meas : MeasurableSet (K : Set (finiteAdelicUnitaryGroup E ι)) := K.isOpen.measurableSet
+  have hK_meas : MeasurableSet (K : Set (finiteAdelicUnitaryGroup E ι)) := hK.measurableSet
   obtain ⟨hv, hvK⟩ := (mem_formsOfTypeOfLevel_iff _ _).1 hv
   rw [V.petersson_eq_integral_mul_of_conj_eq_partialKernel he
     ((integrable_indicator_iff hK_meas).2 (integrableOn_const hK.measure_ne_top)) hF hv]

@@ -232,8 +232,7 @@ theorem peterssonForm_cutoffMeasure_self_eq_zero_iff [MeasurableMul₂ (adelicUn
     simp [Set.indicator, Subgroup.smul_def, F.rationalPoint_mul (SetLike.coe_mem _), hg]
   have h_empty := (hU.measure_eq_zero_iff μ).1 h_null
   ext g
-  by_contra hg
-  exact Set.notMem_empty g (h_empty ▸ hg)
+  simpa using Set.eq_empty_iff_forall_notMem.1 h_empty g
 
 /-- **The Petersson product over `Γ_V \ G(s)` is positive.** The product taken against
 `ν = Γ_V.cutoffMeasure μ`, for a measure `μ` on `G(s)` that is invariant under `Γ_V` and positive on
@@ -263,11 +262,13 @@ theorem exists_basis_peterssonForm_orthonormal [MeasurableMul₂ (adelicUnitaryG
     (W : Submodule ℂ V.BoundedAutomorphicFunction) [FiniteDimensional ℂ W] :
     ∃ b : Module.Basis (Fin (Module.finrank ℂ W)) ℂ W, ∀ i j,
       V.peterssonForm (V.rationalPoints.cutoffMeasure μ) (b i).val (b j).val =
-        if i = j then 1 else 0 :=
-  LinearMap.IsSymm.exists_basis_orthonormal (𝕜 := ℂ) (E := W)
-    (h := (V.peterssonForm (V.rationalPoints.cutoffMeasure μ)).domRestrict₁₂ W W)
-    ((V.isSymm_peterssonForm _).domRestrict W) fun _ hv ↦
-      re_peterssonForm_cutoffMeasure_self_pos (Subtype.coe_ne_coe.2 hv)
+        if i = j then 1 else 0 := by
+  simpa only [LinearMap.domRestrict₁₂_apply] using
+    LinearMap.IsSymm.exists_basis_orthonormal (𝕜 := ℂ) (E := W)
+      (h := (V.peterssonForm (V.rationalPoints.cutoffMeasure μ)).domRestrict₁₂ W W)
+      ((V.isSymm_peterssonForm _).domRestrict W) fun v hv ↦ by
+        simpa only [LinearMap.domRestrict₁₂_apply, RCLike.re_eq_complex_re] using
+          re_peterssonForm_cutoffMeasure_self_pos (μ := μ) (Subtype.coe_ne_coe.2 hv)
 
 /-- Right translation by `G_f` preserves the Petersson product over `Γ_V \ G(s)`: the product
 taken against `ν = Γ_V.cutoffMeasure μ` (`Subgroup.cutoffMeasure`), the measure computing integrals

@@ -109,7 +109,7 @@ private theorem partialKernel_indicator_eq_sum (he : IsIdempotentKernel e μ)
   have h_expand := congrArg (fun v : V.formsOfTypeOfLevel μ e K ↦ v.val g)
     (LinearMap.sum_apply_smul_eq_of_orthonormal
       (h := (V.peterssonForm (V.rationalPoints.cutoffMeasure (prodHaar E s μ))).domRestrict₁₂ _ _)
-      hb ⟨F, hFm⟩)
+      (by simpa only [LinearMap.domRestrict₁₂_apply] using hb) ⟨F, hFm⟩)
   have h_eval : ∑ i, petersson (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) (b i).val F *
       (b i).val g = F g := by
     refine Eq.trans ?_ h_expand
@@ -118,7 +118,7 @@ private theorem partialKernel_indicator_eq_sum (he : IsIdempotentKernel e μ)
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [map_mul, conj_petersson,
     V.petersson_eq_measureReal_mul_of_conj_eq_partialKernel he.integrable hK hF (b i).property,
-    mul_assoc]
+    OpenSubgroup.coe_toSubgroup, mul_assoc]
 
 /-- **The kernel in an orthonormal basis.** Let `e` be an idempotent kernel with `|e(z)| ‖z‖ ^ B`
 bounded, where `B > 4 n²`, let `K` be a compact open subgroup of `G_f`, and let `Γ_V \ G(s)` have
@@ -172,11 +172,12 @@ private theorem hasOrbitCutoff_count [MeasurableSpace (adelicUnitaryGroup E s)]
     V.rationalPoints.isClosed_of_discreteTopology
   exact Subgroup.hasOrbitCutoff_of_isClosed _
 
-variable (μ e K) in
-/-- **Orthonormal bases of forms.** Let `Γ_V \ G(s)` have finite volume and let the space of forms
-of type `e` and level `K` have finite dimension. Then this space has a basis that is orthonormal for
-the Petersson product over `Γ_V \ G(s)`. -/
+variable (μ e) in
+/-- **Orthonormal bases of forms.** Let `K` be a subgroup of `G_f`, let `Γ_V \ G(s)` have finite
+volume and let the space of forms of type `e` and level `K` have finite dimension. Then this space
+has a basis that is orthonormal for the Petersson product over `Γ_V \ G(s)`. -/
 theorem exists_basis_formsOfTypeOfLevel_orthonormal
+    (K : Subgroup (finiteAdelicUnitaryGroup E ι))
     [FiniteDimensional ℂ (V.formsOfTypeOfLevel μ e K)] :
     ∃ b : Module.Basis (Fin (Module.finrank ℂ (V.formsOfTypeOfLevel μ e K))) ℂ
         (V.formsOfTypeOfLevel μ e K),
@@ -212,7 +213,8 @@ theorem exists_basis_partialKernel_convIndicator_eq_sum
 /-! ### The trace -/
 
 /-- The Petersson product of a form of type `e` and level `K` with an average over `K`. -/
-private theorem petersson_levelAverage (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι)))
+private theorem petersson_levelAverage {K : Subgroup (finiteAdelicUnitaryGroup E ι)}
+    (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι)))
     (v : V.formsOfTypeOfLevel μ e K) (F : V.BoundedAutomorphicFunction) :
     petersson (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) v.val (V.levelAverage hK F) =
       petersson (V.rationalPoints.cutoffMeasure (prodHaar E s μ)) v.val F := by
@@ -254,22 +256,26 @@ theorem measureReal_mul_trace_levelOperator_eq_integral_partialKernel
     (hK : IsCompact (K : Set (finiteAdelicUnitaryGroup E ι)))
     (a : MonoidAlgebra ℂ (finiteAdelicUnitaryGroup E ι)) :
     (finiteAdelicUnitaryGroup.haar E ι).real K *
-        LinearMap.trace ℂ (V.formsOfTypeOfLevel μ e K) (V.levelOperator hK μ e a) =
+        LinearMap.trace ℂ (V.formsOfTypeOfLevel μ e K)
+          (V.levelOperator (K := K.toSubgroup) hK μ e a) =
       ∫ x, V.partialKernel e (convIndicator ℂ K hK a).val Set.univ x x
         ∂V.rationalPoints.cutoffMeasure (prodHaar E s μ) := by
   set ν := V.rationalPoints.cutoffMeasure (prodHaar E s μ)
   obtain ⟨b, hb, h_kernel⟩ := V.exists_basis_partialKernel_convIndicator_eq_sum he hB h_decay hK
   let Tb (i) := V.boundedAutomorphicRepresentation.asAlgebraHom a (b i).val
-  have h_trace : LinearMap.trace ℂ (V.formsOfTypeOfLevel μ e K) (V.levelOperator hK μ e a) =
-      ∑ i, V.peterssonForm ν (b i).val (V.levelOperator hK μ e a (b i)).val :=
-    LinearMap.trace_eq_sum_of_orthonormal
-      (h := (V.peterssonForm ν).domRestrict₁₂ _ _) hb _
+  let T := V.levelOperator (K := K.toSubgroup) hK μ e a
+  have h_trace : LinearMap.trace ℂ (V.formsOfTypeOfLevel μ e K) T =
+      ∑ i, V.peterssonForm ν (b i).val (T (b i)).val := by
+    simpa only [LinearMap.domRestrict₁₂_apply] using LinearMap.trace_eq_sum_of_orthonormal
+      (h := (V.peterssonForm ν).domRestrict₁₂ _ _)
+      (by simpa only [LinearMap.domRestrict₁₂_apply] using hb) T
   simp only [h_kernel, mul_comm _ (conj _)]
   rw [integral_const_mul, integral_finsetSum _ fun i _ ↦ V.integrable_conj_mul ν (b i).val (Tb i),
     h_trace]
   congr 1
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [peterssonForm_apply, coe_levelOperator_apply, V.petersson_levelAverage hK, petersson_def]
+  rw [peterssonForm_apply, coe_levelOperator_apply,
+    V.petersson_levelAverage (K := K.toSubgroup) hK, petersson_def]
 
 /-- **The trace of an action that preserves the level.** Let `e` be an idempotent kernel with
 `|e(z)| ‖z‖ ^ B` bounded, where `B > 4 n²`, let `K` be a compact open subgroup of `G_f`, let
@@ -287,8 +293,9 @@ theorem measureReal_mul_trace_eq_integral_partialKernel (he : IsIdempotentKernel
         LinearMap.trace ℂ (V.formsOfTypeOfLevel μ e K) T =
       ∫ x, V.partialKernel e (convIndicator ℂ K hK a).val Set.univ x x
         ∂V.rationalPoints.cutoffMeasure (prodHaar E s μ) := by
-  have h : T = V.levelOperator hK μ e a := LinearMap.ext fun F ↦ Subtype.ext <| by
-    rw [V.coe_levelOperator_apply_of_mem hK μ e (hT F ▸
+  have h : T = V.levelOperator (K := K.toSubgroup) hK μ e a := by
+    ext F : 2
+    rw [V.coe_levelOperator_apply_of_mem (K := K.toSubgroup) hK μ e (hT F ▸
       formsOfTypeOfLevel_le_boundedAutomorphicFunctionsOfLevel _ (T F).property), hT]
   rw [h, V.measureReal_mul_trace_levelOperator_eq_integral_partialKernel he hB h_decay hK a]
 
