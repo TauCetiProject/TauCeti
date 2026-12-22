@@ -65,10 +65,10 @@ private theorem pow_mul_heckeParameterCharacter {α β γ δ : kˣ} (h : α * δ
     rw [eq_div_iff δ.ne_zero]
     exact_mod_cast h
   rcases j with j | j
-  · rw [Sum.swap_inl, sum_klingenWeight_inl]
+  · rw [Sum.swap_inl, sum_filter_flagRank_lt_klingenWeight_inl]
     fin_cases j <;>
       simp [klingenWeight_def, Finset.filter_eq', h'] <;> field_simp
-  · rw [Sum.swap_inr, sum_klingenWeight_inr]
+  · rw [Sum.swap_inr, sum_filter_flagRank_lt_klingenWeight_inr]
     fin_cases j <;>
       simp [klingenWeight_def, Finset.filter_eq', h'] <;> field_simp
 

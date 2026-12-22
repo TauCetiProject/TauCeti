@@ -45,7 +45,8 @@ modulo `ϖ`. If `j` comes after `j.swap`, then the entry at `j` is `0`, because 
 ## Main results
 
 * `TauCeti.GSp.relIndex_conjAct_klingenCocharacter`: the index above.
-* `TauCeti.GSp.sum_klingenWeight_inl`, `TauCeti.GSp.sum_klingenWeight_inr`: its exponent.
+* `TauCeti.GSp.sum_filter_flagRank_lt_klingenWeight_inl`,
+  `TauCeti.GSp.sum_filter_flagRank_lt_klingenWeight_inr`: its exponent.
 
 ## References
 
@@ -212,7 +213,8 @@ the image in `GSp(l ⊕ l, K)` of the Klingen level at `i`. Let `x` be a similit
 `e_i` to `e_j` and `f_i` to a multiple of `e_{j.swap}`, and let `t = μ_{inl i}(π)`. The index of
 `B ∩ x Π x⁻¹ ∩ (x t) Π (x t)⁻¹` in `B ∩ x Π x⁻¹` is `|R ⧸ (ϖ)| ^ s`, where `s` is the sum of the
 weights of `μ_j` at the indices before `j.swap` in flag order. The exponent `s` is computed in
-`TauCeti.GSp.sum_klingenWeight_inl` and `TauCeti.GSp.sum_klingenWeight_inr`. -/
+`TauCeti.GSp.sum_filter_flagRank_lt_klingenWeight_inl` and
+`TauCeti.GSp.sum_filter_flagRank_lt_klingenWeight_inr`. -/
 theorem relIndex_conjAct_klingenCocharacter (hinj : Function.Injective (algebraMap R K))
     (hπ : algebraMap R K ϖ = π) {x : GSp l R}
     (hx : ((x : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inl i) 1 =
@@ -247,7 +249,7 @@ end Borel
 
 /-- The weights of `μ_{inr a}` at the indices before `inl a` in flag order add up to the number of
 elements of `l` that are less than `a`. -/
-theorem sum_klingenWeight_inr (a : l) :
+theorem sum_filter_flagRank_lt_klingenWeight_inr (a : l) :
     ∑ d with flagRank l d < flagRank l (Sum.inl a), klingenWeight (Sum.inr a) d =
       (Finset.univ.filter (· < a)).card := by
   rw [Finset.sum_filter, Fintype.sum_sum_type, Finset.card_filter]
@@ -260,7 +262,7 @@ theorem sum_klingenWeight_inr (a : l) :
 
 /-- The weights of `μ_{inl a}` at the indices before `inr a` in flag order add up to `2g - n`, where
 `g` is the number of elements of `l` and `n` is the number of those that are less than `a`. -/
-theorem sum_klingenWeight_inl (a : l) :
+theorem sum_filter_flagRank_lt_klingenWeight_inl (a : l) :
     ∑ d with flagRank l d < flagRank l (Sum.inr a), klingenWeight (Sum.inl a) d =
       2 * Fintype.card l - (Finset.univ.filter (· < a)).card := by
   -- The weights at the other indices are `1` at `inr b` for `b < a` and `0` at `inr a`.

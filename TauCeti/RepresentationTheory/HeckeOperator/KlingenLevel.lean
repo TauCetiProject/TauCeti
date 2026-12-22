@@ -44,9 +44,10 @@ triangular, and its characteristic polynomial is
 ```
 where `s_j` is the sum of the weights of `μ_j` at the indices before `j.swap` in flag order. If
 `n(a)` is the number of elements of `l` that are less than `a`, then `s_{inl a} = 2g - n(a)` and
-`s_{inr a} = n(a)` (`TauCeti.GSp.sum_klingenWeight_inl`, `TauCeti.GSp.sum_klingenWeight_inr`). So
-for `GSp₄` and the basis vectors `e_0, e_1, f_1, f_0` the exponents are `4, 3, 1, 0`. The roots may
-coincide, and `[Π t Π]` need not be diagonalizable. For the unramified principal series of
+`s_{inr a} = n(a)` (`TauCeti.GSp.sum_filter_flagRank_lt_klingenWeight_inl`,
+`TauCeti.GSp.sum_filter_flagRank_lt_klingenWeight_inr`). So for `GSp₄` and the basis vectors
+`e_0, e_1, f_1, f_0` the exponents are `4, 3, 1, 0`. The roots may coincide, and `[Π t Π]` need not
+be diagonalizable. For the unramified principal series of
 `GSp₄(ℚ_p)` with Hecke parameters `α`, `β`, `γ`, `δ`, where `α δ = β γ`, the roots are `p⁻¹ α β`,
 `p⁻¹ α γ`, `p⁻¹ β δ` and `p⁻¹ γ δ`
 (`TauCeti.GSp.charpoly_doubleCosetOperator_klingenLevel_heckeParameterCharacter`).
