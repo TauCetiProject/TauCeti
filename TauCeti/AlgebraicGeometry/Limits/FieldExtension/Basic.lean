@@ -173,6 +173,12 @@ noncomputable abbrev finiteSubextensionSpecOverDiagram :
   Over.lift ((finiteSubextensionDiagram K L).op ⋙ Scheme.Spec)
     (finiteSubextensionSpecToBase K L ≫ (Functor.const _).map g)
 
+/-- The structure morphism of the stage of `finiteSubextensionSpecOverDiagram` at `E` is
+`Spec E ⟶ Spec K ⟶ S`. -/
+theorem finiteSubextensionSpecOverDiagram_obj_hom (E : (FiniteSubextension K L)ᵒᵖ) :
+    ((finiteSubextensionSpecOverDiagram K L g).obj E).hom =
+      (finiteSubextensionSpecToBase K L).app E ≫ g := (rfl)
+
 /-- The stage of `finiteSubextensionSpecOverDiagram` at `E` is `Spec E` over `S`. -/
 noncomputable def finiteSubextensionSpecOverDiagramObjIso (E : FiniteSubextension K L) :
     (finiteSubextensionSpecOverDiagram K L g).obj (op E) ≅ Over.mk (Spec.algebraMap K E.val ≫ g) :=

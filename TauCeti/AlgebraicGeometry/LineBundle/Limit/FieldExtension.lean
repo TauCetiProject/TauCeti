@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Limits.FieldExtension.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.SpecAlgHom
 import TauCeti.AlgebraicGeometry.LineBundle.Limit.Basic
 import TauCeti.CategoryTheory.Comma.Over
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 
 /-!
 # Line bundles on the fibres of a tower of field extensions
@@ -165,13 +166,12 @@ theorem exists_pullback_fiberTowerMap_eq [Algebra.IsAlgebraic k K]
   -- The stages are quasi-compact and quasi-separated, being base changes of the fibre over `g`,
   -- with affine transition morphisms.
   have (i : I) : QuasiCompact (pullback.fst (D.obj i).hom f) := by
-    change QuasiCompact (pullback.fst (_ ≫ g) f)
-    rw [← pullbackRightPullbackFstIso_inv_fst g f]
-    infer_instance
+    rw [finiteSubextensionSpecOverDiagram_obj_hom]
+    exact MorphismProperty.pullback_fst_comp (P := @QuasiCompact) f g _ ‹_›
   have (i : I) : QuasiSeparated (pullback.fst (D.obj i).hom f) := by
-    change QuasiSeparated (pullback.fst (_ ≫ g) f)
-    rw [← pullbackRightPullbackFstIso_inv_fst g f]
-    infer_instance
+    rw [finiteSubextensionSpecOverDiagram_obj_hom]
+    exact MorphismProperty.pullback_fst_comp (P := @QuasiSeparated) f g _ ‹_›
+  -- `D` is built with `Over.lift`, so the scheme underlying each stage is a spectrum by definition.
   have (i : I) : IsAffine (D.obj i).left := inferInstanceAs (IsAffine (Spec _))
   have (i : I) : CompactSpace ((D ⋙ Over.pullback f ⋙ Over.forget X).obj i) :=
     QuasiCompact.compactSpace_of_compactSpace (pullback.fst (D.obj i).hom f)

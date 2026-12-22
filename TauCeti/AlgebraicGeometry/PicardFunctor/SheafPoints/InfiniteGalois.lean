@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Geometrically.Integral
 public import Mathlib.AlgebraicGeometry.Morphisms.Smooth
 public import Mathlib.FieldTheory.IsSepClosed
 import TauCeti.AlgebraicGeometry.Curves.SeparablePoint
+import TauCeti.CategoryTheory.MorphismProperty.Limits
 import Mathlib.FieldTheory.Galois.Basic
 import Mathlib.FieldTheory.Normal.Closure
 
@@ -31,9 +32,10 @@ section is sent to the class on `X_K` representing its restriction to `Spec K`. 
 classes: `Pic_{Y/k}(k) ≅ Pic(Y_K)^{Gal(K/k)}`
 (`TauCeti.AlgebraicGeometry.picardSheafPointsMulEquivGaloisInvariantsOfIsGalois`). A smooth proper
 geometrically integral curve always has a rational point over a finite subextension of a separable
-closure `K` of `k` (`AlgebraicGeometry.Scheme.exists_finiteDimensional_section_of_isSepClosure`), so
-for such a curve `Pic_{Y/k}(k) = Pic(Y_{k^s})^{Gal(k^s/k)}` holds without any hypothesis on rational
-points (`TauCeti.AlgebraicGeometry.picardSheafPointsMulEquivSepClosureInvariants`), although `Y`
+closure `K` of `k` (`AlgebraicGeometry.Scheme.Hom.exists_finiteDimensional_section_of_isSepClosed`),
+so for such a curve `Pic_{Y/k}(k) = Pic(Y_{k^s})^{Gal(k^s/k)}` holds without any hypothesis on
+rational points
+(`TauCeti.AlgebraicGeometry.picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure`), although `Y`
 need not have a `k`-rational point.
 
 For a finite Galois extension this is
@@ -55,9 +57,9 @@ pullback to `X_K` is injective, and so it comes from a section over `g` by the f
   sections over `g` of the relative Picard sheaf form the group `Pic(X_K)^{Gal(K/k)}`;
 * `TauCeti.AlgebraicGeometry.picardSheafPointsMulEquivGaloisInvariantsOfIsGalois`: the `k`-points
   `Pic_{Y/k}(k)` form the group `Pic(Y_K)^{Gal(K/k)}`;
-* `TauCeti.AlgebraicGeometry.picardSheafPointsMulEquivSepClosureInvariants`: for a smooth proper
-  geometrically integral curve and a separable closure `K` of `k`, the same without a rational
-  point hypothesis.
+* `TauCeti.AlgebraicGeometry.picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure`: for a
+  smooth proper geometrically integral curve and a separable closure `K` of `k`, the same without
+  a rational point hypothesis.
 
 ## References
 
@@ -82,26 +84,27 @@ noncomputable section
 variable {S X : Scheme.{u}} (f : X ⟶ S) {k : Type u} [Field k] (g : Spec (.of k) ⟶ S)
 
 /-! The fibre of `f` over `a ≫ g`, for `a : T ⟶ Spec k`, is the base change along `a` of the fibre
-`pullback.fst g f` of `f` over `g`. The following local instances transport the hypotheses on the
-fibre over `g` to the fibres over the finite stages `Spec F ⟶ Spec k ⟶ S`. -/
+`pullback.fst g f` of `f` over `g`, so it inherits every property of the fibre over `g` that is
+stable under base change (`CategoryTheory.MorphismProperty.pullback_fst_comp`). The following local
+instances make this available to instance search for the hypotheses on the fibre over `g`, at the
+fibres over the finite stages `Spec F ⟶ Spec k ⟶ S`. -/
 
 /-- The fibre over `a ≫ g` is universally closed when the fibre over `g` is. -/
 local instance universallyClosed_pullback_fst_comp {T : Scheme.{u}} (a : T ⟶ Spec (.of k))
-    [UniversallyClosed (pullback.fst g f)] : UniversallyClosed (pullback.fst (a ≫ g) f) := by
-  rw [← pullbackRightPullbackFstIso_inv_fst g f a]
-  infer_instance
+    [UniversallyClosed (pullback.fst g f)] : UniversallyClosed (pullback.fst (a ≫ g) f) :=
+  MorphismProperty.pullback_fst_comp (P := @UniversallyClosed) f g a ‹_›
 
 /-- The fibre over `a ≫ g` is quasi-separated when the fibre over `g` is. -/
 local instance quasiSeparated_pullback_fst_comp {T : Scheme.{u}} (a : T ⟶ Spec (.of k))
-    [QuasiSeparated (pullback.fst g f)] : QuasiSeparated (pullback.fst (a ≫ g) f) := by
-  rw [← pullbackRightPullbackFstIso_inv_fst g f a]
-  infer_instance
+    [QuasiSeparated (pullback.fst g f)] : QuasiSeparated (pullback.fst (a ≫ g) f) :=
+  MorphismProperty.pullback_fst_comp (P := @QuasiSeparated) f g a ‹_›
 
 /-- The fibre over a field-valued point `a ≫ g` is integral when the fibre over `g` is
-geometrically integral. -/
+geometrically integral, since it is geometrically integral over `Spec F`. -/
 local instance isIntegral_pullback_comp {F : Type u} [Field F] (a : Spec (.of F) ⟶ Spec (.of k))
     [GeometricallyIntegral (pullback.fst g f)] : IsIntegral (pullback (a ≫ g) f) :=
-  IsIntegral.of_isIso (pullbackRightPullbackFstIso g f a).hom
+  haveI := MorphismProperty.pullback_fst_comp (P := @GeometricallyIntegral) f g a ‹_›
+  GeometricallyIntegral.isIntegral_of_subsingleton (pullback.fst (a ≫ g) f)
 
 section Tower
 
@@ -440,6 +443,7 @@ lemma map_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_symm_apply
 `picardSheafPointsMulEquivGaloisInvariantsOfIsGalois`, the `k`-point given by a line-bundle class
 `a` on `Y` corresponds to the pullback of `a` to `Y_K`. So the inclusion `Pic(Y) ⊆ Pic_{Y/k}(k)`
 becomes pullback `Pic(Y) → Pic(Y_K)^{Gal(K/k)}`. -/
+@[simp]
 lemma coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_ofLineBundleClass
     (a : LineBundleClass Y) :
     (picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p s₀ hs₀
@@ -461,60 +465,68 @@ section SeparableClosure
 variable {Y : Scheme.{u}} (p : Y ⟶ Spec (.of k)) (K : Type u) [Field K] [Algebra k K]
   [IsSepClosure k K] [IsProper p] [SmoothOfRelativeDimension 1 p] [GeometricallyIntegral p]
 
-/-- A smooth proper geometrically integral curve `p : Y ⟶ Spec k` has a rational point over some
-finite subextension of a separable closure `K` of `k`. -/
-private lemma exists_finiteDimensional_section :
-    ∃ (E : IntermediateField k K) (_ : FiniteDimensional k E)
-      (s : Spec (.of E) ⟶ pullback (Spec.algebraMap k E) p), s ≫ pullback.fst _ p = 𝟙 _ := by
-  let : Y.Over (Spec (.of k)) := ⟨p⟩
-  have : IsIntegral Y := GeometricallyIntegral.isIntegral_of_subsingleton p
-  have : IsProper (Y ↘ Spec (.of k)) := ‹IsProper p›
-  have : SmoothOfRelativeDimension 1 (Y ↘ Spec (.of k)) := ‹SmoothOfRelativeDimension 1 p›
-  exact Y.exists_finiteDimensional_section_of_isSepClosure K
-
 /-- **The `k`-points of the relative Picard sheaf of a curve as invariant classes over a separable
 closure.** For a smooth proper geometrically integral curve `p : Y ⟶ Spec k` and a separable
 closure `K` of `k`, the `k`-points `picardSheafPoints p = Pic_{Y/k}(k)`, the `k`-rational divisor
 classes, written multiplicatively, form the group `Pic(Y_K)^{Gal(K/k)}` of Galois-invariant
 line-bundle classes on `Y_K`, although `Y` need not have a `k`-rational point. This is
 `picardSheafPointsMulEquivGaloisInvariantsOfIsGalois` at a rational point of `Y` over a finite
-subextension of `K`, and equals it at any such point
-(`picardSheafPointsMulEquivSepClosureInvariants_eq`), through which the characteristic lemmas of
-`picardSheafPointsMulEquivGaloisInvariantsOfIsGalois` apply to it. -/
-def picardSheafPointsMulEquivSepClosureInvariants :
+subextension of `K`, which exists by
+`AlgebraicGeometry.Scheme.Hom.exists_finiteDimensional_section_of_isSepClosed`, and equals it at
+any such point (`picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_eq`), through which the
+characteristic lemmas of `picardSheafPointsMulEquivGaloisInvariantsOfIsGalois` apply to it. -/
+def picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure :
     Multiplicative (picardSheafPoints p) ≃* lineBundleClassGaloisInvariants p K (K ≃ₐ[k] K) (𝟙 _) :=
-  have h := exists_finiteDimensional_section p K
+  haveI : IsIntegral Y := GeometricallyIntegral.isIntegral_of_subsingleton p
+  haveI : IsSepClosed K := IsSepClosure.sep_closed k
+  have h := p.exists_finiteDimensional_section_of_isSepClosed K
   have := h.choose_spec.choose
   picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p h.choose_spec.choose_spec.choose
     h.choose_spec.choose_spec.choose_spec
 
-/-- `picardSheafPointsMulEquivSepClosureInvariants` is
+/-- `picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure` is
 `picardSheafPointsMulEquivGaloisInvariantsOfIsGalois` at any rational point of `Y` over a finite
 subextension of `K`. -/
-lemma picardSheafPointsMulEquivSepClosureInvariants_eq {E₀ : IntermediateField k K}
+lemma picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_eq {E₀ : IntermediateField k K}
     [FiniteDimensional k E₀] (s₀ : Spec (.of E₀) ⟶ pullback (Spec.algebraMap k E₀) p)
     (hs₀ : s₀ ≫ pullback.fst (Spec.algebraMap k E₀) p = 𝟙 _) :
-    picardSheafPointsMulEquivSepClosureInvariants p K =
+    picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure p K =
       picardSheafPointsMulEquivGaloisInvariantsOfIsGalois p s₀ hs₀ :=
-  have h := exists_finiteDimensional_section p K
-  have := h.choose_spec.choose
+  haveI : IsIntegral Y := GeometricallyIntegral.isIntegral_of_subsingleton p
+  haveI : IsSepClosed K := IsSepClosure.sep_closed k
+  have := (p.exists_finiteDimensional_section_of_isSepClosed K).choose_spec.choose
   picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_eq p _ _ s₀ hs₀
 
-/-- `picardSheafPointsMulEquivSepClosureInvariants` sends a `k`-point of the relative Picard
-sheaf to the line-bundle class on `Y_K` representing its restriction to `Spec K`, read through any
-`K`-rational point `s` of `Y_K`. -/
-lemma coe_picardSheafPointsMulEquivSepClosureInvariants_apply
+/-- `picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure` sends a `k`-point of the relative
+Picard sheaf to the line-bundle class on `Y_K` representing its restriction to `Spec K`, read
+through any `K`-rational point `s` of `Y_K`. -/
+lemma coe_picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_apply
     (s : Spec (.of K) ⟶ pullback (Spec.algebraMap k K) p) (hs : s ≫ pullback.fst _ p = 𝟙 _)
     (x : Multiplicative (picardSheafPoints p)) :
-    (picardSheafPointsMulEquivSepClosureInvariants p K x :
+    (picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure p K x :
         LineBundleClass (pullback (Spec.algebraMap k K ≫ 𝟙 _) p)) =
       relativePicardFppfSheafObjMulEquivOfSection p (Spec.algebraMap k K ≫ 𝟙 _) s hs
         (.ofAdd ((relativePicardFppfSheaf p).obj.map (Over.homMk (Spec.algebraMap k K) :
           Over.mk (Spec.algebraMap k K ≫ 𝟙 _) ⟶ Over.mk (𝟙 _)).op x.toAdd)) :=
-  have h := exists_finiteDimensional_section p K
-  have := h.choose_spec.choose
-  coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_apply p
-    h.choose_spec.choose_spec.choose h.choose_spec.choose_spec.choose_spec s hs x
+  haveI : IsIntegral Y := GeometricallyIntegral.isIntegral_of_subsingleton p
+  haveI : IsSepClosed K := IsSepClosure.sep_closed k
+  have := (p.exists_finiteDimensional_section_of_isSepClosed K).choose_spec.choose
+  coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_apply p _ _ s hs x
+
+/-- **Line bundles on `Y` go to their pullbacks.** Under
+`picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure`, the `k`-point given by a line-bundle
+class `a` on `Y` corresponds to the pullback of `a` to `Y_K`. -/
+@[simp]
+lemma coe_picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure_ofLineBundleClass
+    (a : LineBundleClass Y) :
+    (picardSheafPointsMulEquivGaloisInvariantsOfIsSepClosure p K
+        (.ofAdd (picardSheafPoints.ofLineBundleClass p (.ofMul a))) :
+        LineBundleClass (pullback (Spec.algebraMap k K ≫ 𝟙 _) p)) =
+      LineBundleClass.pullback (pullback.snd (Spec.algebraMap k K ≫ 𝟙 _) p) a :=
+  haveI : IsIntegral Y := GeometricallyIntegral.isIntegral_of_subsingleton p
+  haveI : IsSepClosed K := IsSepClosure.sep_closed k
+  have := (p.exists_finiteDimensional_section_of_isSepClosed K).choose_spec.choose
+  coe_picardSheafPointsMulEquivGaloisInvariantsOfIsGalois_ofLineBundleClass p _ _ a
 
 end SeparableClosure
 
