@@ -73,14 +73,12 @@ theorem EpsilonChain.induction_on {motive : ∀ y, EpsilonChain g ε x y → Pro
 to `ε'`-chains. -/
 theorem EpsilonChain.map {h : X → X} {ε' : ℝ} (hh : ∀ a b, dist a b < ε → dist (h a) (h b) < ε')
     (hgh : Function.Commute h g) (hxy : EpsilonChain g ε x y) :
-    EpsilonChain g ε' (h x) (h y) := by
-  induction hxy using EpsilonChain.induction_on with
-  | refl => exact .refl _ _ _
-  | step a b _ hab ih => exact ih.step (by simpa only [hgh.eq] using hh _ _ hab)
+    EpsilonChain g ε' (h x) (h y) :=
+  ReflTransGen.lift h (fun a b hab ↦ by simpa only [hgh.eq] using hh _ _ hab) _ _ hxy
 
 theorem EpsilonChain.mono {ε' : ℝ} (hε : ε ≤ ε') (h : EpsilonChain g ε x y) :
     EpsilonChain g ε' x y :=
-  h.map (h := id) (fun _ _ hab ↦ hab.trans_le hε) fun _ ↦ rfl
+  ReflTransGen.mono (fun _ _ hab ↦ hab.trans_le hε) _ _ h
 
 /-- An `ε`-chain from `x` to `y` is a finite pseudo-orbit from `x` to `y`. -/
 theorem epsilonChain_iff_exists_seq :
@@ -168,14 +166,8 @@ theorem ChainReachable.map {h : X → X} (hh : UniformContinuous h) (hgh : Funct
 /-- Chain reachability under `g^[k]`, `k > 0`, implies chain reachability under `g`. -/
 theorem ChainReachable.of_iterate {k : ℕ} (hk : 0 < k) (h : ChainReachable g^[k] x y) :
     ChainReachable g x y := by
-  intro ε hε
   obtain ⟨k, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
-  have hε' := h ε hε
-  clear h
-  induction hε' using EpsilonChain.induction_on with
-  | refl => exact .refl _ _ _
-  | step a b _ hab ih =>
-    refine ih.trans ((chainReachable_iterate g a k ε hε).step ?_)
-    rwa [← iterate_succ_apply' g]
+  exact fun ε hε ↦ ReflTransGen.lift' id (fun a b hab ↦
+    (chainReachable_iterate g a k ε hε).step (by rwa [← iterate_succ_apply' g])) _ _ (h ε hε)
 
 end TauCeti

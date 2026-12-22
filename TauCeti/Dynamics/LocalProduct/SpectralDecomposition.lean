@@ -9,13 +9,13 @@ public import TauCeti.Dynamics.CDense
 public import TauCeti.Dynamics.LocalProduct
 public import TauCeti.Dynamics.SpectralDecomposition
 public import Mathlib.Dynamics.PeriodicPts.Defs
+public import Mathlib.Topology.DiscreteQuotient
 
 import Mathlib.SetTheory.Cardinal.Finite
 import Mathlib.Topology.UniformSpace.HeineCantor
 import TauCeti.Dynamics.LocalProduct.Shadowing
 import TauCeti.Dynamics.PeriodicPts.Basic
 import TauCeti.Dynamics.PseudoOrbit.Chain
-import TauCeti.Logic.Equiv.Quotient
 import TauCeti.Topology.Homeomorph.Semiconj
 
 /-!
@@ -58,7 +58,7 @@ open scoped Topology
 
 namespace Homeomorph
 
-variable {X : Type*} [MetricSpace X]
+variable {X : Type*} [PseudoMetricSpace X]
 
 /-! ### Close points are related by chains -/
 
@@ -162,13 +162,13 @@ private theorem chainReachable_symm (hper : Dense (periodicPts f)) {N : ℕ} {e 
 
 variable [CompactSpace X]
 
-/-- Axiom A* gives an iterate `f^[N]` and an equivalence relation on `X` with open classes, finitely
-many, invariant under `f`, such that equivalent points are joined by chains of every iterate
-`f^[N * k]`, `k > 0`. -/
-private theorem exists_setoid_chain (hf : f.HasHyperbolicLocalProductStructure)
+/-- Axiom A* gives an iterate `f^[N]` and a discrete quotient of `X` (an equivalence relation with
+open classes), invariant under `f`, such that equivalent points are joined by chains of every
+iterate `f^[N * k]`, `k > 0`. -/
+private theorem exists_discreteQuotient_chain (hf : f.HasHyperbolicLocalProductStructure)
     (hper : Dense (periodicPts f)) :
-    ∃ N > 0, ∃ s : Setoid X, Finite (Quotient s) ∧ (∀ x, IsOpen {y | s y x}) ∧
-      (∀ x y, s x y ↔ s (f x) (f y)) ∧ ∀ k > 0, ∀ x y, s x y → ChainReachable f^[N * k] x y := by
+    ∃ N > 0, ∃ S : DiscreteQuotient X, (∀ x y, S.toSetoid x y ↔ S.toSetoid (f x) (f y)) ∧
+      ∀ k > 0, ∀ x y, S.toSetoid x y → ChainReachable f^[N * k] x y := by
   obtain ⟨e, he, h⟩ := exists_pos_forall_chain hf hper
   let S (N : ℕ) (hN : 0 < N) : Setoid X :=
     ⟨ChainReachable f^[N], .refl _, chainReachable_symm hper he (h N hN), .trans⟩
@@ -187,10 +187,10 @@ private theorem exists_setoid_chain (hf : f.HasHyperbolicLocalProductStructure)
     rintro _ ⟨N, hN, rfl⟩
     exact Nat.card_le_card_of_surjective _ (hsurj N hN)⟩
   obtain ⟨N, hN, hmax⟩ := Nat.sSup_mem (⟨_, 1, one_pos, rfl⟩ : C.Nonempty) hC
-  refine ⟨N, hN, S N hN, hfin N hN, fun x ↦ ?_, fun x y ↦ ⟨fun hxy ↦ ?_, fun hxy ↦ ?_⟩,
+  refine ⟨N, hN, ⟨S N hN, fun x ↦ ?_⟩, fun x y ↦ ⟨fun hxy ↦ ?_, fun hxy ↦ ?_⟩,
     fun k hk x y hxy ↦ ?_⟩
   · refine Metric.isOpen_iff.2 fun y hy ↦ ⟨e, he, fun z hz ↦ ?_⟩
-    exact (h N hN z y hz).trans hy
+    exact hy.trans (h N hN y z (by rwa [dist_comm]))
   · exact ChainReachable.map (CompactSpace.uniformContinuous_of_continuous f.continuous)
       (Function.Commute.iterate_right (.refl _) N) hxy
   · have hcomm : Function.Commute f.symm f := fun z ↦ by simp
@@ -246,48 +246,45 @@ disjoint union of finitely many nonempty closed sets `P i`, permuted by `f`, suc
 theorem exists_isSpectralDecomposition (hf : f.HasHyperbolicLocalProductStructure)
     (hper : Dense (periodicPts f)) :
     ∃ (m : ℕ) (P : Fin m → Set X) (σ : Equiv.Perm (Fin m)), f.IsSpectralDecomposition P σ := by
-  obtain ⟨N, hN, s, hfin, hopen, hfs, hchain⟩ := exists_setoid_chain hf hper
-  suffices h : f.IsSpectralDecomposition (fun i : Quotient s ↦ {x | Quotient.mk s x = i})
+  obtain ⟨N, hN, S, hfs, hchain⟩ := exists_discreteQuotient_chain hf hper
+  suffices h : f.IsSpectralDecomposition (fun i : S ↦ S.proj ⁻¹' {i})
       (Quotient.congr f.toEquiv hfs) from
-    ⟨_, _, _, h.reindex (Finite.equivFin (Quotient s))⟩
-  have hPopen (i : Quotient s) : IsOpen {x | Quotient.mk s x = i} := by
-    induction i using Quotient.ind with
-    | _ x => simpa only [Quotient.eq] using hopen x
-  refine ⟨hfin, fun i ↦ ?_, fun i ↦ Quotient.exists_rep i, fun i j hij ↦ ?_, ?_, fun i ↦ ?_,
-    fun i r hr hi U V hU hU₀ hV ⟨v, hv, hvi⟩ ↦ ?_⟩
-  · have : {x | Quotient.mk s x = i}ᶜ = ⋃ j ∈ {j | j ≠ i}, {x | Quotient.mk s x = j} := by
-      ext x
-      simp
-    rw [← isOpen_compl_iff, this]
-    exact isOpen_biUnion fun j _ ↦ hPopen j
+    ⟨_, _, _, h.reindex (Finite.equivFin S)⟩
+  -- the projection semiconjugates `f` to the permutation it induces on the classes
+  have hsc : Semiconj S.proj f (Quotient.congr f.toEquiv hfs) :=
+    fun x ↦ (Quotient.congr_mk _ hfs x).symm
+  refine ⟨inferInstance, fun i ↦ S.isClosed_preimage {i}, fun i ↦ S.proj_surjective i,
+    fun i j hij ↦ ?_, ?_, fun i ↦ ?_, fun i r hr hi U V hU hU₀ hV ⟨v, hv, hvi⟩ ↦ ?_⟩
   · exact disjoint_left.2 fun x hxi hxj ↦ hij (hxi.symm.trans hxj)
   · exact eq_univ_of_forall fun x ↦ mem_iUnion.2 ⟨_, rfl⟩
   · ext x
     obtain ⟨y, rfl⟩ := f.surjective x
-    have hy : Quotient.mk s (f y) = Quotient.congr f.toEquiv hfs (Quotient.mk s y) := by
-      rw [Quotient.congr_mk, coe_toEquiv]
-    simp only [f.injective.mem_set_image, mem_ofPred_eq, hy, EmbeddingLike.apply_eq_iff_eq]
+    simp only [f.injective.mem_set_image, mem_preimage, mem_singleton_iff, hsc y,
+      EmbeddingLike.apply_eq_iff_eq]
   -- a periodic point `p` of `U ∩ P i`, fixed by `f^[r * D]` with `D = N * Q`
-  obtain ⟨p, ⟨hpU, hpi⟩, Q, hQ, hp⟩ := hper.inter_open_nonempty _ (hU.inter (hPopen i)) hU₀
+  obtain ⟨p, ⟨hpU, hpi⟩, Q, hQ, hp⟩ :=
+    hper.inter_open_nonempty _ (hU.inter (S.isOpen_preimage {i})) hU₀
   have hD : 0 < N * Q := Nat.mul_pos hN hQ
   have hpD : f^[r * (N * Q)] p = p := by
     rw [← mul_assoc]
     exact (hp.const_mul (r * N)).eq
   -- for each residue `j` mod `D`, chains lead from `p` to a point sent into `V` by `f^[r * j]`
-  have hres (j : ℕ) : ∀ᶠ k in atTop, (f^[r * (N * Q * k + j)] '' (U ∩ {x | Quotient.mk s x = i}) ∩
+  have hres (j : ℕ) : ∀ᶠ k in atTop, (f^[r * (N * Q * k + j)] '' (U ∩ S.proj ⁻¹' {i}) ∩
       V).Nonempty := by
     obtain ⟨y, hy⟩ := (f.surjective.iterate (r * j)) v
-    have hyi : Quotient.mk s y = i := by
+    have hyi : S.proj y = i := by
       refine ((Quotient.congr f.toEquiv hfs) ^ (r * j)).injective ?_
-      rw [Quotient.congr_pow_mk, pow_mul, (IsFixedPt.perm_pow hi j).eq]
-      exact (congrArg _ hy).trans hvi
+      rw [pow_mul, (IsFixedPt.perm_pow hi j).eq, ← pow_mul, Equiv.Perm.coe_pow,
+        ← hsc.iterate_right (r * j) y, hy]
+      exact hvi
     have hpy : ChainReachable f^[r * (N * Q)] p y := by
       rw [show r * (N * Q) = N * (r * Q) by ring]
-      exact hchain _ (Nat.mul_pos hr hQ) p y (Quotient.exact (hpi.trans hyi.symm))
+      exact hchain _ (Nat.mul_pos hr hQ) p y
+        (Quotient.exact (hpi.trans hyi.symm : S.proj p = S.proj y))
     simpa only [mul_add, mul_assoc] using eventually_image_iterate_inter_nonempty hf
-      (Nat.mul_pos hr hD) hpD hpy (hU.inter (hPopen i)) ⟨hpU, hpi⟩ hV (hy.symm ▸ hv)
+      (Nat.mul_pos hr hD) hpD hpy (hU.inter (S.isOpen_preimage {i})) ⟨hpU, hpi⟩ hV (hy.symm ▸ hv)
   have hall : ∀ᶠ k in atTop, ∀ j < N * Q, (f^[r * (N * Q * k + j)] ''
-      (U ∩ {x | Quotient.mk s x = i}) ∩ V).Nonempty :=
+      (U ∩ S.proj ⁻¹' {i}) ∩ V).Nonempty :=
     (eventually_all_finite (finite_lt_nat (N * Q))).2 fun j _ ↦ hres j
   filter_upwards [(Nat.tendsto_div_const_atTop hD.ne').eventually hall] with n hn
   have := hn (n % (N * Q)) (Nat.mod_lt n hD)

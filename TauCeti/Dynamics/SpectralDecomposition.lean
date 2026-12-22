@@ -133,9 +133,12 @@ theorem isTopologicallyTransitive_iff (h : f.IsSpectralDecomposition P σ) :
   have := h.finite_index
   constructor
   · refine fun ht ↦ ⟨bijOn_univ.2 σ.bijective, fun i _ j _ ↦ ?_⟩
-    obtain ⟨⟨n⟩, _, ⟨x, hx, rfl⟩, hxj⟩ :=
+    obtain ⟨⟨n⟩, hn⟩ :=
       ht.exists_smul_inter (h.isOpen i) (h.nonempty i) (h.isOpen j) (h.nonempty j)
-    refine ⟨n, h.eq_of_mem (x := f^[n] x) ?_ hxj⟩
+    rw [← image_smul] at hn
+    simp only [IterateMulAct.mk_smul] at hn
+    obtain ⟨_, ⟨x, hx, rfl⟩, hxj⟩ := hn
+    refine ⟨n, h.eq_of_mem ?_ hxj⟩
     rw [zpow_natCast, ← h.image_iterate_eq]
     exact mem_image_of_mem _ hx
   · refine fun hσ ↦ ⟨fun {U V} hU ⟨u, hu⟩ hV ⟨v, hv⟩ ↦ ?_⟩
@@ -148,8 +151,11 @@ theorem isTopologicallyTransitive_iff (h : f.IsSpectralDecomposition P σ) :
     obtain ⟨k, _, ⟨x, ⟨hxU, -⟩, rfl⟩, hxV⟩ := (h.eventually_nonempty i (orderOf_pos σ)
       (by rw [pow_orderOf_eq_one, Equiv.Perm.one_apply]) hU ⟨u, hu, hi⟩
       (hV.preimage (f.continuous.iterate n)) ⟨w, hv, hw⟩).exists
-    refine ⟨⟨n + orderOf σ * k⟩, _, ⟨x, hxU, rfl⟩, ?_⟩
-    simp only [IterateMulAct.mk_smul, iterate_add_apply]
+    refine ⟨⟨n + orderOf σ * k⟩, ?_⟩
+    rw [← image_smul]
+    simp only [IterateMulAct.mk_smul]
+    refine ⟨_, mem_image_of_mem _ hxU, ?_⟩
+    rw [iterate_add_apply]
     exact hxV
 
 /-- **Mixing.** A homeomorphism with a spectral decomposition is
