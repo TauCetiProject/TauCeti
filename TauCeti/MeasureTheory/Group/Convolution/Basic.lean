@@ -211,11 +211,13 @@ theorem mconvolution_map_op_apply [MeasurableMul G] [MeasurableInv G] [μ.IsMulL
     [μ.IsInvInvariant] (f g : G → 𝕜) (y : G) :
     ((g ∘ MulOpposite.unop) ⋆ₘ[μ.map MulOpposite.op] (f ∘ MulOpposite.unop)) (MulOpposite.op y) =
       (f ⋆ₘ[μ] g) y := by
-  have he : MeasurableEmbedding (MulOpposite.op : G → Gᵐᵒᵖ) := measurableEmbedding_op
+  have he : MeasurableEmbedding (MulOpposite.op : G → Gᵐᵒᵖ) := measurableEmbedding_mul_op
   rw [mconvolution_def, mconvolution_def, he.integral_map]
   simp only [Function.comp_apply]
-  let e_inv := (MeasurableEquiv.inv G).trans (MeasurableEquiv.mulRight y)
-  rw [← (Measure.measurePreserving_inv_mul_right μ y).integral_comp e_inv.measurableEmbedding]
+  have he_inv : MeasurableEmbedding (fun a : G ↦ a⁻¹ * y) := by
+    simpa [Function.comp_def] using
+      (measurableEmbedding_mulRight y).comp (MeasurableEquiv.inv G).measurableEmbedding
+  rw [← (Measure.measurePreserving_inv_mul_right μ y).integral_comp he_inv]
   refine integral_congr_ae (.of_forall fun u ↦ ?_)
   dsimp only
   have harg : MulOpposite.unop ((MulOpposite.op (u⁻¹ * y))⁻¹ * MulOpposite.op y) = u := by

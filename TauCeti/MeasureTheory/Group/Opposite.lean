@@ -12,7 +12,7 @@ public import Mathlib.MeasureTheory.Group.Measure
 
 Right multiplication on the original magma becomes left multiplication on its opposite.
 
-* `MeasureTheory.measurableEmbedding_op` (`MeasureTheory.measurableEmbedding_addOp`):
+* `MeasureTheory.measurableEmbedding_mul_op` (`MeasureTheory.measurableEmbedding_add_op`):
   `MulOpposite.op` (`AddOpposite.op`) is a measurable embedding.
 * `MeasureTheory.instMeasurableInvMulOpposite` (`MeasureTheory.instMeasurableNegAddOpposite`):
   measurable inversion (negation) transfers to the opposite type.
@@ -26,9 +26,9 @@ namespace MeasureTheory
 
 open MulOpposite in
 /-- The canonical map `MulOpposite.op : G → Gᵐᵒᵖ` is a measurable embedding. -/
-@[to_additive measurableEmbedding_addOp /-- The canonical map `AddOpposite.op : G → Gᵃᵒᵖ` is a
+@[to_additive /-- The canonical map `AddOpposite.op : G → Gᵃᵒᵖ` is a
 measurable embedding. -/]
-theorem measurableEmbedding_op {G : Type*} [MeasurableSpace G] :
+theorem measurableEmbedding_mul_op {G : Type*} [MeasurableSpace G] :
     MeasurableEmbedding (op : G → Gᵐᵒᵖ) :=
   .of_measurable_inverse measurable_mul_op
     (by rw [Set.range_eq_univ.2 op_surjective]; exact MeasurableSet.univ)

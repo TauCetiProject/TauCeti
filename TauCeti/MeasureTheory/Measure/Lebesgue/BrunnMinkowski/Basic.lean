@@ -168,11 +168,8 @@ theorem mul_volume_rpow_add_mul_volume_rpow_le {A B : Set E}
         volume (C + D) ^ ((Module.finrank ℝ E : ℝ)⁻¹) by
     simpa only [C, D, volume_smul_rpow hn, abs_of_nonneg hc, abs_of_nonneg hd] using h
   have hp : 0 < (Module.finrank ℝ E : ℝ)⁻¹ := by positivity
-  have hAle : volume C ≤ volume (C + D) := by
-    obtain ⟨b, hb⟩ := (hBn.smul_set : D.Nonempty)
-    calc
-      volume C = volume (C + {b}) := by simp
-      _ ≤ volume (C + D) := measure_mono (add_subset_add Subset.rfl (by simpa using hb))
+  have hAle : volume C ≤ volume (C + D) :=
+    add_comm D C ▸ Measure.measure_le_measure_add_of_nonempty (hBn.smul_set : D.Nonempty)
   have hBle : volume D ≤ volume (C + D) :=
     Measure.measure_le_measure_add_of_nonempty (hAn.smul_set : C.Nonempty)
   -- Translation bounds settle infinite and zero volumes.

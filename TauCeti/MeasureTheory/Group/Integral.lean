@@ -35,11 +35,7 @@ against an `s`-finite measure `ν` (or over a set `s`) and then `x` against `μ`
 `ν univ` (or `ν s`) times `∫⁻ x, f x ∂μ` by Tonelli's theorem and right-translation invariance.
 Similarly, for a left-invariant `s`-finite measure `μ`, integrating `z ↦ f (g z * x)` against an
 `s`-finite measure `ν` and then `x` against `μ` factors out `ν univ` times `∫⁻ x, f x ∂μ`
-(`MeasureTheory.lintegral_lintegral_mul_left`).
-
-For a strongly measurable function `f₀` and an `s`-finite measure `ν`, the parametric integral
-`x ↦ ∫ y, f₀ (y⁻¹ * x) ∂ν` is strongly measurable
-(`MeasureTheory.StronglyMeasurable.integral_inv_mul`).
+(`TauCeti.lintegral_lintegral_mul_left`).
 
 For a group `G` acting jointly measurably on `X` and preserving an `s`-finite measure `μ`, and a
 finite measure `ν` on `G`, the translates `(x, g) ↦ F (g • x)` of an integrable `F` are integrable
@@ -141,18 +137,6 @@ theorem continuous_integral_apply_mul {G E : Type*} [Group G] [TopologicalSpace 
     Continuous (fun a : G ↦ ∫ x, f (x * a) ∂μ) := by
   have h := continuous_integral_apply_inv_mul (μ := μ.inv) hf hs
   simpa only [integral_inv_measure, inv_inv] using h
-
-/-- For a strongly measurable function `f₀ : G → E` and an `s`-finite measure `ν` on `G`, the
-function `x ↦ ∫ y, f₀ (y⁻¹ * x) ∂ν` is strongly measurable. -/
-@[to_additive /-- For a strongly measurable function `f₀ : G → E` and an `s`-finite measure `ν` on
-`G`, the function `x ↦ ∫ y, f₀ (-y + x) ∂ν` is strongly measurable. -/]
-theorem _root_.MeasureTheory.StronglyMeasurable.integral_inv_mul {G E : Type*} [Mul G] [Inv G]
-    [MeasurableSpace G] [MeasurableMul₂ G] [MeasurableInv G] [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {ν : Measure G} [SFinite ν] {f₀ : G → E} (hf₀m : StronglyMeasurable f₀) :
-    StronglyMeasurable (fun x : G ↦ ∫ y, f₀ (y⁻¹ * x) ∂ν) := by
-  have h : StronglyMeasurable (Function.uncurry fun x y : G ↦ f₀ (y⁻¹ * x)) :=
-    hf₀m.comp_measurable (measurable_snd.inv.mul measurable_fst)
-  exact h.integral_prod_right
 
 /-- For a measure invariant under right addition, integrating the translate `y ↦ f (y + a)` over
 `ball x₀ R` is integrating `f` over the translated ball `ball (x₀ + a) R`. No integrability

@@ -13,7 +13,6 @@ public import Mathlib.Probability.Independence.Basic
 import Mathlib.Algebra.Order.Chebyshev
 import Mathlib.Analysis.Convex.Mul
 import Mathlib.MeasureTheory.Integral.Pi
-import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.L1Space.SumNormPow
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
@@ -262,18 +261,15 @@ theorem integral_norm_sum_iid_pow_le {Ω E : Type*} [MeasurableSpace Ω] [Normed
   rw [mul_assoc]
   exact hmz.trans (mul_le_mul_of_nonneg_left hpm (by positivity))
 
-/-- Empirical sampling bound for `k ≥ 1` independent copies of `Z ∈ L^{2m}(ν)` in a real inner
-product space: `𝔼 ‖k⁻¹ ∑ i, Z (a i) - 𝔼 Z‖ ^ (2m) ≤ (16m / k) ^ m 𝔼 ‖Z‖ ^ (2m)`. -/
-theorem lintegral_enorm_avg_sub_integral_pow_le {Ω E : Type*} [MeasurableSpace Ω]
+/-- Rescaled Marcinkiewicz–Zygmund bound for the centred empirical average of `k ≥ 1` i.i.d.
+copies of `Z ∈ L^{2m}(ν)`. -/
+private theorem integral_norm_avg_sub_integral_pow_le {Ω E : Type*} [MeasurableSpace Ω]
     [NormedAddCommGroup E] [InnerProductSpace ℝ E] [SecondCountableTopology E] [CompleteSpace E]
-    {ν : Measure Ω} [IsProbabilityMeasure ν] {m k : ℕ} (hk : 1 ≤ k)
+    {ν : Measure Ω} [IsProbabilityMeasure ν] {m k : ℕ} (hm : 1 ≤ m) (hk : 1 ≤ k)
     {Z : Ω → E} (hZ : MemLp Z (2 * m) ν) :
-    ∫⁻ a, ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - ∫ b, Z b ∂ν‖ₑ ^ (2 * m)
+    ∫ a, ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - ∫ b, Z b ∂ν‖ ^ (2 * m)
         ∂Measure.pi (fun _ : Fin k ↦ ν) ≤
-      ENNReal.ofReal ((16 * (m : ℝ) / k) ^ m) * ∫⁻ b, ‖Z b‖ₑ ^ (2 * m) ∂ν := by
-  rcases eq_or_ne m 0 with rfl | hm0
-  · simp
-  have hm : 1 ≤ m := Nat.one_le_iff_ne_zero.2 hm0
+      (4 * (m : ℝ) / k) ^ m * ∫ b, ‖Z b - ∫ b', Z b' ∂ν‖ ^ (2 * m) ∂ν := by
   set P := Measure.pi (fun _ : Fin k ↦ ν)
   set c := ∫ b, Z b ∂ν
   set Y : Ω → E := fun b ↦ Z b - c
@@ -289,34 +285,46 @@ theorem lintegral_enorm_avg_sub_integral_pow_le {Ω E : Type*} [MeasurableSpace 
       simp only [Y, sum_sub_distrib, sum_const, card_fin, smul_sub, ← Nat.cast_smul_eq_nsmul ℝ,
         inv_smul_smul₀ hk0]
     rw [hrew, norm_smul, norm_inv, Real.norm_natCast, mul_pow, inv_pow]
-  have hreal : ∫ a, ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - c‖ ^ (2 * m) ∂P ≤
-      (4 * (m : ℝ) / k) ^ m * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν := by
-    rw [integral_congr_ae (.of_forall hnorm), integral_const_mul]
-    calc ((k : ℝ) ^ (2 * m))⁻¹ * ∫ a, ‖∑ i : Fin k, Y (a i)‖ ^ (2 * m) ∂P
-        ≤ ((k : ℝ) ^ (2 * m))⁻¹ * ((4 * (m : ℝ)) ^ m * (k : ℝ) ^ m * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν) :=
-          mul_le_mul_of_nonneg_left (integral_norm_sum_iid_pow_le hY hYmean) (by positivity)
-      _ = (4 * (m : ℝ) / k) ^ m * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν := by
-          rw [div_pow, show 2 * m = m + m by ring, pow_add]; field_simp
-  have hlhs_int : Integrable (fun a ↦ ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - c‖ ^ (2 * m)) P := by
-    have hZsum : MemLp (fun a : Fin k → Ω ↦ (k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - c) (2 * m : ℕ) P :=
-      by
-        have h := ((memLp_finsetSum univ fun i _ ↦
-          hZ.comp_measurePreserving (measurePreserving_eval (fun _ : Fin k ↦ ν) i)).const_smul
-          (k : ℝ)⁻¹).sub (memLp_const c)
-        simpa only [Pi.sub_def, Pi.smul_def, Function.comp_def, Nat.cast_mul,
-          Nat.cast_ofNat] using h
-    exact hZsum.integrable_norm_pow'
+  rw [integral_congr_ae (.of_forall hnorm), integral_const_mul]
+  calc ((k : ℝ) ^ (2 * m))⁻¹ * ∫ a, ‖∑ i : Fin k, Y (a i)‖ ^ (2 * m) ∂P
+      ≤ ((k : ℝ) ^ (2 * m))⁻¹ * ((4 * (m : ℝ)) ^ m * (k : ℝ) ^ m * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν) :=
+        mul_le_mul_of_nonneg_left (integral_norm_sum_iid_pow_le hY hYmean) (by positivity)
+    _ = (4 * (m : ℝ) / k) ^ m * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν := by
+        rw [div_pow, show 2 * m = m + m by ring, pow_add]; field_simp
+
+/-- Empirical sampling bound for `k ≥ 1` independent copies of `Z ∈ L^{2m}(ν)` in a real inner
+product space: `𝔼 ‖k⁻¹ ∑ i, Z (a i) - 𝔼 Z‖ ^ (2m) ≤ (16m / k) ^ m 𝔼 ‖Z‖ ^ (2m)`. -/
+theorem lintegral_enorm_avg_sub_integral_pow_le {Ω E : Type*} [MeasurableSpace Ω]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [SecondCountableTopology E] [CompleteSpace E]
+    {ν : Measure Ω} [IsProbabilityMeasure ν] {m k : ℕ} (hk : 1 ≤ k)
+    {Z : Ω → E} (hZ : MemLp Z (2 * m) ν) :
+    ∫⁻ a, ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - ∫ b, Z b ∂ν‖ₑ ^ (2 * m)
+        ∂Measure.pi (fun _ : Fin k ↦ ν) ≤
+      ENNReal.ofReal ((16 * (m : ℝ) / k) ^ m) * ∫⁻ b, ‖Z b‖ₑ ^ (2 * m) ∂ν := by
+  rcases eq_or_ne m 0 with rfl | hm0
+  · simp
+  have hm : 1 ≤ m := Nat.one_le_iff_ne_zero.2 hm0
+  set P := Measure.pi (fun _ : Fin k ↦ ν)
+  set c := ∫ b, Z b ∂ν
+  set Y : Ω → E := fun b ↦ Z b - c
+  -- Integrability of the `2m`-th powers converts between `∫⁻` and `ENNReal.ofReal (∫ ·)`.
+  have hZsum : MemLp (fun a : Fin k → Ω ↦ (k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - c) (2 * m : ℕ) P := by
+    have h := ((memLp_finsetSum univ fun i _ ↦
+      hZ.comp_measurePreserving (measurePreserving_eval (fun _ : Fin k ↦ ν) i)).const_smul
+      (k : ℝ)⁻¹).sub (memLp_const c)
+    simpa only [Pi.sub_def, Pi.smul_def, Function.comp_def, Nat.cast_mul, Nat.cast_ofNat] using h
   have hYint : Integrable (fun b ↦ ‖Y b‖ ^ (2 * m)) ν :=
-    (by exact_mod_cast hY : MemLp Y (2 * m : ℕ) ν).integrable_norm_pow'
+    (by exact_mod_cast hZ.sub (memLp_const c) : MemLp Y (2 * m : ℕ) ν).integrable_norm_pow'
+  -- Apply the rescaled Marcinkiewicz–Zygmund bound, then remove the centring.
   calc ∫⁻ a, ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - c‖ₑ ^ (2 * m) ∂P
       = ENNReal.ofReal (∫ a, ‖(k : ℝ)⁻¹ • ∑ i : Fin k, Z (a i) - c‖ ^ (2 * m) ∂P) :=
-        hlhs_int.lintegral_enorm_pow_eq_ofReal_integral
+        hZsum.integrable_norm_pow'.lintegral_enorm_pow_eq_ofReal_integral
     _ ≤ ENNReal.ofReal ((4 * (m : ℝ) / k) ^ m * ∫ b, ‖Y b‖ ^ (2 * m) ∂ν) :=
-        ENNReal.ofReal_le_ofReal hreal
+        ENNReal.ofReal_le_ofReal (integral_norm_avg_sub_integral_pow_le hm hk hZ)
     _ = ENNReal.ofReal ((4 * (m : ℝ) / k) ^ m) * ∫⁻ b, ‖Y b‖ₑ ^ (2 * m) ∂ν := by
         rw [ENNReal.ofReal_mul (by positivity), hYint.lintegral_enorm_pow_eq_ofReal_integral]
     _ ≤ ENNReal.ofReal ((4 * (m : ℝ) / k) ^ m) * ((4 : ℝ≥0∞) ^ m * ∫⁻ b, ‖Z b‖ₑ ^ (2 * m) ∂ν) := by
-        gcongr; exact TauCeti.lintegral_enorm_sub_integral_pow_le hZ
+        gcongr; exact TauCeti.lintegral_enorm_sub_integral_pow_le hZ.aestronglyMeasurable
     _ = ENNReal.ofReal ((16 * (m : ℝ) / k) ^ m) * ∫⁻ b, ‖Z b‖ₑ ^ (2 * m) ∂ν := by
         rw [← mul_assoc, show (4 : ℝ≥0∞) ^ m = ENNReal.ofReal ((4 : ℝ) ^ m) by
           rw [ENNReal.ofReal_pow (by norm_num)]; norm_num,

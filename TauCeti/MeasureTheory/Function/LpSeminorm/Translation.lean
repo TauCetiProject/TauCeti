@@ -12,8 +12,8 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 # `Lᵖ` seminorms and `MemLp` under translation
 
 For a left-invariant measure on a group with measurable multiplication, precomposing with left
-translation preserves `eLpNorm` (`MeasureTheory.eLpNorm_comp_mul_left_eq`, and additively
-`MeasureTheory.eLpNorm_comp_add_left_eq`).
+translation preserves `eLpNorm` (`MeasureTheory.eLpNorm_mul_left_eq_self`, and additively
+`MeasureTheory.eLpNorm_add_left_eq_self`).
 
 On the real line, a function in `Lᵖ` on `[a, b]` translated by `c` is in `Lᵖ` on `[a - c, b - c]`
 (`MeasureTheory.MemLp.comp_add_left_restrict_Icc`), the `MemLp` counterpart of
@@ -61,7 +61,7 @@ namespace MeasureTheory
 /-- Left-translation invariance of `eLpNorm` for a left-invariant measure. -/
 @[to_additive /-- Left-translation invariance of `eLpNorm` for a left-addition-invariant
 measure. -/]
-theorem eLpNorm_comp_mul_left_eq {G E : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G]
+theorem eLpNorm_mul_left_eq_self {G E : Type*} [Group G] [MeasurableSpace G] [MeasurableMul G]
     [TopologicalSpace E] [ContinuousENorm E] {μ : Measure G} [μ.IsMulLeftInvariant]
     (h : G → E) (p : ENNReal) (g : G) :
     eLpNorm (fun y ↦ h (g * y)) p μ = eLpNorm h p μ := by
