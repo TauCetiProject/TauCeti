@@ -66,9 +66,10 @@ private theorem exists_half_ringHom (j : K₀ →+* K) (hχ : ∀ i i', χ i i' 
   refine ⟨(halfMap K χ₀ h₀ : Half χ₀ h₀ →+* _), fun a => ?_, fun i => halfMap_generator K χ₀ h₀ i,
     fun n t ht z hz => ?_⟩
   · exact ((halfMap K χ₀ h₀).commutes a).trans (IsScalarTower.algebraMap_apply K₀ K _ a)
-  · refine eq_zero_of_sum_smul_halfMap_eq_zero (Fintype.linearIndependent_iff.2 fun a ha => ?_) hz
-    exact congrFun (ht a (by simpa [Algebra.smul_def, RingHom.algebraMap_toAlgebra, mul_comm]
-      using ha))
+  · have ht' : LinearIndependent K₀ t := Fintype.linearIndependent_iff.2 fun a ha =>
+      congrFun <| ht a <| (Finset.sum_congr rfl fun k _ =>
+        (mul_comm _ _).trans (Algebra.smul_def (a k) (t k)).symm).trans ha
+    exact eq_zero_of_sum_smul_halfMap_eq_zero ht' hz
 
 variable [Algebra ℤ[T;T⁻¹] K₀] [IsFractionRing ℤ[T;T⁻¹] K₀] [Algebra ℤ[T;T⁻¹] K]
   [FaithfulSMul ℤ[T;T⁻¹] K] [Ring B₀] [Algebra K₀ B₀] [Algebra ℤ[T;T⁻¹] B₀]
@@ -148,7 +149,7 @@ private theorem exists_isPowerExtension {d₀ d : ι → ℕ} (hd : ∀ i, d i =
       obtain ⟨⟨i, n⟩, rfl⟩ := hx
       exact Set.mem_of_eq_of_mem (hFd i n _) (Algebra.subset_adjoin ⟨(i, n), rfl⟩)
     | algebraMap p =>
-      rw [Subalgebra.mk_algebraMap]
+      refine (congrArg (F · ∈ dividedPowerSubalgebra h d θ) (Subalgebra.mk_algebraMap p _)).mpr ?_
       induction p using LaurentPolynomial.induction_on' with
       | add p q hp hq => rw [map_add, map_add]; exact add_mem hp hq
       | C_mul_T n z =>
@@ -284,7 +285,7 @@ theorem integralFormPositiveRescaleEquiv_symm_tmul_quantumDividedPower
     (integralFormPositiveRescaleEquiv K₀ K hcartan hd e he).symm
         (r ⊗ₜ ⟨_, quantumDividedPower_e_mem_integralFormPositive i n⟩) =
       e.symm r ⊗ₜ ⟨_, quantumDividedPower_e_mem_integralFormPositive i n⟩ := by
-  rw [← integralFormPositiveRescale_quantumDividedPower hcartan hd,
+  rw [← integralFormPositiveRescale_quantumDividedPower (K₀ := K₀) (K := K) hcartan hd,
     integralFormPositiveRescaleEquiv_symm_tmul]
 
 /-! ### The negative half -/
@@ -367,7 +368,7 @@ theorem integralFormNegativeRescaleEquiv_symm_tmul_quantumDividedPower
     (integralFormNegativeRescaleEquiv K₀ K hcartan hd e he).symm
         (r ⊗ₜ ⟨_, quantumDividedPower_f_mem_integralFormNegative i n⟩) =
       e.symm r ⊗ₜ ⟨_, quantumDividedPower_f_mem_integralFormNegative i n⟩ := by
-  rw [← integralFormNegativeRescale_quantumDividedPower hcartan hd,
+  rw [← integralFormNegativeRescale_quantumDividedPower (K₀ := K₀) (K := K) hcartan hd,
     integralFormNegativeRescaleEquiv_symm_tmul]
 
 end QuantizedEnvelopingAlgebra
