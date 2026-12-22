@@ -9,7 +9,9 @@ public import TauCeti.Computability.Hierarchy.Basic
 public import TauCeti.Computability.Jump.Basic
 import TauCeti.Computability.Hierarchy.One
 import TauCeti.Computability.SingleOracle.Combinators
-import TauCeti.Computability.SingleOracle.Relative
+import TauCeti.Computability.SingleOracle.Staged.Basic
+import TauCeti.Computability.SingleOracle.Universal
+import TauCeti.Computability.Staged.Partial.Race
 
 /-!
 # 2-valued diagonally non-computable functions
@@ -27,14 +29,15 @@ Prop. 2.8.14, Thm. 2.8.25]:
   `P`-computable one (`exists_computableIn_isDNC2_iff_forall_extends_bool`);
 * separating every pair of disjoint `Σ⁰₁(X)` subsets of `ℕ` by a set Turing reducible to `P`
   (`exists_computableIn_isDNC2_iff_forall_separates_isSigma_one`);
-* selecting a true disjunct from any pair of `Π⁰₁(X)` predicates, both for individual pairs
-  (`exists_computableIn_isDNC2_iff_forall_select_pi01`) and uniformly in program indices
-  (`exists_computableIn_isDNC2_iff_uniform_select_pi01`).
+* selecting a true disjunct from any pair of `Π⁰₁(X)` predicates wherever at least one predicate
+  holds, both for individual pairs (`exists_computableIn_isDNC2_iff_forall_select_pi01`) and
+  uniformly in program indices (`exists_computableIn_isDNC2_iff_uniform_select_pi01`).
 
 We also record that `X.jump` computes a `DNC₂(X)` function (`exists_computableIn_jump_isDNC2`),
 that no oracle Turing reducible to `X` computes one
 (`not_exists_computableIn_isDNC2_of_turingReducible`), and that existence of a `P`-computable
-`DNC₂(X)` function is monotone and Turing-degree invariant in both oracles.
+`DNC₂(X)` function is upward closed in `P`, downward closed in `X`, and Turing-degree invariant in
+both oracles.
 
 ## References
 
@@ -65,21 +68,19 @@ theorem isDNC2_def {X : Set ℕ} {f : ℕ → Bool} :
         Code.eval X.oracle c c.encodeCode ≠ Part.some (if f c.encodeCode then 1 else 0) :=
   (Iff.rfl)
 
-private theorem encode_bool_eq_ite (b : Bool) : encode b = if b then 1 else 0 := by
-  cases b <;> rfl
-
 /-- `IsDNC2 X f` says that `encode (f (encode c))` is never in `Code.eval X.oracle c (encode c)`.
 -/
-theorem isDNC2_iff_forall_not_mem {X : Set ℕ} {f : ℕ → Bool} :
+theorem isDNC2_iff_forall_notMem {X : Set ℕ} {f : ℕ → Bool} :
     IsDNC2 X f ↔ ∀ c : Code, encode (f (encode c)) ∉ Code.eval X.oracle c (encode c) := by
   refine isDNC2_def.trans (forall_congr' fun c => ?_)
-  rw [← Code.encodeCode_eq, ← encode_bool_eq_ite, ne_eq, Part.eq_some_iff]
+  rw [← Code.encodeCode_eq, ne_eq, Part.eq_some_iff]
+  cases f c.encodeCode <;> simp
 
 /-- Index-indexed form of `IsDNC2`: for every `e : ℕ`, the `e`-th program on input `e` does not
 output `encode (f e)`. -/
 theorem isDNC2_iff_forall_nat {X : Set ℕ} {f : ℕ → Bool} :
     IsDNC2 X f ↔ ∀ e : ℕ, encode (f e) ∉ Code.eval X.oracle (ofNat Code e) e := by
-  rw [isDNC2_iff_forall_not_mem]
+  rw [isDNC2_iff_forall_notMem]
   constructor
   · intro h e
     simpa [encode_ofNat] using h (ofNat Code e)
@@ -120,7 +121,7 @@ theorem IsDNC2.not_computableIn {X : Set ℕ} {f : ℕ → Bool} (hf : IsDNC2 X 
   obtain ⟨c, hc⟩ := Code.exists_code.1 hcomp
   have hmem : encode (f (encode c)) ∈ Code.eval X.oracle c (encode c) := by
     simp [hc]
-  exact isDNC2_iff_forall_not_mem.1 hf c hmem
+  exact isDNC2_iff_forall_notMem.1 hf c hmem
 
 end Basic
 
@@ -133,110 +134,23 @@ theorem IsDNC2.exists_computableIn_extends {α : Type*} [Primcodable α] {P X : 
     {ψ : α →. Bool} (hψ : RecursiveIn {X.oracle} ψ) :
     ∃ g : α → Bool, ComputableIn {P.oracle} g ∧ ∀ a b, b ∈ ψ a → g a = b := by
   obtain ⟨c₀, hc₀⟩ := Code.exists_code.1 hψ
-  let idx : α → ℕ := fun a => ((Code.boolNot c₀).fixInput (encode a)).encodeCode
-  have hidx : Primrec idx := by
-    rw [show idx = fun a => encode ((Code.boolNot c₀).fixInput (encode a)) by
-      funext a; simp [idx, Code.encodeCode_eq]]
-    exact Primrec.encode.comp
-      (Code.primrec₂_fixInput.comp (Primrec.const (Code.boolNot c₀)) Primrec.encode)
+  let idx : α → ℕ := fun a => (Code.boolNot c₀).haltingIndex (encode a)
+  have hidx : Primrec idx :=
+    Code.primrec₂_haltingIndex.comp (Primrec.const (Code.boolNot c₀)) Primrec.encode
   refine ⟨fun a => f (idx a), hP.comp hidx.computableIn, fun a b hb => ?_⟩
   have hmem₀ : encode b ∈ Code.eval X.oracle c₀ (encode a) := by
     rw [hc₀]
     exact Part.mem_bind (a := a) (by simp [encodek]) ((Part.mem_map_iff encode).2 ⟨b, hb, rfl⟩)
   have hnot : Code.eval X.oracle (Code.boolNot c₀) (encode a) = Part.some (encode (!b)) :=
     Code.eval_boolNot X.oracle c₀ (encode a) b hmem₀
-  have hfix :
-      Code.eval X.oracle ((Code.boolNot c₀).fixInput (encode a)) (idx a) =
-        Part.some (encode (!b)) := by
-    rw [Code.eval_fixInput, hnot]
-  have hne := isDNC2_def.1 hf ((Code.boolNot c₀).fixInput (encode a))
-  rw [← encode_bool_eq_ite] at hne
+  have hne : encode (f (idx a)) ∉ Code.eval X.oracle (ofNat Code (idx a)) (idx a) :=
+    isDNC2_iff_forall_nat.1 hf (idx a)
+  dsimp only [idx] at hne
+  rw [Code.ofNat_haltingIndex, Code.eval_fixInput, hnot] at hne
   by_contra hne'
   have hflip : f (idx a) = !b := by
     cases b <;> cases hfa : f (idx a) <;> simp_all
-  exact hne (by simpa [idx, hflip] using hfix)
-
-/-- One bounded stage of the race between `c₀` and `c₁` on `n` against `X`: returns `some true`
-if `c₀` halts by stage `s`, `some false` if `c₀` has not halted yet and `c₁` halts by stage `s`,
-and `none` otherwise. -/
-private noncomputable def raceStep (X : Set ℕ) (p : Code × Code × ℕ) (s : ℕ) : Option Bool :=
-  if (Code.evaln (fun z => some (X.indicator 1 z)) s p.1 p.2.2).isSome then some true
-  else if (Code.evaln (fun z => some (X.indicator 1 z)) s p.2.1 p.2.2).isSome then some false
-  else none
-
-private theorem computableIn₂_raceStep (X : Set ℕ) :
-    ComputableIn₂ {X.oracle} (raceStep X) := by
-  have hσ : ComputableIn₂ {X.oracle} (fun (_ : ℕ) z => X.indicator 1 z) :=
-    X.computableIn_indicator.comp ComputableIn.snd
-  have hrun₀ : ComputableIn {X.oracle} (fun q : (Code × Code × ℕ) × ℕ =>
-      (Code.evaln (fun z => some (X.indicator 1 z)) q.2 q.1.1 q.1.2.2).isSome) :=
-    Primrec.option_isSome.computableIn.comp <|
-      (Code.computableIn_evaln hσ).comp <|
-        (ComputableIn.const 0).pair <|
-          ComputableIn.snd.pair <|
-            (ComputableIn.fst.comp ComputableIn.fst).pair <|
-              ComputableIn.snd.comp (ComputableIn.snd.comp ComputableIn.fst)
-  have hrun₁ : ComputableIn {X.oracle} (fun q : (Code × Code × ℕ) × ℕ =>
-      (Code.evaln (fun z => some (X.indicator 1 z)) q.2 q.1.2.1 q.1.2.2).isSome) :=
-    Primrec.option_isSome.computableIn.comp <|
-      (Code.computableIn_evaln hσ).comp <|
-        (ComputableIn.const 0).pair <|
-          ComputableIn.snd.pair <|
-            (ComputableIn.fst.comp (ComputableIn.snd.comp ComputableIn.fst)).pair <|
-              ComputableIn.snd.comp (ComputableIn.snd.comp ComputableIn.fst)
-  have hcomb : Primrec fun p : Bool × Bool =>
-      if p.1 then some true else if p.2 then some false else none :=
-    (Primrec.cond Primrec.fst (Primrec.const (some true))
-      (Primrec.cond Primrec.snd (Primrec.const (some false)) (Primrec.const none))).of_eq
-      fun p => by cases p.1 <;> cases p.2 <;> rfl
-  exact hcomb.computableIn.comp (hrun₀.pair hrun₁)
-
-private theorem exists_evaln_isSome_iff_dom (X : Set ℕ) (c : Code) (n : ℕ) :
-    (∃ s : ℕ, (Code.evaln (fun z => some (X.indicator 1 z)) s c n).isSome = true) ↔
-      (Code.eval X.oracle c n).Dom := by
-  have hanswers : ∀ z y, some (X.indicator 1 z) = some y ↔ y ∈ X.oracle z := by
-    simp [eq_comm]
-  simp only [Part.dom_iff_mem, Code.mem_eval_iff_exists_evaln hanswers, Option.isSome_iff_exists]
-  exact ⟨fun ⟨s, d, hd⟩ => ⟨d.output, s, d, hd, rfl⟩,
-    fun ⟨_, s, d, hd, _⟩ => ⟨s, d, hd⟩⟩
-
-private theorem mem_rfindOpt_raceStep_false {X : Set ℕ} {c₀ c₁ : Code} {n : ℕ}
-    (h₀ : ¬ (Code.eval X.oracle c₀ n).Dom) (h₁ : (Code.eval X.oracle c₁ n).Dom) :
-    false ∈ Nat.rfindOpt (raceStep X (c₀, c₁, n)) := by
-  have hnone₀ : ∀ s, (Code.evaln (fun z => some (X.indicator 1 z)) s c₀ n).isSome = false := by
-    intro s
-    cases hb : (Code.evaln (fun z => some (X.indicator 1 z)) s c₀ n).isSome
-    · rfl
-    · exact absurd ((exists_evaln_isSome_iff_dom X c₀ n).1 ⟨s, hb⟩) h₀
-  obtain ⟨s₁, hs₁⟩ := (exists_evaln_isSome_iff_dom X c₁ n).2 h₁
-  have hdom : (Nat.rfindOpt (raceStep X (c₀, c₁, n))).Dom :=
-    Nat.rfindOpt_dom.2 ⟨s₁, false, by simp [raceStep, hnone₀ s₁, hs₁]⟩
-  obtain ⟨b, hb⟩ := Part.dom_iff_mem.1 hdom
-  obtain ⟨s, hs⟩ := Nat.rfindOpt_spec hb
-  have hbf : b = false := by
-    by_cases hcs : (Code.evaln (fun z => some (X.indicator 1 z)) s c₁ n).isSome = true
-    · simpa [raceStep, hnone₀ s, hcs] using hs.symm
-    · simp [raceStep, hnone₀ s, hcs] at hs
-  exact hbf ▸ hb
-
-private theorem mem_rfindOpt_raceStep_true {X : Set ℕ} {c₀ c₁ : Code} {n : ℕ}
-    (h₀ : (Code.eval X.oracle c₀ n).Dom) (h₁ : ¬ (Code.eval X.oracle c₁ n).Dom) :
-    true ∈ Nat.rfindOpt (raceStep X (c₀, c₁, n)) := by
-  have hnone₁ : ∀ s, (Code.evaln (fun z => some (X.indicator 1 z)) s c₁ n).isSome = false := by
-    intro s
-    cases hb : (Code.evaln (fun z => some (X.indicator 1 z)) s c₁ n).isSome
-    · rfl
-    · exact absurd ((exists_evaln_isSome_iff_dom X c₁ n).1 ⟨s, hb⟩) h₁
-  obtain ⟨s₀, hs₀⟩ := (exists_evaln_isSome_iff_dom X c₀ n).2 h₀
-  have hdom : (Nat.rfindOpt (raceStep X (c₀, c₁, n))).Dom :=
-    Nat.rfindOpt_dom.2 ⟨s₀, true, by simp [raceStep, hs₀]⟩
-  obtain ⟨b, hb⟩ := Part.dom_iff_mem.1 hdom
-  obtain ⟨s, hs⟩ := Nat.rfindOpt_spec hb
-  have hbt : b = true := by
-    by_cases hcs : (Code.evaln (fun z => some (X.indicator 1 z)) s c₀ n).isSome = true
-    · simpa [raceStep, hcs] using hs.symm
-    · simp [raceStep, hcs, hnone₁ s] at hs
-  exact hbt ▸ hb
+  exact hne (by simp [idx, hflip])
 
 /-- A `P`-computable `DNC₂(X)` function uniformly selects a diverging program from any pair of
 single-oracle programs at least one of which diverges on input `n` relative to `X`. -/
@@ -247,29 +161,56 @@ theorem IsDNC2.exists_computableIn_uniform_select_pi01 {P X : Set ℕ} {f : ℕ 
         (¬ (Code.eval X.oracle c₀ n).Dom ∨ ¬ (Code.eval X.oracle c₁ n).Dom) →
         if g (c₀, c₁, n) then ¬ (Code.eval X.oracle c₁ n).Dom
         else ¬ (Code.eval X.oracle c₀ n).Dom := by
-  obtain ⟨g, hg, hext⟩ := hf.exists_computableIn_extends hP
-    (RecursiveIn.rfindOpt (computableIn₂_raceStep X))
+  obtain ⟨E, hE, hEeval⟩ :=
+    (recursiveIn_iff_exists_stagedPartial (X.indicator 1)
+      (fun p : Code × ℕ => Code.eval ((X.indicator 1 : ℕ → ℕ) : ℕ →. ℕ) p.1 p.2)).1
+      (Code.recursiveIn₂_eval (X.indicator 1))
+  rw [← X.oracle_eq_indicator] at hE hEeval
+  let P₀ : StagedPartial (Code × Code × ℕ) ℕ := E.comap fun q => (q.1, q.2.2)
+  let P₁ : StagedPartial (Code × Code × ℕ) ℕ := E.comap fun q => (q.2.1, q.2.2)
+  let R : StagedPartial (Code × Code × ℕ) Bool := (P₀.race P₁).map Sum.isLeft
+  have hP₀ : ComputableIn₂ {X.oracle} P₀.stage :=
+    E.computableIn₂_stage_comap hE
+      (ComputableIn.fst.pair (ComputableIn.snd.comp ComputableIn.snd))
+  have hP₁ : ComputableIn₂ {X.oracle} P₁.stage :=
+    E.computableIn₂_stage_comap hE
+      ((ComputableIn.fst.comp ComputableIn.snd).pair (ComputableIn.snd.comp ComputableIn.snd))
+  have htag : Primrec (Sum.isLeft : ℕ ⊕ ℕ → Bool) :=
+    (Primrec.sumCasesOn Primrec.id (Primrec.const true).to₂ (Primrec.const false).to₂).of_eq
+      fun w => by cases w <;> rfl
+  have hR : ComputableIn₂ {X.oracle} R.stage :=
+    (P₀.race P₁).computableIn₂_stage_map (P₀.computableIn₂_stage_race hP₀ hP₁) htag.computableIn
+  obtain ⟨g, hg, hext⟩ := hf.exists_computableIn_extends hP (R.recursiveIn_eval hR)
   refine ⟨g, hg, fun c₀ c₁ n hdisj => ?_⟩
-  cases hval : g (c₀, c₁, n)
-  · simp only [Bool.false_eq_true, ↓reduceIte]
-    intro h₀
-    have h₁ : ¬ (Code.eval X.oracle c₁ n).Dom := hdisj.resolve_left (not_not.2 h₀)
-    have htrue := hext (c₀, c₁, n) true (mem_rfindOpt_raceStep_true h₀ h₁)
-    simp [hval] at htrue
-  · simp only [↓reduceIte]
-    intro h₁
-    have h₀ : ¬ (Code.eval X.oracle c₀ n).Dom := hdisj.resolve_right (not_not.2 h₁)
-    have hfalse := hext (c₀, c₁, n) false (mem_rfindOpt_raceStep_false h₀ h₁)
-    simp [hval] at hfalse
+  have hPeval₀ : P₀.eval (c₀, c₁, n) = Code.eval X.oracle c₀ n := by
+    simpa [P₀] using congr_fun hEeval (c₀, n)
+  have hPeval₁ : P₁.eval (c₀, c₁, n) = Code.eval X.oracle c₁ n := by
+    simpa [P₁] using congr_fun hEeval (c₁, n)
+  by_cases hdom : ((P₀.race P₁).eval (c₀, c₁, n)).Dom
+  · obtain ⟨w, hw⟩ := Part.dom_iff_mem.1 hdom
+    have hgw : g (c₀, c₁, n) = w.isLeft :=
+      hext (c₀, c₁, n) w.isLeft (by simpa [R] using Part.mem_map Sum.isLeft hw)
+    cases w with
+    | inl y =>
+      have h₀ : (Code.eval X.oracle c₀ n).Dom :=
+        hPeval₀ ▸ Part.dom_iff_mem.2 ⟨y, P₀.mem_eval_of_inl_mem_eval_race hw⟩
+      simpa [hgw] using hdisj.resolve_left (not_not.2 h₀)
+    | inr z =>
+      have h₁ : (Code.eval X.oracle c₁ n).Dom :=
+        hPeval₁ ▸ Part.dom_iff_mem.2 ⟨z, P₀.mem_eval_of_inr_mem_eval_race hw⟩
+      simpa [hgw] using hdisj.resolve_right (not_not.2 h₁)
+  · rw [P₀.dom_eval_race P₁, hPeval₀, hPeval₁, not_or] at hdom
+    cases g (c₀, c₁, n) <;> simp [hdom.1, hdom.2]
 
-/-- A `P`-computable `DNC₂(X)` function selects a true disjunct from any pair of `Π⁰₁(X)`
-predicates on a `Primcodable` type. -/
-theorem IsDNC2.exists_computableIn_select_pi01 {α : Type*} [Primcodable α] {P X : Set ℕ}
-    {f : ℕ → Bool} (hP : ComputableIn {P.oracle} f) (hf : IsDNC2 X f)
+private theorem exists_computableIn_select_pi01_of_uniform {α : Type*} [Primcodable α]
+    {P X : Set ℕ} {u : Code × Code × ℕ → Bool} (hu : ComputableIn {P.oracle} u)
+    (hsel : ∀ c₀ c₁ n,
+      (¬ (Code.eval X.oracle c₀ n).Dom ∨ ¬ (Code.eval X.oracle c₁ n).Dom) →
+      if u (c₀, c₁, n) then ¬ (Code.eval X.oracle c₁ n).Dom
+      else ¬ (Code.eval X.oracle c₀ n).Dom)
     {Q₀ Q₁ : α → Prop} (h₀ : IsPi X 1 Q₀) (h₁ : IsPi X 1 Q₁) :
     ∃ g : α → Bool, ComputableIn {P.oracle} g ∧
       ∀ a, (Q₀ a ∨ Q₁ a) → if g a then Q₁ a else Q₀ a := by
-  obtain ⟨u, hu, hsel⟩ := hf.exists_computableIn_uniform_select_pi01 hP
   obtain ⟨c₀, hc₀⟩ := isSigma_one_iff_exists_code.1 (isSigma_not_iff.2 h₀)
   obtain ⟨c₁, hc₁⟩ := isSigma_one_iff_exists_code.1 (isSigma_not_iff.2 h₁)
   have hQ₀ : ∀ a, Q₀ a ↔ ¬ (Code.eval X.oracle c₀ (encode a)).Dom := fun a => by
@@ -286,6 +227,26 @@ theorem IsDNC2.exists_computableIn_select_pi01 {α : Type*} [Primcodable α] {P 
   · simp only [hval, ↓reduceIte] at hres ⊢
     exact (hQ₁ a).2 hres
 
+private theorem separates_of_select_notMem {α : Type*} {A B : Set α} {g : α → Bool}
+    (hAB : Disjoint A B)
+    (hsel : ∀ a, (a ∉ A ∨ a ∉ B) → if g a then a ∉ B else a ∉ A) :
+    (∀ a ∈ A, g a = true) ∧ (∀ a ∈ B, g a = false) := by
+  refine ⟨fun a haA => ?_, fun a haB => ?_⟩
+  · have hres := hsel a (Or.inr fun haB => Set.disjoint_left.1 hAB haA haB)
+    cases hval : g a <;> simp_all
+  · have hres := hsel a (Or.inl fun haA => Set.disjoint_left.1 hAB haA haB)
+    cases hval : g a <;> simp_all
+
+/-- A `P`-computable `DNC₂(X)` function selects a true disjunct from any pair of `Π⁰₁(X)`
+predicates on a `Primcodable` type wherever at least one predicate holds. -/
+theorem IsDNC2.exists_computableIn_select_pi01 {α : Type*} [Primcodable α] {P X : Set ℕ}
+    {f : ℕ → Bool} (hP : ComputableIn {P.oracle} f) (hf : IsDNC2 X f)
+    {Q₀ Q₁ : α → Prop} (h₀ : IsPi X 1 Q₀) (h₁ : IsPi X 1 Q₁) :
+    ∃ g : α → Bool, ComputableIn {P.oracle} g ∧
+      ∀ a, (Q₀ a ∨ Q₁ a) → if g a then Q₁ a else Q₀ a := by
+  obtain ⟨u, hu, hsel⟩ := hf.exists_computableIn_uniform_select_pi01 hP
+  exact exists_computableIn_select_pi01_of_uniform hu hsel h₀ h₁
+
 /-- A `P`-computable `DNC₂(X)` function computes a Boolean separator for any pair of disjoint
 `Σ⁰₁(X)` sets on a `Primcodable` type. -/
 theorem IsDNC2.exists_computableIn_separates_isSigma_one {α : Type*} [Primcodable α]
@@ -295,11 +256,7 @@ theorem IsDNC2.exists_computableIn_separates_isSigma_one {α : Type*} [Primcodab
       (∀ a ∈ A, g a = true) ∧ (∀ a ∈ B, g a = false) := by
   obtain ⟨g, hg, hsel⟩ := hf.exists_computableIn_select_pi01 hP
     (isPi_not_iff.2 hA) (isPi_not_iff.2 hB)
-  refine ⟨g, hg, fun a haA => ?_, fun a haB => ?_⟩
-  · have hres := hsel a (Or.inr fun haB => Set.disjoint_left.1 hAB haA haB)
-    cases hval : g a <;> simp_all
-  · have hres := hsel a (Or.inl fun haA => Set.disjoint_left.1 hAB haA haB)
-    cases hval : g a <;> simp_all
+  exact ⟨g, hg, separates_of_select_notMem hAB hsel⟩
 
 end Consequences
 
@@ -312,13 +269,9 @@ theorem exists_computableIn_isDNC2_iff_forall_extends_bool (P X : Set ℕ) :
       ∀ ψ : ℕ →. Bool, RecursiveIn {X.oracle} ψ →
         ∃ g : ℕ → Bool, ComputableIn {P.oracle} g ∧ ∀ n b, b ∈ ψ n → g n = b := by
   refine ⟨fun ⟨_, hP, hf⟩ _ hψ => hf.exists_computableIn_extends hP hψ, fun h => ?_⟩
-  let flipOpt : ℕ → Option Bool := fun y =>
-    if y = 0 then some true else if y = 1 then some false else none
+  let flipOpt : ℕ → Option Bool := fun y => (decode y : Option Bool).map (!·)
   have hflipOpt : Computable flipOpt :=
-    (Primrec.ite (Primrec.eq.comp Primrec.id (Primrec.const 0))
-      (Primrec.const (some true))
-      (Primrec.ite (Primrec.eq.comp Primrec.id (Primrec.const 1))
-        (Primrec.const (some false)) (Primrec.const none))).to_comp
+    ((Primrec.option_map₁ Primrec.not).comp Primrec.decode).to_comp
   have hflip : Partrec (fun y : ℕ => (flipOpt y : Part Bool)) := Computable.ofOption hflipOpt
   let ψ : ℕ →. Bool := fun e =>
     (Code.eval X.oracle (ofNat Code e) e).bind fun y => (flipOpt y : Part Bool)
@@ -382,13 +335,11 @@ theorem exists_computableIn_isDNC2_iff_forall_select_pi01 (P X : Set ℕ) :
   refine (exists_computableIn_isDNC2_iff_forall_separates_isSigma_one P X).2 fun A B hA hB hAB => ?_
   obtain ⟨g, hg, hsel⟩ := h (fun n => n ∉ A) (fun n => n ∉ B)
     (isPi_not_iff.2 hA) (isPi_not_iff.2 hB)
+  obtain ⟨hgA, hgB⟩ := separates_of_select_notMem hAB hsel
   refine ⟨{n | g n = true},
     isSigma_zero_mem_iff_turingReducible.1 (isSigma_zero_iff.2 ⟨g, hg, fun _ => Iff.rfl⟩),
-    fun n hnA => ?_, Set.disjoint_left.2 fun n hnC hnB => ?_⟩
-  · have hres := hsel n (Or.inr fun hnB => Set.disjoint_left.1 hAB hnA hnB)
-    cases hval : g n <;> simp_all
-  · have hres := hsel n (Or.inl fun hnA => Set.disjoint_left.1 hAB hnA hnB)
-    cases hval : g n <;> simp_all
+    fun n hn => hgA n hn, Set.disjoint_left.2 fun n hnC hnB => ?_⟩
+  simp [hgB n hnB] at hnC
 
 /-- The oracle `P` computes a `DNC₂(X)` function if and only if a single `P`-computable function
 uniformly selects a diverging program from any pair of single-oracle programs at least one of
@@ -402,22 +353,8 @@ theorem exists_computableIn_isDNC2_iff_uniform_select_pi01 (P X : Set ℕ) :
           else ¬ (Code.eval X.oracle c₀ n).Dom := by
   refine ⟨fun ⟨_, hP, hf⟩ => hf.exists_computableIn_uniform_select_pi01 hP, ?_⟩
   rintro ⟨u, hu, hsel⟩
-  refine (exists_computableIn_isDNC2_iff_forall_select_pi01 P X).2 fun Q₀ Q₁ h₀ h₁ => ?_
-  obtain ⟨c₀, hc₀⟩ := isSigma_one_iff_exists_code.1 (isSigma_not_iff.2 h₀)
-  obtain ⟨c₁, hc₁⟩ := isSigma_one_iff_exists_code.1 (isSigma_not_iff.2 h₁)
-  have hQ₀ : ∀ n, Q₀ n ↔ ¬ (Code.eval X.oracle c₀ n).Dom := fun n => by
-    simpa [not_iff_comm] using (hc₀ n).not
-  have hQ₁ : ∀ n, Q₁ n ↔ ¬ (Code.eval X.oracle c₁ n).Dom := fun n => by
-    simpa [not_iff_comm] using (hc₁ n).not
-  have hargs : ComputableIn {P.oracle} (fun n : ℕ => (c₀, c₁, n)) :=
-    (ComputableIn.const c₀).pair ((ComputableIn.const c₁).pair ComputableIn.id)
-  refine ⟨fun n => u (c₀, c₁, n), hu.comp hargs, fun n hn => ?_⟩
-  have hres := hsel c₀ c₁ n (hn.imp (hQ₀ n).1 (hQ₁ n).1)
-  cases hval : u (c₀, c₁, n)
-  · simp only [hval, Bool.false_eq_true, ↓reduceIte] at hres ⊢
-    exact (hQ₀ n).2 hres
-  · simp only [hval, ↓reduceIte] at hres ⊢
-    exact (hQ₁ n).2 hres
+  exact (exists_computableIn_isDNC2_iff_forall_select_pi01 P X).2 fun _ _ h₀ h₁ =>
+    exists_computableIn_select_pi01_of_uniform hu hsel h₀ h₁
 
 end Equivalences
 
