@@ -743,7 +743,8 @@ theorem ideleRatPos_sup_integralUnits_eq_top : ideleRatPos ⊔ integralUnits ℤ
   refine eq_top_iff.2 fun a _ ↦ ?_
   obtain ⟨q, hq, ε, hε⟩ := exists_pos_eq_algebraMap_mul_integralAdeles a
   have ha : a = unitEmbedding ℤ ℚ (Units.mk0 q hq.ne') *
-      Units.map ((integralAdeles ℤ ℚ).val.toRingHom : integralAdeles ℤ ℚ →* _) ε := Units.ext hε
+      Units.map ((integralAdeles ℤ ℚ).val.toRingHom : integralAdeles ℤ ℚ →* _) ε :=
+    Units.ext (by simpa [unitEmbedding_apply] using hε)
   rw [ha]
   refine Subgroup.mul_mem_sup (mem_ideleRatPos_iff.2 ⟨_, hq, rfl⟩) ?_
   rw [← range_units_map_val_eq_integralUnits]

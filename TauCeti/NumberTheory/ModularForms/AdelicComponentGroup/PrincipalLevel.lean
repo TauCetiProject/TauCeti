@@ -75,8 +75,8 @@ private theorem units_map_val_mem_iff {ε : (integralAdeles ℤ ℚ)ˣ} :
       Units.map (integralAdelesToZMod N : integralAdeles ℤ ℚ →* ZMod N) δ = 1 := by
     rw [Units.ext_iff, Units.ext_iff]
     simp only [Units.coe_map, MonoidHom.coe_ofClass, Units.val_one]
-    rw [← sub_eq_zero, ← map_one (Ideal.Quotient.mk _), ← map_sub, Ideal.Quotient.eq_zero_iff_mem,
-      ← ker_integralAdelesToZMod, RingHom.mem_ker, map_sub, map_one, sub_eq_zero]
+    rw [← map_one (Ideal.Quotient.mk _), Ideal.Quotient.mk_eq_mk_iff_sub_mem,
+      ← ker_integralAdelesToZMod, RingHom.sub_mem_ker_iff, map_one]
   have hinj : Function.Injective (Units.map
       ((integralAdeles ℤ ℚ).val.toRingHom : integralAdeles ℤ ℚ →* FiniteAdeleRing ℤ ℚ)) :=
     Units.map_injective Subtype.val_injective

@@ -122,40 +122,33 @@ private theorem exists_mem_elementary_inv_mul_mem_principalLevel {N : Ideal R} (
     exists_mem_elementary_forall_map_proj_eq (Filter.eventually_cofinite.1 hfin).toFinset g
   refine ⟨h, hh, (mem_principalLevel_iff_forall_places
     (by rw [ht, FractionalIdeal.coe_mk0])).2 fun v i j ↦ ?_⟩
-  -- The components of `h⁻¹g` are `1` at the exceptional places, and those of `g` elsewhere.
-  have hentry (x y : SpecialLinearGroup ι (FiniteAdeleRing R K))
+  -- If `x` and `y` have the same image over `K_v`, then the entries of `x` and `y` have the same
+  -- component at `v`, and so do those of `x⁻¹` and `y⁻¹`.
+  have hcoe (x : SpecialLinearGroup ι (FiniteAdeleRing R K)) :
+      (x i j) v = map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K) x i j := by
+    simp
+  have hentry {x y : SpecialLinearGroup ι (FiniteAdeleRing R K)}
       (hxy : map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K) x =
-        map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K) y) (i j : ι) :
-      (x i j) v = (y i j) v := by
-    simpa using congrArg (fun s : SpecialLinearGroup ι (v.adicCompletion K) ↦ s i j) hxy
-  have hone (i j : ι) : ((1 : Matrix ι ι (FiniteAdeleRing R K)) i j) v ∈
-      v.adicCompletionIntegers K := by
+        map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K) y) :
+      (x i j) v = (y i j) v ∧ (x⁻¹ i j) v = (y⁻¹ i j) v :=
+    ⟨by rw [hcoe, hxy, ← hcoe], by rw [hcoe, map_inv, hxy, ← map_inv, ← hcoe]⟩
+  have hone : ((1 : Matrix ι ι (FiniteAdeleRing R K)) i j) v ∈ v.adicCompletionIntegers K := by
     by_cases hij : i = j <;> simp [Matrix.one_apply, hij]
   rw [← map_inv, sub_apply]
   simp only [coe_GL_coe_matrix]
   by_cases hv : v ∈ (Filter.eventually_cofinite.1 hfin).toFinset
-  · have hx : map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K) (h⁻¹ * g) =
-        map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K)
-          (1 : SpecialLinearGroup ι (FiniteAdeleRing R K)) := by
+  · -- At an exceptional place the component of `h⁻¹g` is `1`.
+    obtain ⟨hx, hx'⟩ := hentry (x := h⁻¹ * g) (y := 1) <| by
       rw [map_mul, map_inv, h₁ v hv, inv_mul_cancel, map_one]
-    have hx' : map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K) (h⁻¹ * g)⁻¹ =
-        map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K)
-          (1 : SpecialLinearGroup ι (FiniteAdeleRing R K)) := by
-      rw [map_inv, hx, map_one, inv_one]
-    rw [hentry _ _ hx, hentry _ _ hx']
-    refine ⟨hone i j, hone i j, ?_⟩
-    rw [coe_one, sub_self, mul_zero]
-    exact zero_mem _
-  · have hx : map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K) (h⁻¹ * g) =
-        map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K) g := by
+    rw [hx, hx', inv_one, coe_one, sub_self, mul_zero]
+    exact ⟨hone, hone, zero_mem _⟩
+  · -- At the other places it is that of `g`.
+    obtain ⟨hx, hx'⟩ := hentry (x := h⁻¹ * g) (y := g) <| by
       rw [map_mul, map_inv, h₂ v hv, inv_one, one_mul]
-    have hx' : map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K) (h⁻¹ * g)⁻¹ =
-        map (proj K v : FiniteAdeleRing R K →+* v.adicCompletion K) g⁻¹ := by
-      rw [map_inv, hx, map_inv]
-    rw [hentry _ _ hx, hentry _ _ hx']
+    rw [hx, hx']
     obtain ⟨hg, hg', ht'⟩ := by
       simpa only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq, not_not] using hv
-    exact ⟨hg i j, hg' i j, mul_mem ht' (sub_mem (hg i j) (hone i j))⟩
+    exact ⟨hg i j, hg' i j, mul_mem ht' (sub_mem (hg i j) hone)⟩
 
 variable (R K ι) in
 /-- **Strong approximation for `SLₙ`**: the rational points `SLₙ(K)` are dense in `SLₙ(𝔸_f)`. -/
@@ -165,9 +158,10 @@ theorem denseRange_specialLinearGroup_map :
   -- The closure of `SLₙ(K)` contains the transvections, because `K` is dense in `𝔸_f`.
   have hE : elementary ι (FiniteAdeleRing R K) ≤ C := by
     refine elementary_le_iff.2 fun i j hij c ↦ ?_
-    have hcont : Continuous fun c : FiniteAdeleRing R K ↦ transvection hij c := by
-      refine Continuous.subtype_mk (continuous_const.add ?_) _
-      exact continuous_id.matrix_single i j
+    have hcont : Continuous fun c : FiniteAdeleRing R K ↦ transvection hij c :=
+      continuous_induced_rng.2 <|
+        (continuous_const.add (continuous_id.matrix_single i j)).congr fun c ↦
+          (transvection_coe hij c).symm
     refine map_mem_closure hcont (denseRange_algebraMap R K c) ?_
     rintro _ ⟨a, rfl⟩
     exact ⟨transvection hij a, map_transvection _ hij a⟩
