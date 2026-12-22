@@ -146,8 +146,8 @@ theorem finite_rootLevelAlcove_inter (X : AddSubgroup M)
 /-- **When a nonempty alcove is finite**: for a lattice `X` of weights such that `C_ℓ` contains a
 weight of `X`, the set `C_ℓ ∩ X` is finite exactly when `X` contains no nonzero weight killed by
 every coroot. For the weight lattice of a reductive group this says that the group is
-semisimple. The hypothesis that `C_ℓ ∩ X` is nonempty cannot be dropped: for `GL_n` and `ℓ < n` the
-alcove is empty. -/
+semisimple. The hypothesis that `C_ℓ ∩ X` is nonempty cannot be dropped: for `GL₃` and `ℓ = 2` the
+alcove is empty, although `GL₃` is not semisimple. -/
 theorem finite_rootLevelAlcove_inter_iff (X : AddSubgroup M)
     (hne : (b.rootLevelAlcove d ℓ ∩ X).Nonempty) :
     (b.rootLevelAlcove d ℓ ∩ X).Finite ↔ ∀ z ∈ X, z ∈ P.corootKer → z = 0 := by
