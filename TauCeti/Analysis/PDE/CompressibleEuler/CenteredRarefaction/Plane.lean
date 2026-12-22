@@ -32,7 +32,7 @@ The main results are:
 * `TauCeti.CompressibleEuler.rightDomain_const` and `TauCeti.CompressibleEuler.rightFront_const`:
   the domain `𝒟₀` and the front `C₀` of a constant state;
 * `TauCeti.CompressibleEuler.isAcousticalFunction_planeRarefaction`,
-  `TauCeti.CompressibleEuler.frontSpacing_planeRarefaction` and
+  `TauCeti.CompressibleEuler.frontSpacing_planeChartSymm` and
   `TauCeti.CompressibleEuler.nullGenerator_planeRarefaction`: `u′`, `κ′` and `L`;
 * `TauCeti.CompressibleEuler.isCenteredRarefaction_planeRarefaction`: the plane wave is a family
   of centered rarefaction waves;
@@ -60,6 +60,10 @@ private theorem inner_single_zero (x : EuclideanSpace ℝ (Fin (m + 1))) :
 
 private theorem norm_single_zero : ‖single (0 : Fin (m + 1)) (1 : ℝ)‖ = 1 := by simp
 
+/-- The first coordinate of the velocity `v ν`. -/
+private theorem smul_single_zero_apply (v : ℝ) : (v • single (0 : Fin (m + 1)) (1 : ℝ)) 0 = v := by
+  simp
+
 private theorem uniqueDiffOn_slab (t₀ t₁ : ℝ) :
     UniqueDiffOn ℝ (Ico t₀ t₁ ×ˢ (univ : Set (EuclideanSpace ℝ (Fin (m + 1))))) :=
   UniqueDiffOn.prod (uniqueDiffOn_Ico t₀ t₁) uniqueDiffOn_univ
@@ -74,44 +78,48 @@ private theorem contDiff_snd_apply_zero {n : ℕ∞ω} :
 
 section Const
 
-variable {e : EquationOfState} {ρ v s tstar : ℝ}
+variable {e : EquationOfState} {ρ s tstar : ℝ} {w : EuclideanSpace ℝ (Fin (m + 1))}
 
 private theorem acousticalCone_const (e : EquationOfState) (ρ s : ℝ)
     (w : EuclideanSpace ℝ (Fin (m + 1))) :
     e.acousticalCone (fun _ ↦ (ρ, w, s)) = fun _ ↦ (e.soundSpeed (ρ, s), w) :=
   funext fun _ ↦ e.acousticalCone_apply _ _
 
-/-- The acoustical function `λ_r t - x¹` of a constant state. -/
+/-- The acoustical function `(w¹ + c) t - x¹` of a constant state of velocity `w`. -/
 private theorem isAcousticalFunction_const_single (W : Set (ℝ × EuclideanSpace ℝ (Fin (m + 1))))
-    (hW : UniqueDiffOn ℝ W) (e : EquationOfState) (ρ v s : ℝ) :
-    IsAcousticalFunction (e.acousticalCone fun _ ↦ (ρ, v • single (0 : Fin (m + 1)) (1 : ℝ), s)) W
-      (fun q ↦ (v + e.soundSpeed (ρ, s)) * q.1 - q.2 0) := by
-  have h := isAcousticalFunction_const hW (e.soundSpeed (ρ, s))
-    (v • single (0 : Fin (m + 1)) (1 : ℝ)) norm_single_zero 0
-  simpa [real_inner_smul_left, inner_single_zero, acousticalCone_const] using h
+    (hW : UniqueDiffOn ℝ W) (e : EquationOfState) (ρ : ℝ) (w : EuclideanSpace ℝ (Fin (m + 1)))
+    (s : ℝ) :
+    IsAcousticalFunction (e.acousticalCone fun _ ↦ (ρ, w, s)) W
+      (fun q ↦ (w 0 + e.soundSpeed (ρ, s)) * q.1 - q.2 0) := by
+  have h := isAcousticalFunction_const hW (e.soundSpeed (ρ, s)) w norm_single_zero 0
+  simpa [real_inner_comm w, inner_single_zero, acousticalCone_const] using h
 
-/-- For a constant right state of velocity `v ν` and sound speed `c > 0` the domain `𝒟₀` is
-`{x¹ > (v + c) t}`. -/
+/-- For a constant right state of velocity `w` and sound speed `c > 0` the domain `𝒟₀` is
+`{x¹ > (w¹ + c) t}`. -/
 theorem rightDomain_const (hc : 0 < e.soundSpeed (ρ, s)) :
-    rightDomain e tstar (fun _ ↦ (ρ, v • single (0 : Fin (m + 1)) (1 : ℝ), s)) =
+    rightDomain e tstar (fun _ ↦ (ρ, w, s)) =
       {p : ℝ × EuclideanSpace ℝ (Fin (m + 1)) | p ∈ Ico 0 tstar ×ˢ univ ∧
-        (v + e.soundSpeed (ρ, s)) * p.1 < p.2 0} := by
-  have hu := isAcousticalFunction_const_single (m := m) _ (uniqueDiffOn_slab 0 tstar) e ρ v s
+        (w 0 + e.soundSpeed (ρ, s)) * p.1 < p.2 0} := by
+  have hu := isAcousticalFunction_const_single (m := m) _ (uniqueDiffOn_slab 0 tstar) e ρ w s
   rw [acousticalCone_const] at hu
   have h := futureDomainOfDependence_eq_setOf_neg hu
     ((contDiff_const.mul contDiff_fst).sub contDiff_snd_apply_zero).contDiffOn contDiffOn_const
     contDiffOn_const (fun _ _ ↦ hc) fun _ _ ↦
-      ⟨max (e.soundSpeed (ρ, s)) ‖v • single (0 : Fin (m + 1)) (1 : ℝ)‖,
-        fun _ _ ↦ ⟨le_max_left _ _, le_max_right _ _⟩⟩
-  simpa [rightDomain_def, acousticalCone_const] using h
+      ⟨max (e.soundSpeed (ρ, s)) ‖w‖, fun _ _ ↦ ⟨le_max_left _ _, le_max_right _ _⟩⟩
+  rw [rightDomain_def, acousticalCone_const]
+  convert h using 2
+  · ext y
+    simp only [mul_zero, zero_sub, neg_neg_iff_pos]
+  · ext p
+    simp only [sub_neg]
 
-/-- For a constant right state of velocity `v ν` and sound speed `c > 0` the front `C₀` is
-`{x¹ = (v + c) t, 0 < t < t*}`. -/
+/-- For a constant right state of velocity `w` and sound speed `c > 0` the front `C₀` is
+`{x¹ = (w¹ + c) t, 0 < t < t*}`. -/
 theorem rightFront_const (hc : 0 < e.soundSpeed (ρ, s)) :
-    rightFront e tstar (fun _ ↦ (ρ, v • single (0 : Fin (m + 1)) (1 : ℝ), s)) =
+    rightFront e tstar (fun _ ↦ (ρ, w, s)) =
       {p : ℝ × EuclideanSpace ℝ (Fin (m + 1)) | p ∈ Ioo 0 tstar ×ˢ univ ∧
-        (v + e.soundSpeed (ρ, s)) * p.1 = p.2 0} := by
-  have hu := isAcousticalFunction_const_single (m := m) _ (uniqueDiffOn_slab 0 tstar) e ρ v s
+        (w 0 + e.soundSpeed (ρ, s)) * p.1 = p.2 0} := by
+  have hu := isAcousticalFunction_const_single (m := m) _ (uniqueDiffOn_slab 0 tstar) e ρ w s
   have h := characteristicBoundary_setOf_neg hu
   simp only [sub_neg, sub_eq_zero] at h
   rw [rightFront_def, rightDomain_const hc, h]
@@ -222,7 +230,7 @@ private theorem fderivWithin_planeChartSymm_inr {W : Set (ℝ × EuclideanSpace 
   simp [div_eq_inv_mul]
 
 /-- **The spacing of the fronts of the plane rarefaction wave** is `κ′ = t`. -/
-theorem frontSpacing_planeRarefaction {W : Set (ℝ × EuclideanSpace ℝ (Fin (m + 1)))}
+theorem frontSpacing_planeChartSymm {W : Set (ℝ × EuclideanSpace ℝ (Fin (m + 1)))}
     {q : ℝ × EuclideanSpace ℝ (Fin (m + 1))} (hW : UniqueDiffWithinAt ℝ W q) (ht : 0 < q.1) :
     frontSpacing W (fun p ↦ (planeChartSymm σ p).2.1) q = q.1 := by
   rw [frontSpacing_eq_inv_norm (fderivWithin_planeChartSymm_inr hW ht.ne'), norm_smul,
@@ -265,7 +273,7 @@ theorem isAcousticalFunction_planeRarefaction (hdom : ∀ ρ, 0 < ρ → (ρ, s�
     (hc : ∀ q ∈ W, 0 < planeRarefactionSoundSpeed γ c_r v_r (single 0 1) q) :
     IsAcousticalFunction (e.acousticalCone (planeRarefaction k γ c_r v_r s₀ (single 0 1))) W
       (fun p ↦ (planeChartSymm σ p).2.1) := by
-  have hspacing (q) (hq : q ∈ W) := frontSpacing_planeRarefaction (σ := σ) (hW q hq) (ht q hq)
+  have hspacing (q) (hq : q ∈ W) := frontSpacing_planeChartSymm (σ := σ) (hW q hq) (ht q hq)
   simp only [frontSpacing_def, inv_eq_iff_eq_inv] at hspacing
   refine ⟨?_, fun q hq h0 ↦ ?_, fun q hq ↦ ?_⟩
   · simp only [planeChartSymm_apply]
@@ -291,13 +299,11 @@ private theorem soundSpeed_pos_of_mem_planeWedge (hγ : 1 < γ)
 private theorem soundSpeed_rightState (hdom : ∀ ρ, 0 < ρ → (ρ, s₀) ∈ e.domain)
     (hP : ∀ ρ, 0 < ρ → e.pressure (ρ, s₀) = k * ρ ^ γ) (hγ : 1 < γ) (hc_r : 0 < c_r) :
     e.soundSpeed ((c_r ^ 2 / (k * γ)) ^ (γ - 1)⁻¹, s₀) = c_r := by
-  set q : ℝ × EuclideanSpace ℝ (Fin 1) := (1, (0 + c_r) • single 0 1)
-  have hq : ⟪single (0 : Fin 1) (1 : ℝ), q.2⟫ = (0 + c_r) * q.1 := by
-    simp [q, inner_single_zero (m := 0)]
-  have hc := planeRarefactionSoundSpeed_of_inner_eq hγ.ne' (by linarith) one_ne_zero hq
-  have h := e.soundSpeed_planeRarefaction hdom hP (hc.trans_ne hc_r.ne')
-  rwa [planeRarefaction_of_inner_eq hγ.ne' (by linarith) one_ne_zero hq, hc,
-    abs_of_pos hc_r] at h
+  have hkγ := e.mul_pos_of_pressure_eq hdom hP
+  have hρ : 0 < c_r ^ 2 / (k * γ) := div_pos (pow_pos hc_r 2) hkγ
+  rw [EquationOfState.soundSpeed_def,
+    e.densityDerivative_of_pressure_eq hP (Real.rpow_pos_of_pos hρ _),
+    Real.rpow_inv_rpow hρ.le (by linarith), mul_div_cancel₀ _ hkγ.ne', Real.sqrt_sq hc_r.le]
 
 /-- The state of the wave on the front `x¹ / t = σ - u` as a function of `u`: it is smooth on
 `[0, u*]`. -/
@@ -341,7 +347,7 @@ private theorem planeWedge_subset_and_setOf_eq_zero (hustar : 0 ≤ ustar) {ρ :
       {p ∈ planeWedge m (v_r + c_r) tstar ustar | (planeChartSymm (v_r + c_r) p).2.1 = 0} =
         rightFront e tstar (fun _ ↦ (ρ, v_r • single (0 : Fin (m + 1)) (1 : ℝ), s₀)) := by
   subst hc
-  rw [rightDomain_const hc_r, rightFront_const hc_r]
+  rw [rightDomain_const hc_r, rightFront_const hc_r, smul_single_zero_apply]
   refine ⟨fun p hp ↦ ⟨⟨⟨hp.1, hp.2.1⟩, mem_univ _⟩, fun h ↦ h.2.not_ge hp.2.2.2⟩, ?_⟩
   ext p
   simp only [mem_ofPred_eq, mem_planeWedge, planeChartSymm_apply, sub_eq_zero]
@@ -444,14 +450,14 @@ theorem isCenteredRarefaction_planeRarefaction (hdom : ∀ ρ, 0 < ρ → (ρ, s
     chart_zero := fun u _ ϑ ↦ by simp [planeChart_apply]
     exists_extension := exists_extension_planeRarefaction hkγ hγ hustar' N
     eqOn_rightFront := fun p hp ↦ by
-      rw [rightFront_const (hc_r.trans_eq hsound.symm), hsound] at hp
+      rw [rightFront_const (hc_r.trans_eq hsound.symm), hsound, smul_single_zero_apply] at hp
       exact planeRarefaction_of_inner_eq hγ.ne' (by linarith) hp.1.1.1.ne'
         ((inner_single_zero _).trans hp.2.symm)
     tendsto_frontSpacing := fun u hu ϑ ↦ by
       refine tendsto_const_nhds.congr' ?_
       filter_upwards [Ioo_mem_nhdsGT htstar] with t ht
       have hq := hbij.mapsTo (show (t, u, ϑ) ∈ _ from ⟨ht, hu, mem_univ _⟩)
-      rw [frontSpacing_planeRarefaction (hsol.uniqueDiffOn _ hq) hq.1, planeChart_apply,
+      rw [frontSpacing_planeChartSymm (hsol.uniqueDiffOn _ hq) hq.1, planeChart_apply,
         div_self ht.1.ne'] }
 
 end Plane

@@ -66,6 +66,8 @@ The main declarations are:
   acoustical functions on a slab with given values on the initial slice;
 * `TauCeti.CompressibleEuler.isAcousticalFunction_const`: the plane sound fronts of a constant
   field.
+* `TauCeti.CompressibleEuler.EquationOfState.acousticalCone`: the sound-cone field `(c, v)` of a
+  fluid field `(ρ, v, s)`.
 
 See Demetrios Christodoulou and Shuang Miao, *Compressible Flow and Euler's Equations*, §2.1,
 and Tian-Wen Luo and Pin Yu, *On the stability of multi-dimensional rarefaction waves I: the
@@ -438,5 +440,28 @@ theorem isAcousticalFunction_const (hW : UniqueDiffOn ℝ W) (c₀ : ℝ) (v₀ 
     exact one_ne_zero
   · rw [hd q hq, hcomp, norm_neg, innerSL_apply_norm, he]
     simp [φ, real_inner_comm]
+
+/-! ### The acoustical cone field of a fluid -/
+
+/-- The acoustical cone field of a fluid field `U = (ρ, v, s)`: at each point the sound speed
+`c(ρ, s)` and the velocity `v`. -/
+noncomputable def EquationOfState.acousticalCone (e : EquationOfState) {n : ℕ}
+    (U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
+    (q : ℝ × EuclideanSpace ℝ (Fin n)) : ℝ × EuclideanSpace ℝ (Fin n) :=
+  (e.soundSpeed ((U q).1, (U q).2.2), (U q).2.1)
+
+/-- The acoustical cone field at a point is the pair of the sound speed and the velocity. -/
+@[simp]
+theorem EquationOfState.acousticalCone_apply (e : EquationOfState) {n : ℕ}
+    (U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
+    (q : ℝ × EuclideanSpace ℝ (Fin n)) :
+    e.acousticalCone U q = (e.soundSpeed ((U q).1, (U q).2.2), (U q).2.1) := (rfl)
+
+/-- The acoustical cone field of the pullback of a fluid field is the pullback of its acoustical
+cone field. -/
+theorem EquationOfState.acousticalCone_comp (e : EquationOfState) {n : ℕ}
+    (U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
+    (f : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n)) :
+    e.acousticalCone (fun q ↦ U (f q)) = fun q ↦ e.acousticalCone U (f q) := (rfl)
 
 end TauCeti.CompressibleEuler

@@ -8,8 +8,6 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import TauCeti.Analysis.PDE.CompressibleEuler.AcousticalFunction
-import Mathlib.Analysis.Calculus.Deriv.CompMul
-import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.TangentCone.Prod
@@ -17,6 +15,7 @@ import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
+import TauCeti.Analysis.Calculus.MeanValue.CompLipschitz
 import TauCeti.Topology.EMetricSpace.Lipschitz
 
 /-!
@@ -36,10 +35,25 @@ The main results are:
   the cones are bounded on closed subslabs, past-inextendible causal curves reach the time `t₀`;
 * `TauCeti.CompressibleEuler.futureDomainOfDependence_eq_setOf_neg` and
   `TauCeti.CompressibleEuler.characteristicBoundary_setOf_neg`: the eikonal description of a
-  domain of dependence. If `u` is a `C²` acoustical function on a slab, the domain of dependence of
+  domain of dependence. Let `E` be finite-dimensional, `(c, v)` a `C¹` cone field with `c > 0` on
+  a slab `[t₀, t₁) × E`, with `c` and `‖v‖` bounded on every closed subslab `[t₀, t₂] × E`, and `u`
+  a `C²` acoustical function of this field on the slab. Then the domain of dependence of
   `{t₀} × {u(t₀, ·) < 0}` is `{u < 0}`, and its characteristic boundary is the front `{u = 0}`;
 * `TauCeti.CompressibleEuler.futureDomainOfDependence_comp_smul_add`: domains of dependence are
   covariant under the maps `q ↦ k q + b`, `k > 0`, of spacetime.
+
+## References
+
+* Demetrios Christodoulou and Shuang Miao, *Compressible Flow and Euler's Equations*, Surveys of
+  Modern Mathematics 9, 2014 (arXiv:1212.2867): acoustical functions (§2.1) and the domains of
+  dependence of initial data for the compressible Euler equations.
+* Stephen W. Hawking and George F. R. Ellis, *The Large Scale Structure of Space-Time*, 1973,
+  §6.5: future Cauchy developments, defined with past-inextendible causal curves.
+* Ettore Minguzzi, *Lorentzian causality theory*, Living Rev. Relativ. 22 (2019), Definition 3.1:
+  the future domain of dependence.
+* Tian-Wen Luo and Pin Yu, *On the stability of multi-dimensional rarefaction waves II: existence
+  of solutions and applications to the Riemann problem* (arXiv:2305.06308): the domain of
+  dependence `𝒟₀` of the right state of a rarefaction wave and its characteristic boundary `C₀`.
 -/
 
 public section
@@ -48,27 +62,6 @@ open Set Filter Topology MeasureTheory
 open scoped NNReal
 
 namespace TauCeti.CompressibleEuler
-
-/-- The acoustical cone field of a fluid field `U = (ρ, v, s)`: at each point the sound speed
-`c(ρ, s)` and the velocity `v`. -/
-noncomputable def EquationOfState.acousticalCone (e : EquationOfState) {n : ℕ}
-    (U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
-    (q : ℝ × EuclideanSpace ℝ (Fin n)) : ℝ × EuclideanSpace ℝ (Fin n) :=
-  (e.soundSpeed ((U q).1, (U q).2.2), (U q).2.1)
-
-/-- The acoustical cone field at a point is the pair of the sound speed and the velocity. -/
-@[simp]
-theorem EquationOfState.acousticalCone_apply (e : EquationOfState) {n : ℕ}
-    (U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
-    (q : ℝ × EuclideanSpace ℝ (Fin n)) :
-    e.acousticalCone U q = (e.soundSpeed ((U q).1, (U q).2.2), (U q).2.1) := (rfl)
-
-/-- The acoustical cone field of the pullback of a fluid field is the pullback of its acoustical
-cone field. -/
-theorem EquationOfState.acousticalCone_comp (e : EquationOfState) {n : ℕ}
-    (U : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n) × ℝ)
-    (f : ℝ × EuclideanSpace ℝ (Fin n) → ℝ × EuclideanSpace ℝ (Fin n)) :
-    e.acousticalCone (fun q ↦ U (f q)) = fun q ↦ e.acousticalCone U (f q) := (rfl)
 
 section Definitions
 
@@ -177,84 +170,12 @@ theorem IsCausalCurve.norm_sub_le (hx : IsCausalCurve κ D J x) {M : ℝ}
   rw [hac.integral_deriv_eq_sub, intervalIntegral.integral_const, smul_eq_mul, mul_comm] at hle
   simpa [← map_sub, hgx] using hle
 
-/-- A continuous function on `[a, b]` whose difference quotients at every point are eventually at
-most `C` in absolute value satisfies `|f b - f a| ≤ C (b - a)`. -/
-private theorem abs_sub_le_of_eventually {f : ℝ → ℝ} {a b C : ℝ} (hab : a ≤ b)
-    (hf : ContinuousOn f (Icc a b))
-    (h : ∀ t ∈ Icc a b, ∀ᶠ s in 𝓝[Icc a b] t, |f s - f t| ≤ C * |s - t|) :
-    |f b - f a| ≤ C * (b - a) := by
-  refine image_le_of_liminf_slope_right_le_deriv_boundary (f := fun s ↦ |f s - f a|)
-    (B := fun s ↦ C * (s - a)) (B' := fun _ ↦ C) (hf.sub continuousOn_const).abs (by simp)
-    (by fun_prop) (fun t _ ↦ ?_) (fun t ht r hr ↦ ?_) ⟨hab, le_rfl⟩
-  · simpa using (((hasDerivAt_id t).sub_const a).const_mul C).hasDerivWithinAt
-  · have h1 : ∀ᶠ s in 𝓝[>] t, |f s - f t| ≤ C * |s - t| :=
-      (h t (Ico_subset_Icc_self ht)).filter_mono
-        (nhdsWithin_le_iff.2 (mem_of_superset (Ioo_mem_nhdsGT ht.2)
-          (Ioo_subset_Icc_self.trans (Icc_subset_Icc_left ht.1))))
-    refine (h1.and self_mem_nhdsWithin).frequently.mono fun s ⟨hs, hst⟩ ↦ ?_
-    have hst' : 0 < s - t := sub_pos.2 hst
-    rw [abs_of_pos hst'] at hs
-    rw [slope_def_field, div_lt_iff₀ hst']
-    have := abs_sub_abs_le_abs_sub (f s - f a) (f t - f a)
-    rw [sub_sub_sub_cancel_right] at this
-    nlinarith
-
 end Curves
 
 section Acoustical
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {κ : ℝ × E → ℝ × E} {W : Set (ℝ × E)} {J : Set ℝ} {x : ℝ → E} {u : ℝ × E → ℝ}
-
-/-- A `C¹` function on a set of unique differentiability is Lipschitz along every Lipschitz curve
-`t ↦ (t, x t)`, `t ∈ [a, b]`, in this set. -/
-private theorem exists_lipschitzOnWith_comp (hu : ContDiffOn ℝ 1 u W) (hW : UniqueDiffOn ℝ W)
-    {a b : ℝ} {K : ℝ≥0} (hK : LipschitzOnWith K x (Icc a b)) (hxW : ∀ t ∈ Icc a b, (t, x t) ∈ W) :
-    ∃ C, LipschitzOnWith C (fun t ↦ u (t, x t)) (Icc a b) := by
-  have hγ : ContinuousOn (fun t ↦ (t, x t)) (Icc a b) := continuousOn_id.prodMk hK.continuousOn
-  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
-    ((hu.continuousOn_fderivWithin hW le_rfl).comp hγ hxW)
-  have hnorm (s t : ℝ) (hs : s ∈ Icc a b) (ht : t ∈ Icc a b) :
-      ‖((s, x s) : ℝ × E) - (t, x t)‖ ≤ max 1 (K : ℝ) * |s - t| := by
-    rw [Prod.mk_sub_mk, Prod.norm_mk]
-    refine max_le ?_ ?_
-    · exact le_mul_of_one_le_left (abs_nonneg _) (le_max_left _ _)
-    · refine (hK.norm_sub_le hs ht).trans ?_
-      rw [Real.norm_eq_abs]
-      gcongr
-      exact le_max_right _ _
-  have key (t : ℝ) (ht : t ∈ Icc a b) : ∀ᶠ s in 𝓝[Icc a b] t,
-      |u (s, x s) - u (t, x t)| ≤ (M + 1) * max 1 (K : ℝ) * |s - t| := by
-    have hd := ((hu.differentiableOn one_ne_zero _ (hxW t ht)).hasFDerivWithinAt.isLittleO.bound
-      one_pos)
-    have := ((hγ t ht).tendsto_nhdsWithin hxW).eventually hd
-    filter_upwards [this, self_mem_nhdsWithin] with s hs hsI
-    set h : ℝ × E := (s, x s) - (t, x t)
-    have h1 : ‖fderivWithin ℝ u W (t, x t) h‖ ≤ M * ‖h‖ :=
-      (ContinuousLinearMap.le_opNorm _ _).trans (by gcongr; exact hM t ht)
-    have h2 := norm_le_insert' (u (s, x s) - u (t, x t)) (fderivWithin ℝ u W (t, x t) h)
-    have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM t ht)
-    calc |u (s, x s) - u (t, x t)| ≤ (M + 1) * ‖h‖ := by
-          rw [← Real.norm_eq_abs]; linarith
-      _ ≤ (M + 1) * (max 1 (K : ℝ) * |s - t|) := by gcongr; exact hnorm s t hsI ht
-      _ = _ := by ring
-  rcases (Icc a b).eq_empty_or_nonempty with hempty | ⟨t, ht⟩
-  · exact ⟨0, by simp [hempty]⟩
-  have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM t ht)
-  refine ⟨((M + 1) * max 1 (K : ℝ)).toNNReal, LipschitzOnWith.of_le_add_mul _ fun s hs r hr ↦ ?_⟩
-  have hC : 0 ≤ (M + 1) * max 1 (K : ℝ) := by positivity
-  rw [Real.coe_toNNReal _ hC, Real.dist_eq, ← sub_le_iff_le_add']
-  have hcont : ContinuousOn (fun t ↦ u (t, x t)) (Icc a b) := hu.continuousOn.comp hγ hxW
-  have hsub {s r : ℝ} (hs : s ∈ Icc a b) (hr : r ∈ Icc a b) (hsr : s ≤ r) :
-      |u (r, x r) - u (s, x s)| ≤ (M + 1) * max 1 (K : ℝ) * (r - s) := by
-    have hI : Icc s r ⊆ Icc a b := Icc_subset_Icc hs.1 hr.2
-    exact abs_sub_le_of_eventually hsr (hcont.mono hI) fun t ht ↦
-      (key t (hI ht)).filter_mono (nhdsWithin_mono _ hI)
-  rcases le_total s r with hsr | hsr
-  · rw [abs_sub_comm s r, abs_of_nonneg (sub_nonneg.2 hsr)]
-    exact (neg_le_abs _).trans' (by linarith) |>.trans (hsub hs hr hsr)
-  · rw [abs_of_nonneg (sub_nonneg.2 hsr)]
-    exact (le_abs_self _).trans (hsub hr hs hsr)
 
 /-- **Acoustical functions are nondecreasing along causal curves.** If `u` is an acoustical
 function of the field `κ` on a set `W` of unique differentiability and `t ↦ (t, x t)`, `t ∈ J`, is
@@ -265,7 +186,8 @@ theorem IsCausalCurve.monotoneOn (hx : IsCausalCurve κ W J x) (hu : IsAcoustica
   have hsub : Icc a b ⊆ J := hx.ordConnected.out ha hb
   obtain ⟨K, hK⟩ := (hx.locallyLipschitzOn.mono hsub).exists_lipschitzOnWith_of_compact
     isCompact_Icc
-  obtain ⟨C, hC⟩ := exists_lipschitzOnWith_comp hu.contDiffOn hW hK fun t ht ↦ hx.mem t (hsub ht)
+  obtain ⟨C, hC⟩ := hu.contDiffOn.exists_lipschitzOnWith_comp hW (convex_Icc a b) isCompact_Icc
+    (LipschitzWith.id.lipschitzOnWith.prodMk hK) fun t ht ↦ hx.mem t (hsub ht)
   have hac : AbsolutelyContinuousOnInterval (fun t ↦ u (t, x t)) a b :=
     LipschitzOnWith.absolutelyContinuousOnInterval (uIcc_of_le hab ▸ hC)
   rw [← sub_nonneg, ← hac.integral_deriv_eq_sub]
@@ -623,7 +545,7 @@ theorem futureDomainOfDependence_comp_smul_add {k : ℝ} (hk : 0 < k) (b : ℝ �
   simpa only [preimage_preimage, hinv, preimage_id', mem_preimage] using h
 
 /-- The characteristic boundary of the preimage of a set under `q ↦ k q + b`, `k > 0`. -/
-theorem characteristicBoundary_comp_smul_add {k : ℝ} (hk : 0 < k) (b : ℝ × E) (t₀ : ℝ) :
+theorem characteristicBoundary_preimage_smul_add {k : ℝ} (hk : 0 < k) (b : ℝ × E) (t₀ : ℝ) :
     characteristicBoundary t₀ ((fun q ↦ k • q + b) ⁻¹' D) =
       (fun q ↦ k • q + b) ⁻¹' characteristicBoundary (k * t₀ + b.1) D := by
   ext q

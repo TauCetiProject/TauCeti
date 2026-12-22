@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.CompressibleEuler.AcousticalFunction
-import TauCeti.Analysis.Calculus.FDeriv.Comp
+import TauCeti.Analysis.Calculus.FDeriv.ConstSMul
 
 /-!
 # Dilations and translations of solutions and acoustical functions
@@ -29,36 +29,6 @@ open scoped RealInnerProductSpace
 
 namespace TauCeti.CompressibleEuler
 
-section Preimage
-
-variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G]
-  [NormedSpace ℝ G] {D : Set F} {k : ℝ} {b q : F}
-
-/-- The preimage of a set of unique differentiability under `q ↦ k q + b`, `k ≠ 0`, is a set of
-unique differentiability. -/
-theorem uniqueDiffOn_preimage_smul_add (hD : UniqueDiffOn ℝ D) (hk : k ≠ 0) (b : F) :
-    UniqueDiffOn ℝ ((fun q ↦ k • q + b) ⁻¹' D) := by
-  have himage : (fun q ↦ k • q + b) ⁻¹' D = (fun q ↦ k⁻¹ • (q - b)) '' D := by
-    ext q
-    refine ⟨fun h ↦ ⟨_, h, by simp [smul_smul, hk]⟩, ?_⟩
-    rintro ⟨r, hr, rfl⟩
-    simpa [smul_smul, hk] using hr
-  rw [himage]
-  refine hD.image (f' := fun _ ↦ k⁻¹ • ContinuousLinearMap.id ℝ F)
-    (fun q _ ↦ (((hasFDerivAt_id q).sub_const b).const_smul k⁻¹).hasFDerivWithinAt) fun _ _ ↦ ?_
-  exact Function.Surjective.denseRange fun y ↦ ⟨k • y, by simp [smul_smul, hk]⟩
-
-/-- The derivative of `q ↦ f (k q + b)` within the preimage of `D`. -/
-theorem fderivWithin_comp_smul_add {f : F → G} (hD : UniqueDiffOn ℝ D) (hk : k ≠ 0)
-    (hq : k • q + b ∈ D) (hf : DifferentiableWithinAt ℝ f D (k • q + b)) :
-    fderivWithin ℝ (fun r ↦ f (k • r + b)) ((fun r ↦ k • r + b) ⁻¹' D) q =
-      k • fderivWithin ℝ f D (k • q + b) := by
-  have h := uniqueDiffOn_preimage_smul_add hD hk b q hq
-  simp only [add_comm _ b] at h hf ⊢
-  exact fderivWithin_comp_add_smul hf (mapsTo_preimage _ _) h
-
-end Preimage
-
 /-- The pullback `q ↦ U (k q + b)`, `k ≠ 0`, of a classical solution on `D` is a classical solution
 on the preimage of `D`. -/
 theorem EquationOfState.IsSolution.comp_smul_add {e : EquationOfState} {n : ℕ}
@@ -71,7 +41,7 @@ theorem EquationOfState.IsSolution.comp_smul_add {e : EquationOfState} {n : ℕ}
   have hP (q) (hq : k • q + b ∈ D) := fderivWithin_comp_smul_add
     (f := fun r ↦ e.pressure ((U r).1, (U r).2.2)) h.uniqueDiffOn hk hq
     (h.contDiffOn_pressure.differentiableOn one_ne_zero _ hq)
-  refine ⟨uniqueDiffOn_preimage_smul_add h.uniqueDiffOn hk b,
+  refine ⟨h.uniqueDiffOn.preimage_smul_add hk b,
     h.contDiffOn.comp (by fun_prop) (mapsTo_preimage _ _), fun q hq ↦ h.mem_domain _ hq,
     fun q hq ↦ ?_, fun q hq w ↦ ?_, fun q hq ↦ ?_⟩
   · simp only [hU q hq, smul_apply, Prod.smul_fst, Prod.smul_snd, PiLp.smul_apply, h.mass _ hq,

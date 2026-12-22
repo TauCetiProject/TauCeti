@@ -106,8 +106,8 @@ theorem nullGenerator_eq {κ : ℝ × E → ℝ × E} {W : Set (ℝ × E)} {u : 
   rw [nullGenerator, h]
 
 /-- The null generator is tangent to the level sets of an acoustical function. -/
-theorem IsAcousticalFunction.fderivWithin_nullGenerator {κ : ℝ × E → ℝ × E} {W : Set (ℝ × E)}
-    {u : ℝ × E → ℝ} (hu : IsAcousticalFunction κ W u) {p : ℝ × E} (hp : p ∈ W) :
+theorem IsAcousticalFunction.fderivWithin_apply_nullGenerator_eq_zero {κ : ℝ × E → ℝ × E}
+    {W : Set (ℝ × E)} {u : ℝ × E → ℝ} (hu : IsAcousticalFunction κ W u) {p : ℝ × E} (hp : p ∈ W) :
     fderivWithin ℝ u W p (nullGenerator κ W u p) = 0 :=
   hu.fderivWithin_apply_generator_eq_zero hp
 
@@ -294,7 +294,7 @@ theorem rightInvOn (h : IsRarefactionFoliation e N tstar ustar Ur W U' X Y) :
   rw [h.leftInvOn hq]
 
 /-- The set `W` is invariant under the angular periods. -/
-theorem add_mem (h : IsRarefactionFoliation e N tstar ustar Ur W U' X Y)
+theorem add_angularPeriod_mem (h : IsRarefactionFoliation e N tstar ustar Ur W U' X Y)
     {p : ℝ × EuclideanSpace ℝ (Fin (m + 1))} (hp : p ∈ W) (j : Fin m → ℤ) :
     p + (0, consEquivL ℝ m (0, angularPeriod j)) ∈ W := by
   obtain ⟨⟨t, u, ϑ⟩, hq, rfl⟩ := h.bijOn_chart.surjOn hp

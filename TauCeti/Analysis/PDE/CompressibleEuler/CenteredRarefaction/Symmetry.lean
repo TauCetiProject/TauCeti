@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.PDE.CompressibleEuler.CenteredRarefaction.Basic
+import TauCeti.Analysis.Calculus.FDeriv.ConstSMul
 import TauCeti.Analysis.Calculus.IntervalIntegral.Inverse
 import TauCeti.Analysis.PDE.CompressibleEuler.Dilation
 
@@ -19,8 +20,9 @@ Families of centered rarefaction waves are invariant under the translations
 `Λ = {0} × (2πℤ)ᵐ` because `k` is an integer. The time `t*` becomes `t* / k`, and the lift of the
 chart becomes `(t, u, ϑ) ↦ k⁻¹ X(k t, u, k ϑ)`.
 
-If the spacing `κ′` of the fronts of a family satisfies `κ′ / t → a(u)` for a positive function `a`
-of `u` alone, then the family parametrised by `∫₀ᵘ a` instead of `u` is centered.
+If the spacing `κ′` of the fronts of a family satisfying conditions 1–3 satisfies `κ′ / t → a(u)`
+for a positive function `a` of `u` alone, of class `Cᴺ` on `[0, u*]`, then the family parametrised
+by `∫₀ᵘ a` instead of `u` is centered.
 
 The main results are:
 
@@ -81,7 +83,7 @@ theorem rightFront_comp_smul_add (hk : 0 < k) (a : EuclideanSpace ℝ (Fin m)) :
       (fun q ↦ (k : ℝ) • q + (0, consEquivL ℝ m (0, a))) ⁻¹' rightFront e tstar Ur := by
   have hk' : (0 : ℝ) < k := Nat.cast_pos.2 hk
   rw [rightFront_def, rightFront_def, rightDomain_comp_smul_add hk,
-    characteristicBoundary_comp_smul_add hk', preimage_inter]
+    characteristicBoundary_preimage_smul_add hk', preimage_inter]
   simp only [mul_zero, add_zero]
   congr 1
   ext q
@@ -251,6 +253,43 @@ private theorem hasDerivAt_dilatedChart (h : IsRarefactionFoliation e N tstar us
     |>.const_smul (k : ℝ)⁻¹
   exact hd.congr_deriv (by simp [smul_smul, hk', chartDilation])
 
+/-- The pulled back wave lies in `{0 < t < t* / k}`, outside the domain of the pulled back right
+state. -/
+private theorem preimage_subset_rightDomain
+    (h : IsRarefactionFoliation e N tstar ustar Ur W U' X Y) (hk : 0 < k)
+    (a : EuclideanSpace ℝ (Fin m)) :
+    (fun q ↦ (k : ℝ) • q + (0, consEquivL ℝ m (0, a))) ⁻¹' W ⊆ (Ioo 0 (tstar / k) ×ˢ univ) \
+      rightDomain e (tstar / k) (fun q ↦ Ur ((k : ℝ) • q + (0, consEquivL ℝ m (0, a)))) := by
+  intro p hp
+  have hk' : (0 : ℝ) < k := Nat.cast_pos.2 hk
+  obtain ⟨⟨⟨h0, h1⟩, -⟩, h2⟩ := h.subset hp
+  simp only [Prod.fst_add, Prod.smul_fst, smul_eq_mul, add_zero] at h0 h1
+  exact ⟨⟨⟨pos_of_mul_pos_right h0 hk'.le, (lt_div_iff₀' hk').2 h1⟩, mem_univ _⟩,
+    by rwa [rightDomain_comp_smul_add hk]⟩
+
+/-- The pulled back chart preserves the time. -/
+private theorem dilatedChart_fst (h : IsRarefactionFoliation e N tstar ustar Ur W U' X Y)
+    (hk : 0 < k) (a : EuclideanSpace ℝ (Fin m)) {t u : ℝ} (ht : t ∈ Ico 0 (tstar / k))
+    (hu : u ∈ Icc 0 ustar) (ϑ : EuclideanSpace ℝ (Fin m)) :
+    (dilatedChart k a X (t, u, ϑ)).1 = t := by
+  have hq := (mapsTo_chartDilation (ustar := ustar) hk a).1
+    (show (t, u, ϑ) ∈ _ from ⟨ht, hu, mem_univ _⟩)
+  have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk.ne'
+  simp only [chartDilation] at hq
+  rw [dilatedChart_apply, Prod.smul_fst, Prod.fst_sub, h.chart_fst _ hq.1 _ hq.2.1]
+  simp [hk']
+
+/-- The inverse of the pulled back chart is of class `Cᴺ`. -/
+private theorem contDiffOn_dilatedChartSymm
+    (h : IsRarefactionFoliation e N tstar ustar Ur W U' X Y) (k : ℕ)
+    (a : EuclideanSpace ℝ (Fin m)) :
+    ContDiffOn ℝ N (dilatedChartSymm k a Y)
+      ((fun q ↦ (k : ℝ) • q + (0, consEquivL ℝ m (0, a))) ⁻¹' W) := by
+  have hY := h.contDiffOn_symm.comp (f := fun q ↦ (k : ℝ) • q + (0, consEquivL ℝ m (0, a)))
+    (by fun_prop) (mapsTo_preimage _ W)
+  exact (contDiffOn_const.mul hY.fst).prodMk
+    (hY.snd.fst.prodMk ((hY.snd.snd.sub contDiffOn_const).const_smul _))
+
 /-- **Conditions 1–3 are invariant under dilations by positive integers and angular
 translations.** -/
 theorem IsRarefactionFoliation.comp_smul_add
@@ -265,39 +304,25 @@ theorem IsRarefactionFoliation.comp_smul_add
   tstar_pos := div_pos h.tstar_pos (Nat.cast_pos.2 hk)
   ustar_pos := h.ustar_pos
   isSolution := h.isSolution.comp_smul_add (Nat.cast_ne_zero.2 hk.ne') _
-  subset p hp := by
-    have hk' : (0 : ℝ) < k := Nat.cast_pos.2 hk
-    obtain ⟨⟨⟨h0, h1⟩, -⟩, h2⟩ := h.subset hp
-    simp only [Prod.fst_add, Prod.smul_fst, smul_eq_mul, add_zero] at h0 h1
-    exact ⟨⟨⟨pos_of_mul_pos_right h0 hk'.le, (lt_div_iff₀' hk').2 h1⟩, mem_univ _⟩,
-      by rwa [rightDomain_comp_smul_add hk]⟩
+  subset := preimage_subset_rightDomain h hk a
   periodic p hp j := by
     simp only [smul_add_period]
     exact h.periodic _ hp _
   chart_periodic t ht u hu ϑ j := dilatedChart_add_period h hk a ht hu ϑ j
-  chart_fst t ht u hu ϑ := by
-    have hq := (mapsTo_chartDilation (ustar := ustar) hk a).1
-      (show (t, u, ϑ) ∈ _ from ⟨ht, hu, mem_univ _⟩)
-    have hk' : (k : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hk.ne'
-    simp only [chartDilation] at hq
-    rw [dilatedChart_apply, Prod.smul_fst, Prod.fst_sub, h.chart_fst _ hq.1 _ hq.2.1]
-    simp [hk']
+  chart_fst t ht u hu ϑ := dilatedChart_fst h hk a ht hu ϑ
   contDiffOn_chart := ((h.contDiffOn_chart.comp (contDiff_chartDilation k a).contDiffOn
     (mapsTo_chartDilation hk a).2).sub contDiffOn_const).const_smul _
   bijOn_chart := (bijOn_dilatedChart h hk a).1
   leftInvOn := (bijOn_dilatedChart h hk a).2
-  contDiffOn_symm := by
-    have hY := h.contDiffOn_symm.comp (f := fun q ↦ (k : ℝ) • q + (0, consEquivL ℝ m (0, a)))
-      (by fun_prop) (mapsTo_preimage _ W)
-    exact (contDiffOn_const.mul hY.fst).prodMk
-      (hY.snd.fst.prodMk ((hY.snd.snd.sub contDiffOn_const).const_smul _))
+  contDiffOn_symm := contDiffOn_dilatedChartSymm h k a
   isAcousticalFunction := by
     have hu := h.isAcousticalFunction.comp_smul_add h.isSolution.uniqueDiffOn
       (Nat.cast_pos.2 hk) (0, consEquivL ℝ m (0, a))
     simpa only [EquationOfState.acousticalCone_comp, dilatedChartSymm_apply] using hu
   setOf_eq_zero := by
     rw [rightFront_comp_smul_add hk, ← h.setOf_eq_zero]
-    rfl
+    ext p
+    simp only [mem_preimage, mem_ofPred_eq, dilatedChartSymm_apply]
   hasDerivAt_chart t ht u hu ϑ := hasDerivAt_dilatedChart h hk a ht hu ϑ
   continuousOn_chart := ((h.continuousOn_chart.comp
     (contDiff_chartDilation (N := 0) k a).continuous.continuousOn
@@ -380,81 +405,7 @@ end Dilation
 
 section Reparam
 
-/-- A solution on `s` of the differential equation `ψ′ = b(ψ)` with a `Cᴺ` right-hand side is of
-class `Cᴺ`. -/
-private theorem contDiffOn_of_hasDerivWithinAt_comp {s r : Set ℝ} (hs : UniqueDiffOn ℝ s)
-    {ψ b : ℝ → ℝ} (hψ : MapsTo ψ s r) (hb : ContDiffOn ℝ N b r)
-    (hd : ∀ x ∈ s, HasDerivWithinAt ψ (b (ψ x)) s x) : ContDiffOn ℝ N ψ s := by
-  refine contDiffOn_iff_forall_nat_le.2 fun n hn ↦ ?_
-  induction n with
-  | zero => exact contDiffOn_zero.2 fun x hx ↦ (hd x hx).continuousWithinAt
-  | succ n ih =>
-    have hn' : (n : ℕ∞) ≤ N :=
-      (by exact_mod_cast n.le_succ : (n : ℕ∞) ≤ (n + 1 : ℕ)).trans hn
-    push_cast
-    refine (contDiffOn_succ_iff_derivWithin hs).2 ⟨fun x hx ↦ (hd x hx).differentiableWithinAt,
-      by simp, ?_⟩
-    exact ((hb.of_le (mod_cast hn')).comp (ih hn') hψ).congr
-      fun x hx ↦ (hd x hx).derivWithin (hs x hx)
-
 variable {a : ℝ → ℝ}
-
-/-- The primitive of a continuous function on `[0, b]` has it as its derivative within `[0, b]`. -/
-private theorem hasDerivWithinAt_primitive {b : ℝ} (hb : 0 ≤ b) (ha : ContinuousOn a (Icc 0 b))
-    {u : ℝ} (hu : u ∈ Icc 0 b) : HasDerivWithinAt (fun u ↦ ∫ s in 0..u, a s) (a u) (Icc 0 b) u := by
-  have hw : Continuous fun t ↦ a (max 0 (min b t)) :=
-    ha.comp_continuous (by fun_prop) fun t ↦ ⟨le_max_left _ _, max_le hb (min_le_left _ _)⟩
-  have hwa (t : ℝ) (ht : t ∈ Icc 0 b) : a (max 0 (min b t)) = a t := by simp [ht.1, ht.2]
-  have h := (hw.integral_hasStrictDerivAt 0 u).hasDerivAt.hasDerivWithinAt (s := Icc 0 b)
-  rw [hwa u hu] at h
-  have hcongr (v : ℝ) (hv : v ∈ Icc 0 b) :
-      ∫ s in 0..v, a s = ∫ s in 0..v, a (max 0 (min b s)) :=
-    intervalIntegral.integral_congr fun s hs ↦ by
-      rw [uIcc_of_le hv.1] at hs
-      exact (hwa s ⟨hs.1, hs.2.trans hv.2⟩).symm
-  exact h.congr hcongr (hcongr u hu)
-
-/-- The primitive `A(u) = ∫₀ᵘ a` of a positive `Cᴺ` function on `[0, b]` maps `[0, b]` onto
-`[0, A(b)]`, and it is `C¹` and `Cᴺ` with a `Cᴺ` inverse `ψ`. -/
-private theorem exists_inverse_primitive {b : ℝ} (hb : 0 < b) (ha : ContDiffOn ℝ N a (Icc 0 b))
-    (hpos : ∀ u ∈ Icc 0 b, 0 < a u) :
-    0 < (∫ s in 0..b, a s) ∧
-      MapsTo (fun u ↦ ∫ s in 0..u, a s) (Icc 0 b) (Icc 0 (∫ s in 0..b, a s)) ∧
-      ContDiffOn ℝ 1 (fun u ↦ ∫ s in 0..u, a s) (Icc 0 b) ∧
-      ContDiffOn ℝ N (fun u ↦ ∫ s in 0..u, a s) (Icc 0 b) ∧
-      ∃ ψ : ℝ → ℝ, LeftInvOn ψ (fun u ↦ ∫ s in 0..u, a s) (Icc 0 b) ∧
-        RightInvOn ψ (fun u ↦ ∫ s in 0..u, a s) (Icc 0 (∫ s in 0..b, a s)) ∧
-        MapsTo ψ (Icc 0 (∫ s in 0..b, a s)) (Icc 0 b) ∧
-        ContDiffOn ℝ N ψ (Icc 0 (∫ s in 0..b, a s)) := by
-  set A := fun u ↦ ∫ s in 0..u, a s
-  have hd (u : ℝ) (hu : u ∈ Icc 0 b) : HasDerivWithinAt A (a u) (Icc 0 b) u :=
-    hasDerivWithinAt_primitive hb.le ha.continuousOn hu
-  have hunique := uniqueDiffOn_Icc hb
-  have hsucc {M : ℕ∞} (hM : ContDiffOn ℝ M a (Icc 0 b)) :
-      ContDiffOn ℝ (M + 1) A (Icc 0 b) :=
-    (contDiffOn_succ_iff_derivWithin hunique).2 ⟨fun u hu ↦ (hd u hu).differentiableWithinAt,
-      by simp, hM.congr fun u hu ↦ (hd u hu).derivWithin (hunique u hu)⟩
-  have hmono : MonotoneOn A (Icc 0 b) :=
-    monotoneOn_of_hasDerivWithinAt_nonneg (convex_Icc 0 b)
-      (fun u hu ↦ (hd u hu).continuousWithinAt)
-      (fun u hu ↦ (hd u (interior_subset hu)).mono interior_subset)
-      fun u hu ↦ (hpos u (interior_subset hu)).le
-  have hA0 : A 0 = 0 := intervalIntegral.integral_same
-  have h0 : (0 : ℝ) ∈ Icc 0 b := ⟨le_rfl, hb.le⟩
-  have hb' : b ∈ Icc 0 b := ⟨hb.le, le_rfl⟩
-  have hmaps : MapsTo A (Icc 0 b) (Icc 0 (A b)) := fun u hu ↦
-    ⟨hA0 ▸ hmono h0 hu hu.1, hmono hu hb' hu.2⟩
-  obtain ⟨ψ, -, -, hψ, hψ'⟩ := exists_contDiff_inverse_intervalIntegral hb.le ha.continuousOn hpos
-  have hAb : 0 < A b := by
-    refine lt_of_le_of_ne (hmaps hb').1 fun h ↦ hb.ne ?_
-    have h1 : ψ (A 0) = ψ (A b) := congrArg ψ (hA0.trans h)
-    rwa [show ψ (A 0) = 0 from hψ 0 h0, show ψ (A b) = b from hψ b hb'] at h1
-  refine ⟨hAb, hmaps, ?_, (hsucc ha).of_le (by simp), ψ, hψ, fun w hw ↦ (hψ' w hw).2.1,
-    fun w hw ↦ (hψ' w hw).1, ?_⟩
-  · simpa using hsucc (M := 0) (contDiffOn_zero.2 ha.continuousOn)
-  · exact contDiffOn_of_hasDerivWithinAt_comp (b := fun u ↦ (a u)⁻¹) (uniqueDiffOn_Icc hAb)
-      (fun w hw ↦ (hψ' w hw).1) (ha.inv fun u hu ↦ (hpos u hu).ne')
-      fun w hw ↦ (hψ' w hw).2.2.hasDerivWithinAt
 
 /-- The differential of the acoustical function `∫₀ᵘ a`, `u = u′`. -/
 private theorem fderivWithin_primitive_comp
@@ -462,7 +413,7 @@ private theorem fderivWithin_primitive_comp
     {p : ℝ × EuclideanSpace ℝ (Fin (m + 1))} (hp : p ∈ W) :
     fderivWithin ℝ (fun p ↦ ∫ s in 0..(Y p).2.1, a s) W p =
       a (Y p).2.1 • fderivWithin ℝ (fun p ↦ (Y p).2.1) W p := by
-  have hA := hasDerivWithinAt_primitive h.ustar_pos.le ha (h.mapsTo_symm hp).2.1
+  have hA := TauCeti.intervalIntegral.hasDerivWithinAt_primitive_Icc ha (h.mapsTo_symm hp).2.1
   have hd := hA.comp_hasFDerivWithinAt (f := fun p ↦ (Y p).2.1) p
     (h.isAcousticalFunction.contDiffOn.differentiableOn one_ne_zero p hp).hasFDerivWithinAt
     fun _ hq ↦ (h.mapsTo_symm hq).2.1
@@ -473,7 +424,9 @@ private theorem isAcousticalFunction_primitive_comp
     (h : IsRarefactionFoliation e N tstar ustar Ur W U' X Y) (ha : ContDiffOn ℝ N a (Icc 0 ustar))
     (hpos : ∀ u ∈ Icc 0 ustar, 0 < a u) :
     IsAcousticalFunction (e.acousticalCone U') W fun p ↦ ∫ s in 0..(Y p).2.1, a s := by
-  obtain ⟨-, -, hA₁, -⟩ := exists_inverse_primitive h.ustar_pos ha hpos
+  have hA₁ : ContDiffOn ℝ 1 (fun u ↦ ∫ s in 0..u, a s) (Icc 0 ustar) := by
+    simpa using TauCeti.intervalIntegral.contDiffOn_primitive_Icc (n := 0) h.ustar_pos
+      (contDiffOn_zero.2 ha.continuousOn)
   have hu := h.isAcousticalFunction
   have hap (p) (hp : p ∈ W) : 0 < a (Y p).2.1 := hpos _ (h.mapsTo_symm hp).2.1
   refine ⟨hA₁.comp hu.contDiffOn fun p hp ↦ (h.mapsTo_symm hp).2.1, fun p hp ↦ ?_, fun p hp ↦ ?_⟩
@@ -483,10 +436,23 @@ private theorem isAcousticalFunction_primitive_comp
       Real.norm_of_nonneg (hap p hp).le, smul_apply, hu.fderivWithin_apply_eq p hp, smul_eq_mul]
     ring
 
+/-- The change of parameters `(t, w, ϑ) ↦ (t, ψ w, ϑ)` for an inverse `ψ` of `A` on `[0, b]`. -/
+private theorem bijOn_reparam (I : Set ℝ) {A ψ : ℝ → ℝ} {b b' : ℝ}
+    (hψl : LeftInvOn ψ A (Icc 0 b)) (hψr : RightInvOn ψ A (Icc 0 b'))
+    (hψm : MapsTo ψ (Icc 0 b') (Icc 0 b)) (hAm : MapsTo A (Icc 0 b) (Icc 0 b')) :
+    BijOn (fun q : ℝ × ℝ × EuclideanSpace ℝ (Fin m) ↦ (q.1, ψ q.2.1, q.2.2))
+      (I ×ˢ Icc 0 b' ×ˢ univ) (I ×ˢ Icc 0 b ×ˢ univ) := by
+  refine InvOn.bijOn (f' := fun q ↦ (q.1, A q.2.1, q.2.2)) ⟨fun q hq ↦ ?_, fun q hq ↦ ?_⟩
+    (fun q hq ↦ ⟨hq.1, hψm hq.2.1, hq.2.2⟩) fun q hq ↦ ⟨hq.1, hAm hq.2.1, hq.2.2⟩
+  · exact Prod.ext rfl (Prod.ext (hψr hq.2.1) rfl)
+  · exact Prod.ext rfl (Prod.ext (hψl hq.2.1) rfl)
+
 /-- Conditions 1–3 are preserved when `u` is replaced by `∫₀ᵘ a`. -/
 private theorem IsRarefactionFoliation.reparam
     (h : IsRarefactionFoliation e N tstar ustar Ur W U' X Y) (ha : ContDiffOn ℝ N a (Icc 0 ustar))
-    (hpos : ∀ u ∈ Icc 0 ustar, 0 < a u) {ψ : ℝ → ℝ}
+    (hpos : ∀ u ∈ Icc 0 ustar, 0 < a u)
+    (hAm : MapsTo (fun u ↦ ∫ s in 0..u, a s) (Icc 0 ustar) (Icc 0 (∫ s in 0..ustar, a s)))
+    {ψ : ℝ → ℝ}
     (hψl : LeftInvOn ψ (fun u ↦ ∫ s in 0..u, a s) (Icc 0 ustar))
     (hψr : RightInvOn ψ (fun u ↦ ∫ s in 0..u, a s) (Icc 0 (∫ s in 0..ustar, a s)))
     (hψm : MapsTo ψ (Icc 0 (∫ s in 0..ustar, a s)) (Icc 0 ustar))
@@ -494,7 +460,11 @@ private theorem IsRarefactionFoliation.reparam
     IsRarefactionFoliation e N tstar (∫ s in 0..ustar, a s) Ur W U'
       (fun q ↦ X (q.1, ψ q.2.1, q.2.2))
       (fun p ↦ ((Y p).1, ∫ s in 0..(Y p).2.1, a s, (Y p).2.2)) := by
-  obtain ⟨hL, hAm, -, hAN, -⟩ := exists_inverse_primitive h.ustar_pos ha hpos
+  have hL : 0 < ∫ s in 0..ustar, a s :=
+    intervalIntegral.intervalIntegral_pos_of_pos_on
+      (ha.continuousOn.intervalIntegrable_of_Icc h.ustar_pos.le)
+      (fun u hu ↦ hpos u (Ioo_subset_Icc_self hu)) h.ustar_pos
+  have hAN := (TauCeti.intervalIntegral.contDiffOn_primitive_Icc h.ustar_pos ha).of_le le_self_add
   have hmaps (I : Set ℝ) : MapsTo (fun q : ℝ × ℝ × EuclideanSpace ℝ (Fin m) ↦
       (q.1, ψ q.2.1, q.2.2)) (I ×ˢ Icc 0 (∫ s in 0..ustar, a s) ×ˢ univ)
       (I ×ˢ Icc 0 ustar ×ˢ univ) := fun q hq ↦ ⟨hq.1, hψm hq.2.1, hq.2.2⟩
@@ -504,20 +474,13 @@ private theorem IsRarefactionFoliation.reparam
       (t := Icc 0 (∫ s in 0..ustar, a s)) (s := I ×ˢ Icc 0 (∫ s in 0..ustar, a s) ×ˢ univ)
       contDiff_snd.fst.contDiffOn fun q hq ↦ hq.2.1).prodMk
       contDiff_snd.snd.contDiffOn)
-  have hbij : BijOn (fun q : ℝ × ℝ × EuclideanSpace ℝ (Fin m) ↦ (q.1, ψ q.2.1, q.2.2))
-      (Ioo 0 tstar ×ˢ Icc 0 (∫ s in 0..ustar, a s) ×ˢ univ)
-      (Ioo 0 tstar ×ˢ Icc 0 ustar ×ˢ univ) := by
-    refine InvOn.bijOn (f' := fun q ↦ (q.1, ∫ s in 0..q.2.1, a s, q.2.2))
-      ⟨fun q hq ↦ ?_, fun q hq ↦ ?_⟩ (hmaps _) fun q hq ↦ ⟨hq.1, hAm hq.2.1, hq.2.2⟩
-    · exact Prod.ext rfl (Prod.ext (hψr hq.2.1) rfl)
-    · exact Prod.ext rfl (Prod.ext (hψl hq.2.1) rfl)
   exact
   { h with
     ustar_pos := hL
     chart_periodic := fun t ht w hw ↦ h.chart_periodic t ht _ (hψm hw)
     chart_fst := fun t ht w hw ↦ h.chart_fst t ht _ (hψm hw)
     contDiffOn_chart := h.contDiffOn_chart.comp (hsmooth _) (hmaps _)
-    bijOn_chart := h.bijOn_chart.comp hbij
+    bijOn_chart := h.bijOn_chart.comp (bijOn_reparam _ hψl hψr hψm hAm)
     leftInvOn := fun q hq ↦ by
       simp only [h.leftInvOn (hmaps _ hq)]
       exact Prod.ext rfl (Prod.ext (hψr hq.2.1) rfl)
@@ -559,8 +522,9 @@ theorem IsRarefactionFoliation.exists_isCenteredRarefaction_reparam
       IsCenteredRarefaction e N tstar (∫ s in 0..ustar, a s) Ur W U'
         (fun q ↦ X (q.1, ψ q.2.1, q.2.2))
         (fun p ↦ ((Y p).1, ∫ s in 0..(Y p).2.1, a s, (Y p).2.2)) := by
-  obtain ⟨-, -, -, -, ψ, hψl, hψr, hψm, hψN⟩ := exists_inverse_primitive h.ustar_pos ha hpos
-  refine ⟨ψ, hψl, h.reparam ha hpos hψl hψr hψm hψN, fun w hw ϑ ↦ ?_⟩
+  obtain ⟨ψ, hAm, hψm, ⟨hψl, hψr⟩, hψN⟩ :=
+    exists_contDiffOn_inverse_intervalIntegral h.ustar_pos.le ha hpos
+  refine ⟨ψ, hψl, h.reparam ha hpos hAm hψl hψr hψm hψN, fun w hw ϑ ↦ ?_⟩
   have hu := hψm hw
   have key := (hlim _ hu ϑ).const_mul (a (ψ w))⁻¹
   rw [inv_mul_cancel₀ (hpos _ hu).ne'] at key
