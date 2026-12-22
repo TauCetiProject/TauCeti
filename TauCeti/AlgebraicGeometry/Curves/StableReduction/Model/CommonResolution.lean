@@ -39,8 +39,8 @@ space of a model (`TauCeti.Model.ofModification`).
 
 ## References
 
-* Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford University Press, 2002, Chapters 8
-  and 9 (models of curves and desingularization of fibred surfaces).
+* Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford University Press, 2002, Chapter 10
+  (models of curves) and Section 9.2 (birational morphisms of regular fibred surfaces).
 * The Stacks Project, Section 55.8, Models.
 -/
 

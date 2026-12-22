@@ -111,7 +111,6 @@ theorem Scheme.Hom.exists_isRegularPointTower_comp_eq_toBase {X W : Scheme.{u}} 
         exact ((specializes_iff_mem_closure.mpr hy).map p.continuous).mem_closed
           (p.centre_subset_closedPoints hX hη.1) rfl)
       (fun _ _ ↦ inferInstance) (fun η hη ↦ p.ringKrullDim_stalk_eq_two_of_mem_centre hX hη.1)
-  have := hT.isIntegral
   have := hT.isRegular
   have := hT.isModification_toBase
   have : IsNoetherian Z := isNoetherian_of_finiteType T.toBase

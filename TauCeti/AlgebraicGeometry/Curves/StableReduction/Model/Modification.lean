@@ -13,15 +13,13 @@ public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.Fibers.SchematicDensity
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.IsoLocus
-import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 
 /-!
 # Modifications of models
 
 Let `R` be a discrete valuation ring with fraction field `K`, and let `C` be a scheme over `K`. A
 morphism from a proper model of `C` to a separated one is a modification of total spaces
-(`TauCeti.Model.isModification_hom`), and the total space of a model of a curve has dimension at
-most two (`TauCeti.Model.topologicalKrullDim_total_le`).
+(`TauCeti.Model.isModification_hom`).
 
 Conversely, a modification `g : Z ⟶ M.total` from a reduced scheme which is an isomorphism over
 the generic fibre of `M` makes `Z` the total space of a model of `C`
@@ -40,15 +38,13 @@ codimension at least two, while the points of the generic fibre have codimension
 
 * `TauCeti.Model.isModification_hom`: a morphism from a proper model to a separated model is a
   modification of total spaces.
-* `TauCeti.Model.topologicalKrullDim_total_le`: the total space of a model of a scheme of dimension
-  at most `d` has dimension at most `d + 1`; for a curve, at most two.
 * `TauCeti.Model.range_genericι_subset_isoLocus`: a modification of the normal total space of a
   model of a curve is an isomorphism over the generic fibre.
 
 ## References
 
-* Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford University Press, 2002, Chapters 8
-  and 9 (models of curves and desingularization of fibred surfaces).
+* Q. Liu, *Algebraic Geometry and Arithmetic Curves*, Oxford University Press, 2002, Chapter 10
+  (models of curves).
 * The Stacks Project, Section 55.8, Models.
 -/
 
@@ -98,16 +94,6 @@ theorem isModification_hom {M N : Model R K C toK} [M.IsProper] [IsSeparated N.t
   refine ⟨⟨U, N.genericι.denseRange.mono (by simp [U]), ?_, ‹_›⟩⟩
   rw [← Scheme.Opens.range_ι, hpre]
   exact M.genericι.denseRange
-
-/-- **The dimension of the total space of a model.** If the generic fibre has dimension at most
-`d`, the total space of a model has dimension at most `d + 1`; the total space of a model of a
-curve is a surface. -/
-theorem topologicalKrullDim_total_le (M : Model R K C toK) {d : ℕ}
-    [AlgebraicGeometry.RelativeDimensionLE d toK] : topologicalKrullDim M.total ≤ (d + 1 : ℕ) := by
-  have := M.isNoetherian_total
-  refine (topologicalKrullDim_le_add_of_relativeDimensionLE (d := d) M.toBase).trans ?_
-  rw [topologicalKrullDim_Spec, IsDiscreteValuationRing.ringKrullDim_eq_one, add_comm]
-  exact_mod_cast le_rfl
 
 /-- **The generic fibre lies in the iso locus of a modification.** For a model `M` of a curve
 whose total space is normal and integral, every modification `g : Z ⟶ M.total` with reduced

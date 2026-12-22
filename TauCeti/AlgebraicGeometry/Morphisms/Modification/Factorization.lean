@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Morphisms.IsoLocus
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
+import TauCeti.AlgebraicGeometry.Birational.Irreducible
 import TauCeti.AlgebraicGeometry.Fibers.MorphismProperties
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Composition
@@ -119,18 +120,24 @@ private theorem apply_closedPoint_eq_of_comp_eq {X W Z Γ : Scheme.{u}} [IsReduc
   exact (Scheme.Hom.comp_apply ℓ fst _).trans (congrArg fst hℓγ)
 
 /-- **A modification separating the contracted curves factors through.** Let `p : W ⟶ X` be a
-modification from a normal scheme of dimension at most two and `q : Z ⟶ X` a modification from a
-normal Noetherian integral scheme. Suppose that for every non-closed point `η` of codimension one
-of `W` over the centre of `p`, the morphism `Spec 𝒪_{W,η} ⟶ X` lifts to `Z` with a centre which
-is not closed. Then `q` factors through `p`. -/
+modification from a normal Noetherian scheme of dimension at most two and `q : Z ⟶ X` a
+modification from a normal Noetherian scheme, over an integral `X`; both sources are then
+integral. Suppose that for every non-closed point `η` of codimension one of `W` over the centre of
+`p`, the morphism `Spec 𝒪_{W,η} ⟶ X` lifts to `Z` with a centre which is not closed. Then `q`
+factors through `p`. -/
 theorem Scheme.Hom.exists_comp_eq_of_forall_lift_not_isClosed {X W Z : Scheme.{u}}
-    [IsIntegral X] [IsIntegral W] [IsNoetherian W] [IsNormalScheme W]
-    (hW : topologicalKrullDim W ≤ 2) (p : W ⟶ X) [IsModification p] [IsIntegral Z]
+    [IsIntegral X] [IsNoetherian W] [IsNormalScheme W]
+    (hW : topologicalKrullDim W ≤ 2) (p : W ⟶ X) [IsModification p]
     [IsNoetherian Z] [IsNormalScheme Z] (q : Z ⟶ X) [IsModification q]
     (hq : ∀ η : W, p η ∈ p.centre → coheight η = 1 → ¬ IsClosed ({η} : Set W) →
       ∃ t : Spec (W.presheaf.stalk η) ⟶ Z, t ≫ q = W.fromSpecStalk η ≫ p ∧
         ¬ IsClosed {t (closedPoint (W.presheaf.stalk η))}) :
     ∃ g : Z ⟶ W, g ≫ p = q := by
+  -- `W` and `Z` are integral: reduced, being normal, and birational to `X`.
+  have := (IsModification.birational p).irreducibleSpace
+  have := (IsModification.birational q).irreducibleSpace
+  have : IsIntegral W := isIntegral_of_irreducibleSpace_of_isReduced W
+  have : IsIntegral Z := isIntegral_of_irreducibleSpace_of_isReduced Z
   -- The inverse of `p` over its iso locus, pulled back to `Z`, and its graph closure `Γ`.
   let U : Z.Opens := q ⁻¹ᵁ p.isoLocus
   let g : U.toScheme ⟶ W := p.liftOfRangeSubsetIsoLocus (U.ι ≫ q) (by

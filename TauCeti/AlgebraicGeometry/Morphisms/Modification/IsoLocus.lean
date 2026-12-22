@@ -190,8 +190,9 @@ theorem mem_isoLocus_of_finite_preimage_singleton (y : Y) (hy : (f ⁻¹' {y}).F
 /-- **The fibre over a point of the centre has a non-closed point.** For a modification with
 Noetherian reduced source and normal integral target, the fibre over a closed point of the centre
 is infinite, by Zariski's main theorem, so as a closed subset of a Noetherian scheme it contains a
-point which is not closed: the generic point of a curve contracted by `f`. Over a point which is
-not closed, no point is closed, as `f` is a closed map. -/
+point which is not closed, for example the generic point of an irreducible component of
+positive dimension of the fibre. Over a point which is not closed, no point is closed, as `f` is a
+closed map. -/
 theorem exists_not_isClosed_of_mem_centre [IsNoetherian X] {y : Y} (hy : y ∈ f.centre) :
     ∃ x : X, f x = y ∧ ¬ IsClosed ({x} : Set X) := by
   by_cases hcl : IsClosed ({y} : Set Y)
