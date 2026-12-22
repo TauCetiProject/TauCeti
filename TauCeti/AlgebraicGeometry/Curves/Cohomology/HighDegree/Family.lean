@@ -166,21 +166,9 @@ theorem InvertibleSheaf.exists_section_fiberι_ne_zero (L : InvertibleSheaf X)
     (hL : ∀ q : PrimeSpectrum R, q.asIdeal.IsMaximal →
       2 * (finrank k (Cohomology (InvertibleSheaf.trivial C).obj 1) : ℤ) - 2 <
         (L.residueFiber q).eulerDegree q.asIdeal.ResidueField) :
-    ∃ s : Γ(L.obj, ⊤), ((X ↘ Spec (.of R)).fiberι p).pullbackSections L.obj ⊤ s ≠ 0 := by
-  let y : Spec (.of R) := p
-  let π := X ↘ Spec (.of R)
-  let K := (Spec (.of R)).residueField y
-  let _ := π.fiberOverSpecResidueField y
-  let _ : Algebra R K := (Spec.preimage ((Spec (.of R)).fromSpecResidueField y)).hom.toAlgebra
-  have hmap : Spec.algebraMap R K = (Spec (.of R)).fromSpecResidueField y :=
-    Spec.map_preimage _
-  have HF : IsPullback (π.fiberι y) (π.fiber y ↘ Spec (.of K)) π (Spec.algebraMap R K) := by
-    rw [hmap]
-    exact IsPullback.of_hasPullback _ _
-  have : Nontrivial (Cohomology ((Scheme.Modules.pullback (π.fiberι y)).obj L.obj) 0) :=
-    Module.nontrivial_of_finrank_pos ((fiberCohomologyFinrank_def L.obj π 0 y) ▸ hp)
-  exact exists_pullbackSections_ne_zero_of_surjective_cohomologyBaseChange_zero HF.toCommSq L.obj
-    (L.bijective_cohomologyBaseChange_zero_of_curve_baseChange hX HF hL).surjective
+    ∃ s : Γ(L.obj, ⊤), ((X ↘ Spec (.of R)).fiberι p).pullbackSections L.obj ⊤ s ≠ 0 :=
+  exists_pullbackSections_fiberι_ne_zero_of_surjective_cohomologyBaseChange_zero L.obj p hp
+    fun H ↦ (L.bijective_cohomologyBaseChange_zero_of_curve_baseChange hX H hL).surjective
 
 /-- At a high-degree residue fibre the rank of zeroth cohomology is its degree plus one
 minus the genus. The degree condition is imposed at the chosen prime. -/
