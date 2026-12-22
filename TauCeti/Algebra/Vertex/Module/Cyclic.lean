@@ -84,15 +84,11 @@ theorem stableClosure_span (B : A.WeakModule M) (s : Set M) :
       exact Submodule.subset_span ⟨x, hx, A.vacuum, -1, by simp [B.field_vacuum]⟩
     · rw [isStable_iff]
       intro a n y hy
-      induction hy using Submodule.span_induction with
-      | mem y hy =>
-        obtain ⟨x, hx, b, m, rfl⟩ := hy
-        refine Submodule.span_mono ?_ (B.ncoeff_ncoeff_apply_mem_span a b n m x)
-        rintro _ ⟨c, rfl⟩
-        exact ⟨x, hx, c.1, c.2, rfl⟩
-      | zero => simp
-      | add y z _ _ hy hz => simpa using add_mem hy hz
-      | smul r y _ hy => simpa using Submodule.smul_mem _ r hy
+      refine (Submodule.map_span_le _ _ _).2 ?_ (Submodule.mem_map_of_mem hy)
+      rintro _ ⟨x, hx, b, m, rfl⟩
+      refine Submodule.span_mono ?_ (B.ncoeff_ncoeff_apply_mem_span a b n m x)
+      rintro _ ⟨c, rfl⟩
+      exact ⟨x, hx, c.1, c.2, rfl⟩
   · rw [Submodule.span_le]
     rintro _ ⟨x, hx, a, n, rfl⟩
     exact (B.isStable_iff _).1 (B.isStable_stableClosure _) a n x

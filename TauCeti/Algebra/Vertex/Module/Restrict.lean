@@ -24,8 +24,9 @@ support reasoning about generated relations. Stability, restriction and stable c
 are compatible with pullback along a vertex-algebra morphism; a surjective state map
 reflects stability and preserves the generated stable subspace.
 
-Stable subspaces of a restricted weak module correspond to stable subspaces of the ambient
-module, and generated stable subspaces may be computed in either.
+Stable subspaces of the restriction to a stable subspace `p` correspond to the stable subspaces
+of the ambient module contained in `p`. The stable closure of a subspace of `p` may be computed
+in either module.
 
 -/
 
@@ -120,10 +121,8 @@ theorem isStable_restrict_iff (B : A.WeakModule M) (p : Submodule R M) (hp : B.I
 weak module on `p`. -/
 theorem IsStable.comap_subtype {B : A.WeakModule M} {p q : Submodule R M} (hq : B.IsStable q)
     (hp : B.IsStable p) : (B.restrict p hp).IsStable (q.comap p.subtype) := by
-  rw [isStable_iff]
-  intro a n x hx
-  rw [Submodule.mem_comap, Submodule.subtype_apply, coe_ncoeff_restrict_apply]
-  exact (B.isStable_iff q).1 hq a n x hx
+  rw [isStable_restrict_iff, Submodule.map_comap_subtype]
+  exact hp.inf hq
 
 /-- The smallest all-mode stable subspace containing a given linear subspace. -/
 def stableClosure (B : A.WeakModule M) (p : Submodule R M) : Submodule R M :=

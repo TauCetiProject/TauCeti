@@ -26,6 +26,11 @@ stable subspaces of `M` is at most `∑ α ∈ D, dim M_α`.
 No rationality or `C₂`-cofiniteness hypothesis is used. The existence of a finite detecting set
 is not proved here.
 
+The existence of simple subquotients and the detection of nonzero modules, injectivity,
+surjectivity and isomorphisms follow `FusionImpliesPivotal/SimpleSupport.lean` and
+`FusionImpliesPivotal/DetectWeights.lean` in the Lean project `fusion-implies-pivotal`,
+developed with Codex GPT-6.
+
 ## Main definitions
 
 * `TauCeti.VertexOperatorAlgebraAxioms.DetectsSimpleModules`: a set of weights meets the
@@ -41,8 +46,11 @@ is not proved here.
   detection of strict inclusions of stable subspaces.
 * `TauCeti.VertexOperatorAlgebraAxioms.DetectsSimpleModules.bijective_iff`: detection of
   bijective morphisms.
-* `TauCeti.VertexOperatorAlgebraAxioms.DetectsSimpleModules.length_le_sum_finrank`: the bound
-  on lengths of chains of stable subspaces.
+* `TauCeti.FormalVertexAxioms.WeakModule.length_le_sum_finrank`: the bound on lengths of chains
+  of stable subspaces of a weak module by any finite detecting family of finite-dimensional
+  subspaces.
+* `TauCeti.VertexOperatorAlgebraAxioms.DetectsSimpleModules.length_le_sum_finrank`: the bound by
+  the dimensions of the weight spaces of an ordinary module.
 
 ## References
 
@@ -62,13 +70,35 @@ variable {K V : Type*} {M : Type u} {N : Type w} [Field K] [CharZero K]
 
 namespace FormalVertexAxioms.WeakModule
 
-variable {B : A.WeakModule M}
+/-- **Dimension bound on chains of stable subspaces.** Let `W i`, for `i` in a finite set `D`, be
+finite-dimensional subspaces of a weak module such that a strict inclusion of stable subspaces
+always changes the intersection with some `W i`. Then every strictly increasing chain of stable
+subspaces has length at most the sum of the dimensions of the `W i`. -/
+theorem length_le_sum_finrank {F U X ι : Type*} [Field F] [AddCommGroup U] [Module F U]
+    [AddCommGroup X] [Module F X] {A : FormalVertexAxioms F U} (B : A.WeakModule X)
+    (D : Finset ι) (W : ι → Submodule F X) (hW : ∀ i ∈ D, FiniteDimensional F (W i))
+    (hD : ∀ P Q : Submodule F X, B.IsStable P → B.IsStable Q → P < Q →
+      ∃ i ∈ D, P ⊓ W i ≠ Q ⊓ W i)
+    (s : LTSeries {P : Submodule F X // B.IsStable P}) :
+    s.length ≤ ∑ i ∈ D, Module.finrank F (W i) := by
+  have hmono : StrictMono fun P : {P : Submodule F X // B.IsStable P} ↦
+      ∑ i ∈ D, Module.finrank F ↥(P.val ⊓ W i) := by
+    intro P Q hPQ
+    obtain ⟨i, hi, hne⟩ := hD P Q P.property Q.property hPQ
+    have hle (j : ι) : P.val ⊓ W j ≤ Q.val ⊓ W j := inf_le_inf_right _ hPQ.le
+    refine Finset.sum_lt_sum (fun j hj ↦ ?_) ⟨i, hi, ?_⟩
+    · have := hW j hj
+      exact Submodule.finrank_mono (hle j)
+    · have := hW i hi
+      exact Submodule.finrank_lt_finrank_of_lt ((hle i).lt_of_ne hne)
+  calc
+    s.length ≤ (s.map _ hmono).last :=
+      (Nat.le_add_left _ _).trans (s.map _ hmono).head_add_length_le_nat
+    _ ≤ _ := Finset.sum_le_sum fun i hi ↦
+      have := hW i hi
+      Submodule.finrank_mono inf_le_right
 
-/-- A nonzero ordinary module has a weight. -/
-theorem IsOrdinary.exists_weightSpace_ne_bot [Nontrivial M] (hB : B.IsOrdinary) :
-    ∃ α, B.weightSpace α ≠ ⊥ := by
-  by_contra! h
-  exact bot_ne_top (α := Submodule K M) (by simpa [h] using hB.iSup_weightSpace_eq_top)
+variable {B : A.WeakModule M}
 
 /-- **Every weight occurs in a simple subquotient.** If `α` is a weight of an ordinary module,
 then some simple ordinary subquotient has weight `α`, and all weights of that subquotient are
@@ -92,34 +122,6 @@ theorem IsOrdinary.exists_isSimple_subquotient (hB : B.IsOrdinary) {α : K}
   · rw [(hB.restrict hP).weightSpace_quotient hQ, weightSpace_restrict, hβ,
       Submodule.comap_bot, Submodule.ker_subtype, Submodule.map_bot]
 
-/-- **Weight bound on chains of stable subspaces.** Suppose that nested stable subspaces of a weak
-module which agree in the weights of a finite set `D` are equal, and that the weight spaces of
-weight in `D` are finite-dimensional. Then every strictly increasing chain of stable subspaces
-has length at most the sum of the dimensions of these weight spaces. -/
-theorem length_le_sum_finrank_weightSpace (D : Finset K)
-    (hfin : ∀ α ∈ D, FiniteDimensional K (B.weightSpace α))
-    (hD : ∀ P Q : Submodule K M, B.IsStable P → B.IsStable Q → P < Q →
-      ∃ α ∈ D, P ⊓ B.weightSpace α ≠ Q ⊓ B.weightSpace α)
-    (s : LTSeries {P : Submodule K M // B.IsStable P}) :
-    s.length ≤ ∑ α ∈ D, Module.finrank K (B.weightSpace α) := by
-  have hmono : StrictMono fun P : {P : Submodule K M // B.IsStable P} ↦
-      ∑ α ∈ D, Module.finrank K ↥(P.val ⊓ B.weightSpace α) := by
-    intro P Q hPQ
-    obtain ⟨α, hα, hne⟩ := hD P Q P.property Q.property hPQ
-    have hle (β : K) : P.val ⊓ B.weightSpace β ≤ Q.val ⊓ B.weightSpace β :=
-      inf_le_inf_right _ hPQ.le
-    refine Finset.sum_lt_sum (fun β hβ ↦ ?_) ⟨α, hα, ?_⟩
-    · have := hfin β hβ
-      exact Submodule.finrank_mono (hle β)
-    · have := hfin α hα
-      exact Submodule.finrank_lt_finrank_of_lt ((hle α).lt_of_ne hne)
-  calc
-    s.length ≤ (s.map _ hmono).last :=
-      (Nat.le_add_left _ _).trans (s.map _ hmono).head_add_length_le_nat
-    _ ≤ _ := Finset.sum_le_sum fun α hα ↦
-      have := hfin α hα
-      Submodule.finrank_mono inf_le_right
-
 end FormalVertexAxioms.WeakModule
 
 namespace VertexOperatorAlgebraAxioms
@@ -132,7 +134,16 @@ def DetectsSimpleModules (A : VertexOperatorAlgebraAxioms K V) (D : Set K) : Pro
   ∀ (S : Type u) [AddCommGroup S] [Module K S] (C : A.WeakModule S),
     C.IsSimple → C.IsOrdinary → ∃ α ∈ D, C.weightSpace α ≠ ⊥
 
+/-- A set `D` of weights detects simple modules exactly when every simple ordinary module has a
+weight in `D`. -/
+theorem detectsSimpleModules_iff {D : Set K} :
+    DetectsSimpleModules.{u} A D ↔
+      ∀ (S : Type u) [AddCommGroup S] [Module K S] (C : A.WeakModule S),
+        C.IsSimple → C.IsOrdinary → ∃ α ∈ D, C.weightSpace α ≠ ⊥ :=
+  Iff.rfl
+
 /-- The set of all weights detects simple modules. -/
+@[simp]
 theorem detectsSimpleModules_univ (A : VertexOperatorAlgebraAxioms K V) :
     DetectsSimpleModules.{u} A Set.univ := fun _ _ _ _ hC hC' ↦
   have := hC.nontrivial
@@ -185,10 +196,7 @@ theorem injective_iff (hD : DetectsSimpleModules.{u} A D) (hB : B.IsOrdinary) (f
   refine ⟨fun h α _ ↦ Hom.injective_weightSpaceMap h α, fun h ↦ ?_⟩
   rw [← Hom.coe_toLinearMap, ← LinearMap.ker_eq_bot, eq_bot_iff,
     hD.le_iff_inf_weightSpace_le hB f.isStable_ker B.isStable_bot]
-  intro α hα x hx
-  have hx0 : (⟨x, hx.2⟩ : B.weightSpace α) = 0 :=
-    h α hα (Subtype.ext (by simpa using hx.1))
-  simpa using congrArg Subtype.val hx0
+  exact fun α hα ↦ disjoint_iff_inf_le.1 ((f.injective_weightSpaceMap_iff α).1 (h α hα)).symm
 
 /-- A morphism of ordinary modules is surjective exactly when it is surjective on the weight
 spaces of weight in a detecting set. -/
@@ -198,9 +206,8 @@ theorem surjective_iff (hD : DetectsSimpleModules.{w} A D) (hB : B.IsOrdinary)
   refine ⟨fun h α _ ↦ hB.surjective_weightSpaceMap h α, fun h ↦ ?_⟩
   rw [← Hom.coe_toLinearMap, ← LinearMap.range_eq_top, eq_top_iff,
     hD.le_iff_inf_weightSpace_le hC C.isStable_top f.isStable_range]
-  intro α hα y hy
-  obtain ⟨x, hx⟩ := h α hα ⟨y, hy.2⟩
-  exact ⟨x, by simpa using congrArg Subtype.val hx⟩
+  exact fun α hα ↦ inf_le_right.trans
+    ((f.surjective_weightSpaceMap_iff α).1 (h α hα)).subset_range
 
 /-- **Detection of isomorphisms.** A morphism of ordinary modules is bijective exactly when it is
 bijective on the weight spaces of weight in a detecting set. -/
@@ -215,7 +222,7 @@ strictly increasing chain of stable subspaces of an ordinary module `M` has leng
 theorem length_le_sum_finrank {D : Finset K} (hD : DetectsSimpleModules.{u} A (D : Set K))
     (hB : B.IsOrdinary) (s : LTSeries {P : Submodule K M // B.IsStable P}) :
     s.length ≤ ∑ α ∈ D, Module.finrank K (B.weightSpace α) :=
-  length_le_sum_finrank_weightSpace D (fun α _ ↦ hB.finiteDimensional_weightSpace α)
+  B.length_le_sum_finrank D B.weightSpace (fun α _ ↦ hB.finiteDimensional_weightSpace α)
     (fun _ _ hP hQ hPQ ↦ (hD.exists_inf_weightSpace_lt hB hP hQ hPQ).imp
       fun _ h ↦ ⟨h.1, h.2.ne⟩) s
 
