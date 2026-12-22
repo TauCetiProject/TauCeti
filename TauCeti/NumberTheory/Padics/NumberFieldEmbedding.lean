@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Embedding
 import Mathlib.NumberTheory.Padics.RingHoms
 import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Padic.Norm
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.Padics.HeightOneSpectrum
@@ -41,6 +42,7 @@ degree one over `ℚ_[p]`. Residue degree one alone does not suffice: `2` is tot
   `RingHom.ramificationIdx_padicPrime`, `RingHom.localDegree_padicPrime`: the prime of an embedding
   of a number field into `ℚ_[p]` has absolute norm `p`, and residue degree, ramification index and
   local degree one over the prime of `𝓞 ℚ` above `p`.
+* `RingHom.mk_padicPrime_apply`: the finite place of the prime of `φ` is `x ↦ ‖φ x‖`.
 * `RingHom.valuation_padicPrime`: the valuation of `x ≠ 0` at the prime of `φ` is
   `WithZero.exp (-(φ x).valuation)`.
 * `RingHom.norm_adicCompletionExtension`, `RingHom.bijective_adicCompletionExtension`: the
@@ -91,32 +93,21 @@ theorem inertiaDeg_padicPrime : (φ.padicPrime p).asIdeal.inertiaDeg (𝓞 ℚ) 
     Rat.HeightOneSpectrum.natGenerator_primesEquiv_symm (R := 𝓞 ℚ) ⟨p, hp.out⟩,
     Nat.pow_eq_self_iff hp.out.one_lt] at h
 
-/-- The finite place of the prime of `φ : K →+* ℚ_[p]` at `x ≠ 0` is `p` to the power the logarithm
-of the valuation of `x` at that prime. -/
-private theorem mk_padicPrime_apply_eq_zpow {x : K} (hx : x ≠ 0) :
-    FinitePlace.mk (φ.padicPrime p) x =
-      (p : ℝ) ^ WithZero.log ((φ.padicPrime p).valuation K x) := by
-  rw [FinitePlace.mk_apply, FinitePlace.norm_embedding', WithZeroMulInt.toNNReal_neg_apply _
-    ((Valuation.ne_zero_iff _).mpr hx), φ.absNorm_padicPrime, NNReal.coe_zpow, NNReal.coe_natCast]
-
 /-- **The prime of an embedding into `ℚ_[p]` has local degree one**: the product of its
 ramification index and its residue degree over `ℚ` is one. -/
 theorem localDegree_padicPrime : (FinitePlace.mk (φ.padicPrime p)).localDegree ℚ = 1 := by
   -- Instance search does not find `Nontrivial ℚ_[p]` within its budget.
   have : Nontrivial ℚ_[p] := DivisionRing.toNontrivial
-  -- The norm of a uniformizer `π` is `p ^ (-1)`, and it is the local-degree power of `‖φ π‖`,
-  -- which is an integral power of `p`.
-  obtain ⟨π, hπ⟩ := (φ.padicPrime p).valuation_exists_uniformizer K
-  have hπ0 : π ≠ 0 := by
-    rintro rfl
-    exact WithZero.exp_ne_zero ((map_zero _).symm.trans hπ).symm
-  have h := φ.norm_pow_localDegree p π
-  rw [φ.mk_padicPrime_apply_eq_zpow hπ0, hπ, WithZero.log_exp,
-    Padic.norm_eq_zpow_neg_valuation ((map_ne_zero φ).mpr hπ0), ← zpow_natCast, ← zpow_mul] at h
+  -- Some `x ≠ 0` has absolute value `p ^ (-1)` at the prime of `φ`. This is the local-degree power
+  -- of `‖φ x‖`, which is an integral power of `p`.
+  obtain ⟨x, hx0, hx⟩ := (FinitePlace.mk (φ.padicPrime p)).exists_ne_zero_apply_eq_absNorm_zpow (-1)
+  have h := φ.norm_pow_localDegree p x
+  rw [hx, FinitePlace.maximalIdeal_mk, φ.absNorm_padicPrime,
+    Padic.norm_eq_zpow_neg_valuation ((map_ne_zero φ).mpr hx0), ← zpow_natCast, ← zpow_mul] at h
   have h' := zpow_right_injective₀ (Nat.cast_pos.mpr hp.out.pos)
     (Nat.cast_ne_one.mpr hp.out.ne_one) h
   have hdvd : ((FinitePlace.mk (φ.padicPrime p)).localDegree ℚ : ℤ) ∣ 1 :=
-    ⟨(φ π).valuation, by linarith⟩
+    ⟨(φ x).valuation, by linarith⟩
   exact Nat.dvd_one.mp (mod_cast hdvd)
 
 /-- **An embedding into `ℚ_[p]` gives an unramified prime**: the prime of `φ : K →+* ℚ_[p]` has
@@ -140,7 +131,7 @@ theorem valuation_padicPrime {x : K} (hx : x ≠ 0) :
   -- Instance search does not find `Nontrivial ℚ_[p]` within its budget.
   have : Nontrivial ℚ_[p] := DivisionRing.toNontrivial
   have h := φ.mk_padicPrime_apply x
-  rw [φ.mk_padicPrime_apply_eq_zpow hx,
+  rw [FinitePlace.apply_eq_absNorm_zpow _ hx, FinitePlace.maximalIdeal_mk, φ.absNorm_padicPrime,
     Padic.norm_eq_zpow_neg_valuation ((map_ne_zero φ).mpr hx)] at h
   rw [← zpow_right_injective₀ (Nat.cast_pos.mpr hp.out.pos)
     (Nat.cast_ne_one.mpr hp.out.ne_one) h, WithZero.exp_log ((Valuation.ne_zero_iff _).mpr hx)]
@@ -154,7 +145,8 @@ theorem norm_adicCompletionExtension (x : (φ.padicPrime p).adicCompletion K) :
 attribute [local instance] HeightOneSpectrum.finitePadicExtensionOfLiesOver in
 /-- **The completion at the prime of an embedding into `ℚ_[p]` is `ℚ_[p]`.** The extension of
 `φ : K →+* ℚ_[p]` to the completion of `K` at the prime of `φ` is bijective. It also preserves the
-norm (`RingHom.norm_adicCompletionExtension`). -/
+norm (`RingHom.norm_adicCompletionExtension`). For a place assumed to have local degree one, an
+isomorphism is `HeightOneSpectrum.adicCompletionEquivPadic`. -/
 theorem bijective_adicCompletionExtension : Function.Bijective (φ.adicCompletionExtension p) := by
   -- Instance search does not find `Nontrivial ℚ_[p]` within its budget.
   have : Nontrivial ℚ_[p] := DivisionRing.toNontrivial
