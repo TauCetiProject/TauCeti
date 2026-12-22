@@ -98,6 +98,8 @@ Taubes's identification `conj (s_ω ⊗ E) ≃ s_ω ⊗ (K ⊗ E⁻¹)` at the l
   `QuadraticMap.Isometry.toSpecialOrthogonal_spinCGroupMap_apply`: the induced map preserves the
   determinant character, and its rotations extend the rotations of the source along `f`;
   `QuadraticMap.Isometry.spinCGroupMap_chargeConj`: it commutes with charge conjugation.
+* `QuadraticMap.IsometryEquiv.toSpecialOrthogonal_spinCGroupMap`: the rotation homomorphism is
+  natural under isometric equivalences.
 
 ## References
 

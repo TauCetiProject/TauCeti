@@ -22,9 +22,10 @@ orthogonal sum becomes the **block sum**
 (`TauCeti.realCliffordSpinCBlockSum`). Its rotation is the block sum
 `TauCeti.realCliffordSpecialOrthogonalBlockSum` of the two rotations
 (`TauCeti.toSpecialOrthogonal_realCliffordSpinCBlockSum`), so it acts on `(v, w) ∈ ℝᵐ ⊕ ℝⁿ` by the
-two rotations (`TauCeti.toSpecialOrthogonal_realCliffordSpinCBlockSum_append`), its determinant character is the
-product of the two determinant characters (`TauCeti.det_realCliffordSpinCBlockSum`), and it
-multiplies the two central circles (`TauCeti.realCliffordSpinCBlockSum_ofCircle_ofCircle`).
+two rotations (`TauCeti.toSpecialOrthogonal_realCliffordSpinCBlockSum_append`). Its determinant
+character is the product of the two determinant characters
+(`TauCeti.det_realCliffordSpinCBlockSum`), and it multiplies the two central circles
+(`TauCeti.realCliffordSpinCBlockSum_ofCircle_ofCircle`).
 
 ## Main definitions
 
