@@ -12,9 +12,11 @@ public import Mathlib.Topology.Bases
 # Invariant families of sets
 
 In the proof of measure classification, the Lie algebras of the stabilizers
-of component measures form a family of closed sets. Once the family is invariant,
-ergodicity makes it constant almost everywhere. A countable basis gives enough
-tests to determine the closure of `D x` on one set of full measure.
+of component measures form a family of closed sets. Suppose the family is invariant
+almost everywhere under each scalar. For each open set `U`, assume that the event
+that `D x` meets `U` is null measurable. With a countable basis in the target,
+ergodicity then makes `closure (D x)` constant almost everywhere. For closed sets
+this gives constancy of `D x` itself. See `exists_ae_closure_eq_of_forall_ae_smul_eq`.
 
 ## References
 

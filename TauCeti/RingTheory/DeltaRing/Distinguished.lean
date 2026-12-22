@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Jacobson.Ideal
 public import TauCeti.RingTheory.DeltaRing.Basic
+import TauCeti.RingTheory.DeltaRing.Frobenius.Jacobson
 import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
@@ -136,8 +137,7 @@ Lemma 2.24). -/
 theorem IsDistinguished.isUnit_of_mul_right {f h : A} (hd : IsDistinguished p (f * h))
     (hfJ : f ∈ Ring.jacobson A) (hpJ : (p : A) ∈ Ring.jacobson A) : IsUnit h := by
   have hφ := isUnit_of_mul_isUnit_right ((isUnit_delta_mul_iff hfJ).1 (isDistinguished_iff.1 hd))
-  rw [frobenius_apply, Ring.isUnit_add_iff_of_mem_jacobson (Ideal.mul_mem_right _ _ hpJ)] at hφ
-  exact (isUnit_pow_iff hp.out.ne_zero).1 hφ
+  exact ((isFrobeniusLift_frobenius p A).isUnit_map_iff (RingHom.id A) hpJ h).mp hφ
 
 /-- If `p` lies in the Jacobson radical of a nonzero `δ`-ring, then a product of two elements of
 the Jacobson radical is not distinguished. -/

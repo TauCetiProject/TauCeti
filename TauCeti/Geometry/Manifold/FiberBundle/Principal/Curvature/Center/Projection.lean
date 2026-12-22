@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Adjoint.CenterProjection
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.CovariantDerivative
-import TauCeti.Geometry.Lie.Adjoint.InvariantForm
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm.Pointwise
 import TauCeti.Geometry.Manifold.DifferentialForm.Squared
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.MapCoeff
 
@@ -78,6 +78,8 @@ form `A`, a tensorial two-form with central values.
   exactly when `η` has values in the derived algebra.
 * `TauCeti.PrincipalBundle.adPairing_adCenterProjection_left`: `κ(p_𝔷 η ∧ ξ)_B = κ(η ∧ ξ)_B` when
   `ξ` has central values.
+* `TauCeti.PrincipalBundle.adCenterProjection_baseFormSMul`: the central part commutes with
+  products `(π^* c) ξ` by real forms on the base.
 * `TauCeti.PrincipalBundle.coe_adCovariantExtDeriv_adCenterProjection`: `d^𝔷 = d` on central
   tensorial one-forms, for every connection.
 * `TauCeti.PrincipalBundle.adCenterProjection_adCovariantExtDeriv`: `p_𝔷 ∘ d_A = d^𝔷 ∘ p_𝔷`.
@@ -188,6 +190,17 @@ theorem adCenterProjection_adCenterProjection (η : adTensorialForms G P IB IG k
 
 variable [PrincipalBundle G P]
 
+/-- The central part of a product `(π^* c) ξ` of a real form `c` on the base with a section `ξ` of
+`ad P` is the product of `c` with the central part of `ξ`. -/
+theorem adCenterProjection_baseFormSMul {l : ℕ} (c : SmoothForm IB B ℝ l)
+    (ξ : adTensorialForms G P IB IG 0) :
+    adCenterProjection G P IB IG l (baseFormSMul c ξ) =
+      baseFormSMul c (adCenterProjection G P IB IG 0 ξ) :=
+  adTensorialForms_ext fun x v ↦ by
+    rw [adCenterProjection_val_apply, baseFormSMul_apply, baseFormSMul_apply,
+      adCenterProjection_val_apply]
+    exact (Lie.centerProjection IG G).map_smul _ _
+
 /-- The central part commutes with the pullback by gauge transformations. -/
 theorem adCenterProjection_gaugePullback (u : gaugeGroup G P IB IG)
     (η : adTensorialForms G P IB IG k) :
@@ -211,15 +224,8 @@ theorem adPairing_adCenterProjection_left (η : adTensorialForms G P IB IG k) {l
   -- `κ (p_𝔷 X) (p_𝔷 Y) = κ X (p_𝔷 Y)`, as `p_𝔷 Y` is central.
   have hp (X Y : GroupLieAlgebra IG G) :
       κ (Lie.centerProjection IG G X) (Lie.centerProjection IG G Y) =
-        κ X (Lie.centerProjection IG G Y) := by
-    have h := LieAlgebra.apply_centerProjection_left_of_mem_center
-      (Lie.isCompl_center_derivedSeries_one_groupLieAlgebra IG G)
-      (Lie.lieInvariant_of_adjoint_invariant (b := κ) hκ) X
-      (Lie.centerProjection_apply_mem_center Y)
-    rw [← Lie.centerProjection_apply] at h
-    -- `exact` rather than `rw [ContinuousLinearMap.toBilinForm_apply]`: `h` reads `κ` as a form on
-    -- `GroupLieAlgebra IG G` and the goal as a form on `EG`, which agree only up to unfolding.
-    exact h
+        κ X (Lie.centerProjection IG G Y) :=
+    Lie.apply_centerProjection_left_of_mem_center hκ X (Lie.centerProjection_apply_mem_center Y)
   refine eq_adPairing_iff.2 ?_
   rw [mpullback_proj_adPairing, ← hξ, coe_adCenterProjection, coe_adCenterProjection]
   -- The type arguments are explicit, as `Lie.centerProjection` is typed on `GroupLieAlgebra IG G`.

@@ -68,6 +68,7 @@ direction `θ` in the sense of `MvPolynomial.IsHyperbolic`
   in the direction `θ`, the principal part has only real roots.
 * `MvPolynomial.IsHyperbolicWrt.exists_isHyperbolic`: the principal part of a hyperbolic
   polynomial is `P_m(θ)` times the complexification of a real hyperbolic polynomial.
+* `MvPolynomial.IsHyperbolicWrt.rename`: hyperbolicity is preserved by renaming the variables.
 * `MvPolynomial.isHomogeneous_of_homogeneousComponent_eq`: if the principal part does not vanish
   at `θ` and is `c • p` for a real `p`, then `p` is homogeneous of degree `m`, `p(θ) ≠ 0` and
   `c ≠ 0`.
@@ -328,6 +329,23 @@ theorem exists_isHyperbolic (hP : IsHyperbolicWrt P θ) :
       funext i
       simp
     exact ⟨a.re, Complex.ext (by simp) (by simp [him])⟩
+
+/-- Hyperbolicity is preserved by renaming the variables along any `f : κ → ι`: if `P` is
+hyperbolic with respect to `θ ∘ f`, then `rename f P` is hyperbolic with respect to `θ`. The
+renaming keeps the total degree, since the principal part `P_m` does not vanish at `θ ∘ f`. -/
+theorem rename {κ : Type*} {f : κ → ι} {P : MvPolynomial κ ℂ} (hP : IsHyperbolicWrt P (θ ∘ f)) :
+    IsHyperbolicWrt (MvPolynomial.rename f P) θ := by
+  obtain ⟨τ₀, h⟩ := hP.exists_eval_ne_zero
+  have hm : eval (fun i ↦ (θ i : ℂ))
+      (homogeneousComponent P.totalDegree (MvPolynomial.rename f P)) ≠ 0 := by
+    rw [← rename_homogeneousComponent, eval_rename]
+    exact hP.eval_homogeneousComponent_ne_zero
+  have hdeg : (MvPolynomial.rename f P).totalDegree = P.totalDegree :=
+    (totalDegree_rename_le f P).antisymm <| not_lt.1 fun hlt ↦
+      hm (by rw [homogeneousComponent_eq_zero _ _ hlt, map_zero])
+  refine ⟨by rw [hdeg]; exact hm, τ₀, fun ξ τ hτ ↦ ?_⟩
+  rw [eval_rename]
+  exact h (ξ ∘ f) τ hτ
 
 end IsHyperbolicWrt
 
