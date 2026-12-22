@@ -70,13 +70,13 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   unity.
 * `AdjoinRoot.root_X_pow_sub_C_pow`: the class of `X` in `R[X]/(X ^ n - C a)` is an `n`th root
   of `a`, over any commutative ring. Mathlib states this only over a field.
-* `Polynomial.dvd_X_pow_sub_C_iff_root_pow_eq`: for any `f`, `f ∣ X ^ n - C c` exactly when
-  `root f ^ n = of f c`.
 * `AdjoinRoot.root_X_pow_sub_C_pow_eq_mul_pow_mod`: the `k`th power of that root is
   `a ^ (k / n)` times its `(k % n)`th power.
 * `AdjoinRoot.isUnit_root_X_pow_sub_C`: that root is a unit when `a` is a unit and `n ≠ 0`.
 * `AdjoinRoot.isUnit_root_of_isUnit_coeff_zero`: the root of any `f` is a unit when the constant
   coefficient of `f` is a unit.
+* `Polynomial.dvd_X_pow_sub_C_iff_root_pow_eq`: for any `f`, `f ∣ X ^ n - C c` exactly when
+  `root f ^ n = of f c`.
 * `AdjoinRoot.rootPowBasis`: for `g` monic with `natDegree g = n`, the basis
   `1, root, …, root ^ (n - 1)` of `AdjoinRoot g` indexed by `Fin n`, Mathlib's
   `AdjoinRoot.powerBasis'` reindexed along `natDegree g = n`; `AdjoinRoot.rootPowBasis_apply`

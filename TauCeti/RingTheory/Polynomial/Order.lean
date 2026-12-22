@@ -20,8 +20,9 @@ commutative ring, the order is positive precisely when the constant coefficient 
 For degree `m > 0`, the upper bound `q ^ m - 1` from Lemma 3.1 of Lidl and Niederreiter,
 *Finite Fields*, holds even for rings with zero divisors, where `q` is the size of the ring.
 
-Over a field, if `r` is the least positive exponent for which `X ^ r` is congruent to a constant
-`a` modulo `f`, then the order of `f` is `orderOf a * r` (Lidl and Niederreiter, Lemma 3.17).
+Over a field, for `f` not of degree zero, if `r` is the least positive exponent for which `X ^ r`
+is congruent to a constant `a` modulo `f`, then the order of `f` is `orderOf a * r` (Lidl and
+Niederreiter, Lemma 3.17).
 -/
 
 public section
