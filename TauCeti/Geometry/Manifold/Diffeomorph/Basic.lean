@@ -43,8 +43,7 @@ partial coordinates, and pulling back a `C^m` maximal-atlas chart along a `C^n` 
 The linear map underlying the differential of a diffeomorphism viewed as a linear equivalence
 (`Diffeomorph.mfderivToContinuousLinearEquiv_toLinearMap`) is the differential. A diffeomorphism
 that is the `k`-th iterate of `f` has the `k`-th iterate of `f⁻¹` as its inverse
-(`Diffeomorph.coe_symm_eq_iterate`), and the differential of `fᵏ⁺¹` at `x` is that of `fᵏ` at `f x`
-after that of `f` at `x` (`Diffeomorph.mfderiv_iterate_succ_apply`).
+(`Diffeomorph.coe_symm_eq_iterate`).
 -/
 
 public section
@@ -75,15 +74,6 @@ theorem coe_symm_eq_iterate {f g : M ≃ₘ^n⟮I, I⟯ M} {k : ℕ} (hg : ⇑g 
   funext x
   rw [← g.symm_apply_apply ((⇑f.symm)^[k] x), hg,
     Function.RightInverse.iterate (fun y ↦ f.apply_symm_apply y) k x]
-
-/-- **The chain rule for iterates.** For a `C^n` diffeomorphism `f`, `n ≠ 0`, the differential of
-`fᵏ⁺¹ = fᵏ ∘ f` at `x` is the differential of `fᵏ` at `f x` after that of `f` at `x`. -/
-theorem mfderiv_iterate_succ_apply (f : M ≃ₘ^n⟮I, I⟯ M) (hn : n ≠ 0) (k : ℕ) (x : M)
-    (v : TangentSpace I x) :
-    mfderiv I I (⇑f)^[k + 1] x v = mfderiv I I (⇑f)^[k] (f x) (mfderiv I I f x v) := by
-  rw [Function.iterate_succ]
-  exact mfderiv_comp_apply x ((f.contMDiff.iterate k).mdifferentiableAt hn)
-    (f.contMDiff.mdifferentiableAt hn) v
 
 /-- The partial equivalence underlying a diffeomorphism viewed as a partial diffeomorphism
 is its everywhere-defined equivalence. -/

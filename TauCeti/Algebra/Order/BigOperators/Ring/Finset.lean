@@ -284,20 +284,17 @@ theorem sum_mul_sum_le_sum_mul_sum_of_nonneg_minors {ι R : Type*} [CommRing R] 
   exact sub_nonneg.1 (hG ▸ nonneg_of_mul_nonneg_right h0 two_pos)
 
 /-- **Shifting a weighted sum by one term.** If the entering term is dominated by the leaving one,
-`cᴺ a_N ≤ a_0`, then `∑_{n < N} cⁿ a_{n+1} ≤ c⁻¹ ∑_{n < N} cⁿ a_n` for `c > 0`. -/
-theorem sum_range_pow_mul_succ_le_inv_mul {K : Type*} [Field K] [LinearOrder K]
-    [IsStrictOrderedRing K] {c : K} (hc : 0 < c) (a : ℕ → K) {N : ℕ} (h : c ^ N * a N ≤ a 0) :
-    ∑ n ∈ range N, c ^ n * a (n + 1) ≤ c⁻¹ * ∑ n ∈ range N, c ^ n * a n := by
-  have hshift := sum_range_succ' (fun n ↦ c ^ n * a n) N
-  rw [sum_range_succ] at hshift
-  have hmul : ∑ n ∈ range N, c ^ (n + 1) * a (n + 1) = c * ∑ n ∈ range N, c ^ n * a (n + 1) := by
-    rw [mul_sum]
-    exact sum_congr rfl fun n _ ↦ by ring
-  rw [hmul, pow_zero, one_mul] at hshift
-  rw [← div_eq_inv_mul, le_div_iff₀ hc, mul_comm]
-  have hle := add_le_add_right h (∑ n ∈ range N, c ^ n * a n)
-  rw [hshift] at hle
-  exact le_of_add_le_add_right hle
+`cᴺ a_N ≤ a_0`, then `c ∑_{n < N} cⁿ a_{n+1} ≤ ∑_{n < N} cⁿ a_n`. -/
+theorem sum_range_pow_mul_succ_le {K : Type*} [CommSemiring K] [PartialOrder K]
+    [IsOrderedCancelAddMonoid K] (c : K) (a : ℕ → K) {N : ℕ} (h : c ^ N * a N ≤ a 0) :
+    c * ∑ n ∈ range N, c ^ n * a (n + 1) ≤ ∑ n ∈ range N, c ^ n * a n := by
+  refine le_of_add_le_add_right (a := a 0) ?_
+  calc c * ∑ n ∈ range N, c ^ n * a (n + 1) + a 0
+      = ∑ n ∈ range (N + 1), c ^ n * a n := by
+        rw [sum_range_succ', mul_sum, pow_zero, one_mul]
+        exact congrArg (· + a 0) (sum_congr rfl fun n _ ↦ by ring)
+    _ = ∑ n ∈ range N, c ^ n * a n + c ^ N * a N := sum_range_succ _ _
+    _ ≤ ∑ n ∈ range N, c ^ n * a n + a 0 := by gcongr
 
 end Finset
 

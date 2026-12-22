@@ -9,6 +9,7 @@ public import TauCeti.Dynamics.HyperbolicSet.Closed
 public import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.MFDeriv.Iterate
 import TauCeti.Topology.VectorBundle.Complementary.Projection
 import TauCeti.Topology.VectorBundle.Riemannian.Extension
 import TauCeti.Topology.VectorBundle.Bilinear
@@ -81,7 +82,7 @@ private theorem sqrt_inner_mfderiv_iterate_le (hf : MapsTo f Λ Λ)
     intro x v hv
     have hmem : mfderiv I I f x v ∈ P ⟨f x, hf x.property⟩ :=
       hP x ▸ Submodule.mem_map_of_mem hv
-    rw [f.mfderiv_iterate_succ_apply one_ne_zero, iterate_succ_apply]
+    rw [f.contMDiff.mfderiv_iterate_succ_apply one_ne_zero, iterate_succ_apply]
     refine (ih ⟨f x, hf x.property⟩ _ hmem).trans ?_
     rw [pow_succ, mul_assoc]
     exact mul_le_mul_of_nonneg_left (h x v hv) (pow_nonneg hr n)
@@ -101,15 +102,32 @@ def withAdaptedMetric (S : HyperbolicSplitting I f Λ) (hf : MapsTo f.symm Λ Λ
         r * Real.sqrt (g.inner x v v)) :
     letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g⟩
     HyperbolicSplitting I f Λ :=
-  -- The structure is built with `@` so that the fields of `S` are read with the installed metric.
-  @HyperbolicSplitting.mk _ _ _ _ _ I _ _ _ ⟨g⟩ f Λ 1 r S.stable S.unstable
-    S.mapsTo one_pos hr0 hr1 S.isCompl S.map_stable S.map_unstable
-  (fun x n v hv ↦ by
-    rw [RiemannianMetric.norm_eq_sqrt_inner g, RiemannianMetric.norm_eq_sqrt_inner g, one_mul]
-    exact sqrt_inner_mfderiv_iterate_le S.mapsTo S.map_stable g hr0.le hs n x v hv)
-  (fun x n v hv ↦ by
-    rw [RiemannianMetric.norm_eq_sqrt_inner g, RiemannianMetric.norm_eq_sqrt_inner g, one_mul]
-    exact sqrt_inner_mfderiv_iterate_le hf (S.map_unstable_symm hf) g hr0.le hu n x v hv)
+  -- The data of `S` are read with the given metric, before `g` is installed.
+  let Es := S.stable
+  let Eu := S.unstable
+  have hΛ := S.mapsTo
+  have hc := S.isCompl
+  have hEs := S.map_stable
+  have hEu := S.map_unstable
+  have hEu' := S.map_unstable_symm hf
+  letI : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g⟩
+  { C := 1
+    rate := r
+    stable := Es
+    unstable := Eu
+    mapsTo := hΛ
+    C_pos := one_pos
+    rate_pos := hr0
+    rate_lt_one := hr1
+    isCompl := hc
+    map_stable := hEs
+    map_unstable := hEu
+    norm_stable_le x n v hv := by
+      rw [RiemannianMetric.norm_eq_sqrt_inner g, RiemannianMetric.norm_eq_sqrt_inner g, one_mul]
+      exact sqrt_inner_mfderiv_iterate_le hΛ hEs g hr0.le hs n x v hv
+    norm_unstable_le x n v hv := by
+      rw [RiemannianMetric.norm_eq_sqrt_inner g, RiemannianMetric.norm_eq_sqrt_inner g, one_mul]
+      exact sqrt_inner_mfderiv_iterate_le hf hEu' g hr0.le hu n x v hv }
 
 section withAdaptedMetric
 
@@ -201,10 +219,11 @@ private theorem orbitForm_mfderiv_le (f : M ≃ₘ^1⟮I, I⟯ M) {r : ℝ} (hr 
     orbitForm f (r ^ 2)⁻¹ N (f x) Q (mfderiv I I f x v) (mfderiv I I f x v) ≤
       r ^ 2 * orbitForm f (r ^ 2)⁻¹ N x P v v := by
   rw [orbitForm_self, orbitForm_self, hP, hQ]
-  have h := Finset.sum_range_pow_mul_succ_le_inv_mul (inv_pos.2 (pow_pos hr 2)) (N := N)
+  have h := Finset.sum_range_pow_mul_succ_le (r ^ 2)⁻¹ (N := N)
     (fun n ↦ ‖mfderiv I I (⇑f)^[n] x v‖ ^ 2) ?_
-  · refine (Finset.sum_congr rfl fun n _ ↦ ?_).trans_le (h.trans_eq (by rw [inv_inv]))
-    rw [f.mfderiv_iterate_succ_apply one_ne_zero, iterate_succ_apply]
+  · rw [inv_mul_le_iff₀ (by positivity)] at h
+    refine (Finset.sum_congr rfl fun n _ ↦ ?_).trans_le h
+    rw [f.contMDiff.mfderiv_iterate_succ_apply one_ne_zero, iterate_succ_apply]
   · have h0 : mfderiv I I (⇑f)^[0] x v = v := by
       rw [iterate_zero, mfderiv_id, ContinuousLinearMap.id_apply]
     simp only [h0]
