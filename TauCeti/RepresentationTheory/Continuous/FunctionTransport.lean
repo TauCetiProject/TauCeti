@@ -57,7 +57,8 @@ theorem boundedAtFilter_intertwiner (T : π →ⁱL ρ) {α : Type*} {l : Filter
 theorem zeroAtFilter_intertwiner (T : π →ⁱL ρ) {α : Type*} {l : Filter α} {F : α → V}
     (hF : ZeroAtFilter l F) : ZeroAtFilter l (fun x => T (F x)) := by
   rw [ZeroAtFilter] at hF ⊢
-  show Tendsto (T.toContinuousLinearMap ∘ F) l (𝓝 0)
+  -- Put the transported function in composition form so continuity composes directly with `hF`.
+  change Tendsto (T.toContinuousLinearMap ∘ F) l (𝓝 0)
   simpa only [map_zero] using
     T.toContinuousLinearMap.continuous.continuousAt.tendsto.comp hF
 

@@ -138,7 +138,9 @@ noncomputable def conjugateEquivContragredient :
   exact .mk e.conjugateToDualLinearEquiv.toContinuousLinearEquiv fun g => by
     ext v w
     simp only [ContinuousLinearMap.comp_apply]
-    show e.conjugateToDualLinearEquiv ((e.conjugate π) g v) w =
+    -- Expose equivariance of the underlying linear equivalence at a test vector before
+    -- rewriting the conjugate and contragredient representation actions.
+    change e.conjugateToDualLinearEquiv ((e.conjugate π) g v) w =
       π.contragredient g (e.conjugateToDualLinearEquiv v) w
     rw [OrthonormalBasis.conjugateToDualLinearEquiv_apply_apply,
       OrthonormalBasis.conjugate_apply, OrthonormalBasis.conjCLM_apply,
