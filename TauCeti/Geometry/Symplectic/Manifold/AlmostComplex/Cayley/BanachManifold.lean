@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Algebra.Cayley.Manifold
+public import TauCeti.Geometry.Manifold.Instances.CayleySlice
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism.Field
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff.EndomorphismField
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.FixedLocus
@@ -78,6 +78,30 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] {n : ℕ∞}
 
 namespace ContMDiffAlmostComplexStructure
+
+/-! ### The Cayley chart in the algebra of endomorphism fields -/
+
+section Algebra
+
+variable [CompleteSpace E] {J₀ J : ContMDiffAlmostComplexStructure I n M}
+
+/-- The Cayley parametrization of almost complex structures is the Cayley parametrization
+`TauCeti.cayleyParam` in the algebra of endomorphism fields. -/
+theorem cayleyParam_toEndomorphism {η : EndomorphismField I n M} (hη : ∀ x, IsUnit (1 + η x)) :
+    (J₀.cayleyParam η hη).toEndomorphism = TauCeti.cayleyParam J₀.toEndomorphism η :=
+  ContMDiffSection.ext fun x ↦ by
+    rw [cayleyParam_toEndomorphism_apply,
+      EndomorphismField.cayleyParam_apply _ (EndomorphismField.isUnit_iff.2 hη)]
+
+/-- The Cayley coordinate of almost complex structures is the Cayley coordinate
+`TauCeti.cayleyCoord` in the algebra of endomorphism fields. -/
+theorem cayleyCoord_eq_cayleyCoord_toEndomorphism
+    (hu : IsUnit (J₀.toEndomorphism + J.toEndomorphism)) :
+    J₀.cayleyCoord J (EndomorphismField.isUnit_iff.1 hu) =
+      TauCeti.cayleyCoord J₀.toEndomorphism J.toEndomorphism :=
+  ContMDiffSection.ext fun x ↦ by rw [EndomorphismField.cayleyCoord_apply hu, cayleyCoord_apply]
+
+end Algebra
 
 variable [FiniteDimensional ℝ E] [CompactSpace M]
 
@@ -176,20 +200,12 @@ theorem isCayleySlice_compatible
       fun J : {J : ContMDiffAlmostComplexStructure I k M //
         ∀ x, (hσ.symplecticFormAt x).Compatible (J.almostComplexStructureAt x)} ↦
           J.val.toEndomorphism := by
-  have h := (isCayleySlice_tames hσ fun x ↦ (h₀ x).tames).restrict
-    (isClosed_compatibleTangentSpace hσ J₀)
-    (ι' := fun J : {J : ContMDiffAlmostComplexStructure I k M //
-        ∀ x, (hσ.symplecticFormAt x).Compatible (J.almostComplexStructureAt x)} ↦
-          J.val.toEndomorphism) (isEmbedding_toEndomorphism.comp .subtypeVal) ?_
-  · rwa [inf_eq_right.2 (compatibleTangentSpace_le hσ J₀)] at h
-  · ext a
-    constructor
-    · rintro ⟨J, rfl⟩
-      exact ⟨⟨⟨J, fun x ↦ (J.property x).tames⟩, rfl⟩,
-        (cayleyCoord_mem_compatibleTangentSpace_iff hσ h₀ fun x ↦ (J.property x).tames).2
-          J.property⟩
-    · rintro ⟨⟨J, rfl⟩, hJ⟩
-      exact ⟨⟨J, (cayleyCoord_mem_compatibleTangentSpace_iff hσ h₀ J.property).1 hJ⟩, rfl⟩
+  have h := (isCayleySlice_tames hσ fun x ↦ (h₀ x).tames).restrict_subtype
+    (isClosed_compatibleTangentSpace hσ J₀) fun J ↦
+      ⟨fun hJ ↦ ⟨fun x ↦ (hJ x).tames,
+        (cayleyCoord_mem_compatibleTangentSpace_iff hσ h₀ fun x ↦ (hJ x).tames).2 hJ⟩,
+      fun hJ ↦ (cayleyCoord_mem_compatibleTangentSpace_iff hσ h₀ hJ.1).1 hJ.2⟩
+  rwa [inf_eq_right.2 (compatibleTangentSpace_le hσ J₀)] at h
 
 end Form
 
@@ -203,24 +219,10 @@ theorem _root_.TauCeti.IsCayleySlice.restrictFixedOn
     (S : Set M) :
     IsCayleySlice J₀.toEndomorphism (W ⊓ ContMDiffSection.vanishingOn I (E →L[ℝ] E) (k : ℕ∞)
         (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) S)
-      fun J : {J // Q J ∧ J ∈ fixedOn J₀ S} ↦ J.val.toEndomorphism := by
-  have hiff (J : {J // Q J}) : TauCeti.cayleyCoord J₀.toEndomorphism J.val.toEndomorphism ∈
-      ContMDiffSection.vanishingOn I (E →L[ℝ] E) (k : ℕ∞)
-        (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x) S ↔ J.val ∈ fixedOn J₀ S := by
-    have hu := h.isUnit_add J
-    have hc : TauCeti.cayleyCoord J₀.toEndomorphism J.val.toEndomorphism =
-        J₀.cayleyCoord J.val (EndomorphismField.isUnit_iff.1 hu) :=
-      ContMDiffSection.ext fun x ↦ by rw [EndomorphismField.cayleyCoord_apply hu, cayleyCoord_apply]
-    rw [hc]
-    exact cayleyCoord_mem_vanishingOn_iff _
-  refine h.restrict (EndomorphismField.isClosed_vanishingOn S)
-    (isEmbedding_toEndomorphism.comp .subtypeVal) ?_
-  ext a
-  constructor
-  · rintro ⟨J, rfl⟩
-    exact ⟨⟨⟨J, J.property.1⟩, rfl⟩, (hiff ⟨J, J.property.1⟩).2 J.property.2⟩
-  · rintro ⟨⟨J, rfl⟩, hJ⟩
-    exact ⟨⟨J, J.property, (hiff J).1 hJ⟩, rfl⟩
+      fun J : {J // Q J ∧ J ∈ fixedOn J₀ S} ↦ J.val.toEndomorphism :=
+  h.restrict_subtype (EndomorphismField.isClosed_vanishingOn S) fun J ↦ and_congr_right fun hQ ↦ by
+    rw [← cayleyCoord_eq_cayleyCoord_toEndomorphism (h.isUnit_add ⟨J, hQ⟩)]
+    exact (cayleyCoord_mem_vanishingOn_iff _).symm
 
 /-! ### The tangent spaces -/
 

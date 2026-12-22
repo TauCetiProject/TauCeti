@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Normed.Algebra.Cayley.Chart
+public import TauCeti.Analysis.Normed.Algebra.CayleyChart
 public import TauCeti.Analysis.Normed.Algebra.OfNormable
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Endomorphism
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Endomorphism.Basic
@@ -283,17 +283,12 @@ instance instCompleteSpace : CompleteSpace (EndomorphismField I (k : ℕ∞) M) 
   let u : UniformSpace (EndomorphismField I (k : ℕ∞) M) :=
     ContMDiffSection.frameUniformSpace (I := I) (n := (k : ℕ∞)) (frame (I := I))
       (fun x ↦ ⟨(frame (I := I) x).baseSet, (frame x).open_baseSet⟩) fun _ ↦ subset_rfl
-  have hu : u.toTopologicalSpace = topology :=
-    (ContMDiffSection.frameUniformSpace_toTopologicalSpace _ _ _).trans
-      topology_eq_frameTopology_trivializationAt.symm
   have : @IsUniformAddGroup _ u _ := ContMDiffSection.isUniformAddGroup_frameUniformSpace _ _ _
   have : @CompleteSpace _ u :=
     ContMDiffSection.completeSpace_frameTopology _ _ _ (exists_mem_baseSet_trivializationAt I)
-  have : @T2Space _ u.toTopologicalSpace := hu ▸ instT2Space
-  have : @ContinuousMul _ u.toTopologicalSpace _ := hu ▸ instContinuousMul
-  have : @IsNormableSpace ℝ _ _ _ _ u.toTopologicalSpace := hu ▸ instIsNormableSpace
-  -- Since `u` induces `topology` (`hu`), this is the completeness of `normedRing`.
-  exact @completeSpace_normedRingOfNormable ℝ _ _ _ _ u ‹_› ‹_› ‹_› ‹_› ‹_›
+  exact completeSpace_normedRingOfNormable ℝ _ u <|
+    (ContMDiffSection.frameUniformSpace_toTopologicalSpace _ _ _).trans
+      topology_eq_frameTopology_trivializationAt.symm
 
 end EndomorphismField
 

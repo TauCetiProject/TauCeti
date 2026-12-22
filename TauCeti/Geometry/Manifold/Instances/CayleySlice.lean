@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.Diffeomorph
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
-public import TauCeti.Analysis.Normed.Algebra.Cayley.Chart
+public import TauCeti.Analysis.Normed.Algebra.CayleyChart
 import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Algebra.Algebra.NatCast
@@ -42,8 +42,8 @@ compatible with, a symplectic form, in the Banach algebra of `C^k` tangent endom
 
 ## Main results
 
-* `TauCeti.IsCayleySlice.restrict`: a closed linear condition on the coordinate gives a Cayley
-  slice.
+* `TauCeti.IsCayleySlice.restrict`, `TauCeti.IsCayleySlice.restrict_subtype`: a closed linear
+  condition on the coordinate gives a Cayley slice.
 * `TauCeti.IsCayleySlice.isOpenEmbedding_coord`: the chart is an open embedding.
 * `TauCeti.IsCayleySlice.isManifold`, `TauCeti.IsCayleySlice.contMDiff`: the manifold and its
   inclusion in `A` are analytic.
@@ -146,6 +146,23 @@ theorem restrict (h : IsCayleySlice j W ι) {W' : Submodule ℝ A} (hW' : IsClos
     · rw [hrange]
       exact ⟨hO' J hJO hJJ hJ hJW.1, hJW.2⟩
 
+/-- **Subtypes cut out by a linear constraint on the coordinate.** If the points `x` satisfying `Q`
+form a Cayley slice at `j` through `f`, and `P x` holds exactly when `Q x` holds and the Cayley
+coordinate of `f x` lies in a closed subspace `W'`, then the points satisfying `P` form a Cayley
+slice modelled on `W ⊓ W'`. -/
+theorem restrict_subtype {X : Type*} [TopologicalSpace X] {f : X → A} {Q P : X → Prop}
+    (h : IsCayleySlice j W fun x : {x // Q x} ↦ f x) {W' : Submodule ℝ A}
+    (hW' : IsClosed (W' : Set A)) (hP : ∀ x, P x ↔ Q x ∧ cayleyCoord j (f x) ∈ W') :
+    IsCayleySlice j (W ⊓ W') fun x : {x // P x} ↦ f x := by
+  refine h.restrict hW' (h.isEmbedding.comp <| (IsEmbedding.inclusion
+    (s := {x | P x}) (t := {x | Q x}) fun x hx ↦ ((hP x).1 hx).1)) ?_
+  ext a
+  constructor
+  · rintro ⟨x, rfl⟩
+    exact ⟨⟨⟨x, ((hP x).1 x.property).1⟩, rfl⟩, ((hP x).1 x.property).2⟩
+  · rintro ⟨⟨x, rfl⟩, hx⟩
+    exact ⟨⟨x, (hP x).2 ⟨x.property, hx⟩⟩, rfl⟩
+
 variable [CompleteSpace A]
 
 /-- The model of a Cayley slice in a Banach algebra is a Banach space. -/
@@ -156,11 +173,20 @@ theorem completeSpace_model (h : IsCayleySlice j W ι) : CompleteSpace W :=
 of its model. -/
 theorem isOpenEmbedding_coord (h : IsCayleySlice j W ι) : IsOpenEmbedding h.coord := by
   obtain ⟨O, hO, hιO, hrange⟩ := h.exists_isOpen
-  have hcont : Continuous h.coord := continuous_induced_rng.2 <|
-    continuousOn_cayleyCoord.comp_continuous h.isEmbedding.continuous h.isUnit_add
+  -- The coordinate is the Cayley homeomorphism `cayleyHomeomorph`, restricted to the slice.
+  let e := cayleyHomeomorph j isUnit_two h.base_mul_self
+  have he (t : T) : (e.symm ⟨ι t, h.mul_self t, h.isUnit_add t⟩ : A) = cayleyCoord j (ι t) :=
+    coe_cayleyHomeomorph_symm_apply _ _ _
+  have hemb : IsEmbedding fun t ↦ (e.symm ⟨ι t, h.mul_self t, h.isUnit_add t⟩ : A) :=
+    IsEmbedding.subtypeVal.comp <| e.symm.isEmbedding.comp <|
+      h.isEmbedding.codRestrict {J | J * J = -1 ∧ IsUnit (j + J)} fun t ↦
+        ⟨h.mul_self t, h.isUnit_add t⟩
+  have hcoord : h.coord = codRestrict (fun t ↦ (e.symm ⟨ι t, h.mul_self t, h.isUnit_add t⟩ : A)) W
+      fun t ↦ by rw [he]; exact h.cayleyCoord_mem t :=
+    funext fun t ↦ Subtype.ext (he t).symm
   have hunit : IsOpen {η : A | IsUnit (1 + η)} :=
     Units.isOpen.preimage (continuous_const.add continuous_id)
-  -- The Cayley parametrization is continuous on the range of the chart, and inverts the chart.
+  -- The range of the chart is the preimage of `O` under the Cayley parametrization.
   have hrange_eq : range h.coord =
       Subtype.val ⁻¹' ({η : A | IsUnit (1 + η)} ∩ cayleyParam j ⁻¹' O) := by
     ext η
@@ -174,18 +200,9 @@ theorem isOpenEmbedding_coord (h : IsCayleySlice j W ι) : IsOpenEmbedding h.coo
         (isUnit_add_cayleyParam isUnit_two h.base_mul_self hanti hη)
         (by rw [hcc]; exact η.property)
       exact ⟨t, Subtype.ext <| by rw [h.coe_coord, ht, hcc]⟩
-  refine ⟨⟨⟨le_antisymm hcont.le_induced fun s hs ↦ ?_⟩, fun s t hst ↦ ?_⟩, ?_⟩
-  · -- The topology of `T` is induced by `ι = cayleyParam j ∘ coord`.
-    obtain ⟨V, hV, rfl⟩ := h.isEmbedding.isOpen_iff.1 hs
-    refine ⟨Subtype.val ⁻¹' ({η : A | IsUnit (1 + η)} ∩ cayleyParam j ⁻¹' V),
-      (continuousOn_cayleyParam.isOpen_inter_preimage hunit hV).preimage continuous_subtypeVal, ?_⟩
-    ext t
-    simp only [mem_preimage, mem_inter_iff, mem_ofPred_eq, h.isUnit_one_add_coord t, true_and,
-      h.cayleyParam_coord]
-  · apply h.isEmbedding.injective
-    rw [← h.cayleyParam_coord s, hst, h.cayleyParam_coord]
-  · rw [hrange_eq]
-    exact (continuousOn_cayleyParam.isOpen_inter_preimage hunit hO).preimage continuous_subtypeVal
+  refine ⟨hcoord ▸ hemb.codRestrict _ _, ?_⟩
+  rw [hrange_eq]
+  exact (continuousOn_cayleyParam.isOpen_inter_preimage hunit hO).preimage continuous_subtypeVal
 
 /-- The charted space structure of a Cayley slice, with the Cayley coordinate as only chart. -/
 @[instance_reducible]
@@ -379,14 +396,15 @@ tangent space at `t` in the algebra is `W₁`. -/
 theorem range_mfderiv (h : IsCayleySlice j W ι) {t : T} (h₁ : IsCayleySlice (ι t) W₁ ι)
     (hW₁ : ∀ ζ ∈ W₁, ι t * ζ ∈ W₁) : (h.mfderiv t).range = W₁ := by
   have h0 : h₁.coord t = 0 := Subtype.ext <| by simp
-  have happ (ζ : W₁) : h₁.mfderiv t ζ = 2 • (ι t * ζ) := by
-    rw [h₁.mfderiv_apply, h0, h₁.mul_eq_neg_mul ζ.property]
-    simp [two_smul]
+  have happ (ζ : W₁) : h₁.mfderiv t ζ = ι t * ζ + ι t * ζ := by
+    rw [IsCayleySlice.mfderiv, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, h0,
+      ZeroMemClass.coe_zero, fderiv_cayleyParam_zero_apply (h₁.mul_eq_neg_mul ζ.property),
+      two_mul]
   refine (le_antisymm (h.range_mfderiv_le h₁ t) (h₁.range_mfderiv_le h t)).trans ?_
   ext Y
   refine ⟨?_, fun hY ↦ ⟨⟨-(1 / 2 : ℝ) • (ι t * Y), W₁.smul_mem _ (hW₁ Y hY)⟩, ?_⟩⟩
   · rintro ⟨ζ, rfl⟩
-    exact happ ζ ▸ nsmul_mem (hW₁ ζ ζ.property) 2
+    exact happ ζ ▸ W₁.add_mem (hW₁ ζ ζ.property) (hW₁ ζ ζ.property)
   · refine (happ _).trans ?_
     rw [mul_smul_comm, ← mul_assoc, h.mul_self, neg_one_mul]
     module

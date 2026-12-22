@@ -143,19 +143,21 @@ theorem toAlgebra_normedAlgebraOfNormable [T2Space A] :
     letI := normedRingOfNormable 𝕜 A
     (normedAlgebraOfNormable 𝕜 A).toAlgebra = ‹Algebra 𝕜 A› := rfl
 
-end TauCeti
-
 /-- **Completeness.** If the topology of a normable Hausdorff topological algebra `A` is that of a
 complete additive uniform group structure `u`, then the norm of `TauCeti.normedRingOfNormable` is
 complete. -/
-theorem TauCeti.completeSpace_normedRingOfNormable (𝕜 A : Type*) [NontriviallyNormedField 𝕜]
-    [Ring A] [Algebra 𝕜 A] [u : UniformSpace A] [IsUniformAddGroup A] [IsNormableSpace 𝕜 A]
-    [ContinuousMul A] [T2Space A] [h : CompleteSpace A] :
+theorem completeSpace_normedRingOfNormable [T2Space A] (u : UniformSpace A)
+    (hu : u.toTopologicalSpace = ‹TopologicalSpace A›) [@IsUniformAddGroup A u _]
+    [@CompleteSpace A u] :
     @CompleteSpace A (normedRingOfNormable 𝕜 A).toUniformSpace := by
   -- The additive group of a normed ring is uniform.
   have key (r : NormedRing A) :
       @IsUniformAddGroup A r.toUniformSpace r.toRing.toAddCommGroup.toAddGroup :=
     @SeminormedAddCommGroup.to_isUniformAddGroup A _
   have hr := key (normedRingOfNormable 𝕜 A)
-  have hu : (normedRingOfNormable 𝕜 A).toUniformSpace = u := IsUniformAddGroup.ext hr ‹_› rfl
-  rwa [hu]
+  have h : (normedRingOfNormable 𝕜 A).toUniformSpace = u :=
+    IsUniformAddGroup.ext hr ‹_› <| congrArg (fun t ↦ @nhds A t 0)
+      ((topologicalSpace_normedRingOfNormable 𝕜 A).trans hu.symm)
+  rwa [h]
+
+end TauCeti
