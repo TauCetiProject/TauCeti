@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.DirectSum.HighestWeightSystem
+public import TauCeti.Algebra.DirectSum.HighestWeightSystem.Basic
 
 import Mathlib.SetTheory.Cardinal.Order
 import Mathlib.Tactic.LinearCombination
