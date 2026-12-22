@@ -76,7 +76,7 @@ theorem le_rubioDeFrancia (M : (X → ℝ≥0∞) → (X → ℝ≥0∞)) (C : �
   exact le_self_add
 
 /-- Monotonicity of `rubioDeFrancia` in the input function when `M` is monotone. -/
-theorem rubioDeFrancia_mono {M : (X → ℝ≥0∞) → (X → ℝ≥0∞)} (hM : Monotone M) (C : ℝ≥0∞) :
+theorem rubioDeFrancia_monotone {M : (X → ℝ≥0∞) → (X → ℝ≥0∞)} (hM : Monotone M) (C : ℝ≥0∞) :
     Monotone (rubioDeFrancia M C) := fun _ _ hle x ↦
   tsum_le_tsum fun k ↦ by gcongr; exact hM.iterate k hle x
 
