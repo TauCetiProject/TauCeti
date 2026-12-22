@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.Prod
 public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 
 /-!
@@ -78,18 +77,14 @@ theorem ae_snd_pos_upperHalfSpaceMeasure (μ : Measure X) :
     ∀ᵐ p ∂upperHalfSpaceMeasure μ, 0 < p.2 := by
   rw [ae_iff]; simpa [not_lt] using upperHalfSpaceMeasure_snd_nonpos μ
 
-/-- Measure of a horizontal strip `s ×ˢ Ioo a b` under `TauCeti.upperHalfSpaceMeasure`. -/
+/-- Measure of a horizontal strip `s ×ˢ Ioo a b` under `TauCeti.upperHalfSpaceMeasure` for
+`0 < a ≤ b`. -/
 theorem upperHalfSpaceMeasure_prod_Ioo (μ : Measure X) (s : Set X) {a b : ℝ}
-    (ha : 0 < a) (hb : 0 ≤ b) :
-    upperHalfSpaceMeasure μ (s ×ˢ Ioo a b) = μ s * ENNReal.ofReal (Real.log (b / a)) := by
-  rcases le_or_gt a b with hab | hba
-  · rw [upperHalfSpaceMeasure_prod_apply, measure_congr (Ioo_ae_eq_Icc (μ := multHaar)),
-      multHaar_Icc ha hab, Real.log_div (ha.trans_le hab).ne' ha.ne']
-  · rw [Ioo_eq_empty_of_le hba.le, prod_empty, measure_empty,
-      ENNReal.ofReal_eq_zero.mpr (Real.log_nonpos (div_nonneg hb ha.le)
-        ((div_le_one ha).mpr hba.le)), mul_zero]
+    (ha : 0 < a) (hab : a ≤ b) :
+    upperHalfSpaceMeasure μ (s ×ˢ Ioo a b) = μ s * ENNReal.ofReal (Real.log b - Real.log a) := by
+  rw [upperHalfSpaceMeasure_prod_apply, multHaar_Ioo ha hab]
 
-/-- Tonelli formula for `TauCeti.upperHalfSpaceMeasure`. -/
+/-- Tonelli formula for `TauCeti.upperHalfSpaceMeasure` on an a.e. measurable function. -/
 theorem lintegral_upperHalfSpaceMeasure {μ : Measure X}
     {f : X × ℝ → ℝ≥0∞} (hf : AEMeasurable f (upperHalfSpaceMeasure μ)) :
     ∫⁻ p, f p ∂upperHalfSpaceMeasure μ =
@@ -101,14 +96,9 @@ theorem lintegral_upperHalfSpaceMeasure {μ : Measure X}
 theorem upperHalfSpaceMeasure_eq_withDensity (μ : Measure X) :
     upperHalfSpaceMeasure μ = (μ.prod volume).withDensity
       ({p : X × ℝ | 0 < p.2}.indicator fun p => (ENNReal.ofReal p.2)⁻¹) := by
-  have hmh : multHaar =
-      (volume : Measure ℝ).withDensity ((Ioi (0 : ℝ)).indicator fun t => (ENNReal.ofReal t)⁻¹) := by
-    rw [multHaar_def, ← withDensity_indicator measurableSet_Ioi]
-    refine withDensity_congr_ae (ae_of_all _ fun t => ?_)
-    by_cases ht : 0 < t <;> simp [ht, ENNReal.ofReal_inv_of_pos]
   have hmeas : Measurable ((Ioi (0 : ℝ)).indicator fun t : ℝ => (ENNReal.ofReal t)⁻¹) :=
     ENNReal.measurable_ofReal.inv.indicator measurableSet_Ioi
-  rw [upperHalfSpaceMeasure_def, hmh, prod_withDensity_right hmeas]
+  rw [upperHalfSpaceMeasure_def, multHaar_eq_withDensity_indicator, prod_withDensity_right hmeas]
   congr 1
 
 /-- Single-integral formula for `TauCeti.upperHalfSpaceMeasure` against `μ.prod volume`. -/

@@ -126,6 +126,15 @@ noncomputable def multHaar : Measure ℝ :=
 theorem multHaar_def :
     multHaar = (volume.restrict (Ioi (0 : ℝ))).withDensity fun t ↦ ENNReal.ofReal t⁻¹ := (rfl)
 
+/-- `dt / t` as a density with respect to Lebesgue measure on `ℝ`, using the indicator of
+`(0, ∞)` and `(ENNReal.ofReal t)⁻¹`. -/
+theorem multHaar_eq_withDensity_indicator :
+    multHaar =
+      volume.withDensity ((Ioi (0 : ℝ)).indicator fun t ↦ (ENNReal.ofReal t)⁻¹) := by
+  rw [multHaar_def, ← withDensity_indicator measurableSet_Ioi]
+  refine withDensity_congr_ae (ae_of_all _ fun t ↦ ?_)
+  by_cases ht : 0 < t <;> simp [ht, ENNReal.ofReal_inv_of_pos]
+
 instance : SigmaFinite multHaar := by
   rw [multHaar_def]
   infer_instance
@@ -227,6 +236,14 @@ theorem multHaar_Ico {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     ext u
     simp [Real.log_le_iff_le_exp ha, Real.lt_log_iff_exp_lt (ha.trans_le hab)]
   rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Ico, hpre, Real.volume_Ico]
+
+/-- `dt / t` gives an open interval `(a, b)` with `0 < a ≤ b` mass `log b - log a`. -/
+theorem multHaar_Ioo {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
+    multHaar (Ioo a b) = ENNReal.ofReal (Real.log b - Real.log a) := by
+  have hpre : Real.exp ⁻¹' Ioo a b = Ioo (Real.log a) (Real.log b) := by
+    ext u
+    simp [Real.log_lt_iff_lt_exp ha, Real.lt_log_iff_exp_lt (ha.trans_le hab)]
+  rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Ioo, hpre, Real.volume_Ioo]
 
 /-- `dt / t` gives the interval `[e ^ s, e ^ (s + δ))` mass `δ` (zero when `δ ≤ 0`). -/
 theorem multHaar_Ico_exp_add (s δ : ℝ) :
