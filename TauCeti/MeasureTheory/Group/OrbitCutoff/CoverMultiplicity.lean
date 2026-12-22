@@ -142,8 +142,8 @@ omit [LocallyCompactSpace G₁] [SecondCountableTopology G₁] [T2Space G₁] [L
 /-- The orbit integrals over `R₁ × R₂` of the weight `c⁻¹ α(g₁) ψ(g₂ J)`, where `α` is an orbit
 cutoff of `R₁` on `G₁`, `c = ν₂ (R₂ ∩ A)` and `ψ = 1_T / mult` on the cosets of `J`, are the
 indicator of the points whose coset `g₂ J` has nonzero cover multiplicity. -/
-private theorem lintegral_orbitCutoff_mul_indicator_inv_coverMultiplicity [SFinite ν₁]
-    [SFinite ν₂] {α : G₁ → ℝ≥0∞} (hα : IsOrbitCutoff ν₁ α) {A : Subgroup G₂}
+private theorem lintegral_orbitCutoff_mul_indicator_inv_coverMultiplicity [SFinite ν₂]
+    {α : G₁ → ℝ≥0∞} (hα : IsOrbitCutoff ν₁ α) {A : Subgroup G₂}
     (hAo : IsOpen (A.subgroupOf R₂ : Set R₂))
     (hctop : ν₂ (A.subgroupOf R₂) ≠ ∞) {J : Subgroup G₂}
     {T : Set (G₂ ⧸ J)} (hT : ∀ g ∈ R₂ ⊓ A, ∀ y ∈ T, g • y ∈ T)
