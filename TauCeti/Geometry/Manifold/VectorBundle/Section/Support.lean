@@ -45,7 +45,13 @@ Over a base without isolated points, two sections that agree off a point are equ
 (`ContMDiffSection.eq_of_forall_ne`), by the pointwise topological statement
 `Bundle.apply_eq_of_eventually_nhdsNE`. Any section vanishes off the closure of its nonzero locus
 (`Bundle.apply_eq_zero_of_notMem_closure`). For normed fibres, the closed support of a section is
-the closed support of its fibre norm (`ContMDiffSection.tsupport_eq_tsupport_norm`).
+the closed support of its fibre norm (`ContMDiffSection.tsupport_eq_tsupport_norm`). For the
+tangent bundle, read through the definitional equality `TangentSpace I x = E`, the closed support
+of a section as a map `M → E` is its closed support as a section
+(`ContMDiffSection.tsupport_coe_tangentSpace`), so a `C^n` tangent field is a compactly supported
+section exactly when it has compact support as a map `M → E`
+(`ContMDiffSection.mk_mem_compactlySupported_tangentSpace_iff`,
+`ContMDiffSection.hasCompactSupport_coe_tangentSpace`).
 -/
 
 public section
@@ -428,3 +434,38 @@ theorem ContMDiffSection.tsupport_eq_tsupport_norm {𝕜 E H M : Type*} [Nontriv
     [∀ x, NormedAddCommGroup (V x)] [FiberBundle F V] (s : Cₛ^n⟮I; F, V⟯) :
     s.tsupport = _root_.tsupport fun x ↦ ‖s x‖ := by
   rw [s.tsupport_def, TauCeti.tsupport_norm_eq_closure_setOf_ne_zero]
+
+section TangentSpace
+
+variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H} [TopologicalSpace M] [ChartedSpace H M]
+  [IsManifold I 1 M] {n : ℕ∞ω}
+
+/-- The closed support of a `C^n` section of the tangent bundle, read as a map `M → E` through the
+definitional equality `TangentSpace I x = E`, is its closed support as a section. -/
+theorem ContMDiffSection.tsupport_coe_tangentSpace
+    (s : Cₛ^n⟮I; E, (TangentSpace I : M → Type _)⟯) :
+    _root_.tsupport (α := E) s = s.tsupport :=
+  s.tsupport_def.symm
+
+/-- A `C^n` tangent field is a compactly supported section of the tangent bundle exactly when it
+has compact support as a map `M → E`, read through the definitional equality
+`TangentSpace I x = E`. -/
+theorem ContMDiffSection.mk_mem_compactlySupported_tangentSpace_iff
+    {X : (x : M) → TangentSpace I x}
+    (hX : ContMDiff I I.tangent n (fun x ↦ (⟨x, X x⟩ : TangentBundle I M))) :
+    (⟨X, hX⟩ : Cₛ^n⟮I; E, (TangentSpace I : M → Type _)⟯) ∈
+        compactlySupported I E n (TangentSpace I : M → Type _) ↔
+      HasCompactSupport (β := E) X :=
+  mem_compactlySupported.trans
+    (congrArg IsCompact (tsupport_coe_tangentSpace ⟨X, hX⟩)).symm.to_iff
+
+/-- A compactly supported `C^n` section of the tangent bundle has compact support as a map
+`M → E`, read through the definitional equality `TangentSpace I x = E`. -/
+theorem ContMDiffSection.hasCompactSupport_coe_tangentSpace
+    {s : Cₛ^n⟮I; E, (TangentSpace I : M → Type _)⟯}
+    (hs : s ∈ compactlySupported I E n (TangentSpace I : M → Type _)) :
+    HasCompactSupport (β := E) s :=
+  (mk_mem_compactlySupported_tangentSpace_iff s.contMDiff).1 hs
+
+end TangentSpace
