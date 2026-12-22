@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.MeasurableSpace.Projection
 public import TauCeti.Probability.Process.Filtration.Progressive
 public import Mathlib.Probability.Process.Stopping
+public import Mathlib.Order.WellFoundedSet
 import TauCeti.Topology.Order.WithTop
 
 /-!
@@ -16,8 +17,8 @@ import TauCeti.Topology.Order.WithTop
 The debut of a set in time × sample space is the infimum of its time fiber,
 with infinity for an empty fiber. Time may be any conditionally complete linear order
 with a bottom element, including nonnegative real time. The infimum need not belong to
-the fiber. Its strict sublevel events are projections of the set restricted to an initial
-time interval.
+the fiber, but it does when the fiber is well-founded and nonempty. Its strict sublevel
+events are projections of the set restricted to an initial time interval.
 
 For standard Borel time with measurable open sets and a closed order, a progressive set's
 strict debut sublevels at time `t` are null-measurable with respect to `P.trim (ℱ.le t)`
@@ -93,6 +94,23 @@ theorem debut_eq_top_iff {s : Set (ι × Ω)} {ω : Ω} :
     debut s ω = ⊤ ↔ ∀ t, (t, ω) ∉ s := by
   rw [← top_le_iff, le_debut_iff]
   simp
+
+/-- If the time fiber has a least element, the debut is that element. -/
+theorem debut_eq_of_isLeast {s : Set (ι × Ω)} {ω : Ω} {t : ι}
+    (h : IsLeast {u | (u, ω) ∈ s} t) : debut s ω = t :=
+  le_antisymm (debut_le_of_mem h.1) (le_debut_iff.mpr fun _ hu ↦ WithTop.coe_le_coe.mpr (h.2 hu))
+
+/-- A finite debut of a well-founded time fiber is attained: it is the least element of the
+fiber. This applies in particular to fibers having finitely many points before each time, by
+`Set.IsPWO.of_finite_inter_Iic`. -/
+theorem isLeast_of_debut_eq {s : Set (ι × Ω)} {ω : Ω} {t : ι}
+    (hs : {u | (u, ω) ∈ s}.IsWF) (h : debut s ω = t) : IsLeast {u | (u, ω) ∈ s} t := by
+  have hne : {u | (u, ω) ∈ s}.Nonempty := by
+    by_contra! he
+    simp [debut_eq_top_iff.mpr (eq_empty_iff_forall_notMem.mp he)] at h
+  have hmin : IsLeast {u | (u, ω) ∈ s} (hs.min hne) :=
+    ⟨hs.min_mem hne, fun _ hu ↦ hs.min_le hne hu⟩
+  rwa [WithTop.coe_injective (h.symm.trans (debut_eq_of_isLeast hmin))]
 
 /-- Enlarging a time fiber can only bring its debut earlier. -/
 theorem debut_le_debut {s r : Set (ι × Ω)} {ω : Ω}
