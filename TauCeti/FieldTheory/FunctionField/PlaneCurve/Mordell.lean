@@ -7,8 +7,6 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Radical.Genus
 public import TauCeti.FieldTheory.RatFunc.Transcendental
--- Proof-only: the place at infinity of `k(y)` and its orders.
-import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 -- Proof-only: separability of a radical extension.
 import TauCeti.FieldTheory.Kummer.Extension
 -- Proof-only: the degree of `y ^ n = f(x)` for `n` prime to `deg f`.

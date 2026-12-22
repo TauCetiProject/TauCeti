@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.CyclicCover.CoordinateRing
 public import TauCeti.FieldTheory.FunctionField.Radical.Infinity
 public import TauCeti.FieldTheory.FunctionField.RiemannRoch.Genus
-public import TauCeti.FieldTheory.RatFunc.Transcendental
 -- Proof-only: the genus of `y ^ n = f(x)` for `n` prime to `deg f`.
 import TauCeti.FieldTheory.FunctionField.Radical.Genus
 -- Proof-only: algebra generators of a domain generate its fraction field.
