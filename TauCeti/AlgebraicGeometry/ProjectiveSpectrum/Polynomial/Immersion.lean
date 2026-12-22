@@ -10,10 +10,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.FieldExten
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Coproduct
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveOver.Polynomial
 public import TauCeti.AlgebraicGeometry.Limits.Sigma
-public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Products
 public import TauCeti.AlgebraicGeometry.Scheme.DenseAffineCover
-import TauCeti.CategoryTheory.MorphismProperty.Limits
-import Mathlib.CategoryTheory.ObjectProperty.FiniteProducts
 
 /-!
 # Immersions into polynomial projective spaces over a base scheme
@@ -36,18 +33,15 @@ This file records the properties of such immersions used in Chow's lemma over a 
   neighbourhoods immersing into some `ℙ^σ_S`
   (`exists_isAffineOpen_isImmersion_pullbackLift`), and, when the scheme has finitely many
   irreducible components, an affine neighbourhood containing all generic points that immerses
-  into some `ℙ^σ_S` (`exists_genericPoints_subset_isImmersion_pullbackLift`);
-* a finite product over `S` of `S`-schemes with closed immersions into projective spaces over
-  `S` has a closed immersion into one projective space over `S`
-  (`exists_isClosedImmersion_pullback_finite_product`).
+  into some `ℙ^σ_S` (`exists_genericPoints_subset_isImmersion_pullbackLift`).
 
 The first is the affine model `TauCeti.exists_projectiveClosedModel` transported along the
 cartesian square `TauCeti.MvPolynomial.isPullback_projectiveCoeffMap` and the open immersion of
 an affine open into `S`. The second embeds `∐ Proj ℤ[σ i]`, which is projective over `ℤ`
 (`AlgebraicGeometry.Scheme.IsProjectiveOver.sigma`), into some `Proj ℤ[τ]`; the summands land in
-pairwise disjoint closed subschemes. The third base changes the iterated Segre embedding
-`AlgebraicGeometry.Proj.exists_isClosedImmersion_finite_product` over `ℤ` along `S ⟶ Spec ℤ`,
-which preserves products.
+pairwise disjoint closed subschemes. The finite products over `S` of closed subschemes of such
+spaces, which Chow's lemma also needs, are in
+`TauCeti.AlgebraicGeometry.exists_isClosedImmersion_pullback_finite_product`.
 
 ## References
 
@@ -246,79 +240,5 @@ theorem exists_genericPoints_subset_isImmersion_pullbackLift [LocallyOfFiniteTyp
   exact ⟨⨆ i, W i, IsAffineOpen.iSup_of_disjoint hW hdisj, hx, hη, τ, hτ, β, hβ⟩
 
 end Neighbourhoods
-
-variable (S) in
-/-- An `S`-scheme has a closed immersion over `S` into a polynomial projective space `ℙ^σ_S` on
-finitely many coordinates. -/
-private def HasPolynomialEmbedding : ObjectProperty (Over S) :=
-  fun X ↦ ∃ (σ : Type u) (_ : Finite σ) (e : X ⟶ (Over.pullback (specULiftZIsTerminal.from S)).obj
-      (Over.mk (Proj.toSpecCoeff (homogeneousSubmodule σ (ULift.{u} ℤ))))),
-    IsClosedImmersion e.left
-
-private instance : (HasPolynomialEmbedding S).IsClosedUnderIsomorphisms where
-  of_iso {X Y} i hX := by
-    obtain ⟨σ, hσ, e, he⟩ := hX
-    refine ⟨σ, hσ, i.inv ≫ e, ?_⟩
-    have : IsIso i.inv.left := inferInstanceAs (IsIso ((Over.forget _).map i.inv))
-    rw [Over.comp_left]
-    infer_instance
-
-private theorem hasPolynomialEmbedding_prod (X Y : Over S) (hX : HasPolynomialEmbedding S X)
-    (hY : HasPolynomialEmbedding S Y) : HasPolynomialEmbedding S (X ⨯ Y) := by
-  obtain ⟨σ, hσ, e, he⟩ := hX
-  obtain ⟨τ, hτ, e', he'⟩ := hY
-  let t := specULiftZIsTerminal.from S
-  let A : WalkingPair → Over (Spec (.of (ULift.{u} ℤ))) := pairFunction
-    (Over.mk (Proj.toSpecCoeff (homogeneousSubmodule σ (ULift.{u} ℤ))))
-    (Over.mk (Proj.toSpecCoeff (homogeneousSubmodule τ (ULift.{u} ℤ))))
-  obtain ⟨ρ, hρ, E, hE⟩ := Proj.exists_isClosedImmersion_finite_product (ULift.{u} ℤ) A
-    (fun b ↦ by
-      cases b <;> exact ⟨_, inferInstance, 𝟙 _, inferInstanceAs (IsClosedImmersion (𝟙 _))⟩)
-  have : MorphismProperty.IsStableUnderComposition @IsClosedImmersion :=
-    MorphismProperty.IsMultiplicative.toIsStableUnderComposition
-  have h₁ : IsClosedImmersion (prod.map e e').left :=
-    MorphismProperty.prod_map_left (P := @IsClosedImmersion) e e' he he'
-  have h₂ : IsClosedImmersion ((Over.pullback t).map E).left :=
-    MorphismProperty.overPullbackMap (P := @IsClosedImmersion) t E hE
-  let c := (PreservesLimitPair.iso (Over.pullback t) (A .left) (A .right)).inv
-  have : IsIso c.left := inferInstanceAs (IsIso ((Over.forget _).map c))
-  exact ⟨ρ, hρ, prod.map e e' ≫ c ≫ (Over.pullback t).map E, MorphismProperty.comp_mem _ _ _ h₁
-    (MorphismProperty.comp_mem _ _ _ (inferInstanceAs (IsClosedImmersion c.left)) h₂)⟩
-
-private instance :
-    (HasPolynomialEmbedding S).IsClosedUnderLimitsOfShape (Discrete.{0} PEmpty) where
-  limitsOfShape_le X hX := by
-    obtain ⟨T⟩ := (ObjectProperty.limitsOfShape_isEmpty_iff _ _ _).mp hX
-    let Y := (Over.pullback (specULiftZIsTerminal.from S)).obj
-      (Over.mk (Proj.toSpecCoeff (homogeneousSubmodule PUnit.{u + 1} (ULift.{u} ℤ))))
-    have : IsIso Y.hom := inferInstanceAs (IsIso (pullback.snd
-      (Proj.toSpecCoeff (homogeneousSubmodule PUnit.{u + 1} (ULift.{u} ℤ)))
-      (specULiftZIsTerminal.from S)))
-    have hY : IsTerminal Y := Over.mkIdTerminal.ofIso (Over.isoMk (asIso Y.hom) (by simp)).symm
-    refine ⟨PUnit.{u + 1}, inferInstance, (T.uniqueUpToIso hY).hom, ?_⟩
-    have : IsIso (T.uniqueUpToIso hY).hom.left :=
-      inferInstanceAs (IsIso ((Over.forget _).map (T.uniqueUpToIso hY).hom))
-    infer_instance
-
-private instance : (HasPolynomialEmbedding S).IsClosedUnderBinaryProducts := by
-  refine .mk' ?_
-  rintro _ ⟨F, hF⟩
-  exact (HasPolynomialEmbedding S).prop_of_iso (HasLimit.isoOfNatIso (diagramIsoPair F)).symm
-    (hasPolynomialEmbedding_prod _ _ (hF ⟨WalkingPair.left⟩) (hF ⟨WalkingPair.right⟩))
-
-private instance : (HasPolynomialEmbedding S).IsClosedUnderFiniteProducts := .mk'
-
-/-- A finite product over `S` of `S`-schemes with closed immersions over `S` into polynomial
-projective spaces `ℙ^σ_S` has a closed immersion over `S` into such a projective space. -/
-theorem exists_isClosedImmersion_pullback_finite_product {ι : Type*} [Finite ι] (X : ι → Over S)
-    (hX : ∀ i, ∃ (σ : Type u) (_ : Finite σ)
-      (e : X i ⟶ (Over.pullback (specULiftZIsTerminal.from S)).obj
-        (Over.mk (Proj.toSpecCoeff (homogeneousSubmodule σ (ULift.{u} ℤ))))),
-      IsClosedImmersion e.left) :
-    ∃ (τ : Type u) (_ : Finite τ)
-      (e : ∏ᶜ X ⟶ (Over.pullback (specULiftZIsTerminal.from S)).obj
-        (Over.mk (Proj.toSpecCoeff (homogeneousSubmodule τ (ULift.{u} ℤ))))),
-      IsClosedImmersion e.left :=
-  (HasPolynomialEmbedding S).prop_product hX
 
 end TauCeti.AlgebraicGeometry
