@@ -149,10 +149,9 @@ theorem map_mem_arithmeticHabiroRing {S : Type*} [CommRing S] [Algebra.FormallyE
   intro p hp m n h
   -- The map of `p`-adic completions induced by `g`.
   let G : AdicCompletion (span {(p : R)}) R →+* AdicCompletion (span {(p : S)}) S :=
-    AdicCompletion.liftOfComplete (J := span {(p : AdicCompletion (span {(p : S)}) S)})
-      ((algebraMap S _).comp g) (map_span_natCast _ p).le
+    (AdicCompletion.mapₐ g.toIntAlgHom span_natCast_le_comap).toRingHom
   have hG : (algebraMap S (AdicCompletion (span {(p : S)}) S)).comp g = G.comp (algebraMap R _) :=
-    RingHom.ext fun r ↦ (AdicCompletion.liftOfComplete_algebraMap _ _ r).symm
+    RingHom.ext fun r ↦ (AdicCompletion.mapₐ_of g.toIntAlgHom span_natCast_le_comap r).symm
   have hφ : (isFrobeniusLift_id_int.completedEtaleFrobenius S).comp G =
       G.comp (isFrobeniusLift_id_int.completedEtaleFrobenius R) :=
     RingHom.ext fun x ↦ (isFrobeniusLift_id_int.semiconj_completedEtaleFrobenius_of_semiconj

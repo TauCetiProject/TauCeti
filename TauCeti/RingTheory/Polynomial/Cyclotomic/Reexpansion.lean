@@ -183,8 +183,8 @@ theorem map_cyclotomicReexpand {C : Type*} [CommRing C] [IsAdicComplete (span {(
         cyclotomicTransition C (Dvd.intro_left p h.symm) (root (cyclotomic m C)) := by
     rw [map_sub, map_cyclotomicTransition, AdjoinRoot.map_root, AdjoinRoot.map_root]
   simp only [cyclotomicReexpand_apply]
-  rw [PowerSeries.map_adicTaylorAlgHom (J := span {(p : AdjoinRoot (cyclotomic n C))}) _
-    span_natCast_le_comap]
+  rw [PowerSeries.map_adicTaylorAlgHom (J := span {(p : AdjoinRoot (cyclotomic n C))}) (k := 1) _
+    ((pow_one _).trans_le span_natCast_le_comap)]
   congr 1
   · simp only [hc]
   · ext j
@@ -200,14 +200,8 @@ theorem cyclotomicReexpand_taylorAt {A : Type*} [CommRing A] [Algebra A B] {S : 
       CycloCompletion.taylorAt hn _ (aeval_root_cyclotomic A B n) x := by
   have hζ := aeval_root_cyclotomic A B m
   set J := span {(p : AdjoinRoot (cyclotomic n B))}
-  let : TopologicalSpace (AdjoinRoot (cyclotomic n B)) := J.adicTopology
+  let : WithIdeal (AdjoinRoot (cyclotomic n B)) := ⟨J⟩
   have hJ : IsAdic J := rfl
-  have : IsTopologicalRing (AdjoinRoot (cyclotomic n B)) :=
-    J.nonarchimedean.toIsTopologicalRing
-  let : UniformSpace (AdjoinRoot (cyclotomic n B)) :=
-    IsTopologicalAddGroup.rightUniformSpace _
-  have : IsUniformAddGroup (AdjoinRoot (cyclotomic n B)) := isUniformAddGroup_of_addCommGroup
-  have := hJ.isLinearTopology
   have hcomplete := hJ.isAdicComplete_iff.mp (isAdicComplete_adjoinRoot_cyclotomic B p n)
   have := hcomplete.1
   have := hcomplete.2

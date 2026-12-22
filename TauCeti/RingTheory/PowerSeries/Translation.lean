@@ -178,12 +178,8 @@ variable {B : Type*} [CommRing B] (I : Ideal B) [IsAdicComplete I B] {c : B}
 the powers of an ideal `I`, by an element `c` of the radical of `I`. It is `taylorAlgHom` for the
 `I`-adic topology. -/
 noncomputable def adicTaylorAlgHom (hc : c ∈ I.radical) : B⟦X⟧ →ₐ[B] B⟦X⟧ :=
-  letI : TopologicalSpace B := I.adicTopology
+  letI : WithIdeal B := ⟨I⟩
   haveI hI : IsAdic I := rfl
-  haveI : IsTopologicalRing B := I.nonarchimedean.toIsTopologicalRing
-  letI : UniformSpace B := IsTopologicalAddGroup.rightUniformSpace B
-  haveI : IsUniformAddGroup B := isUniformAddGroup_of_addCommGroup
-  haveI : IsLinearTopology B B := hI.isLinearTopology
   haveI : CompleteSpace B := (hI.isAdicComplete_iff.mp ‹_›).1
   haveI : T2Space B := (hI.isAdicComplete_iff.mp ‹_›).2
   taylorAlgHom (hI.isTopologicallyNilpotent_iff_mem_radical.mpr hc)
@@ -195,12 +191,8 @@ private theorem exists_adicTaylorAlgHom_eq_taylorAlgHom :
       (_ : IsLinearTopology B B) (_ : CompleteSpace B) (_ : T2Space B) (hI : IsAdic I),
       ∀ {c : B} (hc : c ∈ I.radical), adicTaylorAlgHom I hc =
         taylorAlgHom (hI.isTopologicallyNilpotent_iff_mem_radical.mpr hc) := by
-  let : TopologicalSpace B := I.adicTopology
+  let : WithIdeal B := ⟨I⟩
   have hI : IsAdic I := rfl
-  have : IsTopologicalRing B := I.nonarchimedean.toIsTopologicalRing
-  let : UniformSpace B := IsTopologicalAddGroup.rightUniformSpace B
-  have : IsUniformAddGroup B := isUniformAddGroup_of_addCommGroup
-  have := hI.isLinearTopology
   have := (hI.isAdicComplete_iff.mp ‹_›).1
   have := (hI.isAdicComplete_iff.mp ‹_›).2
   exact ⟨inferInstance, inferInstance, inferInstance, inferInstance, inferInstance, inferInstance,
@@ -235,7 +227,7 @@ theorem adicTaylorAlgHom_eq_taylorAlgHom [UniformSpace B] [IsUniformAddGroup B]
 @[simp]
 theorem adicTaylorAlgHom_coe (hc : c ∈ I.radical) (p : B[X]) :
     adicTaylorAlgHom I hc (p : B⟦X⟧) = (Polynomial.taylor c p : B⟦X⟧) := by
-  let : TopologicalSpace B := I.adicTopology
+  let : WithIdeal B := ⟨I⟩
   rw [adicTaylorAlgHom_eq_taylor I rfl, taylor_coe]
 
 /-- Adic translation fixes constant series. -/
@@ -270,9 +262,8 @@ of degree `j` of the translate by `c` is the binomial sum of its first `n * k` t
 theorem coeff_adicTaylorAlgHom_sub_sum_mem {n : ℕ} (hn : c ^ n ∈ I) (f : B⟦X⟧) (j k : ℕ) :
     coeff j (adicTaylorAlgHom I ⟨n, hn⟩ f) -
       ∑ i ∈ Finset.range (n * k), ((i + j).choose j : B) * coeff (i + j) f * c ^ i ∈ I ^ k := by
-  let : TopologicalSpace B := I.adicTopology
+  let : WithIdeal B := ⟨I⟩
   have hI : IsAdic I := rfl
-  have : IsTopologicalRing B := I.nonarchimedean.toIsTopologicalRing
   -- The tail of the convergent sum lies in the closed ideal `I ^ k`.
   refine (hI.isClosed_pow k).mem_of_tendsto
     ((hasSum_nat_add_iff' (n * k)).mpr (hasSum_coeff_adicTaylorAlgHom I hI ⟨n, hn⟩ f j))
@@ -280,16 +271,19 @@ theorem coeff_adicTaylorAlgHom_sub_sum_mem {n : ℕ} (hn : c ^ n ∈ I) (f : B�
   rw [pow_add, pow_mul]
   exact Ideal.mul_mem_left _ _ (Ideal.pow_mem_pow hn k)
 
-/-- **Naturality of adic translation.** A ring homomorphism `φ` with `φ(I) ⊆ J` between adically
-complete rings commutes with translating the series and the shift. -/
+/-- **Naturality of adic translation.** A ring homomorphism `φ` between adically complete rings
+that carries some power of `I` into `J`, that is, a continuous one, commutes with translating the
+series and the shift. -/
 theorem map_adicTaylorAlgHom {A : Type*} [CommRing A] {J : Ideal A} [IsAdicComplete J A]
-    {φ : B →+* A} (hφ : I ≤ J.comap φ) (hc : c ∈ I.radical) (f : B⟦X⟧) :
-    map φ (adicTaylorAlgHom I hc f) = adicTaylorAlgHom J
-      ((Ideal.radical_mono hφ).trans_eq (Ideal.comap_radical φ J).symm hc) (map φ f) := by
+    {φ : B →+* A} {k : ℕ} (hφ : I ^ k ≤ J.comap φ) (hc : c ∈ I.radical) (f : B⟦X⟧) :
+    map φ (adicTaylorAlgHom I hc f) = adicTaylorAlgHom J (c := φ c)
+      (hc.elim fun n hn ↦ ⟨n * k, by
+        rw [← map_pow, pow_mul]; exact hφ (Ideal.pow_mem_pow hn k)⟩) (map φ f) := by
   obtain ⟨_, _, _, _, _, _, hI, h⟩ := exists_adicTaylorAlgHom_eq_taylorAlgHom I
   obtain ⟨_, _, _, _, _, _, hJ, h'⟩ := exists_adicTaylorAlgHom_eq_taylorAlgHom J
   have hφ' : Continuous φ := (hI.continuous_iff_exists_pos_pow_map_le hJ).mpr
-    ⟨1, one_pos, by rwa [pow_one, Ideal.map_le_iff_le_comap]⟩
+    ⟨k + 1, k.succ_pos, Ideal.map_le_iff_le_comap.mpr
+      ((Ideal.pow_le_pow_right k.le_succ).trans hφ)⟩
   rw [h hc]
   exact (taylorAlgHom_map hφ' _ f).symm.trans congr($((h' _).symm) _)
 
