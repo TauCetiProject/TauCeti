@@ -145,6 +145,22 @@ theorem universalQuotient_app_pullbackSections (U : S.Opens) (e : Γ(E, U)) :
 abbrev symAlg : CommMon (GradedObject ℕ S.Modules) :=
   ((gradedSymmetricAlgebra S).obj ⟨E, inferInstance⟩).obj
 
+/-- The **chart** of `P(E)` over an affine open `U` of `S`: the open immersion
+`Proj (⨁ n, Γ(Symⁿ E, U)) ⟶ P(E)` of the part of `P(E)` over `U`. -/
+abbrev chart (U : S.AffineZariskiSite) :
+    Proj ((symAlg S E).gradedSectionsGrading U.toOpens) ⟶ projectiveBundle S E :=
+  (symAlg S E).relativeProjCover.f U
+
+instance isOpenImmersion_chart (U : S.AffineZariskiSite) : IsOpenImmersion (chart S E U) :=
+  (symAlg S E).isOpenImmersion_relativeProjCover_f U
+
+/-- The chart of `P(E)` over an affine open `U` is the part of `P(E)` over `U`: it is the pullback
+of `π : P(E) ⟶ S` along `Spec Γ(S, U) ⟶ S`. -/
+theorem isPullback_chart_fromSpec (U : S.AffineZariskiSite) :
+    IsPullback (Proj.toSpecCoeff ((symAlg S E).gradedSectionsGrading U.toOpens)) (chart S E U)
+      U.property.fromSpec (projection S E) :=
+  (symAlg S E).isPullback_relativeProjCover_fromSpec U
+
 /-- A section over an affine open, viewed as a degree-one homogeneous element of the symmetric
 algebra on that chart. -/
 abbrev chartDegreeOne (U : S.AffineZariskiSite) (e : Γ(E, U.toOpens)) :

@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.RankOne
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Sections
 import TauCeti.AlgebraicGeometry.Grassmannian.RankOne.BaseChange
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.BaseChange
 
 /-!
 # The rank-one relative Grassmannian is the projective bundle
@@ -34,6 +35,8 @@ isomorphism, so it is an isomorphism.
 
 * `AlgebraicGeometry.Scheme.Modules.grassmannianι_grassmannianOneIso_hom`: over an affine open `U`
   it is `Module.Grassmannian.toProj` for the module `Γ(E, U)`.
+* `AlgebraicGeometry.Scheme.Modules.chart_grassmannianOneIso_inv`: the same for its inverse, on the
+  chart of `P(E)` over `U`.
 * `AlgebraicGeometry.Scheme.Modules.grassmannianOneIso_hom_projection`: it lies over `X`.
 
 ## References
@@ -58,175 +61,95 @@ section Charts
 
 variable (E : X.Modules) [E.IsQuasicoherent]
 
-/-! The charts of `P(E)` and their comparisons with `Proj (Sym Γ(E, U))` are restated here with
-types that mention only `E`, `X` and an affine open, so that they can be rewritten with. -/
-
-/-- The graded symmetric algebra of `E`. -/
-private def symAlg : CommMon (GradedObject ℕ X.Modules) :=
-  ((gradedSymmetricAlgebra X).obj ⟨E, inferInstance⟩).obj
-
-private instance (n : ℕ) : ((symAlg E).X n).IsQuasicoherent :=
-  inferInstanceAs ((((gradedSymmetricAlgebra X).obj ⟨E, inferInstance⟩).obj.X n).IsQuasicoherent)
-
-/-- The chart of `P(E)` over an affine open `U`. -/
-private def projChart (U : X.affineOpens) : Scheme.{u} :=
-  Proj ((symAlg E).gradedSectionsGrading U.val)
-
-/-- The inclusion of the chart of `P(E)` over an affine open `U`. -/
-private def projChartι (U : X.affineOpens) : projChart E U ⟶ projectiveBundle X E :=
-  (symAlg E).relativeProjCover.f ⟨U.val, U.property⟩
-
-/-- The structure morphism of the chart of `P(E)` over an affine open `U`. -/
-private def projChartToSpec (U : X.affineOpens) : projChart E U ⟶ Spec Γ(X, U.val) :=
-  Proj.toSpecCoeff ((symAlg E).gradedSectionsGrading U.val)
-
-/-- The chart of `P(E)` over an affine open `U` is `Proj (Sym Γ(E, U))`. -/
-private def projChartIso (U : X.affineOpens) :
-    projChart E U ≅
-      Proj (TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(X, U.val) Γ(E, U.val)) :=
-  (projectiveBundle.sectionsProjIso ⟨E, inferInstance⟩ U.property).symm
-
-private theorem isPullback_projChartι (U : X.affineOpens) :
-    IsPullback (projChartToSpec E U) (projChartι E U) U.property.fromSpec
-      (projectiveBundle.projection X E) :=
-  (symAlg E).isPullback_relativeProjCover_fromSpec ⟨U.val, U.property⟩
-
-private theorem projChartIso_hom_projToSpec (U : X.affineOpens) :
-    (projChartIso E U).hom ≫ TauCeti.SymmetricAlgebra.projToSpec Γ(X, U.val) Γ(E, U.val) =
-      projChartToSpec E U :=
-  (Iso.inv_comp_eq _).2 <| (projectiveBundle.sectionsProjIso_hom_toSpecCoeff
-    ⟨E, inferInstance⟩ U.property).trans ((Proj.toSpecCoeff_def _).trans
-      (TauCeti.SymmetricAlgebra.projToSpec_def _ _).symm) |>.symm
-
-/-- The transition map of the charts of `P(E)` over `U` and `V`, for a basic open `U` of `V`. -/
-private def projChartMap {U V : X.AffineZariskiSite} (i : U ⟶ V) :
-    projChart E ⟨U.toOpens, U.property⟩ ⟶ projChart E ⟨V.toOpens, V.property⟩ :=
-  (symAlg E).relativeProjGluingData.functor.map i
-
-/-- The graded ring map `Sym Γ(E, V) → Sym Γ(E, U)` induced by restriction of sections, read
-through the graded rings of sections. -/
-private def symRestrict {U V : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V) (j : U ⟶ V) :
-    TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(X, V) Γ(E, V) →+*ᵍ
-      TauCeti.SymmetricAlgebra.homogeneousSubmodule Γ(X, U) Γ(E, U) :=
-  (gradedSymmetricAlgebraSectionsGradedHomInv ⟨E, inferInstance⟩ hU).comp
-    (((symAlg E).restrictGradedSectionsGradedHom j).comp
-      (gradedSymmetricAlgebraSectionsGradedHom ⟨E, inferInstance⟩ hV))
-
-private theorem symRestrict_ι {U V : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V)
-    (j : U ⟶ V) (m : Γ(E, V)) :
-    symRestrict E hU hV j (SymmetricAlgebra.ι Γ(X, V) _ m) =
-      SymmetricAlgebra.ι Γ(X, U) _ (E.presheaf.map j.op m) := by
-  let F : QuasicoherentSheaf X := ⟨E, inferInstance⟩
-  refine (gradedSymmetricAlgebraSectionsGradedHomInv_apply F hU _).trans ?_
-  refine (AlgEquiv.symm_apply_eq _).2 ?_
-  refine ((symAlg E).restrictGradedSectionsGradedHom_apply j _).trans ?_
-  refine (congrArg _ (gradedSymmetricAlgebraSectionsGradedHom_apply F hV _)).trans ?_
-  refine (gradedSymmetricAlgebraSectionsEquiv_restrict F hV hU j _).trans (congrArg _ ?_)
-  exact SymmetricAlgebra.mapₛₗ_ι _ m
-
-private theorem exists_projChartMap_projChartIso_hom {U V : X.AffineZariskiSite} (i : U ⟶ V) :
-    ∃ hφ, projChartMap E i ≫ (projChartIso E ⟨V.toOpens, V.property⟩).hom =
-      (projChartIso E ⟨U.toOpens, U.property⟩).hom ≫
-        Proj.map (symRestrict E U.property V.property
-          ((AffineZariskiSite.toOpensFunctor X).map i)) hφ := by
-  let F : QuasicoherentSheaf X := ⟨E, inferInstance⟩
-  have hV := HomogeneousIdeal.irrelevant_le_map_of_surjective _
-    (gradedSymmetricAlgebraSectionsGradedHomInv_rightInverse F V.property).surjective
-  have hU := HomogeneousIdeal.irrelevant_le_map_of_surjective _
-    (gradedSymmetricAlgebraSectionsGradedHomInv_rightInverse F U.property).surjective
-  have hr := (symAlg E).irrelevant_le_map_restrictGradedSections_toOpensFunctor i
-  have hφ := HomogeneousIdeal.irrelevant_le_map_comp
-    (HomogeneousIdeal.irrelevant_le_map_comp hV hr)
-    (irrelevant_le_map_gradedSymmetricAlgebraSectionsGradedHomInv F U.property)
-  refine ⟨hφ, ?_⟩
-  refine (congrArg _ (projectiveBundle.sectionsProjIso_inv F V.property)).trans (Eq.trans ?_
-    (congrArg (· ≫ _) (projectiveBundle.sectionsProjIso_inv F U.property)).symm)
-  refine (Proj.map_comp _ _ hV hr).symm.trans (Eq.trans ?_ (Proj.map_comp _ _ hφ hU))
-  refine Proj.map_congr (GradedRingHom.ext fun x ↦ ?_) _ _
-  exact (gradedSymmetricAlgebraSectionsGradedHomInv_rightInverse F U.property _).symm
+/-! The charts of `P(E)` and `sectionsProjIso` are stated for `⟨E, inferInstance⟩ :
+QuasicoherentSheaf X`, in which `E : X.Modules` has the expected type `SheafOfModules _` only after
+unfolding `Scheme.Modules`. `rw` does not find patterns in such terms, so the proofs below chain
+equalities with `Eq.trans` and `congrArg`. -/
 
 /-- The isomorphism from the chart of `P(E)` over an affine open `U` to the part `G(1, Γ(E, U))`
 of `G(1, E)` over `U`. -/
-private def projChartGrassmannianIso (U : X.affineOpens) :
-    projChart E U ≅ grassmannianChart E 1 U :=
-  projChartIso E U ≪≫ (toProjIso Γ(X, U.val) (M := Γ(E, U.val))).symm
+private def chartGrassmannianIso (U : X.affineOpens) :
+    Proj ((projectiveBundle.symAlg X E).gradedSectionsGrading U.val) ≅ grassmannianChart E 1 U :=
+  (projectiveBundle.sectionsProjIso ⟨E, inferInstance⟩ U.property).symm ≪≫
+    (toProjIso Γ(X, U.val) (M := Γ(E, U.val))).symm
 
-private theorem projChartGrassmannianIso_hom_toProj (U : X.affineOpens) :
-    (projChartGrassmannianIso E U).hom ≫ toProj Γ(X, U.val) (M := Γ(E, U.val)) =
-      (projChartIso E U).hom := by
-  rw [projChartGrassmannianIso, Iso.trans_hom, Iso.symm_hom, Category.assoc, ← toProjIso_hom,
-    Iso.inv_hom_id, Category.comp_id]
+private theorem chartGrassmannianIso_hom_toProj (U : X.affineOpens) :
+    (chartGrassmannianIso E U).hom ≫ toProj Γ(X, U.val) (M := Γ(E, U.val)) =
+      (projectiveBundle.sectionsProjIso ⟨E, inferInstance⟩ U.property).inv :=
+  (Category.assoc _ _ _).trans <| (congrArg _ ((congrArg _ (toProjIso_hom _).symm).trans
+    (toProjIso Γ(X, U.val) (M := Γ(E, U.val))).inv_hom_id)).trans (Category.comp_id _)
 
-private theorem projChartGrassmannianIso_hom_toSpec (U : X.affineOpens) :
-    (projChartGrassmannianIso E U).hom ≫ toSpec Γ(X, U.val) Γ(E, U.val) 1 =
-      projChartToSpec E U := by
-  rw [← toProj_projToSpec, ← Category.assoc, projChartGrassmannianIso_hom_toProj,
-    projChartIso_hom_projToSpec]
+private theorem chartGrassmannianIso_hom_toSpec (U : X.affineOpens) :
+    (chartGrassmannianIso E U).hom ≫ toSpec Γ(X, U.val) Γ(E, U.val) 1 =
+      Proj.toSpecCoeff ((projectiveBundle.symAlg X E).gradedSectionsGrading U.val) :=
+  (congrArg _ (toProj_projToSpec _).symm).trans <| (Category.assoc _ _ _).symm.trans <|
+    (congrArg (· ≫ _) (chartGrassmannianIso_hom_toProj E U)).trans <| (Iso.inv_comp_eq _).2 <|
+      ((projectiveBundle.sectionsProjIso_hom_toSpecCoeff ⟨E, inferInstance⟩ U.property).trans
+        (Proj.toSpecCoeff_homogeneousSubmodule _ _)).symm
 
 /-- The isomorphisms over the affine opens are compatible with restriction to basic opens. -/
-private theorem projChartMap_projChartGrassmannianIso_hom {U V : X.AffineZariskiSite} (i : U ⟶ V)
-    (h : U.toOpens ≤ V.toOpens) :
-    projChartMap E i ≫ (projChartGrassmannianIso E ⟨V.toOpens, V.property⟩).hom =
-      (projChartGrassmannianIso E ⟨U.toOpens, U.property⟩).hom ≫
-        grassmannianChartMap E 1 (U := ⟨V.toOpens, V.property⟩)
-          (V := ⟨U.toOpens, U.property⟩) h := by
+private theorem map_chartGrassmannianIso_hom {U V : X.AffineZariskiSite} (i : U ⟶ V) :
+    (projectiveBundle.symAlg X E).relativeProjGluingData.functor.map i ≫
+        (chartGrassmannianIso E ⟨V.toOpens, V.property⟩).hom =
+      (chartGrassmannianIso E ⟨U.toOpens, U.property⟩).hom ≫
+        grassmannianChartMap E 1 (U := ⟨V.toOpens, V.property⟩) (V := ⟨U.toOpens, U.property⟩)
+          (leOfHom ((AffineZariskiSite.toOpensFunctor X).map i)) := by
+  let F : QuasicoherentSheaf X := ⟨E, inferInstance⟩
+  let j := (AffineZariskiSite.toOpensFunctor X).map i
+  have h : U.toOpens ≤ V.toOpens := leOfHom j
   let _ := restrictionAlgebra h
   let _ := restrictionModule E h
   have _ := isScalarTower_restriction E h
   have hE := E.isBaseChange_sectionsRestrictionLinearMap V.property U.property h fun _ ↦ rfl
-  obtain ⟨hφ, hmap⟩ := exists_projChartMap_projChartIso_hom E i
+  -- `toProj` intertwines the base change of Grassmannians, which is `grassmannianChartMap` by
+  -- `grassmannianChartMap_eq`, with `Proj.map` of the restriction `Sym Γ(E, V) → Sym Γ(E, U)`
   have key := IsBaseChange.grassmannianSchemeHom_comp_toProj hE _ (fun m ↦
-    (symRestrict_ι E U.property V.property _ m).trans
-      (congrArg _ (sectionsRestrictionLinearMap_apply _ _ _ _).symm)) hφ
-  rw [← cancel_mono (toProj Γ(X, V.toOpens) (M := Γ(E, V.toOpens))), Category.assoc,
-    Category.assoc, projChartGrassmannianIso_hom_toProj, grassmannianChartMap_eq]
-  refine Eq.trans ?_ (congrArg _ key.symm)
-  rw [← Category.assoc, projChartGrassmannianIso_hom_toProj, hmap]
-  rfl
-
-private theorem projChartMap_projChartGrassmannianIso_hom_grassmannianι
-    {U V : X.AffineZariskiSite} (i : U ⟶ V) :
-    projChartMap E i ≫ (projChartGrassmannianIso E ⟨V.toOpens, V.property⟩).hom ≫
-        grassmannianι E 1 ⟨V.toOpens, V.property⟩ =
-      (projChartGrassmannianIso E ⟨U.toOpens, U.property⟩).hom ≫
-        grassmannianι E 1 ⟨U.toOpens, U.property⟩ := by
-  rw [← Category.assoc, projChartMap_projChartGrassmannianIso_hom E i
-    (leOfHom ((AffineZariskiSite.toOpensFunctor X).map i)), Category.assoc,
-    grassmannianChartMap_grassmannianι]
+    (projectiveBundle.restrictSymmetricAlgebraGradedHom_ι F U.property V.property j m).trans
+      (congrArg _ (sectionsRestrictionLinearMap_apply _ _ _ _).symm))
+    (projectiveBundle.irrelevant_le_map_restrictSymmetricAlgebraGradedHom F i)
+  -- under `toProj`, both sides are `Proj.map` of the restriction after `sectionsProjIso`
+  refine (cancel_mono (toProj Γ(X, V.toOpens) (M := Γ(E, V.toOpens)))).1 <|
+    (Category.assoc _ _ _).trans <| (congrArg _ (chartGrassmannianIso_hom_toProj E _)).trans <|
+      (projectiveBundle.relativeProjGluingData_map_sectionsProjIso_inv F i).trans <|
+        (congrArg (· ≫ _) (chartGrassmannianIso_hom_toProj E _)).symm.trans <|
+          (Category.assoc _ _ _).trans <| (congrArg _ ?_).trans (Category.assoc _ _ _).symm
+  exact ((congrArg (· ≫ _) (grassmannianChartMap_eq E 1 h)).trans key).symm
 
 /-- The morphism `P(E) ⟶ G(1, E)` glued from the isomorphisms over the affine opens. -/
 private def projToGrassmannian : projectiveBundle X E ⟶ grassmannian E 1 :=
-  colimit.desc (symAlg E).relativeProjGluingData.functor
+  colimit.desc (projectiveBundle.symAlg X E).relativeProjGluingData.functor
     { pt := grassmannian E 1
       ι :=
-        { app U := (projChartGrassmannianIso E ⟨U.toOpens, U.property⟩).hom ≫
+        { app U := (chartGrassmannianIso E ⟨U.toOpens, U.property⟩).hom ≫
             grassmannianι E 1 ⟨U.toOpens, U.property⟩
-          naturality _ _ i := (projChartMap_projChartGrassmannianIso_hom_grassmannianι E i).trans
-            (Category.comp_id _).symm } }
+          naturality _ _ i := (Category.assoc _ _ _).symm.trans <|
+            (congrArg (· ≫ _) (map_chartGrassmannianIso_hom E i)).trans <|
+              (Category.assoc _ _ _).trans <|
+                (congrArg _ (grassmannianChartMap_grassmannianι E 1 _)).trans
+                  (Category.comp_id _).symm } }
 
-private theorem projChartι_projToGrassmannian (U : X.affineOpens) :
-    projChartι E U ≫ projToGrassmannian E =
-      (projChartGrassmannianIso E U).hom ≫ grassmannianι E 1 U :=
-  colimit.ι_desc (F := (symAlg E).relativeProjGluingData.functor) _
-    (⟨U.val, U.property⟩ : X.AffineZariskiSite)
+private theorem chart_projToGrassmannian (U : X.AffineZariskiSite) :
+    projectiveBundle.chart X E U ≫ projToGrassmannian E =
+      (chartGrassmannianIso E ⟨U.toOpens, U.property⟩).hom ≫
+        grassmannianι E 1 ⟨U.toOpens, U.property⟩ :=
+  colimit.ι_desc (F := (projectiveBundle.symAlg X E).relativeProjGluingData.functor) _ U
 
 private theorem projToGrassmannian_toBase :
     projToGrassmannian E ≫ grassmannianToBase E 1 = projectiveBundle.projection X E :=
-  (symAlg E).relativeProjCover.hom_ext _ _ fun (U : X.AffineZariskiSite) ↦ by
-    let U' : X.affineOpens := ⟨U.toOpens, U.property⟩
-    change projChartι E U' ≫ projToGrassmannian E ≫ grassmannianToBase E 1 =
-      projChartι E U' ≫ projectiveBundle.projection X E
-    rw [← Category.assoc, projChartι_projToGrassmannian, Category.assoc, grassmannianι_toBase,
-      ← Category.assoc, projChartGrassmannianIso_hom_toSpec]
-    exact (isPullback_projChartι E U').w
+  (projectiveBundle.symAlg X E).relativeProjCover.hom_ext _ _ fun U ↦
+    (Category.assoc _ _ _).symm.trans <| (congrArg (· ≫ _) (chart_projToGrassmannian E U)).trans <|
+      (Category.assoc _ _ _).trans <| (congrArg _ (grassmannianι_toBase E 1 _)).trans <|
+        (Category.assoc _ _ _).symm.trans <|
+          (congrArg (· ≫ _) (chartGrassmannianIso_hom_toSpec E _)).trans
+            (projectiveBundle.isPullback_chart_fromSpec X E U).w
 
 /-- Over an affine open `U`, the morphism `P(E) ⟶ G(1, E)` is the isomorphism of the charts. -/
 private theorem isPullback_projToGrassmannian (U : X.affineOpens) :
-    IsPullback (projChartGrassmannianIso E U).hom (projChartι E U) (grassmannianι E 1 U)
-      (projToGrassmannian E) := by
-  have H := isPullback_projChartι E U
-  rw [← projChartGrassmannianIso_hom_toSpec, ← projToGrassmannian_toBase] at H
-  exact IsPullback.of_right H (projChartι_projToGrassmannian E U).symm
+    IsPullback (chartGrassmannianIso E U).hom (projectiveBundle.chart X E ⟨U.val, U.property⟩)
+      (grassmannianι E 1 U) (projToGrassmannian E) := by
+  have H := projectiveBundle.isPullback_chart_fromSpec X E ⟨U.val, U.property⟩
+  rw [← chartGrassmannianIso_hom_toSpec, ← projToGrassmannian_toBase] at H
+  exact IsPullback.of_right H (chart_projToGrassmannian E ⟨U.val, U.property⟩).symm
     (isPullback_grassmannianι_fromSpec E 1 U)
 
 private instance isIso_projToGrassmannian : IsIso (projToGrassmannian E) := by
@@ -249,6 +172,16 @@ variable (E : X.Modules) [E.IsQuasicoherent]
 def grassmannianOneIso : grassmannian E 1 ≅ projectiveBundle X E :=
   (asIso (projToGrassmannian E)).symm
 
+/-- Over an affine open `U`, the inverse isomorphism `P(E) ≅ G(1, E)` is, on the chart of `P(E)`
+over `U`, the isomorphism `Proj (Sym Γ(E, U)) ≅ G(1, Γ(E, U))` followed by the inclusion of the
+part of `G(1, E)` over `U`. -/
+@[reassoc]
+theorem chart_grassmannianOneIso_inv (U : X.affineOpens) :
+    projectiveBundle.chart X E ⟨U.val, U.property⟩ ≫ (grassmannianOneIso E).inv =
+      (projectiveBundle.sectionsProjIso ⟨E, inferInstance⟩ U.property).inv ≫
+        (toProjIso Γ(X, U.val) (M := Γ(E, U.val))).inv ≫ grassmannianι E 1 U :=
+  (chart_projToGrassmannian E ⟨U.val, U.property⟩).trans (Category.assoc _ _ _)
+
 /-- Over an affine open `U`, the isomorphism `G(1, E) ≅ P(E)` is the isomorphism
 `G(1, Γ(E, U)) ≅ Proj (Sym Γ(E, U))` followed by the chart of `P(E)` over `U`. -/
 @[reassoc]
@@ -256,16 +189,19 @@ theorem grassmannianι_grassmannianOneIso_hom (U : X.affineOpens) :
     grassmannianι E 1 U ≫ (grassmannianOneIso E).hom =
       toProj Γ(X, U.val) (M := Γ(E, U.val)) ≫
         (projectiveBundle.sectionsProjIso ⟨E, inferInstance⟩ U.property).hom ≫
-          ((gradedSymmetricAlgebra X).obj ⟨E, inferInstance⟩).obj.relativeProjCover.f
-            ⟨U.val, U.property⟩ := by
-  refine (Iso.comp_inv_eq (asIso (projToGrassmannian E))).2 ?_
-  have h := projChartι_projToGrassmannian E U
-  have h' : (projChartIso E U).inv ≫ (projChartGrassmannianIso E U).hom =
-      (toProjIso Γ(X, U.val) (M := Γ(E, U.val))).inv := by
-    rw [projChartGrassmannianIso, Iso.trans_hom, Iso.inv_hom_id_assoc, Iso.symm_hom]
-  change _ = (toProj Γ(X, U.val) (M := Γ(E, U.val)) ≫ (projChartIso E U).inv ≫
-    projChartι E U) ≫ projToGrassmannian E
-  rw [Category.assoc, Category.assoc, h, reassoc_of% h', ← toProjIso_hom, Iso.hom_inv_id_assoc]
+          projectiveBundle.chart X E ⟨U.val, U.property⟩ := by
+  refine (Iso.comp_inv_eq _).2 ?_
+  -- cancel `toProjIso` and `sectionsProjIso` against their inverses in the chart lemma for `inv`
+  have h₁ : grassmannianι E 1 U = toProj Γ(X, U.val) (M := Γ(E, U.val)) ≫
+      (toProjIso Γ(X, U.val) (M := Γ(E, U.val))).inv ≫ grassmannianι E 1 U := by
+    rw [← toProjIso_hom, Iso.hom_inv_id_assoc]
+  have h₂ : (toProjIso Γ(X, U.val) (M := Γ(E, U.val))).inv ≫ grassmannianι E 1 U =
+      ((projectiveBundle.sectionsProjIso ⟨E, inferInstance⟩ U.property).hom ≫
+        projectiveBundle.chart X E ⟨U.val, U.property⟩) ≫ (grassmannianOneIso E).inv :=
+    ((projectiveBundle.sectionsProjIso ⟨E, inferInstance⟩ U.property).hom_inv_id_assoc
+      _).symm.trans <|
+        (congrArg _ (chart_grassmannianOneIso_inv E U).symm).trans (Category.assoc _ _ _).symm
+  exact h₁.trans ((congrArg _ h₂).trans (Category.assoc _ _ _).symm)
 
 /-- The isomorphism `G(1, E) ≅ P(E)` lies over `X`. -/
 @[reassoc (attr := simp)]
