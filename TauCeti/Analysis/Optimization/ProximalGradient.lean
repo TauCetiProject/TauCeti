@@ -26,7 +26,8 @@ implicit (proximal) step on `g`:
 `proxGradientStep f g η x = prox g η (x - η • ∇ f x)`.
 
 With `g = 0` it is gradient descent (`TauCeti.proxGradientStep_zero`), and with `g` the indicator
-of a closed convex set it is projected gradient descent.
+of a nonempty closed convex set it is projected gradient descent
+(`TauCeti.proxGradientStep_constraintIndicator`).
 
 Everything rests on one inequality. With `p = proxGradientStep f g η y`, the proximal inequality
 `TauCeti.apply_prox_add_le` for `g`, the quadratic upper bound of `f` and the tangent bound of a
@@ -129,6 +130,12 @@ theorem proxGradient_succ (f : E → ℝ) (g : E → EReal) (η : ℝ) (x₀ : E
     proxGradient f g η x₀ (k + 1) = proxGradientStep f g η (proxGradient f g η x₀ k) := by
   rw [proxGradient_def, proxGradient_def, Function.iterate_succ_apply']
 
+/-- Running proximal gradient descent for `k + n` steps is running it for `k` steps from the
+`n`-th iterate. -/
+theorem proxGradient_add (f : E → ℝ) (g : E → EReal) (η : ℝ) (x₀ : E) (k n : ℕ) :
+    proxGradient f g η x₀ (k + n) = proxGradient f g η (proxGradient f g η x₀ n) k := by
+  simp only [proxGradient_def, Function.iterate_add_apply]
+
 /-- For `g = 0` and `0 ≤ η`, the proximal gradient step is the gradient step. -/
 @[simp]
 theorem proxGradientStep_zero (f : E → ℝ) (hη : 0 ≤ η) :
@@ -140,6 +147,15 @@ theorem proxGradientStep_zero (f : E → ℝ) (hη : 0 ≤ η) :
 theorem proxGradient_zero_eq_gradientDescent (f : E → ℝ) (hη : 0 ≤ η) (x₀ : E) :
     proxGradient f 0 η x₀ = gradientDescent f η x₀ :=
   funext fun k ↦ by rw [proxGradient_def, gradientDescent_def, proxGradientStep_zero f hη]
+
+/-- **Projected gradient descent.** For the indicator of a nonempty complete convex set `C`, in
+particular a nonempty closed convex set, and `0 < η`, the proximal gradient step is the gradient
+step followed by the metric projection onto `C`. -/
+theorem proxGradientStep_constraintIndicator (f : E → ℝ) {C : Set E} (hne : C.Nonempty)
+    (hc : IsComplete C) (hC : Convex ℝ C) (hη : 0 < η) :
+    proxGradientStep f (constraintIndicator C) η = metricProj C ∘ gradientStep f η :=
+  funext fun x ↦ by
+    rw [proxGradientStep, prox_constraintIndicator hne hc hC hη, Function.comp_apply]
 
 /-- A closed proper convex function is finite at every value of the proximal gradient step. -/
 theorem apply_proxGradientStep_ne_top (hg : ClosedProperConvex g) (hη : 0 < η) (x : E) :
