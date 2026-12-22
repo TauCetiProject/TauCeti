@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.Haar.Grid.Dilation
 import TauCeti.Analysis.Fourier.Haar.Grid.Maximal
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.AverageProduct
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
@@ -26,6 +27,10 @@ Averaging these limits is justified by an integrable maximal function on almost 
 fibre. No independence between dilation and grid, separability of the Banach target, or
 absolute continuity of the dilation law is required. In particular logarithmic dilation
 averages on `[1, 2)` are allowed.
+
+The product-space arguments adapt the finite-window estimate
+`eLpNorm_sum_randomHaarShiftGeneration_dilation_le` and the single-grid convergence proof
+`exists_tendsto_eLpNorm_ae_tendsto_sum_randomHaarShiftGeneration`.
 
 ## References
 
@@ -144,38 +149,44 @@ private theorem ae_tendsto_integral_sum_randomHaarShiftGeneration_dilation
   let M := fun z ↦ ⨆ m : ℤ, ⨆ n : ℤ, ‖S (m, n) z‖ₑ
   have hM : MemLp M p (ρ.prod volume) :=
     memLp_iSup_eNorm_sum_randomHaarShiftGeneration_dilation hk hc hA hB hp hp_top hf
-  have hreal : MemLp (fun z ↦ (M z).toReal) p (ρ.prod volume) :=
-    hM.mono'_eNorm hM.aestronglyMeasurable.aemeasurable.ennreal_toReal.aestronglyMeasurable
-      (.of_forall fun z ↦ by
-        rw [Real.eNorm_eq_ofReal ENNReal.toReal_nonneg]
-        exact ENNReal.ofReal_toReal_le)
-  -- The extended maximal function is finite almost everywhere, so its real value
-  -- is an integrable majorant on almost every spatial fibre.
-  filter_upwards [(hreal.comp_measurePreserving Measure.measurePreserving_swap).ae_memLp_prod_right,
-    Measure.ae_ae_snd_of_ae_prod ρ volume (hM.ae_enorm_lt_top (zero_lt_one.trans hp).ne'),
-    Measure.ae_ae_snd_of_ae_prod ρ volume hg] with x hx hfin hlim
-  refine tendsto_integral_filter_of_dominated_convergence (fun z ↦ (M (z, x)).toReal)
-    (.of_forall fun q ↦ ((hm q).comp_measurable
-      (measurable_id.prodMk measurable_const)).aestronglyMeasurable) ?_
-    (hx.integrable hp.le) hlim
-  exact .of_forall fun q ↦ hfin.mono fun z hz ↦ by
-    have hle : ‖S q (z, x)‖ₑ ≤ M (z, x) :=
-      le_iSup_of_le q.1 (le_iSup_of_le q.2 le_rfl)
-    simpa only [eNorm_eq_self, toReal_eNorm] using ENNReal.toReal_mono hz.ne hle
+  filter_upwards [(hM.comp_measurePreserving
+    Measure.measurePreserving_swap).ae_memLp_prod_right,
+    Measure.ae_ae_snd_of_ae_prod ρ volume hg] with x hx hlim
+  have hmeas (q) : AEStronglyMeasurable (fun z ↦ S q (z, x)) ρ :=
+    ((hm q).comp_measurable (measurable_id.prodMk measurable_const)).aestronglyMeasurable
+  have hmax : ∫⁻ z, ⨆ q, ‖S q (z, x)‖ₑ ∂ρ ≠ ∞ := by
+    simpa only [iSup_prod, M, Function.comp_apply, Prod.swap_prod_mk, eNorm_eq_self] using
+      (hasFiniteIntegral_iff_eNorm.1 (hx.integrable hp.le).hasFiniteIntegral).ne
+  exact tendsto_integral_filter_of_dominated_convergence
+    (fun z ↦ (⨆ q, ‖S q (z, x)‖ₑ).toReal) (.of_forall hmeas)
+    (.of_forall (ae_norm_le_toReal_iSup_eNorm hmeas hmax))
+    (integrable_toReal_iSup_eNorm hmeas hmax) hlim
 
 /-- Averaged Haar block shifts converge almost everywhere and in Bochner `Lᵖ` as both
 integer cutoffs vary independently. Any probability on dilation-grid pairs is allowed,
-and the averaged limit retains the product martingale bound. -/
+and the averaged limit retains the product martingale bound. The returned joint limit
+converges in product `Lᵖ` and almost everywhere; its fibre integral is the averaged limit. -/
 theorem exists_tendsto_eLpNorm_ae_tendsto_integral_sum_randomHaarShiftGeneration_dilation :
-    ∃ g : ℝ → X, MemLp g p volume ∧
-      eLpNorm g p volume ≤ (A * B : ℝ≥0) * eLpNorm f p volume ∧
+    ∃ g : (Ioi (0 : ℝ) × (ℤ → Fin 2)) × ℝ → X,
+      MemLp g p (ρ.prod volume) ∧
+      eLpNorm g p (ρ.prod volume) ≤ (A * B : ℝ≥0) * eLpNorm f p volume ∧
+      Tendsto (fun q : ℤ × ℤ ↦ eLpNorm ((fun z ↦ ∑ j ∈ Finset.Ico q.1 q.2,
+        randomHaarShiftGeneration k f z.1.1 j z.1.2 z.2) - g) p (ρ.prod volume))
+        (atBot ×ˢ atTop) (𝓝 0) ∧
+      (∀ᵐ z ∂ρ.prod volume, Tendsto (fun q : ℤ × ℤ ↦ ∑ j ∈ Finset.Ico q.1 q.2,
+        randomHaarShiftGeneration k f z.1.1 j z.1.2 z.2) (atBot ×ˢ atTop) (𝓝 (g z))) ∧
+      MemLp (fun x ↦ ∫ z, g (z, x) ∂ρ) p volume ∧
+      eLpNorm (fun x ↦ ∫ z, g (z, x) ∂ρ) p volume ≤
+        (A * B : ℝ≥0) * eLpNorm f p volume ∧
       Tendsto (fun q : ℤ × ℤ ↦ eLpNorm ((fun x ↦
         ∫ z : Ioi (0 : ℝ) × (ℤ → Fin 2), ∑ j ∈ Finset.Ico q.1 q.2,
-          randomHaarShiftGeneration k f z.1 j z.2 x ∂ρ) - g) p volume)
+          randomHaarShiftGeneration k f z.1 j z.2 x ∂ρ) -
+          fun x ↦ ∫ z, g (z, x) ∂ρ) p volume)
         (atBot ×ˢ atTop) (𝓝 0) ∧
       ∀ᵐ x ∂volume, Tendsto (fun q : ℤ × ℤ ↦
         ∫ z : Ioi (0 : ℝ) × (ℤ → Fin 2), ∑ j ∈ Finset.Ico q.1 q.2,
-          randomHaarShiftGeneration k f z.1 j z.2 x ∂ρ) (atBot ×ˢ atTop) (𝓝 (g x)) := by
+          randomHaarShiftGeneration k f z.1 j z.2 x ∂ρ)
+        (atBot ×ˢ atTop) (𝓝 (∫ z, g (z, x) ∂ρ)) := by
   obtain ⟨g, hgm, hb, hLp, hae⟩ :=
     exists_tendsto_eLpNorm_ae_tendsto_sum_randomHaarShiftGeneration_dilation
       (ρ := ρ) hk hc hA hB hp hp_top hf
@@ -188,7 +199,7 @@ theorem exists_tendsto_eLpNorm_ae_tendsto_integral_sum_randomHaarShiftGeneration
   have hnorm := (eLpNorm_integral_prod_left_le hp.le (g ∘ Prod.swap)).trans
     ((eLpNorm_comp_measurePreserving hgm.aestronglyMeasurable
       Measure.measurePreserving_swap).trans_le hb)
-  refine ⟨fun x ↦ ∫ z, g (z, x) ∂ρ, hg.integral_prod_left hp.le, hnorm, ?_,
+  refine ⟨g, hgm, hb, hLp, hae, hg.integral_prod_left hp.le, hnorm, ?_,
     ae_tendsto_integral_sum_randomHaarShiftGeneration_dilation
       hk hc hA hB hp hp_top hf hae⟩
   refine tendsto_nhds_bot_mono hLp (.of_forall fun q ↦ ?_)
