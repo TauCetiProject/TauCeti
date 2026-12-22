@@ -26,7 +26,7 @@ space of `V` that the slice induction of the principal orbit type theorem uses.
   sides of `F`: for `f w = 1` some `k` has `f (k • w) < 0`
   (`TauCeti.exists_apply_smul_neg_of_ker_eq_invariants`). Otherwise `k ↦ f (k • w)` would be a
   bounded nonnegative multiplicative function on `K`, hence identically `1`, and `w` would be fixed.
-* **Non-fixed vectors of a ball.** If `F ≠ V`, the orbits of the vectors of an open ball about `0`
+* **Non-fixed vectors of a ball.** The orbits of the vectors of an open ball about `0`
   which are not fixed form a preconnected subset of the orbit space
   (`TauCeti.isPreconnected_image_ball_sdiff_invariants`): in codimension at least two the ball with
   `F` removed is connected (`Submodule.isPathConnected_ball_zero_sdiff_of_one_lt_codim`), and in
@@ -134,16 +134,17 @@ theorem exists_apply_smul_neg_of_ker_eq_invariants {f : V →ₗ[ℝ] ℝ}
   simp [LinearMap.mem_ker.1 hwker] at hw
 
 /-- **The non-fixed vectors of a ball have preconnected orbit space.** Let a compact group `K` act
-continuously and linearly on a finite-dimensional real vector space `V`, not fixing every vector.
+continuously and linearly on a finite-dimensional real vector space `V`.
 Then the orbits of the vectors of an open ball about `0` which are not fixed by `K`
 form a preconnected subset of the orbit space. When the fixed vectors have codimension at least two,
 the ball with them removed is already connected; in codimension one it has two halves, and some
 element of `K` exchanges them (`TauCeti.exists_apply_smul_neg_of_ker_eq_invariants`). -/
-theorem isPreconnected_image_ball_sdiff_invariants
-    (hF : (Representation.ofDistribMulAction ℝ K V).invariants ≠ ⊤) (ε : ℝ) :
+theorem isPreconnected_image_ball_sdiff_invariants (ε : ℝ) :
     IsPreconnected (Quotient.mk (orbitRel K V) ''
       (ball (0 : V) ε \ (Representation.ofDistribMulAction ℝ K V).invariants)) := by
   set F := (Representation.ofDistribMulAction ℝ K V).invariants
+  rcases eq_or_ne F ⊤ with hF | hF
+  · simp [hF, isPreconnected_empty]
   rcases le_or_gt ε 0 with hε | hε
   · simp [ball_eq_empty.2 hε, isPreconnected_empty]
   rcases Nat.lt_or_ge 1 (Module.finrank ℝ (V ⧸ F)) with h | h
@@ -225,7 +226,7 @@ theorem isPreconnected_image_ball_inter_principalPoints
         ⟨1, by ext g; simp [mem_stabilizer_iff, hfix]⟩
     rw [hall]
     exact (convex_ball 0 ε).isPreconnected.image _ continuous_quot_mk.continuousOn
-  refine (isPreconnected_image_ball_sdiff_invariants hF ε).of_subset_closure_of_isPreconnected_inter
+  refine (isPreconnected_image_ball_sdiff_invariants ε).of_subset_closure_of_isPreconnected_inter
     (image_mono fun v hv ↦ ⟨hv.1, notMem_invariants_of_mem_principalPoints hF hv.2⟩) ?_ ?_
   · rintro _ ⟨v, hv, rfl⟩
     exact image_closure_subset_closure_image continuous_quot_mk
