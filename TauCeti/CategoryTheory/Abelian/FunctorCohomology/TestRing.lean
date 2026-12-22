@@ -33,7 +33,9 @@ On test rings the coefficient functor `LC_Λ` splits along idempotents
 quotient map `A ⟶ A ⧸ (e)`, whose target is again a test ring, and two maps that identify `A` with
 a product `B₁ × B₂` identify `LC_Λ(A)` with `LC_Λ(B₁) × LC_Λ(B₂)`. As any two elements of a test
 ring become comparable for divisibility after splitting along an idempotent, `LC_Λ` has Zariski
-descent (`CategoryTheory.HasPartitions.hasZariskiDescent`).
+descent when `Λ` lives in a universe containing `TestRingCat`
+(`TauCeti.TestRingCat.hasZariskiDescent_locallyConstant`, from
+`CategoryTheory.HasPartitions.hasZariskiDescent`).
 
 The functor `Hom(B, -)` represented by a test ring `B`, restricted to test rings, is corepresented
 by `B` itself, and so is every functor on test rings with a map to it that is bijective at every
