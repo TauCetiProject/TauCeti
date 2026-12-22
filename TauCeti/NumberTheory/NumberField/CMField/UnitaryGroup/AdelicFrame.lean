@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Prod
 public import TauCeti.LinearAlgebra.SesquilinearForm.Dual.Submodule
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdeleMatrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Basic
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
@@ -120,6 +121,8 @@ from `x_w`, the equation at `conj w` being equivalent to that at `w`.
 * `TauCeti.FramedHermitianSpace.exists_nsmul_mulVec_mem_lattice_smul`: for a compact set `Ω` of
   `G_f` there is `N ≠ 0` such that a rational point `γ` with `(x⁻¹ γ x)_f ∈ Ω` maps the lattice of
   `V · x` into `N⁻¹` times itself.
+* `TauCeti.FramedHermitianSpace.rationalCoords_rationalEmbedding`: the rational coordinates of
+  `x⁻¹ γ x` are the images of `γ`.
 * `TauCeti.FramedHermitianSpace.mem_finiteRationalPoints_standard_iff`: `Γ_{I_n,f}` consists of
   the elements of `G_f` with entries in `E` (adapted from grh-lean `New.mem_stdRatPoints_iff`).
 * `TauCeti.FramedHermitianSpace.mem_lattice_standard_iff`: the lattice of `I_n` is `𝓞_E^n`.
@@ -782,6 +785,15 @@ theorem rationalCoords_inv_snd (g : adelicUnitaryGroup E s) :
     (V.rationalCoords g⁻¹).2 = (V.rationalCoords g).2⁻¹ := by
   simp [rationalCoords_snd, Matrix.mul_inv_rev, Matrix.mul_assoc]
 
+/-- The rational coordinates of a rational point `x⁻¹ γ x` are the images of `γ` over the infinite
+and the finite adeles. -/
+@[simp] theorem rationalCoords_rationalEmbedding (γ : unitaryGroupOf V.gram) :
+    V.rationalCoords (V.rationalEmbedding γ) =
+      (γ.val.val.map (algebraMap E (InfiniteAdeleRing E)),
+        γ.val.val.map (algebraMap E 𝔸ᶠ[E])) := by
+  refine Prod.ext ?_ ?_ <;>
+  simp [rationalCoords_fst, rationalCoords_snd, ← coe_units_inv, Matrix.mul_assoc]
+
 /-! ### The moved space -/
 
 /-- The right action of the adelic unitary group `G(s)` on the spaces with an adelic frame of
@@ -869,6 +881,28 @@ theorem frame_smul_rationalEmbedding_snd (γ : unitaryGroupOf V.gram) :
       GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (γ : GL ι E) * V.frame.2 := by
   simp only [frame_smul, MulOpposite.unop_op, coe_rationalEmbedding, Prod.snd_mul, ← mul_assoc,
     mul_inv_cancel, one_mul]
+
+/-- The adelic frame of the moved space `V · g` is `x g`. -/
+theorem adelicFrame_smul (g : (adelicUnitaryGroup E s)ᵐᵒᵖ) :
+    (g • V).adelicFrame = V.adelicFrame * adelicUnitaryGroup.toAdeleGL E s g.unop := by
+  rw [adelicFrame_def, frame_smul, map_mul, adelicFrame_def, adelicUnitaryGroup.toAdeleGL_apply]
+
+/-- The adelic frame conjugates the rational embedding to the diagonal embedding:
+`x (x⁻¹ γ x) = γ x`. -/
+theorem adelicFrame_mul_toAdeleGL_rationalEmbedding (γ : unitaryGroupOf V.gram) :
+    V.adelicFrame * adelicUnitaryGroup.toAdeleGL E s (V.rationalEmbedding γ) =
+      GeneralLinearGroup.map (algebraMap E 𝔸[E]) (γ : GL ι E) * V.adelicFrame := by
+  -- the diagonal image of `γ` has components the images of `γ`
+  have h : GeneralLinearGroup.map (algebraMap E 𝔸[E]) (γ : GL ι E) =
+      (prodEquivGL ι (InfiniteAdeleRing E) 𝔸ᶠ[E]).symm
+        (GeneralLinearGroup.map (algebraMap E (InfiniteAdeleRing E)) (γ : GL ι E),
+          GeneralLinearGroup.map (algebraMap E 𝔸ᶠ[E]) (γ : GL ι E)) := by
+    ext i j : 2
+    exact Prod.ext (by simp) (by simp)
+  rw [h, adelicFrame_def, adelicUnitaryGroup.toAdeleGL_apply, ← map_mul, ← map_mul,
+    coe_rationalEmbedding]
+  congr 1
+  ext1 <;> simp [mul_assoc]
 
 /-- A rational point `γ` carries the lattice of `V` onto that of `V·(x⁻¹ γ x)`. -/
 @[simp]
