@@ -45,8 +45,7 @@ theorem square_relIndex_totallyPositiveIntegerUnits :
   rw [Nat.card_congr (narrowEquivNarrowClassGroup (K := K)).toEquiv,
     card_eq_card_classGroup_mul_card_ker, mul_assoc] at h
   have hsign := Nat.eq_of_mul_eq_mul_left Nat.card_pos h
-  apply Nat.eq_of_mul_eq_mul_right
-    (Nat.pos_of_ne_zero (totallyPositiveIntegerUnits (K := K)).index_ne_zero_of_finite)
+  apply Nat.eq_of_mul_eq_mul_right (totallyPositiveIntegerUnits (K := K)).index_pos
   rw [Subgroup.relIndex_mul_index hle, units_sq_index_eq,
     NumberField.Units.rank_add_one_eq_nrRealPlaces_add_nrComplexPlaces, pow_add,
     mul_right_comm, hsign]
