@@ -25,8 +25,6 @@ changes the two flags only by unitriangular changes of their spanning families.
 
 ## Main definitions and results
 
-* `TauCeti.transpose_submatrix_mul_sub_mem_span_of_mem_besselS`: for `s ∈ S`, `A s f_b - A f_b` is
-  a combination of the `A f_c` with `c < b`.
 * `TauCeti.BesselNormOnePairOccursFrom.inv_mul_mul_of_mem_besselS`: norm-one pairs survive
   `γ ↦ s⁻¹ γ s'`.
 * `TauCeti.besselFrameDiscriminant_inv_mul_mul`: the frame discriminant is invariant under
@@ -58,69 +56,11 @@ private theorem transpose_submatrix_mul_besselFrame
     (A γ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) :
     ((A * γ).submatrix id besselFrame)ᵀ = A.mulVecLin ∘ (γ.submatrix id besselFrame)ᵀ := by
   funext b i
-  -- Unfold the transpose, the submatrix and the composition to the entry of `A * γ` at `f_b`.
+  -- The matrices are used as the families of their rows, as in `BesselNormOnePairOccursFrom`, so
+  -- the goal is type-correct only up to unfolding `Matrix`, and `rw` and `simp` cannot see the
+  -- composition. State the entry of `A * γ` at `f_b` explicitly.
   change (A * γ) i (besselFrame b) = (A *ᵥ fun k ↦ γ k (besselFrame b)) i
   simp only [Matrix.mul_apply, mulVec, dotProduct]
-
-/-- The column `f_b` of an element of the Bessel subgroup `S` differs from that of `1` only at
-the rows `e_c` with `c < b`. -/
-private theorem col_besselFrame_sub_single_of_mem_besselS
-    {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {s : unitaryGroupOf (splitGram ϱ T)}
-    (hs : s ∈ besselS ϱ T) (b : Fin (ϱ + 1)) :
-    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R).col
-        (besselFrame b) - Pi.single (besselFrame b) 1 = ∑ c : Fin ϱ,
-      if (c : ℕ) < b then
-        ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (.inl c)
-          (besselFrame b) • Pi.single (.inl c) 1
-      else 0 := by
-  set S := ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
-  have hcol := (mem_partialUnitriangularSubgroup_iff_frame le_rfl).1 hs b b.isLt
-  ext k
-  rw [Finset.sum_apply]
-  by_cases hk : ∃ c : Fin ϱ, k = .inl c ∧ (c : ℕ) < b
-  · obtain ⟨c, rfl, hcb⟩ := hk
-    have hne : besselFrame b ≠ .inl c := fun h ↦ by
-      rw [← besselFrame_castSucc (κ := κ) c, besselFrame_injective.eq_iff] at h
-      subst h
-      simp at hcb
-    rw [Finset.sum_eq_single c]
-    · simp [hcb, hne.symm]
-    · intro x _ hx
-      split_ifs <;> simp [hx]
-    · simp
-  · push Not at hk
-    have h1 : S k (besselFrame b) = _ := hcol k fun c hc ↦ hk c hc
-    rw [Finset.sum_eq_zero]
-    · simp [h1, Matrix.one_apply, Pi.single_apply]
-    · intro x _
-      split_ifs with hx
-      · have : k ≠ .inl x := fun h ↦ (hk x h).not_gt hx
-        simp [this]
-      · rfl
-
-/-- An element `s` of the Bessel subgroup `S` moves each frame vector `f_b` by earlier frame
-vectors; so for every matrix `A`, the vector `A s f_b - A f_b` is a combination of the `A f_c` with
-`c < b`. -/
-theorem transpose_submatrix_mul_sub_mem_span_of_mem_besselS
-    {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R} {s : unitaryGroupOf (splitGram ϱ T)}
-    (hs : s ∈ besselS ϱ T) (A : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) (b : Fin (ϱ + 1)) :
-    ((A * ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)).submatrix
-        id besselFrame)ᵀ b - (A.submatrix id besselFrame)ᵀ b ∈
-      Submodule.span R ((A.submatrix id besselFrame)ᵀ '' Set.Iio b) := by
-  set S := ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R)
-  have hA (k : Fin (ϱ + 1)) :
-      (A.submatrix id besselFrame)ᵀ k = A *ᵥ Pi.single (besselFrame k) 1 := by
-    ext i
-    simp
-  have hAS : ((A * S).submatrix id besselFrame)ᵀ b = A *ᵥ S.col (besselFrame b) :=
-    congrFun (transpose_submatrix_mul_besselFrame A S) b
-  rw [hAS, hA, ← mulVec_sub, col_besselFrame_sub_single_of_mem_besselS hs, mulVec_sum]
-  refine sum_mem fun c _ ↦ ?_
-  split_ifs with hcb
-  · rw [mulVec_smul, ← besselFrame_castSucc (κ := κ) c, ← hA]
-    exact smul_mem _ _ (subset_span ⟨c.castSucc, by simpa [Fin.lt_def] using hcb, rfl⟩)
-  · rw [mulVec_zero]
-    exact zero_mem _
 
 /-- Norm-one pairs occurring for `γ` from `j` occur for `s⁻¹ γ s'`, for all elements `s` and `s'`
 of the Bessel subgroup `S`. -/
