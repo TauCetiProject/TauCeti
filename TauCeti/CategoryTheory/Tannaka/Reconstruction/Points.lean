@@ -158,6 +158,7 @@ theorem reconstructionCorestrictIso_inv_app_toLinearMap (X : C) :
 /-- The isomorphism `reconstructionBialgEquiv ω E ι` sends the matrix coefficient of `φ` and `x` in
 the reconstructed comodule `ω X` to the coefficient of the corresponding functional and vector in
 the `H`-comodule `E X`, transported along `ι`. -/
+@[simp]
 theorem reconstructionBialgEquiv_matrixCoefficient (X : C)
     (φ : Module.Dual K (ω.toReconstructionComodule.obj X)) (x : ω.toReconstructionComodule.obj X) :
     ω.reconstructionBialgEquiv E ι

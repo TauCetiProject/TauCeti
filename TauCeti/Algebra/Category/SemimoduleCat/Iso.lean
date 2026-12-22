@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Category.ModuleCat.Semi
 public import Mathlib.LinearAlgebra.TensorProduct.Tower
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Isomorphisms of semimodules
@@ -47,9 +48,9 @@ variable {R : Type*} [CommSemiring R] {M N : SemimoduleCat R} (e : M ≅ N)
 forward map. -/
 @[simp]
 theorem baseChange_inv_baseChange_hom_apply (x : A ⊗[R] M) :
-    e.inv.hom.baseChange A (e.hom.hom.baseChange A x) = x := by
-  rw [← LinearMap.comp_apply, ← LinearMap.baseChange_comp, ← SemimoduleCat.hom_comp,
-    e.hom_inv_id, SemimoduleCat.hom_id, LinearMap.baseChange_id, LinearMap.id_apply]
+    e.inv.hom.baseChange A (e.hom.hom.baseChange A x) = x :=
+  LinearMap.baseChange_leftInverse
+    (by rw [← SemimoduleCat.hom_comp, e.hom_inv_id, SemimoduleCat.hom_id]) x
 
 /-- The base change of the forward map of an isomorphism of semimodules undoes the base change of
 its inverse. -/
