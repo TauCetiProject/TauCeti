@@ -30,15 +30,16 @@ that is `TauCeti.Manifold.riemannianExpAlong` for the inclusion of `Σ` and the 
   of `r` (`TauCeti.Manifold.exists_partialDiffeomorph_riemannianExpAlong_coe_regularLevel`). The
   level set need be neither compact nor connected. When it is compact, `ε` can be taken constant.
 * **Gauss lemma**: on the domain of `E`, `dE(∂_r)` is a unit vector orthogonal to `dE(u, 0)` for
-  `u ∈ T_q Σ` (`TauCeti.Manifold.norm_mfderiv_riemannianExpAlong_regularLevel` and
-  `TauCeti.Manifold.inner_mfderiv_riemannianExpAlong_regularLevel`).
+  `u ∈ T_q Σ` (`TauCeti.Manifold.norm_mfderiv_riemannianExpAlong_inr_regularLevel` and
+  `TauCeti.Manifold.inner_mfderiv_riemannianExpAlong_regularLevel_eq_zero`).
 
 The tube with a constant radius for a compact level set is
 `TauCeti.Manifold.exists_partialDiffeomorph_riemannianExpAlong_coe_regularLevel_of_compactSpace`.
 
 The tube statement holds for the normal exponential of any two-sided hypersurface
 (`Manifold.IsSmoothEmbedding.exists_partialDiffeomorph_riemannianExpAlong`), and `ν` is a smooth
-unit normal field along `Σ` (`TauCeti.contMDiff_normalize_mgradient_regularLevel` and
+unit normal field along `Σ` (`TauCeti.contMDiff_normalize_mgradient_regularLevel`,
+`TauCeti.norm_normalize_mgradient_regularLevel` and
 `TauCeti.normalize_mgradient_regularLevel_mem_orthogonalNormalSpace`). The sign statement
 needs no further shrinking of the tube: `E` is injective there, so a normal geodesic does not return
 to `Σ` inside the tube, while `f` increases along it at `r = 0`.
@@ -136,7 +137,7 @@ variable {f : N → ℝ} {a : ℝ}
 
 /-- **`dE(∂_r)` is a unit vector** for the normal exponential
 `E (q, r) = exp_q (r grad f q / |grad f q|)` of a regular level set of `f`. -/
-theorem norm_mfderiv_riemannianExpAlong_regularLevel {n : ℕ} (hf : ContMDiff J 𝓘(ℝ) ∞ f)
+theorem norm_mfderiv_riemannianExpAlong_inr_regularLevel {n : ℕ} (hf : ContMDiff J 𝓘(ℝ) ∞ f)
     (hreg : IsRegularValue J 𝓘(ℝ) f a) (hn : finrank ℝ V - finrank ℝ ℝ = n)
     {q : {x : N // f x = a}} {r : ℝ}
     (hqr : (q, r) ∈ riemannianExpAlongDomain J (Subtype.val : {x : N // f x = a} → N)
@@ -148,12 +149,12 @@ theorem norm_mfderiv_riemannianExpAlong_regularLevel {n : ℕ} (hf : ContMDiff J
   let := regularLevelChartedSpace (fun x _ ↦ (hf x).of_le (by simp)) hreg hn
   exact (norm_mfderiv_riemannianExpAlong_inr
     ((contMDiff_normalize_mgradient_regularLevel hf hreg hn).of_le (by simp)) hqr).trans
-      (normalize_mgradient_regularLevel_mem_orthogonalNormalSpace hf hreg hn q).1
+      (norm_normalize_mgradient_regularLevel hreg q)
 
 /-- **The Gauss lemma for a regular level set.** For the normal exponential
 `E (q, r) = exp_q (r grad f q / |grad f q|)` of a regular level set `Σ` of `f`, the vector
 `dE(∂_r)` is orthogonal to `dE(u, 0)` for every `u ∈ T_q Σ`, at every point of the domain. -/
-theorem inner_mfderiv_riemannianExpAlong_regularLevel {n : ℕ} (hf : ContMDiff J 𝓘(ℝ) ∞ f)
+theorem inner_mfderiv_riemannianExpAlong_regularLevel_eq_zero {n : ℕ} (hf : ContMDiff J 𝓘(ℝ) ∞ f)
     (hreg : IsRegularValue J 𝓘(ℝ) f a) (hn : finrank ℝ V - finrank ℝ ℝ = n)
     {q : {x : N // f x = a}} {r : ℝ}
     (hqr : (q, r) ∈ riemannianExpAlongDomain J (Subtype.val : {x : N // f x = a} → N)
@@ -168,10 +169,11 @@ theorem inner_mfderiv_riemannianExpAlong_regularLevel {n : ℕ} (hf : ContMDiff 
             fun q ↦ NormedSpace.normalize (mgradient J f q)) (q, r) (u, (0 : ℝ))⟫_ℝ = 0 := by
   let := regularLevelChartedSpace (fun x _ ↦ (hf x).of_le (by simp)) hreg hn
   have := isManifold_regularLevel (by simp) (fun x _ ↦ hf x) hreg hn
-  have hν := normalize_mgradient_regularLevel_mem_orthogonalNormalSpace hf hreg hn
+  have hν := norm_normalize_mgradient_regularLevel hreg
   exact inner_mfderiv_riemannianExpAlong_eq_zero BoundarylessManifold.isInteriorPoint
     ((contMDiff_normalize_mgradient_regularLevel hf hreg hn).of_le (by simp))
-    (.of_forall fun q' ↦ (hν q').1.trans (hν q).1.symm) (hν q).2 hqr
+    (.of_forall fun q' ↦ (hν q').trans (hν q).symm)
+    (normalize_mgradient_regularLevel_mem_orthogonalNormalSpace hf hreg hn q) hqr
 
 variable [SecondCountableTopology N] [Nonempty {x : N // f x = a}]
 
@@ -202,16 +204,16 @@ theorem exists_partialDiffeomorph_riemannianExpAlong_coe_regularLevel {n : ℕ}
     rw [finrank_self] at h hn
     rw [finrank_fin_fun]
     omega
-  obtain ⟨ε, c, hε, hsource, htarget, hdom, hc⟩ :=
+  obtain ⟨ε, c, hε, hsource, hrange, htarget, hdom, hc⟩ :=
     (isSmoothEmbedding_coe_regularLevel (by simp) (fun x _ ↦ hf x) hreg
       hn).exists_partialDiffeomorph_riemannianExpAlong hdim
       (fun q ↦ NormedSpace.normalize (mgradient J f q))
       (contMDiff_normalize_mgradient_regularLevel hf hreg hn)
-      (normalize_mgradient_regularLevel_mem_orthogonalNormalSpace hf hreg hn) hO
+      (fun q ↦ ⟨norm_normalize_mgradient_regularLevel hreg q,
+        normalize_mgradient_regularLevel_mem_orthogonalNormalSpace hf hreg hn q⟩) hO
       (Subtype.range_val.trans_subset hfO)
-  refine ⟨ε, c, hε, hsource, fun x hx ↦ ?_, htarget, hdom, hc, fun p hp ↦ ?_⟩
-  · have h := c.map_source (x := (⟨x, hx⟩, 0)) (by simpa [hsource] using hε ⟨x, hx⟩)
-    rwa [hc, riemannianExpAlong_mk_zero] at h
+  refine ⟨ε, c, hε, hsource, fun x hx ↦ hrange ⟨⟨x, hx⟩, rfl⟩, htarget, hdom, hc,
+    fun p hp ↦ ?_⟩
   · rw [hc]
     rw [hsource] at hdom hp
     refine sign_sub_riemannianExpAlong (hf.mdifferentiable (by simp)) Subtype.range_val
@@ -242,12 +244,11 @@ theorem exists_partialDiffeomorph_riemannianExpAlong_coe_regularLevel_of_compact
   let := regularLevelChartedSpace (fun x _ ↦ (hf x).of_le (by simp)) hreg hn
   obtain ⟨r, c, hr, hsource, -, htarget, hdom, hc, hsign⟩ :=
     exists_partialDiffeomorph_riemannianExpAlong_coe_regularLevel hf hreg hn hO hfO
-  obtain ⟨ε, hε, c', hsource', hle, htarget', hc'⟩ :=
+  obtain ⟨ε, hε, c', hsource', hle, htarget', h0, hc'⟩ :=
     c.exists_source_eq_univ_prod_Ioo r.contMDiff.continuous hr hsource
   refine ⟨ε, hε, c', hsource', fun x hx ↦ ?_, htarget'.trans htarget, hle.trans hdom,
     hc'.trans hc, fun p hp ↦ hc' ▸ hsign p (hle hp)⟩
-  have h := c'.map_source (x := (⟨x, hx⟩, 0)) (by simpa [hsource'] using hε)
-  rwa [hc', hc, riemannianExpAlong_mk_zero] at h
+  simpa [hc, riemannianExpAlong_mk_zero] using h0 ⟨x, hx⟩
 
 end RegularLevel
 

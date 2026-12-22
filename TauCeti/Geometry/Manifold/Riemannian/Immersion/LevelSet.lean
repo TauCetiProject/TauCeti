@@ -44,7 +44,8 @@ unit normal `ν = grad ρ / |grad ρ|` satisfies `⟪S_ν v, w⟫ = -Hess ρ(df 
 codimension, and both of its sides vanish where `grad ρ = 0`.
 
 For a regular value `a` of a smooth function `ρ`, the unit gradient `grad ρ / |grad ρ|` is a smooth
-(`TauCeti.contMDiff_normalize_mgradient_regularLevel`) unit normal field
+(`TauCeti.contMDiff_normalize_mgradient_regularLevel`) unit
+(`TauCeti.norm_normalize_mgradient_regularLevel`) normal field
 (`TauCeti.normalize_mgradient_regularLevel_mem_orthogonalNormalSpace`) along the inclusion of the
 regular level set `ρ⁻¹(a)`.
 
@@ -65,7 +66,8 @@ values in the level set `{ρ = a}` these formulas read `⟪B, ν_in⟫ = II` and
   hypersurface in a level set.
 * `TauCeti.inner_immersionShapeOperatorAt_normalize_mgradient`: the shape operator of an
   immersion into a level set in the direction `grad ρ / |grad ρ|`, in any codimension.
-* `TauCeti.contMDiff_normalize_mgradient_regularLevel` and
+* `TauCeti.contMDiff_normalize_mgradient_regularLevel`,
+  `TauCeti.norm_normalize_mgradient_regularLevel` and
   `TauCeti.normalize_mgradient_regularLevel_mem_orthogonalNormalSpace`: the unit gradient is a
   smooth unit normal field along a regular level set.
 
@@ -197,17 +199,22 @@ theorem contMDiff_normalize_mgradient_regularLevel
     (hreg.isRegularPoint q.property).mgradient_ne_zero).comp q
       ((isSmoothEmbedding_coe_regularLevel (by simp) (fun x _ ↦ hρ x) hreg hn).contMDiff q)
 
-/-- The unit gradient of `ρ` is a unit normal vector of a regular level set of `ρ`. -/
+omit [IsManifold J ∞ N] [J.Boundaryless] in
+/-- The unit gradient of `ρ` has norm one at every point of a regular level set of `ρ`. -/
+theorem norm_normalize_mgradient_regularLevel [IsManifold J 1 N]
+    (hreg : IsRegularValue J 𝓘(ℝ) ρ a) (q : {x : N // ρ x = a}) :
+    ‖NormedSpace.normalize (mgradient J ρ q)‖ = 1 :=
+  NormedSpace.norm_normalize (hreg.isRegularPoint q.property).mgradient_ne_zero
+
+/-- The unit gradient of `ρ` is a normal vector of a regular level set of `ρ`. -/
 theorem normalize_mgradient_regularLevel_mem_orthogonalNormalSpace {n : ℕ}
     (hρ : ContMDiff J 𝓘(ℝ) ∞ ρ) (hreg : IsRegularValue J 𝓘(ℝ) ρ a)
     (hn : finrank ℝ V - finrank ℝ ℝ = n) (q : {x : N // ρ x = a}) :
     letI := regularLevelChartedSpace (fun x _ ↦ (hρ x).of_le (by simp)) hreg hn
-    ‖NormedSpace.normalize (mgradient J ρ q)‖ = 1 ∧
-      NormedSpace.normalize (mgradient J ρ q) ∈
-        orthogonalNormalSpace 𝓘(ℝ, Fin n → ℝ) J (Subtype.val : {x : N // ρ x = a} → N) q := by
+    NormedSpace.normalize (mgradient J ρ q) ∈
+      orthogonalNormalSpace 𝓘(ℝ, Fin n → ℝ) J (Subtype.val : {x : N // ρ x = a} → N) q := by
   let := regularLevelChartedSpace (fun x _ ↦ (hρ x).of_le (by simp)) hreg hn
   have : IsManifold J 1 N := .of_le (n := ∞) (by simp)
-  refine ⟨NormedSpace.norm_normalize (hreg.isRegularPoint q.property).mgradient_ne_zero, ?_⟩
   exact Submodule.smul_mem _ _ (eventually_mgradient_mem_orthogonalNormalSpace
     (.of_forall fun y ↦ y.property.trans q.property.symm)).self_of_nhds
 

@@ -48,32 +48,6 @@ open Bundle Manifold Set Topology Function
 
 open scoped ContDiff Manifold
 
-/-- **A constant radius on a compact base.** Let `c` be a partial diffeomorphism of `M × ℝ` with
-source `{(x, t) | |t| < r x}` for a positive continuous function `r` on a compact nonempty `M`.
-For some `ε > 0`, a restriction of `c` has source `M × (-ε, ε)`: it has the same values as `c`,
-and its source and target lie in those of `c`. -/
-theorem PartialDiffeomorph.exists_source_eq_univ_prod_Ioo {E H M F G N : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-    [TopologicalSpace M] [ChartedSpace H M] [CompactSpace M] [Nonempty M]
-    [NormedAddCommGroup F] [NormedSpace ℝ F] [TopologicalSpace G] {J : ModelWithCorners ℝ F G}
-    [TopologicalSpace N] [ChartedSpace G N] {n : WithTop ℕ∞}
-    (c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N n) {r : M → ℝ} (hr : Continuous r)
-    (hpos : ∀ x, 0 < r x) (hsource : c.source = {p | |p.2| < r p.1}) :
-    ∃ ε > 0, ∃ c' : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N n,
-      c'.source = univ ×ˢ Ioo (-ε) ε ∧ c'.source ⊆ c.source ∧ c'.target ⊆ c.target ∧
-      ⇑c' = ⇑c := by
-  obtain ⟨x₀, -, hx₀⟩ := isCompact_univ.exists_isMinOn univ_nonempty hr.continuousOn
-  have hS : IsOpen ((univ : Set M) ×ˢ Ioo (-r x₀) (r x₀)) := isOpen_univ.prod isOpen_Ioo
-  have hle : (univ : Set M) ×ˢ Ioo (-r x₀) (r x₀) ⊆ c.source := by
-    rw [hsource]
-    exact fun p hp ↦ (abs_lt.2 hp.2).trans_le (hx₀ (mem_univ p.1))
-  have hsource' : (c.restrOpen _ hS).source = univ ×ˢ Ioo (-r x₀) (r x₀) := by
-    rw [PartialDiffeomorph.restrOpen_source, inter_eq_right.2 hle]
-  refine ⟨r x₀, hpos x₀, c.restrOpen _ hS, hsource', hsource'.subset.trans hle, ?_,
-    PartialDiffeomorph.coe_restrOpen ..⟩
-  rw [PartialDiffeomorph.restrOpen_target]
-  exact inter_subset_left
-
 namespace TauCeti.SmoothEmbedding
 
 variable {E V P H G M N : Type*}
@@ -92,9 +66,9 @@ omit [CompactSpace M] in
 /-- **The smooth normal collar with a variable radius.** Let `f : M → N` be a smooth embedding of
 codimension one into a Riemannian manifold, and `ν` a smooth unit normal field along `f`. For some
 positive smooth function `r` on `M`, the normal collar `(x, t) ↦ exp_{f x} (t ν x)` is a smooth
-diffeomorphism of `{(x, t) | |t| < r x}` onto an open subset of `N`, inside any prescribed open
-neighbourhood `O` of `f M`. Neither compactness nor connectedness of `M` nor closedness of `f M` is
-needed. Nonemptiness of `M` is used only to define the inverse away from the target. -/
+diffeomorphism of `{(x, t) | |t| < r x}` onto an open neighbourhood of `f M`, inside any prescribed
+open neighbourhood `O` of `f M`. Neither compactness nor connectedness of `M` nor closedness of
+`f M` is needed. Nonemptiness of `M` is used only to define the inverse away from the target. -/
 theorem exists_partialDiffeomorph_normalCollar_abs_lt
     [Nonempty M] (f : SmoothEmbedding I J ∞ M N)
     (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
@@ -106,7 +80,7 @@ theorem exists_partialDiffeomorph_normalCollar_abs_lt
     ∀ u : (x : M) → ν x,
       ContMDiff I (I.prod 𝓘(ℝ, P)) ∞ (fun x ↦ TotalSpace.mk' P x (u x)) → (∀ x, ‖u x‖ = 1) →
       ∃ (r : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) (c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N ∞),
-        (∀ x, 0 < r x) ∧ c.source = {p | |p.2| < r p.1} ∧ c.target ⊆ O ∧
+        (∀ x, 0 < r x) ∧ c.source = {p | |p.2| < r p.1} ∧ range f ⊆ c.target ∧ c.target ⊆ O ∧
         (∀ p ∈ c.source, TotalSpace.mk' P p.1 (p.2 • u p.1) ∈ f.normalExpDomain hn) ∧
         ∀ p, c p = f.normalExp hn (TotalSpace.mk' P p.1 (p.2 • u p.1)) := by
   intro hn ν u hu hu1
@@ -148,8 +122,11 @@ theorem exists_partialDiffeomorph_normalCollar_abs_lt
       PartialDiffeomorph.coe_restrOpen, Diffeomorph.toPartialDiffeomorph_toPartialEquiv,
       Equiv.toPartialEquiv_source, univ_inter]
     exact inter_eq_left.mpr hψS
-  refine ⟨r, c, hr, hsource, ?_, fun p hp ↦ ?_, fun p ↦ ?_⟩
-  · exact inter_subset_left.trans htarget
+  refine ⟨r, c, hr, hsource, ?_, inter_subset_left.trans htarget, fun p hp ↦ ?_, fun p ↦ ?_⟩
+  · rintro _ ⟨x, rfl⟩
+    have h := c.map_source (x := (x, 0)) (by rw [hsource]; simpa [S] using hr x)
+    rw [hc, hΦ, hψ, zero_smul] at h
+    exact f.normalExp_zeroSection hn x ▸ h
   · rw [← hψ]
     exact hdom (hψS p (hsource.le hp))
   · rw [hc, hΦ, hψ]
@@ -158,8 +135,9 @@ omit [CompactSpace M] in
 /-- **The tube of a two-sided hypersurface.** Let `f : M → N` be a smooth embedding of codimension
 one into a Riemannian manifold and `ν` a smooth unit normal field along `f`. For some positive
 smooth function `r` on `M`, the map `(x, t) ↦ exp_{f x} (t ν x)` is a diffeomorphism of
-`{(x, t) | |t| < r x}` onto an open subset of `N`, inside any prescribed open neighbourhood `O` of
-`f M`. Nonemptiness of `M` is used only to define the inverse away from the target. -/
+`{(x, t) | |t| < r x}` onto an open neighbourhood of `f M`, inside any prescribed open
+neighbourhood `O` of `f M`. Nonemptiness of `M` is used only to define the inverse away from the
+target. -/
 theorem _root_.Manifold.IsSmoothEmbedding.exists_partialDiffeomorph_riemannianExpAlong [Nonempty M]
     {f : M → N} (hf : Manifold.IsSmoothEmbedding I J ∞ f)
     (hdim : Module.finrank ℝ V = Module.finrank ℝ E + 1)
@@ -168,7 +146,7 @@ theorem _root_.Manifold.IsSmoothEmbedding.exists_partialDiffeomorph_riemannianEx
     (hνunit : ∀ x, ‖ν x‖ = 1 ∧ ν x ∈ orthogonalNormalSpace I J f x)
     {O : Set N} (hO : IsOpen O) (hfO : range f ⊆ O) :
     ∃ (r : C^∞⟮I, M; 𝓘(ℝ), ℝ⟯) (c : PartialDiffeomorph (I.prod 𝓘(ℝ, ℝ)) J (M × ℝ) N ∞),
-      (∀ x, 0 < r x) ∧ c.source = {p | |p.2| < r p.1} ∧ c.target ⊆ O ∧
+      (∀ x, 0 < r x) ∧ c.source = {p | |p.2| < r p.1} ∧ range f ⊆ c.target ∧ c.target ⊆ O ∧
       c.source ⊆ TauCeti.Manifold.riemannianExpAlongDomain J f ν ∧
       ⇑c = TauCeti.Manifold.riemannianExpAlong J f ν := by
   obtain ⟨f, rfl⟩ : ∃ g : SmoothEmbedding I J ∞ M N, ⇑g = f :=
@@ -179,9 +157,9 @@ theorem _root_.Manifold.IsSmoothEmbedding.exists_partialDiffeomorph_riemannianEx
   let := f.normalSpaceFiberBundle hn hline
   let := f.normalSpaceVectorBundle hn hline
   obtain ⟨u, hu, hu1, huν⟩ := f.exists_intrinsicUnitSection hline ν hν hνunit
-  obtain ⟨r, c, hr, hsource, htarget, hdom, hc⟩ :=
+  obtain ⟨r, c, hr, hsource, hrange, htarget, hdom, hc⟩ :=
     f.exists_partialDiffeomorph_normalCollar_abs_lt hline (Module.finrank_self ℝ) hO hfO u hu hu1
-  refine ⟨r, c, hr, hsource, htarget, fun p hp ↦ ?_, funext fun p ↦ ?_⟩
+  refine ⟨r, c, hr, hsource, hrange, htarget, fun p hp ↦ ?_, funext fun p ↦ ?_⟩
   · have h := hdom p hp
     rw [f.mem_normalExpDomain] at h
     rw [TauCeti.Manifold.mem_riemannianExpAlongDomain, ← huν, ← map_smul]
@@ -208,9 +186,9 @@ theorem exists_partialDiffeomorph_normalCollar
         (∀ p ∈ c.source, c p = f.normalExp hn (TotalSpace.mk' P p.1 (p.2 • u p.1))) ∧
         ∀ x, c (x, 0) = f x := by
   intro hn ν u hu hu1
-  obtain ⟨r, c, hr, hsource, -, -, hc⟩ :=
+  obtain ⟨r, c, hr, hsource, -, -, -, hc⟩ :=
     f.exists_partialDiffeomorph_normalCollar_abs_lt hdim hP isOpen_univ (subset_univ _) u hu hu1
-  obtain ⟨ε, hε, c', hsource', -, -, hc'⟩ :=
+  obtain ⟨ε, hε, c', hsource', -, -, -, hc'⟩ :=
     c.exists_source_eq_univ_prod_Ioo r.contMDiff.continuous hr hsource
   refine ⟨ε, hε, c', hsource', fun p _ ↦ ?_, fun x ↦ ?_⟩
   · rw [hc', hc]
