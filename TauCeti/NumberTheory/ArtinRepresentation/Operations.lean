@@ -151,6 +151,7 @@ theorem character_prod : (ρ.prod τ).character = ρ.character + τ.character :=
     (Representation.char_prod _ _ g)
 
 /-- **Inflation commutes with direct sums.** -/
+@[simp]
 theorem ofFinite_prod (L : IntermediateField F (AlgebraicClosure F)) [Normal F L]
     [FiniteDimensional F L] (σ : Representation ℂ Gal(L/F) V) (σ' : Representation ℂ Gal(L/F) W) :
     ofFinite L (σ.prod σ') = (ofFinite L σ).prod (ofFinite L σ') :=
@@ -294,11 +295,13 @@ theorem twist_one : ρ.twist 1 = ρ :=
   ext fun g ↦ by simp
 
 /-- Twisting twice twists by the product of the characters. -/
+@[simp]
 theorem twist_twist (ψ' : Field.absoluteGaloisGroup F →ₜ* ℂˣ) :
     (ρ.twist ψ).twist ψ' = ρ.twist (ψ' * ψ) :=
   ext fun g ↦ by simp [mul_smul]
 
 /-- **The contragredient of a twist by `ψ` is the twist of the contragredient by `ψ⁻¹`.** -/
+@[simp]
 theorem dual_twist : (ρ.twist ψ).dual = ρ.dual.twist ψ⁻¹ :=
   ext fun g ↦ ContinuousLinearMap.ext fun f ↦ ContinuousLinearMap.ext fun v ↦ by simp
 
@@ -314,29 +317,28 @@ end twist
 section det
 
 /-- The **determinant character** of an Artin representation: the continuous character
-`g ↦ det ρ(g)` of the absolute Galois group, the determinant character
-`TauCeti.ContinuousRep.det` of the underlying jointly continuous representation. -/
-def det (ρ : ArtinRep F V) : Field.absoluteGaloisGroup F →ₜ* ℂˣ where
-  toMonoidHom := ρ.toContinuousRep.det
-  continuous_toFun :=
-    -- A finite-dimensional normed space carries the module topology.
-    have : IsModuleTopology ℂ V := isModuleTopologyOfFiniteDimensional
-    ρ.toContinuousRep.continuous_det
+`g ↦ det ρ(g)` of the absolute Galois group, the continuous determinant character
+`TauCeti.ContinuousRep.continuousDet` of the underlying jointly continuous representation. -/
+def det (ρ : ArtinRep F V) : Field.absoluteGaloisGroup F →ₜ* ℂˣ :=
+  -- A finite-dimensional normed space carries the module topology.
+  have : IsModuleTopology ℂ V := isModuleTopologyOfFiniteDimensional
+  ρ.toContinuousRep.continuousDet
 
 variable (ρ : ArtinRep F V) (τ : ArtinRep F W)
 
 /-- The determinant character of `ρ` is that of the underlying jointly continuous
 representation. -/
 theorem det_apply (g : Field.absoluteGaloisGroup F) : ρ.det g = ρ.toContinuousRep.det g :=
-  (rfl)
+  have : IsModuleTopology ℂ V := isModuleTopologyOfFiniteDimensional
+  congrFun ρ.toContinuousRep.coe_continuousDet g
 
 /-- The determinant character at `g` is the determinant of `ρ g`. -/
 @[simp]
 theorem coe_det_apply (g : Field.absoluteGaloisGroup F) :
     (ρ.det g : ℂ) = LinearMap.det (ρ g : V →ₗ[ℂ] V) :=
-  -- `ρ.det g` is `ρ.toContinuousRep.det g` by definition of `det`.
-  (ContinuousRep.coe_det_apply_eq_linearMap_det ρ.toContinuousRep g).trans
-    (congrArg _ (LinearMap.ext (toContinuousRep_apply ρ g)))
+  (congrArg Units.val (det_apply ρ g)).trans <|
+    (ContinuousRep.coe_det_apply_eq_linearMap_det ρ.toContinuousRep g).trans
+      (congrArg _ (LinearMap.ext (toContinuousRep_apply ρ g)))
 
 /-- **Equivalent Artin representations have the same determinant.** -/
 theorem det_eq_of_equiv (e : ρ.toRepresentation.Equiv τ.toRepresentation) : ρ.det = τ.det := by
