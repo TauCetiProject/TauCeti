@@ -61,8 +61,7 @@ theorem ae_norm_extendZero_le (μ : Measure X) (u : C(closure (Ω : Set X), F)) 
   rw [u.extendZero_of_mem (subset_closure hx)]
   exact u.norm_coe_le_norm _
 
-variable (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 F]
-  [SecondCountableTopologyEither X F] (μ : Measure X) [IsFiniteMeasureOnCompacts μ]
+variable [SecondCountableTopologyEither X F] (μ : Measure X) [IsFiniteMeasureOnCompacts μ]
   (p : ℝ≥0∞)
 
 /-- A continuous function on the compact closure of `Ω` belongs to every `Lᵖ(Ω)`. -/
@@ -72,6 +71,10 @@ theorem memLp_extendZero (u : C(closure (Ω : Set X), F)) :
     Ω.isOpen.measurableSet) ‖u‖ (ae_norm_extendZero_le μ u)
 
 variable [Fact (1 ≤ p)]
+
+section NormedField
+
+variable (𝕜 : Type*) [NormedField 𝕜] [NormedSpace 𝕜 F]
 
 /-- The classes in `Lᵖ(Ω)` of the continuous functions on the compact closure of `Ω`, as a
 continuous linear map. -/
@@ -91,17 +94,20 @@ def closureToLp : C(closure (Ω : Set X), F) →L[𝕜] Lp F p (μ.restrict (Ω 
 
 /-- The class of `u` is represented by the extension of `u` by zero. -/
 theorem coeFn_closureToLp (u : C(closure (Ω : Set X), F)) :
-    closureToLp 𝕜 μ p u =ᵐ[μ.restrict (Ω : Set X)] u.extendZero :=
+    closureToLp μ p 𝕜 u =ᵐ[μ.restrict (Ω : Set X)] u.extendZero :=
   (memLp_extendZero μ p u).coeFn_toLp
 
+end NormedField
+
 /-- Taking `Lᵖ` classes commutes with postcomposition by a continuous linear map. -/
-theorem closureToLp_comp_compLeftContinuous {G : Type*} [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-    [SecondCountableTopologyEither X G] (L : F →L[𝕜] G) :
-    (closureToLp 𝕜 μ p).comp (L.compLeftContinuous 𝕜 (closure (Ω : Set X))) =
-      (L.compLpL p (μ.restrict (Ω : Set X))).comp (closureToLp 𝕜 μ p) := by
+theorem closureToLp_comp_compLeftContinuous {𝕜 G : Type*} [NontriviallyNormedField 𝕜]
+    [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G] [SecondCountableTopologyEither X G]
+    (L : F →L[𝕜] G) :
+    (closureToLp μ p 𝕜).comp (L.compLeftContinuous 𝕜 (closure (Ω : Set X))) =
+      (L.compLpL p (μ.restrict (Ω : Set X))).comp (closureToLp μ p 𝕜) := by
   refine ContinuousLinearMap.ext fun u ↦ Lp.ext ?_
-  filter_upwards [coeFn_closureToLp 𝕜 μ p (L.compLeftContinuous 𝕜 (closure (Ω : Set X)) u),
-    L.coeFn_compLpL (closureToLp 𝕜 μ p u), coeFn_closureToLp 𝕜 μ p u,
+  filter_upwards [coeFn_closureToLp μ p 𝕜 (L.compLeftContinuous 𝕜 (closure (Ω : Set X)) u),
+    L.coeFn_compLpL (closureToLp μ p 𝕜 u), coeFn_closureToLp μ p 𝕜 u,
     ae_restrict_mem Ω.isOpen.measurableSet] with x h h₁ h₂ hx
   rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, h, h₁, h₂,
     extendZero_of_mem _ (subset_closure hx), extendZero_of_mem _ (subset_closure hx),
@@ -125,14 +131,14 @@ values in `Lᵖ(Ω)`. -/
 def closureToLpHolderL (B : F →L[𝕜] F' →L[𝕜] G) (μ : Measure X) [IsFiniteMeasureOnCompacts μ]
     (p : ℝ≥0∞) [Fact (1 ≤ p)] : C(closure (Ω : Set X), F) →L[𝕜]
       Lp F' p (μ.restrict (Ω : Set X)) →L[𝕜] Lp G p (μ.restrict (Ω : Set X)) :=
-  B.holderL (μ.restrict (Ω : Set X)) ∞ p p ∘L closureToLp 𝕜 μ ∞
+  B.holderL (μ.restrict (Ω : Set X)) ∞ p p ∘L closureToLp μ ∞ 𝕜
 
 /-- The pairing of `u` and `v` is `x ↦ B (u x) (v x)`. -/
 theorem coeFn_closureToLpHolderL (B : F →L[𝕜] F' →L[𝕜] G) (μ : Measure X)
     [IsFiniteMeasureOnCompacts μ] (p : ℝ≥0∞) [Fact (1 ≤ p)] (u : C(closure (Ω : Set X), F))
     (v : Lp F' p (μ.restrict (Ω : Set X))) :
     B.closureToLpHolderL μ p u v =ᵐ[μ.restrict (Ω : Set X)] fun x ↦ B (u.extendZero x) (v x) := by
-  filter_upwards [B.coeFn_holder (r := p) (closureToLp 𝕜 μ ∞ u) v, coeFn_closureToLp 𝕜 μ ∞ u]
+  filter_upwards [B.coeFn_holder (r := p) (closureToLp μ ∞ 𝕜 u) v, coeFn_closureToLp μ ∞ 𝕜 u]
     with x hx hu
   exact hx.trans (by rw [hu])
 

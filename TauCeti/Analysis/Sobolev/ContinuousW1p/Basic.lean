@@ -65,7 +65,7 @@ weak derivative in `Lᵖ(Ω)`. -/
 abbrev ContinuousW1p (μ : Measure E) [IsFiniteMeasureOnCompacts μ] (Ω : Opens E)
     [CompactSpace (closure (Ω : Set E))] (p : ℝ≥0∞) [Fact (1 ≤ p)] (F : Type*)
     [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F] :=
-  WeakDerivStep (X := C(closure (Ω : Set E), F)) (F := F) μ Ω p (ContinuousMap.closureToLp ℝ μ p)
+  WeakDerivStep (X := C(closure (Ω : Set E), F)) (F := F) μ Ω p (ContinuousMap.closureToLp μ p ℝ)
 
 namespace ContinuousW1p
 
@@ -79,7 +79,7 @@ variable {μ : Measure E} [IsFiniteMeasureOnCompacts μ] {Ω : Opens E}
 /-- The weak derivative of an element is a weak derivative of its continuous function. -/
 theorem hasWeakFDerivOn (u : ContinuousW1p μ Ω p F) :
     HasWeakFDerivOn μ Ω (WeakDerivStep.prev _ u).extendZero (WeakDerivStep.weakFDeriv _ u) :=
-  (WeakDerivStep.hasWeakFDerivOn_base_prev _ u).congr_ae (ContinuousMap.coeFn_closureToLp ℝ μ p _)
+  (WeakDerivStep.hasWeakFDerivOn_base_prev _ u).congr_ae (ContinuousMap.coeFn_closureToLp μ p ℝ _)
 
 /-! ### Elements with values in a set -/
 
@@ -95,7 +95,7 @@ theorem mem_mapsToSet {W : Set F} {u : ContinuousW1p μ Ω p F} :
 theorem isOpen_mapsToSet {W : Set F} (hW : IsOpen W) :
     IsOpen (mapsToSet W : Set (ContinuousW1p μ Ω p F)) := by
   have h := (ContinuousMap.isOpen_setOfPred_mapsTo (X := closure (Ω : Set E)) isCompact_univ
-    hW).preimage (prevL (closureToLp ℝ μ p (Ω := Ω) (F := F))).continuous
+    hW).preimage (prevL (closureToLp μ p ℝ (Ω := Ω) (F := F))).continuous
   simpa [mapsToSet, MapsTo, preimage] using h
 
 /-! ### Postcomposition with a continuous linear map -/
@@ -107,7 +107,7 @@ variable (μ Ω p) in
 `W^{1,p} ∩ C⁰`. -/
 def postcompL (L : F →L[ℝ] G) : ContinuousW1p μ Ω p F →L[ℝ] ContinuousW1p μ Ω p G :=
   mapL _ _ (L.compLeftContinuous ℝ (closure (Ω : Set E))) L
-    (ContinuousMap.closureToLp_comp_compLeftContinuous ℝ μ p L)
+    (ContinuousMap.closureToLp_comp_compLeftContinuous μ p L)
 
 /-- Postcomposition with a continuous linear map is computed pointwise. -/
 @[simp]
