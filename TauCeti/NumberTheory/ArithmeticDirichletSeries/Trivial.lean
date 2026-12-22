@@ -31,9 +31,9 @@ pointwise-product formula as soon as some norm is attained by two ideals
 not its square. `ℚ(i)`, with its two ideals of norm `5`, is such a field.
 
 For the rational field the ring of integers is isomorphic to `ℤ`, so every ideal is spanned by its
-absolute norm (`Rat.RingOfIntegers.ideal_span_absNorm_eq_self`, obtained from
+absolute norm (`Rat.IsIntegralClosure.ideal_span_absNorm_eq_self`, obtained from
 `Int.ideal_span_absNorm_eq_self` through the isomorphism). Hence the absolute norm is injective on
-ideals (`Rat.RingOfIntegers.absNorm_injective`) and there is exactly one ideal of each positive
+ideals (`Rat.IsIntegralClosure.absNorm_injective`) and there is exactly one ideal of each positive
 norm.  Thus the trivial ideal weight over `ℚ` regroups to the constant coefficient
 `1` at every positive index, so `dedekindZeta ℚ` is `LSeries 1` (`TauCeti.dedekindZeta_rat`) and
 its residue at `s = 1` is `1` (`TauCeti.dedekindZeta_residue_rat`).
@@ -178,7 +178,8 @@ theorem not_forall_normCoeff_mul_eq_pmul {n : ℕ} (hn : 1 < dedekindZetaCoeff K
 
 private theorem rat_normFiber_subsingleton (n : ℕ) :
     Subsingleton {I : Ideal (𝓞 ℚ) // Ideal.absNorm I = n} :=
-  ⟨fun I J ↦ Subtype.ext <| Rat.RingOfIntegers.absNorm_injective (I.property.trans J.property.symm)⟩
+  ⟨fun I J ↦ Subtype.ext <|
+    Rat.IsIntegralClosure.absNorm_injective (I.property.trans J.property.symm)⟩
 
 private theorem rat_normFiber_nonempty (n : ℕ) :
     Nonempty {I : Ideal (𝓞 ℚ) // Ideal.absNorm I = n} := by

@@ -118,7 +118,7 @@ theorem toUnitaryIdealWeight_one_ratModulus_four_apply_span_two :
       (Ideal.span {(2 : 𝓞 ℚ)}) = 0 := by
   obtain ⟨𝔭, h𝔭⟩ := Rat.HeightOneSpectrum.exists_absNorm_eq (𝓞 ℚ) Nat.prime_two
   have hspan : Ideal.span {(2 : 𝓞 ℚ)} = 𝔭.asIdeal := by
-    simpa [h𝔭] using Rat.RingOfIntegers.ideal_span_absNorm_eq_self 𝔭.asIdeal
+    simpa [h𝔭] using Rat.IsIntegralClosure.ideal_span_absNorm_eq_self 𝔭.asIdeal
   have hmem : 𝔭 ∈ (ratModulus 4 four_ne_zero).support :=
     mem_ratModulus_support_iff.mpr
       ((Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd 𝔭).mpr (by rw [h𝔭]; decide))

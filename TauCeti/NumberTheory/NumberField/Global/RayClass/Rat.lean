@@ -126,7 +126,7 @@ theorem isCoprimeTo_ratModulus_iff {J : Ideal (𝓞 ℚ)} (hJ : J ≠ ⊥) :
     (ratModulus n hn).IsCoprimeTo J ↔ (Ideal.absNorm J).Coprime n := by
   rw [Modulus.isCoprimeTo_iff_sup_eq_top, and_iff_right hJ, ← Ideal.isCoprime_iff_sup_eq,
     ratModulus_finitePart]
-  conv_lhs => rw [← Rat.RingOfIntegers.ideal_span_absNorm_eq_self J]
+  conv_lhs => rw [← Rat.IsIntegralClosure.ideal_span_absNorm_eq_self J]
   rw [Ideal.isCoprime_span_singleton_iff, ← Nat.isCoprime_iff_coprime]
   constructor
   · intro hc
@@ -171,7 +171,7 @@ private theorem exists_zmodUnitsToRayClass_eq_idealClass
     exact (Modulus.isCoprimeTo_iff.mp (Modulus.mem_integralIdealsPrimeTo.mp I.property)).1
   -- The norm generates `I`, so the ray class of `I` is the principal ray class of the norm.
   obtain ⟨x, hxa, hIx⟩ := exists_idealClass_eq_principalRayClass
-    (Rat.RingOfIntegers.ideal_span_absNorm_eq_self (I : Ideal (𝓞 ℚ))).symm
+    (Rat.IsIntegralClosure.ideal_span_absNorm_eq_self (I : Ideal (𝓞 ℚ))).symm
   push_cast [← ha_def] at hxa
   set r := residueHom (ratModulus n hn) x
   refine ⟨Units.mapEquiv (ratModulusResidueEquiv n hn).toMulEquiv r, ?_, ?_⟩
@@ -263,7 +263,7 @@ theorem dvd_ratModulus_iff {𝔪 : Modulus ℚ} :
   have hinf : 𝔪.infinitePart ⊆ (ratModulus n hn).infinitePart := fun _ _ ↦
     Finset.mem_singleton.mpr (Subtype.ext (Subsingleton.elim _ _))
   rw [Modulus.dvd_iff, and_iff_left hinf, ratModulus_finitePart]
-  conv_lhs => rw [← Rat.RingOfIntegers.ideal_span_absNorm_eq_self 𝔪.finitePart]
+  conv_lhs => rw [← Rat.IsIntegralClosure.ideal_span_absNorm_eq_self 𝔪.finitePart]
   rw [Ideal.span_singleton_dvd_span_singleton_iff_dvd,
     NumberField.RingOfIntegers.natCast_dvd_natCast]
 
@@ -447,14 +447,14 @@ theorem support_ratModulus_absNorm (𝔪 : Modulus ℚ) :
     (ratModulus (Ideal.absNorm 𝔪.finitePart) (NeZero.ne _)).support = 𝔪.support := by
   ext v
   rw [Modulus.mem_support_iff, Modulus.mem_support_iff, ratModulus_finitePart,
-    Rat.RingOfIntegers.ideal_span_absNorm_eq_self]
+    Rat.IsIntegralClosure.ideal_span_absNorm_eq_self]
 
 /-- A height-one prime of `𝓞 ℚ` belongs to the support of `𝔪` exactly when its absolute norm
 divides `Ideal.absNorm 𝔪.finitePart`. -/
 theorem mem_support_rat_iff {𝔪 : Modulus ℚ} {v : HeightOneSpectrum (𝓞 ℚ)} :
     v ∈ 𝔪.support ↔ Ideal.absNorm v.asIdeal ∣ Ideal.absNorm 𝔪.finitePart := by
   conv_lhs =>
-    rw [Modulus.mem_support_iff, ← Rat.RingOfIntegers.ideal_span_absNorm_eq_self 𝔪.finitePart,
+    rw [Modulus.mem_support_iff, ← Rat.IsIntegralClosure.ideal_span_absNorm_eq_self 𝔪.finitePart,
       Ideal.dvd_span_singleton, Rat.HeightOneSpectrum.natCast_mem_iff_absNorm_asIdeal_dvd]
 
 /-- Mapping height-one primes of `𝓞 ℚ` to their absolute norms identifies the support of `𝔪` with
@@ -492,7 +492,7 @@ theorem eq_spanNat_of_infinitePart_eq_empty_rat {𝔪 : Modulus ℚ}
     𝔪 = Modulus.spanNat ℚ (Ideal.absNorm 𝔪.finitePart) := by
   refine Modulus.ext ?_ ?_
   · simpa only [Modulus.spanNat_finitePart] using
-      (Rat.RingOfIntegers.ideal_span_absNorm_eq_self 𝔪.finitePart).symm
+      (Rat.IsIntegralClosure.ideal_span_absNorm_eq_self 𝔪.finitePart).symm
   · simpa only [Modulus.spanNat_infinitePart] using h
 
 /-- A modulus of `ℚ` with nonempty infinite part is `ratModulus N` for the absolute norm `N` of
@@ -502,7 +502,7 @@ theorem eq_ratModulus_of_infinitePart_ne_empty {𝔪 : Modulus ℚ}
     𝔪 = ratModulus (Ideal.absNorm 𝔪.finitePart) (NeZero.ne _) := by
   refine Modulus.ext ?_ ?_
   · simpa only [ratModulus_finitePart] using
-      (Rat.RingOfIntegers.ideal_span_absNorm_eq_self 𝔪.finitePart).symm
+      (Rat.IsIntegralClosure.ideal_span_absNorm_eq_self 𝔪.finitePart).symm
   · obtain ⟨w, hw⟩ := Finset.ne_empty_iff_nonempty.mp h
     rw [ratModulus_infinitePart, Subsingleton.elim ⟨Rat.infinitePlace, Rat.isReal_infinitePlace⟩ w]
     exact Finset.coe_eq_singleton.mp (Set.subsingleton_of_subsingleton.eq_singleton_of_mem hw)

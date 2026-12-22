@@ -74,7 +74,7 @@ theorem toMultiplicativeIdealWeight_eq_toDirichletCharacter_absNorm (η : RayCla
     {I : Ideal (𝓞 ℚ)} (hI : I ≠ ⊥) :
     η.toMultiplicativeIdealWeight I = η.toDirichletCharacter (Ideal.absNorm I) := by
   have hm : Ideal.absNorm I ≠ 0 := Ideal.absNorm_eq_zero_iff.not.mpr hI
-  conv_lhs => rw [← Rat.RingOfIntegers.ideal_span_absNorm_eq_self I]
+  conv_lhs => rw [← Rat.IsIntegralClosure.ideal_span_absNorm_eq_self I]
   exact toMultiplicativeIdealWeight_span_natCast η hm
 
 /-- **Regrouping the unitary ideal weight of a rational ray class character by absolute norm gives

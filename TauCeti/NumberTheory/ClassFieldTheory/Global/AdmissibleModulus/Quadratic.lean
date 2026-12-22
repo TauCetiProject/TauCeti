@@ -113,7 +113,7 @@ theorem finitePart_abelianConductor_of_isQuadraticExtension :
   have := IsAbelianGalois.of_isCyclic ℚ E
   have h := absNorm_finitePart_abelianConductor_pow E
   rw [Algebra.IsQuadraticExtension.finrank_eq_two, pow_one] at h
-  rw [← h Nat.prime_two, Rat.RingOfIntegers.ideal_span_absNorm_eq_self]
+  rw [← h Nat.prime_two, Rat.IsIntegralClosure.ideal_span_absNorm_eq_self]
 
 /-- **The conductor of a quadratic field contains the real place exactly when the field is
 imaginary**, that is, when its discriminant is negative. -/

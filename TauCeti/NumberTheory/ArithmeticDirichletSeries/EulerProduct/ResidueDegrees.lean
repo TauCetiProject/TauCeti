@@ -67,7 +67,7 @@ theorem normCoeff_one_apply_prime_pow_eq_prod_ofPowerSeries (K : Type*) [Field K
       (Ideal.absNorm v.asIdeal : 𝓞 K) ∈ Q.asIdeal → Q ∈ Finset.univ.image toSpec := by
     intro Q hQ
     have hdvd : Q.asIdeal ∣ Ideal.map (algebraMap (𝓞 ℚ) (𝓞 K)) v.asIdeal := by
-      rw [Ideal.dvd_iff_le, ← Rat.RingOfIntegers.ideal_span_absNorm_eq_self v.asIdeal,
+      rw [Ideal.dvd_iff_le, ← Rat.IsIntegralClosure.ideal_span_absNorm_eq_self v.asIdeal,
         Ideal.map_span, Set.image_singleton, map_natCast, Ideal.span_singleton_le_iff_mem]
       exact hQ
     exact Finset.mem_image.mpr ⟨e ⟨Q, hdvd⟩, Finset.mem_univ _, by simp [toSpec]⟩
