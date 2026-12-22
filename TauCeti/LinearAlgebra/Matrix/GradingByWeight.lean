@@ -16,7 +16,8 @@ import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 Let `μ : n → X` be a family of weights in an additive monoid. A square matrix `M` has weight `β` for
 `μ` if `M a b ≠ 0` implies `μ a = μ b + β`. If the basis vectors `v_b` have weights `μ b`, this says
 that `M` raises weights by `β`. The matrices of weight `β` form a submodule, and weights add under
-multiplication.
+multiplication. For weights in a group, `Matrix.mul_apply_eq_zero_of_sub_ne_add` is the product
+rule for two matrices over a nonassociative semiring.
 
 ## Main definitions
 

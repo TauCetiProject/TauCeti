@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.WeightGrading
+public import TauCeti.LinearAlgebra.Matrix.GradingByWeight
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Serre.Presentation
 
 /-!
