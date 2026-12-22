@@ -407,22 +407,21 @@ theorem span_range_dp : Submodule.span A (Set.range (dp p A ξ)) = ⊤ := by
     dsimp only
     rw [dp_mul_dp, ← nsmul_eq_mul]
     exact Submodule.smul_of_tower_mem _ _ (Submodule.subset_span ⟨i + j, rfl⟩)
-  refine eq_top_iff.mpr fun x _ ↦ ?_
-  have hx : x ∈ Subalgebra.toSubmodule (Algebra.adjoin A (Set.range (dp p A ξ))) := by
-    simp [adjoin_range_dp]
-  rw [Algebra.adjoin_eq_span] at hx
-  refine Submodule.span_le.mpr (fun y hy ↦ ?_) hx
-  induction hy using Submonoid.closure_induction with
-  | mem y hy => exact Submodule.subset_span hy
-  | one => exact Submodule.subset_span ⟨0, dp_zero p A ξ⟩
-  | mul y z _ _ hy hz => exact hmul (Submodule.mul_mem_mul hy hz)
+  have hs : (Submonoid.closure (Set.range (dp p A ξ)) : Set (periodPDEnvelope p A ξ)) ⊆ N := by
+    intro y hy
+    induction hy using Submonoid.closure_induction with
+    | mem y hy => exact Submodule.subset_span hy
+    | one => exact Submodule.subset_span ⟨0, dp_zero p A ξ⟩
+    | mul y z _ _ hy hz => exact hmul (Submodule.mul_mem_mul hy hz)
+  refine (Algebra.adjoin_eq_span_of_subset A hs).symm.trans ?_
+  rw [adjoin_range_dp, Algebra.top_toSubmodule]
 
 variable {ξ} in
 /-- If `ξ ^ m = 0`, the divided powers `ξ ^ n / n!` vanish for `n ≥ m`. -/
 theorem dp_eq_zero_of_pow_eq_zero {m n : ℕ} (hξ : ξ ^ m = 0) (hmn : m ≤ n) : dp p A ξ n = 0 := by
   apply Subtype.val_injective
-  rw [coe_dp, ← map_pow, ← Nat.add_sub_cancel' hmn, pow_add, hξ, zero_mul, map_zero, mul_zero]
-  rfl
+  rw [coe_dp, ← map_pow, ← Nat.add_sub_cancel' hmn, pow_add, hξ, zero_mul, map_zero, mul_zero,
+    ZeroMemClass.coe_zero]
 
 variable {ξ} in
 /-- If `ξ ^ n = 0`, multiplication by `n !` maps the envelope of `ξ` into the image of `A`. -/

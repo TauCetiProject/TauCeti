@@ -81,8 +81,7 @@ theorem isAdicComplete_of_pow_eq_zero [IsAdicComplete (span {(p : A)}) A]
   have hmap : (span {(p : A)}).map (algebraMap A (periodPDEnvelope p A ξ)) =
       span {(p : periodPDEnvelope p A ξ)} := by
     rw [map_span, Set.image_singleton, map_natCast]
-  exact { toIsHausdorff := hmap ▸ IsHausdorff.map_algebraMap_iff.mpr h.toIsHausdorff
-          toIsPrecomplete := hmap ▸ IsPrecomplete.map_algebraMap_iff.mpr h.toIsPrecomplete }
+  exact hmap ▸ (IsAdicComplete.map_algebraMap_iff _ _).mpr h
 
 end periodPDEnvelope
 
@@ -160,26 +159,13 @@ class of `ξ` in `A ⧸ (ξ ^ n)`, which is already `p`-adically complete. -/
 private noncomputable def toQuotient (hreg : IsWeaklyRegular A [(p : A), ξ]) (n : ℕ) :
     periodPDEnvelopeCompletion p A ξ →+* E n :=
   letI := isAdicComplete_quotient hreg n
-  ((AdicCompletion.ofAlgEquiv (span {(p : E n)})).symm : _ →+* E n).comp
-    (reduction n).mapPeriodPDEnvelopeCompletion
+  AdicCompletion.liftOfComplete (reduction n) (Ideal.map_span_natCast _ p).le
 
 private theorem toQuotient_algebraMap (hreg : IsWeaklyRegular A [(p : A), ξ]) (n : ℕ)
     (x : periodPDEnvelope p A ξ) :
     toQuotient hreg n (algebraMap _ (periodPDEnvelopeCompletion p A ξ) x) = reduction n x := by
   let := isAdicComplete_quotient hreg n
-  rw [toQuotient, RingHom.comp_apply, RingHom.mapPeriodPDEnvelopeCompletion_of,
-    AdicCompletion.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply, RingHom.coe_coe,
-    AdicCompletion.ofAlgEquiv_symm_of]
-
-private theorem eq_toQuotient (hreg : IsWeaklyRegular A [(p : A), ξ]) (n : ℕ)
-    {g : periodPDEnvelopeCompletion p A ξ →+* E n}
-    (hg : ∀ x, g (algebraMap _ (periodPDEnvelopeCompletion p A ξ) x) = reduction n x) :
-    g = toQuotient hreg n := by
-  let := isAdicComplete_quotient hreg n
-  apply AdicCompletion.ringHom_ext (J := span {(p : E n)}) (Submodule.fg_span_singleton _)
-  · simp
-  · simp
-  · exact RingHom.ext fun x ↦ by simp [hg, toQuotient_algebraMap]
+  rw [toQuotient, AdicCompletion.liftOfComplete_algebraMap]
 
 /-- The map from the completed envelope to `A[1/p] ⧸ J ^ n`. -/
 private noncomputable def levelMap (hreg : IsWeaklyRegular A [(p : A), ξ])
@@ -206,17 +192,22 @@ private theorem factorPow_comp_levelMap (hreg : IsWeaklyRegular A [(p : A), ξ])
     simp [π]
   -- The reductions modulo `ξ ^ n` and `ξ ^ m` are compatible on the complete envelopes.
   have h1 : (π.mapPeriodPDEnvelope (p := p) hπ).comp (toQuotient hreg n) = toQuotient hreg m := by
-    refine eq_toQuotient hreg m fun x ↦ ?_
-    rw [RingHom.comp_apply, toQuotient_algebraMap, ← RingHom.comp_apply,
-      ← RingHom.mapPeriodPDEnvelope_comp]
-    rfl
+    let := isAdicComplete_quotient hreg m
+    conv_rhs => rw [toQuotient]
+    refine AdicCompletion.liftOfComplete_unique (Submodule.fg_span_singleton _) _ _
+      ((Ideal.map_span_natCast _ p).le.trans Ideal.span_natCast_le_comap)
+      (periodPDEnvelope.ringHom_ext' p A ξ (fun a ↦ ?_) fun k ↦ ?_)
+    · simp [toQuotient_algebraMap, π]
+    · simp only [RingHom.comp_apply, toQuotient_algebraMap]
+      rw [RingHom.mapPeriodPDEnvelope_dp _ _ rfl,
+        RingHom.mapPeriodPDEnvelope_dp _ _ (Ideal.Quotient.factor_mk _ ξ),
+        RingHom.mapPeriodPDEnvelope_dp _ _ rfl]
   refine RingHom.ext fun x ↦ ?_
   have h2 := RingHom.congr_fun (factorPow_comp_quotientLocalizationMap hJ hmn)
     (toQuotient hreg n x : Localization.Away (p : A ⧸ span {ξ ^ n}))
   simp only [RingHom.comp_apply] at h2
   simp only [levelMap, RingHom.comp_apply, AlgHom.toRingHom_eq_coe, RingHom.coe_coe,
-    Subalgebra.coe_val, h2, ← RingHom.congr_fun h1 x, RingHom.coe_mapPeriodPDEnvelope]
-  rfl
+    Subalgebra.coe_val, h2, ← RingHom.congr_fun h1 x, RingHom.coe_mapPeriodPDEnvelope, π]
 
 variable {J : Ideal (Localization.Away (p : A))}
 
@@ -244,8 +235,7 @@ theorem toAdicCompletion_algebraMap (hreg : IsWeaklyRegular A [(p : A), ξ])
     toAdicCompletion hreg hJ (algebraMap _ (periodPDEnvelopeCompletion p A ξ) x) =
       algebraMap (Localization.Away (p : A)) _ (x : Localization.Away (p : A)) :=
   AdicCompletion.ext_evalₐ fun n ↦ by
-    rw [evalₐ_toAdicCompletion hreg hJ, levelMap_algebraMap, AdicCompletion.algebraMap_apply,
-      Algebra.algebraMap_self, RingHom.id_apply, AdicCompletion.evalₐ_of]
+    simp [evalₐ_toAdicCompletion, levelMap_algebraMap]
 
 /-- **Compatibility with augmentations.** Let `f : A → B` kill `ξ`, where `B` is `p`-adically
 complete and `p`-torsion-free, and let `γ : A[1/p] → B[1/p]` extend `f` and kill `J`. Then the
@@ -259,10 +249,11 @@ theorem quotientLift_evalOneₐ_toAdicCompletion (hreg : IsWeaklyRegular A [(p :
     (x : periodPDEnvelopeCompletion p A ξ) :
     Ideal.Quotient.lift J γ hJγ (AdicCompletion.evalOneₐ J (toAdicCompletion hreg hJ x)) =
       algebraMap B _ (f.augmentPeriodPDEnvelopeCompletion hξ hp x) := by
-  have hf : span {ξ ^ 1} ≤ RingHom.ker f := by
-    rw [pow_one, span_singleton_le_iff_mem, RingHom.mem_ker, hξ]
+  have hf : ∀ a ∈ span {ξ ^ 1}, f a = 0 := fun a ha ↦ by
+    obtain ⟨c, rfl⟩ := mem_span_singleton'.mp ha
+    rw [map_mul, pow_one, hξ, mul_zero]
   let f₁ := Ideal.Quotient.lift (span {ξ ^ 1}) f hf
-  have hξ₁ : f₁ (Ideal.Quotient.mk _ ξ) = 0 := hξ
+  have hξ₁ : f₁ (Ideal.Quotient.mk _ ξ) = 0 := by simp only [f₁, Ideal.Quotient.lift_mk, hξ]
   let κ := f₁.augmentPeriodPDEnvelope hξ₁ hp
   have hη : Ideal.Quotient.mk (span {ξ ^ 1}) ξ ^ 1 = 0 := by
     rw [← map_pow, Ideal.Quotient.eq_zero_iff_mem]
@@ -288,8 +279,8 @@ theorem quotientLift_evalOneₐ_toAdicCompletion (hreg : IsWeaklyRegular A [(p :
     rw [RingHom.comp_apply, toQuotient_algebraMap, ← RingHom.comp_apply]
     congr 1
     refine periodPDEnvelope.ringHom_ext' p A ξ (fun a ↦ ?_) fun n ↦ ?_
-    · simp [κ, f₁]
-      rfl
+    · simp only [κ, f₁, RingHom.comp_apply, RingHom.mapPeriodPDEnvelope_algebraMap,
+        RingHom.augmentPeriodPDEnvelope_algebraMap, Ideal.Quotient.lift_mk]
     · rw [RingHom.comp_apply, RingHom.mapPeriodPDEnvelope_dp _ _ rfl]
       rcases eq_or_ne n 0 with rfl | hn
       · simp [periodPDEnvelope.dp_zero]
@@ -297,7 +288,7 @@ theorem quotientLift_evalOneₐ_toAdicCompletion (hreg : IsWeaklyRegular A [(p :
           RingHom.augmentPeriodPDEnvelope_dp _ _ _ hn]
   rw [← hB, RingHom.comp_apply, ← RingHom.comp_apply (algebraMap B _), ← hA,
     ← AdicCompletion.factorₐ_evalₐ_one, evalₐ_toAdicCompletion hreg hJ]
-  rfl
+  simp only [levelMap, RingHom.comp_apply]
 
 end periodPDEnvelopeCompletion
 

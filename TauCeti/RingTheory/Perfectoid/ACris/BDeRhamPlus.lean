@@ -67,7 +67,10 @@ theorem toBDeRhamPlus_comp_algebraMap :
     (toBDeRhamPlus hξ hreg).comp (algebraMap _ (ACris p ξ)) = TauCeti.toBDeRhamPlus R p := by
   refine RingHom.ext fun w ↦ ?_
   rw [RingHom.comp_apply, IsScalarTower.algebraMap_apply _ (periodPDEnvelope p _ ξ),
-    TauCeti.toBDeRhamPlus_apply]
+    TauCeti.toBDeRhamPlus_apply, ← Subalgebra.coe_algebraMap (periodPDEnvelope p _ ξ)]
+  -- Mathlib defines `BDeRhamPlus R p` (a type, not an abbreviation) as the `ker θ[1/p]`-adic
+  -- completion of `A_inf[1/p]`, which is the target of `toAdicCompletion`; `toBDeRhamPlus` only
+  -- reads its values in `BDeRhamPlus R p`, so a rewrite cannot see through it and we use `exact`.
   exact periodPDEnvelopeCompletion.toAdicCompletion_algebraMap hreg _ _
 
 @[simp]
@@ -90,6 +93,8 @@ theorem fontaineThetaBDeRhamPlus_toBDeRhamPlus
     (AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP R p))
       (periodPDEnvelopeCompletion.toAdicCompletion hreg (algebraMap_mem_ker hξ) x))
   rw [← hy] at h
+  -- `hy` is about `toAdicCompletion`, whose values `toBDeRhamPlus` reads in the type
+  -- `BDeRhamPlus R p`, which Mathlib defines as the same adic completion.
   rw [fontaineThetaBDeRhamPlus_eq_of_evalOneₐ R p (toBDeRhamPlus hξ hreg x) y hy.symm,
     theta_eq_augmentPeriodPDEnvelopeCompletion p hker hp hξ]
   exact h
