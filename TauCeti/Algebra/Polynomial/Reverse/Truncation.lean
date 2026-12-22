@@ -33,6 +33,18 @@ public section
 
 namespace Polynomial
 
+/-- Truncation commutes with signed double sums. -/
+theorem sum_sum_neg_one_pow_mul_modByMonic {R : Type*} [CommRing R] {ι κ : Type*} (s : Finset ι)
+    (t : ι → Finset κ) (e : ι → ℕ) (g : ι → κ → R[X]) (q : R[X]) :
+    (∑ i ∈ s, ∑ j ∈ t i, (-1) ^ e i * g i j) %ₘ q =
+      ∑ i ∈ s, ∑ j ∈ t i, (-1) ^ e i * (g i j %ₘ q) := by
+  rw [← modByMonicHom_apply, map_sum]
+  refine Finset.sum_congr rfl fun i _ => ?_
+  rw [map_sum]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  rw [modByMonicHom_apply]
+  rcases neg_one_pow_eq_or R[X] (e i) with h | h <;> simp [h, neg_modByMonic]
+
 variable {R : Type*} [Ring R]
 
 /-- Truncation modulo `X ^ ((d + 1) / 2)` keeps exactly the coefficients strictly below

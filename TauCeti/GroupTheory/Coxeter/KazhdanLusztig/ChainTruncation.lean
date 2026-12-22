@@ -120,18 +120,6 @@ private theorem sum_range_strictChains_succ_eq_zero {u v : W} (huv : ¬cs.Bruhat
   rw [← cs.bruhatPartialOrder_le]
   exact TauCeti.le_of_mem_strictChains hl
 
-/-- Truncation commutes with signed double sums. -/
-private theorem sum_sum_neg_one_pow_mul_modByMonic {ι κ : Type*} (s : Finset ι)
-    (t : ι → Finset κ) (e : ι → ℕ) (g : ι → κ → ℤ[X]) (q : ℤ[X]) :
-    (∑ i ∈ s, ∑ j ∈ t i, (-1) ^ e i * g i j) %ₘ q =
-      ∑ i ∈ s, ∑ j ∈ t i, (-1) ^ e i * (g i j %ₘ q) := by
-  rw [← modByMonicHom_apply, map_sum]
-  refine Finset.sum_congr rfl fun i _ => ?_
-  rw [map_sum]
-  refine Finset.sum_congr rfl fun j _ => ?_
-  rw [modByMonicHom_apply]
-  rcases neg_one_pow_eq_or ℤ[X] (e i) with h | h <;> simp [h, neg_modByMonic]
-
 /-- Prepending a first step `u` to the strict Bruhat chains from `c` with at least one and at
 most `n` steps turns their signed sum into minus `R(u, c)` times its truncation. -/
 private theorem sum_range_strictChains_cons (u : W) {c v : W} (n : ℕ) :
