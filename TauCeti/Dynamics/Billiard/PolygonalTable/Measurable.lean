@@ -207,14 +207,7 @@ theorem measurable_trajectory :
 
 /-- The inward representative is a Borel function of the state. -/
 theorem measurable_inwardRep : Measurable (T.inwardRep) := by
-  classical
-  have h : T.inwardRep = fun q => if T.PointsInward q.1 q.2 then q
-      else (q.1, T.reflectAt q.1 q.2) := by
-    funext q
-    split_ifs with hq
-    · exact hq.inwardRep_eq
-    · exact inwardRep_of_not_pointsInward hq
-  rw [h]
+  rw [funext inwardRep_def]
   exact Measurable.ite measurableSet_setOf_pointsInward measurable_id
     (measurable_fst.prodMk measurable_reflectAt)
 

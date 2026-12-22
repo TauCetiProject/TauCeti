@@ -73,7 +73,7 @@ private theorem isLatticePoint_apply_iff {g : ℂ ≃ᵃⁱ[ℝ] ℂ} (hg : g �
         ring
     refine ⟨fun h => ?_, himp z⟩
     have h' := himp _ h
-    rwa [sideLineReflection_def, EuclideanGeometry.reflection_reflection] at h'
+    rwa [sideLineReflection_sideLineReflection] at h'
   | one => rw [AffineIsometryEquiv.coe_one, id]
   | mul g g' _ _ ih ih' => rw [AffineIsometryEquiv.coe_mul, Function.comp_apply, ih, ih']
   | inv g _ ih =>

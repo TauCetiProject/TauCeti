@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Topology.MetricSpace.Holder
 import Mathlib.Analysis.Calculus.ContDiff.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
+import TauCeti.LinearAlgebra.AffineSpace.AffineMap
 import TauCeti.Topology.MetricSpace.Holder
 
 /-!
@@ -119,8 +120,7 @@ theorem linearIsometryEquiv_mul {𝕜 V P : Type*} [NormedField 𝕜] [Seminorme
 theorem map_add_smul {𝕜 V V₂ : Type*} [NormedField 𝕜] [SeminormedAddCommGroup V]
     [NormedSpace 𝕜 V] [SeminormedAddCommGroup V₂] [NormedSpace 𝕜 V₂] (e : V ≃ᵃⁱ[𝕜] V₂)
     (x : V) (t : 𝕜) (v : V) : e (x + t • v) = e x + t • e.linearIsometryEquiv v := by
-  have h := e.map_vadd x (t • v)
-  rwa [vadd_eq_add, vadd_eq_add, map_smul, add_comm, add_comm (t • _)] at h
+  simpa using e.toAffineEquiv.toAffineMap.map_add_smul x t v
 
 /-- The linear part of a translation is the identity. -/
 @[simp]

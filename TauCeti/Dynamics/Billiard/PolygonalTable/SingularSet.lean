@@ -162,9 +162,9 @@ theorem mk_notMem_singularSet_iff' {p : T.carrier × Circle} :
 /-- **An inward state is regular exactly when it and its reversal are forward regular.** -/
 theorem mk_notMem_singularSet_iff {p : T.carrier × Circle} (hp : T.PointsInward p.1 p.2) :
     PhaseSpace.mk p ∉ T.singularSet ↔ T.IsForwardRegular ((p.1 : ℂ), p.2) ∧
-      T.IsForwardRegular (T.reverse ((p.1 : ℂ), p.2)) := by
+      T.IsForwardRegular (T.inwardFlip ((p.1 : ℂ), p.2)) := by
   rw [mk_notMem_singularSet_iff', PointsInward.inwardRep_eq (q := ((p.1 : ℂ), p.2)) hp,
-    reverse_def]
+    inwardFlip_def]
 
 /-- **The complement of the singular set is invariant under trajectories.** If an inward state
 represents a state outside the singular set, then so do all states of its trajectory. The backward
@@ -175,7 +175,7 @@ theorem mk_trajectory_notMem_singularSet {p : T.carrier × Circle} (hp : T.Point
     PhaseSpace.mk (⟨_, hmem⟩, (T.trajectory ((p.1 : ℂ), p.2) t).2) ∉ T.singularSet := by
   obtain ⟨h₁, h₂⟩ := (mk_notMem_singularSet_iff hp).1 h
   exact (mk_notMem_singularSet_iff (h₁.trajectory ht).pointsInward).2
-    ⟨h₁.trajectory ht, h₁.reverse_trajectory h₂ ht⟩
+    ⟨h₁.trajectory ht, h₁.inwardFlip_trajectory h₂ ht⟩
 
 /-! ### The singular set is Borel and null -/
 

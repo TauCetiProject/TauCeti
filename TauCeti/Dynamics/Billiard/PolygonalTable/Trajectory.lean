@@ -724,6 +724,15 @@ theorem trajectory_collisionTime {q : ℂ × Circle} {n : ℕ}
     T.trajectory q (T.collisionTime q n) = T.collisionState q n := by
   simp [trajectory_eq ⟨le_rfl, hn⟩]
 
+/-- At the free flight time the trajectory is at the state after the first reflection, provided the
+next flight takes positive time. -/
+theorem trajectory_flightTime {q : ℂ × Circle}
+    (h : 0 < T.flightTime (T.bounce q).1 (T.bounce q).2) :
+    T.trajectory q (T.flightTime q.1 q.2) = T.bounce q := by
+  rw [← collisionTime_one, ← collisionState_one]
+  refine trajectory_collisionTime ?_
+  rwa [collisionTime_succ q 1, collisionState_one, lt_add_iff_pos_right]
+
 /-- **Between two collisions an inward trajectory runs through the interior of the table.** -/
 theorem PointsInward.trajectory_mem_interior {q : ℂ × Circle} (h : T.PointsInward q.1 q.2)
     {n : ℕ} (hv : ∀ k < n, (T.collisionState q (k + 1)).1 ∉ T.vertexSet) {t : ℝ}
