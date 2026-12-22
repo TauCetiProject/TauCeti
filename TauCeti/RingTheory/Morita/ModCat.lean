@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.Grp.Biproducts
 public import Mathlib.RingTheory.Morita.Matrix
 public import TauCeti.CategoryTheory.Idempotents.Corner
-public import TauCeti.CategoryTheory.Idempotents.MatSingleObj
+public import TauCeti.CategoryTheory.Idempotents.Karoubi
 public import TauCeti.CategoryTheory.Preadditive.AdditiveFunctor.Cover
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Morita
 public import TauCeti.CategoryTheory.Preadditive.ModCat.SingleObj.Basic
@@ -153,7 +153,8 @@ theorem _root_.CategoryTheory.Functor.exists_matrix_corner_of_retract_sum
       (Mat_.singleObjEndAlgEquiv R P.X).trans
         (AlgEquiv.mopMatrix.trans (AlgEquiv.op (Matrix.reindexAlgEquiv R A (Fintype.equivFin _))))
     have he' : IsIdempotentElem (Φ (End.of P.p)) := (Karoubi.isIdempotentElem_p P).map Φ
-    have he : IsIdempotentElem (Φ (End.of P.p)).unop := congrArg MulOpposite.unop he'
+    have he : IsIdempotentElem (Φ (End.of P.p)).unop := by
+      rw [IsIdempotentElem, ← MulOpposite.unop_mul, he'.eq]
     refine ⟨n, Fintype.card_pos, _, he, ?_, ⟨AlgEquiv.op.symm <| φ.trans <|
       (Karoubi.endAlgEquivCorner R P).trans <|
         ((Karoubi.isIdempotentElem_p P).cornerAlgEquiv he' Φ rfl).trans

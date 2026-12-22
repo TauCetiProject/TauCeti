@@ -165,17 +165,16 @@ theorem exists_sum_comp_eq_id_toKaroubi_embedding [Preadditive C] (Y : Karoubi (
   refine ⟨Y.X.ι, inferInstance, Y.X.X,
     fun i ↦ Y.decompId_i ≫ (toKaroubi _).map (e.hom ≫ biproduct.π F i),
     fun i ↦ (toKaroubi _).map (biproduct.ι F i ≫ e.inv) ≫ Y.decompId_p, ?_⟩
-  have h : e.hom ≫ (∑ i, biproduct.π F i ≫ biproduct.ι F i) ≫ e.inv = 𝟙 Y.X := by
-    rw [biproduct.total, Category.id_comp, e.hom_inv_id]
   have : ∑ i, (e.hom ≫ biproduct.π F i) ≫ biproduct.ι F i ≫ e.inv = 𝟙 Y.X := by
-    simp only [Preadditive.comp_sum, Preadditive.sum_comp, Category.assoc] at h ⊢
-    exact h
+    simp only [← Category.assoc, ← Preadditive.sum_comp]
+    simp only [Category.assoc, ← Preadditive.comp_sum, biproduct.total, Category.comp_id,
+      e.hom_inv_id]
   calc _ = Y.decompId_i ≫ (toKaroubi _).map
         (∑ i, (e.hom ≫ biproduct.π F i) ≫ biproduct.ι F i ≫ e.inv) ≫ Y.decompId_p := by
         simp [Preadditive.comp_sum, Preadditive.sum_comp]
     _ = 𝟙 Y := by
         rw [this, Functor.map_id]
-        exact (Category.id_comp Y.decompId_p).symm ▸ (decompId Y).symm
+        simp
 
 end Karoubi
 

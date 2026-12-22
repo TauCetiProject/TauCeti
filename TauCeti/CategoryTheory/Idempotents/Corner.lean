@@ -99,7 +99,7 @@ theorem span_p_eq_top_iff (P : Karoubi C) :
   constructor
   · intro h
     obtain ⟨n, a, b, hab⟩ := TauCeti.TwoSidedIdeal.mem_span_singleton_iff_exists_sum.1
-      (h ▸ trivial : (1 : End P.X) ∈ TwoSidedIdeal.span {End.of P.p})
+      (h ▸ TwoSidedIdeal.mem_top _ : (1 : End P.X) ∈ TwoSidedIdeal.span {End.of P.p})
     refine ⟨Fin n, inferInstance, fun i ↦ ⟨(b i).asHom ≫ P.p, by simp [P.idem]⟩,
       fun i ↦ ⟨P.p ≫ (a i).asHom, by simp [reassoc_of% P.idem]⟩, hom_ext _ _ ?_⟩
     have := congrArg End.asHom hab
