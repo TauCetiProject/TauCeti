@@ -23,8 +23,8 @@ Over an archimedean ordered field, the sign of a polynomial at all large natural
 of its leading coefficient. Hence a polynomial of degree at most `r` that is nonnegative at all
 large natural numbers has a nonnegative coefficient of `X ^ r`. Applied to `f - g`, this compares
 polynomials with `0 ≤ g(n) ≤ f(n)` at all large natural numbers: if `f` has degree at most `r`, so
-does `g`, and `g_r ≤ f_r`. Applied to the polynomial
-`f(X + c) - f(X) - g(X + c)`, this compares a polynomial `g` that is eventually nonnegative and
+does `g`, and `g_r ≤ f_r`. Applied to `g(X + c)` and the forward difference
+`f(X + c) - f(X)`, this compares a polynomial `g` that is eventually nonnegative and
 bounded by the forward differences `f(n + c) - f(n)` of a polynomial `f` of degree at most `r + 1`:
 `g` has degree at most `r`, and its coefficient of `X ^ r` is at most `c (r + 1)` times the
 coefficient of `X ^ (r + 1)` in `f`. This is how a bound on Hilbert functions by forward
@@ -128,23 +128,25 @@ theorem coeff_le_of_eventually_eval_le {f g : F[X]} {r : ℕ} (hf : f.natDegree 
   linarith
 
 omit [LinearOrder F] [IsStrictOrderedRing F] [Archimedean F] in
-/-- The coefficients above degree `r` of `f(X + c) - f(X) - g(X + c)` are those of `-g`, when
-`deg f ≤ r + 1`. -/
-private theorem coeff_taylor_sub_sub_taylor {f g : F[X]} {r N : ℕ} (hf : f.natDegree ≤ r + 1)
-    (hN : r < N) (hg : g.natDegree ≤ N) (c : F) :
-    (taylor c f - f - taylor c g).coeff N = -g.coeff N := by
-  rw [coeff_sub, coeff_sub, coeff_taylor_eq_coeff_of_natDegree_le (hf.trans hN),
-    coeff_taylor_eq_coeff_of_natDegree_le hg, sub_self, zero_sub]
+/-- If `deg f ≤ r + 1`, then the forward difference `f(X + c) - f(X)` has degree at most `r`. -/
+private theorem natDegree_taylor_sub_le {f : F[X]} {r : ℕ} (hf : f.natDegree ≤ r + 1) (c : F) :
+    (taylor c f - f).natDegree ≤ r :=
+  natDegree_le_iff_coeff_eq_zero.2 fun N hN ↦ by
+    rw [coeff_sub, coeff_taylor_eq_coeff_of_natDegree_le (hf.trans hN), sub_self]
 
 omit [Archimedean F] in
-/-- The bound `g(n + c) + f(n) ≤ f(n + c)` says that `f(X + c) - f(X) - g(X + c)` is nonnegative
-at `n`. -/
-private theorem eventually_eval_taylor_sub_sub_taylor_nonneg {f g : F[X]} {c : ℕ}
+/-- The bounds `0 ≤ g(n)` and `g(n + c) + f(n) ≤ f(n + c)` at all large natural numbers `n` say
+that `0 ≤ g(n + c) ≤ f(n + c) - f(n)` at all large natural numbers `n`. -/
+private theorem eventually_eval_taylor_le_taylor_sub {f g : F[X]} {c : ℕ}
+    (hg : ∀ᶠ n : ℕ in atTop, 0 ≤ g.eval (n : F))
     (hfg : ∀ᶠ n : ℕ in atTop,
       g.eval ((n + c : ℕ) : F) + f.eval (n : F) ≤ f.eval ((n + c : ℕ) : F)) :
-    ∀ᶠ n : ℕ in atTop, 0 ≤ (taylor (c : F) f - f - taylor (c : F) g).eval (n : F) :=
-  hfg.mono fun n hn ↦ by
-    push_cast at hn
+    (∀ᶠ n : ℕ in atTop, 0 ≤ (taylor (c : F) g).eval (n : F)) ∧
+      ∀ᶠ n : ℕ in atTop,
+        (taylor (c : F) g).eval (n : F) ≤ (taylor (c : F) f - f).eval (n : F) := by
+  refine ⟨((tendsto_add_atTop_nat c).eventually hg).mono fun n hn ↦ ?_, hfg.mono fun n hn ↦ ?_⟩
+  · simpa [taylor_eval] using hn
+  · push_cast at hn
     simp only [eval_sub, taylor_eval]
     linarith
 
@@ -155,21 +157,10 @@ theorem natDegree_le_of_eventually_eval_add_le {f g : F[X]} {r c : ℕ} (hf : f.
     (hfg : ∀ᶠ n : ℕ in atTop,
       g.eval ((n + c : ℕ) : F) + f.eval (n : F) ≤ f.eval ((n + c : ℕ) : F)) :
     g.natDegree ≤ r := by
-  by_contra! hlt
-  -- Otherwise `f(X + c) - f(X) - g(X + c)` has degree at most `deg g` and the coefficient
-  -- `-lc g < 0` there, although it is eventually nonnegative at the natural numbers.
-  have hg₀ : g ≠ 0 := by
-    rintro rfl
-    simp at hlt
-  have hlc : 0 < g.coeff g.natDegree := lt_of_le_of_ne
-    (coeff_nonneg_of_eventually_eval_natCast_nonneg le_rfl hg) (leadingCoeff_ne_zero.2 hg₀).symm
-  have hdeg : (taylor (c : F) f - f - taylor (c : F) g).natDegree ≤ g.natDegree :=
-    (natDegree_sub_le_of_le (natDegree_sub_le_of_le ((natDegree_taylor f _).trans_le
-      (hf.trans hlt)) (hf.trans hlt)) (natDegree_taylor g _).le).trans (by simp)
-  have h := coeff_nonneg_of_eventually_eval_natCast_nonneg hdeg
-    (eventually_eval_taylor_sub_sub_taylor_nonneg hfg)
-  rw [coeff_taylor_sub_sub_taylor hf hlt le_rfl] at h
-  linarith
+  -- Compare `g(X + c)` with the forward difference `f(X + c) - f(X)`.
+  obtain ⟨h₀, h⟩ := eventually_eval_taylor_le_taylor_sub hg hfg
+  rw [← natDegree_taylor g (c : F)]
+  exact natDegree_le_of_eventually_eval_le (natDegree_taylor_sub_le hf _) h₀ h
 
 /-- **Leading coefficient bound from forward differences.** Let `deg f ≤ r + 1`. If `g` is
 nonnegative and `g(n + c) + f(n) ≤ f(n + c)` at all large natural numbers `n`, then the coefficient
@@ -180,19 +171,16 @@ theorem coeff_le_of_eventually_eval_add_le {f g : F[X]} {r c : ℕ} (hf : f.natD
       g.eval ((n + c : ℕ) : F) + f.eval (n : F) ≤ f.eval ((n + c : ℕ) : F)) :
     g.coeff r ≤ c * (r + 1) * f.coeff (r + 1) := by
   have hgr := natDegree_le_of_eventually_eval_add_le hf hg hfg
-  have hdeg : (taylor (c : F) f - f - taylor (c : F) g).natDegree ≤ r :=
-    natDegree_le_iff_coeff_eq_zero.2 fun N hN ↦ by
-      rw [coeff_taylor_sub_sub_taylor hf hN (hgr.trans hN.le),
-        coeff_eq_zero_of_natDegree_lt (hgr.trans_lt hN), neg_zero]
-  have h := coeff_nonneg_of_eventually_eval_natCast_nonneg hdeg
-    (eventually_eval_taylor_sub_sub_taylor_nonneg hfg)
+  -- Compare `g(X + c)` with the forward difference `f(X + c) - f(X)`.
+  obtain ⟨h₀, h⟩ := eventually_eval_taylor_le_taylor_sub hg hfg
+  have hle := coeff_le_of_eventually_eval_le (natDegree_taylor_sub_le hf _) h₀ h
   -- The coefficient of `X ^ r` in `f(X + c)` is `f_r + (r + 1) f_{r+1} c`.
   have htf : (taylor (c : F) f).coeff r = f.coeff r + (r + 1) * f.coeff (r + 1) * c := by
     rw [coeff_taylor_eq_sum (N := 2 + r) (by omega), Finset.sum_range_add,
       Finset.sum_eq_zero (s := Finset.range r) fun k _ ↦ by
         rw [coeff_eq_zero_of_natDegree_lt (by omega), zero_mul, smul_zero]]
     simp [Finset.sum_range_succ, add_comm 1 r, Nat.choose_succ_self_right, mul_assoc]
-  rw [coeff_sub, coeff_sub, htf, coeff_taylor_eq_coeff_of_natDegree_le hgr] at h
+  rw [coeff_sub, htf, coeff_taylor_eq_coeff_of_natDegree_le hgr] at hle
   linarith
 
 /-- **Degree drop from forward differences.** If `g` is nonnegative and

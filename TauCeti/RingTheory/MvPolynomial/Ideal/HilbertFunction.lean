@@ -569,9 +569,7 @@ Hilbert–Samuel polynomial of `I` along the ray `t • D`, of degree at most `r
 
 `r! g_r ≤ cᵏ (r + k)! f_{r+k}`.
 
-This iterates the bound for one cut,
-`TauCeti.MvPolynomial.factorial_mul_coeff_multiWeightHilbertPolynomial_sup_span_singleton_le`;
-for `c = 1` it is the induction in W00, proof of Theorem 8.4, built on Lemma 8.5. -/
+For `c = 1` this is the inequality established in W00, proof of Theorem 8.4. -/
 theorem factorial_mul_coeff_multiWeightHilbertPolynomial_sup_ofList_le (hw₁ : ∀ k i, w k i ≤ 1)
     (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0) (hpos : ∀ i, ∃ k, w k i ≠ 0)
     {I : Ideal (MvPolynomial σ K)} {Ps : List (MvPolynomial σ K)}
@@ -589,7 +587,8 @@ theorem factorial_mul_coeff_multiWeightHilbertPolynomial_sup_ofList_le (hw₁ : 
       fun Q hQ ↦ hPD Q (List.mem_cons_of_mem P hQ)
     rw [List.length_cons, ← add_assoc] at hr ⊢
     rw [Ideal.ofList_cons, ← sup_assoc]
-    -- One cut by `P`, then the induction hypothesis for the rest of the sequence.
+    -- Iterate the bound for one cut (W00, Lemma 8.5): one cut by `P`, then the induction
+    -- hypothesis for the rest of the sequence.
     have h₁ := factorial_mul_coeff_multiWeightHilbertPolynomial_sup_span_singleton_le hw₁ hw hpos
       hP (hPD P List.mem_cons_self) hr
     have h₂ := ih hPs hPD' (natDegree_multiWeightHilbertPolynomial_sup_span_singleton_le hw₁ hw
@@ -621,10 +620,7 @@ such that
 In W00 `I` is a complete intersection of rank `s₀` and `c = 1`. The ideal
 `I + (P₁, …, Pₖ)` is then a complete intersection of rank `s₀ + k`, hence unmixed, so the first
 item gives `k = rank J - rank I`. With `r = n - rank J` the second item becomes
-`𝓗(J; D) ≤ 𝓗(I; D)` for the normalized leading coefficients `𝓗`. The sequence is the greedy one
-of `Submodule.exists_isWeaklyRegular_quotient_sup_span_le_associatedPrime`, and the bounds come
-from `TauCeti.MvPolynomial.factorial_mul_coeff_multiWeightHilbertPolynomial_sup_ofList_le` and
-`TauCeti.MvPolynomial.coeff_multiWeightHilbertPolynomial_le_of_le`. -/
+`𝓗(J; D) ≤ 𝓗(I; D)` for the normalized leading coefficients `𝓗`. -/
 theorem exists_isWeaklyRegular_multiWeightHilbertPolynomial_sup_span_le [Infinite K]
     (hw₁ : ∀ k i, w k i ≤ 1) (hw : ∀ i, ∃ k, ∀ k', k' ≠ k → w k' i = 0)
     (hpos : ∀ i, ∃ k, w k i ≠ 0) (I : Ideal (MvPolynomial σ K)) {c : ℕ} {D : κ → ℕ}
@@ -642,7 +638,8 @@ theorem exists_isWeaklyRegular_multiWeightHilbertPolynomial_sup_span_le [Infinit
                 (I ⊔ Ideal.span (F : Set (MvPolynomial σ K))) D).coeff r ≤
             c ^ Ps.length * (r + Ps.length).factorial *
               (multiWeightHilbertPolynomial w I D).coeff (r + Ps.length) := by
-  obtain ⟨Ps, hPsF, hPs, hp⟩ := F.exists_isWeaklyRegular_quotient_sup_span_le_associatedPrime I
+  -- Take the greedy sequence in `F`; bound `I + (Ps)` along it, then pass to `J ⊇ I + (Ps)`.
+  obtain ⟨Ps, hPsF, hPs, hp⟩ := F.exists_isWeaklyRegular_quotient_sup_span_le_isAssociatedPrime I
   refine ⟨Ps, hPsF, hPs, hp, fun r hr ↦ ?_⟩
   have hPD : ∀ P ∈ Ps, P ∈ multiWeightFiltration K w (c • D) := fun P hP ↦ hF (hPsF P hP)
   have hle : I ⊔ Ideal.ofList Ps ≤ I ⊔ Ideal.span (F : Set (MvPolynomial σ K)) :=

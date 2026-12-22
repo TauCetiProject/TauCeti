@@ -178,7 +178,7 @@ omit [Module.Finite R M] in
 /-- **Prime avoidance for regular elements of a subspace.** Let `R` be a Noetherian algebra over
 an infinite field `K`, and `M` an `R`-module with finitely many associated primes. A `K`-subspace
 `F` of `R` contains an `M`-regular element if and only if `F` lies in no associated prime of `M`.
-Otherwise `F` is the union of its finitely many proper subspaces `F ∩ p`. -/
+-/
 theorem Submodule.exists_mem_isSMulRegular_iff_of_finite_associatedPrimes {K : Type*} [Field K]
     [Infinite K] [Algebra K R] (hfin : (associatedPrimes R M).Finite) (F : Submodule K R) :
     (∃ a ∈ F, IsSMulRegular M a) ↔ ∀ p ∈ associatedPrimes R M, ¬ F ≤ p.restrictScalars K := by
@@ -188,7 +188,8 @@ theorem Submodule.exists_mem_isSMulRegular_iff_of_finite_associatedPrimes {K : T
   · have hmem : a ∈ ⋃ p ∈ associatedPrimes R M, (p : Set R) := Set.mem_biUnion hp (hle ha)
     rw [hzd] at hmem
     exact hmem reg
-  · by_contra! hreg
+  · -- Otherwise `F` is the union of its finitely many proper subspaces `F ∩ p`.
+    by_contra! hreg
     refine Subspace.biUnion_ne_univ_of_top_notMem (k := K) (E := F)
       (s := hfin.toFinset.image fun p ↦ (p.restrictScalars K).comap F.subtype) ?_ ?_
     · simp only [Finset.mem_image, Set.Finite.mem_toFinset, Submodule.comap_subtype_eq_top,
