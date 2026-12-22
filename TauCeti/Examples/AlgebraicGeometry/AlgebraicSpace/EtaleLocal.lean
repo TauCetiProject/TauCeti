@@ -116,7 +116,7 @@ theorem twoInvertibleOnClosure_isLocalAtSource_precoverage (Q : MorphismProperty
       exact h i z y (by simpa using hxy)⟩
 
 /-- For `Q ≤ @Flat`, `twoInvertibleOnClosure` is local on the target for the precoverage of jointly
-surjective families with `Q`; flat morphisms lift specialisations. -/
+surjective families with `Q`; flat morphisms lift generalisations. -/
 theorem twoInvertibleOnClosure_isLocalAtTarget_precoverage {Q : MorphismProperty Scheme.{u}}
     (hQ : Q ≤ @Flat) :
     (twoInvertibleOnClosure.{u}).IsLocalAtTarget (Scheme.precoverage Q) :=

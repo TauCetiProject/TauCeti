@@ -49,7 +49,7 @@ of a presheaf ask only for an étale atlas, which an algebraic space has by
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.yoneda_map_iff`: on morphisms of schemes it is `P`.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.comp`: stability under composition.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.of_isPullback` and
-  `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.baseChange`: stability under base change.
+  `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.pullback_snd`: stability under base change.
 * `TauCeti.AlgebraicGeometry.Spaces.EtaleLocal.iff_presheaf`: on morphisms representable by schemes
   it is `MorphismProperty.presheaf P`.
 
@@ -234,7 +234,7 @@ theorem of_isPullback [P.IsStableUnderBaseChange] {E : SchemePresheaf.{u}} {fst 
 
 /-- **Base change**, for the chosen fibre product: if `f : F ⟶ H` has `P` étale locally, so has the
 second projection `F ×_H G ⟶ G` for every `g : G ⟶ H` from an algebraic space. -/
-theorem baseChange [P.IsStableUnderBaseChange] {f : F ⟶ H} (hf : EtaleLocal P f)
+theorem pullback_snd [P.IsStableUnderBaseChange] {f : F ⟶ H} (hf : EtaleLocal P f)
     (hG : ∃ (W : Scheme.{u}) (c : yoneda.obj W ⟶ G), EtaleAtlas c) (g : G ⟶ H) :
     EtaleLocal P (pullback.snd f g) :=
   hf.of_isPullback (.of_hasPullback f g) hG
