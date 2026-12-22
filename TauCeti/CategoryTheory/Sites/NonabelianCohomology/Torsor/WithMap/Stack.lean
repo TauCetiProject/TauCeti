@@ -50,12 +50,6 @@ namespace torsorWithMapPseudofunctor
 variable {G : Sheaf J GrpCat.{w}} {X : MulActionSheaf G} {ι : Type t} {S : C} {Y : ι → C}
   {f : ∀ i, Y i ⟶ S}
 
-/-- Composing with endomorphisms equal to identities. It is applied by unification to naturality
-isomorphisms of `torsorWithMapForget`, whose sources and targets agree only up to unfolding. -/
-private lemma comp_comp_eq_of_eq_id {E : Type*} [Category* E] {M N : E} {a : M ⟶ M} {b : N ⟶ N}
-    (ha : a = 𝟙 M) (hb : b = 𝟙 N) (φ : M ⟶ N) : a ≫ φ ≫ b = φ := by
-  simp [ha, hb]
-
 variable (X f) in
 /-- The descent datum of torsors underlying a descent datum of torsors with a map to `X`. -/
 abbrev toTorsorDescentData : (torsorWithMapPseudofunctor X).DescentData f ⥤
@@ -71,9 +65,10 @@ lemma toTorsorDescentData_obj_hom (D : (torsorWithMapPseudofunctor X).DescentDat
     ((toTorsorDescentData X f).obj D).hom q f₁ f₂ hf₁ hf₂ = (D.hom q f₁ f₂ hf₁ hf₂).hom := by
   rw [StrongTrans.mapDescentData_obj_hom, StrongTrans.mapPullHom_def]
   -- The forgetful transformation has identity naturality maps and sends maps to their torsor maps.
-  exact comp_comp_eq_of_eq_id
+  exact (congrArg₂ (· ≫ _ ≫ ·)
     (torsorWithMapForget_naturality_inv_toNatTrans_app X f₁.op.toLoc (D.obj i₁))
-    (torsorWithMapForget_naturality_hom_toNatTrans_app X f₂.op.toLoc (D.obj i₂)) _
+    (torsorWithMapForget_naturality_hom_toNatTrans_app X f₂.op.toLoc (D.obj i₂))).trans
+      ((Category.id_comp _).trans (Category.comp_id _))
 
 /-- The gluing morphisms of the descent datum of a torsor with a map to `X` are those of the
 descent datum of its torsor. -/
@@ -100,7 +95,6 @@ private lemma toDescentData_over_hom {Z : C} (q : Z ⟶ S) {i₁ i₂ : ι} (f�
     (X.over S).sheaf q f₁ f₂ hf₁ hf₂ (Over.mk g)) x).trans
       (Sheaf.over_obj_map_apply_of_left_eq_id (U := S) X.sheaf _ rfl x)
 
-
 /-- Forgetting the maps commutes with taking descent data through identities. -/
 private lemma toDescentDataCompMapDescentDataIso_hom_app_hom (A : TorsorWithMap X S) (i : ι) :
     (((torsorWithMapForget X).toDescentDataCompMapDescentDataIso f).hom.app A).hom i =
@@ -114,28 +108,6 @@ private lemma toDescentDataCompMapDescentDataIso_inv_app_hom (A : TorsorWithMap 
   torsorWithMapForget_naturality_inv_toNatTrans_app X (f i).op.toLoc A
 
 variable {G : Sheaf J GrpCat.{max t u v w}} {X : MulActionSheaf G}
-
-/-- For a covering family `f`, a section of a sheaf on `J.over S` over `T` is determined by its
-restrictions along the morphisms `(Over.map (f i)).obj Z ⟶ T`. -/
-private lemma eq_of_forall_map_eq (hf : Sieve.ofArrows Y f ∈ J S)
-    {M : Sheaf (J.over S) (Type (max t u v w))} {T : Over S} {m m' : M.obj.obj (op T)}
-    (h : ∀ (i : ι) (Z : Over (Y i)) (r : (Over.map (f i)).obj Z ⟶ T),
-      M.obj.map r.op m = M.obj.map r.op m') : m = m' :=
-  (bijective_toGlue_app (M := M) hf (op T)).1 (GlueSection.ext (funext fun i ↦ funext fun Z ↦
-    funext fun g ↦ funext fun hg ↦ by
-      rw [toGlue_app_apply, toGlue_app_apply, toGlueSection_val, toGlueSection_val]
-      exact h i Z _))
-
-/-- For a covering family `f`, two morphisms of sheaves on `J.over S` agree if they agree on the
-sections over the objects `(Over.map (f i)).obj Z`. -/
-private lemma hom_ext_of_restrict (hf : Sieve.ofArrows Y f ∈ J S)
-    {P M : Sheaf (J.over S) (Type (max t u v w))} {a b : P ⟶ M}
-    (h : ∀ (i : ι) (Z : Over (Y i)) (p : P.obj.obj (op ((Over.map (f i)).obj Z))),
-      a.hom.app _ p = b.hom.app _ p) : a = b := by
-  refine ObjectProperty.hom_ext _ (NatTrans.ext (funext fun ⟨T⟩ ↦ ?_))
-  ext p
-  exact eq_of_forall_map_eq hf fun i Z r ↦ (NatTrans.naturality_apply a.hom r.op p).symm.trans
-    ((h i Z _).trans (NatTrans.naturality_apply b.hom r.op p))
 
 /-- For a covering family `f`, a morphism of sheaves from a torsor to `X.over S` is equivariant if
 it is so over the objects `(Over.map (f i)).obj Z`. -/
@@ -182,9 +154,10 @@ private lemma full_toDescentData (hf : Sieve.ofArrows Y f ∈ J S) :
         (Φ.hom i).hom := by
       have h := congr(($hα).hom i)
       rw [DescentData.comp_hom, DescentData.comp_hom] at h
-      exact h.trans (comp_comp_eq_of_eq_id
+      exact h.trans ((congrArg₂ (· ≫ _ ≫ ·)
         (toDescentDataCompMapDescentDataIso_inv_app_hom (X := X) (f := f) A i)
-        (toDescentDataCompMapDescentDataIso_hom_app_hom (X := X) (f := f) B i) _)
+        (toDescentDataCompMapDescentDataIso_hom_app_hom (X := X) (f := f) B i)).trans
+          ((Category.id_comp _).trans (Category.comp_id _)))
     refine ⟨⟨α, hom_ext_of_restrict hf fun i Z p ↦ ?_⟩,
       DescentData.hom_ext fun i ↦ TorsorWithMap.hom_ext (hα' i)⟩
     -- After restriction, `α` is the morphism `Φ.hom i`, which commutes with the maps to `X`.
@@ -195,7 +168,6 @@ private lemma full_toDescentData (hf : Sieve.ofArrows Y f ∈ J S) :
     exact (congrArg (B'.hom.hom.app (op ((Over.map (f i)).obj Z))) key).trans
       (congrArg (fun χ : ((overMapPullback (f i)).obj A').torsor.sheaf ⟶
         (X.over (Y i)).sheaf ↦ χ.hom.app (op Z) p) (Φ.hom i).comm)
-
 
 /-- The maps to `X` of the objects of a descent datum `D` of torsors with a map to `X`, as a
 morphism from the underlying descent datum of sheaves to the descent datum of `X.over S`, whose
