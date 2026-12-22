@@ -31,6 +31,7 @@ cyclotomic character, so the condition holds
 
 ## Main results
 
+* `TauCeti.Perfectoid.BMaxAwayPeriod.mapMonoidHom_mk'_spec`: the action on a fraction `x / tⁿ`.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.smulDistribClass`: the map `B⁺_max → B_max` is equivariant.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.smulCommClass_padicInt`: the action is `ℤ_p`-linear.
 * `TauCeti.Perfectoid.BMaxAwayPeriod.mapMonoidHom_unique`: an action on `B_max` by ring
@@ -88,6 +89,17 @@ theorem mapMonoidHom_unique (ρ : G →* (BMaxAwayPeriod p ε →+* BMaxAwayPeri
   let := BMaxPlus.mulSemiringAction hG
   exact TauCeti.IsLocalization.localizationRingEnd_unique _ _ ρ fun g x ↦ by
     rw [hρ, BMaxPlus.smul_def]
+
+/-- The action of `g` on a fraction `x / s` of `B_max`, `s` a power of `t`, is the element `v` with
+`g • x = (g • s) v`. -/
+theorem mapMonoidHom_mk'_spec (g : G) (x : BMaxPlus p ε)
+    (s : Submonoid.powers (toBMaxPlus p ε (bCrisPlusPeriod p ε))) (v : BMaxAwayPeriod p ε) :
+    mapMonoidHom hG ht g (IsLocalization.mk' (BMaxAwayPeriod p ε) x s) = v ↔
+      algebraMap (BMaxPlus p ε) (BMaxAwayPeriod p ε) (BMaxPlus.mapMonoidHom hG g x) =
+        algebraMap (BMaxPlus p ε) (BMaxAwayPeriod p ε) (BMaxPlus.mapMonoidHom hG g s) * v := by
+  let := BMaxPlus.mulSemiringAction hG
+  rw [mapMonoidHom, TauCeti.IsLocalization.localizationRingEnd_mk'_spec, BMaxPlus.smul_def,
+    BMaxPlus.smul_def]
 
 /-- The action on `B_max` commutes with Frobenius. -/
 @[simp]
