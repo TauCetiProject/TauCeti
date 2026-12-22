@@ -149,14 +149,12 @@ private noncomputable def piProdMulAux : (Π i, C₀(X i, 𝕜)) →ₘₗ[𝕜]
   toFun := piProd
   map_update_add' c i a b := by
     ext x
-    rw [_root_.add_apply, piProd_apply, piProd_apply, piProd_apply, ← piProdMulCoeff_apply,
-      ← piProdMulCoeff_apply, ← piProdMulCoeff_apply]
-    exact (piProdMulCoeff x).map_update_add c i a b
+    simpa only [_root_.add_apply, piProd_apply, piProdMulCoeff_apply] using
+      (piProdMulCoeff x).map_update_add c i a b
   map_update_smul' c i r a := by
     ext x
-    rw [_root_.smul_apply, piProd_apply, piProd_apply, ← piProdMulCoeff_apply,
-      ← piProdMulCoeff_apply]
-    exact (piProdMulCoeff x).map_update_smul c i r a
+    simpa only [_root_.smul_apply, piProd_apply, piProdMulCoeff_apply, smul_eq_mul] using
+      (piProdMulCoeff x).map_update_smul c i r a
 
 variable (𝕜 X) in
 /-- **Outer product of finitely many scalar null families.** For discrete index types `X i`, the

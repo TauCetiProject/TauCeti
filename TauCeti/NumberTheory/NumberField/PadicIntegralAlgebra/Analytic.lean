@@ -46,8 +46,10 @@ subgroups `z ↦ u ^ z` of the principal units.
 * If the norm of `R` is moreover power-multiplicative, as on a uniform Banach `ℚ_p`-algebra, the
   principal character radius `T(κ) = sup { ‖κ(u) - 1‖ : u ∈ H_depth }` is less than one, and any
   level `h` with `T(κ) < r_h` serves for all `u ∈ H_depth` at once. Such a level exists because
-  `r_h → 1`, and every larger level works as well. The level is only an upper bound: nothing is
-  claimed about the least level at which a given weight is analytic.
+  `r_h → 1`, and every larger level works as well. In fact a single level serves for all
+  `u ∈ H_1`: by compactness the values `‖κ(u) - 1‖`, `u ∈ H_1`, attain a maximum, and it is less
+  than one. The level is only an upper bound: nothing is claimed about the least level at which a
+  given weight is analytic.
 
 The same holds for `κ` itself on the multi-parameter charts of the principal units. For a finite
 family `u : Fin d → H_1`, the ordered product `x ↦ u₁ ^ x₁ ⋯ u_d ^ x_d`
@@ -85,8 +87,10 @@ All declarations are in the namespace `TauCeti.NumberField.PadicIntegralAlgebra`
   analytic at every level.
 * `exists_eval_eq_orbitChar_of_principalCharacterRadius_lt`: if `T(κ) < r_h`, every orbit
   character along `H_depth` is analytic at level `h`.
+* `exists_forall_norm_sub_one_lt_amiceRadius`: for a power-multiplicative norm, there is a level
+  `h` with `‖κ(u) - 1‖ < r_h` for every `u ∈ H_1`.
 * `exists_forall_le_exists_eval_eq_orbitChar`: for a power-multiplicative norm, all orbit
-  characters along `H_depth` are analytic at a common level.
+  characters along `H_1` are analytic at a common level.
 * `exists_eval_eq_apply_padicPowProd_of_norm_sub_one_lt`: if every `‖κ(uᵢ) - 1‖ < r_h`, the
   function `x ↦ κ(u₁ ^ x₁ ⋯ u_d ^ x_d)` on `ℤ_pᵈ` is analytic on the polydiscs of level `h`.
 * `exists_forall_exists_eval_eq_apply_padicPowProd`: in the ordered coordinates of finite
@@ -187,22 +191,40 @@ theorem exists_eval_eq_orbitChar_of_principalCharacterRadius_lt
   exists_eval_eq_orbitChar_of_norm_sub_one_lt S κ u
     (lt_of_le_of_lt (norm_sub_one_le_principalCharacterRadius κ hu) hT)
 
-/-- **The orbit characters of a weight on a uniform algebra are analytic at a common level.** If
-the norm of `R` is power-multiplicative, as on a uniform Banach `ℚ_p`-algebra, then for every
-continuous weight `κ` there is a level `h` such that for every `k ≥ h` and every `u ∈ H_depth` the
-orbit character `z ↦ κ(u ^ z)` is analytic on the discs of level `k`, with an expansion of norm
-one. -/
-theorem exists_forall_le_exists_eval_eq_orbitChar (hR : IsPowMul (‖·‖ : R → ℝ))
+omit [Module ℚ_[p] R] [IsBoundedSMul ℚ_[p] R] [CompleteSpace R] [NormOneClass R] in
+/-- **A common radius on the principal units.** If the norm of `R` is power-multiplicative, as on
+a uniform Banach `ℚ_p`-algebra, then for every continuous weight `κ` there is a level `h` with
+`‖κ(u) - 1‖ < r_h` for every `u ∈ H_1`: on the compact group `H_1` the values `‖κ(u) - 1‖` attain
+a maximum, which is less than one, and `r_h → 1`. -/
+theorem exists_forall_norm_sub_one_lt_amiceRadius (hR : IsPowMul (‖·‖ : R → ℝ))
     (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
-    ∃ h, ∀ k, h ≤ k → ∀ u : principalUnits K p 1,
-      (u : (PadicIntegralAlgebra K p)ˣ) ∈ principalUnits K p (principalCharacterDepth p) →
-        ∃ f : AnalyticStage p k R, ‖f‖ = 1 ∧ ⇑(AnalyticStage.eval S f) = orbitChar κ u := by
+    ∃ h, ∀ u ∈ principalUnits K p 1, ‖((κ u : Rˣ) : R) - 1‖ < amiceRadius p h := by
+  rcases subsingleton_or_nontrivial R with hR₀ | hR₀
+  · exact ⟨0, fun u _ ↦ by simpa [Subsingleton.elim (_ : R) 0] using amiceRadius_pos 0⟩
+  -- A power-multiplicative norm on a nontrivial ring has `‖1‖ = 1`.
+  have : NormOneClass R :=
+    ⟨hR.map_one_eq_zero_or_one.resolve_left (norm_ne_zero_iff.mpr one_ne_zero)⟩
   -- `‖p‖ ≤ ‖p‖_p = p⁻¹ < 1` in the normed `ℤ_p`-algebra `R`.
   have hpR : ‖(p : R)‖ < 1 :=
     (norm_natCast_le_norm_natCast_padic p).trans_lt Padic.norm_p_lt_one
-  obtain ⟨h, hh⟩ := exists_lt_amiceRadius (p := p) (principalCharacterRadius_lt_one hR hpR κ)
-  exact ⟨h, fun k hk ↦ exists_eval_eq_orbitChar_of_principalCharacterRadius_lt S κ
-    (lt_of_lt_of_le hh (strictMono_amiceRadius.monotone hk))⟩
+  obtain ⟨v, hv, hmax⟩ := exists_isMaxOn_norm_sub_one 1 κ
+  obtain ⟨h, hh⟩ := exists_lt_amiceRadius (p := p)
+    (norm_sub_one_lt_one_of_mem_principalUnits hR hpR κ hv)
+  exact ⟨h, fun u hu ↦ (hmax hu).trans_lt hh⟩
+
+/-- **The orbit characters of a weight on a uniform algebra are analytic at a common level.** If
+the norm of `R` is power-multiplicative, as on a uniform Banach `ℚ_p`-algebra, then for every
+continuous weight `κ` there is a level `h` such that for every `k ≥ h` and every `u ∈ H_1` the
+orbit character `z ↦ κ(u ^ z)` is analytic on the discs of level `k`, with an expansion of norm
+one. This needs no deeper principal unit group: the values `‖κ(u) - 1‖`, `u ∈ H_1`, attain a
+maximum, which is less than one. -/
+theorem exists_forall_le_exists_eval_eq_orbitChar (hR : IsPowMul (‖·‖ : R → ℝ))
+    (κ : (PadicIntegralAlgebra K p)ˣ →ₜ* Rˣ) :
+    ∃ h, ∀ k, h ≤ k → ∀ u : principalUnits K p 1,
+      ∃ f : AnalyticStage p k R, ‖f‖ = 1 ∧ ⇑(AnalyticStage.eval S f) = orbitChar κ u := by
+  obtain ⟨h, hh⟩ := exists_forall_norm_sub_one_lt_amiceRadius hR κ
+  exact ⟨h, fun k hk u ↦ exists_eval_eq_orbitChar_of_norm_sub_one_lt S κ u
+    ((hh u u.property).trans_le (strictMono_amiceRadius.monotone hk))⟩
 
 end Analytic
 
@@ -238,16 +260,15 @@ theorem exists_forall_exists_eval_eq_apply_padicPowProd
       (∀ i, (u i : (PadicIntegralAlgebra K p)ˣ) ∈ principalUnits K p s) →
         ∀ h, ∃ f : MvAnalyticStage p (Fin d) h R, ‖f‖ = 1 ∧ ⇑(MvAnalyticStage.eval S f) =
           fun x ↦ ((κ ((isProP_principalUnits K p one_ne_zero).padicPowProd u x) : Rˣ) : R) := by
-  -- Near `1` the values of `κ` are within `r_0 ≤ r_h` of `1`, and the `H_s` are a basis of
-  -- neighbourhoods of `1`.
-  have hV : ∀ᶠ v in 𝓝 (1 : (PadicIntegralAlgebra K p)ˣ),
-      ‖((κ v : Rˣ) : R) - 1‖ < amiceRadius p 0 :=
-    (continuous_norm.comp ((Units.continuous_val.comp κ.continuous).sub
-      continuous_const)).continuousAt.eventually_lt continuousAt_const
-      (by simpa using amiceRadius_pos 0)
+  obtain ⟨U, hU, hUf⟩ :=
+    (isProP_principalUnits K p one_ne_zero).exists_nhds_one_forall_exists_eval_eq_comp_padicPowProd
+      S (continuous_restrict κ)
+  -- The `H_s` are a basis of neighbourhoods of `1` in `O_pˣ`, hence one of them lies in `U`.
+  obtain ⟨V, hV, hVU⟩ := (mem_nhds_subtype _ _ _).mp hU
   obtain ⟨s, -, hs⟩ := (hasBasis_nhds_one_principalUnits K p).mem_iff.mp hV
-  exact ⟨s, fun d u hu h ↦ exists_eval_eq_apply_padicPowProd_of_norm_sub_one_lt S κ u
-    fun i ↦ (hs (hu i)).trans_le (strictMono_amiceRadius.monotone (Nat.zero_le h))⟩
+  refine ⟨s, fun d u hu h ↦ ?_⟩
+  obtain ⟨f, hf, he⟩ := hUf d u (fun i ↦ hVU (hs (hu i))) h
+  exact ⟨f, hf, he.trans (funext fun x ↦ by simp)⟩
 
 /-- **A common level in ordered coordinates from the principal character radius.** If the
 principal character radius `T(κ)` of a continuous weight `κ` is less than `r_h`, then for every
@@ -274,17 +295,9 @@ theorem exists_forall_le_exists_eval_eq_apply_padicPowProd (hR : IsPowMul (‖·
     ∃ h, ∀ k, h ≤ k → ∀ (d : ℕ) (u : Fin d → principalUnits K p 1),
       ∃ f : MvAnalyticStage p (Fin d) k R, ‖f‖ = 1 ∧ ⇑(MvAnalyticStage.eval S f) =
         fun x ↦ ((κ ((isProP_principalUnits K p one_ne_zero).padicPowProd u x) : Rˣ) : R) := by
-  -- `‖p‖ ≤ ‖p‖_p = p⁻¹ < 1` in the normed `ℤ_p`-algebra `R`.
-  have hpR : ‖(p : R)‖ < 1 :=
-    (norm_natCast_le_norm_natCast_padic p).trans_lt Padic.norm_p_lt_one
-  -- On the compact group `H_1` the values `‖κ(u) - 1‖` attain a maximum, which is less than one.
-  obtain ⟨v, hv, hmax⟩ := (isCompact_principalUnits K p 1).exists_isMaxOn ⟨1, one_mem _⟩
-    (continuous_norm.comp ((Units.continuous_val.comp κ.continuous).sub
-      continuous_const)).continuousOn
-  obtain ⟨h, hh⟩ := exists_lt_amiceRadius (p := p)
-    (norm_sub_one_lt_one_of_mem_principalUnits hR hpR κ hv)
+  obtain ⟨h, hh⟩ := exists_forall_norm_sub_one_lt_amiceRadius hR κ
   exact ⟨h, fun k hk d u ↦ exists_eval_eq_apply_padicPowProd_of_norm_sub_one_lt S κ u
-    fun i ↦ (hmax (u i).property).trans_lt (hh.trans_le (strictMono_amiceRadius.monotone hk))⟩
+    fun i ↦ (hh _ (u i).property).trans_le (strictMono_amiceRadius.monotone hk)⟩
 
 end Chart
 

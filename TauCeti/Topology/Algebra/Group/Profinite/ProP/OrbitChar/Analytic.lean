@@ -39,11 +39,13 @@ homeomorphism `ℤ_pᵈ ≃ A` (`TauCeti.IsUniform.padicPowProdHomeomorph`), and
   is the evaluation of a coefficient vector of norm one.
 * `TauCeti.IsProP.eventually_exists_eval_eq_orbitChar`: for `a` close enough to `1`, the orbit
   character is analytic at every level.
-* `TauCeti.IsProP.eval_prod_addCharExpansion`: if every `‖χ(uᵢ) - 1‖ < r_h`, the function
-  `x ↦ χ(u₁ ^ x₁ ⋯ u_d ^ x_d)` is the evaluation of the product of the one-variable expansions at
-  level `h`.
+* `TauCeti.IsProP.eval_prod_addCharExpansion_eq_comp_padicPowProd`: if every
+  `‖χ(uᵢ) - 1‖ < r_h`, the function `x ↦ χ(u₁ ^ x₁ ⋯ u_d ^ x_d)` is the evaluation of the product
+  of the one-variable expansions at level `h`.
 * `TauCeti.IsProP.exists_eval_eq_comp_padicPowProd_of_norm_sub_one_lt`: in that case it is the
   evaluation of a coefficient vector of norm one in `LA_h(ℤ_pᵈ, R)`.
+* `TauCeti.IsProP.exists_nhds_one_forall_exists_eval_eq_comp_padicPowProd`: for finite families
+  close enough to `1`, the function `x ↦ χ(u₁ ^ x₁ ⋯ u_d ^ x_d)` is analytic at every level.
 
 ## References
 
@@ -57,6 +59,13 @@ public section
 open Filter Topology
 
 namespace TauCeti.IsProP
+
+/-- Near `1` the values of a continuous character are within `r_0` of `1`. -/
+private theorem eventually_norm_sub_one_lt_amiceRadius_zero {p : ℕ} [Fact p.Prime] {A : Type*}
+    [Monoid A] [TopologicalSpace A] {R : Type*} [NormedRing R] {χ : A →* R} (hχ : Continuous χ) :
+    ∀ᶠ a in 𝓝 (1 : A), ‖χ a - 1‖ < amiceRadius p 0 :=
+  (continuous_norm.comp (hχ.sub continuous_const)).continuousAt.eventually_lt continuousAt_const
+    (by simpa using amiceRadius_pos 0)
 
 section OneParameter
 
@@ -93,10 +102,7 @@ theorem eventually_exists_eval_eq_orbitChar (hA : IsProP p A) {χ : A →* R} (h
     ∀ᶠ a in 𝓝 (1 : A),
       ∀ h, ∃ f : AnalyticStage p h R, ‖f‖ = 1 ∧ ⇑(AnalyticStage.eval S f) = hA.orbitChar χ a := by
   -- Near `1` the values of `χ` are within `r_0 ≤ r_h` of `1`.
-  have hV : ∀ᶠ a in 𝓝 (1 : A), ‖χ a - 1‖ < amiceRadius p 0 :=
-    (continuous_norm.comp (hχ.sub continuous_const)).continuousAt.eventually_lt continuousAt_const
-      (by simpa using amiceRadius_pos 0)
-  filter_upwards [hV] with a ha h
+  filter_upwards [eventually_norm_sub_one_lt_amiceRadius_zero (p := p) hχ] with a ha h
   exact hA.exists_eval_eq_orbitChar_of_norm_sub_one_lt S hχ a
     (ha.trans_le (strictMono_amiceRadius.monotone (Nat.zero_le h)))
 
@@ -117,8 +123,8 @@ pro-`p` group with values in a complete ultrametric normed commutative `ℚ_p`-a
 `x ↦ χ(u₁ ^ x₁ ⋯ u_d ^ x_d)` on `ℤ_pᵈ` is analytic on the polydiscs `a + pʰ ℤ_pᵈ` of level `h`:
 it is the evaluation of the product of the expansions in `LA_h(R)` of the characters
 `(1 + tᵢ) ^ z`, `tᵢ = χ(uᵢ) - 1`. -/
-theorem eval_prod_addCharExpansion (hG : IsProP p G) {χ : G →* R} (hχ : Continuous χ)
-    (u : Fin d → G) {h : ℕ} (hu : ∀ i, ‖χ (u i) - 1‖ < amiceRadius p h) :
+theorem eval_prod_addCharExpansion_eq_comp_padicPowProd (hG : IsProP p G) {χ : G →* R}
+    (hχ : Continuous χ) (u : Fin d → G) {h : ℕ} (hu : ∀ i, ‖χ (u i) - 1‖ < amiceRadius p h) :
     ⇑(MvAnalyticStage.eval S
         (MvAnalyticStage.prod fun i ↦ AnalyticStage.addCharExpansion p h _ (hu i))) =
       χ ∘ hG.padicPowProd u := by
@@ -138,13 +144,28 @@ theorem exists_eval_eq_comp_padicPowProd_of_norm_sub_one_lt (hG : IsProP p G) {�
     (hχ : Continuous χ) (u : Fin d → G) {h : ℕ} (hu : ∀ i, ‖χ (u i) - 1‖ < amiceRadius p h) :
     ∃ f : MvAnalyticStage p (Fin d) h R, ‖f‖ = 1 ∧
       ⇑(MvAnalyticStage.eval S f) = χ ∘ hG.padicPowProd u := by
-  refine ⟨_, le_antisymm ?_ ?_, hG.eval_prod_addCharExpansion S hχ u hu⟩
+  refine ⟨_, le_antisymm ?_ ?_, hG.eval_prod_addCharExpansion_eq_comp_padicPowProd S hχ u hu⟩
   · -- Each factor has norm one.
     refine (MvAnalyticStage.norm_prod_le _).trans_eq ?_
     simp
   · -- The constant coefficient on the polydisc of `0` is `∏ᵢ (1 + tᵢ) ^ 0 = 1`.
     refine le_trans ?_ (ZeroAtInftyContinuousMap.norm_coe_le_norm _ (0, 0))
     simp
+
+/-- **Eventual analyticity of a character in ordered coordinates.** For a continuous character `χ`
+of a pro-`p` group with values in a complete ultrametric normed commutative `ℚ_p`-algebra `R`,
+there is a neighbourhood `U` of `1` such that for every finite family `u : Fin d → G` of elements
+of `U` the function `x ↦ χ(u₁ ^ x₁ ⋯ u_d ^ x_d)` on `ℤ_pᵈ` is analytic at every level `h`: it is
+the evaluation of a coefficient vector of norm one in `LA_h(ℤ_pᵈ, R)`. -/
+theorem exists_nhds_one_forall_exists_eval_eq_comp_padicPowProd (hG : IsProP p G) {χ : G →* R}
+    (hχ : Continuous χ) :
+    ∃ U ∈ 𝓝 (1 : G), ∀ (n : ℕ) (u : Fin n → G), (∀ i, u i ∈ U) → ∀ h,
+      ∃ f : MvAnalyticStage p (Fin n) h R, ‖f‖ = 1 ∧
+        ⇑(MvAnalyticStage.eval S f) = χ ∘ hG.padicPowProd u :=
+  -- Near `1` the values of `χ` are within `r_0 ≤ r_h` of `1`.
+  ⟨_, eventually_norm_sub_one_lt_amiceRadius_zero (p := p) hχ, fun _ u hu h ↦
+    hG.exists_eval_eq_comp_padicPowProd_of_norm_sub_one_lt S hχ u
+      fun i ↦ (hu i).trans_le (strictMono_amiceRadius.monotone (Nat.zero_le h))⟩
 
 end Chart
 
