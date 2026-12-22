@@ -242,16 +242,20 @@ variable [TopologicalSpace E]
 
 /-- Gluing of adapted càdlàg processes. On a complete filtration, strongly adapted processes `X n`
 with càdlàg paths which are compatible along random times `τ n` tending almost surely to infinity
-are the stopped stages of one strongly adapted process with càdlàg paths. This process is unique up
-to indistinguishability, by `TauCeti.indist_of_stopIndicator`. -/
+are the stopped stages of one strongly adapted process `Y` with càdlàg paths. Every path of `Y` is
+either zero or agrees on each `[⊥, t]` with that of `X n` for all large `n`, so it inherits path
+properties of the stages which hold for the zero path and are determined on the intervals `[⊥, t]`,
+such as monotonicity. This process is unique up to indistinguishability, by
+`TauCeti.indist_of_stopIndicator`. -/
 theorem exists_stronglyAdapted_patch_stopIndicator [PseudoMetrizableSpace E] [ℱ.IsComplete P]
     (hτ : ∀ᵐ ω ∂P, Tendsto (τ · ω) atTop (𝓝 ⊤)) (hX : ∀ n, StronglyAdapted ℱ (X n))
     (hcadlag : ∀ n ω, IsCadlag (X n · ω))
     (hcompat : ∀ n m, n ≤ m → stopIndicator (τ n) (X m) ≡ᵐ[P] X n) :
     ∃ Y : ι → Ω → E, StronglyAdapted ℱ Y ∧ (∀ ω, IsCadlag (Y · ω)) ∧
+      (∀ ω, (∀ t, Y t ω = 0) ∨ ∀ t, ∀ᶠ n in atTop, EqOn (Y · ω) (X n · ω) (Iic t)) ∧
       ∀ n, stopIndicator (τ n) Y ≡ᵐ[P] X n := by
   obtain ⟨G, Y, hG, -, h0, hY, hstop⟩ := exists_patch_stopIndicator (ℱ := ℱ) hτ hcompat
-  refine ⟨Y, fun t ↦ ?_, fun ω ↦ ?_, hstop⟩
+  refine ⟨Y, fun t ↦ ?_, fun ω ↦ ?_, fun ω ↦ ?_, hstop⟩
   · exact stronglyMeasurable_of_tendsto atTop
       (fun n ↦ (hX n t).indicator (ℱ.mono bot_le _ hG))
       (tendsto_pi_nhds.mpr fun ω ↦ tendsto_indicator_of_eventually_eq
@@ -261,13 +265,15 @@ theorem exists_stronglyAdapted_patch_stopIndicator [PseudoMetrizableSpace E] [�
       obtain ⟨n, hn⟩ := (hY ω hω t).exists
       exact ⟨_, hcadlag n ω, hn⟩
     · simp [h0 ω hω]
+  · by_cases hω : ω ∈ G
+    exacts [Or.inr (hY ω hω), Or.inl (h0 ω hω)]
 
 /-- Gluing of predictable processes. On a complete filtration, strongly predictable processes `X n`
 which are compatible along random times `τ n` tending almost surely to infinity are the stopped
 stages of one strongly predictable process `Y`. Every path of `Y` is either zero or agrees on each
 `[⊥, t]` with that of `X n` for all large `n`, so it inherits path properties of the stages which
-are determined on the intervals `[⊥, t]`, such as monotonicity or being càdlàg (through
-`TauCeti.isCadlag_of_forall_exists_eqOn_Iic`). -/
+hold for the zero path and are determined on the intervals `[⊥, t]`, such as monotonicity or being
+càdlàg (through `TauCeti.isCadlag_of_forall_exists_eqOn_Iic`). -/
 theorem exists_isStronglyPredictable_patch_stopIndicator [PseudoMetrizableSpace E]
     [ℱ.IsComplete P] (hτ : ∀ᵐ ω ∂P, Tendsto (τ · ω) atTop (𝓝 ⊤))
     (hX : ∀ n, IsStronglyPredictable ℱ (X n))
