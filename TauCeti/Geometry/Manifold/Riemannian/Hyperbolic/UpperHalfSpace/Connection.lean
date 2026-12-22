@@ -142,10 +142,12 @@ The tangent-space identifications read the result in the Euclidean model. -/
 
 private theorem symmL_eq_constantField (x y : UpperHalfSpace E) (v : P) :
     (trivializationAt P (TangentSpace J) x).symmL ℝ y v = constantField v y := by
-  have h := TauCeti.Manifold.tangentSpaceOpenEquiv_symmL_trivializationAt
-    (I := J) (show upperHalfSpaceOpens E from x) (show upperHalfSpaceOpens E from y) v
-  rw [TangentBundle.symmL_model_space] at h
-  exact h
+  have hy : y ∈ (trivializationAt P (TangentSpace J) x).baseSet := by
+    rw [trivializationAt_eq x y]
+    exact mem_baseSet_trivializationAt P (TangentSpace J) y
+  apply (tangentSpaceCastModel J y).injective
+  rw [constantField_apply, ContinuousLinearEquiv.apply_symm_apply,
+    Trivialization.symmL_apply _ hy, tangentSpaceCastModel_symm_trivializationAt]
 
 private theorem frameCovariantDerivative_constantField {ι : Type*} [Fintype ι]
     (b : Module.Basis ι ℝ P)

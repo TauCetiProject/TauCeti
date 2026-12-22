@@ -1118,6 +1118,8 @@ theorem tangentSpaceOpenEquiv_symmL_trivializationAt
   · have hyU : y ∈ (chartAt H x).source := by simpa [Opens.chartAt_eq] using hyM
     rw [TangentBundle.symmL_trivializationAt_eq_core hyU,
       TangentBundle.symmL_trivializationAt_eq_core hyM, tangentSpaceOpenEquiv_apply]
+    -- Both sides are now core coordinate changes, applied to `z` through the definitional
+    -- identification of each tangent space `TangentSpace I b` with the model space `E`.
     exact DFunLike.congr_fun (tangentBundleCore_coordChange_open_eq hyM) z
   · have hyM' : (y : M) ∉ (trivializationAt E (TangentSpace I : M → Type _) (x : M)).baseSet := by
       simpa using hyM

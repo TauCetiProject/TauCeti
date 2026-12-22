@@ -56,6 +56,38 @@ section RestrictOpenSection
 
 /-! ### Sections of the tangent bundle over open submanifolds -/
 
+/-- The tangent-bundle trivialization of an open submanifold at `x` reads, at every point, a
+tangent vector identified from the ambient manifold as the ambient trivialization does. Off the
+base sets both coordinate maps are `0`. -/
+private theorem continuousLinearMapAt_trivializationAt_tangentSpaceOpenEquiv_symm
+    {U : Opens M} (x y : U) (w : TangentSpace I (y : M)) :
+    (trivializationAt E (TangentSpace I : U → Type _) x).continuousLinearMapAt 𝕜 y
+      ((tangentSpaceOpenEquiv (I := I) y).symm w) =
+    (trivializationAt E (TangentSpace I : M → Type _) (x : M)).continuousLinearMapAt 𝕜
+      (y : M) w := by
+  have hmem : y ∈ (trivializationAt E (TangentSpace I : U → Type _) x).baseSet ↔
+      (y : M) ∈ (trivializationAt E (TangentSpace I : M → Type _) (x : M)).baseSet := by
+    simp [Opens.chartAt_eq]
+  by_cases hyU : y ∈ (trivializationAt E (TangentSpace I : U → Type _) x).baseSet
+  swap
+  -- Off the base set both coordinate maps are `0`.
+  · have hyM : (y : M) ∉ (trivializationAt E (TangentSpace I : M → Type _) (x : M)).baseSet :=
+      mt hmem.mpr hyU
+    rw [Trivialization.continuousLinearMapAt_apply, Trivialization.continuousLinearMapAt_apply,
+      Trivialization.linearMapAt_def_of_notMem _ hyU,
+      Trivialization.linearMapAt_def_of_notMem _ hyM, LinearMap.zero_apply,
+      LinearMap.zero_apply]
+  have hyM := hmem.mp hyU
+  let z := (trivializationAt E (TangentSpace I : M → Type _) (x : M)).continuousLinearMapAt
+    𝕜 (y : M) w
+  have hw : (tangentSpaceOpenEquiv (I := I) y).symm w =
+      (trivializationAt E (TangentSpace I : U → Type _) x).symmL 𝕜 y z := by
+    apply (tangentSpaceOpenEquiv (I := I) y).injective
+    rw [ContinuousLinearEquiv.apply_symm_apply, tangentSpaceOpenEquiv_symmL_trivializationAt]
+    exact (Trivialization.symmL_continuousLinearMapAt
+      (trivializationAt E (TangentSpace I : M → Type _) (x : M)) hyM w).symm
+  rw [hw, Trivialization.continuousLinearMapAt_symmL _ hyU]
+
 /-- Near a point `x` of an open submanifold `U`, the tangent-bundle trivialization of `U` at `x`
 reads every tangent vector as the ambient trivialization of `M` at `x` does. -/
 theorem eventually_trivializationAt_tangentSpace_opens_eq {U : Opens M} (x : U) :
@@ -68,24 +100,14 @@ theorem eventually_trivializationAt_tangentSpace_opens_eq {U : Opens M} (x : U) 
       ((trivializationAt E (TangentSpace I : M → Type _) (x : M)).open_baseSet.mem_nhds
         (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (x : M)))]
     with y hyU hyM v
-  -- The ambient inverse trivialization sends the coordinates of `v` in `U` back to `v`, so the
-  -- ambient trivialization sends `v` to them.
-  have h₁ := Trivialization.symm_apply_apply_mk
-    (trivializationAt E (TangentSpace I : U → Type _) x) hyU (v : TangentSpace I y)
-  have h := tangentSpaceOpenEquiv_symmL_trivializationAt (I := I) x y
-    (trivializationAt E (TangentSpace I : U → Type _) x ⟨y, v⟩).2
-  rw [Trivialization.symmL_apply _ hyU, Trivialization.symmL_apply _ hyM, h₁] at h
-  -- `tangentSpaceOpenEquiv y` is the identity of the model space `E`.
-  have h' : v = (trivializationAt E (TangentSpace I : M → Type _) (x : M)).symm (y : M)
-      (trivializationAt E (TangentSpace I : U → Type _) x ⟨y, v⟩).2 :=
-    (tangentSpaceOpenEquiv_apply y v).symm.trans h
-  calc (trivializationAt E (TangentSpace I : U → Type _) x ⟨y, v⟩).2
-      = (trivializationAt E (TangentSpace I : M → Type _) (x : M) ⟨(y : M),
-          (trivializationAt E (TangentSpace I : M → Type _) (x : M)).symm (y : M)
-            (trivializationAt E (TangentSpace I : U → Type _) x ⟨y, v⟩).2⟩).2 := by
-        rw [Trivialization.apply_mk_symm _ hyM]
-    _ = (trivializationAt E (TangentSpace I : M → Type _) (x : M) ⟨(y : M), v⟩).2 := by
-        rw [← h']
+  have h := continuousLinearMapAt_trivializationAt_tangentSpaceOpenEquiv_symm (I := I) x y
+    (v : TangentSpace I (y : M))
+  rw [tangentSpaceOpenEquiv_symm_apply y (v : TangentSpace I (y : M))] at h
+  -- Both coordinate maps are the second components of the trivializations on their base sets.
+  exact (Trivialization.continuousLinearMapAt_apply_of_mem 𝕜
+    (trivializationAt E (TangentSpace I : U → Type _) x) hyU v).symm.trans <| h.trans <|
+    Trivialization.continuousLinearMapAt_apply_of_mem 𝕜
+      (trivializationAt E (TangentSpace I : M → Type _) (x : M)) hyM v
 
 /-- **Regularity of restrictions to open submanifolds.** A map `q ↦ (g q, V q)` into the tangent
 bundle of an open submanifold `U` is `C^n` at a point exactly when the same map into the tangent
@@ -219,37 +241,11 @@ theorem inCoordinates_openTangentSpaceHom_eq {U : Opens M} {V : Opens N} {x y : 
         (A.comp (tangentSpaceOpenEquiv (I := I) y).toContinuousLinearMap)) =
     ContinuousLinearMap.inCoordinates E (TangentSpace I : M → Type _) F
       (TangentSpace I' : N → Type _) (x : M) (y : M) (x' : N) (y' : N) A := by
-  have hmem : y' ∈ (trivializationAt F (TangentSpace I' : V → Type _) x').baseSet ↔
-      (y' : N) ∈ (trivializationAt F (TangentSpace I' : N → Type _) (x' : N)).baseSet := by
-    simp [Opens.chartAt_eq]
-  have hout (w : TangentSpace I' (y' : N)) :
-      (trivializationAt F (TangentSpace I' : V → Type _) x').continuousLinearMapAt 𝕜 y'
-        ((tangentSpaceOpenEquiv (I := I') y').symm w) =
-      (trivializationAt F (TangentSpace I' : N → Type _) (x' : N)).continuousLinearMapAt 𝕜
-        (y' : N) w := by
-    by_cases hy' : y' ∈ (trivializationAt F (TangentSpace I' : V → Type _) x').baseSet
-    swap
-    -- Off the base set both coordinate maps are `0`.
-    · have hyN : (y' : N) ∉ (trivializationAt F (TangentSpace I' : N → Type _) (x' : N)).baseSet :=
-        mt hmem.mpr hy'
-      rw [Trivialization.continuousLinearMapAt_apply, Trivialization.continuousLinearMapAt_apply,
-        Trivialization.linearMapAt_def_of_notMem _ hy',
-        Trivialization.linearMapAt_def_of_notMem _ hyN, LinearMap.zero_apply,
-        LinearMap.zero_apply]
-    have hyN := hmem.mp hy'
-    let z := (trivializationAt F (TangentSpace I' : N → Type _) (x' : N)).continuousLinearMapAt
-      𝕜 (y' : N) w
-    have hw : (tangentSpaceOpenEquiv (I := I') y').symm w =
-        (trivializationAt F (TangentSpace I' : V → Type _) x').symmL 𝕜 y' z := by
-      apply (tangentSpaceOpenEquiv (I := I') y').injective
-      rw [ContinuousLinearEquiv.apply_symm_apply, tangentSpaceOpenEquiv_symmL_trivializationAt]
-      exact (Trivialization.symmL_continuousLinearMapAt
-        (trivializationAt F (TangentSpace I' : N → Type _) (x' : N)) hyN w).symm
-    rw [hw, Trivialization.continuousLinearMapAt_symmL _ hy']
   ext v
   simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.comp_apply,
     ContinuousLinearEquiv.coe_coe]
-  rw [tangentSpaceOpenEquiv_symmL_trivializationAt, hout]
+  rw [tangentSpaceOpenEquiv_symmL_trivializationAt,
+    continuousLinearMapAt_trivializationAt_tangentSpaceOpenEquiv_symm]
 
 /-- Restrict a tangent Hom field on a product to open submanifolds in both factors. -/
 def restrictOpenTangentSpaceHom
@@ -375,18 +371,13 @@ theorem contMDiffAt_restrictOpen_vectorField {n : ℕ∞ω} {X : Π x : M, Tange
     continuousAt_subtypeVal.eventually
       ((trivializationAt E (TangentSpace I : M → Type _) (x : M)).open_baseSet.mem_nhds
         (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (x : M)))] with y hyU hyM
-  -- Both sides read the same vector in trivializations which agree under the identification.
-  have hw : (tangentSpaceOpenEquiv (I := I) y).symm (X y) =
-      (trivializationAt E (TangentSpace I : U → Type _) x).symmL 𝕜 y
-        ((trivializationAt E (TangentSpace I : M → Type _) (x : M)).continuousLinearMapAt 𝕜
-          (y : M) (X y)) := by
-    apply (tangentSpaceOpenEquiv (I := I) y).injective
-    rw [ContinuousLinearEquiv.apply_symm_apply,
-      tangentSpaceOpenEquiv_symmL_trivializationAt,
-      Trivialization.symmL_continuousLinearMapAt _ hyM]
-  rw [hw, ← congrFun (Trivialization.coe_linearMapAt_of_mem (R := 𝕜) _ hyU),
-    ← congrFun (Trivialization.coe_linearMapAt_of_mem (R := 𝕜) _ hyM)]
-  exact Trivialization.continuousLinearMapAt_symmL _ hyU _
+  -- Both coordinate maps are the second components of the trivializations on their base sets.
+  exact (Trivialization.continuousLinearMapAt_apply_of_mem 𝕜
+    (trivializationAt E (TangentSpace I : U → Type _) x) hyU _).symm.trans <|
+    (continuousLinearMapAt_trivializationAt_tangentSpaceOpenEquiv_symm (I := I) x y
+      (X y)).trans <|
+    Trivialization.continuousLinearMapAt_apply_of_mem 𝕜
+      (trivializationAt E (TangentSpace I : M → Type _) (x : M)) hyM _
 
 /-- Restricting a `C^n` vector field to an open submanifold, through the canonical tangent-space
 identification, gives a `C^n` vector field. -/

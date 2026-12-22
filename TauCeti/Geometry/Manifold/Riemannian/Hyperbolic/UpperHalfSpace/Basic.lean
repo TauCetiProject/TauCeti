@@ -388,7 +388,8 @@ theorem tangentSpaceCastModel_symm_trivializationAt (α x : UpperHalfSpace E)
           (TangentSpace 𝓘(ℝ, WithLp 2 (E × ℝ))) α).symm x v) = v := by
   rw [trivializationAt_eq α x]
   -- `h` is stated for the open subset `upperHalfSpaceOpens E`, of which `UpperHalfSpace E` is a
-  -- type synonym.
+  -- type synonym. The final `exact` unfolds that synonym, and `tangentSpaceCastModel`, which is
+  -- the identity of the model space.
   have h := TauCeti.Manifold.tangentSpaceOpenEquiv_symmL_trivializationAt
     (I := 𝓘(ℝ, WithLp 2 (E × ℝ))) (𝕜 := ℝ) (show upperHalfSpaceOpens E from x)
     (show upperHalfSpaceOpens E from x) v
