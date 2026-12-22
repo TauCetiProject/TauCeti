@@ -35,7 +35,8 @@ alternating bilinear map
 where `h` is the horizontal lift, `L_D` is the Levi form `TauCeti.distributionLeviForm`, and
 `ι : T_x P ⧸ D x ≃ ker (df_x)` is the isomorphism given by the vertical complement of `D x`
 (`TauCeti.IsEhresmannConnection.curvature`). The formula `K (X, Y) = [X^h, Y^h] - [X, Y]^h` is
-then a theorem (`TauCeti.IsEhresmannConnection.coe_curvature_horizontalLiftField`), and the
+then a theorem, for `1 ≤ n` and `𝕜` equal to `ℝ` or `ℂ`
+(`TauCeti.IsEhresmannConnection.coe_curvature_eq_mlieBracket_horizontalLiftField_sub`), and the
 curvature is tensorial by construction.
 
 The connection is **flat** when its curvature vanishes. Flatness is exactly involutivity of the
@@ -43,8 +44,8 @@ horizontal distribution
 (`TauCeti.IsEhresmannConnection.isInvolutiveDistribution_iff_curvature_eq_zero`), and on a flat
 connection the horizontal lift preserves Lie brackets. The curvature is natural under
 morphisms of Ehresmann connections whose map of total spaces is a `C²` local diffeomorphism
-(`TauCeti.IsEhresmannConnectionHom.mfderiv_curvature`), so it is an invariant of connections up to
-isomorphism.
+(`TauCeti.IsEhresmannConnectionHom.mfderiv_curvature`), so it is an invariant of connections under
+isomorphisms whose map of total spaces is `C²`.
 
 For the graph connection `v ↦ (v, A p v)` of a family `A : E × F → (E →L[𝕜] F)` on the product
 `E × F → E`, the curvature at `p` is the vertical vector
@@ -63,14 +64,14 @@ of the equation `dy = A (x, y) dx`. In particular the product connection `A = 0`
 
 * `TauCeti.IsEhresmannConnection.coe_curvature_mfderiv_apply`: the curvature on the projections
   of two horizontal vector fields is the vertical part of their Lie bracket.
-* `TauCeti.IsEhresmannConnection.coe_curvature_horizontalLiftField`: the curvature on two vector
-  fields of the base is `[X^h, Y^h] - [X, Y]^h`.
+* `TauCeti.IsEhresmannConnection.coe_curvature_eq_mlieBracket_horizontalLiftField_sub`: the
+  curvature on two vector fields of the base is `[X^h, Y^h] - [X, Y]^h`.
 * `TauCeti.IsEhresmannConnection.isInvolutiveDistribution_iff_curvature_eq_zero`: a connection is
   flat exactly when its horizontal distribution is involutive.
 * `TauCeti.IsEhresmannConnection.mlieBracket_horizontalLiftField_of_curvature_eq_zero`: where the
   curvature vanishes, the horizontal lift preserves Lie brackets.
 * `TauCeti.IsEhresmannConnectionHom.mfderiv_curvature`: morphisms of Ehresmann connections which
-  are local diffeomorphisms of the total spaces intertwine the curvatures.
+  are `C²` local diffeomorphisms of the total spaces intertwine the curvatures.
 * `TauCeti.coe_curvature_graphDistribution`: the curvature of a graph connection in coordinates.
 
 ## References
@@ -103,11 +104,13 @@ namespace IsEhresmannConnection
 variable (hD : IsEhresmannConnection I J n f D)
 
 /-- The **curvature** of an Ehresmann connection at `x`: the alternating bilinear map
-`T_(f x) B × T_(f x) B → ker (df_x)` sending `(u, v)` to the vertical part of `[V, W] x`, for any
+`T_(f x) B × T_(f x) B → ker (df_x)` sending `(u, v)` to minus the Levi form of the horizontal
+distribution on the horizontal lifts of `u` and `v`, read in the vertical space through the
+isomorphism `T_x P ⧸ D x ≃ ker (df_x)`.
+
+When `1 ≤ n` and `𝕜` is `ℝ` or `ℂ`, it sends `(u, v)` to the vertical part of `[V, W] x`, for any
 vector fields `V` and `W` which are horizontal near `x`, differentiable at `x` and lift `u` and
-`v` at `x` (`TauCeti.IsEhresmannConnection.coe_curvature_mfderiv_apply`). It is minus the Levi
-form of the horizontal distribution on the horizontal lifts of `u` and `v`, read in the vertical
-space through the isomorphism `T_x P ⧸ D x ≃ ker (df_x)`. -/
+`v` at `x` (`TauCeti.IsEhresmannConnection.coe_curvature_mfderiv_apply`). -/
 def curvature (x : P) :
     TangentSpace J (f x) →ₗ[𝕜] TangentSpace J (f x) →ₗ[𝕜] (mfderiv I J f x).ker :=
   -(((distributionLeviForm D x).compl₁₂ (hD.horizontalLift x).toLinearMap
@@ -167,7 +170,7 @@ lifts are differentiable at `x`. Then the curvature at `x` on `X (f x)` and `Y (
 
 The lifts are `C^n` when `X` and `Y` are `C^n` and `f` is `C^(n+1)`
 (`TauCeti.IsEhresmannConnection.contMDiffAt_horizontalLiftField`). -/
-theorem coe_curvature_horizontalLiftField [IsManifold J 2 B] {m : ℕ∞ω}
+theorem coe_curvature_eq_mlieBracket_horizontalLiftField_sub [IsManifold J 2 B] {m : ℕ∞ω}
     (hn : 1 ≤ n) {x : P} (hf : ContMDiffAt I J m f x) (hm : 2 ≤ m)
     {X Y : Π b : B, TangentSpace J b} (hX : MDiffAt (T% X) (f x)) (hY : MDiffAt (T% Y) (f x))
     (hXh : MDiffAt (T% (hD.horizontalLiftField X)) x)
@@ -198,7 +201,7 @@ theorem coe_curvature_horizontalLiftField [IsManifold J 2 B] {m : ℕ∞ω}
 
 /-- **On a flat connection the horizontal lift preserves brackets.** Where the curvature vanishes,
 `[X^h, Y^h] = [X, Y]^h`, under the hypotheses of
-`TauCeti.IsEhresmannConnection.coe_curvature_horizontalLiftField`. -/
+`TauCeti.IsEhresmannConnection.coe_curvature_eq_mlieBracket_horizontalLiftField_sub`. -/
 theorem mlieBracket_horizontalLiftField_of_curvature_eq_zero [IsManifold J 2 B] {m : ℕ∞ω}
     (hn : 1 ≤ n) {x : P} (hK : hD.curvature x = 0) (hf : ContMDiffAt I J m f x) (hm : 2 ≤ m)
     {X Y : Π b : B, TangentSpace J b}
@@ -207,7 +210,7 @@ theorem mlieBracket_horizontalLiftField_of_curvature_eq_zero [IsManifold J 2 B] 
     (hYh : MDiffAt (T% (hD.horizontalLiftField Y)) x) :
     mlieBracket I (hD.horizontalLiftField X) (hD.horizontalLiftField Y) x =
       hD.horizontalLiftField (mlieBracket J X Y) x := by
-  have h := hD.coe_curvature_horizontalLiftField hn hf hm hX hY hXh hYh
+  have h := hD.coe_curvature_eq_mlieBracket_horizontalLiftField_sub hn hf hm hX hY hXh hYh
   rw [hK, LinearMap.zero_apply, LinearMap.zero_apply, ZeroMemClass.coe_zero] at h
   exact sub_eq_zero.1 h.symm
 
@@ -303,31 +306,46 @@ theorem coe_curvature_graphDistribution {A : E × F → E →L[𝕜] F} (hA : Co
   have hbracket : mlieBracket 𝓘(𝕜, E × F) (V v) (V w) p =
       ((0, fderiv 𝕜 A p (v, A p v) w - fderiv 𝕜 A p (w, A p w) v) : E × F) := by
     rw [congrFun mlieBracket_eq_lieBracket p, lieBracket, (hVd w p).fderiv, (hVd v p).fderiv]
-    simp
-    -- The two sides now agree up to the instances of `TangentSpace 𝓘(𝕜, E × F) p`, which is
-    -- `E × F` by definition.
+    simp only [ContinuousLinearMap.prod_apply, zero_apply, ContinuousLinearMap.flip_apply,
+      Prod.mk_sub_mk, sub_self]
+    -- The two sides are the same pair, the left one read in `TangentSpace 𝓘(𝕜, E × F) p`, which
+    -- is `E × F` by definition.
     rfl
   have hfv (u : E) : mfderiv 𝓘(𝕜, E × F) 𝓘(𝕜, E) Prod.fst p (V u p) = u := by
     rw [hfst]
+    -- `rfl` rather than `simp`: the goal applies `ContinuousLinearMap.fst 𝕜 E F` to a vector of
+    -- `TangentSpace 𝓘(𝕜, E × F) p`, which is `E × F` only up to unfolding, so `coe_fst'` does
+    -- not rewrite. The goal is the first projection of the pair `(u, A p u)`.
     rfl
   rw [hfv v, hfv w] at hK
   have hmem : mlieBracket 𝓘(𝕜, E × F) (V v) (V w) p ∈
       (mfderiv 𝓘(𝕜, E × F) 𝓘(𝕜, E) Prod.fst p).ker := by
     rw [hbracket, hfst]
+    -- As in `hfv`, the first projection of `(0, _)`, read in `TangentSpace 𝓘(𝕜, E × F) p`, is
+    -- `0` by unfolding.
     exact LinearMap.mem_ker.2 rfl
   rw [hK]
   exact (Submodule.projection_apply_of_mem_left _ hmem).trans hbracket
 
 /-- **The product connection is flat.** -/
 @[simp]
-theorem curvature_graphDistribution_zero (hA : ContDiff 𝕜 n (0 : E × F → E →L[𝕜] F))
-    (hn : 1 ≤ n) : (isEhresmannConnection_graphDistribution hA).curvature = 0 := by
+theorem curvature_graphDistribution_zero (hA : ContDiff 𝕜 n (0 : E × F → E →L[𝕜] F)) :
+    (isEhresmannConnection_graphDistribution hA).curvature = 0 := by
+  -- The curvature only depends on the distribution, so compute it on the smooth product
+  -- connection through the Levi form, whatever the smoothness `n`.
+  have h₁ : ContDiff 𝕜 1 (0 : E × F → E →L[𝕜] F) := contDiff_const
   funext p
+  have hD := isEhresmannConnection_graphDistribution hA
+  have hD₁ := isEhresmannConnection_graphDistribution h₁
+  refine (hD.curvature_eq_zero_iff_distributionLeviForm_eq_zero p).2
+    ((hD₁.curvature_eq_zero_iff_distributionLeviForm_eq_zero p).1 ?_)
   refine LinearMap.ext fun (v : E) ↦ LinearMap.ext fun (w : E) ↦ Subtype.ext ?_
-  refine (coe_curvature_graphDistribution hA hn p v w).trans ?_
-  simp
-  -- The zero of the space of curvatures, at `p`, `v` and `w`, is the zero vertical vector.
-  rfl
+  -- The zero vertical vector, read in `TangentSpace 𝓘(𝕜, E × F) p`, is the zero of `E × F` by
+  -- definition.
+  change _ = (0 : E × F)
+  refine (coe_curvature_graphDistribution h₁ le_rfl p v w).trans ?_
+  simp only [fderiv_zero, Pi.zero_apply, zero_apply, sub_self]
+  exact Prod.mk_zero_zero
 
 end Graph
 
