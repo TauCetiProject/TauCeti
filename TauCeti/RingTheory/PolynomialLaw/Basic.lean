@@ -20,6 +20,8 @@ of degree one (see `TauCeti.RingTheory.PolynomialLaw.Homogeneous`).
 
 * `PolynomialLaw.rid_toFun_one_tmul`: a law with values in the base semiring recovers its
   ground values after any scalar extension.
+* `PolynomialLaw.map_rid_toFun`: the values of a law in the base semiring, read in the coefficient
+  algebra, are compatible with algebra maps.
 * `PolynomialLaw.ground_comp`: the ground map of a composite law is the composite of the ground
   maps.
 * `LinearMap.toPolynomialLaw`: the polynomial law induced by a linear map.
@@ -52,6 +54,18 @@ theorem PolynomialLaw.rid_toFun_one_tmul {R : Type u} [CommSemiring R]
     (f : M →ₚₗ[R] R) (x : M) :
     Algebra.TensorProduct.rid R R S (f.toFun S (1 ⊗ₜ[R] x)) = algebraMap R S (f.ground x) := by
   rw [← PolynomialLaw.one_tmul_ground, Algebra.TensorProduct.rid_tmul, Algebra.smul_def, mul_one]
+
+/-- The values of a scalar-valued polynomial law, read in `S` through `S ⊗[R] R ≃ S`, are compatible
+with every algebra map `φ : S →ₐ[R] S'`. -/
+theorem PolynomialLaw.map_rid_toFun {R : Type u} [CommSemiring R] {M S S' : Type*}
+    [AddCommMonoid M] [Module R M] [CommSemiring S] [Algebra R S] [CommSemiring S'] [Algebra R S']
+    (f : M →ₚₗ[R] R) (φ : S →ₐ[R] S') (x : S ⊗[R] M) :
+    φ (Algebra.TensorProduct.rid R R S (f.toFun S x)) =
+      Algebra.TensorProduct.rid R R S' (f.toFun S' (φ.toLinearMap.rTensor M x)) := by
+  rw [← f.isCompat_apply φ x]
+  induction f.toFun S x using TensorProduct.inductionOn with
+  | tmul s a => simp
+  | add y z hy hz => simp only [map_add, hy, hz]
 
 /-- The ground map of a composite polynomial law is the composite of the ground maps. -/
 @[simp]
