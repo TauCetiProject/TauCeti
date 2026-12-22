@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Sites.Descent.TwoTermComplex.Monoidal
+public import TauCeti.CategoryTheory.Sites.Descent.TwoTermComplex.Monoidal.Basic
 
 /-!
 # Pullback and maps of complexes preserve addition on `h¹/h⁰`
@@ -22,10 +22,10 @@ complexes are symmetric monoidal, and that the isomorphisms comparing them are m
   addition.
 * `TauCeti.Stack.quotientGroupoidStack.braidedMapFunctor`: the functor induced by a morphism of
   complexes preserves addition.
-* `TauCeti.Stack.quotientGroupoidStack.pullFunctorμ_comp_pullFunctorId`,
-  `TauCeti.Stack.quotientGroupoidStack.pullFunctorμ_comp_pullFunctorComp`,
-  `TauCeti.Stack.quotientGroupoidStack.mapFunctorμ_comp_stackificationMapNatIso`: the comparison
-  isomorphisms are compatible with addition.
+* `TauCeti.Stack.quotientGroupoidStack.pullFunctorμ_comp_pullFunctorId_hom_app`,
+  `TauCeti.Stack.quotientGroupoidStack.pullFunctorμ_comp_pullFunctorComp_hom_app`,
+  `TauCeti.Stack.quotientGroupoidStack.mapFunctorμ_comp_stackificationMapNatIso_hom_app`: the
+  comparison isomorphisms are compatible with addition.
 
 ## References
 
@@ -89,11 +89,11 @@ variable (J K) in
 def pullFunctorε : 𝟙_ (Obj.{v} J (quotientGroupoid K) V) ⟶
     Obj.pullObj q (𝟙_ (Obj.{v} J (quotientGroupoid K) U)) :=
   homOfLabel (fun _ _ _ _ _ _ ↦ 0)
-    (fun T i j a b h ↦ by
+    (fun T i j a b _ ↦ by
       rw [sec_tensorUnit, sec_pullObj, sec_tensorUnit]
       simp only [map_zero, add_zero])
     (fun _ _ _ _ _ _ _ _ ↦ map_zero _)
-    (fun T i i' j j' a a' b b' h h' ha hb ↦ by
+    (fun T i i' j j' a a' b b' _ _ ha hb ↦ by
       refine congrArg₂ (· + ·) (transition_tensorUnit a a' ha) rfl |>.trans ?_
       rw [transition_pullObj, transition_tensorUnit])
 
@@ -110,7 +110,7 @@ def pullFunctorμ : Obj.pullObj q A ⊗ Obj.pullObj q B ⟶ Obj.pullObj q (A ⊗
           (pullFunctor_snd_eq q h))
     (fun T i j a b h ↦ by
       rw [sec_tensorObj, sec_pullObj, sec_pullObj, sec_pullObj, sec_tensorObj]
-      simp only [map_add, map_right_map_right, ← op_comp]
+      simp only [map_add, TwoTermComplex.map_right_map_right, ← op_comp]
       exact (add_add_add_comm _ _ _ _).trans (congrArg₂ (· + ·)
         (d_transition_add A _ _ (pullFunctor_fst_eq q h))
         (d_transition_add B _ _ (pullFunctor_snd_eq q h))))
@@ -153,8 +153,11 @@ private abbrev pullMap {A' : Obj.{v} J (quotientGroupoid K) U} (φ : A ⟶ A') :
 private lemma pullFunctorμ_natural_left {A A' : Obj.{v} J (quotientGroupoid K) U} (φ : A ⟶ A')
     (B : Obj.{v} J (quotientGroupoid K) U) :
     pullMap q φ ▷ Obj.pullObj q B ≫ pullFunctorμ q A' B = pullFunctorμ q A B ≫ pullMap q (φ ▷ B) :=
-  hom_ext_of_obj (Obj.pullObj q A' ⊗ Obj.pullObj q B) (Obj.pullObj q (A ⊗ B)) (𝟙_ _) (𝟙_ _)
-    fun T _ _ a d h _ b hb _ c hc _ _ _ _ _ _ ↦ by
+  hom_ext_of_sieve
+    (J.intersection_covering (Obj.pullObj q A' ⊗ Obj.pullObj q B).mem (Obj.pullObj q (A ⊗ B)).mem)
+    fun T _ _ a d h ⟨mb, mc⟩ ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+    obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
     obtain ⟨s₁, t₁, hs₁, ht₁, h₁⟩ := exists_localLabel_eq_sub φ T
     obtain ⟨s₂, h₂⟩ := exists_transition_eq_sub B T
     rw [localLabel_comp _ _ a b d hb (hb.symm.trans h),
@@ -166,8 +169,11 @@ private lemma pullFunctorμ_natural_left {A A' : Obj.{v} J (quotientGroupoid K) 
 private lemma pullFunctorμ_natural_right (A : Obj.{v} J (quotientGroupoid K) U)
     {B B' : Obj.{v} J (quotientGroupoid K) U} (ψ : B ⟶ B') :
     Obj.pullObj q A ◁ pullMap q ψ ≫ pullFunctorμ q A B' = pullFunctorμ q A B ≫ pullMap q (A ◁ ψ) :=
-  hom_ext_of_obj (Obj.pullObj q A ⊗ Obj.pullObj q B') (Obj.pullObj q (A ⊗ B)) (𝟙_ _) (𝟙_ _)
-    fun T _ _ a d h _ b hb _ c hc _ _ _ _ _ _ ↦ by
+  hom_ext_of_sieve
+    (J.intersection_covering (Obj.pullObj q A ⊗ Obj.pullObj q B').mem (Obj.pullObj q (A ⊗ B)).mem)
+    fun T _ _ a d h ⟨mb, mc⟩ ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+    obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
     obtain ⟨s₁, h₁⟩ := exists_transition_eq_sub A T
     obtain ⟨s₂, t₂, hs₂, ht₂, h₂⟩ := exists_localLabel_eq_sub ψ T
     rw [localLabel_comp _ _ a b d hb (hb.symm.trans h),
@@ -180,9 +186,17 @@ private lemma pullFunctorμ_associativity (D : Obj.{v} J (quotientGroupoid K) U)
     pullFunctorμ q A B ▷ Obj.pullObj q D ≫ pullFunctorμ q (A ⊗ B) D ≫ pullMap q (α_ A B D).hom =
       (α_ (Obj.pullObj q A) (Obj.pullObj q B) (Obj.pullObj q D)).hom ≫
         Obj.pullObj q A ◁ pullFunctorμ q B D ≫ pullFunctorμ q A (B ⊗ D) :=
-  hom_ext_of_obj (Obj.pullObj q (A ⊗ B) ⊗ Obj.pullObj q D) (Obj.pullObj q ((A ⊗ B) ⊗ D))
-    (Obj.pullObj q A ⊗ Obj.pullObj q B ⊗ Obj.pullObj q D) (Obj.pullObj q A ⊗ Obj.pullObj q (B ⊗ D))
-    fun T _ _ a d h _ b hb _ c hc _ b' hb' _ c' hc' ↦ by
+  hom_ext_of_sieve
+    (J.intersection_covering
+      (J.intersection_covering (Obj.pullObj q (A ⊗ B) ⊗ Obj.pullObj q D).mem
+        (Obj.pullObj q ((A ⊗ B) ⊗ D)).mem)
+      (J.intersection_covering (Obj.pullObj q A ⊗ Obj.pullObj q B ⊗ Obj.pullObj q D).mem
+        (Obj.pullObj q A ⊗ Obj.pullObj q (B ⊗ D)).mem))
+    fun T _ _ a d h ⟨⟨mb, mc⟩, mb', mc'⟩ ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+    obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
+    obtain ⟨_, b', hb'⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb'
+    obtain ⟨_, c', hc'⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc'
     obtain ⟨s₁, h₁⟩ := exists_transition_eq_sub A T
     obtain ⟨s₂, h₂⟩ := exists_transition_eq_sub B T
     obtain ⟨s₃, h₃⟩ := exists_transition_eq_sub D T
@@ -198,8 +212,12 @@ private lemma pullFunctorμ_associativity (D : Obj.{v} J (quotientGroupoid K) U)
 private lemma pullFunctorμ_left_unitality :
     (λ_ (Obj.pullObj q A)).hom = pullFunctorε J K q ▷ Obj.pullObj q A ≫
       pullFunctorμ q (𝟙_ _) A ≫ pullMap q (λ_ A).hom :=
-  hom_ext_of_obj (Obj.pullObj q (𝟙_ _) ⊗ Obj.pullObj q A) (Obj.pullObj q (𝟙_ _ ⊗ A)) (𝟙_ _) (𝟙_ _)
-    fun T _ _ a d h _ b hb _ c hc _ _ _ _ _ _ ↦ by
+  hom_ext_of_sieve
+    (J.intersection_covering (Obj.pullObj q (𝟙_ _) ⊗ Obj.pullObj q A).mem
+      (Obj.pullObj q (𝟙_ _ ⊗ A)).mem)
+    fun T _ _ a d h ⟨mb, mc⟩ ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+    obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
     obtain ⟨s, hs⟩ := exists_transition_eq_sub A T
     rw [localLabel_comp _ _ a b d hb (hb.symm.trans h),
       localLabel_comp _ _ b c d (hb.symm.trans hc) (hc.symm.trans h)]
@@ -211,8 +229,12 @@ private lemma pullFunctorμ_left_unitality :
 private lemma pullFunctorμ_right_unitality :
     (ρ_ (Obj.pullObj q A)).hom = Obj.pullObj q A ◁ pullFunctorε J K q ≫
       pullFunctorμ q A (𝟙_ _) ≫ pullMap q (ρ_ A).hom :=
-  hom_ext_of_obj (Obj.pullObj q A ⊗ Obj.pullObj q (𝟙_ _)) (Obj.pullObj q (A ⊗ 𝟙_ _)) (𝟙_ _) (𝟙_ _)
-    fun T _ _ a d h _ b hb _ c hc _ _ _ _ _ _ ↦ by
+  hom_ext_of_sieve
+    (J.intersection_covering (Obj.pullObj q A ⊗ Obj.pullObj q (𝟙_ _)).mem
+      (Obj.pullObj q (A ⊗ 𝟙_ _)).mem)
+    fun T _ _ a d h ⟨mb, mc⟩ ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+    obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
     obtain ⟨s, hs⟩ := exists_transition_eq_sub A T
     rw [localLabel_comp _ _ a b d hb (hb.symm.trans h),
       localLabel_comp _ _ b c d (hb.symm.trans hc) (hc.symm.trans h)]
@@ -224,8 +246,11 @@ private lemma pullFunctorμ_right_unitality :
 private lemma pullFunctorμ_braided :
     pullFunctorμ q A B ≫ pullMap q (β_ A B).hom =
       (β_ (Obj.pullObj q A) (Obj.pullObj q B)).hom ≫ pullFunctorμ q B A :=
-  hom_ext_of_obj (Obj.pullObj q (A ⊗ B)) (Obj.pullObj q B ⊗ Obj.pullObj q A) (𝟙_ _) (𝟙_ _)
-    fun T _ _ a d h _ b hb _ c hc _ _ _ _ _ _ ↦ by
+  hom_ext_of_sieve
+    (J.intersection_covering (Obj.pullObj q (A ⊗ B)).mem (Obj.pullObj q B ⊗ Obj.pullObj q A).mem)
+    fun T _ _ a d h ⟨mb, mc⟩ ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+    obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
     obtain ⟨s₁, h₁⟩ := exists_transition_eq_sub A T
     obtain ⟨s₂, h₂⟩ := exists_transition_eq_sub B T
     rw [localLabel_comp _ _ a b d hb (hb.symm.trans h),
@@ -248,11 +273,13 @@ instance braidedPullFunctor : (Obj.pullFunctor.{v} J (quotientGroupoid K) q).Bra
   braided A B := by exact pullFunctorμ_braided q A B
 
 /-- The unit comparison of `Obj.pullFunctor` is `pullFunctorε`. -/
+@[simp]
 lemma pullFunctor_ε :
     Functor.LaxMonoidal.ε (Obj.pullFunctor.{v} J (quotientGroupoid K) q) = pullFunctorε J K q :=
   (rfl)
 
 /-- The tensorator of `Obj.pullFunctor` is `pullFunctorμ`. -/
+@[simp]
 lemma pullFunctor_μ :
     Functor.LaxMonoidal.μ (Obj.pullFunctor.{v} J (quotientGroupoid K) q) A B = pullFunctorμ q A B :=
   (rfl)
@@ -268,11 +295,11 @@ variable (J U) in
 def mapFunctorε : 𝟙_ (Obj.{v} J (quotientGroupoid K') U) ⟶
     Obj.mapObj (quotientGroupoidMap φ) (𝟙_ (Obj.{v} J (quotientGroupoid K) U)) :=
   homOfLabel (fun _ _ _ _ _ _ ↦ 0)
-    (fun T i j a b h ↦ by
+    (fun T i j a b _ ↦ by
       rw [sec_tensorUnit, sec_mapObj, sec_tensorUnit]
       simp only [map_zero, add_zero])
     (fun _ _ _ _ _ _ _ _ ↦ map_zero _)
-    (fun T i i' j j' a a' b b' h h' ha hb ↦ by
+    (fun T i i' j j' a a' b b' _ _ ha hb ↦ by
       refine congrArg₂ (· + ·) (transition_tensorUnit a a' ha) rfl |>.trans ?_
       rw [transition_mapObj, transition_tensorUnit, map_zero])
 
@@ -331,8 +358,10 @@ private abbrev mapMap {A' : Obj.{v} J (quotientGroupoid K) U} (χ : A ⟶ A') :
 private lemma mapFunctorμ_natural_left {A A' : Obj.{v} J (quotientGroupoid K) U} (χ : A ⟶ A')
     (B : Obj.{v} J (quotientGroupoid K) U) :
     mapMap φ χ ▷ mapO φ B ≫ mapFunctorμ φ A' B = mapFunctorμ φ A B ≫ mapMap φ (χ ▷ B) :=
-  hom_ext_of_obj (mapO φ A' ⊗ mapO φ B) (mapO φ (A ⊗ B)) (𝟙_ _) (𝟙_ _)
-    fun T _ _ a d h _ b hb _ c hc _ _ _ _ _ _ ↦ by
+  hom_ext_of_sieve (J.intersection_covering (mapO φ A' ⊗ mapO φ B).mem (mapO φ (A ⊗ B)).mem)
+    fun T _ _ a d h ⟨mb, mc⟩ ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+    obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
     obtain ⟨s₁, t₁, hs₁, ht₁, h₁⟩ := exists_localLabel_eq_sub χ T
     obtain ⟨s₂, h₂⟩ := exists_transition_eq_sub B T
     rw [localLabel_comp _ _ a b d hb (hb.symm.trans h),
@@ -344,8 +373,10 @@ private lemma mapFunctorμ_natural_left {A A' : Obj.{v} J (quotientGroupoid K) U
 private lemma mapFunctorμ_natural_right (A : Obj.{v} J (quotientGroupoid K) U)
     {B B' : Obj.{v} J (quotientGroupoid K) U} (ψ : B ⟶ B') :
     mapO φ A ◁ mapMap φ ψ ≫ mapFunctorμ φ A B' = mapFunctorμ φ A B ≫ mapMap φ (A ◁ ψ) :=
-  hom_ext_of_obj (mapO φ A ⊗ mapO φ B') (mapO φ (A ⊗ B)) (𝟙_ _) (𝟙_ _)
-    fun T _ _ a d h _ b hb _ c hc _ _ _ _ _ _ ↦ by
+  hom_ext_of_sieve (J.intersection_covering (mapO φ A ⊗ mapO φ B').mem (mapO φ (A ⊗ B)).mem)
+    fun T _ _ a d h ⟨mb, mc⟩ ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+    obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
     obtain ⟨s₁, h₁⟩ := exists_transition_eq_sub A T
     obtain ⟨s₂, t₂, hs₂, ht₂, h₂⟩ := exists_localLabel_eq_sub ψ T
     rw [localLabel_comp _ _ a b d hb (hb.symm.trans h),
@@ -358,9 +389,16 @@ private lemma mapFunctorμ_associativity (D : Obj.{v} J (quotientGroupoid K) U) 
     mapFunctorμ φ A B ▷ mapO φ D ≫ mapFunctorμ φ (A ⊗ B) D ≫ mapMap φ (α_ A B D).hom =
       (α_ (mapO φ A) (mapO φ B) (mapO φ D)).hom ≫
         mapO φ A ◁ mapFunctorμ φ B D ≫ mapFunctorμ φ A (B ⊗ D) :=
-  hom_ext_of_obj (mapO φ (A ⊗ B) ⊗ mapO φ D) (mapO φ ((A ⊗ B) ⊗ D))
-    (mapO φ A ⊗ mapO φ B ⊗ mapO φ D) (mapO φ A ⊗ mapO φ (B ⊗ D))
-    fun T _ _ a d h _ b hb _ c hc _ b' hb' _ c' hc' ↦ by
+  hom_ext_of_sieve
+    (J.intersection_covering
+      (J.intersection_covering (mapO φ (A ⊗ B) ⊗ mapO φ D).mem (mapO φ ((A ⊗ B) ⊗ D)).mem)
+      (J.intersection_covering (mapO φ A ⊗ mapO φ B ⊗ mapO φ D).mem
+        (mapO φ A ⊗ mapO φ (B ⊗ D)).mem))
+    fun T _ _ a d h ⟨⟨mb, mc⟩, mb', mc'⟩ ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+    obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
+    obtain ⟨_, b', hb'⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb'
+    obtain ⟨_, c', hc'⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc'
     obtain ⟨s₁, h₁⟩ := exists_transition_eq_sub A T
     obtain ⟨s₂, h₂⟩ := exists_transition_eq_sub B T
     obtain ⟨s₃, h₃⟩ := exists_transition_eq_sub D T
@@ -377,8 +415,10 @@ private lemma mapFunctorμ_associativity (D : Obj.{v} J (quotientGroupoid K) U) 
 private lemma mapFunctorμ_left_unitality :
     (λ_ (mapO φ A)).hom = mapFunctorε J U φ ▷ mapO φ A ≫
       mapFunctorμ φ (𝟙_ _) A ≫ mapMap φ (λ_ A).hom :=
-  hom_ext_of_obj (mapO φ (𝟙_ _) ⊗ mapO φ A) (mapO φ (𝟙_ _ ⊗ A)) (𝟙_ _) (𝟙_ _)
-    fun T _ _ a d h _ b hb _ c hc _ _ _ _ _ _ ↦ by
+  hom_ext_of_sieve (J.intersection_covering (mapO φ (𝟙_ _) ⊗ mapO φ A).mem (mapO φ (𝟙_ _ ⊗ A)).mem)
+    fun T _ _ a d h ⟨mb, mc⟩ ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+    obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
     obtain ⟨s, hs⟩ := exists_transition_eq_sub A T
     rw [localLabel_comp _ _ a b d hb (hb.symm.trans h),
       localLabel_comp _ _ b c d (hb.symm.trans hc) (hc.symm.trans h)]
@@ -391,8 +431,10 @@ private lemma mapFunctorμ_left_unitality :
 private lemma mapFunctorμ_right_unitality :
     (ρ_ (mapO φ A)).hom = mapO φ A ◁ mapFunctorε J U φ ≫
       mapFunctorμ φ A (𝟙_ _) ≫ mapMap φ (ρ_ A).hom :=
-  hom_ext_of_obj (mapO φ A ⊗ mapO φ (𝟙_ _)) (mapO φ (A ⊗ 𝟙_ _)) (𝟙_ _) (𝟙_ _)
-    fun T _ _ a d h _ b hb _ c hc _ _ _ _ _ _ ↦ by
+  hom_ext_of_sieve (J.intersection_covering (mapO φ A ⊗ mapO φ (𝟙_ _)).mem (mapO φ (A ⊗ 𝟙_ _)).mem)
+    fun T _ _ a d h ⟨mb, mc⟩ ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+    obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
     obtain ⟨s, hs⟩ := exists_transition_eq_sub A T
     rw [localLabel_comp _ _ a b d hb (hb.symm.trans h),
       localLabel_comp _ _ b c d (hb.symm.trans hc) (hc.symm.trans h)]
@@ -405,8 +447,10 @@ private lemma mapFunctorμ_right_unitality :
 private lemma mapFunctorμ_braided :
     mapFunctorμ φ A B ≫ mapMap φ (β_ A B).hom =
       (β_ (mapO φ A) (mapO φ B)).hom ≫ mapFunctorμ φ B A :=
-  hom_ext_of_obj (mapO φ (A ⊗ B)) (mapO φ B ⊗ mapO φ A) (𝟙_ _) (𝟙_ _)
-    fun T _ _ a d h _ b hb _ c hc _ _ _ _ _ _ ↦ by
+  hom_ext_of_sieve (J.intersection_covering (mapO φ (A ⊗ B)).mem (mapO φ B ⊗ mapO φ A).mem)
+    fun T _ _ a d h ⟨mb, mc⟩ ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+    obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
     obtain ⟨s₁, h₁⟩ := exists_transition_eq_sub A T
     obtain ⟨s₂, h₂⟩ := exists_transition_eq_sub B T
     rw [localLabel_comp _ _ a b d hb (hb.symm.trans h),
@@ -433,11 +477,13 @@ instance braidedMapFunctor :
   braided A B := by exact mapFunctorμ_braided φ A B
 
 /-- The unit comparison of `Obj.mapFunctor` is `mapFunctorε`. -/
+@[simp]
 lemma mapFunctor_ε :
     Functor.LaxMonoidal.ε (Obj.mapFunctor.{v} J (quotientGroupoidMap φ) U) = mapFunctorε J U φ :=
   (rfl)
 
 /-- The tensorator of `Obj.mapFunctor` is `mapFunctorμ`. -/
+@[simp]
 lemma mapFunctor_μ :
     Functor.LaxMonoidal.μ (Obj.mapFunctor.{v} J (quotientGroupoidMap φ) U) A B =
       mapFunctorμ φ A B :=
@@ -451,22 +497,24 @@ variable (A B : Obj.{v} J (quotientGroupoid K) U)
 
 variable (J K U) in
 /-- The isomorphism `(𝟙 U)^* ≅ 𝟭` is compatible with zero. -/
-lemma pullFunctorε_comp_pullFunctorId : pullFunctorε J K (𝟙 U) ≫
+lemma pullFunctorε_comp_pullFunctorId_hom_app : pullFunctorε J K (𝟙 U) ≫
     (Obj.pullFunctorId J (quotientGroupoid K) U).hom.app (𝟙_ _) = 𝟙 (𝟙_ _) :=
-  hom_ext_of_obj (Obj.pullObj (𝟙 U) (𝟙_ _)) (𝟙_ _) (𝟙_ _) (𝟙_ _)
-    fun T _ _ a d h _ b hb _ _ _ _ _ _ _ _ _ ↦ by
+  hom_ext_of_sieve (Obj.pullObj (𝟙 U) (𝟙_ (Obj.{v} J (quotientGroupoid K) U))).mem
+    fun T _ _ a d h mb ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
     refine (localLabel_comp (B := Obj.pullObj (𝟙 U) (𝟙_ _)) (D := 𝟙_ _) _ _ a b d hb
       (hb.symm.trans h)).trans ?_
     simp only [localLabel_pullFunctorε, localLabel_pullFunctorId_hom_app, localLabel_id,
       transition_tensorUnit, add_zero]
 
 /-- The isomorphism `(𝟙 U)^* ≅ 𝟭` is compatible with addition. -/
-lemma pullFunctorμ_comp_pullFunctorId : pullFunctorμ (𝟙 U) A B ≫
+lemma pullFunctorμ_comp_pullFunctorId_hom_app : pullFunctorμ (𝟙 U) A B ≫
     (Obj.pullFunctorId J (quotientGroupoid K) U).hom.app (A ⊗ B) =
       (Obj.pullFunctorId J (quotientGroupoid K) U).hom.app A ⊗ₘ
         (Obj.pullFunctorId J (quotientGroupoid K) U).hom.app B :=
-  hom_ext_of_obj (Obj.pullObj (𝟙 U) (A ⊗ B)) (𝟙_ _) (𝟙_ _) (𝟙_ _)
-    fun T _ _ a d h _ b hb _ _ _ _ _ _ _ _ _ ↦ by
+  hom_ext_of_sieve (Obj.pullObj (𝟙 U) (A ⊗ B)).mem
+    fun T _ _ a d h mb ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
     obtain ⟨s₁, h₁⟩ := exists_transition_eq_sub A T
     obtain ⟨s₂, h₂⟩ := exists_transition_eq_sub B T
     refine (localLabel_comp (B := Obj.pullObj (𝟙 U) (A ⊗ B)) (D := A ⊗ B) _ _ a b d hb
@@ -478,12 +526,17 @@ lemma pullFunctorμ_comp_pullFunctorId : pullFunctorμ (𝟙 U) A B ≫
 
 variable (J K) in
 /-- The isomorphism `(r ≫ q)^* ≅ r^* q^*` is compatible with zero. -/
-lemma pullFunctorε_comp_pullFunctorComp (q : V ⟶ U) (r : W ⟶ V) (rq : W ⟶ U) (hq : r ≫ q = rq) :
+lemma pullFunctorε_comp_pullFunctorComp_hom_app (q : V ⟶ U) (r : W ⟶ V) (rq : W ⟶ U)
+    (hq : r ≫ q = rq) :
     pullFunctorε J K rq ≫ (Obj.pullFunctorComp J (quotientGroupoid K) q r rq hq).hom.app (𝟙_ _) =
       pullFunctorε J K r ≫
         (Obj.pullFunctor J (quotientGroupoid K) r).map (pullFunctorε J K q) := by
-  exact hom_ext_of_obj (B := Obj.pullObj r (Obj.pullObj q (𝟙_ _))) (Obj.pullObj rq (𝟙_ _))
-    (Obj.pullObj r (𝟙_ _)) (𝟙_ _) (𝟙_ _) fun T _ _ a d h _ b hb _ c hc _ _ _ _ _ _ ↦ by
+  exact hom_ext_of_sieve (B := Obj.pullObj r (Obj.pullObj q (𝟙_ _)))
+    (J.intersection_covering (Obj.pullObj rq (𝟙_ (Obj.{v} J (quotientGroupoid K) U))).mem
+      (Obj.pullObj r (𝟙_ (Obj.{v} J (quotientGroupoid K) V))).mem)
+    fun T _ _ a d h ⟨mb, mc⟩ ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+    obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
     refine (localLabel_comp (B := Obj.pullObj rq (𝟙_ _))
       (D := Obj.pullObj r (Obj.pullObj q (𝟙_ _))) _ _ a b d hb
       (hb.symm.trans h)).trans (.trans ?_ (localLabel_comp (B := Obj.pullObj r (𝟙_ _))
@@ -493,17 +546,23 @@ lemma pullFunctorε_comp_pullFunctorComp (q : V ⟶ U) (r : W ⟶ V) (rq : W ⟶
       localLabel_pullFunctor_map, transition_tensorUnit]
 
 /-- The isomorphism `(r ≫ q)^* ≅ r^* q^*` is compatible with addition. -/
-lemma pullFunctorμ_comp_pullFunctorComp (q : V ⟶ U) (r : W ⟶ V) (rq : W ⟶ U) (hq : r ≫ q = rq) :
+lemma pullFunctorμ_comp_pullFunctorComp_hom_app (q : V ⟶ U) (r : W ⟶ V) (rq : W ⟶ U)
+    (hq : r ≫ q = rq) :
     pullFunctorμ rq A B ≫ (Obj.pullFunctorComp J (quotientGroupoid K) q r rq hq).hom.app (A ⊗ B) =
       ((Obj.pullFunctorComp J (quotientGroupoid K) q r rq hq).hom.app A ⊗ₘ
         (Obj.pullFunctorComp J (quotientGroupoid K) q r rq hq).hom.app B) ≫
           pullFunctorμ r (Obj.pullObj q A) (Obj.pullObj q B) ≫
             (Obj.pullFunctor J (quotientGroupoid K) r).map (pullFunctorμ q A B) := by
-  exact hom_ext_of_obj (A := Obj.pullObj rq A ⊗ Obj.pullObj rq B)
-    (B := Obj.pullObj r (Obj.pullObj q (A ⊗ B))) (Obj.pullObj rq (A ⊗ B))
-    (Obj.pullObj r (Obj.pullObj q A) ⊗ Obj.pullObj r (Obj.pullObj q B))
-    (Obj.pullObj r (Obj.pullObj q A ⊗ Obj.pullObj q B)) (𝟙_ _)
-    fun T _ _ a d h _ b hb _ c hc _ c' hc' _ _ _ ↦ by
+  exact hom_ext_of_sieve (A := Obj.pullObj rq A ⊗ Obj.pullObj rq B)
+    (B := Obj.pullObj r (Obj.pullObj q (A ⊗ B)))
+    (J.intersection_covering
+      (J.intersection_covering (Obj.pullObj rq (A ⊗ B)).mem
+        (Obj.pullObj r (Obj.pullObj q A) ⊗ Obj.pullObj r (Obj.pullObj q B)).mem)
+      (Obj.pullObj r (Obj.pullObj q A ⊗ Obj.pullObj q B)).mem)
+    fun T _ _ a d h ⟨⟨mb, mc⟩, mc'⟩ ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+    obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
+    obtain ⟨_, c', hc'⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc'
     obtain ⟨s₁, h₁⟩ := exists_transition_eq_sub A T
     obtain ⟨s₂, h₂⟩ := exists_transition_eq_sub B T
     refine (localLabel_comp (B := Obj.pullObj rq (A ⊗ B))
@@ -526,14 +585,19 @@ lemma pullFunctorμ_comp_pullFunctorComp (q : V ⟶ U) (r : W ⟶ V) (rq : W ⟶
 variable (J) in
 /-- The isomorphism comparing pullback with the functor induced by a morphism `φ` of complexes is
 compatible with zero. -/
-lemma mapFunctorε_comp_stackificationMapNatIso (φ : K ⟶ K') (q : V ⟶ U) :
+lemma mapFunctorε_comp_stackificationMapNatIso_hom_app (φ : K ⟶ K') (q : V ⟶ U) :
     mapFunctorε J V φ ≫ (Obj.mapFunctor J (quotientGroupoidMap φ) V).map (pullFunctorε J K q) ≫
         (stackificationMapNatIso J (quotientGroupoidMap φ) q).hom.app (𝟙_ _) =
       pullFunctorε J K' q ≫
         (Obj.pullFunctor J (quotientGroupoid K') q).map (mapFunctorε J U φ) := by
-  exact hom_ext_of_obj (B := Obj.pullObj q (mapO φ (𝟙_ _))) (mapO φ (𝟙_ _))
-    (mapO φ (Obj.pullObj q (𝟙_ _))) (Obj.pullObj q (𝟙_ _)) (𝟙_ _)
-    fun T _ _ a d h _ b hb _ c hc _ c' hc' _ _ _ ↦ by
+  exact hom_ext_of_sieve (B := Obj.pullObj q (mapO φ (𝟙_ _)))
+    (J.intersection_covering
+      (J.intersection_covering (mapO φ (𝟙_ _)).mem (mapO φ (Obj.pullObj q (𝟙_ _))).mem)
+      (Obj.pullObj q (𝟙_ (Obj.{v} J (quotientGroupoid K') U))).mem)
+    fun T _ _ a d h ⟨⟨mb, mc⟩, mc'⟩ ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+    obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
+    obtain ⟨_, c', hc'⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc'
     refine (localLabel_comp (B := mapO φ (𝟙_ _)) (D := Obj.pullObj q (mapO φ (𝟙_ _)))
       _ (mapMap φ (pullFunctorε J K q) ≫ _) a b d hb (hb.symm.trans h)).trans ?_
     refine (congrArg (_ + ·) (localLabel_comp (B := mapO φ (Obj.pullObj q (𝟙_ _)))
@@ -547,7 +611,7 @@ lemma mapFunctorε_comp_stackificationMapNatIso (φ : K ⟶ K') (q : V ⟶ U) :
 
 /-- The isomorphism comparing pullback with the functor induced by a morphism `φ` of complexes is
 compatible with addition. -/
-lemma mapFunctorμ_comp_stackificationMapNatIso (φ : K ⟶ K') (q : V ⟶ U) :
+lemma mapFunctorμ_comp_stackificationMapNatIso_hom_app (φ : K ⟶ K') (q : V ⟶ U) :
     mapFunctorμ φ (Obj.pullObj q A) (Obj.pullObj q B) ≫
         (Obj.mapFunctor J (quotientGroupoidMap φ) V).map (pullFunctorμ q A B) ≫
           (stackificationMapNatIso J (quotientGroupoidMap φ) q).hom.app (A ⊗ B) =
@@ -556,11 +620,18 @@ lemma mapFunctorμ_comp_stackificationMapNatIso (φ : K ⟶ K') (q : V ⟶ U) :
           pullFunctorμ q (Obj.mapObj (quotientGroupoidMap φ) A)
             (Obj.mapObj (quotientGroupoidMap φ) B) ≫
               (Obj.pullFunctor J (quotientGroupoid K') q).map (mapFunctorμ φ A B) := by
-  exact hom_ext_of_obj (A := mapO φ (Obj.pullObj q A) ⊗ mapO φ (Obj.pullObj q B))
-    (B := Obj.pullObj q (mapO φ (A ⊗ B))) (mapO φ (Obj.pullObj q A ⊗ Obj.pullObj q B))
-    (mapO φ (Obj.pullObj q (A ⊗ B))) (Obj.pullObj q (mapO φ A) ⊗ Obj.pullObj q (mapO φ B))
-    (Obj.pullObj q (mapO φ A ⊗ mapO φ B))
-    fun T _ _ a d h _ b hb _ b' hb' _ c hc _ c' hc' ↦ by
+  exact hom_ext_of_sieve (A := mapO φ (Obj.pullObj q A) ⊗ mapO φ (Obj.pullObj q B))
+    (B := Obj.pullObj q (mapO φ (A ⊗ B)))
+    (J.intersection_covering
+      (J.intersection_covering (mapO φ (Obj.pullObj q A ⊗ Obj.pullObj q B)).mem
+        (mapO φ (Obj.pullObj q (A ⊗ B))).mem)
+      (J.intersection_covering (Obj.pullObj q (mapO φ A) ⊗ Obj.pullObj q (mapO φ B)).mem
+        (Obj.pullObj q (mapO φ A ⊗ mapO φ B)).mem))
+    fun T _ _ a d h ⟨⟨mb, mb'⟩, mc, mc'⟩ ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+    obtain ⟨_, b', hb'⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb'
+    obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
+    obtain ⟨_, c', hc'⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc'
     obtain ⟨s₁, h₁⟩ := exists_transition_eq_sub A T
     obtain ⟨s₂, h₂⟩ := exists_transition_eq_sub B T
     refine (localLabel_comp (B := mapO φ (Obj.pullObj q A ⊗ Obj.pullObj q B))

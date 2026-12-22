@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.Descent.PicardStructure
-public import TauCeti.CategoryTheory.Sites.Descent.TwoTermComplex.MonoidalFunctor
+public import TauCeti.CategoryTheory.Sites.Descent.TwoTermComplex.Monoidal.Functor
 
 /-!
 # The Picard structure on the stack `h¹/h⁰`
@@ -18,14 +18,14 @@ adding sections of `E¹` and labels in `E⁰`, and shows that the morphism `h¹/
 induced by a morphism `φ : K ⟶ K'` of complexes is additive.
 
 The addition `h¹/h⁰(K) × h¹/h⁰(K) ⟶ h¹/h⁰(K)`, the zero section and the 2-isomorphisms expressing
-additivity of the induced morphisms are then `StrictPicard.add`, `StrictPicard.zero`,
-`StrictPicardMap.addIso` and `StrictPicardMap.zeroIso`.
+additivity of the induced morphisms are then `StrictlyCommPicard.add`, `StrictlyCommPicard.zero`,
+`StrictlyCommPicardMap.addIso` and `StrictlyCommPicardMap.zeroIso`.
 
 ## Main declarations
 
-* `TauCeti.Stack.quotientGroupoidStack.strictPicard`: the strictly commutative Picard structure on
-  `h¹/h⁰(K)`.
-* `TauCeti.Stack.quotientGroupoidStack.strictPicardMap`: the morphism induced by a morphism of
+* `TauCeti.Stack.quotientGroupoidStack.strictlyCommPicard`: the strictly commutative Picard
+  structure on `h¹/h⁰(K)`.
+* `TauCeti.Stack.quotientGroupoidStack.strictlyCommPicardMap`: the morphism induced by a morphism of
   complexes is additive.
 
 ## References
@@ -51,33 +51,46 @@ variable {C : Type u} [Category.{v} C] (J : GrothendieckTopology C)
 
 /-- The strictly commutative Picard structure on `h¹/h⁰(K)`: the sum of two sections is given by the
 sums of their local sections of `E¹` over a common refinement of their covering families. -/
-instance strictPicard : StrictPicard (quotientGroupoidStack K J) where
+instance strictlyCommPicard : StrictlyCommPicard (quotientGroupoidStack K J) where
+  -- The fibres, restriction functors and comparisons of `quotientGroupoidStack K J` are by
+  -- definition `Obj`, `Obj.pullFunctor`, `Obj.pullFunctorId` and `Obj.pullFunctorComp`
+  -- (`stackification_obj`, `stackification_map_toFunctor`,
+  -- `stackification_mapId_hom_toNatTrans_app`, `stackification_mapComp_hom_toNatTrans_app`). They
+  -- cannot be rewritten into these forms, since the monoidal structures of the restriction functors
+  -- are instance arguments of `ε` and `μ` depending on them, so each field is the corresponding
+  -- statement for `Obj`, up to this unfolding.
   monoidalObj X := inferInstanceAs
     (MonoidalCategory (Obj.{v} J (quotientGroupoid K) X.as.unop))
   symmetricObj X := inferInstanceAs
     (SymmetricCategory (Obj.{v} J (quotientGroupoid K) X.as.unop))
   picardObj X := inferInstanceAs
     (PicardGroupoid (Obj.{v} J (quotientGroupoid K) X.as.unop))
-  braiding_self_hom x := by exact braiding_self x
+  braiding_self_hom x := by exact braiding_self_hom x
   braidedMap f := inferInstanceAs (Obj.pullFunctor.{v} J (quotientGroupoid K) f.as.unop).Braided
-  ε_comp_mapId_hom_app X := by exact pullFunctorε_comp_pullFunctorId J K X.as.unop
-  μ_comp_mapId_hom_app x y := by exact pullFunctorμ_comp_pullFunctorId x y
+  ε_comp_mapId_hom_app X := by exact pullFunctorε_comp_pullFunctorId_hom_app J K X.as.unop
+  μ_comp_mapId_hom_app x y := by exact pullFunctorμ_comp_pullFunctorId_hom_app x y
   ε_comp_mapComp_hom_app f g := by
-    exact pullFunctorε_comp_pullFunctorComp J K f.as.unop g.as.unop _ rfl
+    exact pullFunctorε_comp_pullFunctorComp_hom_app J K f.as.unop g.as.unop _ rfl
   μ_comp_mapComp_hom_app f g x y := by
-    exact pullFunctorμ_comp_pullFunctorComp x y f.as.unop g.as.unop _ rfl
+    exact pullFunctorμ_comp_pullFunctorComp_hom_app x y f.as.unop g.as.unop _ rfl
 
 variable {K}
 
 /-- The morphism `h¹/h⁰(K) ⟶ h¹/h⁰(K')` induced by a morphism `φ : K ⟶ K'` of complexes is
 additive. -/
-instance strictPicardMap (φ : K ⟶ K') : StrictPicardMap (quotientGroupoidStackMap φ J) where
+instance strictlyCommPicardMap (φ : K ⟶ K') :
+    StrictlyCommPicardMap (quotientGroupoidStackMap φ J) where
+  -- As for `strictlyCommPicard`, the components and naturality isomorphisms of
+  -- `quotientGroupoidStackMap φ J` are by definition `Obj.mapFunctor` and
+  -- `stackificationMapNatIso` (`stackificationMap_app_toFunctor`,
+  -- `stackificationMap_naturality_hom_toNatTrans_app`), which cannot be rewritten under `ε` and
+  -- `μ`.
   braidedApp X := inferInstanceAs
     (Obj.mapFunctor.{v} J (quotientGroupoidMap φ) X.as.unop).Braided
   ε_comp_naturality_hom_app f := by
-    exact mapFunctorε_comp_stackificationMapNatIso J φ f.as.unop
+    exact mapFunctorε_comp_stackificationMapNatIso_hom_app J φ f.as.unop
   μ_comp_naturality_hom_app f x y := by
-    exact mapFunctorμ_comp_stackificationMapNatIso x y φ f.as.unop
+    exact mapFunctorμ_comp_stackificationMapNatIso_hom_app x y φ f.as.unop
 
 end TauCeti.Stack.quotientGroupoidStack
 

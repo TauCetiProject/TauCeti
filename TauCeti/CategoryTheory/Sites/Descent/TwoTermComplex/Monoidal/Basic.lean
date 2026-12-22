@@ -28,8 +28,8 @@ families.
 * `TauCeti.Stack.quotientGroupoidStack.monoidalCategory`,
   `TauCeti.Stack.quotientGroupoidStack.symmetricCategory`: addition makes the sections of `h¹/h⁰(K)`
   over `U` a symmetric monoidal category.
-* `TauCeti.Stack.quotientGroupoidStack.braiding_self`: the braiding of an object with itself is the
-  identity.
+* `TauCeti.Stack.quotientGroupoidStack.braiding_self_hom`: the braiding of an object with itself
+  is the identity.
 * `TauCeti.Stack.quotientGroupoidStack.picardGroupoid`: every object has a negative, so that the
   sections of `h¹/h⁰(K)` over `U` are a strictly commutative Picard groupoid.
 
@@ -51,11 +51,6 @@ open Stackification
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
   {K : Cᵒᵖ ⥤ Arrow AddCommGrpCat.{w}} {U V : C} [HasPullbacks C]
-
-/-- Sums of three terms are added termwise. -/
-private lemma add_add_add_add_add_comm {M : Type*} [AddCommMonoid M] (a b c a' b' c' : M) :
-    a + b + c + (a' + b' + c') = a + a' + (b + b') + (c + c') := by
-  rw [add_add_add_comm, add_add_add_comm a]
 
 section Pair
 
@@ -108,7 +103,7 @@ abbrev tensorObj : Obj.{v} J (quotientGroupoid K) U :=
     (fun T p p' a b h ↦ by
       have h₁ := d_transition_add A _ _ (fst_eq_of_comp_eq h)
       have h₂ := d_transition_add B _ _ (snd_eq_of_comp_eq h)
-      simp only [map_add, map_right_map_right, ← op_comp, ← h₁, ← h₂]
+      simp only [map_add, TwoTermComplex.map_right_map_right, ← op_comp, ← h₁, ← h₂]
       abel)
     (fun T p p' a b h T' g ↦ by simp only [map_add, map_transition, Category.assoc])
     (fun T p a ↦ by simp only [transition_self, add_zero])
@@ -155,7 +150,7 @@ def tensorHom {A' B' : Obj.{v} J (quotientGroupoid K) U} (φ : A ⟶ A') (ψ : B
     (fun T p p' a b h ↦ by
       have h₁ := d_localLabel_add φ _ _ (fst_eq_of_comp_eq h)
       have h₂ := d_localLabel_add ψ _ _ (snd_eq_of_comp_eq h)
-      simp only [sec_ofCocycle, map_add, map_right_map_right, ← op_comp, ← h₁, ← h₂]
+      simp only [sec_ofCocycle, map_add, TwoTermComplex.map_right_map_right, ← op_comp, ← h₁, ← h₂]
       abel)
     (fun T p p' a b h T' g ↦ by simp only [map_add, map_localLabel, Category.assoc])
     (fun T p p' q q' a a' b b' h h' ha hb ↦ by
@@ -177,7 +172,7 @@ def associatorHom : tensorObj (tensorObj A B) D ⟶ tensorObj A (tensorObj B D) 
         transition D (a ≫ pullback.snd _ _) (b ≫ pullback.snd _ _ ≫ pullback.snd _ _) (by
             simpa only [Category.assoc, ← pullback.condition] using h))
     (fun T p p' a b h ↦ by
-      simp only [sec_ofCocycle, map_add, map_right_map_right, ← op_comp]
+      simp only [sec_ofCocycle, map_add, TwoTermComplex.map_right_map_right, ← op_comp]
       rw [← d_transition_add A (a ≫ pullback.fst _ _ ≫ pullback.fst _ _) (b ≫ pullback.fst _ _)
         (by simpa only [Category.assoc, ← pullback.condition] using h),
         ← d_transition_add B (a ≫ pullback.fst _ _ ≫ pullback.snd _ _)
@@ -188,10 +183,11 @@ def associatorHom : tensorObj (tensorObj A B) D ⟶ tensorObj A (tensorObj B D) 
       abel)
     (fun T p p' a b h T' g ↦ by simp only [map_add, map_transition, Category.assoc])
     (fun T p p' q q' a a' b b' h h' ha hb ↦ by
-      simp only [transition_ofCocycle, Category.assoc]
-      rw [add_add_add_add_add_comm, ← add_assoc (transition A _ _ _) (transition B _ _ _),
-        add_add_add_add_add_comm (transition A _ _ _)]
-      simp only [transition_add_transition])
+      obtain ⟨s₁, h₁⟩ := exists_transition_eq_sub A T
+      obtain ⟨s₂, h₂⟩ := exists_transition_eq_sub B T
+      obtain ⟨s₃, h₃⟩ := exists_transition_eq_sub D T
+      simp only [transition_ofCocycle, Category.assoc, *]
+      abel)
 
 /-- The morphism `0 + A ⟶ A` labelled by transition sections of `A`. -/
 def leftUnitorHom : tensorObj (tensorUnit J K U) A ⟶ A :=
@@ -199,7 +195,7 @@ def leftUnitorHom : tensorObj (tensorUnit J K U) A ⟶ A :=
       transition A (a ≫ pullback.snd _ _) b
         (by simpa only [Category.assoc, ← pullback.condition] using h))
     (fun T p i a b h ↦ by
-      simp only [sec_ofCocycle, map_zero, zero_add, map_right_map_right, ← op_comp]
+      simp only [sec_ofCocycle, map_zero, zero_add, TwoTermComplex.map_right_map_right, ← op_comp]
       exact d_transition_add A _ _ _)
     (fun T p p' a b h T' g ↦ by simp only [map_transition, Category.assoc])
     (fun T p p' q q' a a' b b' h h' ha hb ↦ by
@@ -210,7 +206,7 @@ def rightUnitorHom : tensorObj A (tensorUnit J K U) ⟶ A :=
   homOfLabel (fun T p i (a : T ⟶ pullback (A.f p.1) (𝟙 U)) (b : T ⟶ A.X i) h ↦
       transition A (a ≫ pullback.fst _ _) b (by simpa only [Category.assoc] using h))
     (fun T p i a b h ↦ by
-      simp only [sec_ofCocycle, map_zero, add_zero, map_right_map_right, ← op_comp]
+      simp only [sec_ofCocycle, map_zero, add_zero, TwoTermComplex.map_right_map_right, ← op_comp]
       exact d_transition_add A _ _ _)
     (fun T p p' a b h T' g ↦ by simp only [map_transition, Category.assoc])
     (fun T p p' q q' a a' b b' h h' ha hb ↦ by
@@ -225,7 +221,7 @@ def braidingHom : tensorObj A B ⟶ tensorObj B A :=
         transition B (a ≫ pullback.snd _ _) (b ≫ pullback.fst _ _)
           (by simpa only [Category.assoc, ← pullback.condition] using h))
     (fun T p p' a b h ↦ by
-      simp only [sec_ofCocycle, map_add, map_right_map_right, ← op_comp]
+      simp only [sec_ofCocycle, map_add, TwoTermComplex.map_right_map_right, ← op_comp]
       rw [← d_transition_add A (a ≫ pullback.fst _ _) (b ≫ pullback.snd _ _)
           (by simpa only [Category.assoc, ← pullback.condition] using h),
         ← d_transition_add B (a ≫ pullback.snd _ _) (b ≫ pullback.fst _ _)
@@ -245,7 +241,8 @@ def tensorNegHom : tensorObj A (negObj A) ⟶ tensorUnit J K U :=
       transition A (a ≫ pullback.fst _ _) (a ≫ pullback.snd _ _)
         (by simp only [Category.assoc, pullback.condition]))
     (fun T p _ a b _ ↦ by
-      simp only [sec_ofCocycle, map_add, map_zero, map_neg, map_right_map_right, ← op_comp]
+      simp only [sec_ofCocycle, map_add, map_zero, map_neg, TwoTermComplex.map_right_map_right,
+        ← op_comp]
       rw [← d_transition_add A (a ≫ pullback.fst _ _) (a ≫ pullback.snd _ _)
         (by simp only [Category.assoc, pullback.condition])]
       abel)
@@ -254,10 +251,6 @@ def tensorNegHom : tensorObj A (negObj A) ⟶ tensorUnit J K U :=
       simp only [transition_ofCocycle, add_zero]
       rw [add_right_comm, transition_add_transition, ← sub_eq_add_neg, sub_eq_iff_eq_add,
         transition_add_transition])
-
-/-- The fibres of the quotient groupoid of a complex are groupoids. -/
-instance isGroupoid_obj (X : LocallyDiscrete Cᵒᵖ) : IsGroupoid ((quotientGroupoid K).obj X) :=
-  inferInstanceAs (IsGroupoid (K.obj X.as).hom.hom.QuotientGroupoid)
 
 /-- Addition of objects and morphisms of `h¹/h⁰(K)` over `U`, with the coherence isomorphisms
 labelled by transition sections. -/
@@ -399,8 +392,10 @@ instance monoidalCategory : MonoidalCategory (Obj.{v} J (quotientGroupoid K) U) 
           localLabel_comp φ' ψ' _ _ _ (snd_eq_of_comp_eq h) (snd_eq_of_comp_eq h'),
           add_add_add_comm])
     (associator_naturality := fun {A B D A' B' D'} φ ψ χ ↦
-      hom_ext_of_obj ((A' ⊗ B') ⊗ D') (A ⊗ B ⊗ D) A A
-        fun T _ _ a d h _ b hb _ c hc _ _ _ _ _ _ ↦ by
+      hom_ext_of_sieve (J.intersection_covering ((A' ⊗ B') ⊗ D').mem (A ⊗ B ⊗ D).mem)
+        fun T _ _ a d h ⟨mb, mc⟩ ↦ by
+          obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+          obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
           obtain ⟨s₁, t₁, hs₁, ht₁, h₁⟩ := exists_localLabel_eq_sub φ T
           obtain ⟨s₂, t₂, hs₂, ht₂, h₂⟩ := exists_localLabel_eq_sub ψ T
           obtain ⟨s₃, t₃, hs₃, ht₃, h₃⟩ := exists_localLabel_eq_sub χ T
@@ -409,24 +404,36 @@ instance monoidalCategory : MonoidalCategory (Obj.{v} J (quotientGroupoid K) U) 
           simp only [localLabel_tensorHom, localLabel_associator_hom, tensorObj_f, tensorCover,
             Category.assoc, *]
           abel)
-    (leftUnitor_naturality := fun {A B} φ ↦ hom_ext_of_obj (𝟙_ _ ⊗ B) A A A
-      fun T _ _ a d h _ b hb _ c hc _ _ _ _ _ _ ↦ by
+    (leftUnitor_naturality := fun {A B} φ ↦ hom_ext_of_sieve
+      (J.intersection_covering (𝟙_ _ ⊗ B).mem A.mem)
+      fun T _ _ a d h ⟨mb, mc⟩ ↦ by
+        obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+        obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
         obtain ⟨s, t, hs, ht, hφ⟩ := exists_localLabel_eq_sub φ T
         rw [localLabel_comp _ _ a b d hb (hb.symm.trans h),
           localLabel_comp _ _ a c d hc (hc.symm.trans h)]
         simp only [localLabel_tensorHom, localLabel_id, transition_tensorUnit,
           localLabel_leftUnitor_hom, tensorUnit_f, *]
         abel)
-    (rightUnitor_naturality := fun {A B} φ ↦ hom_ext_of_obj (B ⊗ 𝟙_ _) A A A
-      fun T _ _ a d h _ b hb _ c hc _ _ _ _ _ _ ↦ by
+    (rightUnitor_naturality := fun {A B} φ ↦ hom_ext_of_sieve
+      (J.intersection_covering (B ⊗ 𝟙_ _).mem A.mem)
+      fun T _ _ a d h ⟨mb, mc⟩ ↦ by
+        obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+        obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
         obtain ⟨s, t, hs, ht, hφ⟩ := exists_localLabel_eq_sub φ T
         rw [localLabel_comp _ _ a b d hb (hb.symm.trans h),
           localLabel_comp _ _ a c d hc (hc.symm.trans h)]
         simp only [localLabel_tensorHom, localLabel_id, transition_tensorUnit,
           localLabel_rightUnitor_hom, tensorUnit_f, *]
         abel)
-    (pentagon := fun A B D E ↦ hom_ext_of_obj ((A ⊗ B ⊗ D) ⊗ E) (A ⊗ (B ⊗ D) ⊗ E)
-      ((A ⊗ B) ⊗ D ⊗ E) A fun T _ _ a d h _ b hb _ c hc _ e he _ _ _ ↦ by
+    (pentagon := fun A B D E ↦ hom_ext_of_sieve
+      (J.intersection_covering
+        (J.intersection_covering ((A ⊗ B ⊗ D) ⊗ E).mem (A ⊗ (B ⊗ D) ⊗ E).mem)
+        ((A ⊗ B) ⊗ D ⊗ E).mem)
+      fun T _ _ a d h ⟨⟨mb, mc⟩, me⟩ ↦ by
+        obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+        obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
+        obtain ⟨_, e, he⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 me
         obtain ⟨s₁, h₁⟩ := exists_transition_eq_sub A T
         obtain ⟨s₂, h₂⟩ := exists_transition_eq_sub B T
         obtain ⟨s₃, h₃⟩ := exists_transition_eq_sub D T
@@ -438,8 +445,9 @@ instance monoidalCategory : MonoidalCategory (Obj.{v} J (quotientGroupoid K) U) 
           transition_tensorObj, tensorObj_f, tensorCover,
           Category.assoc, *]
         abel)
-    (triangle := fun A B ↦ hom_ext_of_obj (A ⊗ 𝟙_ _ ⊗ B) A A A
-      fun T _ _ a d h _ b hb _ _ _ _ _ _ _ _ _ ↦ by
+    (triangle := fun A B ↦ hom_ext_of_sieve (A ⊗ 𝟙_ _ ⊗ B).mem
+      fun T _ _ a d h mb ↦ by
+        obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
         obtain ⟨s₁, h₁⟩ := exists_transition_eq_sub A T
         obtain ⟨s₂, h₂⟩ := exists_transition_eq_sub B T
         rw [localLabel_comp _ _ a b d hb (hb.symm.trans h)]
@@ -467,6 +475,28 @@ lemma localLabel_associator_inv {A B D : Obj.{v} J (quotientGroupoid K) U} ⦃T 
   refine (localLabel_inv (α_ A B D).hom a b h).trans ?_
   simp only [localLabel_associator_hom, neg_add, neg_transition]
 
+/-- The labels of the inverse left unitor are transition sections. -/
+@[simp]
+lemma localLabel_leftUnitor_inv {A : Obj.{v} J (quotientGroupoid K) U} ⦃T : C⦄ ⦃i : A.ι⦄
+    ⦃p : PUnit × A.ι⦄ (b : T ⟶ A.X i) (a : T ⟶ pullback (𝟙 U) (A.f p.2))
+    (h : b ≫ A.f i = a ≫ tensorCover (tensorUnit J K U) A p) :
+    localLabel (λ_ A).inv b a h = transition A b (a ≫ pullback.snd _ _)
+        (by simpa only [Category.assoc, ← pullback.condition] using h) := by
+  rw [← IsIso.Iso.inv_hom]
+  refine (localLabel_inv (λ_ A).hom b a h).trans ?_
+  simp only [localLabel_leftUnitor_hom, neg_transition]
+
+/-- The labels of the inverse right unitor are transition sections. -/
+@[simp]
+lemma localLabel_rightUnitor_inv {A : Obj.{v} J (quotientGroupoid K) U} ⦃T : C⦄ ⦃i : A.ι⦄
+    ⦃p : A.ι × PUnit⦄ (b : T ⟶ A.X i) (a : T ⟶ pullback (A.f p.1) (𝟙 U))
+    (h : b ≫ A.f i = a ≫ tensorCover A (tensorUnit J K U) p) :
+    localLabel (ρ_ A).inv b a h = transition A b (a ≫ pullback.fst _ _)
+        (by simpa only [Category.assoc] using h) := by
+  rw [← IsIso.Iso.inv_hom]
+  refine (localLabel_inv (ρ_ A).hom b a h).trans ?_
+  simp only [localLabel_rightUnitor_hom, neg_transition]
+
 private lemma localLabel_braidingHom {A B : Obj.{v} J (quotientGroupoid K) U} ⦃T : C⦄
     ⦃p : A.ι × B.ι⦄ ⦃p' : B.ι × A.ι⦄ (a : T ⟶ pullback (A.f p.1) (B.f p.2))
     (b : T ⟶ pullback (B.f p'.1) (A.f p'.2))
@@ -481,8 +511,11 @@ private lemma localLabel_braidingHom {A B : Obj.{v} J (quotientGroupoid K) U} �
 /-- The braiding of `h¹/h⁰(K)` over `U` is the commutativity morphism of addition. -/
 instance braidedCategory : BraidedCategory (Obj.{v} J (quotientGroupoid K) U) where
   braiding A B := asIso (X := A ⊗ B) (Y := B ⊗ A) (braidingHom A B)
-  braiding_naturality_right A B B' ψ := hom_ext_of_obj (A ⊗ B') (B ⊗ A) A A
-    fun T _ _ a d h _ b hb _ c hc _ _ _ _ _ _ ↦ by
+  braiding_naturality_right A B B' ψ := hom_ext_of_sieve
+    (J.intersection_covering (A ⊗ B').mem (B ⊗ A).mem)
+    fun T _ _ a d h ⟨mb, mc⟩ ↦ by
+      obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+      obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
       obtain ⟨s₁, h₁⟩ := exists_transition_eq_sub A T
       obtain ⟨s₂, t₂, hs₂, ht₂, h₂⟩ := exists_localLabel_eq_sub ψ T
       rw [localLabel_comp _ _ a b d hb (hb.symm.trans h),
@@ -490,8 +523,11 @@ instance braidedCategory : BraidedCategory (Obj.{v} J (quotientGroupoid K) U) wh
       simp only [localLabel_whiskerLeft, localLabel_whiskerRight, asIso_hom,
         localLabel_braidingHom, *]
       abel
-  braiding_naturality_left {A A'} φ B := hom_ext_of_obj (A' ⊗ B) (B ⊗ A) A A
-    fun T _ _ a d h _ b hb _ c hc _ _ _ _ _ _ ↦ by
+  braiding_naturality_left {A A'} φ B := hom_ext_of_sieve
+    (J.intersection_covering (A' ⊗ B).mem (B ⊗ A).mem)
+    fun T _ _ a d h ⟨mb, mc⟩ ↦ by
+      obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+      obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
       obtain ⟨s₁, t₁, hs₁, ht₁, h₁⟩ := exists_localLabel_eq_sub φ T
       obtain ⟨s₂, h₂⟩ := exists_transition_eq_sub B T
       rw [localLabel_comp _ _ a b d hb (hb.symm.trans h),
@@ -499,8 +535,14 @@ instance braidedCategory : BraidedCategory (Obj.{v} J (quotientGroupoid K) U) wh
       simp only [localLabel_whiskerLeft, localLabel_whiskerRight, asIso_hom,
         localLabel_braidingHom, *]
       abel
-  hexagon_forward A B D := hom_ext_of_obj (A ⊗ B ⊗ D) ((B ⊗ D) ⊗ A) ((B ⊗ A) ⊗ D) (B ⊗ A ⊗ D)
-    fun T _ _ a d h _ b hb _ c hc _ b' hb' _ c' hc' ↦ by
+  hexagon_forward A B D := hom_ext_of_sieve
+    (J.intersection_covering (J.intersection_covering (A ⊗ B ⊗ D).mem ((B ⊗ D) ⊗ A).mem)
+      (J.intersection_covering ((B ⊗ A) ⊗ D).mem (B ⊗ A ⊗ D).mem))
+    fun T _ _ a d h ⟨⟨mb, mc⟩, mb', mc'⟩ ↦ by
+      obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+      obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
+      obtain ⟨_, b', hb'⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb'
+      obtain ⟨_, c', hc'⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc'
       obtain ⟨s₁, h₁⟩ := exists_transition_eq_sub A T
       obtain ⟨s₂, h₂⟩ := exists_transition_eq_sub B T
       obtain ⟨s₃, h₃⟩ := exists_transition_eq_sub D T
@@ -512,8 +554,14 @@ instance braidedCategory : BraidedCategory (Obj.{v} J (quotientGroupoid K) U) wh
         asIso_hom, localLabel_braidingHom, transition_tensorObj, tensorObj_f, tensorCover,
         Category.assoc, *]
       abel
-  hexagon_reverse A B D := hom_ext_of_obj ((A ⊗ B) ⊗ D) (D ⊗ A ⊗ B) (A ⊗ D ⊗ B) ((A ⊗ D) ⊗ B)
-    fun T _ _ a d h _ b hb _ c hc _ b' hb' _ c' hc' ↦ by
+  hexagon_reverse A B D := hom_ext_of_sieve
+    (J.intersection_covering (J.intersection_covering ((A ⊗ B) ⊗ D).mem (D ⊗ A ⊗ B).mem)
+      (J.intersection_covering (A ⊗ D ⊗ B).mem ((A ⊗ D) ⊗ B).mem))
+    fun T _ _ a d h ⟨⟨mb, mc⟩, mb', mc'⟩ ↦ by
+      obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
+      obtain ⟨_, c, hc⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc
+      obtain ⟨_, b', hb'⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb'
+      obtain ⟨_, c', hc'⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mc'
       obtain ⟨s₁, h₁⟩ := exists_transition_eq_sub A T
       obtain ⟨s₂, h₂⟩ := exists_transition_eq_sub B T
       obtain ⟨s₃, h₃⟩ := exists_transition_eq_sub D T
@@ -541,7 +589,9 @@ lemma localLabel_braiding_hom {A B : Obj.{v} J (quotientGroupoid K) U} ⦃T : C�
 
 /-- Addition on the sections of `h¹/h⁰(K)` over `U` is symmetric. -/
 instance symmetricCategory : SymmetricCategory (Obj.{v} J (quotientGroupoid K) U) where
-  symmetry A B := hom_ext_of_obj (B ⊗ A) A A A fun T _ _ a d h _ b hb _ _ _ _ _ _ _ _ _ ↦ by
+  symmetry A B := hom_ext_of_sieve (B ⊗ A).mem
+    fun T _ _ a d h mb ↦ by
+    obtain ⟨_, b, hb⟩ := (Sieve.mem_ofArrows_iff _ _ _).1 mb
     obtain ⟨s₁, h₁⟩ := exists_transition_eq_sub A T
     obtain ⟨s₂, h₂⟩ := exists_transition_eq_sub B T
     rw [localLabel_comp _ _ a b d hb (hb.symm.trans h)]
@@ -551,7 +601,7 @@ instance symmetricCategory : SymmetricCategory (Obj.{v} J (quotientGroupoid K) U
 /-- The braiding of an object with itself is the identity: addition on the sections of `h¹/h⁰(K)`
 over `U` is strictly commutative. -/
 @[simp]
-lemma braiding_self (A : Obj.{v} J (quotientGroupoid K) U) : (β_ A A).hom = 𝟙 (A ⊗ A) :=
+lemma braiding_self_hom (A : Obj.{v} J (quotientGroupoid K) U) : (β_ A A).hom = 𝟙 (A ⊗ A) :=
   hom_ext fun T _ _ a b h ↦ by
     obtain ⟨s, hs⟩ := exists_transition_eq_sub A T
     simp only [localLabel_braiding_hom, localLabel_id, transition_tensorObj, hs]
