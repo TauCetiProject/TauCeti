@@ -21,8 +21,10 @@ an object with `Ext¹(Θ j, Y) = 0` for all `j`. If `X` has a finite flag with f
 for all `j ≠ i`, then `dim Hom(X, Y)` is the number of factors `Θ i` times `dim Hom(Θ i, Y)`. So
 this number does not depend on the flag if `Hom(Θ i, Y)` is nonzero and finite-dimensional.
 
-In a highest weight category this computes the multiplicity `(X : Δ(i))` of a standard object as
-`dim Hom(X, ∇(i))`. The family `Θ` can be infinite.
+In a highest weight category, let `Θ` be the family of standard objects `Δ(j)` and let `Y` be the
+costandard object `∇(i)`. Then `dim Hom(X, ∇(i))` is the multiplicity `(X : Δ(i))` times
+`dim Hom(Δ(i), ∇(i))`. If `dim Hom(Δ(i), ∇(i)) = 1`, for example over a splitting field, then
+`(X : Δ(i)) = dim Hom(X, ∇(i))`. The family `Θ` can be infinite.
 
 ## Main results
 
