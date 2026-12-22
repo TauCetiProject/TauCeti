@@ -36,9 +36,11 @@ descends to an associative, unital, `R`-bilinear product
 `HHᵖ(A, A) × HH^q(A, A) → HH^{p+q}(A, A)` on Hochschild cohomology, which computes the class of
 `f ∪ g` from the classes of the cocycles `f` and `g`; it is an instance of the general product on
 the cohomology of cochain complexes of modules,
-`TauCeti.CochainComplex.moduleCatHomologyMap₂`. For a commutative algebra, the classes of cup
-products `D₁ ∪ ⋯ ∪ Dₙ` of derivations are the images of polyvector fields under the
-Hochschild–Kostant–Rosenberg map.
+`TauCeti.CochainComplex.moduleCatHomologyMap₂`. For derivations `D₁, …, Dₙ` of a commutative
+algebra, the Hochschild–Kostant–Rosenberg map `TauCeti.hkrMap` sends the polyvector field
+`D₁ ∧ ⋯ ∧ Dₙ` to a cocycle in the class of `n! · (D₁ ∪ ⋯ ∪ Dₙ)`. When `n!` is invertible in `R`, the
+multiple `TauCeti.normalizedHKRMap` by `1 / n!` sends it to a cocycle in the class of
+`D₁ ∪ ⋯ ∪ Dₙ`.
 
 ## Main definitions
 
