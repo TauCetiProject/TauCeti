@@ -27,6 +27,8 @@ element of `T` has a multiple in `S`. This is the converse of Mathlib's
   one at `S ≤ T` when every element of `T` has a multiple in `S`.
 * `IsLocalizedModule.bijective_iff_forall_isUnit`: a localization map at `S` is bijective exactly
   when every element of `S` acts invertibly on its source.
+* `IsLocalizedModule.isUnit_algebraMap_end`: an element acting invertibly on a module acts
+  invertibly on its localizations.
 -/
 
 public section
@@ -86,5 +88,15 @@ theorem bijective_iff_forall_isUnit (S : Submonoid R) (f : M →ₗ[R] M')
     convert (linearEquiv S (LinearMap.id : M →ₗ[R] M) f).bijective using 1
     ext x
     simpa using (linearEquiv_apply S (LinearMap.id : M →ₗ[R] M) f x).symm
+
+/-- If `r` acts invertibly on `M`, it acts invertibly on every localization of `M`. -/
+theorem isUnit_algebraMap_end (S : Submonoid R) (f : M →ₗ[R] M') [IsLocalizedModule S f] {r : R}
+    (h : IsUnit (algebraMap R (Module.End R M) r)) :
+    IsUnit (algebraMap R (Module.End R M') r) := by
+  rw [Module.End.isUnit_iff] at h ⊢
+  have : algebraMap R (Module.End R M') r = map S f f (algebraMap R (Module.End R M) r) := by
+    rw [Module.algebraMap_end_eq_smul_id, Module.algebraMap_end_eq_smul_id, map_smul, map_id]
+  rw [this]
+  exact ⟨map_injective S f f _ h.1, map_surjective S f f _ h.2⟩
 
 end IsLocalizedModule
