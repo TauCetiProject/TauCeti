@@ -11,7 +11,6 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.CocharacterClass.Bas
 public import TauCeti.Algebra.Bialgebra.MonoidAlgebra.BaseChange
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.AlgEquiv
 public import TauCeti.FieldTheory.Galois.FixedField
-import TauCeti.Algebra.TensorProduct.Galois
 import Mathlib.Topology.Algebra.OpenSubgroup
 
 /-!
@@ -162,20 +161,15 @@ section FieldOfDefinition
 
 variable {k K : Type u} [Field k] [Field K] [Algebra k K] {H G : CommHopfAlgCat.{u} k}
 
-/-- Over an integral field extension, the stabilizer of a cocharacter class of a finite-type
-group is open in the Krull topology. -/
-theorem isOpen_stabilizer [Algebra.IsIntegral k K] [Algebra.FiniteType k H]
-    (X : CocharacterClass (baseChange (K := K) H)) :
-    IsOpen (MulAction.stabilizer Gal(K/k) X : Set Gal(K/k)) := by
-  classical
-  refine CocharacterClass.induction_on X fun μ ↦ ?_
-  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := H)
-  let e := AddMonoidAlgebra.scalarTensorBialgEquiv k K (G := ℤ)
-  let U (h : s) : OpenSubgroup Gal(K/k) :=
-    ⟨MulAction.stabilizer Gal(K/k) (e.symm (μ.hom (1 ⊗ₜ (h : H)))),
-      ScalarAut.stabilizer_isOpen_of_isIntegral _⟩
-  refine Subgroup.isOpen_mono (H₁ := (OpenSubgroup.iInfOfFinite U).toSubgroup)
-    ?_ (OpenSubgroup.iInfOfFinite U).isOpen
+/-- **A cocharacter defined over an intermediate field represents a class preserved by the
+automorphisms fixing that field.** The cocharacter `μ` is defined over `F` when the Laurent
+polynomials `μ (1 ⊗ h)` have coefficients in `F`, which only has to be checked for `h` in a
+generating set of the coordinate algebra. -/
+theorem fixingSubgroup_le_stabilizer_ofHom {F : IntermediateField k K} {s : Set H}
+    (hs : Algebra.adjoin k s = ⊤)
+    {μ : baseChange (K := K) H ⟶ CommHopfAlgCat.of K (LaurentPolynomial K)}
+    (hμ : ∀ h ∈ s, ∀ n, (μ.hom (1 ⊗ₜ h)).coeff n ∈ F) :
+    F.fixingSubgroup ≤ MulAction.stabilizer Gal(K/k) (ofHom μ) := by
   intro σ hσ
   rw [MulAction.mem_stabilizer_iff, smul_ofHom]
   apply congrArg ofHom
@@ -185,10 +179,44 @@ theorem isOpen_stabilizer [Algebra.IsIntegral k K] [Algebra.FiniteType k H]
   apply AlgHom.ext_of_adjoin_eq_top hs
   intro h hh
   simp only [AlgHom.liftEquiv_symm_apply, BialgHom.coe_toAlgHom]
-  rw [scalarConjCocharacter_hom_one_tmul σ μ h, ← AddMonoidAlgebra.scalarTensorBialgEquiv_smul_symm]
-  have hfix : σ • e.symm (μ.hom (1 ⊗ₜ h)) = e.symm (μ.hom (1 ⊗ₜ h)) :=
-    MulAction.mem_stabilizer_iff.mp (Subgroup.mem_iInf.mp hσ ⟨h, hh⟩)
-  rw [hfix, BialgEquiv.apply_symm_apply]
+  rw [scalarConjCocharacter_hom_one_tmul σ μ h]
+  ext n
+  rw [AddMonoidAlgebra.coeff_mapRingEquiv]
+  exact (IntermediateField.mem_fixingSubgroup_iff _ _).mp hσ _ (hμ h hh n)
+
+/-- **A cocharacter with integral coefficients is defined over a finite extension**, for a group of
+finite type: on some generating set of the coordinate algebra, the Laurent polynomials `μ (1 ⊗ h)`
+have coefficients in one finite subextension. The extension `K` may be transcendental over `k`, as
+`ℂ` over `ℚ` is. -/
+theorem exists_finiteDimensional_forall_coeff_mem [Algebra.FiniteType k H]
+    {μ : baseChange (K := K) H ⟶ CommHopfAlgCat.of K (LaurentPolynomial K)}
+    (hμ : ∀ (h : H) n, IsIntegral k ((μ.hom (1 ⊗ₜ h)).coeff n)) :
+    ∃ (F : IntermediateField k K) (s : Set H), FiniteDimensional k F ∧ Algebra.adjoin k s = ⊤ ∧
+      ∀ h ∈ s, ∀ n, (μ.hom (1 ⊗ₜ h)).coeff n ∈ F := by
+  classical
+  obtain ⟨s, hs⟩ := Algebra.FiniteType.out (R := k) (A := H)
+  let S : Finset K := s.biUnion fun h ↦
+    (μ.hom (1 ⊗ₜ h)).coeff.support.image (μ.hom (1 ⊗ₜ h)).coeff
+  have hS : ∀ x ∈ S, IsIntegral k x := fun x hx ↦ by
+    obtain ⟨h, -, hx⟩ := Finset.mem_biUnion.mp hx
+    obtain ⟨n, -, rfl⟩ := Finset.mem_image.mp hx
+    exact hμ h n
+  refine ⟨IntermediateField.adjoin k (S : Set K), s,
+    IntermediateField.finiteDimensional_adjoin hS, hs, fun h hh n ↦ ?_⟩
+  by_cases hn : (μ.hom (1 ⊗ₜ h)).coeff n = 0
+  · exact hn ▸ zero_mem _
+  · exact IntermediateField.subset_adjoin _ _ (Finset.mem_biUnion.mpr
+      ⟨h, hh, Finset.mem_image_of_mem _ (Finsupp.mem_support_iff.mpr hn)⟩)
+
+/-- Over an integral field extension, the stabilizer of a cocharacter class of a finite-type
+group is open in the Krull topology. -/
+theorem isOpen_stabilizer [Algebra.IsIntegral k K] [Algebra.FiniteType k H]
+    (X : CocharacterClass (baseChange (K := K) H)) :
+    IsOpen (MulAction.stabilizer Gal(K/k) X : Set Gal(K/k)) := by
+  refine CocharacterClass.induction_on X fun μ ↦ ?_
+  obtain ⟨F, s, _, hs, hF⟩ := exists_finiteDimensional_forall_coeff_mem (μ := μ)
+    fun _ _ ↦ Algebra.IsIntegral.isIntegral _
+  exact Subgroup.isOpen_mono (fixingSubgroup_le_stabilizer_ofHom hs hF) F.fixingSubgroup_isOpen
 
 /-- The field of definition of a cocharacter class after base change is the fixed field of its
 stabilizer in the automorphism group of the extension. -/
