@@ -15,10 +15,10 @@ import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 The level-`m` energy of a function `f` on the plane is the Dirichlet energy of the level network
 `levelNetwork m` at the values of `f` on the vertices `V_m`,
 `E_m(f) = (5/3)^m ∑ (f(x) - f(y))^2`, summed over the edges of level `m`, each edge once
-(`energy_eq_sum_edges`). It depends only on the values on `V_m`, is nonnegative and homogeneous of
-degree two, and vanishes exactly at the functions constant on `V_m`, because the level graph is
-connected. At level `0` it is the sum of the squared differences along the three sides of the
-triangle (`energy_zero`).
+(`energy_eq_sum_edges`). It depends only on the values on `V_m`, is a nonnegative quadratic form
+(`energy_smul`, `energy_add`), and vanishes exactly at the functions constant on `V_m`, because
+the level graph is connected. At level `0` it is the sum of the squared differences along the
+three sides of the triangle (`energy_zero`).
 
 The renormalisation factor `5/3` comes from the computation on one cell. Let `g` be a function on
 the plane, write `qᵢ` for the midpoint of the side opposite the corner `pᵢ`, and `dᵢ` for the
@@ -109,11 +109,28 @@ theorem energy_congr {m : ℕ} {f g : Plane → ℝ} (h : Set.EqOn f g (vertices
 theorem energy_const (m : ℕ) (c : ℝ) : energy m (fun _ ↦ c) = 0 :=
   (levelNetwork m).dirichletEnergy_const c
 
+/-- The zero function has zero energy. -/
+@[simp]
+theorem energy_zero_right (m : ℕ) : energy m 0 = 0 :=
+  (levelNetwork m).dirichletEnergy_zero
+
 /-- The level energy is quadratic: scaling `f` by `c` scales its energy by `c ^ 2`. -/
 @[simp]
 theorem energy_smul (m : ℕ) (c : ℝ) (f : Plane → ℝ) :
     energy m (c • f) = c ^ 2 * energy m f :=
   (levelNetwork m).dirichletEnergy_smul c _
+
+/-- **The level energy of a sum.** The cross term is twice `(5/3)^m` times the sum, over the edges
+`s(x, y)` of level `m`, of the products `(f(x) - f(y)) (g(x) - g(y))` of the differences. -/
+theorem energy_add (m : ℕ) (f g : Plane → ℝ) :
+    energy m (f + g) = energy m f + energy m g + 2 * ((5 / 3 : ℝ) ^ m *
+      ∑ e ∈ edges m, Sym2.lift ⟨fun x y ↦ (f x - f y) * (g x - g y), fun _ _ ↦ by ring⟩ e) := by
+  simp only [energy_eq_sum_edges, mul_sum, ← sum_add_distrib]
+  refine sum_congr rfl fun e _ ↦ ?_
+  induction e using Sym2.ind with
+  | _ x y =>
+    simp only [Sym2.lift_mk, Pi.add_apply]
+    ring
 
 /-- The level energy sees only differences: adding a constant does not change it. -/
 @[simp]
