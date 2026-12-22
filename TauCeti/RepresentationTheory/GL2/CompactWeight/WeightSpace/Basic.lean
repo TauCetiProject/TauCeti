@@ -8,6 +8,10 @@ module
 public import TauCeti.RepresentationTheory.GKModule.Schur
 public import TauCeti.RepresentationTheory.GL2.CompactCartan.Orthogonal
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.Lie.GeneralLinear.Basic
+import TauCeti.Analysis.Fourier.AddCircle
+import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
+import TauCeti.LinearAlgebra.Matrix.OrthogonalGroup.FinTwo.Circle
 
 /-!
 # Compact weight spaces of `(𝔤𝔩₂(ℂ), O(2))`-modules
@@ -16,7 +20,8 @@ The compact weight space of weight `ℓ ∈ ℤ` of a `(𝔤𝔩₂(ℂ), O(2))`
 on which every rotation `g ∈ SO(2)` acts by `z(g) ^ ℓ`, where `z(g)` is the phase
 (`TauCeti.orthogonalPhase`), so that `r_θ` acts by `e^{iℓθ}`. In the compact Cartan basis, `X_c`
 raises weights by `2`, `Y_c` lowers them by `2`, and the reflection `A = diag(1, -1)` interchanges
-`ℓ` and `-ℓ`.
+`ℓ` and `-ℓ`. Like `TauCeti.compactWeightSpace` for `GL₂(ℂ)`, it is defined as a joint eigenspace
+of the rotations `r_θ`, so the compact weight spaces are independent.
 
 The identity matrix and the Casimir operator commute with `𝔤𝔩₂(ℂ)` and with `O(2)`, so by Schur's
 lemma they act on an irreducible admissible module by scalars `μ` and `c`. Write
@@ -34,6 +39,7 @@ scalars `(k - ℓ) (k + ℓ - 2) / 4` and `(k + ℓ) (k - ℓ - 2) / 4`, those o
 
 ## Main results
 
+* `TauCeti.GKModule.iSupIndep_compactWeightSpace`: the compact weight spaces are independent.
 * `TauCeti.GKModule.IsIrreducible.exists_one_lie_eq_smul`,
   `TauCeti.GKModule.IsIrreducible.exists_gl2Casimir_eq_smul`: the central and Casimir scalars.
 * `TauCeti.GKModule.HasCompactWeights.lie_compactCartanX_lie_compactCartanY`,
@@ -65,34 +71,42 @@ variable {V : Type*} [AddCommGroup V] [Module ℂ V] [LieRingModule (Matrix (Fin
 /-! ### The compact weight spaces -/
 
 /-- The **compact weight space** of weight `ℓ ∈ ℤ` of a `(𝔤𝔩₂(ℂ), O(2))`-module: the vectors on
-which every rotation `g ∈ SO(2)` acts by `z(g) ^ ℓ`, so that `r_θ` acts by `e^{iℓθ}`. -/
-def compactWeightSpace (ℓ : ℤ) : Submodule ℂ V where
-  carrier := {v | ∀ g : orthogonalGroup (Fin 2) ℝ, (g : Matrix (Fin 2) (Fin 2) ℝ).det = 1 →
-    M.ρ g v = orthogonalPhase g ^ ℓ • v}
-  add_mem' hv hw g hg := by rw [map_add, hv g hg, hw g hg, smul_add]
-  zero_mem' g _ := by rw [map_zero, smul_zero]
-  smul_mem' c v hv g hg := by rw [map_smul, hv g hg, smul_comm]
+which every rotation `r_θ` acts by `e^{iℓθ}`, equivalently every `g ∈ SO(2)` acts by `z(g) ^ ℓ`
+(`TauCeti.GKModule.mem_compactWeightSpace_iff`). -/
+def compactWeightSpace (ℓ : ℤ) : Submodule ℂ V :=
+  ⨅ θ : ℝ, Module.End.eigenspace (M.ρ (orthogonalRotation θ)) (exp (ℓ * θ * I))
 
 variable {M} {ℓ : ℤ} {v : V}
-
-/-- Membership in a compact weight space. -/
-theorem mem_compactWeightSpace_iff :
-    v ∈ M.compactWeightSpace ℓ ↔ ∀ g : orthogonalGroup (Fin 2) ℝ,
-      (g : Matrix (Fin 2) (Fin 2) ℝ).det = 1 → M.ρ g v = orthogonalPhase g ^ ℓ • v :=
-  Iff.rfl
 
 /-- The rotation `r_θ` acts on the compact weight space of weight `ℓ` by `e^{iℓθ}`. -/
 theorem ρ_orthogonalRotation_of_mem_compactWeightSpace (hv : v ∈ M.compactWeightSpace ℓ) (θ : ℝ) :
     M.ρ (orthogonalRotation θ) v = exp (ℓ * (θ * I)) • v := by
-  rw [mem_compactWeightSpace_iff.1 hv _ (det_orthogonalRotation θ),
-    orthogonalPhase_orthogonalRotation, exp_intCast_mul]
+  rw [← mul_assoc]
+  exact Module.End.mem_eigenspace_iff.1 (Submodule.mem_iInf _ |>.1 hv θ)
+
+/-- Membership in a compact weight space: every `g ∈ SO(2)` acts by `z(g) ^ ℓ`. -/
+theorem mem_compactWeightSpace_iff :
+    v ∈ M.compactWeightSpace ℓ ↔ ∀ g : orthogonalGroup (Fin 2) ℝ,
+      (g : Matrix (Fin 2) (Fin 2) ℝ).det = 1 → M.ρ g v = orthogonalPhase g ^ ℓ • v := by
+  refine ⟨fun hv g hg ↦ ?_, fun hv ↦ Submodule.mem_iInf _ |>.2 fun θ ↦ ?_⟩
+  · obtain ⟨z, hz, rfl⟩ := exists_circleRotation_eq hg
+    rw [← hz, circleRotation_apply, ρ_orthogonalRotation_of_mem_compactWeightSpace hv,
+      exp_intCast_mul, ← Circle.coe_exp, Circle.exp_arg]
+  · rw [Module.End.mem_eigenspace_iff, hv _ (det_orthogonalRotation θ),
+      orthogonalPhase_orthogonalRotation, ← exp_intCast_mul, mul_assoc]
+
+variable (M) in
+/-- **The compact weight spaces are independent.** -/
+theorem iSupIndep_compactWeightSpace : iSupIndep M.compactWeightSpace :=
+  (iSupIndep_iInf_eigenspace fun θ : ℝ ↦ M.ρ (orthogonalRotation θ)).comp
+    injective_exp_intCast_mul_mul_I
 
 /-- **The reflection interchanges opposite weights**: `A = diag(1, -1)` maps the compact weight
 space of `ℓ` into that of `-ℓ`. -/
 theorem ρ_orthogonalDiagonalReflection_mem_compactWeightSpace
     (hv : v ∈ M.compactWeightSpace ℓ) :
     M.ρ (orthogonalDiagonalReflection ℝ 1) v ∈ M.compactWeightSpace (-ℓ) := by
-  intro g hg
+  refine mem_compactWeightSpace_iff.2 fun g hg ↦ ?_
   let A : orthogonalGroup (Fin 2) ℝ := orthogonalDiagonalReflection ℝ 1
   have hA : A * A = 1 := orthogonalDiagonalReflection_mul_self ..
   have hdet : ((A * g * A : orthogonalGroup (Fin 2) ℝ) : Matrix (Fin 2) (Fin 2) ℝ).det = 1 := by
@@ -102,7 +116,8 @@ theorem ρ_orthogonalDiagonalReflection_mem_compactWeightSpace
     simp [A]
   have h : g * A = A * (A * g * A) := by
     rw [← mul_assoc, ← mul_assoc, hA, one_mul]
-  rw [← mul_apply_eq_comp, ← map_mul, h, map_mul, mul_apply_eq_comp, hv _ hdet, hz,
+  rw [← mul_apply_eq_comp, ← map_mul, h, map_mul, mul_apply_eq_comp,
+    mem_compactWeightSpace_iff.1 hv _ hdet, hz,
     map_smul, _root_.inv_zpow, ← _root_.zpow_neg]
 
 /-- The reflection `A = diag(1, -1)` acts by an involution. -/
@@ -115,16 +130,18 @@ theorem ρ_orthogonalDiagonalReflection_apply_self (M : GKModule (orthogonalAd (
 /-- `X_c` raises compact weights by `2`. -/
 theorem lie_compactCartanX_mem_compactWeightSpace (hv : v ∈ M.compactWeightSpace ℓ) :
     ⁅compactCartanX, v⁆ ∈ M.compactWeightSpace (ℓ + 2) := by
-  intro g hg
-  rw [M.map_lie, orthogonalAd_compactCartanX_of_det_eq_one hg, hv g hg, smul_lie, lie_smul,
+  refine mem_compactWeightSpace_iff.2 fun g hg ↦ ?_
+  rw [M.map_lie, orthogonalAd_compactCartanX_of_det_eq_one hg,
+    mem_compactWeightSpace_iff.1 hv g hg, smul_lie, lie_smul,
     smul_smul, zpow_add₀ (orthogonalPhase_ne_zero g), mul_comm]
   norm_cast
 
 /-- `Y_c` lowers compact weights by `2`. -/
 theorem lie_compactCartanY_mem_compactWeightSpace (hv : v ∈ M.compactWeightSpace ℓ) :
     ⁅compactCartanY, v⁆ ∈ M.compactWeightSpace (ℓ - 2) := by
-  intro g hg
-  rw [M.map_lie, orthogonalAd_compactCartanY_of_det_eq_one hg, hv g hg, smul_lie, lie_smul,
+  refine mem_compactWeightSpace_iff.2 fun g hg ↦ ?_
+  rw [M.map_lie, orthogonalAd_compactCartanY_of_det_eq_one hg,
+    mem_compactWeightSpace_iff.1 hv g hg, smul_lie, lie_smul,
     smul_smul, zpow_sub₀ (orthogonalPhase_ne_zero g), mul_comm, div_eq_mul_inv, inv_pow]
   norm_cast
 
@@ -178,7 +195,8 @@ theorem IsIrreducible.exists_one_lie_eq_smul (hM : M.IsIrreducible)
   hM.exists_forall_apply_eq_smul hadm
     { LieModule.toEnd ℂ (Matrix (Fin 2) (Fin 2) ℂ) V 1 with
       map_lie' := fun {x v} ↦ by
-        simpa using one_lie_lie x v
+        simpa using LinearMap.congr_fun (LieModule.commute_toEnd_of_mem_center_left V
+          (one_mem_center_matrix ℂ (Fin 2)) x).eq v
       map_ρ := fun g v ↦ (M.ρ_one_lie g v).symm }
 
 /-- **The Casimir scalar**: the Casimir operator acts by a scalar on an irreducible admissible
@@ -207,12 +225,6 @@ namespace HasCompactWeights
 
 variable (h : M.HasCompactWeights)
 include h
-
-/-- The compact weight spaces are independent, as eigenspaces of `H_c`. -/
-theorem iSupIndep_compactWeightSpace : iSupIndep M.compactWeightSpace :=
-  ((Module.End.eigenspaces_iSupIndep (LieModule.toEnd ℂ _ V compactCartanH)).comp
-    (Int.cast_injective (α := ℂ))).mono fun _ _ hv ↦
-      Module.End.mem_eigenspace_iff.2 (h.lie_compactCartanH hv)
 
 /-- **Lowering then raising**: when the Casimir operator is `k (k - 2) / 4`, `X_c Y_c` acts on the
 compact weight space of weight `ℓ` by `(k - ℓ) (k + ℓ - 2) / 4`. -/

@@ -73,8 +73,9 @@ private theorem apply_orthogonalRotationTangent
     let L : Matrix (Fin 2) (Fin 2) ℝ →L[ℝ] Matrix (Fin 2) (Fin 2) ℂ :=
       (Complex.ofRealAm.mapMatrix (m := Fin 2)).toLinearMap.toContinuousLinearMap
     have hL : (fun g : orthogonalGroup (Fin 2) ℝ ↦
-        (orthogonalComplexMatrix g : Matrix (Fin 2) (Fin 2) ℂ)) = L ∘ Subtype.val :=
-      funext coe_orthogonalComplexMatrix
+        (orthogonalComplexMatrix g : Matrix (Fin 2) (Fin 2) ℂ)) = L ∘ Subtype.val := by
+      funext g
+      simp [L, coe_orthogonalComplexMatrix]
     rw [hL]
     exact (L.contMDiff.comp Unitary.contMDiff_val).mdifferentiable (by simp) 1
   rw [hι]
@@ -139,7 +140,8 @@ theorem IsCompatible.hasCompactWeights (hM : M.IsCompatible ι)
     have hmem (j) : (b j : V) ∈ M.compactWeightSpace (a j ()) := by
       refine mem_compactWeightSpace_iff.2 fun g hg ↦ ?_
       obtain ⟨z, hz, rfl⟩ := exists_circleRotation_eq hg
-      simpa [hτv, hz] using congrArg Subtype.val (hb (fun _ ↦ z) j)
+      rw [← hz]
+      simpa [hτv] using congrArg Subtype.val (hb (fun _ ↦ z) j)
     have hspan : (⟨v, hv⟩ : σ.toSubmodule) ∈ Submodule.span ℂ (Set.range b) := by
       rw [b.span_eq]
       exact Submodule.mem_top

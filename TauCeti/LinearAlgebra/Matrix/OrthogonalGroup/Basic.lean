@@ -125,8 +125,8 @@ theorem orthogonalDiagonalReflection_mul_self (i : n) :
   by_cases hj : j = i <;> simp [hj]
 
 variable {R} in
-/-- An orthogonal matrix of determinant `-1` is an orthogonal matrix of determinant `1` followed by
-the diagonal reflection negating the coordinate `i`. -/
+/-- An orthogonal matrix of determinant `-1` is an orthogonal matrix of determinant `1` times the
+diagonal reflection negating the coordinate `i`. -/
 theorem exists_eq_mul_orthogonalDiagonalReflection {g : Matrix.orthogonalGroup n R}
     (hg : (g : Matrix n n R).det = -1) (i : n) :
     ∃ r : Matrix.orthogonalGroup n R, (r : Matrix n n R).det = 1 ∧

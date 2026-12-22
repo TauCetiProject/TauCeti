@@ -49,13 +49,16 @@ def circleRotation : Circle →* orthogonalGroup (Fin 2) ℝ where
     refine Subtype.ext ?_
     simp
 
+/-- The rotation of phase `z` is the rotation by the angle `arg z`. -/
+@[simp]
+theorem circleRotation_apply (z : Circle) : circleRotation z = orthogonalRotation (arg z) := by
+  rfl
+
 /-- The matrix of the rotation of phase `z = x + iy` is `!![x, y; -y, x]`. -/
 theorem coe_circleRotation (z : Circle) :
     (circleRotation z : Matrix (Fin 2) (Fin 2) ℝ) =
       !![(z : ℂ).re, (z : ℂ).im; -(z : ℂ).im, (z : ℂ).re] := by
-  have h : (orthogonalRotation (arg z) : Matrix (Fin 2) (Fin 2) ℝ) = _ :=
-    coe_orthogonalRotation _
-  refine h.trans ?_
+  rw [circleRotation_apply, coe_orthogonalRotation]
   have hz := Circle.norm_coe z
   rw [Complex.cos_arg (Circle.coe_ne_zero z), Complex.sin_arg, hz, div_one, div_one]
 
