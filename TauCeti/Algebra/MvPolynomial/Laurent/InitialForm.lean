@@ -96,7 +96,7 @@ theorem coeff_initialForm_of_forall_le
 
 /-- The coefficient of the initial form at an exponent of larger weight than some exponent of `f`
 is `0`. -/
-theorem coeff_initialForm_of_lt {β : K →₀ ℤ} (hβ : β ∈ f.coeff.support)
+theorem coeff_initialForm_eq_zero_of_lt {β : K →₀ ℤ} (hβ : β ∈ f.coeff.support)
     (h : Finsupp.weight ν β < Finsupp.weight ν α) : (initialForm ν f).coeff α = 0 := by
   classical
   rw [coeff_initialForm]
@@ -115,7 +115,7 @@ theorem mem_support_initialForm_iff :
     push Not at h
     obtain ⟨β, hβ, hlt⟩ := h
     rw [Finsupp.mem_support_iff, not_not]
-    exact coeff_initialForm_of_lt hβ hlt
+    exact coeff_initialForm_eq_zero_of_lt hβ hlt
 
 theorem support_initialForm_subset : (initialForm ν f).coeff.support ⊆ f.coeff.support :=
   fun _ h ↦ (mem_support_initialForm_iff.1 h).1
