@@ -8,17 +8,20 @@ module
 public import TauCeti.Algebra.Module.GradedModule.FormalCharacter
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne
 
+import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.IntegralForm.TypeOne.Graded
+
 /-!
 # Characters of type-1 modules
 
 Let `U_k = k ⊗_A U_A` be the specialized integral form over a field `k`, at any `q ∈ kˣ` and in any
 characteristic, and let `M = ⊕_(μ ∈ X) M_μ` be a finite-dimensional type-1 `U_k`-module, with its
-given grading. The **character** of `M` is
+grading by weights. The **character** of `M` is
 
 `ch M = ∑_μ dim M_μ · [μ] ∈ ℤ[X]`,
 
-the formal character of the grading. It is additive on short exact sequences of graded `U_k`-linear
-maps, which are the morphisms between type-1 modules.
+the formal character of the grading. Every `U_k`-linear map between type-1 modules is graded
+(`SatisfiesWeightLaws.isHomogeneous`). So the character depends only on the `U_k`-module `M`, up to
+isomorphism, and it is additive on short exact sequences of `U_k`-linear maps.
 
 ## Main definitions
 
@@ -29,6 +32,8 @@ maps, which are the morphisms between type-1 modules.
 
 * `SatisfiesWeightLaws.formalCharacter_eq_sum_of_basis`: the character is the sum of the weights of
   a basis of weight vectors.
+* `SatisfiesWeightLaws.formalCharacter_congr`: isomorphic type-1 modules have the same character.
+* `SatisfiesWeightLaws.formalCharacter_unique`: the character does not depend on the grading.
 * `SatisfiesWeightLaws.formalCharacter_eq_add_of_exact`: additivity on short exact sequences.
 * `SatisfiesWeightLaws.formalCharacter_submodule_add_quotient`: additivity for a homogeneous
   `U_k`-submodule and the quotient by it.
@@ -81,16 +86,31 @@ theorem SatisfiesWeightLaws.formalCharacter_eq_sum_of_basis (h : SatisfiesWeight
     h.formalCharacter = ∑ a, AddMonoidAlgebra.single (wt a) 1 :=
   G.formalCharacter_eq_sum_of_basis b wt hb
 
-/-- **The character is additive on short exact sequences** `0 → M → N → P → 0` of graded
-`U_k`-linear maps between type-1 modules: `ch N = ch M + ch P`. -/
+/-- **Isomorphic type-1 modules have the same character**, whatever their gradings. -/
+theorem SatisfiesWeightLaws.formalCharacter_congr (hG : SatisfiesWeightLaws D M G.piece)
+    (hH : SatisfiesWeightLaws D N H.piece) (e : M ≃ₗ[IntegralFormBaseChange D k] N) :
+    hG.formalCharacter = hH.formalCharacter :=
+  LinearEquiv.formalCharacter_congr (e.restrictScalars k) (hG.isHomogeneous hH e.toLinearMap)
+
+/-- **The character of a type-1 module does not depend on its grading.** -/
+theorem SatisfiesWeightLaws.formalCharacter_unique {G' : InternalGrading k M X}
+    (h : SatisfiesWeightLaws D M G.piece) (h' : SatisfiesWeightLaws D M G'.piece) :
+    h.formalCharacter = h'.formalCharacter :=
+  h.formalCharacter_congr h' (.refl _ M)
+
+/-- **The character is additive on short exact sequences** `0 → M → N → P → 0` of `U_k`-linear maps
+between type-1 modules: `ch N = ch M + ch P`. The maps are graded by
+`SatisfiesWeightLaws.map_mem_piece`. -/
 theorem SatisfiesWeightLaws.formalCharacter_eq_add_of_exact (hG : SatisfiesWeightLaws D M G.piece)
     (hH : SatisfiesWeightLaws D N H.piece) (hL : SatisfiesWeightLaws D P L.piece)
     {f : M →ₗ[IntegralFormBaseChange D k] N} {g : N →ₗ[IntegralFormBaseChange D k] P}
-    (hf : LinearMap.IsHomogeneous f G.piece H.piece 0)
-    (hg : LinearMap.IsHomogeneous g H.piece L.piece 0) (hinj : Function.Injective f)
-    (hex : Function.Exact f g) (hsurj : Function.Surjective g) :
+    (hinj : Function.Injective f) (hex : Function.Exact f g) (hsurj : Function.Surjective g) :
     hH.formalCharacter = hG.formalCharacter + hL.formalCharacter :=
-  InternalGrading.formalCharacter_eq_add_of_exact hf hg hinj hex hsurj
+  InternalGrading.formalCharacter_eq_add_of_exact
+    (LinearMap.isHomogeneous_def.2 fun _ _ hm ↦ by
+      rw [add_zero]; exact hG.map_mem_piece hH f hm)
+    (LinearMap.isHomogeneous_def.2 fun _ _ hm ↦ by
+      rw [add_zero]; exact hH.map_mem_piece hL g hm) hinj hex hsurj
 
 /-- The character of a type-1 module is the sum of those of a homogeneous `U_k`-submodule and of
 the quotient by it. -/
