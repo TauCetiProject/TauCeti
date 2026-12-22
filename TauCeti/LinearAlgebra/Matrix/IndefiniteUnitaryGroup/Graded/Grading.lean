@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 public import TauCeti.Algebra.Group.Subgroup.Map
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
+import TauCeti.LinearAlgebra.Matrix.Trace.Basic
 
 /-!
 # Gradings of a Gram matrix
@@ -52,6 +53,8 @@ those of `TauCeti.gradedStringGram m N`.
   `Matrix.Grading.inv_gram_apply_eq_zero_of_grade_add_ne_zero`: `J` and `J⁻¹` pair only opposite
   grades.
 * `Matrix.Grading.raisesDegree_shift`: the shift raises the grade by at least `-2`.
+* `Matrix.Grading.trace_gradedShift_mul_submatrix`: the trace of the shift times a matrix, computed
+  in the coordinates of the grading.
 * `Matrix.Grading.formAdjoint_stringMap_mul_stringMap`,
   `Matrix.Grading.stringMap_mul_formAdjoint_stringMap`: `T†T` and `TT†`, for the string map `T`, are
   the shifts of its source and of its target.
@@ -191,6 +194,13 @@ theorem shift_def : Y.shift = (gradedShift X m N c).submatrix Y.indexEquiv Y.ind
 @[simp] theorem submatrix_shift :
     Y.shift.submatrix Y.indexEquiv.symm Y.indexEquiv.symm = gradedShift X m N c := by
   rw [shift_def, submatrix_submatrix, Equiv.self_comp_symm, submatrix_id_id]
+
+/-- **The trace against the shift in the coordinates of the grading**: reading a matrix `A` along
+the identification does not change the trace of its product with the shift. -/
+theorem trace_gradedShift_mul_submatrix [Fintype ι] [Fintype X] (A : Matrix ι ι R) :
+    (gradedShift X m N c * A.submatrix Y.indexEquiv.symm Y.indexEquiv.symm).trace =
+      (Y.shift * A).trace := by
+  rw [← Y.submatrix_shift, submatrix_mul_equiv, ← reindex_apply, trace_reindex_self]
 
 /-- **The shift raises the grade by at least `-2`**: it maps `e_a` to a multiple of `e_{a+1}`. -/
 theorem raisesDegree_shift : RaisesDegree Y.grade (-2) Y.shift :=
