@@ -47,10 +47,10 @@ Hochschild–Kostant–Rosenberg theorem passes from homology to cohomology.
   carries the Hochschild coboundary to precomposition with the Hochschild boundary.
 * `TauCeti.hochschildEvaluationPairing_homologyπ_homologyπ`: the value of the evaluation pairing
   on the class of a cocycle and the class of a cycle.
-* `TauCeti.hochschildEvaluationPairing_bijective_of_projective_lt`: the evaluation pairing is
-  bijective in degree `n` when the chains are projective and the homology is projective below
-  degree `n`, and `TauCeti.hochschildEvaluationPairing_bijective_of_projective` in every degree
-  when all the homology is projective.
+* `TauCeti.hochschildEvaluationPairing_bijective_of_projective_homology_lt`: the evaluation
+  pairing is bijective in degree `n` when the chains are projective and the homology is projective
+  below degree `n`, and `TauCeti.hochschildEvaluationPairing_bijective_of_projective_homology` in
+  every degree when all the homology is projective.
 * `TauCeti.hochschildEvaluationPairing_zero_bijective`: in degree zero the evaluation pairing is
   bijective.
 
@@ -156,7 +156,8 @@ cochain complex `C^•(R, M)` is isomorphic, as a cochain complex of `R`-modules
 `Hom_R(C_•(R, R), M)` of `R`-linear maps out of the Hochschild chain complex, whose differential is
 precomposition with the Hochschild boundary. In degree `n` the isomorphism is
 `TauCeti.hochschildCochainsEquivLinearMap`
-(`TauCeti.hochschildCommBimoduleCochainComplexIso_hom_f_apply`). -/
+(`TauCeti.hochschildCommBimoduleCochainComplexIso_hom_f_apply`,
+`TauCeti.hochschildCommBimoduleCochainComplexIso_inv_f_apply`). -/
 noncomputable def hochschildCommBimoduleCochainComplexIso :
     hochschildCommBimoduleCochainComplex k R M ≅
       (hochschildCommChainComplex k R R).linearYonedaObj R (ModuleCat.of R M) :=
@@ -181,6 +182,23 @@ theorem hochschildCommBimoduleCochainComplexIso_hom_f_apply (n : ℕ)
       ModuleCat.ofHom (hochschildCochainsEquivLinearMap k R M n
         ((hochschildCommBimoduleCochainComplexXIso k R M n).hom ψ)) :=
   (rfl)
+
+variable {k R M} in
+-- Not `@[simp]`, for the same reason as `hochschildCommBimoduleCochainComplexIso_hom_f_apply`.
+/-- In degree `n`, the inverse of the isomorphism `C^•(R, M) ≅ Hom_R(C_•(R, R), M)` sends an
+`R`-linear map `f` out of the chains to the cochain `(r₁, …, rₙ) ↦ f(1 ⊗ r₁ ⊗ ⋯ ⊗ rₙ)`
+(`TauCeti.hochschildCochainsEquivLinearMap_symm_apply`). -/
+theorem hochschildCommBimoduleCochainComplexIso_inv_f_apply (n : ℕ)
+    (f : ((hochschildCommChainComplex k R R).linearYonedaObj R (ModuleCat.of R M)).X n) :
+    (hochschildCommBimoduleCochainComplexXIso k R M n).hom
+        ((hochschildCommBimoduleCochainComplexIso k R M).inv.f n f) =
+      (hochschildCochainsEquivLinearMap k R M n).symm
+        (f : ModuleCat.of R (hochschildChains k R R n) ⟶ ModuleCat.of R M).hom := by
+  have h := ConcreteCategory.congr_hom
+    (HomologicalComplex.congr_hom (hochschildCommBimoduleCochainComplexIso k R M).inv_hom_id n) f
+  rw [HomologicalComplex.comp_f, ConcreteCategory.comp_apply,
+    hochschildCommBimoduleCochainComplexIso_hom_f_apply] at h
+  exact (LinearEquiv.eq_symm_apply _).2 (congrArg ModuleCat.Hom.hom h)
 
 end Complex
 
@@ -240,7 +258,7 @@ theorem hochschildEvaluationPairing_zero_bijective :
 Hochschild chains `R ⊗[k] R^{⊗j}` are projective `R`-modules, as they are when `R` is a projective
 `k`-module, and `HHⱼ(R, R)` is a projective `R`-module for every `j < n`, then the evaluation
 pairing `HHⁿ(R, M) → Hom_R(HHₙ(R, R), M)` is bijective. -/
-theorem hochschildEvaluationPairing_bijective_of_projective_lt
+theorem hochschildEvaluationPairing_bijective_of_projective_homology_lt
     [∀ j, Module.Projective R (hochschildChains k R R j)] (n : ℕ)
     (h : ∀ j < n, Module.Projective R (hochschildCommHomology k R R j)) :
     Function.Bijective (hochschildEvaluationPairing k R M n) := by
@@ -254,11 +272,11 @@ theorem hochschildEvaluationPairing_bijective_of_projective_lt
 /-- **The evaluation pairing for projective Hochschild homology**: if the Hochschild chains
 `R ⊗[k] R^{⊗j}` and the Hochschild homology modules `HHⱼ(R, R)` are all projective `R`-modules,
 then the evaluation pairing `HHⁿ(R, M) → Hom_R(HHₙ(R, R), M)` is bijective in every degree. -/
-theorem hochschildEvaluationPairing_bijective_of_projective
+theorem hochschildEvaluationPairing_bijective_of_projective_homology
     [∀ j, Module.Projective R (hochschildChains k R R j)]
     [∀ j, Module.Projective R (hochschildCommHomology k R R j)] (n : ℕ) :
     Function.Bijective (hochschildEvaluationPairing k R M n) :=
-  hochschildEvaluationPairing_bijective_of_projective_lt n fun _ _ ↦ inferInstance
+  hochschildEvaluationPairing_bijective_of_projective_homology_lt n fun _ _ ↦ inferInstance
 
 end Pairing
 

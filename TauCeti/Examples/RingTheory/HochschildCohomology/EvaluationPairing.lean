@@ -20,8 +20,8 @@ polynomial ring `k[X]`, the class of the derivative `d/dX` evaluates to `1` on t
 `1 ⊗ X`, so the evaluation pairing in degree one is nonzero whenever `k` is.
 
 The examples also record that the hypothesis on the chains in
-`TauCeti.hochschildEvaluationPairing_bijective_of_projective_lt` is automatic for an algebra that
-is projective as a module over the base ring.
+`TauCeti.hochschildEvaluationPairing_bijective_of_projective_homology_lt` is automatic for an
+algebra that is projective as a module over the base ring.
 -/
 
 public section
@@ -86,6 +86,6 @@ example [Module.Projective k R] (M : Type u) [AddCommGroup M] [Module k M] [Modu
     [SMulCommClass R Rᵐᵒᵖ M] (n : ℕ)
     (h : ∀ j < n, Module.Projective R (hochschildCommHomology k R R j)) :
     Function.Bijective (hochschildEvaluationPairing k R M n) :=
-  hochschildEvaluationPairing_bijective_of_projective_lt n h
+  hochschildEvaluationPairing_bijective_of_projective_homology_lt n h
 
 end TauCeti.Examples.EvaluationPairing
