@@ -138,7 +138,10 @@ of a normed `𝕜'`-space, the rank-one map `c.smulRight f : x ↦ c x • f` ha
 (`ContinuousLinearMap.norm_smulRight_le`). Mathlib's `ContinuousLinearMap.norm_smulRight_apply`
 is the equality for scalar-valued `c`; the inequality applies for instance to the real-linear maps
 `(ContinuousLinearMap.id ℝ ℂ).smulRight f` into a complex normed space, which have norm at most
-`‖f‖` (`ContinuousLinearMap.norm_id_smulRight_le`).
+`‖f‖` (`ContinuousLinearMap.norm_id_smulRight_le`). If `‖c‖ ≤ 1` and `‖f‖ ≤ C`, then
+`‖c.smulRight f‖ₑ ≤ ENNReal.ofReal C` (`ContinuousLinearMap.enorm_smulRight_le`). Over `ℝ` or `ℂ`,
+the rank-one map `l.smulRight (‖w‖⁻¹ • w)` sends `‖w‖ • x` to `l x • w`
+(`ContinuousLinearMap.smulRight_inv_norm_smul_apply`).
 
 A **metric quotient map**, an operator `q` with `‖q‖ ≤ 1` lifting every vector of norm less than
 `r` to a vector of norm less than `r`, maps each open ball about `0` onto the open ball of the same
@@ -683,7 +686,29 @@ theorem norm_smulRight_le (c : E →L[𝕜] 𝕜') (f : F) : ‖c.smulRight f‖
 theorem norm_id_smulRight_le (f : F) : ‖(ContinuousLinearMap.id 𝕜 𝕜').smulRight f‖ ≤ ‖f‖ :=
   (norm_smulRight_le _ f).trans (mul_le_of_le_one_left (norm_nonneg f) norm_id_le)
 
+/-- A rank-one map `c.smulRight f` with `‖c‖ ≤ 1` and `‖f‖ ≤ C` has extended norm at most `C`. -/
+theorem enorm_smulRight_le {c : E →L[𝕜] 𝕜'} {f : F} {C : ℝ} (hc : ‖c‖ ≤ 1) (hf : ‖f‖ ≤ C) :
+    ‖c.smulRight f‖ₑ ≤ ENNReal.ofReal C := by
+  rw [← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal
+    ((norm_smulRight_le c f).trans ((mul_le_of_le_one_left (norm_nonneg _) hc).trans hf))
+
 end SmulRight
+
+section RCLikeSmulRight
+
+variable {𝕜 X Y : Type*} [RCLike 𝕜] [SeminormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [NormedAddCommGroup Y] [NormedSpace 𝕜 Y]
+
+/-- The rank-one map `l.smulRight (‖w‖⁻¹ • w)` sends `‖w‖ • x` to `l x • w`. -/
+theorem smulRight_inv_norm_smul_apply (l : StrongDual 𝕜 X) (w : Y) (x : X) :
+    l.smulRight (((‖w‖ : 𝕜))⁻¹ • w) (((‖w‖ : 𝕜)) • x) = l x • w := by
+  rcases eq_or_ne w 0 with h | h
+  · simp [h]
+  · simp only [smulRight_apply, map_smul, smul_smul]
+    rw [mul_left_comm, mul_inv_cancel₀ (by simpa using h), mul_one]
+
+end RCLikeSmulRight
 
 section Net
 

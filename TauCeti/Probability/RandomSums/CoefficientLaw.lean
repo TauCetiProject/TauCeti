@@ -208,26 +208,12 @@ theorem IsStandardGaussianLaw.isProbabilityMeasure {ν : Measure 𝕜}
 
 variable [BorelSpace 𝕜]
 
-/-- Two finite laws on `𝕜` agree when all their real projections `z ↦ re (b * z)` agree. This is
-the Cramér–Wold device `MeasureTheory.Measure.ext_of_map_dual` on `𝕜`, since every real-linear
-functional on `𝕜` is such a projection; over `ℂ` it is `MeasureTheory.Measure.ext_of_map_re_mul`. -/
-private theorem ext_of_map_rclike_re_mul {μ ν : Measure 𝕜} [IsFiniteMeasure μ] [IsFiniteMeasure ν]
-    (h : ∀ b : 𝕜, μ.map (fun z ↦ RCLike.re (b * z)) = ν.map (fun z ↦ RCLike.re (b * z))) :
-    μ = ν := by
-  refine ext_of_map_dual fun L ↦ ?_
-  -- `L` is the real part of its `𝕜`-linear extension `z ↦ z * a`, a real projection.
-  have hL : ⇑L = fun z ↦ RCLike.re (StrongDual.extendRCLike L 1 * z) := by
-    funext z
-    rw [mul_comm, ← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one,
-      StrongDual.re_extendRCLike_apply]
-  rw [hL, h]
-
 /-- There is only one standard Gaussian law on `𝕜`. -/
 theorem IsStandardGaussianLaw.unique {μ ν : Measure 𝕜} (hμ : IsStandardGaussianLaw μ)
     (hν : IsStandardGaussianLaw ν) : μ = ν := by
   have := hμ.isProbabilityMeasure
   have := hν.isProbabilityMeasure
-  exact ext_of_map_rclike_re_mul fun b ↦ by rw [hμ, hν]
+  exact ext_of_map_re_mul fun b ↦ by rw [hμ, hν]
 
 /-- Multiplication by a fixed scalar of norm one preserves a standard Gaussian law. -/
 theorem IsStandardGaussianLaw.map_const_mul {ν : Measure 𝕜} (hν : IsStandardGaussianLaw ν)
@@ -254,7 +240,7 @@ theorem IsStandardGaussianLaw.map_pi_sum_mul {κ : Type*} [Fintype κ]
       ν.map (fun w ↦ (‖WithLp.toLp 2 a‖ : 𝕜) * w) := by
   have := hν.isProbabilityMeasure
   -- It suffices to compare the real projections along every `b`.
-  refine ext_of_map_rclike_re_mul fun b ↦ ?_
+  refine ext_of_map_re_mul fun b ↦ ?_
   set c : 𝕜 := (‖WithLp.toLp 2 a‖ : 𝕜)
   rw [Measure.map_map (by fun_prop) (by fun_prop), Measure.map_map (by fun_prop) (by fun_prop)]
   have hR : ν.map ((fun z ↦ RCLike.re (b * z)) ∘ fun w ↦ c * w) =

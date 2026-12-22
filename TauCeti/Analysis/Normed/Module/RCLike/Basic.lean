@@ -14,6 +14,8 @@ import TauCeti.Analysis.RCLike.Basic
 
 In a normed space over an `RCLike` field:
 
+* `TauCeti.inv_norm_smul_mem_closedBall`: normalizing a vector `w` by the scalar `‖w‖⁻¹` lands in
+  the closed unit ball, including when `‖w‖ = 0`;
 * `TauCeti.norm_two_inv_smul_add_le`: half the sum of two vectors of norm at most `B` has norm
   at most `B`, so the closed ball of radius `B` contains the midpoint of any two of its points;
 * `TauCeti.norm_sum_smul_le_norm_sum_re_add_norm_sum_im`: splitting the scalar coefficients of a
@@ -26,6 +28,13 @@ public section
 namespace TauCeti
 
 variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- Normalizing a vector `w` by the scalar `‖w‖⁻¹` lands in the closed unit ball. This is the
+`𝕜`-scalar form of `inv_norm_smul_mem_unitClosedBall`. -/
+theorem inv_norm_smul_mem_closedBall (w : E) :
+    ((‖w‖ : 𝕜))⁻¹ • w ∈ Metric.closedBall (0 : E) 1 := by
+  simp only [mem_closedBall_zero_iff, norm_smul, norm_inv, RCLike.norm_ofReal, abs_norm,
+    ← div_eq_inv_mul, div_self_le_one]
 
 /-- Half the sum of two vectors of norm at most `B` has norm at most `B`. -/
 theorem norm_two_inv_smul_add_le {a b : E} {B : ℝ} (ha : ‖a‖ ≤ B) (hb : ‖b‖ ≤ B) :
