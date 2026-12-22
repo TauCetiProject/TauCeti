@@ -72,7 +72,8 @@ of the unit ideal of a Euclidean domain, by the Euclidean algorithm.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_one_sub`: `[b (1 - a) / a] = [b/a]`.
 * `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_dvd`: `[b c / a] = [b/a]` for `c ∈ I` with
   `a ≡ 1` modulo `c`.
-* `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_neg`: `[-b/a] = [b/a]`.
+* `Ideal.IsMennickeSymbol.map_eq_of_snd_eq_mul_of_isUnit`: `[b u / a] = [b/a]` for a unit `u`; in
+  particular `[-b/a] = [b/a]` (`Ideal.IsMennickeSymbol.map_eq_of_snd_eq_neg`).
 * `Ideal.MennickeGroup.subsingleton_iff`: `C_I` is trivial exactly when every generator is.
 * `Ideal.MennickeGroup.subsingleton_bot`: the universal group of the zero ideal is trivial.
 * `Ideal.IsMennickeSymbol.map_eq_one_of_euclideanDomain`,
@@ -363,13 +364,24 @@ theorem map_eq_of_snd_eq_mul_of_dvd (hs : IsMennickeSymbol s) {p q : MennickePai
   rw [hs.map_eq_mul_of_snd_eq_mul (p₁ := p) (p₂ := r) hfst.symm hfst.symm hsnd,
     hs.map_eq_one_of_dvd_fst_sub (p := r) isUnit_one ⟨k, hk⟩, mul_one]
 
+/-- Multiplying the second entry by a unit of `A` does not change the symbol:
+`[b u / a] = [b/a]`. -/
+theorem map_eq_of_snd_eq_mul_of_isUnit (hs : IsMennickeSymbol s) {p q : MennickePair I} {u : A}
+    (hu : IsUnit u) (hfst : q.fst = p.fst) (hsnd : q.snd = p.snd * u) : s q = s p := by
+  -- `[b u/a] = [b u (1 - a)/a] = [b/a] [u (1 - a)/a]`, where `u (1 - a)` is `u` modulo `a`.
+  have hc : IsCoprime p.fst u := by
+    simpa using (isCoprime_mul_unit_right_right hu p.fst 1).2 isCoprime_one_right
+  let r : MennickePair I := .mulOneSub p.fst_sub_one_mem hc
+  rw [← hs.map_eq_of_snd_eq_mul_one_sub (p := q) (q := .mulOneSub q.fst_sub_one_mem q.isCoprime)
+      (by simp) (by simp),
+    hs.map_eq_mul_of_snd_eq_mul (p₁ := p) (p₂ := r) (by simp [hfst]) (by simp [r, hfst])
+      (by simp [r, hfst, hsnd, mul_assoc]),
+    hs.map_eq_one_of_dvd_snd_sub (p := r) hu ⟨-u, by simp [r]; ring⟩, mul_one]
+
 /-- The sign of the second entry does not matter: `[-b/a] = [b/a]`. -/
 theorem map_eq_of_snd_eq_neg (hs : IsMennickeSymbol s) {p q : MennickePair I}
     (hfst : q.fst = p.fst) (hsnd : q.snd = -p.snd) : s q = s p :=
-  -- `[-b/a] = [-b (1 - a)/a] = [b (a - 1)/a] = [b/a]`, since `a ≡ 1` modulo `a - 1`.
-  (hs.map_eq_of_snd_eq_mul_one_sub (p := q) (q := .mulOneSub q.fst_sub_one_mem q.isCoprime)
-    rfl rfl).symm.trans (hs.map_eq_of_snd_eq_mul_of_dvd p.fst_sub_one_mem dvd_rfl (by simp [hfst])
-      (by simp [hfst, hsnd]; ring))
+  hs.map_eq_of_snd_eq_mul_of_isUnit isUnit_one.neg hfst (by simp [hsnd])
 
 /-- Composing a Mennicke symbol with a group homomorphism gives a Mennicke symbol. -/
 theorem monoidHom_comp (hs : IsMennickeSymbol s) (φ : C →* E) : IsMennickeSymbol (φ ∘ s) where
