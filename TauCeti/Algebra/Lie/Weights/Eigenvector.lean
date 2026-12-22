@@ -58,6 +58,8 @@ action. This is how a weight is read off a coordinate of a vector in an explicit
 * `TauCeti.lie_mem_biSup_iInf_eigenspace_toEnd`: the bracket respects the sums of simultaneous
   eigenspaces with eigenvalues in an additive subsemigroup; for the adjoint module, such a sum is
   closed under the bracket.
+* `LieAlgebra.lie_mem_nonnegEigenspaces_ad`: in particular, the sum of the eigenspaces of `ad h`
+  with nonnegative eigenvalue is closed under the bracket.
 * `TauCeti.lie_mem_biSup_iInf_eigenspace_toEnd_intCast`: the same for integral eigenvalues in an
   additive subsemigroup.
 * `TauCeti.lie_mem_iSup_iInf_eigenspace_toEnd`: the same for all integral eigenvalues.
@@ -70,8 +72,6 @@ action. This is how a weight is read off a coordinate of a vector in an explicit
 * `TauCeti.lie_mem_eigenspace_toEnd_add`: for a single `h : L`, an `ad h`-eigenvector of
   eigenvalue `a` maps an `h`-eigenvector of eigenvalue `b` in a module to one of eigenvalue
   `a + b`.
-* `LieAlgebra.lie_mem_nonnegEigenspaces_ad`: consequently the sum of the eigenspaces of `ad h`
-  with nonnegative eigenvalue is closed under the bracket.
 * `TauCeti.lie_pow_toEnd_eq_smul`: for a single `x : L`, applying an `x`-eigenvector `f` of
   eigenvalue `c` to an `x`-eigenvector of eigenvalue `a`, `k` times, gives an `x`-eigenvector of
   eigenvalue `a + k c`.
@@ -109,23 +109,6 @@ theorem lie_mem_eigenspace_toEnd_add {h x : L} {v : M} {a b : R}
   rw [Module.End.mem_eigenspace_iff, toEnd_apply_apply] at hv ⊢
   rw [leibniz_lie h x v, hx, hv, smul_lie, lie_smul, add_smul]
 
-/-- **The sum of the eigenspaces of `ad h` with nonnegative eigenvalue is closed under the
-bracket**, because the bracket adds eigenvalues. -/
-theorem _root_.LieAlgebra.lie_mem_nonnegEigenspaces_ad [PartialOrder R] [IsOrderedAddMonoid R]
-    {h x y : L} (hx : x ∈ (ad R L h).nonnegEigenspaces) (hy : y ∈ (ad R L h).nonnegEigenspaces) :
-    ⁅x, y⁆ ∈ (ad R L h).nonnegEigenspaces := by
-  have key {c : R} (hc : 0 ≤ c) {z : L} (hz : z ∈ (ad R L h).eigenspace c) :
-      (ad R L h).nonnegEigenspaces ≤ (ad R L h).nonnegEigenspaces.comap (ad R L z) :=
-    Module.End.nonnegEigenspaces_le_iff.mpr fun d hd w hw ↦
-      Module.End.eigenspace_le_nonnegEigenspaces _ (add_nonneg hc hd)
-        (lie_mem_eigenspace_toEnd_add hz hw)
-  have h' : (ad R L h).nonnegEigenspaces ≤ (ad R L h).nonnegEigenspaces.comap (ad R L y) :=
-    Module.End.nonnegEigenspaces_le_iff.mpr fun c hc z hz ↦ by
-      rw [Submodule.mem_comap, ad_apply, ← lie_skew, neg_mem_iff]
-      exact key hc hz hy
-  rw [← lie_skew, neg_mem_iff]
-  exact h' hx
-
 /-- The bracket of a simultaneous eigenvector of the `ad Hᵢ` of eigenvalues `χ` with a
 simultaneous eigenvector of the `Hᵢ` acting on a Lie module, of eigenvalues `ψ`, is a simultaneous
 eigenvector of eigenvalues `χ + ψ`, by the Leibniz rule. -/
@@ -156,6 +139,20 @@ theorem lie_mem_biSup_iInf_eigenspace_toEnd {S : AddSubsemigroup (B → R)} {x :
     | add m₁ m₂ _ _ h₁ h₂ => rw [lie_add]; exact add_mem h₁ h₂
   | zero => simp
   | add x₁ x₂ _ _ h₁ h₂ => rw [add_lie]; exact add_mem h₁ h₂
+
+/-- **The sum of the eigenspaces of `ad h` with nonnegative eigenvalue is closed under the
+bracket**: this is `TauCeti.lie_mem_biSup_iInf_eigenspace_toEnd` for the single element `h` and the
+nonnegative eigenvalues. -/
+theorem _root_.LieAlgebra.lie_mem_nonnegEigenspaces_ad [PartialOrder R] [IsOrderedAddMonoid R]
+    {h x y : L} (hx : x ∈ (ad R L h).nonnegEigenspaces) (hy : y ∈ (ad R L h).nonnegEigenspaces) :
+    ⁅x, y⁆ ∈ (ad R L h).nonnegEigenspaces := by
+  have e : (ad R L h).nonnegEigenspaces = ⨆ χ ∈ (⟨{χ : Unit → R | 0 ≤ χ ()},
+      fun ha hb ↦ add_nonneg ha hb⟩ : AddSubsemigroup (Unit → R)),
+      ⨅ _ : Unit, (ad R L h).eigenspace (χ ()) := by
+    simp only [Module.End.nonnegEigenspaces_def, iInf_const]
+    exact ((Equiv.funUnique Unit R).iSup_congr fun _ ↦ rfl).symm
+  rw [e] at hx hy ⊢
+  exact lie_mem_biSup_iInf_eigenspace_toEnd hx hy
 
 /-- For an additive subsemigroup `S` of integral eigenvalue families, the bracket carries the sum of
 the simultaneous eigenspaces of the `ad Hᵢ` with eigenvalues in `S`, applied to the sum of the
