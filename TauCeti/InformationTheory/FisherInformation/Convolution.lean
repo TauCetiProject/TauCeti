@@ -9,7 +9,7 @@ public import TauCeti.InformationTheory.FisherInformation.Basic
 public import TauCeti.Probability.DenoisingDiffusion.SmoothedDensity
 
 import TauCeti.Analysis.Calculus.Gradient
-import TauCeti.Analysis.InnerProductSpace.CompleteSquare
+import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.CauchySchwarz
 
 /-!
@@ -186,7 +186,7 @@ theorem locationFisherInformation_smoothedDensity_conv_le {μ ν : Measure (Eucl
       rw [smul_add, smul_comm (q (z - y)) (1 - l), smul_smul (q (z - y)) (q (z - y))⁻¹,
         mul_inv_cancel₀ hq', one_smul]
     simp only [hG_def]
-    rw [← hv, norm_smul_sq_div (hq0 (z - y)).le, ← ENNReal.ofReal_mul (hp0 y).le, mul_assoc]
+    rw [← hv, norm_smul_sq_div, ← ENNReal.ofReal_mul (hp0 y).le, mul_assoc]
   calc locationFisherInformation r = ∫⁻ z, ENNReal.ofReal (‖∇ r z‖ ^ 2 / r z) :=
         locationFisherInformation_def r
     _ ≤ ∫⁻ z, ∫⁻ y, G y (z - y) := lintegral_mono hpt

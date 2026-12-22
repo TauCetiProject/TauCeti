@@ -85,8 +85,8 @@ Lipschitz test function.
   difference of two directional derivatives over a set containing both supports.
   `TauCeti.integrable_fderiv_apply_of_hasCompactSupport` records the integrability.
 * `Differentiable.integral_gradient_eq_zero_of_integrable`: the integral `∫ ∇u` of the gradient
-  of a differentiable function `u` on a finite-dimensional inner product space vanishes when `u`
-  and `∇u` are integrable.
+  of a differentiable function `u` on a finite-dimensional real inner product space, against an
+  additive Haar measure, vanishes when `u` and `∇u` are integrable.
 * `TauCeti.abs_mul_integral_bilinear_le_integral_bilinear_fderiv_apply_add`: the uncertainty
   inequality, with `TauCeti.integral_mul_bilinear_fderiv_apply_eq_neg_integral_div_two` the
   integration by parts behind it, and
