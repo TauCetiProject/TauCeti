@@ -110,8 +110,14 @@ theorem norm_factorial_pow_mul_coeff_multichoose_X_add_one_pow_comp_le_one (u m 
       (TauCeti.factorial_mul_multichoose_X_add_one k)
     simp only [Polynomial.map_mul, Polynomial.map_natCast, map_comp, ascPochhammer_map,
       Polynomial.map_add, map_X, Polynomial.map_one] at hk
-    rw [Polynomial.map_pow, pow_comp, C_pow, C_eq_natCast, ← mul_pow, ← natCast_mul_comp, hk,
-      Polynomial.map_pow, map_comp, ascPochhammer_map, comp_assoc]
+    -- Absorb the scalar `k! ^ e` into the `e`-th power: `k! ^ e Δ(f; k) ^ e = (k! Δ(f; k)) ^ e`.
+    have hscal : C ((k ! : ℚ_[p]) ^ e) * ((Ring.multichoose (X + 1 : ℚ[X]) k ^ e).map
+        (algebraMap ℚ ℚ_[p])).comp (C (u : ℚ_[p]) * X + C (m : ℚ_[p])) =
+          (((k ! : ℚ_[p][X]) * (Ring.multichoose (X + 1 : ℚ[X]) k).map
+            (algebraMap ℚ ℚ_[p])).comp (C (u : ℚ_[p]) * X + C (m : ℚ_[p]))) ^ e := by
+      simp [mul_pow, pow_comp]
+    -- Substitute `k! Δ(X; k) = (ascPochhammer k).comp (X + 1)` and pull back to `ℤ_p`.
+    rw [hscal, hk, Polynomial.map_pow, map_comp, ascPochhammer_map, comp_assoc]
     simp [add_comp, add_assoc, PadicInt.algebraMap_apply]
   rw [← coeff_C_mul, hpoly, coeff_map]
   exact norm_le_one _

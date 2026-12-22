@@ -240,6 +240,7 @@ theorem eval_hasseDeriv_comp_C_mul_X {R : Type*} [CommSemiring R] (p : R[X]) (a 
 
 /-- The Hasse derivatives of the affinely substituted polynomial `p(a X + b)`: the `k`-th one at
 `r` is `a ^ k` times the `k`-th Hasse derivative of `p` at `a r + b`. -/
+@[simp]
 theorem eval_hasseDeriv_comp_C_mul_X_add_C {R : Type*} [CommSemiring R] (p : R[X]) (a b r : R)
     (k : ℕ) :
     (hasseDeriv k (p.comp (C a * X + C b))).eval r =
