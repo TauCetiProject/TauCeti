@@ -13,10 +13,15 @@ public import Mathlib.CategoryTheory.Monoidal.Rigid.Basic
 /-!
 # Duals and adjoints of left-linear functors
 
-`Adjunction.isIso_linearityMate_iff` identifies invertibility of a mate with invertibility
-of the lineator at a dual object. In a rigid category this gives a left-linear structure
-on the adjoint without an extra invertibility hypothesis, and the unit and the counit of the
-adjunction are left-linear.
+Let `G` be a lax left-linear functor. At an object `X` with a right dual `Y`, the lineators
+`μₗ G X e` are invertible (`Functor.LaxLeftLinear.isIso_μₗ_of_exactPairing`). The inverse is the
+mate `Functor.LaxLeftLinear.dualLineator G X Y` of the lineators at `Y`.
+
+For an adjunction `F ⊣ G`, the mates `adj.linearityMate Y d` are then invertible as well
+(`Adjunction.isIso_linearityMate_of_exactPairing`). So over a rigid category the left adjoint of a
+lax left-linear functor and the right adjoint of an oplax left-linear functor
+(`Adjunction.rightAdjointLeftLinear`) are left-linear, without an invertibility hypothesis. If `F`
+is left-linear, then the unit and the counit are left-linear for the structure on the right adjoint.
 
 ## References
 
@@ -47,6 +52,15 @@ lemma μₗ_comp_actionPairingCounit (e : D') :
   simp only [actionPairingCounit_def, Functor.map_comp]
   rw [μₗ_associativity_inv_assoc, ← μₗ_naturality_left_assoc, ← μₗ_unitality]
 
+/-- The lineators at `X` and `Y` of a lax left-linear functor are compatible with the coevaluation
+of an exact pairing: the coevaluation at `G.obj e` followed by `X ⊴ₗ μₗ G Y e ≫ μₗ G X (Y ⊙ₗ e)` is
+the image of the coevaluation at `e`. -/
+lemma actionPairingUnit_comp_μₗ (e : D') :
+    actionPairingUnit X Y (G.obj e) ≫ X ⊴ₗ μₗ G Y e ≫ μₗ G X (Y ⊙ₗ e) =
+      G.map (actionPairingUnit X Y e) := by
+  simp only [actionPairingUnit_def, Functor.map_comp, Category.assoc]
+  rw [← μₗ_associativity, μₗ_naturality_left_assoc, μₗ_unitality_inv_assoc]
+
 /-- The mate of the lineators `lineator G Y` along the adjunctions `Y ⊙ₗ - ⊣ X ⊙ₗ -` of an exact
 pairing `ExactPairing X Y`. Its component at `e` is a map `G.obj (X ⊙ₗ e) ⟶ X ⊙ₗ G.obj e`. -/
 noncomputable def dualLineator : TwoSquare (actionLeft D' X) G G (actionLeft D X) :=
@@ -71,7 +85,21 @@ lemma dualLineator_comp_actionPairingCounit (e : D') :
     ← dualLineator_eq_mateEquiv] at h
   exact h
 
-/-- The lineator `μₗ G X e` has the component of `dualLineator G X Y` at `e` as a left inverse. -/
+/-- The component of `dualLineator G X Y` at `e` is the coevaluation at `G.obj (X ⊙ₗ e)`, followed
+by the lineator of `G` at `Y` and the image of the evaluation at `e`. -/
+lemma dualLineator_app (e : D') :
+    (dualLineator G X Y).app e = actionPairingUnit X Y (G.obj (X ⊙ₗ e)) ≫
+      X ⊴ₗ (μₗ G Y (X ⊙ₗ e) ≫ G.map (actionPairingCounit X Y e)) := by
+  have h : Y ⊴ₗ (actionPairingUnit X Y (G.obj (X ⊙ₗ e)) ≫
+      X ⊴ₗ (μₗ G Y (X ⊙ₗ e) ≫ G.map (actionPairingCounit X Y e))) ≫
+        actionPairingCounit X Y (G.obj e) =
+      μₗ G Y (X ⊙ₗ e) ≫ G.map (actionPairingCounit X Y e) := by
+    rw [actionHomRight_comp, Category.assoc, actionPairingCounit_naturality,
+      reassoc_of% (actionPairing_left_triangle X Y (G.obj (X ⊙ₗ e)))]
+  exact eq_of_actionHomRight_comp_actionPairingCounit_eq X Y (m := G.obj e)
+    ((dualLineator_comp_actionPairingCounit G X Y e).trans h.symm)
+
+/-- The component of `dualLineator G X Y` at `e` is a left inverse of the lineator `μₗ G X e`. -/
 @[simp]
 lemma μₗ_comp_dualLineator_app (e : D') :
     (μₗ G X e ≫ (dualLineator G X Y).app e : X ⊙ₗ G.obj e ⟶ X ⊙ₗ G.obj e) = 𝟙 _ := by
@@ -89,6 +117,39 @@ lemma μₗ_comp_dualLineator_app_assoc (e : D') {Z : D} (h : X ⊙ₗ G.obj e �
   (Category.assoc (μₗ G X e) ((dualLineator G X Y).app e) h).symm.trans
     ((congrArg (· ≫ h) (μₗ_comp_dualLineator_app G X Y e)).trans (Category.id_comp h))
 
+/-- The component of `dualLineator G X Y` at `e` is a right inverse of the lineator `μₗ G X e`. -/
+@[simp]
+lemma dualLineator_app_comp_μₗ (e : D') :
+    ((dualLineator G X Y).app e ≫ μₗ G X e : G.obj (X ⊙ₗ e) ⟶ G.obj (X ⊙ₗ e)) = 𝟙 _ := by
+  have h : (actionPairingUnit X Y (G.obj (X ⊙ₗ e)) ≫
+      X ⊴ₗ (μₗ G Y (X ⊙ₗ e) ≫ G.map (actionPairingCounit X Y e))) ≫ μₗ G X e = 𝟙 _ := by
+    rw [actionHomRight_comp, Category.assoc, Category.assoc, μₗ_naturality_right,
+      reassoc_of% (actionPairingUnit_comp_μₗ G X Y (X ⊙ₗ e)), ← G.map_comp,
+      actionPairing_right_triangle, G.map_id]
+  exact (congrArg (· ≫ μₗ G X e) (dualLineator_app G X Y e)).trans h
+
+/-- The form of `dualLineator_app_comp_μₗ` for a longer composition. -/
+@[simp]
+lemma dualLineator_app_comp_μₗ_assoc (e : D') {Z : D} (h : G.obj (X ⊙ₗ e) ⟶ Z) :
+    (dualLineator G X Y).app e ≫ μₗ G X e ≫ h = h :=
+  -- As for `μₗ_comp_dualLineator_app_assoc`, `@[reassoc]` does not generate this statement.
+  (Category.assoc ((dualLineator G X Y).app e) (μₗ G X e) h).symm.trans
+    ((congrArg (· ≫ h) (dualLineator_app_comp_μₗ G X Y e)).trans (Category.id_comp h))
+
+/-- The mate `dualLineator G X Y` of the lineators of a lax left-linear functor is invertible. -/
+instance isIso_dualLineator : IsIso (dualLineator G X Y) :=
+  (NatTrans.isIso_iff_isIso_app _).2 fun e =>
+    ⟨μₗ G X e, dualLineator_app_comp_μₗ G X Y e, μₗ_comp_dualLineator_app G X Y e⟩
+
+/-- The lineators of a lax left-linear functor at an object `X` with a right dual `Y` are
+invertible. -/
+theorem isIso_μₗ_of_exactPairing (X Y : C) [ExactPairing X Y] (e : D') : IsIso (μₗ G X e) :=
+  ⟨(dualLineator G X Y).app e, μₗ_comp_dualLineator_app G X Y e, dualLineator_app_comp_μₗ G X Y e⟩
+
+/-- The lineators of a lax left-linear functor at an object with a right dual are invertible. -/
+instance isIso_μₗ (c : C) [HasRightDual c] (e : D') : IsIso (μₗ G c e) :=
+  isIso_μₗ_of_exactPairing G c (HasRightDual.rightDual (X := c)) e
+
 end CategoryTheory.Functor.LaxLeftLinear
 
 namespace CategoryTheory.Adjunction
@@ -101,118 +162,68 @@ variable {C : Type*} [Category* C] [MonoidalCategory C]
   {F : D ⥤ D'} {G : D' ⥤ D} (adj : F ⊣ G)
 
 /-- Let `ExactPairing X Y` be an exact pairing and let `G` be lax left-linear. The mates
-`adj.linearityMate Y d` are all invertible if and only if the lineators `μₗ G X e` are all
-invertible. -/
-theorem isIso_linearityMate_iff [G.LaxLeftLinear C] (X Y : C) [ExactPairing X Y] :
-    (∀ d : D, IsIso (adj.linearityMate Y d)) ↔ ∀ e : D', IsIso (μₗ G X e) := by
+`adj.linearityMate Y d` are invertible. -/
+theorem isIso_linearityMate_of_exactPairing [G.LaxLeftLinear C] (X Y : C) [ExactPairing X Y]
+    (d : D) : IsIso (adj.linearityMate Y d) := by
   let p := actionLeftAdjunction (M := D) X Y
   let p' := actionLeftAdjunction (M := D') X Y
+  -- The mate of `lineator G Y` along the pairing is the conjugate of its mate along `adj`.
   have key := iterated_mateEquiv_conjugateEquiv adj adj p p'
     ((mateEquiv adj adj).symm (lineator G Y))
   rw [Equiv.apply_symm_apply] at key
-  have h₁ : (∀ d : D, IsIso (adj.linearityMate Y d)) ↔
-      IsIso ((mateEquiv adj adj).symm (lineator G Y)) := by
-    refine Iff.trans ?_ (NatTrans.isIso_iff_isIso_app _).symm
-    exact forall_congr' fun d => by
-      rw [linearityMate_eq_mateEquiv_symm_app]
-      exact Iff.rfl
-  have h₂ : IsIso ((mateEquiv adj adj).symm (lineator G Y)) ↔ IsIso (dualLineator G X Y) := by
-    rw [dualLineator_eq_mateEquiv, key]
-    refine ⟨fun h => ?_, fun h => ?_⟩
-    · infer_instance
-    · exact conjugateEquiv_of_iso (adj.comp p') (p.comp adj) _
-  have h₃ : IsIso (dualLineator G X Y) ↔ ∀ e : D', IsIso (μₗ G X e) := by
-    have aux (e : D') (r : G.obj (X ⊙ₗ e) ⟶ X ⊙ₗ G.obj e) (hr : μₗ G X e ≫ r = 𝟙 _) :
-        IsIso r ↔ IsIso (μₗ G X e) :=
-      ⟨fun _ => IsIso.of_isIso_fac_right hr, fun _ => IsIso.of_isIso_fac_left hr⟩
-    exact Iff.trans (NatTrans.isIso_iff_isIso_app _)
-      (forall_congr' fun e => aux e _ (μₗ_comp_dualLineator_app G X Y e))
-  exact h₁.trans (h₂.trans h₃)
+  have h : IsIso (dualLineator G X Y) := inferInstance
+  rw [dualLineator_eq_mateEquiv, key] at h
+  have h' : IsIso ((mateEquiv adj adj).symm (lineator G Y)) :=
+    conjugateEquiv_of_iso (adj.comp p') (p.comp adj) _
+  rw [linearityMate_eq_mateEquiv_symm_app]
+  exact (NatTrans.isIso_iff_isIso_app _).1 h' d
 
-/-- For a left-linear right adjoint, the mate at any object with a left dual is invertible. -/
-instance isIso_linearityMate [G.LeftLinear C] (c : C) [HasLeftDual c] (d : D) :
+/-- For a lax left-linear right adjoint, the mate at any object with a left dual is invertible. -/
+instance isIso_linearityMate [G.LaxLeftLinear C] (c : C) [HasLeftDual c] (d : D) :
     IsIso (adj.linearityMate c d) :=
-  (adj.isIso_linearityMate_iff (HasLeftDual.leftDual (Y := c)) c).2 (fun _ => inferInstance) d
-
-/-- For `F ⊣ G` with `F` oplax left-linear, the mate of the lax lineator of `G` (for the lax
-structure `adj.rightAdjointLaxLeftLinear C`) is the oplax lineator of `F`. -/
-lemma linearityMate_rightAdjointLaxLeftLinear [F.OplaxLeftLinear C] (c : C) (d : D) :
-    letI := adj.rightAdjointLaxLeftLinear C
-    adj.linearityMate c d = δₗ F c d := by
-  let := adj.rightAdjointLaxLeftLinear C
-  -- Separate the triangle identity from naturality so rewriting does not have to match
-  -- the composite functors in the types of the unit and counit components.
-  have aux (u : d ⟶ G.obj (F.obj d)) (v : F.obj (G.obj (F.obj d)) ⟶ F.obj d)
-      (h : F.map u ≫ v = 𝟙 _) :
-      F.map (c ⊴ₗ u) ≫ δₗ F c (G.obj (F.obj d)) ≫ c ⊴ₗ v = δₗ F c d := by
-    rw [δₗ_naturality_right_assoc, ← actionHomRight_comp, h, actionHomRight_id, Category.comp_id]
-  have key : F.map (c ⊴ₗ adj.unit.app d) ≫ δₗ F c (G.obj (F.obj d)) ≫
-      c ⊴ₗ adj.counit.app (F.obj d) = δₗ F c d :=
-    aux _ _ (adj.left_triangle_components d)
-  have aux' (u : d ⟶ G.obj (F.obj d)) (w : F.obj (c ⊙ₗ G.obj (F.obj d)) ⟶ c ⊙ₗ F.obj d)
-      (h : F.map (c ⊴ₗ u) ≫ w = δₗ F c d) :
-      c ⊴ₗ u ≫ adj.unit.app _ ≫ G.map w = adj.unit.app (c ⊙ₗ d) ≫ G.map (δₗ F c d) := by
-    rw [← adj.unit_naturality_assoc, ← Functor.map_comp, h]
-  apply (adj.homEquiv _ _).injective
-  rw [homEquiv_linearityMate, rightAdjointLaxLeftLinear_μₗ, homEquiv_unit, homEquiv_unit]
-  exact aux' _ _ key
-
-/-- If `F` is left-linear and `c` has a right dual, the lax lineators `μₗ G c d` of the structure
-`adj.rightAdjointLaxLeftLinear C` are invertible. -/
-theorem isIso_μₗ_rightAdjointLaxLeftLinear [F.LeftLinear C] (c : C) [HasRightDual c]
-    (d : D') :
-    letI := adj.rightAdjointLaxLeftLinear C
-    IsIso (μₗ G c d) := by
-  let := adj.rightAdjointLaxLeftLinear C
-  have h (e : D) : IsIso (adj.linearityMate (HasRightDual.rightDual (X := c)) e) := by
-    rw [linearityMate_rightAdjointLaxLeftLinear]
-    infer_instance
-  exact (adj.isIso_linearityMate_iff c (HasRightDual.rightDual (X := c))).1 h d
+  adj.isIso_linearityMate_of_exactPairing (HasLeftDual.leftDual (Y := c)) c d
 
 variable (C) in
-/-- If `F` is left-linear and `C` is right rigid, the right adjoint `G` of `F` is left-linear,
+/-- If `F` is oplax left-linear and `C` is right rigid, the right adjoint `G` of `F` is left-linear,
 with lax lineators those of `adj.rightAdjointLaxLeftLinear C`. -/
 @[instance_reducible]
-noncomputable def rightAdjointLeftLinear [F.LeftLinear C] [RightRigidCategory C] :
+noncomputable def rightAdjointLeftLinear [F.OplaxLeftLinear C] [RightRigidCategory C] :
     G.LeftLinear C :=
   letI := adj.rightAdjointLaxLeftLinear C
-  haveI (c : C) (d : D') : IsIso (μₗ G c d) := adj.isIso_μₗ_rightAdjointLaxLeftLinear c d
   Functor.LeftLinear.ofLaxLeftLinear G
 
 /-- The lax lineator of the right adjoint is the transpose of the oplax lineator followed
 by the action on the counit. -/
-lemma rightAdjointLeftLinear_μₗ [F.LeftLinear C] [RightRigidCategory C] (c : C) (d : D') :
+lemma rightAdjointLeftLinear_μₗ [F.OplaxLeftLinear C] [RightRigidCategory C] (c : C) (d : D') :
     letI := adj.rightAdjointLeftLinear C
     μₗ G c d = adj.homEquiv _ _ (δₗ F c (G.obj d) ≫ c ⊴ₗ adj.counit.app d) := by
   let := adj.rightAdjointLaxLeftLinear C
-  have (x : C) (y : D') : IsIso (μₗ G x y) := adj.isIso_μₗ_rightAdjointLaxLeftLinear x y
   exact (Functor.LeftLinear.ofLaxLeftLinear_μₗ G c d).trans
     (adj.rightAdjointLaxLeftLinear_μₗ c d)
 
 /-- The transpose of the oplax lineator of `F` followed by the action on the counit is invertible at
-each object with a right dual: it is the lineator of `isIso_μₗ_rightAdjointLaxLeftLinear`. -/
-instance isIso_homEquiv_δₗ_comp_counit [F.LeftLinear C] (c : C) [HasRightDual c] (d : D') :
+each object with a right dual: it is the lineator of `adj.rightAdjointLaxLeftLinear C`. -/
+instance isIso_homEquiv_δₗ_comp_counit [F.OplaxLeftLinear C] (c : C) [HasRightDual c] (d : D') :
     IsIso (adj.homEquiv _ _ (δₗ F c (G.obj d) ≫ c ⊴ₗ adj.counit.app d)) := by
+  let := adj.rightAdjointLaxLeftLinear C
   rw [← rightAdjointLaxLeftLinear_μₗ]
-  exact adj.isIso_μₗ_rightAdjointLaxLeftLinear c d
+  exact isIso_μₗ G c d
 
 /-- The oplax lineator of the right adjoint is the inverse of the transpose of the oplax lineator
 of `F` followed by the action on the counit. -/
-lemma rightAdjointLeftLinear_δₗ [F.LeftLinear C] [RightRigidCategory C] (c : C) (d : D') :
+lemma rightAdjointLeftLinear_δₗ [F.OplaxLeftLinear C] [RightRigidCategory C] (c : C) (d : D') :
     letI := adj.rightAdjointLeftLinear C
     δₗ G c d =
       CategoryTheory.inv (adj.homEquiv _ _ (δₗ F c (G.obj d) ≫ c ⊴ₗ adj.counit.app d)) := by
   let := adj.rightAdjointLeftLinear C
-  apply IsIso.eq_inv_of_hom_inv_id
-  rw [← rightAdjointLeftLinear_μₗ]
-  exact Functor.LeftLinear.μₗ_comp_δₗ G c d
+  exact (Functor.LeftLinear.inv_μₗ G c d).symm.trans
+    (IsIso.inv_eq_inv.mpr (adj.rightAdjointLeftLinear_μₗ c d))
 
 /-- The lax left-linear structure of `adj.rightAdjointLeftLinear C` is
 `adj.rightAdjointLaxLeftLinear C`. -/
-lemma rightAdjointLeftLinear_toLaxLeftLinear [F.LeftLinear C] [RightRigidCategory C] :
+lemma rightAdjointLeftLinear_toLaxLeftLinear [F.OplaxLeftLinear C] [RightRigidCategory C] :
     (adj.rightAdjointLeftLinear C).toLaxLeftLinear = adj.rightAdjointLaxLeftLinear C := by
   let := adj.rightAdjointLaxLeftLinear C
-  have (c : C) (d : D') : IsIso (μₗ G c d) := adj.isIso_μₗ_rightAdjointLaxLeftLinear c d
   exact Functor.LeftLinear.ofLaxLeftLinear_toLaxLeftLinear G
 
 variable (C)

@@ -38,7 +38,8 @@ diagrams. This file develops the structure these functors form:
 * `Adjunction.linearityMate`, `Adjunction.leftAdjointOplaxLeftLinear`: the left adjoint of a lax
   left-linear functor is oplax left-linear, with lineator the mate `linearityMate`. This mate is a
   component of the Mathlib mate `(mateEquiv adj adj).symm (lineator G c)`
-  (`linearityMate_eq_mateEquiv_symm_app`);
+  (`linearityMate_eq_mateEquiv_symm_app`). For the lax structure `rightAdjointLaxLeftLinear` it is
+  the given oplax lineator (`linearityMate_rightAdjointLaxLeftLinear`);
 * `Adjunction.leftAdjointLeftLinear`: if the mates `linearityMate` are invertible, the left
   adjoint is left-linear, and the unit and counit are left-linear
   (`Adjunction.isLeftLinear_unit_leftAdjoint`, `Adjunction.isLeftLinear_counit_leftAdjoint`);
@@ -53,8 +54,7 @@ The constructions follow their monoidal counterparts in Mathlib: `Functor.LaxMon
 
 ## References
 
-* P. Etingof, S. Gelaki, D. Nikshych and V. Ostrik, *Tensor categories*, Mathematical Surveys and
-  Monographs 205, American Mathematical Society, 2015, Section 7.12.
+* [P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*][egno15], §7.12.
 -/
 
 public section
@@ -194,6 +194,12 @@ lemma ofOplaxLeftLinear_δₗ (F : D ⥤ D') [F.OplaxLeftLinear C]
     @OplaxLeftLinear.δₗ _ _ _ _ F C _ _ _ _
       (ofOplaxLeftLinear (C := C) F).toOplaxLeftLinear c d = δₗ F c d := by
   rfl
+
+/-- The oplax left-linear structure of `LeftLinear.ofOplaxLeftLinear F` is that of `F`. -/
+lemma ofOplaxLeftLinear_toOplaxLeftLinear (F : D ⥤ D') [inst : F.OplaxLeftLinear C]
+    [∀ (c : C) (d : D), IsIso (δₗ F c d)] :
+    (ofOplaxLeftLinear (C := C) F).toOplaxLeftLinear = inst :=
+  (rfl)
 
 section comp
 
@@ -398,6 +404,7 @@ def linearityMate [G.LaxLeftLinear C] (c : C) (d : D) : F.obj (c ⊙ₗ d) ⟶ c
   (adj.homEquiv _ _).symm (c ⊴ₗ adj.unit.app d ≫ μₗ G c (F.obj d))
 
 /-- The adjoint of `adj.linearityMate c d` is `c ⊴ₗ adj.unit.app d ≫ μₗ G c (F.obj d)`. -/
+@[simp]
 lemma homEquiv_linearityMate [G.LaxLeftLinear C] (c : C) (d : D) :
     adj.homEquiv _ _ (adj.linearityMate c d) = c ⊴ₗ adj.unit.app d ≫ μₗ G c (F.obj d) := by
   rw [linearityMate, Equiv.apply_symm_apply]
@@ -427,6 +434,28 @@ lemma linearityMate_comp_counit [G.LaxLeftLinear C] (c : C) (d : D') :
   rw [linearityMate_eq_mateEquiv_symm_app]
   exact (mateEquiv_counit_symm adj adj (lineator G c) d).symm
 
+/-- For `F ⊣ G` with `F` oplax left-linear, the mate of the lax lineator of `G` (for the lax
+structure `adj.rightAdjointLaxLeftLinear C`) is the oplax lineator of `F`. -/
+@[simp]
+lemma linearityMate_rightAdjointLaxLeftLinear [F.OplaxLeftLinear C] (c : C) (d : D) :
+    letI := adj.rightAdjointLaxLeftLinear C
+    adj.linearityMate c d = δₗ F c d := by
+  let := adj.rightAdjointLaxLeftLinear C
+  -- State the triangle identity for arbitrary maps, so that rewriting does not have to match the
+  -- composite functors in the types of the unit and counit components.
+  have aux (u : d ⟶ G.obj (F.obj d)) (v : F.obj (G.obj (F.obj d)) ⟶ F.obj d)
+      (h : F.map u ≫ v = 𝟙 _) :
+      F.map (c ⊴ₗ u) ≫ δₗ F c (G.obj (F.obj d)) ≫ c ⊴ₗ v = δₗ F c d := by
+    rw [δₗ_naturality_right_assoc, ← actionHomRight_comp, h, actionHomRight_id, Category.comp_id]
+  have key : F.map (c ⊴ₗ adj.unit.app d) ≫ δₗ F c (G.obj (F.obj d)) ≫
+      c ⊴ₗ adj.counit.app (F.obj d) = δₗ F c d :=
+    aux _ _ (adj.left_triangle_components d)
+  apply (adj.homEquiv _ _).injective
+  rw [homEquiv_linearityMate, rightAdjointLaxLeftLinear_μₗ]
+  exact (adj.homEquiv_naturality_left (c ⊴ₗ adj.unit.app d)
+    (δₗ F c (G.obj (F.obj d)) ≫ c ⊴ₗ adj.counit.app (F.obj d))).symm.trans
+    (congrArg (adj.homEquiv _ _) key)
+
 variable (C) in
 /-- The left adjoint of a lax left-linear functor is oplax left-linear: the lineator
 `δₗ F c d : F.obj (c ⊙ₗ d) ⟶ c ⊙ₗ F.obj d` is the mate `adj.linearityMate c d`. -/
@@ -438,12 +467,9 @@ def leftAdjointOplaxLeftLinear [G.LaxLeftLinear C] : F.OplaxLeftLinear C where
       homEquiv_linearityMate]
     dsimp only [Functor.id_obj, Functor.comp_obj]
     rw [← action_exchange_assoc, μₗ_naturality_left, Category.assoc])
-  δₗ_naturality_right c _ _ f := (adj.homEquiv _ _).injective (by
-    rw [homEquiv_naturality_left, homEquiv_naturality_right, homEquiv_linearityMate,
-      homEquiv_linearityMate, Category.assoc]
-    dsimp only [Functor.id_obj, Functor.comp_obj]
-    rw [← μₗ_naturality_right, ← actionHomRight_comp_assoc, ← actionHomRight_comp_assoc,
-      adj.unit_naturality])
+  δₗ_naturality_right c _ _ f := by
+    rw [linearityMate_eq_mateEquiv_symm_app, linearityMate_eq_mateEquiv_symm_app]
+    exact ((mateEquiv adj adj).symm (lineator G c)).naturality f
   δₗ_associativity c c' d := (adj.homEquiv _ _).injective (by
     rw [homEquiv_naturality_left, homEquiv_naturality_right, homEquiv_naturality_right,
       homEquiv_linearityMate, homEquiv_linearityMate]

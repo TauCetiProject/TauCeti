@@ -14,8 +14,8 @@ public import TauCeti.CategoryTheory.Monoidal.Action.RigidAdjunction
 
 The fixed-source action functor is oplax left-linear, with the action associator as lineator.
 The existing right-adjoint construction then equips a represented internal-Hom functor with
-its canonical lax left-linear structure. Under right rigidity the right adjoint of the
-left-linear action functor is left-linear (`Adjunction.rightAdjointLeftLinear`), and this gives
+its canonical lax left-linear structure. Under right rigidity the right adjoint of an oplax
+left-linear functor is left-linear (`Adjunction.rightAdjointLeftLinear`), and this gives
 the left-linear structure of the internal Hom.
 
 ## References
@@ -39,14 +39,10 @@ variable {C : Type u₁} [Category.{v₁} C] [MonoidalCategory C]
 variable {m : M} {R : M ⥤ C} (adj : actionRight C m ⊣ R)
 
 /-- Under right rigidity, the represented internal-Hom functor is left-linear: it is the right
-adjoint `Adjunction.rightAdjointLeftLinear` of the left-linear action functor. -/
+adjoint `Adjunction.rightAdjointLeftLinear` of the oplax left-linear action functor. -/
 @[instance_reducible] noncomputable def internalHomLeftLinear [RightRigidCategory C] :
     R.LeftLinear C :=
   letI := actionRightOplaxLeftLinear (C := C) m
-  haveI (X Y : C) : IsIso (Functor.OplaxLeftLinear.δₗ (actionRight C m) X Y) := by
-    rw [actionRightOplaxLeftLinear_δₗ]
-    exact Iso.isIso_hom _
-  letI := Functor.LeftLinear.ofOplaxLeftLinear (C := C) (actionRight C m)
   adj.rightAdjointLeftLinear C
 
 /-- The strong internal-Hom lineator is the canonical tensor strength. -/
@@ -55,7 +51,6 @@ theorem internalHomLeftLinear_μₗ [RightRigidCategory C] (X : C) (n : M) :
     Functor.LaxLeftLinear.μₗ R X n = internalHomTensorStrength adj X n := by
   unfold internalHomLeftLinear
   rw [Adjunction.rightAdjointLeftLinear_μₗ]
-  rw [Functor.LeftLinear.ofOplaxLeftLinear_δₗ]
   let := actionRightOplaxLeftLinear (C := C) m
   -- Both lax lineators are the lineator of `rightAdjointLaxLeftLinear` for the same `δₗ`.
   have h := internalHomLaxLeftLinear_μₗ adj X n
@@ -66,10 +61,8 @@ theorem internalHomLeftLinear_μₗ [RightRigidCategory C] (X : C) (n : M) :
 theorem internalHomLeftLinear_δₗ [RightRigidCategory C] (X : C) (n : M) :
     letI := internalHomLeftLinear adj
     Functor.OplaxLeftLinear.δₗ R X n = inv (internalHomTensorStrength adj X n) := by
-  have h := internalHomLeftLinear_μₗ adj X n
-  unfold internalHomLeftLinear at h ⊢
-  rw [Adjunction.rightAdjointLeftLinear_μₗ] at h
-  rw [Adjunction.rightAdjointLeftLinear_δₗ, IsIso.inv_eq_inv]
-  exact h
+  let := internalHomLeftLinear adj
+  exact (Functor.LeftLinear.inv_μₗ R X n).symm.trans
+    (IsIso.inv_eq_inv.mpr (internalHomLeftLinear_μₗ adj X n))
 
 end CategoryTheory.MonoidalCategory.MonoidalLeftAction
