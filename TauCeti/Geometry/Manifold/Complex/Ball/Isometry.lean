@@ -50,18 +50,11 @@ namespace TauCeti.ComplexUnitBall
 
 variable {q : Type*} [Fintype q] [DecidableEq q]
 
-/-- `U(1, q)` acts on the open unit ball by fractional linear maps. -/
-instance instMulAction :
-    MulAction (indefiniteUnitaryGroup (Fin 1) q ℂ) (ComplexUnitBall (EuclideanSpace ℂ q)) where
+/-- An element `g` of `U(1, q)` sends a point `x` of the open unit ball to `ballMap g x`. -/
+instance instSMul :
+    SMul (indefiniteUnitaryGroup (Fin 1) q ℂ) (ComplexUnitBall (EuclideanSpace ℂ q)) where
   smul g x := mk (ballMap g x) ((norm_ballMap_lt_one_iff g.property
     (ballMapDenom_ne_zero g.property x.norm_coe_lt_one.le)).2 x.norm_coe_lt_one)
-  one_smul x := ext ((coe_mk _ _).trans (ballMap_one _))
-  mul_smul g h x := by
-    ext1
-    -- unfold the action on both sides; `coe_mk` then removes the proofs of membership
-    change coe (mk (ballMap (g * h) x) _) = coe (mk (ballMap g (coe (mk (ballMap h x) _))) _)
-    simp only [coe_mk]
-    exact ballMap_mul_of_mem h.property x.norm_coe_lt_one.le
 
 /-- The action of `U(1, q)` on the ball is by fractional linear maps. -/
 @[simp]
@@ -69,6 +62,14 @@ theorem coe_smul (g : indefiniteUnitaryGroup (Fin 1) q ℂ)
     (x : ComplexUnitBall (EuclideanSpace ℂ q)) :
     ((g • x : ComplexUnitBall (EuclideanSpace ℂ q)) : EuclideanSpace ℂ q) = ballMap g x :=
   coe_mk _ _
+
+/-- `U(1, q)` acts on the open unit ball by fractional linear maps. -/
+instance instMulAction :
+    MulAction (indefiniteUnitaryGroup (Fin 1) q ℂ) (ComplexUnitBall (EuclideanSpace ℂ q)) where
+  one_smul x := ext (by rw [coe_smul, Subgroup.coe_one, ballMap_one])
+  mul_smul g h x := ext <| by
+    rw [coe_smul, coe_smul, coe_smul, Subgroup.coe_mul,
+      ballMap_mul_of_mem h.property x.norm_coe_lt_one.le]
 
 /-- **`U(1, q)` acts transitively on the ball.** -/
 instance instIsPretransitive : MulAction.IsPretransitive (indefiniteUnitaryGroup (Fin 1) q ℂ)

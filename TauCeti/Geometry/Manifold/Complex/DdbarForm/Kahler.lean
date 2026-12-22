@@ -70,16 +70,13 @@ private theorem ddbarAux_val (hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ u) :
   have h := congrArg re (ddbarForm_apply_eq_inv_two_smul_mextDerivₗ_dC_apply
     (SmoothForm.ofFunction (ContMDiffMap.ofReal ⟨u, hu⟩))
     (u := u) (fun y ↦ by
-      rw [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply, ContMDiffMap.ofReal_apply,
-        ContMDiffMap.coeFn_mk])
+      rw [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply]
+      exact ContMDiffMap.ofReal_apply ⟨u, hu⟩ y)
     x (v 0) (v 1))
   have hv : ![v 0, v 1] = v := FinVec.etaExpand_eq v
   rw [ofReal_re, hv] at h
   rw [ddbarAux, SmoothForm.mextDerivₗ_mapCoeff, SmoothForm.mapCoeff_val_apply, h]
-  simp only [ContinuousLinearMap.compContinuousAlternatingMap_coe, Function.comp_apply,
-    ContinuousLinearMap.smul_apply, reCLM_apply, smul_eq_mul, mul_re, inv_re, inv_im, re_ofNat,
-    im_ofNat, normSq_ofNat]
-  ring
+  simp
 
 /-- The real (1,1)-form **`i∂∂bar u`** of a smooth real function `u` on a complex manifold, as a
 smooth two-form. Its underlying rough form is `TauCeti.ddbarForm E u`. -/
@@ -113,7 +110,7 @@ theorem ddbarSmoothForm_neg : ddbarSmoothForm (-u) hu.neg = -ddbarSmoothForm u h
 /-- `i∂∂bar (a • u) = a • i∂∂bar u` for a real constant `a`. -/
 @[simp]
 theorem ddbarSmoothForm_smul (a : ℝ) :
-    ddbarSmoothForm (a • u) (contMDiff_const.smul hu) = a • ddbarSmoothForm u hu :=
+    ddbarSmoothForm (a • u) ((contDiff_const_smul a).comp_contMDiff hu) = a • ddbarSmoothForm u hu :=
   Subtype.ext (ddbarForm_smul a u)
 
 /-- **`i∂∂bar u` is closed**: it is `(1/2) d dᶜ u`. -/

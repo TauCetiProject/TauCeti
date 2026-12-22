@@ -266,7 +266,7 @@ theorem contMDiff_neg_log_det {ι : Type*} [Fintype ι] [DecidableEq ι]
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞ fun x : ComplexUnitBall E ↦ -Real.log
       (LinearMap.toMatrix₂ b.toBasis b.toBasis (manifoldLeviForm E kahlerPotential x)).det.re := by
   rw [neg_log_det_eq_neg_smul_kahlerPotential]
-  exact (contMDiff_const.smul contMDiff_kahlerPotential).neg
+  exact ((contDiff_const_smul (Fintype.card ι + 1 : ℝ)).comp_contMDiff contMDiff_kahlerPotential).neg
 
 /-- **`-i∂∂bar log det h = -(n + 1) ω`**, where `n = dim_ℂ E` and `h` is the matrix of the Levi form
 of the Kähler potential in an orthonormal basis of `E`. By the standard coordinate formula
@@ -275,9 +275,11 @@ expresses that the Ricci form of the ball is `-(n + 1) ω`; that formula is not 
 theorem ddbarSmoothForm_neg_log_det {ι : Type*} [Fintype ι] [DecidableEq ι]
     (b : OrthonormalBasis ι ℂ E) :
     ddbarSmoothForm _ (contMDiff_neg_log_det b) = -((Fintype.card ι + 1 : ℝ) • kahlerForm) := by
-  rw [ddbarSmoothForm_congr _ (neg_log_det_eq_neg_smul_kahlerPotential b),
-    ddbarSmoothForm_neg (contMDiff_const.smul contMDiff_kahlerPotential), ddbarSmoothForm_smul,
-    kahlerForm_def]
+  have hu : ContMDiff 𝓘(ℝ, E) 𝓘(ℝ) ∞
+      ((Fintype.card ι + 1 : ℝ) • (kahlerPotential : ComplexUnitBall E → ℝ)) :=
+    (contDiff_const_smul (Fintype.card ι + 1 : ℝ)).comp_contMDiff contMDiff_kahlerPotential
+  rw [ddbarSmoothForm_congr _ (neg_log_det_eq_neg_smul_kahlerPotential b), ddbarSmoothForm_neg hu,
+    ddbarSmoothForm_smul, kahlerForm_def]
 
 /-! ### Sub-balls -/
 
