@@ -9,18 +9,16 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Reversal
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Basic
 
 /-!
-# The reversal and the Chevalley involution on the two halves
+# The reversal on the two halves
 
 The anti-involution `reverse` of `U = QuantizedEnvelopingAlgebra D q` restricts on `U⁺` and on `U⁻`
-to the reversal `halfReverse` of Lusztig's half algebra. So it preserves both halves, while the
-Chevalley involution exchanges them.
+to the reversal `halfReverse` of Lusztig's half algebra. So it preserves both halves.
 
 ## Main results
 
 * `reverse_positiveHalf`, `reverse_negativeHalf`: the restrictions of `reverse` to the halves.
-* `reverse_mem_range_positiveHalf_iff`, `reverse_mem_range_negativeHalf_iff`,
-  `chevalleyInvolution_mem_range_negativeHalf_iff`,
-  `chevalleyInvolution_mem_range_positiveHalf_iff`: the action on membership in the halves.
+* `reverse_mem_range_positiveHalf_iff`, `reverse_mem_range_negativeHalf_iff`: `reverse`
+  preserves the halves.
 -/
 
 public section
@@ -82,21 +80,5 @@ theorem reverse_mem_range_positiveHalf_iff {u : U} :
 theorem reverse_mem_range_negativeHalf_iff {u : U} :
     reverse D q u ∈ (negativeHalf D q).range ↔ u ∈ (negativeHalf D q).range :=
   reverse_mem_range_iff reverse_negativeHalf
-
-/-- The Chevalley involution carries `u` into `U⁻` if and only if `u ∈ U⁺`. -/
-@[simp]
-theorem chevalleyInvolution_mem_range_negativeHalf_iff {u : U} :
-    chevalleyInvolution D q u ∈ (negativeHalf D q).range ↔ u ∈ (positiveHalf D q).range := by
-  simp only [AlgHom.mem_range]
-  refine exists_congr fun x => ?_
-  rw [← chevalleyInvolution_positiveHalf, (chevalleyInvolution D q).injective.eq_iff]
-
-/-- The Chevalley involution carries `u` into `U⁺` if and only if `u ∈ U⁻`. -/
-@[simp]
-theorem chevalleyInvolution_mem_range_positiveHalf_iff {u : U} :
-    chevalleyInvolution D q u ∈ (positiveHalf D q).range ↔ u ∈ (negativeHalf D q).range := by
-  simp only [AlgHom.mem_range]
-  refine exists_congr fun x => ?_
-  rw [← chevalleyInvolution_negativeHalf, (chevalleyInvolution D q).injective.eq_iff]
 
 end TauCeti.QuantizedEnvelopingAlgebra

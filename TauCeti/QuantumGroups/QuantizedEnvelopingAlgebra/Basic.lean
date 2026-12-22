@@ -905,6 +905,22 @@ noncomputable def chevalleyInvolution :
     chevalleyInvolution D q (positiveHalf D q z) = negativeHalf D q z := by
   rw [← chevalleyInvolution_negativeHalf, chevalleyInvolution_chevalleyInvolution]
 
+/-- The Chevalley involution carries `u` into `U⁻` if and only if `u ∈ U⁺`. -/
+@[simp] theorem chevalleyInvolution_mem_range_negativeHalf_iff
+    {u : QuantizedEnvelopingAlgebra D q} :
+    chevalleyInvolution D q u ∈ (negativeHalf D q).range ↔ u ∈ (positiveHalf D q).range := by
+  simp only [AlgHom.mem_range]
+  refine exists_congr fun x => ?_
+  rw [← chevalleyInvolution_positiveHalf, (chevalleyInvolution D q).injective.eq_iff]
+
+/-- The Chevalley involution carries `u` into `U⁺` if and only if `u ∈ U⁻`. -/
+@[simp] theorem chevalleyInvolution_mem_range_positiveHalf_iff
+    {u : QuantizedEnvelopingAlgebra D q} :
+    chevalleyInvolution D q u ∈ (positiveHalf D q).range ↔ u ∈ (negativeHalf D q).range := by
+  simp only [AlgHom.mem_range]
+  refine exists_congr fun x => ?_
+  rw [← chevalleyInvolution_negativeHalf, (chevalleyInvolution D q).injective.eq_iff]
+
 noncomputable section Reversal
 
 open MulOpposite

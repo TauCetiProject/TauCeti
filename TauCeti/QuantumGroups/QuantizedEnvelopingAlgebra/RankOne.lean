@@ -12,7 +12,6 @@ import Mathlib.RingTheory.Flat.Domain
 import TauCeti.Algebra.HopfAlgebra.Basic
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
-import TauCeti.QuantumGroups.QuantumInteger.GenericPower
 import TauCeti.QuantumGroups.UqSl2.PBW
 
 /-!
@@ -192,7 +191,7 @@ theorem rankOneAlgHom_injective_of_norm_ne_zero {i : ι} (hq : q ≠ 0)
 theorem rankOneAlgHom_injective {i : ι} (hi : IsGenericQuantumParameter (q ^ D.symmetrizer i)) :
     Function.Injective (rankOneAlgHom D q i) :=
   rankOneAlgHom_injective_of_norm_ne_zero
-    (hi.of_pow (D.symmetrizer_pos i).ne').ne_zero
+    hi.of_pow.ne_zero
     (freePairing_ι_pow_ι_pow_ne_zero D hi)
 
 /-- At `q = 0`, where `Eᵢ = Fᵢ = 0`, the image of the rank-one map lies in the image of the group

@@ -18,7 +18,6 @@ import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.AdString
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.BraidOperator.RankTwo
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.HalfReversal
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Decomposition
-import TauCeti.QuantumGroups.QuantumInteger.GenericPower
 
 /-!
 # Factorization of the positive and negative halves at a simple root
@@ -100,7 +99,7 @@ private theorem eq_zero_of_sum_positiveHalf_mul_pow_eq_zero
     (hi : IsGenericQuantumParameter (q ^ D.symmetrizer i)) {s : Finset ℕ} {p : ℕ → H}
     (h : ∑ n ∈ s, positiveHalf D q (p n) * (simpleKInv D q i * f D q i) ^ n = 0) {m : ℕ}
     (hm : m ∈ s) : p m = 0 := by
-  have hq := (hi.of_pow (D.symmetrizer_pos i).ne').ne_zero
+  have hq := hi.of_pow.ne_zero
   choose a ha hpow using exists_simpleKInv_mul_f_pow_eq (D := D) (i := i) hq
   have hpair (n) : halfPairing χ hχ (θ i ^ m) (θ i ^ n) =
       if n = m then freePairing χ (FreeAlgebra.ι K i ^ m) (FreeAlgebra.ι K i ^ m) else 0 := by
@@ -175,7 +174,7 @@ theorem braidOperator_symm_positiveHalf_mem_range_positiveHalf_iff {x : H} :
     have h1 := hb n
     rw [h0, map_zero, eq_comm, map_eq_zero_iff _ (braidOperator hgen i).symm.injective,
       map_eq_zero_iff _
-        (positiveHalf_injective ((hgen i).of_pow (D.symmetrizer_pos i).ne').ne_zero)] at h1
+        (positiveHalf_injective (hgen i).of_pow.ne_zero)] at h1
     exact hne (Subtype.ext h1)
   rw [Finsupp.sum_of_support_subset a (subset_insert 0 _) _ (by simp),
     sum_eq_single 0 (fun n _ hn => by simp [ha n hn]) (by simp)]
@@ -284,7 +283,7 @@ def positiveSimpleRootEquiv (i : ι) :
       Algebra.adjoin K {e D q i} ≃ₗ[K] (positiveHalf D q).range :=
   (linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator fun n =>
     (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n).isUnit).mulMapRange
-    (positiveHalf_injective ((hgen i).of_pow (D.symmetrizer_pos i).ne').ne_zero)
+    (positiveHalf_injective (hgen i).of_pow.ne_zero)
     (range_positiveHalf_inf_map_braidOperator hgen i)
     (adjoin_singleton_eq_map (positiveHalf_generator D q i))
     (halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top χ hχ i)
@@ -306,7 +305,7 @@ def positiveSimpleRootEquivLeft (i : ι) :
       (positiveHalf D q).range :=
   (linearDisjoint_adjoin_halfGenerator_halfRemoveKer fun n =>
     (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n).isUnit).mulMapRange
-    (positiveHalf_injective ((hgen i).of_pow (D.symmetrizer_pos i).ne').ne_zero)
+    (positiveHalf_injective (hgen i).of_pow.ne_zero)
     (adjoin_singleton_eq_map (positiveHalf_generator D q i))
     (range_positiveHalf_inf_map_braidOperator_symm hgen i)
     (adjoin_halfGenerator_mul_halfRemoveKer_eq_top χ hχ i)
@@ -326,7 +325,7 @@ def negativeSimpleRootEquiv (i : ι) :
       Algebra.adjoin K {f D q i} ≃ₗ[K] (negativeHalf D q).range :=
   (linearDisjoint_halfRemoveRightKer_adjoin_halfGenerator fun n =>
     (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n).isUnit).mulMapRange
-    (negativeHalf_injective ((hgen i).of_pow (D.symmetrizer_pos i).ne').ne_zero)
+    (negativeHalf_injective (hgen i).of_pow.ne_zero)
     (range_negativeHalf_inf_map_braidOperator hgen i)
     (adjoin_singleton_eq_map (negativeHalf_generator D q i))
     (halfRemoveRightKer_mul_adjoin_halfGenerator_eq_top χ hχ i)
@@ -348,7 +347,7 @@ def negativeSimpleRootEquivLeft (i : ι) :
       (negativeHalf D q).range :=
   (linearDisjoint_adjoin_halfGenerator_halfRemoveKer fun n =>
     (freePairing_ι_pow_ι_pow_ne_zero D (hgen i) n).isUnit).mulMapRange
-    (negativeHalf_injective ((hgen i).of_pow (D.symmetrizer_pos i).ne').ne_zero)
+    (negativeHalf_injective (hgen i).of_pow.ne_zero)
     (adjoin_singleton_eq_map (negativeHalf_generator D q i))
     (range_negativeHalf_inf_map_braidOperator_symm hgen i)
     (adjoin_halfGenerator_mul_halfRemoveKer_eq_top χ hχ i)

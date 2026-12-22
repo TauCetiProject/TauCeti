@@ -14,7 +14,6 @@ import TauCeti.Algebra.DirectSum.Supported
 import TauCeti.QuantumGroups.HalfAlgebra.RankOne
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Obstruction
 import TauCeti.QuantumGroups.HalfAlgebra.Serre.Pairing
-import TauCeti.QuantumGroups.QuantumInteger.GenericPower
 
 /-!
 # The quantum Serre presentation of Lusztig's half
@@ -131,7 +130,7 @@ theorem halfSerreToHalf_injective (hgen : ∀ i, IsGenericQuantumParameter (q ^ 
       (fun j => isEmptyElim j)
     rwa [halfSerreIdeal_eq_bot, ← h, mem_halfIdeal]
   · obtain ⟨i⟩ := hI
-    have hq : IsGenericQuantumParameter q := (hgen i).of_pow (D.symmetrizer_pos i).ne'
+    have hq : IsGenericQuantumParameter q := (hgen i).of_pow
     exact halfSerreToHalf_injective_of_generic D q hfac hq
 
 /-- At generic simple-root parameters, the radical ideal of Lusztig's form is generated
