@@ -40,7 +40,7 @@ https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6
 Copyright 2026 Anthropic, PBC, descended from https://github.com/lsernau/grh-lean). The source
 states them for the rational Gram matrix of a hermitian space over a CM field and counts weights
 through traces, in characteristic zero; here `A` is any matrix over a commutative ring, and the
-count uses a left inverse of a block of `A`.
+count uses a right inverse of a block of `A`, a block of `A⁻¹`.
 -/
 
 public section
