@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.ModuleSheaf.Basic
 public import TauCeti.AlgebraicGeometry.FiniteEtale.Galois.SmoothSheaf
-public import TauCeti.CategoryTheory.Galois.ModuleSheafEquiv
+public import TauCeti.CategoryTheory.Galois.ModuleSheaf.Equiv
 
 /-!
 # Étale sheaves of modules on a field as smooth Galois representations

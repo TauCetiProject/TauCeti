@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Colimits
 public import Mathlib.Algebra.Category.ModuleCat.FilteredColimits
 public import TauCeti.Algebra.Category.ModuleCat.ForgetCorepresentable
-public import TauCeti.CategoryTheory.Galois.ModuleSheaf
+public import TauCeti.CategoryTheory.Galois.ModuleSheaf.Basic
 public import TauCeti.RepresentationTheory.Smooth.Category
 
 /-!
@@ -75,11 +75,16 @@ noncomputable def stalkRepresentation :
     Representation Λ G (moduleStalk P) where
   toFun g := ((pointSMul G g).presheafFiber.app P).hom
   map_one' := by
-    rw [pointSMul_one, GrothendieckTopology.Point.Hom.presheafFiber_id]
-    rfl
+    rw [pointSMul_one, GrothendieckTopology.Point.Hom.presheafFiber_id, NatTrans.id_app,
+      ModuleCat.hom_id, Module.End.one_eq_id]
   map_mul' g h := by
-    rw [pointSMul_mul, GrothendieckTopology.Point.Hom.presheafFiber_comp]
-    rfl
+    rw [pointSMul_mul, GrothendieckTopology.Point.Hom.presheafFiber_comp, NatTrans.comp_app,
+      ModuleCat.hom_comp, Module.End.mul_eq_comp]
+
+/-- `g` acts on the stalk by the map induced by the translation `pointSMul G g` of the point. -/
+theorem stalkRepresentation_apply (g : G) :
+    stalkRepresentation P g = ((pointSMul G g).presheafFiber.app P).hom :=
+  (rfl)
 
 /-- `G` acts on germs by translating the point. -/
 @[simp]
@@ -143,13 +148,10 @@ noncomputable def moduleGermNatTrans : P ⟶ modulePresheaf (stalkRepresentation
   naturality S T f := by
     ext z
     refine modulePresheafObj_ext _ fun s ↦ ?_
-    -- Evaluate both composites at the section `z`.
-    change (modulePresheafObjEquiv _ T.unop ((modulePresheafObjEquiv _ T.unop).symm
-        (moduleGermHom P T.unop (P.map f z)))).val s =
-      (modulePresheafObjEquiv _ T.unop ((modulePresheaf _).map f.unop.op
-        ((modulePresheafObjEquiv _ S.unop).symm (moduleGermHom P S.unop z)))).val s
-    rw [LinearEquiv.apply_symm_apply, modulePresheafObjEquiv_map_apply,
-      LinearEquiv.apply_symm_apply]
+    simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply,
+      LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
+    rw [← Quiver.Hom.op_unop f, modulePresheafObjEquiv_map_apply, LinearEquiv.apply_symm_apply,
+      moduleGermHom_apply_coe, moduleGermHom_apply_coe]
     exact (point G).toPresheafFiber_w_apply f.unop s P z
 
 /-- `moduleGermNatTrans P` sends a section to the `G`-map of its germs. -/
@@ -172,8 +174,8 @@ theorem moduleGermHom_bijective (F : Sheaf (jointlySurjectiveTopology G) (Module
   · obtain ⟨z, hz⟩ := germHom_surjective F' S
       { toFun s := forgetStalkEquiv F.obj (φ.val s)
         map_smul' g s := by
-          rw [(mem_equivariantMaps _ _).1 φ.property, forgetStalkEquiv_stalkRepresentation]
-          rfl }
+          rw [(mem_equivariantMaps _ _).1 φ.property, forgetStalkEquiv_stalkRepresentation,
+            id_eq] }
     refine ⟨z, Subtype.ext (funext fun s ↦ (forgetStalkEquiv F.obj).injective ?_)⟩
     rw [moduleGermHom_apply_coe, forgetStalkEquiv_germ]
     exact (germHom_apply _ S z s).symm.trans congr($hz s)
@@ -266,11 +268,9 @@ noncomputable def fromModuleSheaf :
   obj F := SmoothRep.of (stalkRepresentation F.obj)
   map {F F'} f := ObjectProperty.homMk <| Rep.ofHom
     { toLinearMap := ((point G).presheafFiber.map f.hom).hom
-      isIntertwining' g := LinearMap.ext fun p ↦ by
-        obtain ⟨S, s, z, rfl⟩ := (point G).toPresheafFiber_jointly_surjective (P := F.obj) p
-        have h (s) := (point G).toPresheafFiber_naturality_apply f.hom S s z
-        refine (congrArg _ (stalkRepresentation_germ F.obj g S s z)).trans ((h _).trans ?_)
-        exact (stalkRepresentation_germ F'.obj g S s _).symm.trans (congrArg _ (h s).symm) }
+      isIntertwining' g := by
+        rw [stalkRepresentation_apply, stalkRepresentation_apply, ← ModuleCat.hom_comp,
+          ← ModuleCat.hom_comp, (pointSMul G g).presheafFiber.naturality] }
   map_id F := by
     ext p
     exact ConcreteCategory.congr_hom ((point G).presheafFiber.map_id F.obj) p
@@ -310,6 +310,12 @@ theorem toModuleSheaf_obj (V : SmoothRep.{u} Λ G) :
     (toModuleSheaf Λ G).obj V = moduleSheaf V.obj.ρ :=
   (rfl)
 
+/-- A morphism of smooth representations acts on the sheaves of `G`-maps by composition. -/
+@[simp]
+theorem toModuleSheaf_map_hom {V W : SmoothRep.{u} Λ G} (f : V ⟶ W) :
+    ((toModuleSheaf Λ G).map f).hom = modulePresheafMap f.hom.hom :=
+  (rfl)
+
 variable (Λ G)
 
 /-- The unit of `moduleSheafEquiv`: a sheaf of modules maps to `G`-maps into its stalk, by taking
@@ -319,20 +325,18 @@ noncomputable def moduleSheafEquivUnit :
       fromModuleSheaf Λ G ⋙ toModuleSheaf Λ G where
   app F := ObjectProperty.homMk (moduleGermNatTrans F.obj)
   naturality F F' f := by
-    refine ObjectProperty.hom_ext _ (NatTrans.ext (funext fun S ↦ ?_))
-    ext z
-    refine modulePresheafObj_ext _ fun s ↦ ?_
-    -- Evaluate both composites at the section `z`.
-    change (modulePresheafObjEquiv (stalkRepresentation F'.obj) S.unop
-        ((moduleGermNatTrans F'.obj).app (op S.unop) (f.hom.app S z))).val s =
-      (modulePresheafObjEquiv (stalkRepresentation F'.obj) S.unop
-        ((modulePresheafMap ((fromModuleSheaf Λ G).map f).hom.hom).app (op S.unop)
-          ((moduleGermNatTrans F.obj).app (op S.unop) z))).val s
-    rw [modulePresheafObjEquiv_moduleGermNatTrans_app]
-    refine Eq.trans ?_ (modulePresheafObjEquiv_modulePresheafMap_app _ _ _ s).symm
-    refine Eq.trans ?_ (congrArg (fun φ ↦ ((fromModuleSheaf Λ G).map f).hom.hom (φ.val s))
-      (modulePresheafObjEquiv_moduleGermNatTrans_app F.obj S.unop z)).symm
-    exact (fromModuleSheaf_map_germ f S.unop s z).symm
+    -- Taking germs commutes with `f`, as a square of maps of presheaves.
+    have h : f.hom ≫ moduleGermNatTrans F'.obj =
+        moduleGermNatTrans F.obj ≫ modulePresheafMap ((fromModuleSheaf Λ G).map f).hom.hom := by
+      ext ⟨S⟩ z
+      refine modulePresheafObj_ext _ fun s ↦ ?_
+      rw [NatTrans.comp_app, ModuleCat.comp_apply, modulePresheafObjEquiv_moduleGermNatTrans_app,
+        moduleGermHom_apply_coe, ← fromModuleSheaf_map_germ, ← moduleGermHom_apply_coe,
+        ← modulePresheafObjEquiv_moduleGermNatTrans_app]
+      -- The right side is `modulePresheafMap` applied to the germs of `z`.
+      exact (modulePresheafObjEquiv_modulePresheafMap_app ((fromModuleSheaf Λ G).map f).hom.hom S
+        ((moduleGermNatTrans F.obj).app (op S) z) s).symm
+    exact ObjectProperty.hom_ext _ h
 
 /-- The counit of `moduleSheafEquiv`: evaluation of germs of `G`-maps into a smooth
 representation. -/
@@ -387,14 +391,21 @@ instance instIsIsoModuleSheafEquivCounit : IsIso (moduleSheafEquivCounit Λ G) :
   have (V : SmoothRep.{u} Λ G) : IsIso ((moduleSheafEquivCounit Λ G).app V) := by
     let e := LinearEquiv.ofBijective (evalModuleStalk V.obj.ρ)
       (evalModuleStalk_bijective V.obj.ρ)
-    let i : (fromModuleSheaf Λ G).obj ((toModuleSheaf Λ G).obj V) ≅ V :=
-      SmoothRep.mkIso e fun g ↦ LinearMap.ext (evalModuleStalk_stalkRepresentation V.obj.ρ g)
-    exact inferInstanceAs (IsIso i.hom)
+    have h : (moduleSheafEquivCounit Λ G).app V =
+        (SmoothRep.mkIso (V := (fromModuleSheaf Λ G).obj ((toModuleSheaf Λ G).obj V)) e
+          fun g ↦ LinearMap.ext (evalModuleStalk_stalkRepresentation V.obj.ρ g)).hom := by
+      ext p
+      refine (moduleSheafEquivCounit_app_apply V p).trans ?_
+      exact (LinearEquiv.ofBijective_apply _ p).symm.trans
+        (SmoothRep.mkIso_hom_hom_hom_apply _ _ p).symm
+    rw [h]
+    infer_instance
   exact NatIso.isIso_of_isIso_app _
 
 /-- **Sheaves of modules on finite continuous `G`-sets are smooth representations.** For a compact
 group `G`, sheaves of `Λ`-modules on the site of finite continuous `G`-sets with the jointly
 surjective topology are equivalent to representations of `G` over `Λ` with open stabilizers. -/
+@[expose]
 noncomputable def moduleSheafEquiv :
     Sheaf (jointlySurjectiveTopology G) (ModuleCat.{u} Λ) ≌ SmoothRep.{u} Λ G :=
   .mk (fromModuleSheaf Λ G) (toModuleSheaf Λ G) (asIso (moduleSheafEquivUnit Λ G))
@@ -408,6 +419,11 @@ theorem moduleSheafEquiv_functor : (moduleSheafEquiv Λ G).functor = fromModuleS
 /-- The inverse of `moduleSheafEquiv` takes `G`-maps into a smooth representation. -/
 @[simp]
 theorem moduleSheafEquiv_inverse : (moduleSheafEquiv Λ G).inverse = toModuleSheaf Λ G :=
+  (rfl)
+
+/-- The counit of `moduleSheafEquiv` is `moduleSheafEquivCounit`. -/
+@[simp]
+theorem moduleSheafEquiv_counit : (moduleSheafEquiv Λ G).counit = moduleSheafEquivCounit Λ G :=
   (rfl)
 
 end ContAction

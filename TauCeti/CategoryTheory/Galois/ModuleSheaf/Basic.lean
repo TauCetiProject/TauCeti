@@ -183,8 +183,9 @@ def modulePresheafMap (f : ρ.IntertwiningMap ρ') : modulePresheaf ρ ⟶ modul
   app S := ModuleCat.ofHom <|
     ((f.toLinearMap.compLeft _).comp (equivariantMaps ρ S.unop).subtype).codRestrict
       (equivariantMaps ρ' S.unop) fun φ ↦ (mem_equivariantMaps ρ' _).2 fun g s ↦ by
-        simpa [(mem_equivariantMaps ρ _).1 φ.property] using
-          LinearMap.congr_fun (f.isIntertwining' g) (φ.val s)
+        simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.compLeft_apply,
+          Function.comp_apply, (mem_equivariantMaps ρ _).1 φ.property]
+        exact f.isIntertwining _ _ g (φ.val s)
   naturality _ _ _ := rfl
 
 /-- `modulePresheafMap f` composes `G`-maps with `f`. -/
