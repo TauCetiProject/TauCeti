@@ -215,7 +215,7 @@ end TauCeti.Comodule
 
 namespace TauCeti.HopfIdeal
 
-universe u
+universe u w
 
 variable {k : Type u} [Field k] {H : _root_.CommHopfAlgCat.{u} k}
 
@@ -256,7 +256,7 @@ theorem exists_mixedTensor_mem_quotientPointsSubgroup_iff
     (hred : Coalgebra.IsLinearlyReductive.{u, u, u} k (H ⧸ I.toIdeal)) :
     letI : Module.Finite k V := hV.finite
     ∃ (n : ℕ) (t : Fin n → TensorAlgebra k (V × Module.Dual k V)),
-      ∀ (A : Type u) [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)),
+      ∀ (A : Type w) [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)),
         g ∈ CommHopfAlgCat.quotientPointsSubgroup H I (CommAlgCat.of k A) ↔
           ∀ i, Comodule.endOfPoint (TensorAlgebra k (V × Module.Dual k V)) g.ofConv
             (1 ⊗ₜ[k] t i) = 1 ⊗ₜ[k] t i := by
