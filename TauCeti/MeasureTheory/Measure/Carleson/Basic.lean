@@ -10,11 +10,19 @@ public import Mathlib.MeasureTheory.Measure.Prod
 /-!
 # Carleson measures
 
-Let `X` be a pseudometric space with a measure `μ`, and model the upper half-space over `X`
-as `X × ℝ`. The **Carleson box** over `B(x, r)` is `S(B(x, r)) = B(x, r) × (0, r)`
-(`TauCeti.Carleson.carlesonBox`). The **Carleson norm** of `ν` on `X × ℝ` is
-`‖ν‖_C = sup_{x, r} ν(S(B(x, r))) / μ(B(x, r))` (`MeasureTheory.Measure.carlesonNorm`), and
-`ν` is a **Carleson measure** (`MeasureTheory.Measure.IsCarlesonMeasure`) when `‖ν‖_C < ∞`.
+Let `X` be a pseudometric space with a measure `μ`. We use `X × ℝ` as the ambient space for
+the upper half-space `X × (0, ∞)`. The **Carleson box** over `B(x, r)` is
+`S(B(x, r)) = B(x, r) × (0, r)` (`TauCeti.Carleson.carlesonBox`). The **Carleson norm** of a
+measure `ν` on `X × ℝ` is `‖ν‖_C = sup_{x, r} ν(S(B(x, r))) / μ(B(x, r))`
+(`MeasureTheory.Measure.carlesonNorm`), and `ν` is a **Carleson measure**
+(`MeasureTheory.Measure.IsCarlesonMeasure`) when `‖ν‖_C < ∞`.
+
+Carleson boxes only contain points at heights `0 < t`, so only the restriction of `ν` to
+`X ×ˢ Ioi 0` enters `carlesonNorm`; all mass of `ν` at heights `t ≤ 0` is ignored, and
+`IsCarlesonMeasure` says nothing about it. A Carleson measure on the upper half-space in the
+usual sense corresponds to a measure `ν` with `IsCarlesonMeasure` and `ν (univ ×ˢ Iic 0) = 0`.
+Division is in `ℝ≥0∞`: a ball with `μ(B) = 0` under a box with `ν(S(B)) > 0` contributes `∞`,
+while terms with `r ≤ 0` are `0 / 0 = 0`.
 
 ## References
 
