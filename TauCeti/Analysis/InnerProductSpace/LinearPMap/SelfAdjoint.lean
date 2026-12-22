@@ -48,6 +48,8 @@ linear maps used by the semigroup development.
   `IsSelfAdjoint.mem_graph_iff_forall_inner_eq`: its self-adjoint case.
 * `LinearPMap.IsFormalAdjoint.im_inner_self_apply`: the quadratic form of a formally self-adjoint
   map is real.
+* `LinearPMap.IsFormalAdjoint.re_inner_apply_eq_zero_iff_apply_eq_zero`: for a symmetric operator
+  with dense domain and `0 ≤ re ⟪A u, u⟫`, `re ⟪A u, u⟫ = 0` exactly when `A u = 0`.
 * `LinearPMap.IsFormalAdjoint.re_inner_apply_eq_zero_iff` and
   `LinearPMap.IsFormalAdjoint.ker_eq_bot_of_mul_re_inner_le`: the quadratic form of a symmetric
   operator with dense domain, `0 ≤ re ⟪A u, u⟫` and `ker A = 0` is definite, so a form dominating
@@ -195,16 +197,13 @@ theorem IsFormalAdjoint.im_inner_self_apply {A : E →ₗ.[𝕜] E} (hA : A.IsFo
       inner_conj_symm (A x) (x : E)
     _ = inner 𝕜 (x : E) (A x) := hA x x
 
-/-- The quadratic form of a strictly positive symmetric operator is definite: if `A` is symmetric
-with dense domain, `0 ≤ re ⟪A u, u⟫` and `ker A = 0`, then `re ⟪A u, u⟫ = 0` only for `u = 0`. By
-the kernel identity for the nonnegative Hermitian form `⟪A u, v⟫` on `D(A)`
-(`LinearMap.forall_apply_eq_zero_iff_re_apply_self_eq_zero`), `re ⟪A u, u⟫ = 0` makes `A u`
-orthogonal to the dense domain. -/
-theorem IsFormalAdjoint.re_inner_apply_eq_zero_iff {A : E →ₗ.[𝕜] E} (hA : A.IsFormalAdjoint A)
-    (hd : Dense (A.domain : Set E)) (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : E)⟫_𝕜)
-    (hker : A.ker = ⊥) {u : A.domain} :
-    RCLike.re ⟪A u, (u : E)⟫_𝕜 = 0 ↔ u = 0 := by
-  refine ⟨fun hu ↦ ?_, by rintro rfl; simp⟩
+/-- The quadratic form of a nonnegative symmetric operator vanishes only on its kernel: if `A` is
+symmetric with dense domain and `0 ≤ re ⟪A u, u⟫`, then `re ⟪A u, u⟫ = 0` exactly when `A u = 0`. -/
+theorem IsFormalAdjoint.re_inner_apply_eq_zero_iff_apply_eq_zero {A : E →ₗ.[𝕜] E}
+    (hA : A.IsFormalAdjoint A) (hd : Dense (A.domain : Set E))
+    (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : E)⟫_𝕜) {u : A.domain} :
+    RCLike.re ⟪A u, (u : E)⟫_𝕜 = 0 ↔ A u = 0 := by
+  refine ⟨fun hu ↦ ?_, fun hu ↦ by simp [hu]⟩
   -- The Hermitian form `a x y = ⟪A x, y⟫` on `D(A)`; by this definition, `hpos` and `hu` state
   -- that `re (a v v) ≥ 0` for all `v` and `re (a u u) = 0`.
   let a : A.domain →ₗ⋆[𝕜] A.domain →ₗ[𝕜] 𝕜 :=
@@ -213,9 +212,18 @@ theorem IsFormalAdjoint.re_inner_apply_eq_zero_iff {A : E →ₗ.[𝕜] E} (hA :
     simp only [a, LinearMap.compl₂_apply, LinearMap.comp_apply, innerₛₗ_apply_apply,
       Submodule.coe_subtype, RCLike.star_def, inner_conj_symm]
     exact hA x y
-  have hAu : A u = 0 := hd.eq_zero_of_inner_left 𝕜 fun v hv ↦
+  exact hd.eq_zero_of_inner_left 𝕜 fun v hv ↦
     (LinearMap.forall_apply_eq_zero_iff_re_apply_self_eq_zero ha hpos).2 hu ⟨v, hv⟩
-  have hmem : (u : E) ∈ A.ker := coe_mem_ker_iff.2 hAu
+
+/-- The quadratic form of a strictly positive symmetric operator is definite: if `A` is symmetric
+with dense domain, `0 ≤ re ⟪A u, u⟫` and `ker A = 0`, then `re ⟪A u, u⟫ = 0` only for `u = 0`. -/
+theorem IsFormalAdjoint.re_inner_apply_eq_zero_iff {A : E →ₗ.[𝕜] E} (hA : A.IsFormalAdjoint A)
+    (hd : Dense (A.domain : Set E)) (hpos : ∀ u : A.domain, 0 ≤ RCLike.re ⟪A u, (u : E)⟫_𝕜)
+    (hker : A.ker = ⊥) {u : A.domain} :
+    RCLike.re ⟪A u, (u : E)⟫_𝕜 = 0 ↔ u = 0 := by
+  refine ⟨fun hu ↦ ?_, by rintro rfl; simp⟩
+  have hmem : (u : E) ∈ A.ker :=
+    coe_mem_ker_iff.2 ((hA.re_inner_apply_eq_zero_iff_apply_eq_zero hd hpos).1 hu)
   rw [hker, Submodule.mem_bot] at hmem
   exact Subtype.ext hmem
 
