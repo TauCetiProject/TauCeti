@@ -37,7 +37,7 @@ For linear maps `f : M₁ → M₂` and `g : M₂ → M₃` with `g ∘ f = 0`, 
 specialization of `Submodule.quotientComapSubtypeEquivMapMkQ`.
 
 If every `R`-linear map `M →ₗ[R] S` vanishes on `p`, precomposition with `p.mkQ` identifies
-`M ⧸ p →ₗ[R] S` with `M →ₗ[R] S` as `T`-modules for any scalar ring `T` acting on `S` compatibly
+`M ⧸ p →ₗ[R] S` with `M →ₗ[R] S` as `T`-modules for any semiring `T` acting on `S` compatibly
 with `R` (`Submodule.linearMapQuotientEquiv`). In particular, if an ideal `I` annihilates `S`,
 every linear map `M → S` kills `I • M`, giving `TauCeti.linearMapQuotientSMulTopEquiv`. For
 `I = Ring.jacobson R` it applies to every semisimple `S`, by
@@ -224,16 +224,17 @@ end RestrictScalars
 /-- For a two-sided ideal `J` of a ring `R` and a set `s` in `M`, the image in `M ⧸ J • M` of
 the `R`-span of `s` is the `R ⧸ J`-span of its classes, viewed as an `R`-submodule.
 
-Adapts Mathlib's `Submodule.restrictScalars_span` (which requires a commutative base semiring and
-an `Algebra` instance) to the quotient of an arbitrary ring by a two-sided ideal via
-`Module.IsTorsionBySet.semilinearMap` and `Submodule.map_span`. -/
+This is the analogue of Mathlib's `Submodule.restrictScalars_span` for the surjection
+`R → R ⧸ J` with `R` possibly noncommutative. The Mathlib result assumes a commutative base
+semiring and an `Algebra` instance. -/
 theorem map_mkQ_span_eq_restrictScalars_span {J : Ideal R} [J.IsTwoSided] {s : Set M} :
     (span R s).map (J • (⊤ : Submodule R M)).mkQ =
       (span (R ⧸ J) ((J • (⊤ : Submodule R M)).mkQ '' s)).restrictScalars R := by
+  -- View `mkQ` as a semilinear map over the quotient homomorphism to apply `map_span`.
+  -- The underlying function is unchanged since `semilinearMap` acts as the identity.
   let φ : M →ₛₗ[Ideal.Quotient.mk J] M ⧸ J • (⊤ : Submodule R M) :=
     (Module.isTorsionBySet_quotient_ideal_smul M J).semilinearMap.comp
       (J • (⊤ : Submodule R M)).mkQ
-  -- `semilinearMap` has underlying function `id`, so `φ` has the same carrier map as `mkQ`.
   exact congrArg (restrictScalars R) (map_span φ s)
 
 /-- For a two-sided ideal `J` of a ring `R`, the reduction modulo `J • M` of
@@ -249,7 +250,7 @@ theorem surjective_mkQ_comp_linearCombination_iff {ι : Type*} {J : Ideal R} [J.
   simp_rw [Function.comp_def, mkQ_apply]
 
 /-- If every `R`-linear map `M →ₗ[R] S` vanishes on `p`, then precomposition with `p.mkQ`
-identifies `M ⧸ p →ₗ[R] S` with `M →ₗ[R] S` as `T`-modules, for any scalar ring `T` acting on
+identifies `M ⧸ p →ₗ[R] S` with `M →ₗ[R] S` as `T`-modules, for any semiring `T` acting on
 `S` compatibly with `R`. -/
 def linearMapQuotientEquiv (p : Submodule R M) (T : Type*) [Semiring T]
     {S : Type*} [AddCommMonoid S] [Module R S] [Module T S] [SMulCommClass R T S]
@@ -269,7 +270,7 @@ theorem linearMapQuotientEquiv_apply (p : Submodule R M) (T : Type*) [Semiring T
     {S : Type*} [AddCommMonoid S] [Module R S] [Module T S] [SMulCommClass R T S]
     (hp : ∀ f : M →ₗ[R] S, p ≤ LinearMap.ker f) (g : M ⧸ p →ₗ[R] S) (x : M) :
     p.linearMapQuotientEquiv T hp g x = g (Quotient.mk x) :=
-  (rfl)
+  p.mkQ.lcomp_apply (S := T) g x
 
 /-- The inverse of `Submodule.linearMapQuotientEquiv` evaluates `f` on a representative. -/
 @[simp]
@@ -294,7 +295,8 @@ variable {R M N N' : Type*} [Ring R] [AddCommGroup M] [AddCommGroup N] [AddCommG
 theorem range_liftOfSurjective (f : M →ₗ[R] N) (hf : Function.Surjective f)
     (g : M →ₗ[R] N') (hfg : ker f ≤ ker g) :
     range (f.liftOfSurjective hf ⟨g, hfg⟩) = range g := by
-  simp only [liftOfSurjective, Equiv.coe_fn_mk, LinearEquiv.range_comp, Submodule.range_liftQ]
+  rw [← range_comp_of_range_eq_top _ (range_eq_top.mpr hf)]
+  exact congrArg range (LinearMap.ext fun _ ↦ equivOfSurjective_apply hf hfg)
 
 /-- Descending a linear map along a surjection preserves surjectivity, and conversely. -/
 @[simp]
@@ -373,7 +375,7 @@ variable {R : Type*} [Ring R]
 
 /-- **Maps into a module annihilated by `I` factor through `M ⧸ I • M`.** If the ideal `I`
 annihilates `S`, then composition with `M → M ⧸ I • M` identifies maps out of `M ⧸ I • M` with maps
-out of `M`, as a `T`-linear equivalence for any scalar ring `T` acting on `S` compatibly with `R`.
+out of `M`, as a `T`-linear equivalence for any semiring `T` acting on `S` compatibly with `R`.
 For `I = Ring.jacobson R` this applies to every semisimple `S` by
 `IsSemisimpleModule.jacobson_le_annihilator`. -/
 def linearMapQuotientSMulTopEquiv (T : Type*) [Semiring T] {I : Ideal R}
