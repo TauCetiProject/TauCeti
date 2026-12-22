@@ -12,8 +12,8 @@ public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Basic
 # Descent along affine reflections
 
 Reflecting a point `y` in an affine root hyperplane that separates it from a point `x` lowers the
-number of affine roots separating `x` from `y`. For the walls of the alcove of `x` the number drops
-by exactly one; here the hyperplane is arbitrary.
+number of affine roots separating `x` from `y`. For a reduced pairing and a wall of the alcove of
+`x` the number drops by exactly one; here the hyperplane is arbitrary.
 
 This gives a descent for functions on the points: if a function `φ` changes sign under one
 reflection of this kind at every point outside a set `C`, then every value of `φ` is, up to the sign

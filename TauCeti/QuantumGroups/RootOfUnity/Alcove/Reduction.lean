@@ -137,7 +137,7 @@ private theorem exists_separatingAffineRoot {χ : M → V} {I : AddSubgroup V} {
     (hlower : ∀ x ∈ Λ, (∀ i ∈ b.support, 0 ≤ P.coroot' i x) →
       (∀ j (n : ℤ), P.coroot' j (x + weylVector P b) ≠ n * rootLevel d ℓ j) →
       (∃ j, b.IsPos j ∧ rootLevel d ℓ j < P.coroot' j (x + weylVector P b)) →
-      ∃ (j : ι) (n : ℤ), b.IsPos j ∧ 1 ≤ n ∧
+      ∃ (j : ι) (n : ℤ), 1 ≤ n ∧
         n * rootLevel d ℓ j < P.coroot' j (x + weylVector P b) ∧
         χ x + χ (x - (P.coroot' j (x + weylVector P b) - n * rootLevel d ℓ j) • P.root j) ∈ I)
     {v y : M} (hv0 : ∀ i ∈ b.support, 0 < (P.levelPairing hd ℓ).root' i v)
@@ -156,7 +156,7 @@ private theorem exists_separatingAffineRoot {χ : M → V} {I : AddSubgroup V} {
       refine ⟨j, hj, (h (coroot'_pos_of_mem_posRoots P b
         ((mem_openDominantChamber P b y).mpr hdom) ((mem_posRoots P b j).mpr hj))).lt_of_ne ?_⟩
       simpa using (hreg j 1).symm
-    obtain ⟨j, n, -, hn, hlt, hI⟩ := hlower (y - weylVector P b) hy
+    obtain ⟨j, n, hn, hlt, hI⟩ := hlower (y - weylVector P b) hy
       (fun i hi ↦ coroot'_sub_weylVector_nonneg hΛ hy hi (hdom i hi))
       (by simpa only [sub_add_cancel] using hreg) (by simpa only [sub_add_cancel] using hout)
     rw [sub_add_cancel] at hlt hI
@@ -216,9 +216,8 @@ roots, `χ` a function on the weights with values in a commutative group, and `I
 that:
 * `χ(x) + χ(s ⬝ x) ∈ I` for every `x ∈ Λ` and every simple reflection `s`;
 * for every dominant `x ∈ Λ` with `x + ρ` on no wall of the level-`ℓ` affine Weyl group and
-  `⟨x + ρ, β^∨⟩ > ℓ_β` for some positive root `β`, there is a wall `⟨·, βⱼ^∨⟩ = n ℓ_j`, with `βⱼ`
-  positive, `n ≥ 1` and `n ℓ_j < ⟨x + ρ, βⱼ^∨⟩`, such that `χ(x) + χ(s ⬝ x) ∈ I` for the
-  reflection `s` in it.
+  `⟨x + ρ, β^∨⟩ > ℓ_β` for some positive root `β`, there is a wall `⟨·, βⱼ^∨⟩ = n ℓ_j`, with
+  `n ≥ 1` and `n ℓ_j < ⟨x + ρ, βⱼ^∨⟩`, such that `χ(x) + χ(s ⬝ x) ∈ I` for the reflection `s` in it.
 
 Then for every `x ∈ Λ` with `x + ρ` on no wall, some `y = f ⬝ x`, with `f` in the level-`ℓ` affine
 Weyl group, is a dominant weight in `Λ` with `⟨y + ρ, β^∨⟩ < ℓ_β` for every positive root `β`, and
@@ -229,7 +228,7 @@ theorem exists_dotAction_sub_weylSign_smul_mem {χ : M → V} {I : AddSubgroup V
     (hlower : ∀ x ∈ Λ, (∀ i ∈ b.support, 0 ≤ P.coroot' i x) →
       (∀ j (n : ℤ), P.coroot' j (x + weylVector P b) ≠ n * rootLevel d ℓ j) →
       (∃ j, b.IsPos j ∧ rootLevel d ℓ j < P.coroot' j (x + weylVector P b)) →
-      ∃ (j : ι) (n : ℤ), b.IsPos j ∧ 1 ≤ n ∧
+      ∃ (j : ι) (n : ℤ), 1 ≤ n ∧
         n * rootLevel d ℓ j < P.coroot' j (x + weylVector P b) ∧
         χ x + χ (x - (P.coroot' j (x + weylVector P b) - n * rootLevel d ℓ j) • P.root j) ∈ I)
     {x : M} (hx : x ∈ Λ)
