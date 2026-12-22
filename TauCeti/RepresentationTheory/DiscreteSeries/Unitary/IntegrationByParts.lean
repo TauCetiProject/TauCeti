@@ -103,7 +103,7 @@ theorem IsDerivedAction.integral_smul_map_eq_neg_of_mem
     (F' := fun g ↦ f.val g • π g (ι (ρ Y v)) + (rightDeriv hJ hJJ (Y : Matrix n n ℂ) f).val g •
       π g (ι v))
     (integrable_smul_apply_of_norm_le hcont hC hf (ι v))
-    (fun g t _ ↦ (hasDerivAt_rightDeriv_expU hJ hJJ f g Y t).smul
+    (.of_forall fun g t _ ↦ (hasDerivAt_rightDeriv_expU hJ hJJ f g Y t).smul
       (by simpa using isCoeffMap_iff.1 (hd.isCoeffMap (ContinuousLinearMap.id ℂ X)) g Y v t))
   rw [integral_add h_int₁ h_int₂] at key
   exact eq_neg_of_add_eq_zero_left key

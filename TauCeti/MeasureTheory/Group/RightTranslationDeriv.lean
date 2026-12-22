@@ -17,7 +17,7 @@ import TauCeti.MeasureTheory.Integral.Prod.Basic
 # Integrals of derivatives along right translations
 
 Let `μ` be an s-finite right-invariant measure on a group `G` and `γ : ℝ → G` a measurable map.
-If `F` is integrable and, at every `g`, the function `t ↦ F (g * γ t)` has derivative
+If `F` is integrable and, at almost every `g`, the function `t ↦ F (g * γ t)` has derivative
 `F' (g * γ t)` for `t ∈ [0, 1]`, then `∫ F' dμ = 0`: by the fundamental theorem of calculus and
 Fubini's theorem, `∫ F' dμ = ∫ (F (g * γ 1) - F (g * γ 0)) dμ(g)`, which vanishes by right
 invariance. For
@@ -27,7 +27,8 @@ vanishes.
 ## Main results
 
 * `MeasureTheory.integral_eq_zero_of_hasDerivAt_mul_right`: `∫ F' dμ = 0` for a derivative `F'`
-  of `F` along the right translations by `γ t`.
+  of `F` along the right translations by `γ t`, with the additive version
+  `MeasureTheory.integral_eq_zero_of_hasDerivAt_add_right`.
 
 ## Provenance
 
@@ -52,12 +53,16 @@ variable {G E : Type*} [Group G] [MeasurableSpace G] [MeasurableMul₂ G]
   {μ : Measure G} [SFinite μ] [μ.IsMulRightInvariant]
 
 /-- The integral of a derivative along right translations vanishes: let `γ : ℝ → G` be
-measurable, and let `F` be integrable for a right-invariant s-finite measure `μ`. If, at every
-`g`, the function `t ↦ F (g * γ t)` has derivative `F' (g * γ t)` at every `t ∈ [0, 1]`,
+measurable, and let `F` be integrable for a right-invariant s-finite measure `μ`. If, at almost
+every `g`, the function `t ↦ F (g * γ t)` has derivative `F' (g * γ t)` at every `t ∈ [0, 1]`,
 then `∫ F' dμ = 0`. -/
+@[to_additive /-- The integral of a derivative along additive right translations vanishes: let
+`γ : ℝ → G` be measurable, and let `F` be integrable for a right-invariant s-finite measure `μ`.
+If, at almost every `g`, the function `t ↦ F (g + γ t)` has derivative `F' (g + γ t)` at every
+`t ∈ [0, 1]`, then `∫ F' dμ = 0`. -/]
 theorem integral_eq_zero_of_hasDerivAt_mul_right {γ : ℝ → G} (hγ : Measurable γ) {F F' : G → E}
     (hF : Integrable F μ)
-    (h_deriv : ∀ g, ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt (fun s ↦ F (g * γ s)) (F' (g * γ t)) t) :
+    (h_deriv : ∀ᵐ g ∂μ, ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt (fun s ↦ F (g * γ s)) (F' (g * γ t)) t) :
     ∫ g, F' g ∂μ = 0 := by
   -- without completeness or integrability the integral is `0` by definition
   by_cases hE : CompleteSpace E
@@ -78,10 +83,10 @@ theorem integral_eq_zero_of_hasDerivAt_mul_right {γ : ℝ → G} (hγ : Measura
   -- the fundamental theorem of calculus along the curves `t ↦ g * γ t`
   have h_ftc : ∀ᵐ g ∂μ,
       ∫ t in Ioc (0 : ℝ) 1, F' (g * γ t) = F (g * γ 1) - F (g * γ 0) := by
-    filter_upwards [h_int] with g hg
+    filter_upwards [h_int, h_deriv] with g hg hd
     rw [← intervalIntegral.integral_of_le zero_le_one]
     exact intervalIntegral.integral_eq_sub_of_hasDerivAt
-      (fun t ht ↦ h_deriv g t (by simpa [uIcc_of_le zero_le_one] using ht))
+      (fun t ht ↦ hd t (by simpa [uIcc_of_le zero_le_one] using ht))
       ((intervalIntegrable_iff_integrableOn_Ioc_of_le zero_le_one).2 hg)
   -- averaging over `t ∈ (0, 1]` (`integral_eq_of_probability_mean`)
   have : IsProbabilityMeasure (volume.restrict (Ioc (0 : ℝ) 1)) := ⟨by simp⟩
