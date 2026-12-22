@@ -7,28 +7,27 @@ module
 
 public import TauCeti.AlgebraicGeometry.AbelianScheme.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Theta.TranslationKernel
-import TauCeti.AlgebraicGeometry.AbelianScheme.Etale
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Connected.Basic
-import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Equalizer
+import TauCeti.AlgebraicGeometry.AbelianScheme.UnramifiedTorsion
 
 /-!
-# Points of the pairing kernel of a theta structure over a local ring
+# Sections in the pairing kernel of a theta structure over a local ring
 
-Let `A` be an abelian scheme over a local ring `R` and `L` a line bundle on `A` with a theta
-structure indexed by a finite abelian group `H`, whose coordinates span the global sections of `L`
-and define a monomorphism to projective space. The order of `H` kills every section of `A` in the
-kernel `K(L)` of the pairing of `L` that commutes with the points of the theta structure, and it is
-invertible in `R`, so these sections are unramified over `R`: such a section is trivial as soon as
-its restriction to some nonempty scheme over `Spec R` is killed by an integer prime to the order of
-`H`. In particular `K(L)` has no nontrivial section which becomes killed by a power of the residue
-characteristic of `R` after such a restriction.
+Let `A` be an abelian scheme over a local ring `R`, all of whose global functions come from `R`, and
+`L` a line bundle on `A` with a theta structure indexed by a finite abelian group `H`, whose
+coordinates span the global sections of `L` and define a monomorphism to projective space. The order
+of `H` kills every section of `A` that lies in the kernel `K(L)` of the pairing of `L` and commutes
+with the points of the theta structure, and it is invertible in `R`. So such a section is trivial as
+soon as its restriction to some nonempty scheme over `Spec R` is killed by an integer prime to the
+order of `H`, for instance by a power of a prime `p` that is not invertible in `R`.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.IsThetaStructure.eq_one_of_mem_pairingKernel_of_comp_pow_eq_one`: a
-  section in the kernel of the pairing whose restriction to a nonempty scheme is killed by an
-  integer prime to the order of `H` is the unit section.
+  section in the kernel of the pairing, commuting with the points of the theta structure, whose
+  restriction to a nonempty scheme is killed by an integer prime to the order of `H` is the unit
+  section.
 * `TauCeti.AlgebraicGeometry.IsThetaStructure.eq_one_of_mem_pairingKernel_of_comp_prime_pow_eq_one`:
   the same when the restriction is killed by a power of a prime that is not invertible in `R`.
 
@@ -60,12 +59,13 @@ variable {R : Type u} [CommRing R] [IsLocalRing R] {A : AbelianScheme (Spec (.of
   {z : Multiplicative H →* (𝟙_ (Over (Spec (.of R))) ⟶ A.toOver)}
   {L : InvertibleSheaf A.toOver.left} {X : H → Γ(L.obj, ⊤)} {c : H → AddChar H R}
 
-/-- **The pairing kernel of a theta structure is unramified.** Let `L` be a line bundle on an
-abelian scheme `A` over a local ring `R`, with a theta structure whose coordinates `X s`, `s ∈ H`,
-span the global sections of `L` and define a monomorphism to projective space, and suppose that
-every global function on `A` comes from `R`. A section `y` of `A` in the kernel of the pairing of
-`L`, commuting with the points `z s`, is the unit section if its restriction to some nonempty scheme
-over `Spec R` is killed by an integer `m` prime to the order of `H`. -/
+/-- **Sections of the pairing kernel killed somewhere by an integer prime to the order of `H`.** Let
+`L` be a line bundle on an abelian scheme `A` over a local ring `R`, with a theta structure whose
+coordinates `X s`, `s ∈ H`, span the global sections of `L` and define a monomorphism to projective
+space, and suppose that every global function on `A` comes from `R`. A section `y` of `A` in the
+kernel of the pairing of `L`, commuting with the points `z s`, is the unit section if its
+restriction to some nonempty scheme over `Spec R` is killed by an integer `m` prime to the order of
+`H`. -/
 theorem eq_one_of_mem_pairingKernel_of_comp_pow_eq_one (h : IsThetaStructure Lg z L X c)
     (h_span : span R (Set.range X) = ⊤)
     (hR : Function.Surjective (Scheme.Modules.baseRingToGlobalSections R A.toOver.left))
@@ -78,27 +78,25 @@ theorem eq_one_of_mem_pairingKernel_of_comp_pow_eq_one (h : IsThetaStructure Lg 
     (q : W ⟶ 𝟙_ (Over (Spec (.of R)))) (hq : (q ≫ y) ^ m = 1) : y = 1 := by
   have hcard : IsUnit (((Nat.card H : ℕ) : ℤ) : Γ(Spec (.of R), ⊤)) :=
     (CommRingCat.isUnit_intCast_ΓSpec_iff (.of R) _).2 (by simpa using h.isUnit_card)
-  have : Etale (𝟙 A.toOver ^ ((Nat.card H : ℕ) : ℤ)).left :=
-    A.mulBy_eq_zpow _ ▸ A.etale_mulBy_left_of_isUnit hcard
   have : IsLocalRing Γ(Spec (.of R), ⊤) :=
     (Scheme.ΓSpecIso (.of R)).symm.commRingCatIsoToRingEquiv.isLocalRing
   have := Scheme.connectedSpace_of_isLocalRing_Γ (Spec (.of R))
   -- the underlying scheme of the unit object is `Spec R`, by definition
   have : PreconnectedSpace (𝟙_ (Over (Spec (.of R)))).left :=
     inferInstanceAs (PreconnectedSpace (Spec (.of R)))
-  refine GroupScheme.eq_one_of_zpow_eq_one_of_comp_zpow_eq_one (n := (Nat.card H : ℕ)) ?_
+  refine A.eq_one_of_zpow_eq_one_of_comp_zpow_eq_one hcard ?_
     (Nat.isCoprime_iff_coprime.2 hm) q ?_
   · rw [zpow_natCast]
     exact h.pow_card_eq_one_of_mem_pairingKernel h_span hR hyz hy
   · rwa [zpow_natCast]
 
-/-- **The pairing kernel of a theta structure has no torsion at the residue characteristic.** Let
+/-- **Sections of the pairing kernel killed somewhere by a power of a non-invertible prime.** Let
 `L` be a line bundle on an abelian scheme `A` over a local ring `R`, with a theta structure whose
 coordinates span the global sections of `L` and define a monomorphism to projective space, and
 suppose that every global function on `A` comes from `R`. Let `p` be a prime that is not invertible
 in `R`. A section `y` of `A` in the kernel of the pairing of `L`, commuting with the points `z s`,
-is the unit section if its restriction to some nonempty scheme over `Spec R` is killed by a power
-of `p`. -/
+is the unit section if its restriction to some nonempty scheme over `Spec R` is killed by a power of
+`p`. -/
 theorem eq_one_of_mem_pairingKernel_of_comp_prime_pow_eq_one (h : IsThetaStructure Lg z L X c)
     (h_span : span R (Set.range X) = ⊤)
     (hR : Function.Surjective (Scheme.Modules.baseRingToGlobalSections R A.toOver.left))

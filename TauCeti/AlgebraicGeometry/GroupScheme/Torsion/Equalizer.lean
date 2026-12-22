@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.Torsion.Point
 public import Mathlib.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
+import TauCeti.Algebra.Group.Coprime
 import TauCeti.AlgebraicGeometry.Morphisms.FormallyUnramified.Basic
 
 /-!
@@ -114,10 +115,9 @@ theorem eq_one_of_zpow_eq_one_of_comp_zpow_eq_one [IsSeparated G.hom]
     [Unramified (𝟙 G ^ n).left] [PreconnectedSpace Z.left] {x : Z ⟶ G} (hx : x ^ n = 1) {m : ℤ}
     (hmn : IsCoprime m n) {W : Over S} [Nonempty W.left] (q : W ⟶ Z) (hq : (q ≫ x) ^ m = 1) :
     x = 1 := by
-  have hqn : (q ≫ x) ^ n = 1 := by rw [← GrpObj.comp_zpow, hx, MonObj.comp_one]
   refine eq_of_zpow_eq_one_of_comp_eq hx (one_zpow n) q ?_
-  obtain ⟨a, b, hab⟩ := hmn
-  rw [MonObj.comp_one, ← zpow_one (q ≫ x), ← hab, zpow_add, mul_comm a, mul_comm b, zpow_mul,
-    zpow_mul, hq, hqn, one_zpow, one_zpow, _root_.mul_one]
+  rw [MonObj.comp_one]
+  exact hmn.eq_of_zpow_eq_zpow (by rw [hq, one_zpow])
+    (by rw [← GrpObj.comp_zpow, hx, MonObj.comp_one, one_zpow])
 
 end TauCeti.GroupScheme
