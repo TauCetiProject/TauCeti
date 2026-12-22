@@ -25,13 +25,15 @@ homomorphisms keep them (`TauCeti.IsSumOfRootsOfUnity.neg`, `TauCeti.IsSumOfRoot
 The natural number `n` is a sum of `n` roots of unity. In a normed ring with multiplicative norm
 a sum of at most `N` roots of unity has norm at most `N` (`TauCeti.IsSumOfRootsOfUnity.norm_le`).
 
-In the application the values of path data, functions of tuples of matrices modulo an ideal that
-transform by characters of finite groups, are sums of a bounded number of roots of unity; this
-bounds both their sizes and their denominators.
+Values of characters of finite groups and character sums are sums of a bounded number of roots
+of unity; the bound controls their absolute values (`TauCeti.IsSumOfRootsOfUnity.norm_le`) and
+their denominators (`TauCeti.IsSumOfRootsOfUnity.mul_mem_nsmul`).
 
 ## Main declarations
 
-* `TauCeti.IsSumOfRootsOfUnity`, `TauCeti.isSumOfRootsOfUnity_iff_exists_fin`.
+* `TauCeti.IsSumOfRootsOfUnity`, `TauCeti.isSumOfRootsOfUnity_iff`,
+  `TauCeti.isSumOfRootsOfUnity_iff_exists_fin`.
+* `IsOfFinOrder.neg`: the negative of an element of finite order has finite order.
 * `TauCeti.IsSumOfRootsOfUnity.add`, `TauCeti.IsSumOfRootsOfUnity.sum`,
   `TauCeti.IsSumOfRootsOfUnity.mul`, `TauCeti.IsSumOfRootsOfUnity.neg`,
   `TauCeti.IsSumOfRootsOfUnity.map`: closure properties.
@@ -41,12 +43,20 @@ bounds both their sizes and their denominators.
 
 ## References
 
-* Adapted from leanprover-community/riemann-hypothesis at `bc0e48a9c6`,
+* Adapted from https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`
+  (Apache 2.0, descended from https://github.com/lsernau/grh-lean),
   `src/New/Determinant/AuxiliaryForms/PathData.lean` (`New.IsSumOfRootsOfUnity` and its lemmas
   `zero`, `of_isOfFinOrder`, `mono`, `sum`, `mul_mem_nsmul`, `mul_left`).
 -/
 
 public section
+
+/-- The negative of an element of finite order has finite order. -/
+theorem IsOfFinOrder.neg {M : Type*} [Monoid M] [HasDistribNeg M] {x : M}
+    (hx : IsOfFinOrder x) : IsOfFinOrder (-x) := by
+  obtain ⟨n, hn, hxn⟩ := isOfFinOrder_iff_pow_eq_one.1 hx
+  refine isOfFinOrder_iff_pow_eq_one.2 ⟨2 * n, by omega, ?_⟩
+  rw [(even_two_mul n).neg_pow, pow_mul', hxn, one_pow]
 
 namespace TauCeti
 
@@ -60,6 +70,13 @@ def IsSumOfRootsOfUnity {R : Type*} [Semiring R] (N : ℕ) (z : R) : Prop :=
 section Semiring
 
 variable {R : Type*} [Semiring R] {N N' : ℕ} {z z' u : R}
+
+/-- `z` is a sum of at most `N` roots of unity exactly when it is the sum of a multiset of at most
+`N` elements of finite order. -/
+theorem isSumOfRootsOfUnity_iff :
+    IsSumOfRootsOfUnity N z ↔
+      ∃ s : Multiset R, Multiset.card s ≤ N ∧ (∀ c ∈ s, IsOfFinOrder c) ∧ s.sum = z :=
+  Iff.rfl
 
 /-- `z` is a sum of at most `N` roots of unity exactly when it is a sum `∑ j, ξ j` over `Fin n`,
 `n ≤ N`, of elements of finite order. -/
@@ -108,16 +125,16 @@ theorem add (hz : IsSumOfRootsOfUnity N z) (hz' : IsSumOfRootsOfUnity N' z') :
   · exact hs_root c hc
   · exact ht_root c hc
 
-/-- A sum over a finite set `s` of sums of at most `N` roots of unity is a sum of at most
-`#s * N` roots of unity. -/
-theorem sum {ι : Type*} {s : Finset ι} {f : ι → R}
-    (hf : ∀ i ∈ s, IsSumOfRootsOfUnity N (f i)) :
-    IsSumOfRootsOfUnity (#s * N) (∑ i ∈ s, f i) := by
+/-- A sum over a finite set `s` of sums of at most `N i` roots of unity is a sum of at most
+`∑ i ∈ s, N i` roots of unity. -/
+theorem sum {ι : Type*} {s : Finset ι} {f : ι → R} {N : ι → ℕ}
+    (hf : ∀ i ∈ s, IsSumOfRootsOfUnity (N i) (f i)) :
+    IsSumOfRootsOfUnity (∑ i ∈ s, N i) (∑ i ∈ s, f i) := by
   classical
   induction s using Finset.induction_on with
   | empty => simp
   | insert i s hi ih =>
-    rw [sum_insert hi, card_insert_of_notMem hi, add_mul, one_mul, add_comm (#s * N)]
+    rw [sum_insert hi, sum_insert hi]
     exact (hf i (mem_insert_self i s)).add (ih fun j hj ↦ hf j (mem_insert_of_mem hj))
 
 /-- The image of a sum of at most `N` roots of unity under a ring homomorphism is a sum of at
@@ -153,7 +170,7 @@ theorem mul {R : Type*} [CommSemiring R] {N N' : ℕ} {z z' : R} (hz : IsSumOfRo
   obtain ⟨n, hn, ξ, hξ, rfl⟩ := isSumOfRootsOfUnity_iff_exists_fin.1 hz
   obtain ⟨n', hn', η, hη, rfl⟩ := isSumOfRootsOfUnity_iff_exists_fin.1 hz'
   rw [sum_mul_sum, ← sum_product']
-  have h_card : #(univ ×ˢ univ : Finset (Fin n × Fin n')) * 1 ≤ N * N' := by
+  have h_card : ∑ _p ∈ (univ ×ˢ univ : Finset (Fin n × Fin n')), 1 ≤ N * N' := by
     simpa using Nat.mul_le_mul hn hn'
   exact (sum fun p _ ↦ of_isOfFinOrder ((hξ p.1).mul (hη p.2))).mono h_card
 
@@ -172,10 +189,7 @@ theorem neg (hz : IsSumOfRootsOfUnity N z) : IsSumOfRootsOfUnity N (-z) := by
   obtain ⟨s, h_card, h_root, rfl⟩ := hz
   refine ⟨s.map Neg.neg, by simpa using h_card, fun c hc ↦ ?_, Multiset.sum_map_neg' s⟩
   obtain ⟨d, hd, rfl⟩ := Multiset.mem_map.1 hc
-  obtain ⟨n, hn, hdn⟩ := isOfFinOrder_iff_pow_eq_one.1 (h_root d hd)
-  -- `(-d) ^ (2 * n) = (d ^ n) ^ 2 = 1`.
-  refine isOfFinOrder_iff_pow_eq_one.2 ⟨2 * n, by omega, ?_⟩
-  rw [pow_mul, neg_sq, ← pow_mul, mul_comm, pow_mul, hdn, one_pow]
+  exact (h_root d hd).neg
 
 /-- The difference of a sum of at most `N` and a sum of at most `N'` roots of unity is a sum of
 at most `N + N'` roots of unity. -/
