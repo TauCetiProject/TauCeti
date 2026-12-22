@@ -334,6 +334,7 @@ theorem mapAutFiberSection_apply (γ : fiber x₀ ≅ fiber x) (σ : Aut (fiber 
 
 /-- If `s` is a section of `f`, then `mapAutFiberSection` is a section of the homomorphism of
 étale fundamental groups induced by `f`. -/
+@[simp]
 theorem mapAutFiber_mapAutFiberSection (h : s ≫ f = 𝟙 S) (γ : fiber x₀ ≅ fiber x)
     (σ : Aut (fiber y)) :
     mapAutFiber f hx (mapAutFiberSection f s hs hf hx γ σ) = σ := by
