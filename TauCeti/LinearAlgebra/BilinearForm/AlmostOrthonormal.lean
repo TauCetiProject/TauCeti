@@ -8,6 +8,11 @@ module
 public import Mathlib.Algebra.Ring.IsFormallyReal
 public import Mathlib.LinearAlgebra.BilinearForm.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
+import Mathlib.Algebra.Ring.Semireal.Basic
+import TauCeti.Data.Int.SumSquares
+import TauCeti.LinearAlgebra.BilinearMap.Sum
+import TauCeti.RingTheory.Valuation.Basic
+import TauCeti.RingTheory.Valuation.FormallyReal
 
 /-!
 # Almost orthonormal families over a valued field
@@ -30,8 +35,8 @@ fixed by `q ↦ q⁻¹`, which are integers if they have no pole at `∞`
 ## Main results
 
 * `LinearMap.BilinForm.valuation_apply_self_eq_sup_sq`: the theorem.
-* `LinearMap.BilinForm.eq_or_eq_neg_of_valuation_apply_self_sub_one_lt_one`: the consequence for
-  integral coefficients.
+* `LinearMap.BilinForm.exists_eq_or_eq_neg_of_valuation_apply_self_sub_one_lt_one`: the consequence
+  for integral coefficients.
 
 ## References
 
@@ -41,42 +46,9 @@ fixed by `q ↦ q⁻¹`, which are integers if they have no pole at `∞`
 
 public section
 
-namespace Valuation
-
-variable {K Γ₀ ι : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] (v : Valuation K Γ₀)
-  [IsFormallyReal (IsLocalRing.ResidueField v.valuationSubring)]
-
-/-- Over a valued field with formally real residue field, a sum of squares of integral elements is
-in the maximal ideal only if each of the elements is. -/
-theorem lt_one_of_sum_mul_self_lt_one {s : Finset ι} {f : ι → K} (hf : ∀ i ∈ s, v (f i) ≤ 1)
-    (h : v (∑ i ∈ s, f i * f i) < 1) {i : ι} (hi : i ∈ s) : v (f i) < 1 := by
-  classical
-  let g (j : s) : v.valuationSubring := ⟨f j, hf j j.property⟩
-  have hres (x : v.valuationSubring) : IsLocalRing.residue _ x = 0 ↔ v (x : K) < 1 := by
-    rw [IsLocalRing.residue_eq_zero_iff, v.valuationSubring.valuation_lt_one_iff]
-    exact (v.isEquiv_valuation_valuationSubring.lt_one_iff_lt_one).symm
-  have hsum : IsLocalRing.residue _ (∑ j, g j * g j) = 0 := by
-    rw [hres]
-    convert h using 2
-    simp [g, Finset.sum_attach s fun j ↦ f j * f j]
-  rw [map_sum, ← Finset.add_sum_erase _ _ (Finset.mem_univ ⟨i, hi⟩)] at hsum
-  simp only [map_mul] at hsum
-  have h0 := IsFormallyReal.eq_zero_of_add_right (.mul_self _)
-    (IsSumSq.sum fun j _ ↦ .mul_self _) hsum
-  exact (hres _).1 (mul_self_eq_zero.1 h0)
-
-/-- If the residue field is formally real, then no nonzero integer is in the maximal ideal. -/
-theorem intCast_eq_zero_of_lt_one {n : ℤ} (h : v (n : K) < 1) : n = 0 := by
-  by_contra hn
-  have hpos : 0 < n.natAbs := Int.natAbs_pos.2 hn
-  have habs : v (∑ _i : Fin n.natAbs, (1 : K) * 1) < 1 := by
-    obtain ⟨m, rfl | rfl⟩ := n.eq_nat_or_neg <;> simpa using h
-  simpa using v.lt_one_of_sum_mul_self_lt_one (f := fun _ ↦ (1 : K)) (by simp) habs
-    (Finset.mem_univ (⟨0, hpos⟩ : Fin n.natAbs))
-
-end Valuation
-
 namespace LinearMap.BilinForm
+
+open TauCeti
 
 variable {K Γ₀ V ι : Type*} [Field K] [LinearOrderedCommGroupWithZero Γ₀] {v : Valuation K Γ₀}
   [AddCommGroup V] [Module K V] {B : LinearMap.BilinForm K V} {b : ι → V}
@@ -90,15 +62,10 @@ private theorem valuation_apply_self_sub_sum_lt_one [DecidableEq ι]
   have h : B (Finsupp.linearCombination K b l) (Finsupp.linearCombination K b l) -
       ∑ i ∈ l.support, l i * l i = ∑ i ∈ l.support, ∑ j ∈ l.support,
         l i * l j * (B (b i) (b j) - if i = j then 1 else 0) := by
-    simp only [Finsupp.linearCombination_apply, Finsupp.sum, map_sum, LinearMap.sum_apply,
-      map_smul, LinearMap.smul_apply, smul_eq_mul, mul_sub, Finset.sum_sub_distrib, mul_ite,
-      mul_one, mul_zero, Finset.sum_ite_eq]
-    congr 1
-    · rw [Finset.sum_comm]
-      exact Finset.sum_congr rfl fun i _ ↦ by
-        rw [Finset.mul_sum]
-        exact Finset.sum_congr rfl fun j _ ↦ by ring
-    · exact Finset.sum_congr rfl fun i hi ↦ by rw [ite_eq_left hi]
+    rw [Finsupp.linearCombination_apply, Finsupp.sum, LinearMap.apply_sum_smul_sum_smul,
+      ← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i hi ↦ ?_
+    simp [mul_sub, mul_assoc, Finset.sum_sub_distrib, Finsupp.mem_support_iff.1 hi]
   rw [h]
   refine v.map_sum_lt one_ne_zero fun i _ ↦ v.map_sum_lt one_ne_zero fun j _ ↦ ?_
   rw [map_mul, map_mul]
@@ -129,15 +96,14 @@ theorem valuation_apply_self_eq_sup_sq [DecidableEq ι]
       (l.support.sup fun i ↦ v (l i)) ^ 2 := by
   rcases l.support.eq_empty_or_nonempty with h0 | hne
   · simp [Finsupp.support_eq_empty.1 h0, bot_eq_zero]
-  obtain ⟨m, hm, hmax⟩ := l.support.exists_max_image (fun i ↦ v (l i)) hne
-  have hsup : (l.support.sup fun i ↦ v (l i)) = v (l m) :=
-    le_antisymm (Finset.sup_le hmax) (Finset.le_sup (f := fun i ↦ v (l i)) hm)
+  obtain ⟨m, hm, hsup⟩ := l.support.exists_mem_eq_sup hne fun i ↦ v (l i)
   have hc : l m ≠ 0 := Finsupp.mem_support_iff.1 hm
   -- Divide by a coefficient of largest value.
   have hle (i : ι) : v (l i) ≤ v (l m) := by
     by_cases hi : l i = 0
     · simp [hi]
-    · exact hmax i (Finsupp.mem_support_iff.2 hi)
+    · rw [← hsup]
+      exact Finset.le_sup (f := fun i ↦ v (l i)) (Finsupp.mem_support_iff.2 hi)
   have hvc : 0 < v (l m) := pos_iff_ne_zero.2 (v.ne_zero_iff.2 hc)
   have h := valuation_apply_self_eq_one hb (l := (l m)⁻¹ • l) (m := m)
     (fun i ↦ by simpa [inv_mul_le_iff₀ hvc] using hle i) (by simp [hc])
@@ -148,15 +114,13 @@ theorem valuation_apply_self_eq_sup_sq [DecidableEq ι]
 /-- Let `b` be almost orthonormal, with formally real residue field. If `x` is a combination of the
 `b i` whose coefficients are integers as soon as their value is at most `1`, and `B x x ≡ 1` modulo
 the maximal ideal, then `x` is one of the `b i` up to sign. -/
-theorem eq_or_eq_neg_of_valuation_apply_self_sub_one_lt_one [DecidableEq ι]
+theorem exists_eq_or_eq_neg_of_valuation_apply_self_sub_one_lt_one [DecidableEq ι]
     (hb : ∀ i j, v (B (b i) (b j) - if i = j then 1 else 0) < 1) {l : ι →₀ K}
     (hl : ∀ i, v (l i) ≤ 1 → ∃ n : ℤ, l i = n)
     (hx : v (B (Finsupp.linearCombination K b l) (Finsupp.linearCombination K b l) - 1) < 1) :
     ∃ i, Finsupp.linearCombination K b l = b i ∨ Finsupp.linearCombination K b l = -b i := by
   -- The coefficients are integral.
-  have h1 : v (B (Finsupp.linearCombination K b l) (Finsupp.linearCombination K b l)) = 1 := by
-    rw [← v.map_one]
-    exact v.map_eq_of_sub_lt (by rwa [v.map_one])
+  have h1 := v.map_eq_one_of_sub_one_lt_one hx
   have hle (i : ι) : v (l i) ≤ 1 := by
     by_cases hi : l i = 0
     · simp [hi]
@@ -165,27 +129,18 @@ theorem eq_or_eq_neg_of_valuation_apply_self_sub_one_lt_one [DecidableEq ι]
       exact Finset.le_sup (f := fun i ↦ v (l i)) (Finsupp.mem_support_iff.2 hi)
   choose n hn using fun i ↦ hl i (hle i)
   -- Their squares add up to `1`.
-  have hsum : ∑ i ∈ l.support, n i * n i = 1 := by
-    refine sub_eq_zero.1 (v.intCast_eq_zero_of_lt_one ?_)
+  have hsum : ∑ i : l.support, n i ^ 2 = 1 := by
+    rw [Finset.sum_coe_sort l.support fun i ↦ n i ^ 2]
+    refine sub_eq_zero.1 (v.eq_zero_of_intCast_lt_one ?_)
     have h := v.map_sub_lt hx (valuation_apply_self_sub_sum_lt_one hb hle)
     rw [sub_sub_sub_cancel_left] at h
-    simpa [hn] using h
-  have hn0 (i : ι) (hi : i ∈ l.support) : n i ≠ 0 := fun h ↦
-    Finsupp.mem_support_iff.1 hi (by rw [hn, h, Int.cast_zero])
-  have hpos (i : ι) (hi : i ∈ l.support) : 1 ≤ n i * n i :=
-    Int.add_one_le_iff.2 (mul_self_pos.2 (hn0 i hi))
+    simpa [hn, sq] using h
   -- So there is only one coefficient, and it is `1` or `-1`.
-  have hcard : l.support.card ≤ 1 := by
-    have h := Finset.card_nsmul_le_sum l.support _ _ hpos
-    rw [hsum, nsmul_eq_mul, mul_one] at h
-    exact_mod_cast h
-  obtain ⟨i, hi⟩ : ∃ i, l.support = {i} := by
-    refine Finset.card_eq_one.1 (le_antisymm hcard (Finset.one_le_card.2 ?_))
-    by_contra h
-    simp [Finset.not_nonempty_iff_eq_empty.1 h] at hsum
-  rw [hi, Finset.sum_singleton] at hsum
-  refine ⟨i, ?_⟩
-  rw [Finsupp.linearCombination_apply, Finsupp.sum, hi, Finset.sum_singleton, hn]
-  exact (mul_self_eq_one_iff.1 hsum).imp (fun h ↦ by simp [h]) fun h ↦ by simp [h]
+  have hx' : Finsupp.linearCombination K b l = ∑ i : l.support, ((n i : ℤ) : K) • b i := by
+    rw [Finsupp.linearCombination_apply, Finsupp.sum, ← Finset.sum_coe_sort]
+    simp only [hn]
+  obtain ⟨i, hi⟩ := sum_sq_eq_one_iff.1 hsum
+  refine ⟨i, hi.imp (fun h ↦ ?_) fun h ↦ ?_⟩ <;>
+    simp [hx', fun j ↦ congrFun h j, Pi.single_apply, apply_ite (Int.cast : ℤ → K), ite_smul]
 
 end LinearMap.BilinForm
