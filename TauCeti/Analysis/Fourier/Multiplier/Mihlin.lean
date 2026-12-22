@@ -290,9 +290,8 @@ theorem IsMihlinFamily.isFourierSymbol {p : ℝ} {cuts : ℤ → (ι → Fin 4) 
   · have h0 (ξ : EuclideanSpace ℝ ι) : ξ = 0 := by
       ext i
       exact isEmptyElim i
-    refine isFourierSymbol_iff.mpr ⟨⟨‖D ∅ 0‖, .of_forall fun ξ ↦ by rw [h0 ξ]⟩, fun x ↦ ?_⟩
-    rw [show (fun ξ ↦ D ∅ ξ x) = fun _ ↦ D ∅ 0 x from funext fun ξ ↦ by rw [h0 ξ]]
-    exact aestronglyMeasurable_const
+    rw [show D ∅ = fun _ ↦ D ∅ 0 from funext fun ξ ↦ by rw [h0 ξ]]
+    exact (D ∅ 0).isFourierSymbol_const volume
   have hR := ae_mem_mihlinRegularSet (ι := ι) cuts
   refine isFourierSymbol_iff.mpr ⟨⟨C ∅, hR.mono fun ξ hξ ↦
     (hD.radBound ∅ ξ).norm_le hp ⟨0, by simpa using hξ, by simp⟩⟩, fun x ↦ ?_⟩
