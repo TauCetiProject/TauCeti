@@ -38,6 +38,9 @@ The local derived categories `D(𝒪_U)` are Mathlib's standard model
 * `IsPseudoCoherentComplex.restrict`: pseudo-coherence is preserved by derived restriction along
   open immersions, and `isPseudoCoherentComplex_iff_of_isOpenCover`: it is local on `X`. It may
   be tested on open immersions into `X` (`isPseudoCoherentComplex_iff_exists_isOpenImmersion`).
+* `IsPseudoCoherentComplex.exists_iso_derivedRestrict_restrict`: a bounded above complex of free
+  modules of finite rank representing the restriction of `K` along an open immersion restricts,
+  along a further open immersion, to such a complex representing the restriction of `K` there.
 * `IsPseudoCoherentComplex.exists_isAffineOpen`: the open neighbourhoods on which `K` is
   represented by a bounded above complex of free modules of finite rank may be taken affine.
 * `IsPseudoCoherentComplex.shift`: pseudo-coherence is preserved by shifts.
@@ -99,7 +102,7 @@ namespace IsPseudoCoherentComplex
 /-- A bounded above complex `P` of free modules of finite rank on `V` that represents the derived
 restriction of `K` along an open immersion `g : V ⟶ X` restricts, along an open immersion
 `φ : W ⟶ V`, to such a complex on `W` representing the restriction of `K` along `φ ≫ g`. -/
-private theorem exists_iso_derivedRestrict_restrict {V W : Scheme.{u}}
+theorem exists_iso_derivedRestrict_restrict {V W : Scheme.{u}}
     [HasDerivedCategory.{w'} V.Modules] [HasDerivedCategory.{w''} W.Modules] (g : V ⟶ X)
     [IsOpenImmersion g] (φ : W ⟶ V) [IsOpenImmersion φ] (k : W ⟶ X) [IsOpenImmersion k]
     (hk : φ ≫ g = k) {P : CochainComplex V.Modules ℤ} (hP : ∃ n : ℤ, P.IsStrictlyLE n)
