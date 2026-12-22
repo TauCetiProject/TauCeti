@@ -9,7 +9,7 @@ public import Mathlib.LinearAlgebra.Contraction
 public import Mathlib.RingTheory.HopfAlgebra.Basic
 import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.RingTheory.TensorProduct.Finite
-import TauCeti.Algebra.Coalgebra.Convolution
+import TauCeti.Algebra.Coalgebra.Convolution.TensorProduct
 
 /-!
 # The finite dual of a Hopf algebra
@@ -101,32 +101,19 @@ section LinearAlgebra
 variable (k : Type u) (H : Type v) [CommSemiring k] [AddCommMonoid H] [Module k H]
   [Module.Finite k H] [Module.Projective k H]
 
-/-- Forget the convolution wrappers on both factors of a tensor of finite-dual elements. -/
-private noncomputable def tensorUnwrap :
-    ConvolutionDual k H ⊗[k] ConvolutionDual k H ≃ₗ[k]
-      Module.Dual k H ⊗[k] Module.Dual k H :=
-  TensorProduct.congr (WithConv.linearEquiv k _) (WithConv.linearEquiv k _)
-
 /-- A tensor of finite-dual functionals is equivalently a functional on the tensor square.
 
-This transports Mathlib's `TensorProduct.dualDistribEquiv` across the convolution wrappers. -/
+This is `WithConv.mulTensorEquiv` without the convolution wrapper on the target. -/
 noncomputable def dualDistribEquiv :
     ConvolutionDual k H ⊗[k] ConvolutionDual k H ≃ₗ[k] Module.Dual k (H ⊗[k] H) :=
-  (tensorUnwrap k H).trans (TensorProduct.dualDistribEquiv k H H)
-
-private theorem dualDistribEquiv_apply
-    (w : ConvolutionDual k H ⊗[k] ConvolutionDual k H) (z : H ⊗[k] H) :
-    dualDistribEquiv k H w z =
-      TensorProduct.dualDistrib k H H ((tensorUnwrap k H) w) z := by
-  simp only [dualDistribEquiv, LinearEquiv.trans_apply,
-    ← LinearEquiv.coe_toLinearMap, TensorProduct.toLinearMap_dualDistribEquiv]
+  (WithConv.mulTensorEquiv k H H).trans (WithConv.linearEquiv k _)
 
 /-- A pure tensor of finite-dual functionals evaluates componentwise. -/
 @[simp, grind =]
 theorem dualDistribEquiv_tmul_apply (phi psi : ConvolutionDual k H) (x y : H) :
     dualDistribEquiv k H (phi ⊗ₜ[k] psi) (x ⊗ₜ[k] y) =
       phi.ofConv x * psi.ofConv y := by
-  simp [dualDistribEquiv_apply, tensorUnwrap]
+  simp [dualDistribEquiv]
 
 /-- Evaluate three finite-dual functionals on a right-associated triple tensor. -/
 private noncomputable def evalTripleEquiv :
@@ -186,12 +173,9 @@ private theorem dualDistribEquiv_comm_apply
     (w : ConvolutionDual k H ⊗[k] ConvolutionDual k H) (x y : H) :
     dualDistribEquiv k H (TensorProduct.comm k _ _ w) (x ⊗ₜ[k] y) =
       dualDistribEquiv k H w (y ⊗ₜ[k] x) := by
-  have hcomm :
-      (tensorUnwrap k H) (TensorProduct.comm k _ _ w) =
-        TensorProduct.comm k _ _ ((tensorUnwrap k H) w) :=
-    TensorProduct.map_comm _ _ w
-  rw [dualDistribEquiv_apply, dualDistribEquiv_apply, hcomm]
-  exact (TensorProduct.dualDistrib_apply_comm ((tensorUnwrap k H) w) (x ⊗ₜ[k] y)).symm
+  induction w with
+  | tmul phi psi => simp [mul_comm]
+  | add v w hv hw => simp only [map_add, LinearMap.add_apply, hv, hw]
 
 end LinearAlgebra
 

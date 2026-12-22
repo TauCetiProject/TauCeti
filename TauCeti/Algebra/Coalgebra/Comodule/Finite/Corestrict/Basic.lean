@@ -208,14 +208,8 @@ theorem corestrictCompIso_inv_app_toLinearMap (f : C →ₗc[R] D) (g : D →ₗ
 `f`. -/
 theorem matrixCoefficient_corestrict_mem_range (f : C →ₗc[R] D) (Y : FGComoduleCat.{u, v, x} R C)
     (φ : (FGComoduleCat.corestrict f).obj Y →ₗ[R] R) (y : (FGComoduleCat.corestrict f).obj Y) :
-    Comodule.matrixCoefficient (C := D) φ y ∈ LinearMap.range (f : C →ₗ[R] D) := by
-  -- The coefficient over `D` is the image under `f` of the coefficient over `C`, read with the
-  -- corestricted comodule structure on the carrier of `Y`.
-  have key (ψ : Y →ₗ[R] R) (z : Y) :
-      (letI : Comodule R D Y := Comodule.Corestrict f;
-        Comodule.matrixCoefficient (C := D) ψ z) ∈ LinearMap.range (f : C →ₗ[R] D) :=
-    ⟨_, (CoalgHom.matrixCoefficient_corestrict f ψ z).symm⟩
-  exact key φ y
+    Comodule.matrixCoefficient (C := D) φ y ∈ LinearMap.range (f : C →ₗ[R] D) :=
+  ComoduleCat.matrixCoefficient_corestrict_mem_range f Y.obj φ y
 
 variable {k : Type u} [Field k] {C : Type v} {D : Type w}
 variable [AddCommMonoid C] [Module k C] [Coalgebra k C]

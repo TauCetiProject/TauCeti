@@ -24,6 +24,9 @@ when some finitely generated submodule of the original module already spans it
 (`Submodule.exists_fg_baseChange_eq_top_iff`). Enlarging the submodule preserves this
 surjectivity.
 
+A linear map from a finitely generated module to `P ⊗[R] Q` takes values in the image of `P ⊗[R] N`
+for some finitely generated submodule `N` of `Q`.
+
 The tensor product of a finitely generated module with a finite module is a finite type.
 
 Along a faithfully flat extension of scalars, a Noetherian submodule of `L ⊗[K] M` has a finitely
@@ -67,6 +70,20 @@ theorem _root_.Submodule.exists_fg_baseChange_eq_top_iff {R A M : Type*} [CommSe
   · obtain ⟨P, hP, hs⟩ := (LinearMap.id : A ⊗[R] M →ₗ[A] _)
       |>.exists_fg_surjective_comp_baseChange_subtype Function.surjective_id
     exact ⟨P, hP, LinearMap.range_eq_top.mpr hs⟩
+
+/-- A linear map from a finite module to a tensor product `P ⊗[R] Q` takes values in `P ⊗[R] N` for
+some finitely generated submodule `N` of `Q`. -/
+theorem _root_.LinearMap.exists_fg_forall_mem_range_lTensor {R M P Q : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] [Module.Finite R M] [AddCommMonoid P] [Module R P]
+    [AddCommMonoid Q] [Module R Q] (f : M →ₗ[R] P ⊗[R] Q) :
+    ∃ N : Submodule R Q, N.FG ∧ ∀ m, f m ∈ LinearMap.range (N.subtype.lTensor P) := by
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := M)
+  obtain ⟨N, hN, hsN⟩ := TensorProduct.exists_finite_submodule_right_of_setFinite
+    (f '' (s : Set M)) (s.finite_toSet.image f)
+  refine ⟨N, Module.Finite.iff_fg.mp hN, fun m ↦ ?_⟩
+  have h : (⊤ : Submodule R M) ≤ (LinearMap.range (N.subtype.lTensor P)).comap f :=
+    hs ▸ Submodule.span_le.mpr fun x hx ↦ hsN (Set.mem_image_of_mem f hx)
+  exact h Submodule.mem_top
 
 /-- Enlarging the submodule keeps the restriction of a map from a scalar extension surjective. -/
 theorem _root_.LinearMap.surjective_comp_baseChange_subtype_of_le {R S M P : Type*}

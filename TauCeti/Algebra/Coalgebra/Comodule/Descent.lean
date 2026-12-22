@@ -21,6 +21,8 @@ colimit (see `TauCeti.Algebra.Coalgebra.Comodule.DirectLimit`).
 Over a field, a comodule descends uniquely through a coalgebra inclusion exactly when its
 coaction lands in the image of the smaller coefficient coalgebra. This gives the extension
 criterion for rational representations whose coefficients lie in a coordinate subbialgebra.
+Over an arbitrary commutative semiring the same criterion holds for a coalgebra map which has a
+linear retraction (`CoalgHom.exists_corestrict_eq_of_leftInverse`).
 
 The construction uses `LinearMap.codRestrictOfInjective` and the existing comodule
 corestriction. See Sweedler, *Hopf Algebras*, Chapter 2, for coalgebra corestriction.
@@ -129,5 +131,26 @@ theorem corestrict_eq_of_factor (f : C →ₗc[R] D) (σ : Comodule R C M)
   apply Comodule.ext
   rw [corestrict_coact, corestrictCoact_eq_lTensor]
   exact hσ
+
+/-- If a coalgebra map `f : C → D` has a linear retraction, then a `D`-comodule whose coaction takes
+values in `M ⊗ f(C)` is the corestriction of a `C`-comodule. No flatness is needed. -/
+theorem exists_corestrict_eq_of_leftInverse (f : C →ₗc[R] D) {r : D →ₗ[R] C}
+    (hr : Function.LeftInverse r f)
+    (h : ∀ m, coact (R := R) (C := D) m ∈ LinearMap.range (f.toLinearMap.lTensor M)) :
+    ∃ σ : Comodule R C M, (letI := σ; Corestrict f) = (inferInstance : Comodule R D M) := by
+  have hrf : r ∘ₗ f.toLinearMap = .id := LinearMap.ext hr
+  have hρ : f.toLinearMap.lTensor M ∘ₗ r.lTensor M ∘ₗ coact (R := R) (C := D) =
+      coact (R := R) (C := D) (M := M) := by
+    ext m
+    obtain ⟨t, ht⟩ := h m
+    simp only [LinearMap.comp_apply, ← ht, ← LinearMap.lTensor_comp_apply, hrf,
+      LinearMap.lTensor_id_apply]
+  have hi : Function.Injective (TensorProduct.map (LinearMap.id : M →ₗ[R] M)
+      (TensorProduct.map f.toLinearMap f.toLinearMap)) := by
+    refine Function.LeftInverse.injective
+      (g := TensorProduct.map LinearMap.id (TensorProduct.map r r)) fun x ↦ ?_
+    rw [TensorProduct.map_map, ← TensorProduct.map_comp, hrf]
+    simp
+  exact ⟨comoduleOfFactor f _ hi hρ, corestrict_eq_of_factor f _ hρ⟩
 
 end CoalgHom
