@@ -332,8 +332,8 @@ theorem diracHermiteBiehler_const {c : ℝ} {z κ : ℂ} (hκ : κ ≠ 0)
     (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
     diracHermiteBiehler (fun _ ↦ (c : ℂ)) t z =
       cosh (t * κ) + (c - I * z) * (sinh (t * κ) / κ) := by
-  obtain ⟨h00, h10, -, -⟩ := diracFundamentalMatrix_ofReal_const_apply hκ hκ2 t
-  rw [diracHermiteBiehler_def, h00, h10]
+  rw [diracHermiteBiehler_def, diracFundamentalMatrix_ofReal_const_apply_zero_zero hκ hκ2,
+    diracFundamentalMatrix_ofReal_const_apply_one_zero hκ hκ2]
   ring
 
 /-- **A real constant potential.** For a real constant potential `c` and `κ ≠ 0` with
@@ -342,8 +342,8 @@ theorem diracHermiteBiehlerDirichlet_const {c : ℝ} {z κ : ℂ} (hκ : κ ≠ 
     (hκ2 : κ ^ 2 = (c : ℂ) ^ 2 - z ^ 2) (t : ℝ) :
     diracHermiteBiehlerDirichlet (fun _ ↦ (c : ℂ)) t z =
       -I * (cosh (t * κ) - (c + I * z) * (sinh (t * κ) / κ)) := by
-  obtain ⟨-, -, h01, h11⟩ := diracFundamentalMatrix_ofReal_const_apply hκ hκ2 t
-  rw [diracHermiteBiehlerDirichlet_def, h01, h11]
+  rw [diracHermiteBiehlerDirichlet_def, diracFundamentalMatrix_ofReal_const_apply_zero_one hκ hκ2,
+    diracFundamentalMatrix_ofReal_const_apply_one_one hκ hκ2]
   linear_combination -(z * (sinh (t * κ) / κ)) * I_sq
 
 end TauCeti
