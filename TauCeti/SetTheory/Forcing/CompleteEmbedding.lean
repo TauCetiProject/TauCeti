@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Order.Cofinal
 public import TauCeti.Order.PFilter.Generic
+public import TauCeti.SetTheory.Forcing.Projection
 public import TauCeti.SetTheory.Forcing.RegularCompletion
 
 /-!
@@ -18,8 +19,10 @@ embedding* when it is monotone, two conditions are compatible as soon as their i
 every condition `q` of `Q` has a *reduction* to `P`: a condition `p` such that the image of every
 strengthening of `p` is compatible with `q`. Forcing with `Q` then includes forcing with `P`:
 every generic filter `H` of `Q` pulls back to a generic filter `f ⁻¹' H` of `P`. Dense embeddings
-are complete embeddings, and so is the inclusion `p ↦ (p, 1)` of a factor `P` into a product
-`P × Q` whose other factor has a weakest condition `1`.
+are complete embeddings, and so is every map `f` right adjoint to a projection `g : Q → P`, that
+is with `g q ≤ p ↔ q ≤ f p`: a reduction of `q` is `g q`. An instance is the inclusion `p ↦ (p, 1)`
+of a factor `P` into a product `P × Q` whose other factor has a weakest condition `1`, right
+adjoint to the projection to `P`.
 
 On the side of Boolean completions, complete embeddings are exactly the maps that extend to a
 complete homomorphism of the completions. For completion maps `e : P → B` and `e' : Q → C` into
@@ -39,9 +42,12 @@ deciding the compatibility of two conditions.
 * `TauCeti.Forcing.IsCompleteEmbedding`: complete embeddings of preorders of conditions.
 * `TauCeti.Forcing.isCompleteEmbedding_id`, `TauCeti.Forcing.IsCompleteEmbedding.comp`,
   `TauCeti.Forcing.isCompleteEmbedding_of_isCoinitial_range`,
+  `TauCeti.Forcing.IsProjection.isCompleteEmbedding_of_gc`,
   `TauCeti.Forcing.isCompleteEmbedding_prodMk_left_of_isTop`,
   `TauCeti.Forcing.isCompleteEmbedding_prodMk_right_of_isTop`: identities, composites, dense
-  embeddings and the factor inclusions of a product.
+  embeddings, right adjoints of projections and the factor inclusions of a product.
+* `TauCeti.Forcing.IsProjection.exists_le_and_le_iff_of_gc`: compatibility with the image of a
+  right adjoint of a projection.
 * `TauCeti.Forcing.IsCompleteEmbedding.isCoinitialFor_lowerClosure_image`,
   `TauCeti.Forcing.IsCompleteEmbedding.isCoinitial_lowerClosure_image`: a set dense below `p` is
   sent to a set predense below `f p`, and a dense set to a predense set.
@@ -168,23 +174,45 @@ theorem isCompleteEmbedding_of_isCoinitial_range (hf : Monotone f)
     obtain ⟨_, ⟨p, rfl⟩, hpq⟩ := hd q
     exact ⟨p, fun p' hp' ↦ ⟨f p', le_rfl, (hf hp').trans hpq⟩⟩
 
+section Adjoint
+
+variable {g : Q → P}
+
+/-- **Compatibility with the image of a right adjoint of a projection.** If `f` is right adjoint to
+a projection `g`, then a condition `q` is compatible with `f p` exactly when `g q` is compatible
+with `p`. -/
+theorem IsProjection.exists_le_and_le_iff_of_gc (hg : IsProjection g) (gc : GaloisConnection g f)
+    {p : P} {q : Q} : (∃ s, s ≤ f p ∧ s ≤ q) ↔ ∃ r, r ≤ p ∧ r ≤ g q := by
+  constructor
+  · rintro ⟨s, hsp, hsq⟩
+    exact ⟨g s, gc.l_le hsp, hg.monotone hsq⟩
+  · rintro ⟨r, hrp, hrq⟩
+    obtain ⟨s, hsq, hsr⟩ := hg.exists_le_apply_le hrq
+    exact ⟨s, gc.le_u (hsr.trans hrp), hsq⟩
+
+/-- **A right adjoint of a projection is a complete embedding.** If `g q ≤ p ↔ q ≤ f p` for a
+projection `g`, then `f` is a complete embedding, a reduction of `q` being `g q`. -/
+theorem IsProjection.isCompleteEmbedding_of_gc (hg : IsProjection g) (gc : GaloisConnection g f) :
+    IsCompleteEmbedding f where
+  monotone := gc.monotone_u
+  exists_le_le_of_exists_le_le_apply := fun ⟨s, hs, hs'⟩ ↦ ⟨g s, gc.l_le hs, gc.l_le hs'⟩
+  exists_reduction q := ⟨g q, fun p hp ↦ (hg.exists_le_and_le_iff_of_gc gc).2 ⟨p, le_rfl, hp⟩⟩
+
+end Adjoint
+
 /-- If `q₀` is a weakest condition of `Q`, then `p ↦ (p, q₀)` is a complete embedding of `P` into
 the product `P × Q`. -/
 theorem isCompleteEmbedding_prodMk_left_of_isTop {q₀ : Q} (hq₀ : IsTop q₀) :
-    IsCompleteEmbedding (fun p : P ↦ (p, q₀)) where
-  monotone _ _ h := Prod.mk_le_mk.2 ⟨h, le_rfl⟩
-  exists_le_le_of_exists_le_le_apply := fun ⟨s, hs, hs'⟩ ↦ ⟨s.1, hs.1, hs'.1⟩
-  exists_reduction x := ⟨x.1, fun p' hp' ↦
-    ⟨(p', x.2), Prod.mk_le_mk.2 ⟨le_rfl, hq₀ _⟩, Prod.mk_le_mk.2 ⟨hp', le_rfl⟩⟩⟩
+    IsCompleteEmbedding (fun p : P ↦ (p, q₀)) :=
+  isProjection_fst.isCompleteEmbedding_of_gc fun _ _ ↦
+    ⟨fun h ↦ Prod.le_def.2 ⟨h, hq₀ _⟩, fun h ↦ (Prod.le_def.1 h).1⟩
 
 /-- If `p₀` is a weakest condition of `P`, then `q ↦ (p₀, q)` is a complete embedding of `Q` into
 the product `P × Q`. -/
 theorem isCompleteEmbedding_prodMk_right_of_isTop {p₀ : P} (hp₀ : IsTop p₀) :
-    IsCompleteEmbedding (Prod.mk p₀ : Q → P × Q) where
-  monotone _ _ h := Prod.mk_le_mk.2 ⟨le_rfl, h⟩
-  exists_le_le_of_exists_le_le_apply := fun ⟨s, hs, hs'⟩ ↦ ⟨s.2, hs.2, hs'.2⟩
-  exists_reduction x := ⟨x.2, fun q' hq' ↦
-    ⟨(x.1, q'), Prod.mk_le_mk.2 ⟨hp₀ _, le_rfl⟩, Prod.mk_le_mk.2 ⟨le_rfl, hq'⟩⟩⟩
+    IsCompleteEmbedding (Prod.mk p₀ : Q → P × Q) :=
+  isProjection_snd.isCompleteEmbedding_of_gc fun _ _ ↦
+    ⟨fun h ↦ Prod.le_def.2 ⟨hp₀ _, h⟩, fun h ↦ (Prod.le_def.1 h).2⟩
 
 /-! ### Pulling back generic filters -/
 
