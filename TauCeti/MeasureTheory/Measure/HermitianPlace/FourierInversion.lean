@@ -18,16 +18,17 @@ import TauCeti.MeasureTheory.Integral.AddChar
 Let `A` be a place (`TauCeti.HermitianPlace`) and let the measures `l_β` on `A^ι`, indexed by the
 skew elements `β`, disintegrate a measure `μ` along the form `x ↦ x*Jx`
 (`TauCeti.HermitianPlace.IsDisintegration`), so that `l_β` lives on the quadric `x*Jx = δ⁻¹β`. Let
-`μ` be finite on compact sets. For a continuous `f ≥ 0` with compact support, this file recovers the
-fibre integral `∫ f dl_t` from the integrals of `f` against the characters
+`J` be hermitian and `μ` finite on compact sets. For a continuous `f ≥ 0` with compact support, this
+file recovers the fibre integral `∫ f dl_t` from the integrals of `f` against the characters
 `x ↦ ψ(τ b (x*Jx - δ⁻¹t))`, for `b` skew.
 
 The function `β ↦ ∫ f dl_β` is the density with respect to `ν` of the image of `f μ` under the
 form, read in the skew elements (`TauCeti.HermitianPlace.IsDisintegration.map_withDensity`). So the
 integral of `f` against the character of frequency `b` is the Fourier transform of this density at
 `b`, twisted by `t`. At a finite place with integers `O`
-(`TauCeti.HermitianPlace.IsFinitePlace`), Fourier inversion holds on the skew elements: if `g` is
-integrable, continuous at `t`, and has an integrable transform, the integral of the transform
+(`TauCeti.HermitianPlace.IsFinitePlace`), if `ψ` is trivial on the traces `x + star x`, Fourier
+inversion holds on the skew elements: if `g` is integrable, continuous at `t`, and has an integrable
+transform, the integral of the transform
 twisted by `t` is `g(t)` (`TauCeti.HermitianPlace.IsFinitePlace.integral_integral_ψ_smul`). To prove
 it, cut the frequencies to `u b ∈ O` for a self-adjoint unit `u`. By orthogonality of characters the
 cut integral is the mean of `g` over `t + uO`, and it tends to `g(t)` as `u` tends to `0`.
@@ -35,7 +36,8 @@ cut integral is the mean of `g` over `t + uO`, and it tends to `g(t)` as `u` ten
 Together these give the local density of `f` at `δ⁻¹t`
 (`TauCeti.HermitianPlace.IsDisintegration.integral_integral_mul_ψ`):
 `∫ ∫ f(x) ψ(τ b (x*Jx - δ⁻¹t)) dμ(x) dν(b) = ∫ f dl_t`
-if `μ` is finite on compact sets and the outer integrand is integrable.
+if `A` is a finite place, `ψ` is trivial on the traces, `J` is hermitian, `μ` is finite on compact
+sets and the outer integrand is integrable.
 
 ## Main results
 

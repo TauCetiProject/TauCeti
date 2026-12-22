@@ -88,12 +88,6 @@ variable {A : Type*} [CommRing A] [StarRing A]
 
 namespace HermitianPlace
 
-/-- The inverse of a self-adjoint unit is self-adjoint. -/
-private theorem isSelfAdjoint_coe_inv {u : Aˣ} (hu : IsSelfAdjoint (u : A)) :
-    IsSelfAdjoint (↑u⁻¹ : A) := by
-  rw [← Ring.inverse_unit]
-  exact hu.ringInverse
-
 variable [TopologicalSpace A] [IsTopologicalRing A] [LocallyCompactSpace A] [MeasureSpace A]
 
 /-- A place `P` over `A` is a **finite place** with ring of integers `O` when the subring `O` of `A`
@@ -156,7 +150,7 @@ theorem forall_ψ_eq_one_iff (hψ : ∀ x, P.ψ (x + star x) = 1) {u : Aˣ}
     (hu : IsSelfAdjoint (u : A)) (β : skewAdjoint A) :
     (∀ b : skewAdjoint A, (u : A) * b ∈ O → P.ψ (P.τ * b * (↑P.δ⁻¹ * β)) = 1) ↔
       (↑u⁻¹ : A) * β ∈ O := by
-  have hu' : star (↑u⁻¹ : A) = ↑u⁻¹ := (isSelfAdjoint_coe_inv hu).star_eq
+  have hu' : star (↑u⁻¹ : A) = ↑u⁻¹ := (Units.isSelfAdjoint_coe_inv hu).star_eq
   have hβ : star (β : A) = -β := skewAdjoint.mem_iff.1 β.property
   refine ⟨fun hall ↦ (h.forall_ψ_mul_eq_one_iff _).1 fun r hr ↦ ?_, fun hv b hb ↦ ?_⟩
   · -- Take `b = u⁻¹ δ (r + star r)`; then `r u⁻¹β` is `τ b δ⁻¹β` plus a trace.
@@ -237,8 +231,8 @@ theorem ν_setOf_inv_mul_sub_mem {u : Aˣ} (hu : IsSelfAdjoint (u : A))
     have := measure_preimage_add_right P.ν (-t) {b : skewAdjoint A | (↑u⁻¹ : A) * b ∈ O}
     simp only [sub_eq_add_neg]
     exact this
-  rw [htrans, h.ν_setOf_mul_mem _ (isSelfAdjoint_coe_inv hu), h.ν_setOf_mul_mem _ hu, map_inv,
-    ENNReal.coe_inv distribHaarChar_pos.ne', ENNReal.inv_rpow]
+  rw [htrans, h.ν_setOf_mul_mem _ (Units.isSelfAdjoint_coe_inv hu),
+    h.ν_setOf_mul_mem _ hu, map_inv, ENNReal.coe_inv distribHaarChar_pos.ne', ENNReal.inv_rpow]
 
 end IsFinitePlace
 
