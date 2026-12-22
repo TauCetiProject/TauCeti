@@ -33,15 +33,8 @@ theorem sum_character_comp_mul_eq_zero (ρ : Representation k H V) (f : G →* H
   swap
   · simp [ρ.character_eq_zero_of_not_finite hV]
   let σ : Representation k G V := ρ.comp f
-  let : Invertible (Nat.card G : k) := invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
-  have hd := σ.card_inv_mul_sum_char_eq_finrank
-  simp only [σ, character_comp, Function.comp_apply, h, mul_zero] at hd
-  have hbot : σ.invariants = ⊥ := Submodule.finrank_eq_zero.mp
-    (Nat.cast_eq_zero.mp hd.symm)
-  have hn : σ.norm = 0 := by
-    ext v
-    have hv : σ.norm v ∈ σ.invariants := fun u ↦ σ.self_norm_apply u v
-    simpa [hbot] using hv
+  have hn : σ.norm = 0 := norm_eq_zero_of_sum_character_eq_zero σ <| by
+    simpa only [σ, character_comp, Function.comp_apply] using h
   calc
     ∑ u : G, ρ.character (f u * t) = LinearMap.trace k V (σ.norm * ρ t) := by
       simp only [Representation.norm, Finset.sum_mul, map_sum, character, map_mul,
