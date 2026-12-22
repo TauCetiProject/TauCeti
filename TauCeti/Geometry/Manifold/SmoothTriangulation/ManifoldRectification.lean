@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.SmoothTriangulation.ChartComplex
+public import TauCeti.Geometry.Manifold.SmoothTriangulation.Chart.Complex
 public import TauCeti.Geometry.Manifold.SmoothTriangulation.Glue
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Subdivision.Edgewise.Subcomplex
 
@@ -85,8 +85,9 @@ which edgewise subdivisions relabel. -/
 private theorem map_subtype_chartComplex_le :
     (chartComplex I f x₀).toPreAbstractSimplicialComplex.map
         (OrderEmbedding.subtype (· ∈ chartVertices I f x₀)) ≤
-      K.toPreAbstractSimplicialComplex :=
-  map_chartComplex_le
+      K.toPreAbstractSimplicialComplex := by
+  rw [OrderEmbedding.coe_subtype]
+  exact map_chartComplex_le
 
 /-- The relabelling of `chartComplex` into `K`. -/
 private def chartMap (I : ModelWithCorners ℝ E H) (f : Realization K → M) (x₀ : M) :
@@ -172,11 +173,8 @@ private theorem source_and_eq_sum_of_eq_sum {α β X : Type*} [DecidableEq β]
       (PreAbstractSimplicialComplex.SimplicialMap.ofMapLE e he) a
     rw [PreAbstractSimplicialComplex.SimplicialMap.coe_ofMapLE] at this
     rw [← this, hGe, φ.right_inv (hgt _)]
-  rw [Finset.sum_coe_sort (ρ.image e) fun a => z.val a • φ (G (vertex K a)),
-    Finset.sum_image fun a _ a' _ haa' => e.injective haa',
-    ← Finset.sum_coe_sort ρ fun a => z.val (e a) • φ (G (vertex K (e a)))]
-  refine Finset.sum_congr rfl fun a _ => ?_
-  rw [hv, StandardSimplex.comap_val, Finsupp.comapDomain_apply]
+  rw [StandardSimplex.sum_image_smul_eq_sum_comap_smul z fun b => φ (G (vertex K b))]
+  simp only [hv]
 
 end ChartRectification
 
@@ -226,7 +224,7 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_and_injective_and_eq
   set j₀ := (chartMap I f x₀).realizationMap
   have hsrc : range (f ∘ j₀) ⊆ φ.source := by
     rintro _ ⟨y, rfl⟩
-    exact apply_realizationMap_chartComplex_mem_source y
+    exact apply_realizationMap_chartComplex_mem_extChartAt_source y
   set F₀ := φ ∘ f ∘ j₀
   have hF₀s : IsStarImmersion n F₀ :=
     (h.comp_realizationMap_of_injective _ injective_chartMap).isStarImmersion_extChartAt_comp

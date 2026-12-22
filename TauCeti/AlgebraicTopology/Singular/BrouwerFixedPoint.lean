@@ -53,6 +53,8 @@ and the fixed-point property is invariant under homeomorphisms
 * `ContinuousOn.exists_mem_ball_eq_zero_of_not_sameRay`: in a finite-dimensional real normed
   space, a continuous field on a closed ball of nonnegative radius has an interior zero if
   its boundary values never lie on the outward radial ray.
+* `ContinuousOn.surjOn_closedBall_of_dist_le`: a map continuous on `closedBall c r` that moves no
+  point by more than `ε` covers `closedBall c (r - ε)`.
 
 ## References
 
@@ -213,13 +215,14 @@ theorem _root_.ContinuousOn.exists_mem_ball_eq_zero_of_not_sameRay {E : Type w}
 /-- **Maps close to the identity cover a ball.** In a finite-dimensional real normed space, a map
 continuous on the closed ball of radius `r` about `c` which moves no point of that ball by more
 than `ε ≥ 0` takes every point of the closed ball of radius `r - ε` about `c` as a value on the
-larger ball. For a point `p` of the smaller ball, a fixed point of `z ↦ z - h z + p`, a self-map
-of the larger ball, is a preimage of `p`. -/
+larger ball. -/
 theorem _root_.ContinuousOn.surjOn_closedBall_of_dist_le {E : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] {h : E → E} {c : E} {r ε : ℝ}
     (hh : ContinuousOn h (closedBall c r)) (hε : 0 ≤ ε)
     (hdist : ∀ z ∈ closedBall c r, dist (h z) z ≤ ε) :
     SurjOn h (closedBall c r) (closedBall c (r - ε)) := by
+  -- For `p` in the smaller ball, a fixed point of the self-map `z ↦ z - h z + p` of the larger
+  -- ball is a preimage of `p`.
   intro p hp
   rw [mem_closedBall] at hp
   have hr : 0 ≤ r := by linarith [dist_nonneg (x := p) (y := c)]

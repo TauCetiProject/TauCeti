@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.SmoothTriangulation.Immersion
+public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
+public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Map
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Restriction
 
 /-!
@@ -35,7 +36,7 @@ over the chart, read in the chart. This file supplies that part.
   `f` maps its closed simplex into the chart source.
 * `TauCeti.map_chartComplex_le`: `chartComplex I f x₀` is relabelled into `K` by the inclusion of
   vertices.
-* `TauCeti.apply_realizationMap_chartComplex_mem_source`: `f` maps the realization of
+* `TauCeti.apply_realizationMap_chartComplex_mem_extChartAt_source`: `f` maps the realization of
   `chartComplex I f x₀` into the chart source.
 -/
 
@@ -99,6 +100,7 @@ private theorem toPreAbstractSimplicialComplex_chartComplex :
 
 /-- A face of `chartComplex` is a face of `K` whose closed simplex `f` maps into the chart source,
 after forgetting the vertex-membership proofs. -/
+@[simp]
 theorem mem_chartComplex [DecidableEq ι] {σ : Finset (chartVertices I f x₀)} :
     σ ∈ chartComplex I f x₀ ↔ σ.image Subtype.val ∈ K ∧
       ∀ x : Realization K, x.val.support ⊆ σ.image Subtype.val →
@@ -108,6 +110,7 @@ theorem mem_chartComplex [DecidableEq ι] {σ : Finset (chartVertices I f x₀)}
 
 /-- **Faces over the chart.** A face of `K` comes from `chartComplex I f x₀` exactly when `f`
 maps its closed simplex into the chart source. -/
+@[simp]
 theorem mem_map_chartComplex_iff [DecidableEq ι] {σ : Finset ι} :
     σ ∈ (chartComplex I f x₀).toPreAbstractSimplicialComplex.map Subtype.val ↔
       σ ∈ K ∧ ∀ x : Realization K, x.val.support ⊆ σ → f x ∈ (extChartAt I x₀).source := by
@@ -124,7 +127,7 @@ theorem map_chartComplex_le [DecidableEq ι] :
 
 /-- `f` maps the realization of `chartComplex I f x₀`, relabelled into `K`, into the chart
 source. -/
-theorem apply_realizationMap_chartComplex_mem_source [DecidableEq ι]
+theorem apply_realizationMap_chartComplex_mem_extChartAt_source [DecidableEq ι]
     (y : Realization (chartComplex I f x₀)) :
     f ((PreAbstractSimplicialComplex.SimplicialMap.ofMapLE _
       (map_chartComplex_le (I := I) (f := f) (x₀ := x₀))).realizationMap y) ∈

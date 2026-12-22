@@ -78,6 +78,31 @@ private abbrev chartEmbedding (I : ModelWithCorners ℝ E H) (G : Realization K 
     chartVertices I G x₀ ↪ ι :=
   Function.Embedding.subtype _
 
+/-- `chartComplex I G x₀` is relabelled into `K` along `chartEmbedding`. -/
+private theorem map_chartEmbedding_chartComplex_le {G : Realization K → M} :
+    (chartComplex I G x₀).toPreAbstractSimplicialComplex.map (chartEmbedding I G x₀) ≤
+      K.toPreAbstractSimplicialComplex := by
+  rw [Function.Embedding.coe_subtype]
+  exact map_chartComplex_le
+
+/-- A face of `K` comes from `chartComplex I G x₀` along `chartEmbedding` exactly when `G` maps its
+closed simplex into the chart source. -/
+private theorem mem_map_chartEmbedding_chartComplex_iff {G : Realization K → M} {σ : Finset ι} :
+    σ ∈ (chartComplex I G x₀).toPreAbstractSimplicialComplex.map (chartEmbedding I G x₀) ↔
+      σ ∈ K ∧ ∀ x : Realization K, x.val.support ⊆ σ → G x ∈ (extChartAt I x₀).source := by
+  rw [Function.Embedding.coe_subtype]
+  exact mem_map_chartComplex_iff
+
+/-- `G` maps the realization of `chartComplex I G x₀`, relabelled into `K` along
+`chartEmbedding`, into the chart source. -/
+private theorem apply_realizationMap_chartEmbedding_mem_extChartAt_source
+    {G : Realization K → M} (y : Realization (chartComplex I G x₀)) :
+    G ((SimplicialMap.ofMapLE (chartEmbedding I G x₀)
+      map_chartEmbedding_chartComplex_le).realizationMap y) ∈ (extChartAt I x₀).source := by
+  refine (mem_chartComplex.mp (support_mem _ y)).2 _ ?_
+  rw [TauCeti.PreAbstractSimplicialComplex.SimplicialMap.support_realizationMap,
+    SimplicialMap.coe_ofMapLE, Function.Embedding.coe_subtype]
+
 /-- **Rectilinearity over the chart.** If `G` is linear in the chart on every closed simplex of
 `K` whose image meets `φ⁻¹(A)`, then `G` read on the part `chartComplex I G x₀` of `K` over the
 chart is linear in the chart on every closed simplex whose chart image meets `A`. -/
@@ -89,16 +114,16 @@ private theorem eq_sum_of_forall_face {G : Realization K → M} {A : Set E}
           ∑ a : ρ.val, z.val a • extChartAt I x₀ (G (vertex K a)))
     (σ : Face (chartComplex I G x₀))
     (hσ : ∃ z, extChartAt I x₀ (G ((SimplicialMap.ofMapLE (chartEmbedding I G x₀)
-      map_chartComplex_le).realizationMap (faceInclusion _ σ z))) ∈ A)
+      map_chartEmbedding_chartComplex_le).realizationMap (faceInclusion _ σ z))) ∈ A)
     (w : StandardSimplex σ.val) :
     extChartAt I x₀ (G ((SimplicialMap.ofMapLE (chartEmbedding I G x₀)
-      map_chartComplex_le).realizationMap (faceInclusion _ σ w))) =
+      map_chartEmbedding_chartComplex_le).realizationMap (faceInclusion _ σ w))) =
       ∑ a : σ.val, w.val a • extChartAt I x₀ (G ((SimplicialMap.ofMapLE (chartEmbedding I G x₀)
-        map_chartComplex_le).realizationMap (vertex _ a))) := by
+        map_chartEmbedding_chartComplex_le).realizationMap (vertex _ a))) := by
   set e := chartEmbedding I G x₀
-  set j := (SimplicialMap.ofMapLE e map_chartComplex_le).realizationMap
   have hle : (chartComplex I G x₀).toPreAbstractSimplicialComplex.map e ≤
-      K.toPreAbstractSimplicialComplex := map_chartComplex_le
+      K.toPreAbstractSimplicialComplex := map_chartEmbedding_chartComplex_le
+  set j := (SimplicialMap.ofMapLE e hle).realizationMap
   have hρK : σ.val.image e ∈ K := hle (mem_map_iff.mpr ⟨σ.val, σ.property, rfl⟩)
   -- Points of the closed simplex of `σ` are pulled back from the closed simplex of its image.
   have hj (z : StandardSimplex (σ.val.image e)) :
@@ -106,18 +131,16 @@ private theorem eq_sum_of_forall_face {G : Realization K → M} {A : Set E}
     realizationMap_ofMapLE_faceInclusion_comap hle σ.property z
   obtain ⟨z₀, hz₀⟩ := hσ
   rw [← StandardSimplex.comap_map z₀ e, hj] at hz₀
-  have hlin' := hlin ⟨_, hρK⟩ ⟨_, (hj _ ▸ apply_realizationMap_chartComplex_mem_source _), hz₀⟩
+  have hlin' := hlin ⟨_, hρK⟩
+    ⟨_, (hj _ ▸ apply_realizationMap_chartEmbedding_mem_extChartAt_source _), hz₀⟩
   obtain ⟨z, rfl⟩ : ∃ z, StandardSimplex.comap z = w := ⟨_, StandardSimplex.comap_map w e⟩
   rw [hj, (hlin' z).2]
   -- Reindex the sum along the relabelling `e`.
   have hv (a : chartVertices I G x₀) : j (vertex _ a) = vertex K (e a) :=
     (SimplicialMap.realizationMap_vertex _ a).trans
       (congrArg (vertex K) (congrFun (SimplicialMap.coe_ofMapLE _ _) a))
-  rw [Finset.sum_coe_sort (σ.val.image e) fun a => z.val a • extChartAt I x₀ (G (vertex K a)),
-    Finset.sum_image fun a _ a' _ haa' => e.injective haa',
-    ← Finset.sum_coe_sort σ.val fun a => z.val (e a) • extChartAt I x₀ (G (vertex K (e a)))]
-  refine Finset.sum_congr rfl fun a _ => ?_
-  rw [hv, StandardSimplex.comap_val, Finsupp.comapDomain_apply]
+  rw [StandardSimplex.sum_image_smul_eq_sum_comap_smul z fun b => extChartAt I x₀ (G (vertex K b))]
+  simp only [hv]
 
 /-- A complex whose faces all come from two complexes with finitely many faces, relabelled into
 it, has finitely many vertices. -/
@@ -131,12 +154,8 @@ private theorem finite_of_forall_mem {V F₁ F₂ : Type*} [AddCommGroup F₁] [
       K''.toPreAbstractSimplicialComplex}
     (hK'' : ∀ σ ∈ K'', σ ∈ J.vertexScheme.toPreAbstractSimplicialComplex.map fJ ∨
       σ ∈ N.vertexScheme.toPreAbstractSimplicialComplex.map fN) : Finite V := by
-  have : Finite J.vertices := by
-    rw [Geometry.SimplicialComplex.vertices_eq]
-    exact (hJ.biUnion fun s _ => s.finite_toSet).to_subtype
-  have : Finite N.vertices := by
-    rw [Geometry.SimplicialComplex.vertices_eq]
-    exact (hN.biUnion fun s _ => s.finite_toSet).to_subtype
+  have : Finite J.vertices := (Geometry.SimplicialComplex.finite_vertices hJ).to_subtype
+  have : Finite N.vertices := (Geometry.SimplicialComplex.finite_vertices hN).to_subtype
   refine Set.finite_univ_iff.mp (((finite_range fJ).union (finite_range fN)).subset
     fun v _ => ?_)
   rcases hK'' {v} (K''.singleton_mem v) with h | h <;>
@@ -197,12 +216,12 @@ theorem IsStarMImmersion.eventually_exists_isStarMImmersion_range_eq_union [Fini
         (extChartAt I x₀).source ∩ extChartAt I x₀ ⁻¹' P.space) :
       σ.val ∈ (chartComplex I G x₀).toPreAbstractSimplicialComplex.map
         (chartEmbedding I G x₀) := by
-    refine mem_map_chartComplex_iff.mpr ⟨σ.property, fun x hx => ?_⟩
+    refine mem_map_chartEmbedding_chartComplex_iff.mpr ⟨σ.property, fun x hx => ?_⟩
     obtain ⟨w, rfl⟩ := (mem_range_faceInclusion_iff _ σ x).mpr hx
     exact (hlin σ hσ w).1
   obtain ⟨J, -, hJf, N, V, K'', fJ, fN, H, hNf, -, -, -, -, hK'', hH, hHi, -, -, hHr⟩ :=
-    hG.exists_isStarMImmersion_comp_eq_and_range_eq_union hGi map_chartComplex_le
-      apply_realizationMap_chartComplex_mem_source hP (hPU.trans hUt) hcov
+    hG.exists_isStarMImmersion_comp_eq_and_range_eq_union hGi map_chartEmbedding_chartComplex_le
+      apply_realizationMap_chartEmbedding_mem_extChartAt_source hP (hPU.trans hUt) hcov
       (eq_sum_of_forall_face hlin)
   exact ⟨G, hG, hGi, hclose, hout, V, K'', H, finite_of_forall_mem hJf hNf hK'', hH, hHi, hHr⟩
 
@@ -214,7 +233,7 @@ of the image of `f`. Let `φ` be the extended chart at `x₀`, `P` a finite geom
 every closed simplex of `K` whose image meets `φ⁻¹(U)` is mapped into the chart source. Then there
 is an injective `C^(min n ∞)` star immersion `H` of a complex on finitely many points of `M` whose
 image has in its interior both `C` and `φ⁻¹` of the interior of `|P|`. -/
-theorem IsStarMImmersion.exists_isStarMImmersion_subset_interior_range [Finite ι] [LinearOrder ι]
+theorem IsStarMImmersion.exists_isStarMImmersion_subset_interior_range [Finite ι]
     [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] [IsManifold I n M]
     (h : IsStarMImmersion I n f) (hn : 1 ≤ n) (hf : Injective f) {C : Set M} (hC : IsCompact C)
     (hCf : C ⊆ interior (range f)) {P : Geometry.SimplicialComplex ℝ E} (hP : P.faces.Finite)
@@ -227,10 +246,13 @@ theorem IsStarMImmersion.exists_isStarMImmersion_subset_interior_range [Finite �
       Finite V ∧ IsStarMImmersion I (min n ∞) H ∧ Injective H ∧
       C ∪ (extChartAt I x₀).symm '' interior P.space ⊆ interior (range H) := by
   set φ := extChartAt I x₀
+  -- Edgewise subdivision needs an order on the vertices; any one will do.
+  have := Fintype.ofFinite ι
+  let : LinearOrder ι := LinearOrder.lift' _ (Fintype.equivFin ι).injective
   have : CompactSpace (Realization K) := K.compactSpace_realization_of_finite_faces (toFinite _)
   -- A perturbation small enough in the chart, supported over `closure U`, keeps `C` covered.
-  obtain ⟨ε, hε, hcover⟩ := exists_pos_forall_subset_interior_range x₀ h.continuous hf hC hCf
-    hUb.isCompact_closure hUt
+  obtain ⟨ε, hε, hcover⟩ := exists_pos_forall_subset_interior_range x₀
+    (h.continuous.isClosedEmbedding hf).isEmbedding hC hCf hUb.isCompact_closure hUt
   obtain ⟨k, ⟨G, hG, -, hclose, hout, V, K'', H, hV, hH, hHi, hHr⟩, hk⟩ :=
     ((h.eventually_exists_isStarMImmersion_range_eq_union hn hf hP hU hPU
       (subset_closure.trans hUt) hfine hε).and (eventually_ne_atTop 0)).exists

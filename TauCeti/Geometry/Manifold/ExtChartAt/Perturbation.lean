@@ -8,14 +8,13 @@ module
 public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 import Mathlib.Topology.MetricSpace.Thickening
 import TauCeti.AlgebraicTopology.Singular.BrouwerFixedPoint
-import TauCeti.Topology.Separation.InvFunOn
 
 /-!
 # Small perturbations in a chart keep covering
 
-Let `f : X → M` be a continuous injective map from a compact space into a Hausdorff manifold
-without boundary, modelled on a finite-dimensional real normed space, and let `C` be a compact set
-in the interior of its image. Let `φ` be the extended chart at a point `x₀` and `B` a compact
+Let `f : X → M` be a topological embedding into a Hausdorff manifold without boundary, modelled on
+a finite-dimensional real normed space, and let `C` be a compact set in the interior of its
+image. Let `φ` be the extended chart at a point `x₀` and `B` a compact
 subset of the chart target. Then every continuous `g : X → M` which agrees with `f` wherever `f`
 lands outside `φ⁻¹(B)`, and which read in the chart is sufficiently close to `f` wherever `f`
 lands in the chart source, still has `C` in the interior of its image
@@ -32,8 +31,8 @@ the identity are arbitrarily close to it and miss `0`.
 
 ## Main results
 
-* `TauCeti.source_inter_preimage_closedBall_subset_range`: a map close in a chart to an embedding
-  whose image contains a ball in the chart covers a smaller ball.
+* `TauCeti.extChartAt_source_inter_preimage_closedBall_subset_range`: a map close in a chart to an
+  embedding whose image contains a ball in the chart covers a smaller ball.
 * `TauCeti.exists_pos_forall_subset_interior_range`: a perturbation of `f` supported over a
   compact subset of a chart, and small enough in the chart, keeps `C` in the interior of its
   image.
@@ -54,15 +53,15 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {H : Type*} [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
-/-- **Maps close in a chart cover a ball.** Let `f : X → M` be a continuous injective map from a
-compact space into a Hausdorff charted space, and let `φ` be the extended chart at `x₀`. If a
-closed ball of radius `r` in the chart target lies in the chart image of `range f`, then every
-continuous `g : X → M` which, wherever `f` lands in the chart source, lands in the chart source
-within `ε ≥ 0` of `f` in the chart, takes every point of the chart source whose chart image lies
-in the concentric ball of radius `r - ε`. -/
-theorem source_inter_preimage_closedBall_subset_range [T2Space M] [FiniteDimensional ℝ E]
-    (x₀ : M) {X : Type*} [TopologicalSpace X] [CompactSpace X] {f g : X → M}
-    (hf : Continuous f) (hfi : Injective f) (hg : Continuous g) {c : E} {r ε : ℝ} (hε : 0 ≤ ε)
+/-- **Maps close in a chart cover a ball.** Let `f : X → M` be a topological embedding into a
+charted space, and let `φ` be the extended chart at `x₀`. If a closed ball of radius `r` in the
+chart target lies in the chart image of `range f`, then every continuous `g : X → M` which,
+wherever `f` lands in the chart source, lands in the chart source within `ε ≥ 0` of `f` in the
+chart, takes every point of the chart source whose chart image lies in the concentric ball of
+radius `r - ε`. -/
+theorem extChartAt_source_inter_preimage_closedBall_subset_range [FiniteDimensional ℝ E]
+    (x₀ : M) {X : Type*} [TopologicalSpace X] {f g : X → M}
+    (hf : IsEmbedding f) (hg : Continuous g) {c : E} {r ε : ℝ} (hε : 0 ≤ ε)
     (hball : closedBall c r ⊆ (extChartAt I x₀).target ∩ (extChartAt I x₀).symm ⁻¹' range f)
     (hclose : ∀ x, f x ∈ (extChartAt I x₀).source → g x ∈ (extChartAt I x₀).source ∧
       ‖extChartAt I x₀ (g x) - extChartAt I x₀ (f x)‖ ≤ ε) :
@@ -74,9 +73,13 @@ theorem source_inter_preimage_closedBall_subset_range [T2Space M] [FiniteDimensi
   have : Nonempty X := ⟨x₁⟩
   -- Read in the chart, `g ∘ f⁻¹` moves no point of the ball by more than `ε`.
   set finv := invFunOn f univ
-  have hfinv : ContinuousOn finv (f '' univ) :=
-    hf.continuousOn.continuousOn_invFunOn_image_of_isCompact isCompact_univ subset_rfl
-      hfi.injOn (by simp)
+  have hfinv : ContinuousOn finv (f '' univ) := by
+    -- On the image, `finv` is the inverse of the homeomorphism of `X` onto `range f`.
+    rw [image_univ, continuousOn_iff_continuous_domRestrict]
+    refine hf.toHomeomorph.symm.continuous.congr fun y => hf.injective ?_
+    obtain ⟨x, hx⟩ := y.property
+    rw [domRestrict_apply, invFunOn_eq (f := f) (s := univ) ⟨x, mem_univ x, hx⟩]
+    exact congrArg Subtype.val (hf.toHomeomorph.apply_symm_apply y)
   have hmem (z) (hz : z ∈ closedBall c r) : φ.symm z ∈ f '' univ := by
     rw [image_univ]
     exact (hball hz).2
@@ -94,11 +97,10 @@ theorem source_inter_preimage_closedBall_subset_range [T2Space M] [FiniteDimensi
     rwa [hff z hz, φ.right_inv (hball hz).1, ← dist_eq_norm] at this) hwb
   exact ⟨finv (φ.symm z), φ.injOn (hclose _ (hsrc z hz)).1 hws hzw⟩
 
-/-- **Small perturbations in a chart keep covering.** Let `f : X → M` be a continuous injective
-map from a compact space into a Hausdorff manifold without boundary, modelled on a
-finite-dimensional real normed space, and `C` a compact set in the interior of the image of `f`.
-Let `φ` be the extended chart at `x₀` and `B` a compact subset of its target. There is `ε > 0`
-such that every continuous `g : X → M` which
+/-- **Small perturbations in a chart keep covering.** Let `f : X → M` be a topological embedding
+into a Hausdorff manifold without boundary, modelled on a finite-dimensional real normed space, and
+`C` a compact set in the interior of the image of `f`. Let `φ` be the extended chart at `x₀` and `B`
+a compact subset of its target. There is `ε > 0` such that every continuous `g : X → M` which
 
 * lands in the chart source and within `ε` of `f` in the chart, wherever `f` lands in the chart
   source, and
@@ -106,8 +108,8 @@ such that every continuous `g : X → M` which
 
 still has `C` in the interior of its image. -/
 theorem exists_pos_forall_subset_interior_range [I.Boundaryless] [T2Space M]
-    [FiniteDimensional ℝ E] (x₀ : M) {X : Type*} [TopologicalSpace X] [CompactSpace X]
-    {f : X → M} (hf : Continuous f) (hfi : Injective f) {C : Set M} (hC : IsCompact C)
+    [FiniteDimensional ℝ E] (x₀ : M) {X : Type*} [TopologicalSpace X]
+    {f : X → M} (hf : IsEmbedding f) {C : Set M} (hC : IsCompact C)
     (hCf : C ⊆ interior (range f)) {B : Set E} (hB : IsCompact B)
     (hBt : B ⊆ (extChartAt I x₀).target) :
     ∃ ε > 0, ∀ g : X → M, Continuous g →
@@ -143,7 +145,7 @@ theorem exists_pos_forall_subset_interior_range [I.Boundaryless] [T2Space M]
         hrW).trans (inter_subset_inter_right _ (preimage_mono interior_subset))
     refine mem_interior.2 ⟨φ.source ∩ φ ⁻¹' ball (φ y) (r / 2),
       (inter_subset_inter_right _ (preimage_mono ?_)).trans
-        (source_inter_preimage_closedBall_subset_range x₀ hf hfi hg (half_pos hr).le hball
+        (extChartAt_source_inter_preimage_closedBall_subset_range x₀ hf hg (half_pos hr).le hball
           fun x hx => ⟨(hclose x hx).1, (hclose x hx).2.le⟩),
       isOpen_extChartAt_preimage' x₀ isOpen_ball, hys, mem_ball_self (half_pos hr)⟩
     rw [sub_half]
