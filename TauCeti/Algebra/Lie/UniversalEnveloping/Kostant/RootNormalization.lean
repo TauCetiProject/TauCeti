@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Functoriality
+import TauCeti.Algebra.Bialgebra.Equiv
 
 /-!
 # Root normalization and transport of Kostant integral forms
@@ -125,15 +126,6 @@ theorem coe_kostantFormBialgEquivOfRootUnits_apply (f : L ≃ₗ⁅ℚ⁆ M)
       _root_.UniversalEnvelopingAlgebra ℚ M) = map ℚ f.toLieHom x := by
   simp [kostantFormBialgEquivOfRootUnits]
 
-/-- The inverse of a composite bialgebra equivalence applies the two inverses in reverse order. -/
-private theorem bialgEquiv_symm_trans_apply {R A B C : Type*} [CommSemiring R]
-    [Semiring A] [Semiring B] [Semiring C] [Bialgebra R A] [Bialgebra R B] [Bialgebra R C]
-    (e₁ : A ≃ₐc[R] B) (e₂ : B ≃ₐc[R] C) (z : C) :
-    (e₁.trans e₂).symm z = e₁.symm (e₂.symm z) := by
-  apply EquivLike.injective (e₁.trans e₂)
-  rw [BialgEquiv.apply_symm_apply, BialgEquiv.trans_apply, BialgEquiv.apply_symm_apply,
-    BialgEquiv.apply_symm_apply]
-
 /-- The inverse integral transport is induced by the inverse Lie equivalence. -/
 @[simp]
 theorem coe_kostantFormBialgEquivOfRootUnits_symm_apply (f : L ≃ₗ⁅ℚ⁆ M)
@@ -144,7 +136,7 @@ theorem coe_kostantFormBialgEquivOfRootUnits_symm_apply (f : L ≃ₗ⁅ℚ⁆ M
     (hh : ∀ i, f (h i) = (v i : ℤ) • h' (τ i)) (x : kostantForm e' h') :
     ((kostantFormBialgEquivOfRootUnits f e h e' h' σ τ u v hσ hτ he hh).symm x :
       _root_.UniversalEnvelopingAlgebra ℚ L) = map ℚ f.symm.toLieHom x := by
-  rw [kostantFormBialgEquivOfRootUnits, bialgEquiv_symm_trans_apply,
+  rw [kostantFormBialgEquivOfRootUnits, BialgEquiv.symm_trans_apply,
     coe_kostantFormBialgEquiv_symm_apply, coe_kostantFormBialgEquivOfEq_symm_apply]
 
 end TauCeti.UniversalEnvelopingAlgebra
