@@ -11,13 +11,12 @@ public import Mathlib.RingTheory.Polynomial.Resultant.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import Mathlib.RingTheory.Trace.Defs
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Companion
-import Mathlib.Algebra.MvPolynomial.NoZeroDivisors
+public import TauCeti.RingTheory.Polynomial.Tschirnhaus
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Analysis.Polynomial.Monic.RootBound
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Resultant
-import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
 import TauCeti.RingTheory.AdjoinRoot.Trace
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
@@ -43,6 +42,7 @@ extension. On the polynomial side, the `r`-th Weil power of a Weil `q`-polynomia
 * `TauCeti.weilPower_eq_charpoly_companion_pow`, `TauCeti.weilPower_eq_resultant`: the Weil power
   is the characteristic polynomial of the `r`-th power of the companion matrix of `P`, and the
   resultant `Res_Y(P(Y), X - Y ^ r)`.
+* `TauCeti.weilPower_eq_tschirnhausPolynomial`: it is the Tschirnhaus transform of `P` by `X ^ r`.
 * `TauCeti.weilPower_one`, `TauCeti.weilPower_zero`: the first power is `P` and the zeroth is
   `(X - 1) ^ natDegree P`.
 * `TauCeti.weilPower_mul`, `TauCeti.weilPower_weilPower`: Weil powers are multiplicative in `P`
@@ -169,6 +169,12 @@ theorem weilPower_eq_resultant (hP : P.Monic) (r : ℕ) :
     Matrix.charpoly_aeval_eq_resultant _ _ (natDegree_X_pow_le r), charpoly_companion hP,
     Fintype.card_fin]
 
+/-- The `r`-th Weil power of `P` is its Tschirnhaus transform by `X ^ r`. -/
+theorem weilPower_eq_tschirnhausPolynomial (hP : P.Monic) (r : ℕ) :
+    weilPower hP r = tschirnhausPolynomial P (X ^ r) :=
+  (weilPower_eq_resultant hP r).trans
+    (tschirnhausPolynomial_eq_resultant hP _ (natDegree_X_pow_le r)).symm
+
 /-- **Composition of Weil powers.** The `s`-th Weil power of the `r`-th Weil power of `P` is its
 `r * s`-th Weil power. -/
 @[simp]
@@ -233,28 +239,30 @@ variable {K : Type*} [CommRing K] [IsDomain K] [Algebra R K]
 `∏ (X - α ^ r)`, the product running over the roots `α` of `P` in `K` with multiplicity. -/
 theorem map_weilPower_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits) (r : ℕ) :
     (weilPower hP r).map (algebraMap R K) = ((P.aroots K).map fun α ↦ X - C (α ^ r)).prod := by
-  have hc : (P.companion.map (algebraMap R K)).charpoly = P.map (algebraMap R K) := by
-    rw [Matrix.charpoly_map, charpoly_companion hP]
-  rw [weilPower_eq_charpoly_companion_pow, ← Matrix.charpoly_map, Matrix.map_pow,
-    ← aeval_X_pow (R := K), Matrix.charpoly_aeval_eq_prod_roots_charpoly_of_splits (hc ▸ hs), hc,
-    aroots_def]
-  simp
+  rw [weilPower_eq_tschirnhausPolynomial, map_tschirnhausPolynomial hP,
+    tschirnhausPolynomial_eq_prod_roots (hP.map _) hs, Multiset.map_map, aroots_def]
+  simp [Function.comp_def]
 
 /-- If `P` splits over an integral domain `K`, the roots in `K` of the `r`-th Weil
 power of `P` are the `r`-th powers of the roots of `P`, with multiplicity. -/
 theorem aroots_weilPower_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits)
     (r : ℕ) : (weilPower hP r).aroots K = (P.aroots K).map (· ^ r) := by
-  have h := roots_multiset_prod_X_sub_C ((P.aroots K).map (· ^ r))
-  rw [Multiset.map_map, Function.comp_def] at h
-  rw [aroots_def, map_weilPower_of_splits hP hs, h]
+  rw [weilPower_eq_tschirnhausPolynomial, aroots_tschirnhausPolynomial hP hs]
+  simp
+
+omit [IsDomain K] in
+/-- If `P` splits over a commutative ring `K`, so does its `r`-th Weil power. -/
+theorem splits_map_weilPower (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits) (r : ℕ) :
+    ((weilPower hP r).map (algebraMap R K)).Splits := by
+  rw [weilPower_eq_tschirnhausPolynomial]
+  exact splits_map_tschirnhausPolynomial hP hs _
 
 /-- If `P` splits over an integral domain `K`, the set of roots in `K` of the `r`-th
 Weil power of `P` is the set of the `r`-th powers of the roots of `P`. -/
 theorem rootSet_weilPower_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits)
     (r : ℕ) : (weilPower hP r).rootSet K = (· ^ r) '' P.rootSet K := by
-  ext
-  simp only [mem_rootSet', Set.mem_image, ← mem_aroots', aroots_weilPower_of_splits hP hs,
-    Multiset.mem_map]
+  rw [weilPower_eq_tschirnhausPolynomial, rootSet_tschirnhausPolynomial hP hs]
+  simp
 
 /-- If `P` splits over an integral domain `K`, the `r`-th power sum of `P` is the
 sum in `K` of the `r`-th powers of the roots of `P`, with multiplicity. -/
@@ -265,43 +273,6 @@ theorem weilPowerSum_eq_of_splits (hP : P.Monic) (hs : (P.map (algebraMap R K)).
   simp
 
 end Roots
-
-section Splits
-
-variable {K : Type*} [CommRing K] [Algebra R K]
-
-/-- If `P` splits over a commutative ring `K`, so does its `r`-th Weil power. -/
-theorem splits_map_weilPower (hP : P.Monic) (hs : (P.map (algebraMap R K)).Splits) (r : ℕ) :
-    ((weilPower hP r).map (algebraMap R K)).Splits := by
-  rcases subsingleton_or_nontrivial K with _ | _
-  · rw [Subsingleton.elim ((weilPower hP r).map (algebraMap R K)) 0]
-    exact Splits.zero
-  obtain ⟨m, hm⟩ := splits_iff_exists_multiset.1 hs
-  rw [(hP.map _).leadingCoeff, map_one, one_mul] at hm
-  -- Make the roots indeterminates: over the integral domain `ℤ[x_a : a ∈ K]` the claim is
-  -- `map_weilPower_of_splits`, and base change along `x_a ↦ a` gives it over `K`.
-  let φ : MvPolynomial K ℤ →+* K := MvPolynomial.eval₂Hom (Int.castRingHom K) id
-  let Q : (MvPolynomial K ℤ)[X] := (m.map fun a ↦ X - C (MvPolynomial.X a)).prod
-  have hQ : Q.Monic := monic_multiset_prod_of_monic _ _ fun a _ ↦ monic_X_sub_C _
-  have hQs : (Q.map (algebraMap (MvPolynomial K ℤ) (MvPolynomial K ℤ))).Splits := by
-    rw [Algebra.algebraMap_self, Polynomial.map_id]
-    exact Splits.multisetProd <| Multiset.forall_mem_map_iff.2 fun a _ ↦ Splits.X_sub_C _
-  have hW : (weilPower hQ r).Splits := by
-    have h := map_weilPower_of_splits hQ hQs r
-    rw [Algebra.algebraMap_self, Polynomial.map_id] at h
-    rw [h]
-    exact Splits.multisetProd <| Multiset.forall_mem_map_iff.2 fun a _ ↦ Splits.X_sub_C _
-  have hQP : Q.map φ = P.map (algebraMap R K) := by
-    rw [hm, Polynomial.map_multiset_prod, Multiset.map_map]
-    simp [φ, Function.comp_def]
-  have hcongr : ∀ {S T : K[X]} (hS : S.Monic) (hT : T.Monic), S = T →
-      weilPower hS r = weilPower hT r := by
-    rintro S T hS hT rfl
-    rfl
-  rw [map_weilPower, hcongr (hP.map _) (hQ.map φ) hQP.symm, ← map_weilPower]
-  exact hW.map φ
-
-end Splits
 
 section FieldRoots
 
