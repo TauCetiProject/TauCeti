@@ -29,7 +29,8 @@ namespace TauCeti.ModularForm
 open TauCeti.UpperHalfPlane
 
 /-- If `f` is a generator of `R₂N`, then `τ ↦ f (d τ)` is a generator at level `2 d N`.
-The scaled subgroup has level dividing `2 d N` and the same denominator still works. -/
+The scaled subgroup has level dividing `2 d N` and the scaled expansion has bounded
+denominators. -/
 theorem IsBoundedDenominatorGenerator.scaleGL {N : ℕ+} {f : ℍ → ℂ}
     (hf : IsBoundedDenominatorGenerator N f) (d : ℕ+) :
     IsBoundedDenominatorGenerator ((d : ℕ) * N) fun τ ↦ f (TauCeti.scaleGL (d : ℕ) • τ) := by

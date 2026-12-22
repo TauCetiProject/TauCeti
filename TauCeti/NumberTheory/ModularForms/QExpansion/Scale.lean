@@ -21,6 +21,9 @@ open UpperHalfPlane Function
 
 namespace TauCeti.UpperHalfPlane
 
+-- The proof adapts the scaling argument in `qExpansion_zero_of_modular_relation`
+-- (TauCeti/NumberTheory/ModularForms/LevelOne/ModularPolynomial/Kronecker.lean,
+-- commit f37dc3d0950ab157386efe9387f2420642186724) to a simultaneous change of period.
 /-- At period `d h`, the expansion of `τ ↦ f (d τ)` is obtained from the expansion of `f`
 at period `h` by the substitution `X ↦ X ^ (d ^ 2)`. -/
 theorem laurentQExpansion_scaleGL {h : ℝ} {f : ℍ → ℂ} (hh : 0 < h)

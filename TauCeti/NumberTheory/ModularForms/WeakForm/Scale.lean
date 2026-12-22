@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.ConjGL
 public import TauCeti.NumberTheory.ModularForms.WeakForm.Basic
+import TauCeti.NumberTheory.ModularForms.BoundedAtCusp
 import TauCeti.NumberTheory.ModularForms.Cusps.LevelRaise
 
 /-!
@@ -22,27 +23,10 @@ Y. Tang, *The unbounded denominators conjecture*, Theorem 4.3.1.
 
 public section
 
-open Asymptotics Matrix Matrix.SpecialLinearGroup UpperHalfPlane CongruenceSubgroup ModularForm
+open Matrix Matrix.SpecialLinearGroup UpperHalfPlane CongruenceSubgroup ModularForm
 open scoped MatrixGroups ModularForm
 
 namespace TauCeti
-
-/-- An upper triangular slash preserves exponential growth at infinity, with the exponent
-rescaled by the dilation of the imaginary part. -/
-theorem isBigO_exp_slash_of_upperTriangular {f : ℍ → ℂ} {C : ℝ} (k : ℤ)
-    (g : GL (Fin 2) ℝ) (hg : g 1 0 = 0)
-    (hf : f =O[atImInfty] fun τ ↦ Real.exp (C * τ.im)) :
-    (f ∣[k] g) =O[atImInfty] fun τ ↦
-      Real.exp (C * |g.det.val| / Complex.normSq (g 1 1 : ℂ) * τ.im) := by
-  have h := (hf.comp_tendsto (tendsto_smul_atImInfty hg)).norm_left
-  refine isBigO_norm_left.mp ((h.const_mul_left
-    (‖((|g.det.val| : ℝ) : ℂ) ^ (k - 1)‖ * ‖(g 1 1 : ℂ) ^ (-k)‖)).congr ?_ ?_)
-  · intro τ
-    simp [slash_apply, denom, hg, mul_comm, mul_left_comm]
-  · intro τ
-    simp only [Function.comp_apply, im_smul_eq_div_normSq, denom, hg, Complex.ofReal_zero,
-      zero_mul, zero_add]
-    ring_nf
 
 /-- The level raise `τ ↦ f (d τ)` of a weak form is a weak form on
 `diag(d, 1)⁻¹ Γ diag(d, 1) ∩ SL₂(ℤ)` of the same weight. -/
