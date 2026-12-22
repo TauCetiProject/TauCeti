@@ -38,8 +38,9 @@ and their number `β` is the constant in those bounds. A **Selmer datum**
 * local constancy of `ρ` modulo every `a ≠ 0`;
 * a finite set `S` of places, inside a given `S₀` and containing the places above `ℓ`, outside
   which `ρ` is unramified, and a place `B_w` of `Ω` over each `w ∈ S`;
-* for each `w ∣ ℓ`, a finitely generated module `Z_w` of cocycles from the decomposition group at
-  `B_w` to `T` containing the coboundaries, with
+* for each `w ∣ ℓ`, a finitely generated saturated module `Z_w` of continuous cocycles from the
+  decomposition group at `B_w` to `T` containing the coboundaries, whose classes are the local
+  condition `L_w ⊆ H¹(E_w, T)`, with
   `∑_{w ∣ ℓ} rk Z_w ≤ (#{w ∣ ℓ} + #{infinite places}) · n`;
 * absolute irreducibility of `T ⊗ k` in Burnside's form: the `ρ g` span `Mₙ(O)`;
 * finite global and local terms;
@@ -186,8 +187,9 @@ endomorphism `c` of `G_E = Gal(Ω/E)`: an action `ρ` on `T = Oⁿ` with
 * `ρ` locally constant modulo every `a ≠ 0`;
 * a finite set `S ⊆ S₀` of places, containing those above `ℓ`, outside which `T` is unramified,
   and a place `B w` of `Ω` over each `w ∈ S`;
-* for each `w ∣ ℓ`, a finitely generated module `Z w` of cocycles from the decomposition group of
-  `B w` to `T` containing the coboundaries, with
+* for each `w ∣ ℓ`, a finitely generated saturated module `Z w` of continuous cocycles from the
+  decomposition group of `B w` to `T` containing the coboundaries (its classes are the local
+  condition `L_w ⊆ H¹(E_w, T)`), with
   `∑_{w ∣ ℓ} rk Z_w ≤ (#{w ∣ ℓ} + #{infinite places}) · n`;
 * `T ⊗ k` absolutely irreducible, for the residue field `k` of `O`, in Burnside's form: the `ρ g`
   span `Mₙ(O)`;
@@ -222,6 +224,15 @@ structure SelmerDatum (S₀ : Finset (HeightOneSpectrum (𝓞 E))) (g₀ : Ω �
   /-- The members of `Z_w` are cocycles for `ρ`. -/
   apply_mul_of_mem_Z (w : {w : places // (ℓ : 𝓞 E) ∈ w.val.asIdeal}) {z} (hz : z ∈ Z w)
     (g h : (place w).decompositionSubgroup E) : z (g * h) = z g + ρ g *ᵥ z h
+  /-- The members of `Z_w` are continuous: locally constant modulo every `a ≠ 0`. -/
+  isLocallyConstant_of_mem_Z (w : {w : places // (ℓ : 𝓞 E) ∈ w.val.asIdeal}) {z} (hz : z ∈ Z w)
+    (a : O) (ha : a ≠ 0) :
+    IsLocallyConstant fun g : (place w).decompositionSubgroup E ↦
+      fun i ↦ Ideal.Quotient.mk (Ideal.span {a}) (z g i)
+  /-- `Z_w` is saturated: `a • z ∈ Z_w` with `a ≠ 0` implies `z ∈ Z_w`, so the classes of `Z_w`
+  form a saturated submodule of `H¹`. -/
+  mem_Z_of_smul_mem (w : {w : places // (ℓ : 𝓞 E) ∈ w.val.asIdeal}) {z} (a : O) (ha : a ≠ 0)
+    (h : a • z ∈ Z w) : z ∈ Z w
   /-- `Z_w` is finitely generated. -/
   finite_Z (w : {w : places // (ℓ : 𝓞 E) ∈ w.val.asIdeal}) : Module.Finite O (Z w)
   /-- `Z_w` contains the coboundaries. -/
