@@ -31,8 +31,9 @@ isotropic lines are computed from the line terms of their data.
 
 If `Ψ` is supported on matrices `x` with `L xᵀ = 1` for some `L`, the theta kernel of `D(v, Ψ)` at
 `(g, h)` is bounded by a moment of `v`, uniformly in `h`. So for a finite measure `μ` and a family
-`v_y` of Fock vectors over a measure space `(Y, ρ)` all of whose moments are integrable in `y`, the
-theta integral may be computed under the integral over `Y`:
+`v_y` of Fock vectors over an s-finite measure space `(Y, ρ)` all of whose moments are integrable in
+`y`, the theta integral may be computed under the integral over `Y`
+(`TauCeti.FramedHermitianSpace.ThetaKernel.thetaIntegral_integral`):
 `I(∫ v_y dρ(y), Ψ)(g) = ∫ I(v_y, Ψ)(g) dρ(y)`. This applies to the cone integrals of a Fock vector,
 whose theta integrals are the constant terms of theta integrals along an isotropic line.
 
@@ -196,9 +197,9 @@ variable [Nontrivial F] {Ψ : LocallyConstant.compactlySupported ℂ (m × n →
 
 include hθ hΨ hv hv_moment in
 /-- **The theta kernel of a family of local data is integrable.** Let `Ψ` be supported on `m × n`
-matrices `x` with `L xᵀ = 1` for some `L`, let `μ` be a finite measure on `G(t)`, and let `v_y` be a
-strongly measurable family of Fock vectors over `(Y, ρ)` with `∫ M_N(v_y) dρ(y) < ∞` for every `N`.
-Then `(x, y) ↦ θ(ω_{a,b}(g, x) D(v_y, Ψ))` is integrable on `G(t) × Y` for every `g`. -/
+matrices `x` with `L xᵀ = 1` for some `L`, let `μ` be a finite measure on `G(t)`, and let `v_y` be
+an a.e. strongly measurable family of Fock vectors over `(Y, ρ)` with `∫ M_N(v_y) dρ(y) < ∞` for
+every `N`. Then `(x, y) ↦ θ(ω_{a,b}(g, x) D(v_y, Ψ))` is integrable on `G(t) × Y` for every `g`. -/
 theorem integrable_pairTheta_localDatum (g : adelicUnitaryGroup E s) :
     Integrable (fun p : adelicUnitaryGroup E t × Y ↦
       W.pairTheta a b h₄ h₇ θ (W.localDatum (pairSigns t s) hc h Ψ (v p.2)) (g, p.1))
@@ -227,8 +228,8 @@ variable [SFinite ρ]
 
 include hΨ hv hv_moment in
 /-- **The theta integral of an integral of Fock vectors, over the product.** Under the hypotheses of
-`integrable_pairTheta_localDatum`, the theta integral at `g` of the local datum of `∫ v_y dρ(y)` is
-the integral of `θ(ω_{a,a}(g, x) D(v_y, Ψ))` over `(x, y) ∈ G(t) × Y`. -/
+`integrable_pairTheta_localDatum`, with `ρ` s-finite, the theta integral at `g` of the local datum
+of `∫ v_y dρ(y)` is the integral of `θ(ω_{a,a}(g, x) D(v_y, Ψ))` over `(x, y) ∈ G(t) × Y`. -/
 theorem localThetaIntegral_integral_eq_integral_prod (g : adelicUnitaryGroup E s) :
     W.localThetaIntegral a h₄ h₇ hθ μ hc h Ψ (∫ y, v y ∂ρ) g =
       ∫ p : adelicUnitaryGroup E t × Y,
@@ -238,20 +239,18 @@ theorem localThetaIntegral_integral_eq_integral_prod (g : adelicUnitaryGroup E s
   have h_datum : Integrable (fun y ↦ W.localDatum (pairSigns t s) hc h Ψ (v y)) ρ := by
     simp only [localDatum_def]
     exact ((W.realIntegrated (pairSigns t s)).flip _).integrable_comp hv_int
-  rw [integral_prod _ (W.integrable_pairTheta_localDatum a a h₄ h₇ hθ μ hc h hΨ hv hv_moment g),
-    localThetaIntegral_apply]
-  refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  simp only [pairTheta_apply]
-  rw [W.localDatum_integral _ hc h Ψ hv_int]
-  simpa only [ContinuousLinearMap.comp_apply, ContinuousRep.toContRepresentation_apply] using
-    ((θ.comp ((W.pairWeilRep s t a a h₄ h₇).toContRepresentation (g, x))).integral_comp_comm
-      h_datum).symm
+  rw [localThetaIntegral_def, W.localDatum_integral _ hc h Ψ hv_int,
+    FramedHermitianSpace.ThetaKernel.thetaIntegral_integral_eq_integral_prod _ μ h_datum
+      (by simpa only [pairThetaKernel_omega, pairThetaKernel_theta, pairTheta_apply] using
+        W.integrable_pairTheta_localDatum a a h₄ h₇ hθ μ hc h hΨ hv hv_moment g)]
+  simp only [pairThetaKernel_omega, pairThetaKernel_theta, pairTheta_apply]
 
 include hΨ hv hv_moment in
 /-- **The theta integral of an integral of Fock vectors** is the integral of the theta integrals.
 Let `Ψ` be supported on `m × n` matrices `x` with `L xᵀ = 1` for some `L`, let `μ` be a finite
-measure on `G(t)`, and let `v_y` be a strongly measurable family of Fock vectors over `(Y, ρ)` with
-`∫ M_N(v_y) dρ(y) < ∞` for every `N`. Then `I(∫ v_y dρ(y), Ψ)(g) = ∫ I(v_y, Ψ)(g) dρ(y)`. -/
+measure on `G(t)`, `ρ` an s-finite measure on `Y`, and `v_y` an a.e. strongly measurable family of
+Fock vectors over `(Y, ρ)` with `∫ M_N(v_y) dρ(y) < ∞` for every `N`. Then
+`I(∫ v_y dρ(y), Ψ)(g) = ∫ I(v_y, Ψ)(g) dρ(y)`. -/
 theorem localThetaIntegral_integral (g : adelicUnitaryGroup E s) :
     W.localThetaIntegral a h₄ h₇ hθ μ hc h Ψ (∫ y, v y ∂ρ) g =
       ∫ y, W.localThetaIntegral a h₄ h₇ hθ μ hc h Ψ (v y) g ∂ρ := by
