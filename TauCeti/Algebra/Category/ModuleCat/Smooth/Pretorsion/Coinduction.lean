@@ -22,9 +22,10 @@ representation theory of algebraic groups and of quantum groups this functor is 
 The adjunction is Frobenius reciprocity: `R`-linear maps `M → N` out of a module in `P` are the
 `A`-linear maps from `M` to the module coinduced from `N`, and the counit is evaluation at `1`.
 Restriction preserves monomorphisms, so coinduction preserves injective objects. Being a right
-adjoint, coinduction is left exact. If `Q` is also a hereditary pretorsion class, it has enough
-injectives (`ObjectProperty.IsHereditaryPretorsionClass.enoughInjectives`), so coinduction has right
-derived functors. Coinduction is transitive along composable ring homomorphisms.
+adjoint, coinduction is left exact. If `Q` is also a hereditary pretorsion class and `R` is small in
+the universe of the modules, then `Q` has enough injectives
+(`ObjectProperty.IsHereditaryPretorsionClass.enoughInjectives`), so coinduction has right derived
+functors. Coinduction is transitive along composable ring homomorphisms.
 
 Examples are the smooth representations of a group with respect to a subgroup, and the type-1
 modules over a quantum group with respect to its Borel part, where the right derived functors at
