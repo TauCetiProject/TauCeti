@@ -17,10 +17,12 @@ Let `ν` be an offspring law, a probability measure on `ℕ`, with generating fu
 `ν.extinctionProb` is the probability that the Galton–Watson chain started from one individual
 reaches `0`, computed under its path law on `ℕ → ℕ`.
 
-Since `0` is absorbing, almost every path that has reached `0` stays there, so up to null sets
-the events `{Z n = 0}` of extinction by generation `n` increase, and their union is the event of
-extinction. They have probability `f^[n] 0`, so the extinction probability is the limit of the
-iterates `f^[n] 0`, and by the fixed-point analysis of `f` it is the least fixed point of `f` in
+Since `0` is absorbing, almost every path that has reached `0` stays there
+(`ProbabilityTheory.Kernel.ae_markovChainLaw_eq_of_le` with
+`MeasureTheory.Measure.gwKernel_zero`), so up to null sets the events `{Z n = 0}` of extinction by
+generation `n` increase, and their union is the event of extinction. They have probability
+`f^[n] 0`, so the extinction probability is the limit of the iterates `f^[n] 0`, and by the
+fixed-point analysis of `f` it is the least fixed point of `f` in
 `[0, 1]`; it is `1` exactly when `m ≤ 1` and `ν` is not the point mass at `1`. Started from `j`
 individuals, the chain dies out with probability `q ^ j`, where `q` is the extinction probability.
 
@@ -62,7 +64,7 @@ public section
 noncomputable section
 
 open Filter Set ProbabilityTheory TauCeti.Probability
-open scoped ENNReal Topology
+open scoped Topology
 
 namespace MeasureTheory.Measure
 
@@ -73,12 +75,6 @@ variable {ν : Measure ℕ} [IsProbabilityMeasure ν]
 theorem gwKernel_pow_apply_real_singleton_zero (n j : ℕ) :
     ((ν.gwKernel ^ n) j).real {0} = (pgf id ν)^[n] 0 ^ j := by
   rw [← pgf_zero, pgf_gwKernel_pow_apply n j (by simp)]
-
-/-- Extinction is permanent: almost every path of a Galton–Watson chain that is at `0` at some
-time stays at `0` at every later time. This holds for every initial measure. -/
-theorem ae_markovChainLaw_gwKernel_eq_zero_of_le (ρ : Measure ℕ) :
-    ∀ᵐ x ∂markovChainLaw ρ ν.gwKernel, ∀ m n, m ≤ n → x m = 0 → x n = 0 :=
-  Kernel.ae_markovChainLaw_eq_of_le gwKernel_zero ρ
 
 /-- For a Galton–Watson chain with an arbitrary initial measure, the measures of the events of
 extinction by generation `n` converge to the measure of the event of extinction. -/

@@ -257,8 +257,7 @@ theorem exists_forall_volume_lt_maximalFunction_inter_ball_lt_of_ball_inter_subs
     hy80 (average_nonneg fun z => indicator_nonneg
       (fun w _ => norm_nonneg (matrixBilinearForm (a w) - matrixBilinearForm A)) z) hosc hMu hMG)
   -- `A / λ` has ellipticity constants `1` and `K`, read at a point of `Ω`, and `v` solves it too.
-  have hA' := (hA.const_smul (inv_pos.2 hlam)).mono_constants one_pos
-    (inv_mul_cancel₀ hlam.ne').ge ((inv_mul_le_iff₀ hlam).2 (hK.trans_eq (mul_comm _ _)))
+  have hA' := hA.inv_smul_of_le_mul hK
   have hz := add_smul_mem_of_ball_inter_subset (by positivity) (by linarith) hν hup
   -- The spreading near the flat solution `v` on `B(x₀, 20 r)`.
   have hH' : ∀ z, z ∈ H ↔ δ * (80 * r) + ⟪x₀, ν⟫_ℝ < ⟪z, ν⟫_ℝ := fun z => by

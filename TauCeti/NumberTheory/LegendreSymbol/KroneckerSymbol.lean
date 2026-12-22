@@ -194,7 +194,7 @@ theorem kroneckerSym_mul_right (a : ℤ) {b c : ℤ} (hb : b ≠ 0) (hc : c ≠ 
   -- `|b c| = |b| |c|` splits both the power of `2` and the odd part, which `J(a | ·)` respects.
   simp only [Int.natAbs_mul, Nat.ordCompl_mul,
     jacobiSym.mul_right' a (Nat.ordCompl_pos 2 hb').ne' (Nat.ordCompl_pos 2 hc').ne']
-  simp only [Nat.factorization_mul hb' hc', Finsupp.add_apply, pow_add]
+  simp only [Nat.factorization_mul hb' hc', add_apply, pow_add]
   ring
 
 /-- For a numerator other than `-1`, the Kronecker symbol is completely multiplicative in the

@@ -111,13 +111,10 @@ tensorial zero-form `ξ`, a section of the adjoint bundle, `d_A (d_A ξ) = [F_A,
 theorem adCovariantExtDeriv_adCovariantDeriv (hA : IsConnectionForm A)
     (ξ : adTensorialForms G P IB IG 0) :
     adCovariantExtDeriv hβ hA (adCovariantDeriv hβ hA ξ) = adBracket hβ (adCurvature hβ hA) ξ := by
-  -- The Leibniz form of the Jacobi identity, read through the bilinear map `β`.
-  have hJ (a b c : GroupLieAlgebra IG G) : β a (β b c) = β (β a b) c + β b (β a c) := by
-    rw [hβ b c, hβ a b, hβ a c, hβ, hβ, hβ]
-    exact leibniz_lie a b c
   refine Subtype.ext ?_
   rw [coe_adCovariantExtDeriv, coe_adCovariantDeriv, coe_adBracket, coe_adCurvature]
-  exact gaugeCovariantExtDeriv_gaugeCovariantDeriv β (Lie.skew_of_eq_lie hβ) hJ A ξ
+  exact gaugeCovariantExtDeriv_gaugeCovariantDeriv β (Lie.skew_of_eq_lie hβ)
+    (Lie.leibniz_of_eq_lie hβ) A ξ
 
 /-- **The deformation complex of a flat connection**: if `F_A = 0`, then `d_A ∘ d_A = 0` on the
 sections of the adjoint bundle. -/
@@ -166,6 +163,15 @@ theorem gaugePullback_adCovariantExtDeriv (hA : IsConnectionForm A) (u : gaugeGr
   Subtype.ext <| by
     rw [coe_gaugePullback, coe_adCovariantExtDeriv, coe_adCovariantExtDeriv, coe_gaugePullback]
     exact mpullback_gaugeCovariantExtDeriv β _ _ A b
+
+omit [IB.Boundaryless] in
+/-- A gauge transformation maps a parallel section of the adjoint bundle for `A` to a parallel one
+for `Φ_u^* A`: if `d_A ξ = 0`, then `d_(Φ_u^* A) (Φ_u^* ξ) = Φ_u^* (d_A ξ) = 0`. -/
+theorem gaugePullback_mem_ker_adCovariantDeriv (hA : IsConnectionForm A)
+    (u : gaugeGroup G P IB IG) {ξ : adTensorialForms G P IB IG 0}
+    (hξ : ξ ∈ LinearMap.ker (adCovariantDeriv hβ hA)) :
+    gaugePullback u ξ ∈ LinearMap.ker (adCovariantDeriv hβ (hA.mpullback_gaugeMap u.property)) := by
+  rw [LinearMap.mem_ker, ← gaugePullback_adCovariantDeriv hβ hA, LinearMap.mem_ker.1 hξ, map_zero]
 
 /-- A gauge transformation maps a closed tensorial one-form for `A` to a closed one for
 `Φ_u^* A`: if `d_A b = 0`, then `d_(Φ_u^* A) (Φ_u^* b) = Φ_u^* (d_A b) = 0`. -/

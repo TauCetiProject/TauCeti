@@ -6,16 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Module.Trace.Basic
-public import Mathlib.Algebra.Category.ModuleCat.EpiMono
-public import Mathlib.Algebra.Module.Projective
+public import Mathlib.Algebra.Category.ModuleCat.Projective
 public import Mathlib.LinearAlgebra.Quotient.Basic
 
 /-!
 # Quotients by traces of a family of modules
 
 The quotient of a left module `M` by the sum of the traces of a family `P` is
-functorial in `M`. Maps into a module receiving no maps from the family factor uniquely
-through this quotient, without any projectivity assumption.
+functorial in `M`. A map factors uniquely through the projection exactly when its
+kernel contains the trace. This holds in particular for maps into a module receiving
+no nonzero maps from the family, without any projectivity assumption.
 
 If a member of the family is projective, every map from it into the trace quotient is zero.
 For a projective family this proves that the construction is the largest quotient receiving
@@ -73,6 +73,20 @@ instance : Epi (traceQuotientπ P M) :=
   (ModuleCat.epi_iff_surjective _).2 (traceFamily R (fun j ↦ ↥(P j)) M).mkQ_surjective
 
 variable {M} {N : ModuleCat.{v} R}
+
+/-- A map factors uniquely through the trace projection exactly when it kills the family trace.
+The target may receive nonzero maps from the family. -/
+theorem traceFamily_le_ker_iff_existsUnique_traceQuotientπ_comp_eq (g : M ⟶ N) :
+    traceFamily R (fun j ↦ ↥(P j)) M ≤ LinearMap.ker g.hom ↔
+      ∃! f : traceQuotient P M ⟶ N, traceQuotientπ P M ≫ f = g := by
+  constructor
+  · intro h
+    let f := ModuleCat.ofHom ((traceFamily R (fun j ↦ ↥(P j)) M).liftQ g.hom h)
+    have hf : traceQuotientπ P M ≫ f = g := ModuleCat.hom_ext (Submodule.liftQ_mkQ _ _ _)
+    exact ⟨f, hf, fun _ he ↦ (cancel_epi (traceQuotientπ P M)).1 (he.trans hf.symm)⟩
+  · rintro ⟨f, rfl, _⟩
+    rw [← ker_traceQuotientπ]
+    exact LinearMap.ker_le_ker_comp (traceQuotientπ P M).hom f.hom
 
 /-- The map of trace quotients induced by a module morphism. -/
 noncomputable def traceQuotientMap (f : M ⟶ N) : traceQuotient P M ⟶ traceQuotient P N :=
@@ -200,8 +214,8 @@ theorem traceQuotientHomEquiv_symm_apply (hN : ∀ j (f : P j ⟶ N), f = 0)
 /-- Maps into a module orthogonal to the source family have unique descended maps. -/
 theorem existsUnique_traceQuotientπ_comp_eq (hN : ∀ j (f : P j ⟶ N), f = 0) (g : M ⟶ N) :
     ∃! f : traceQuotient P M ⟶ N, traceQuotientπ P M ≫ f = g :=
-  ⟨traceQuotientLift P M N hN g, traceQuotientπ_lift P M N hN g,
-    fun f hf ↦ (cancel_epi (traceQuotientπ P M)).1 (by simpa using hf)⟩
+  (traceFamily_le_ker_iff_existsUnique_traceQuotientπ_comp_eq P g).1
+    (traceFamily_le_ker_of_hom_eq_zero P M N hN g)
 
 /-- The universal Hom equivalence is natural in the source module. -/
 theorem traceQuotientHomEquiv_naturality_left {M' : ModuleCat.{v} R}
@@ -218,14 +232,19 @@ theorem traceQuotientHomEquiv_naturality_right {N' : ModuleCat.{v} R}
       traceQuotientHomEquiv P M N hN f ≫ g := by
   simp
 
+variable {M N} in
+/-- If an epimorphism kills the family trace, every map from a projective member of the
+family to its target vanishes. -/
+theorem hom_eq_zero_of_traceFamily_le_ker (g : M ⟶ N) [Epi g]
+    (h : traceFamily R (fun j ↦ ↥(P j)) M ≤ LinearMap.ker g.hom)
+    (j : ι) [Projective (P j)] (f : P j ⟶ N) : f = 0 :=
+  (Projective.factorThru_comp f g).symm.trans
+    ((traceFamily_le_ker_iff_comp_eq_zero P M N g).1 h j _)
+
 /-- A projective member of the source family has no nonzero maps into its trace quotient. -/
-theorem hom_traceQuotient_eq_zero (j : ι) [Module.Projective R (P j)]
-    (f : P j ⟶ traceQuotient P M) : f = 0 := by
-  obtain ⟨g, hg⟩ := Module.projective_lifting_property
-    (traceQuotientπ P M).hom f.hom ((ModuleCat.epi_iff_surjective _).1 inferInstance)
-  apply ModuleCat.hom_ext
-  rw [ModuleCat.hom_zero, ← hg, ← LinearMap.range_le_ker_iff, ker_traceQuotientπ]
-  exact range_le_traceFamily R (fun j ↦ ↥(P j)) M j g
+theorem hom_traceQuotient_eq_zero (j : ι) [Projective (P j)]
+    (f : P j ⟶ traceQuotient P M) : f = 0 :=
+  hom_eq_zero_of_traceFamily_le_ker P (traceQuotientπ P M) (ker_traceQuotientπ P M).ge j f
 
 /-- A module already receiving no maps from the family is unchanged by the quotient. -/
 noncomputable def traceQuotientIso (hM : ∀ j (f : P j ⟶ M), f = 0) :

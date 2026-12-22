@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.PowerSeries.ComplexPower
-import TauCeti.RingTheory.PowerSeries.LagrangeBurmann
+import TauCeti.RingTheory.PowerSeries.Lagrange.Burmann
 
 /-!
 # The coefficients of Laplace's method

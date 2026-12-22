@@ -6,13 +6,16 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Bicategory.Adjunction.Adj
+public import TauCeti.CategoryTheory.Bicategory.Adjunction.Basic
 
 /-!
 # Extensionality for specified adjunction arrows
 
 An arrow of `Bicategory.Adj` retains both adjoints and its specified unit and counit.
 Equality of all four pieces therefore determines the arrow, even when the adjoints
-are given only up to equality. The triangle identities are proof fields. Isomorphisms between
+are given only up to equality. The triangle identities are proof fields. Conversely, equal
+arrows have equal specified adjunctions after transport along the equalities of their adjoints
+(`Hom.ofEq_adj_of_eq`). Isomorphisms between
 identified adjunction arrows are determined by their forward left components (`iso₂_hext`).
 We also record
 the left and right components of equality 2-cells `eqToHom` in `Bicategory.Adj`, and
@@ -50,6 +53,15 @@ theorem Hom.ext_of_adj_heq {a b : B} {f g : Hom a b}
       cases hr
       congr 1
       exact eq_of_heq h
+
+/-- Equal specified adjunction arrows have equal specified adjunctions once the first is
+transported by `Adjunction.ofEq` along the induced equalities of the adjoints, so that their
+units and counits agree up to the induced equality 2-cells. This is a converse of
+`Hom.ext_of_adj_heq` without heterogeneous equality. -/
+theorem Hom.ofEq_adj_of_eq {a b : B} {F G : Hom a b} (e : F = G) :
+    F.adj.ofEq (congrArg Hom.l e) (congrArg Hom.r e) = G.adj := by
+  subst e
+  ext <;> simp
 
 /-- Isomorphisms of specified adjunctions with identified boundaries are determined by
 the left component of their forward conjugate pair. -/

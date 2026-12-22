@@ -177,14 +177,8 @@ theorem inv_thetaMultiplierPhase {d : ℤ} (hd : Odd d) :
 /-- For every integer `d`, `(ε_d⁻¹)² = χ₄(d)` (using `0⁻¹ = 0` when `d` is even). -/
 theorem inv_thetaMultiplierPhase_sq (d : ℤ) :
     (thetaMultiplierPhase d)⁻¹ ^ 2 = (ZMod.χ₄ (d : ZMod 4) : ℂ) := by
-  rcases Int.even_or_odd d with hd | hd
-  · rw [thetaMultiplierPhase_eq_zero_of_even hd, inv_zero, zero_pow two_ne_zero,
-      ZMod.χ₄_int_eq_if_mod_four]
-    simp [Int.dvd_iff_emod_eq_zero.mp (even_iff_two_dvd.mp hd)]
-  · rw [inv_pow, thetaMultiplierPhase_sq]
-    have hsq : (ZMod.χ₄ (d : ZMod 4) : ℂ) ^ 2 = 1 := by
-      rw [← kroneckerSym_neg_one_left_of_odd hd, sq_intCast_kroneckerSym_eq_one (by simp)]
-    exact inv_eq_of_mul_eq_one_right (by simpa [sq] using hsq)
+  rw [inv_pow, thetaMultiplierPhase_sq]
+  rcases ZMod.isQuadratic_χ₄ (d : ZMod 4) with h | h | h <;> simp [h]
 
 /-- For every integer `d`, `ε_{-d} = i ε_d⁻¹` (using `0⁻¹ = 0` when `d` is even). -/
 theorem thetaMultiplierPhase_neg (d : ℤ) :

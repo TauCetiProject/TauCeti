@@ -44,6 +44,8 @@ for maps into an inner product space is `TauCeti.immersionMetric_eq_inducedRiema
   product of their images under the differential.
 * `TauCeti.isContMDiffRiemannianBundle_immersionMetric`: the metric induced by a `C^(n+1)` map
   into a manifold with a `C^n` metric is `C^n`.
+* `TauCeti.isContinuousRiemannianBundle_immersionMetric`: a `C¹` immersion into a manifold
+  with a continuous metric induces a continuous Riemannian bundle.
 * `Bundle.ContMDiffRiemannianMetric.immersionMetric_eq_pullback`: comparison with the `C^n`
   pullback.
 * `TauCeti.immersionMetric_id`, `TauCeti.immersionMetric_comp`: the identity induces the given
@@ -138,17 +140,22 @@ theorem isContMDiffRiemannianBundle_immersionMetric {n : ℕ∞ω}
     (hf : ContMDiff I J (n + 1) f) (hinj : ∀ x, Function.Injective (mfderiv I J f x)) :
     letI := immersionMetric f hinj
     IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x) := by
-  -- Package the metric of `N` as a `C^n` metric; installing it back gives the original instance,
-  -- so the induced metric is the `C^n` pullback, which carries its own regularity instance.
-  let g := ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := J) (n := n) (F := F)
-    (V := fun y : N ↦ TangentSpace J y)
-  have hg : (⟨g.toRiemannianMetric⟩ : RiemannianBundle (fun y : N ↦ TangentSpace J y)) =
-      ‹RiemannianBundle (fun y : N ↦ TangentSpace J y)› := by
-    simp [g]
-  have h := g.immersionMetric_eq_pullback hf hinj
-  rw [hg] at h
-  rw [h]
-  infer_instance
+  let _ := immersionMetric f hinj
+  exact hf.isContMDiffRiemannianBundle_of_inner_mfderiv fun x v w ↦
+    (immersionMetric_inner f hinj x v w).symm
+
+/-- A `C¹` map with injective differential into a manifold with a continuous Riemannian metric
+induces a continuous Riemannian bundle. -/
+theorem isContinuousRiemannianBundle_immersionMetric
+    [RiemannianBundle (fun y : N ↦ TangentSpace J y)]
+    [IsContMDiffRiemannianBundle J 0 F (fun y : N ↦ TangentSpace J y)] {f : M → N}
+    (hf : ContMDiff I J 1 f) (hinj : ∀ x, Function.Injective (mfderiv I J f x)) :
+    letI := immersionMetric f hinj
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) := by
+  let := immersionMetric f hinj
+  let : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
+    isContMDiffRiemannianBundle_immersionMetric (n := 0) (by simpa using hf) hinj
+  exact IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := 0)
 
 end Regularity
 

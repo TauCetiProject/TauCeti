@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Grauert
 import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Geometrically.Connected
 import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.AlgebraicGeometry.Morphisms.Flat.StructureSheaf
@@ -57,6 +58,13 @@ a basis of `T`, so `𝒪_T ⟶ (f_T)_* 𝒪_{X_T}` is an isomorphism for every m
 `isIso_app_pullback_snd_of_flat_of_geometricallyReduced_of_geometricallyConnected`). This is the
 hypothesis `f_* 𝒪_X = 𝒪_S` universally under which rigidified line bundles have no
 automorphisms. Only `S` is assumed locally Noetherian, not `T`.
+
+Conversely, a proper flat morphism `f` with geometrically reduced fibres is geometrically connected
+exactly when `𝒪_{S'} ⟶ f'_* 𝒪_{X ×_S S'}` is an isomorphism for its base change `f'` along every
+morphism `S' ⟶ S` from a locally Noetherian scheme; here `S` itself need not be locally Noetherian
+(`AlgebraicGeometry.Scheme.Hom.geometricallyConnected_iff_forall_isIso_app_pullback_snd`). The
+converse uses only field-valued points
+(`AlgebraicGeometry.GeometricallyConnected.of_forall_isIso_appTop_pullback_snd`).
 
 ## References
 
@@ -136,7 +144,7 @@ theorem
     (p : PrimeSpectrum R) :
     Function.Surjective (cohomologyBaseChange (R := R) (R' := p.asIdeal.ResidueField)
       (IsPullback.of_hasPullback (X ↘ Spec (.of R))
-        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))
+        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField)))).toCommSq
       (InvertibleSheaf.trivial X).obj 0) := by
   have := connectedSpace_fiber R X p
   obtain ⟨t, ht⟩ := (InvertibleSheaf.mk_eq_one_iff_exists_nonvanishingLocus_eq_top
@@ -176,7 +184,7 @@ private lemma cohomology_zero_trivial_of_flat_of_geometricallyReduced_of_geometr
       ∀ {R' : Type u} [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
         {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
           (Spec.map (CommRingCat.ofHom (algebraMap R R')))),
-        Function.Bijective (cohomologyBaseChange H (InvertibleSheaf.trivial X).obj 0) := by
+        Function.Bijective (cohomologyBaseChange H.toCommSq (InvertibleSheaf.trivial X).obj 0) := by
   let L := InvertibleSheaf.trivial X
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of R))
   have : IsSeparated (terminal.from X) := by
@@ -275,15 +283,16 @@ theorem isIso_app_pullback_fst_of_flat_of_geometricallyReduced_of_geometricallyC
   let A := Γ(S, V)
   let B := Γ(T, U)
   let : Algebra A B := (g.appLE V U hUV).hom.toAlgebra
-  let : X₀.toScheme.Over (Spec (.of A)) := ⟨f.resLE V X₀ le_rfl ≫ hV.isoSpec.hom⟩
-  let : W.toScheme.Over (Spec (.of B)) := ⟨p.resLE U W le_rfl ≫ hU.isoSpec.hom⟩
+  let := f.preimageOverAffineOpen hV
+  let := p.preimageOverAffineOpen hU
   -- `X₀ ⟶ Spec A` is a base change of `f`, so it inherits properness, flatness and the fibre
   -- conditions; `W ⟶ Spec B` is the base change of `X₀ ⟶ Spec A` along `Spec B ⟶ Spec A`. The
   -- structure morphisms of the local `Over` instances are the composites of the two squares by
   -- definition, and so is the bottom map `Spec.map (g.appLE V U hUV)` of the second square, which
   -- is `Spec.map (CommRingCat.ofHom (algebraMap A B))` by the definition of the local algebra.
-  have HX₀ : IsPullback X₀.ι (X₀.toScheme ↘ Spec (.of A)) f hV.fromSpec :=
-    f.isPullback_ι_resLE_isoSpec hV
+  have HX₀ : IsPullback X₀.ι (X₀.toScheme ↘ Spec (.of A)) f hV.fromSpec := by
+    rw [f.preimageOverAffineOpen_over hV]
+    exact IsAffineOpen.isPullback_morphismRestrict_isoSpec f hV
   have : IsProper (X₀.toScheme ↘ Spec (.of A)) := MorphismProperty.of_isPullback HX₀ inferInstance
   have : Flat (X₀.toScheme ↘ Spec (.of A)) := MorphismProperty.of_isPullback HX₀ inferInstance
   have : GeometricallyReduced (X₀.toScheme ↘ Spec (.of A)) :=
@@ -292,9 +301,7 @@ theorem isIso_app_pullback_fst_of_flat_of_geometricallyReduced_of_geometricallyC
     MorphismProperty.of_isPullback HX₀ inferInstance
   have : IsNoetherianRing A := IsLocallyNoetherian.component_noetherian ⟨V, hV⟩
   have hb := Scheme.baseRingToGlobalSections_bijective_of_isPullback A X₀
-    ((IsPullback.of_hasPullback g f).flip.isPullback_resLE_preimage hV hU hUV
-      ((p.preimage_mono hUV).trans (TauCeti.AlgebraicGeometry.preimage_preimage_eq_of_comp_eq
-        pullback.condition.symm V).le))
+    ((IsPullback.of_hasPullback g f).flip.isPullback_resLE_preimage hV hU hUV)
   -- Global functions on `W = p⁻¹ U` are the sections of `p` over `U`.
   have he : baseRingToGlobalSections B W = (p.app U ≫ W.topIso.inv).hom :=
     RingHom.ext (p.baseRingToGlobalSections_preimage hU)
@@ -330,5 +337,17 @@ theorem isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected
   have := (IsPullback.of_hasPullback f (𝟙 S)).isIso_fst_of_isIso
   have hfst : IsIso ((pullback.fst f (𝟙 S)).app (f ⁻¹ᵁ V)) := inferInstance
   exact @IsIso.of_isIso_comp_right _ _ _ _ _ _ _ hfst h
+
+/-- **The structure-sheaf characterization of geometric connectedness.** A proper flat morphism
+`f : X ⟶ S` with geometrically reduced fibres is geometrically connected exactly when, for its
+base change `f' : X ×_S S' ⟶ S'` along every morphism `g : S' ⟶ S` from a locally Noetherian
+scheme, `𝒪_{S'} ⟶ f'_* 𝒪_{X ×_S S'}` is an isomorphism. -/
+theorem geometricallyConnected_iff_forall_isIso_app_pullback_snd {X S : Scheme.{u}}
+    (f : X ⟶ S) [IsProper f] [Flat f] [GeometricallyReduced f] :
+    GeometricallyConnected f ↔ ∀ ⦃S' : Scheme.{u}⦄ [IsLocallyNoetherian S'] (g : S' ⟶ S)
+      (V : S'.Opens), IsIso ((pullback.snd f g).app V) :=
+  ⟨fun _ _ _ g V ↦
+    (pullback.snd f g).isIso_app_of_flat_of_geometricallyReduced_of_geometricallyConnected V,
+    fun H ↦ .of_forall_isIso_appTop_pullback_snd fun _ _ y ↦ H y ⊤⟩
 
 end AlgebraicGeometry.Scheme.Hom

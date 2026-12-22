@@ -22,8 +22,12 @@ with prescribed source (compare Kerodon Example 4.4.1.11).
 * `SSet.Edge.exists_compStruct_of_hasLiftingProperty_horn₂₂`,
   `SSet.Edge.exists_edge_of_hasLiftingProperty_horn₁₁`: lifting against `Λ[2, 2] ⟶ Δ[2]` and
   `Λ[1, 1] ⟶ Δ[1]`, in terms of edges and `2`-simplices.
-* `SSet.Edge.isEquivalence_map_iff_of_rightFibration`: a right fibration from a quasicategory
-  reflects equivalences.
+* `SSet.Edge.exists_edge_of_hasLiftingProperty_horn₂₂`: for a map lifting `Λ[2, 2]`, two lifts of
+  an edge whose final endpoints are joined by an edge over a degenerate edge have initial endpoints
+  joined by an edge over a degenerate edge.
+* `SSet.Edge.isEquivalence_map_iff_of_rightFibration` and
+  `SSet.Edge.isEquivalence_map_iff_of_leftFibration`: both right and left fibrations from
+  quasicategories reflect equivalences.
 * `SSet.RightFibration.hasLift_of_isEquivalence`: a right fibration lifts equivalences with
   prescribed source.
 
@@ -81,6 +85,42 @@ lemma exists_compStruct_of_hasLiftingProperty_horn₂₂ (q : X ⟶ Y)
   exact ⟨Edge.mk (X.δ 2 σ) hsrc htgt, ⟨CompStruct.mk σ rfl hσ₀ hσ₁⟩,
     (δ_naturality_apply q 2 σ).trans (by rw [hqσ])⟩
 
+/-- If `q : X ⟶ Y` lifts `Λ[2, 2] ⟶ Δ[2]`, two edges `f : a ⟶ A` and `g : b ⟶ A'` with the same
+image, whose final endpoints are joined by an edge `h : A ⟶ A'` lying over a degenerate edge, have
+initial endpoints joined by an edge lying over a degenerate edge. -/
+lemma exists_edge_of_hasLiftingProperty_horn₂₂ (q : X ⟶ Y)
+    [HasLiftingProperty Λ[2, 2].ι q] {a A b A' : X _⦋0⦌} (f : Edge a A) (g : Edge b A')
+    (h : Edge A A') (hfg : q.app _ f.edge = q.app _ g.edge)
+    (hh : q.app _ h.edge = Y.σ 0 (q.app _ A)) :
+    ∃ e : Edge a b, q.app _ e.edge = Y.σ 0 (q.app _ a) := by
+  let e := f.map q
+  -- Lift the triangle `e ≫ 𝟙 = e` with the faces `h` and `g` to an edge `b ⟶ A` over `e`.
+  obtain ⟨g', -, hg'⟩ := exists_compStruct_of_hasLiftingProperty_horn₂₂ q h g
+    (CompStruct.compId e).simplex ((CompStruct.compId e).d₀.trans hh.symm)
+    ((CompStruct.compId e).d₁.trans hfg)
+  rw [(CompStruct.compId e).d₂] at hg'
+  -- Lift the triangle `𝟙 ≫ e = e` with the faces `g'` and `f` to an edge `a ⟶ b` over `𝟙`.
+  obtain ⟨e', -, he'⟩ := exists_compStruct_of_hasLiftingProperty_horn₂₂ q g' f
+    (CompStruct.idComp e).simplex ((CompStruct.idComp e).d₀.trans hg'.symm)
+    (CompStruct.idComp e).d₁
+  exact ⟨e', he'.trans (CompStruct.idComp e).d₂⟩
+
+/-- Lifting edges with prescribed target suffices to lift against `Λ[1, 1] ⟶ Δ[1]`. -/
+lemma hasLiftingProperty_horn₁₁_of_exists_edge (q : X ⟶ Y)
+    (lift : ∀ (x : X _⦋0⦌) (e : Y _⦋1⦌), Y.δ 0 e = q.app _ x →
+      ∃ g : X _⦋1⦌, X.δ 0 g = x ∧ q.app _ g = e) :
+    HasLiftingProperty Λ[1, 1].ι q where
+  sq_hasLift {a b} sq := by
+    let x := yonedaEquiv (horn.ι 1 0 (by decide) ≫ a)
+    have hx : Y.δ 0 (yonedaEquiv b) = q.app _ x := by
+      simpa only [x, ← Category.assoc, yonedaEquiv_comp] using
+        (horn.δ_yonedaEquiv_eq_iff_one (i := 1) (j := 0) (by decide)).2 sq.w.symm
+    obtain ⟨g, hg, hqg⟩ := lift x _ hx
+    refine ⟨⟨{ l := yonedaEquiv.symm g, fac_left := ?_, fac_right := ?_ }⟩⟩
+    · apply (horn.δ_yonedaEquiv_eq_iff_one (i := 1) (j := 0) (by decide)).1
+      simpa only [Equiv.apply_symm_apply] using hg
+    · rw [yonedaEquiv_symm_comp, hqg, Equiv.symm_apply_apply]
+
 /-- If `q : X ⟶ Y` has the right lifting property with respect to `Λ[1, 1] ⟶ Δ[1]`, every edge
 of `Y` ending at the image of a vertex `x` of `X` is the image of an edge of `X` ending at `x`. -/
 lemma exists_edge_of_hasLiftingProperty_horn₁₁ (q : X ⟶ Y) [HasLiftingProperty Λ[1, 1].ι q]
@@ -134,6 +174,13 @@ theorem isEquivalence_map_iff_of_rightFibration [Quasicategory X] (q : X ⟶ Y)
     rw [← Category.comp_id (homMk w.toTruncated), ← h₁, ← Category.assoc, h₂, Category.id_comp]
   rw [isEquivalence_iff_isIso]
   exact ⟨homMk v.toTruncated, by rw [← hwe, h₂], h₁⟩
+
+/-- Left fibrations out of quasicategories reflect equivalences. -/
+theorem isEquivalence_map_iff_of_leftFibration [Quasicategory X] (q : X ⟶ Y)
+    [LeftFibration q] {x y : X _⦋0⦌} (e : Edge x y) :
+    (e.map q).IsEquivalence ↔ e.IsEquivalence := by
+  rw [← isEquivalence_opEquiv_iff (e.map q), isEquivalence_iff_of_edge_eq (opEquiv_map_edge e q),
+    isEquivalence_map_iff_of_rightFibration, isEquivalence_opEquiv_iff]
 
 end Edge
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus
-public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Pair.Basic
 
 /-!
 # The theta kernel of a pair of unitary groups, and kernels modulo an ideal
@@ -47,6 +47,8 @@ kernel is complex linear in the datum, so the kernel modulo `𝔪` is complex bi
   `TauCeti.WeilData.modKernel_smul_left`, `TauCeti.WeilData.modKernel_zero_right`,
   `TauCeti.WeilData.modKernel_add_right`, `TauCeti.WeilData.modKernel_smul_right`: the kernel
   modulo `𝔪` is complex bilinear in `(Ψ, P)`.
+* `TauCeti.WeilData.pairTheta_twist`, `TauCeti.WeilData.modKernel_twist`: twisting the characters
+  `a`, `b` by `μ`, `μ′` multiplies the kernels by `μ(det h) μ′(det g)⁻¹`.
 
 ## Attribution
 
@@ -57,6 +59,11 @@ the community Riemann Hypothesis repository
 descends from https://github.com/lsernau/grh-lean). There `θ` is the theta functional of
 `Hom(S, T)` fixed by the space; here it is a parameter. The datum modulo `𝔪` is ported in
 `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.NamedData.Modulus`.
+`pairTheta_twist` and `modKernel_twist` are adapted from `New.pairTheta_twist` and
+`New.modKernel_twist` in
+`grh/src/Lib/Weil/DualPair/KernelLaws.lean` of grh-lean
+(https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0,
+Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -118,6 +125,16 @@ theorem pairTheta_mul (f : W.spaceOfData (pairSigns s' s))
       W.pairTheta a b h₄ h₇ θ (W.pairWeilRep s s' a b h₄ h₇ q f) p := by
   rw [pairTheta_apply, pairTheta_apply, map_mul, mul_apply_eq_comp]
 
+/-- **Twisting the characters**:
+`θ_{a μ, b μ′}(f; g, h) = μ(det h) μ′(det g)⁻¹ θ_{a,b}(f; g, h)` for
+automorphic characters `μ`, `μ′` of `U(1)`. -/
+theorem pairTheta_twist (μ μ' : normOneAutomorphicCharacters E)
+    (f : W.spaceOfData (pairSigns s' s))
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    W.pairTheta (a * μ) (b * μ') h₄ h₇ θ f p =
+      (pairCharacter s s' μ μ' p : ℂ) * W.pairTheta a b h₄ h₇ θ f p := by
+  rw [pairTheta_apply, pairTheta_apply, pairWeilRep_twist, map_smul, smul_eq_mul]
+
 /-- **The theta kernel is jointly continuous** in the datum and the point. -/
 @[fun_prop]
 theorem continuous_pairTheta :
@@ -167,6 +184,20 @@ theorem modKernel_smul_left (c : ℂ) (p : adelicUnitaryGroup E s × adelicUnita
     W.modKernel a b h₄ h₇ θ h𝔪 (c • Ψ) P p = c * W.modKernel a b h₄ h₇ θ h𝔪 Ψ P p := by
   rw [modKernel_apply, modKernel_apply, modDatum_smul_left, pairTheta_smul]
 
+/-- The kernel modulo `𝔪` is linear in the function of residues, for finite sums:
+`θ^{a,b}[Σ_t c_t Ψ_t, P] = Σ_t c_t θ^{a,b}[Ψ_t, P]`. -/
+theorem modKernel_sum_smul_left {ι : Type*} (A : Finset ι) (c : ι → ℂ)
+    (Ψ : ι → (n' × n → integralAdeles (𝓞 E) E ⧸ completedIdeal E 𝔪.finitePart) → ℂ)
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    W.modKernel a b h₄ h₇ θ h𝔪 (∑ t ∈ A, c t • Ψ t) P p =
+      ∑ t ∈ A, c t * W.modKernel a b h₄ h₇ θ h𝔪 (Ψ t) P p := by
+  classical
+  induction A using Finset.induction_on with
+  | empty =>
+    rw [Finset.sum_empty, Finset.sum_empty, modKernel_apply, modDatum_zero_left, pairTheta_zero]
+  | insert t A ht ih =>
+    rw [Finset.sum_insert ht, Finset.sum_insert ht, modKernel_add_left, modKernel_smul_left, ih]
+
 /-- The kernel modulo `𝔪` is additive in the polynomial. -/
 theorem modKernel_add_right (P' : MvPolynomial (InfinitePlace E × n' × n) ℂ)
     (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
@@ -191,6 +222,15 @@ theorem modKernel_zero_left (p : adelicUnitaryGroup E s × adelicUnitaryGroup E 
 theorem modKernel_zero_right (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
     W.modKernel a b h₄ h₇ θ h𝔪 Ψ 0 p = 0 := by
   rw [modKernel_apply, map_zero, modDatum_zero_right, pairTheta_zero]
+
+/-- **Twisting the characters of the kernel modulo `𝔪`**:
+`θ^{𝔪}_{a μ, b μ′}[Ψ, P](g, h) = μ(det h) μ′(det g)⁻¹ θ^{𝔪}_{a,b}[Ψ, P](g, h)` for automorphic
+characters `μ`, `μ′` of `U(1)`. -/
+theorem modKernel_twist (μ μ' : normOneAutomorphicCharacters E)
+    (p : adelicUnitaryGroup E s × adelicUnitaryGroup E s') :
+    W.modKernel (a * μ) (b * μ') h₄ h₇ θ h𝔪 Ψ P p =
+      (pairCharacter s s' μ μ' p : ℂ) * W.modKernel a b h₄ h₇ θ h𝔪 Ψ P p := by
+  rw [modKernel_apply, modKernel_apply, pairTheta_twist]
 
 /-- **The kernel modulo `𝔪` is continuous** on `G(s) × G(s′)`. -/
 @[fun_prop]

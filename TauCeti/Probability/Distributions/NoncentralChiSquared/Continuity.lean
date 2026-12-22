@@ -68,6 +68,6 @@ theorem _root_.Continuous.noncentralChiSquaredMeasure {X : Type*} [TopologicalSp
       (⟨noncentralChiSquaredMeasure (k x) (l x),
         isProbabilityMeasure_noncentralChiSquaredMeasure (hk0 x) (l x)⟩ :
           ProbabilityMeasure ℝ)) := by
-  exact continuous_noncentralChiSquaredMeasure.comp ((hk.subtype_mk hk0).prodMk hl)
+  exact continuous_noncentralChiSquaredMeasure.comp ((hk.nnRealMk hk0).prodMk hl)
 
 end TauCeti.Probability

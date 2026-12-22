@@ -368,6 +368,23 @@ theorem mu_eq_one_div_forty_two_iff : σ.mu = 1 / 42 ↔ σ.h = 0 ∧ σ.periods
 
 /-! ### The triangle case -/
 
+/-- A signature with periods `[a, b, c]` has three branch points. -/
+theorem r_eq_three_of_periods_eq {a b c : ℕ} (hp : σ.periods = [a, b, c]) : σ.r = 3 := by
+  rw [← length_periods, hp, List.length_cons, List.length_cons, List.length_singleton]
+
+/-- The periods of a signature with periods `[a, b, c]`, read at its three branch points
+`Fin.cast _ j` for `j : Fin 3`. -/
+theorem m_cast_eq_of_periods_eq {a b c : ℕ} (hp : σ.periods = [a, b, c]) (j : Fin 3) :
+    σ.m (Fin.cast (r_eq_three_of_periods_eq hp).symm j) = ![a, b, c] j := by
+  have h := hp
+  rw [periods_def, List.ofFn_congr (r_eq_three_of_periods_eq hp)] at h
+  simp only [List.ofFn_succ, List.ofFn_zero, List.cons.injEq, and_true] at h
+  obtain ⟨h₀, h₁, h₂⟩ := h
+  match j with
+  | 0 => exact h₀
+  | 1 => exact h₁
+  | 2 => exact h₂
+
 /-- For a signature `(0; a, b, c)` with three branch points, the Riemann–Hurwitz quantity is minus
 the orbifold Euler characteristic `1/a + 1/b + 1/c - 1` of the triangle signature `(a, b, c)`. -/
 theorem mu_eq_neg_orbifoldEulerChar {a b c : ℕ} (hh : σ.h = 0) (hp : σ.periods = [a, b, c]) :

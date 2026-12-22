@@ -36,6 +36,9 @@ pants itself (`TauCeti.Floer.preglueAffineEnd_zero_one`).
   at most `R - 1` it is `u` (`TauCeti.Floer.preglueAffineEnd_of_le`), and near such points other
   than the moved centre `c + a e_q` of the end, where the coordinate is less than `R - 1`, it agrees
   with `u` (`TauCeti.Floer.preglueAffineEnd_eventuallyEq_of_lt`).
+* **It only depends on the germ of `u`**, near every point other than the moved centre of the end
+  (`TauCeti.Floer.preglueAffineEnd_eventuallyEq_of_eventuallyEq`), and at the output end near every
+  point (`TauCeti.Floer.preglueAffineEnd_inf_eventuallyEq_of_eventuallyEq`).
 * **In the moved end chart it is the translated pre-glued cylinder** for `R ≥ 1`
   (`TauCeti.Floer.preglueAffineEnd_comp_realChart_add_mul_comp_positiveEndChart`), and the
   translate `v(s - 2R, t)` beyond the height `R + 1`
@@ -133,12 +136,10 @@ variable {c a : ℂ} {q : Puncture} {x : ℝ → V} {u v : ℝ × ℝ → V} {R 
 pants. -/
 @[simp]
 theorem preglueAffineEnd_zero_one : preglueAffineEnd 0 1 q x u v R = preglueEnd q x u v R := by
-  have hid : realChart (fun w : ℂ ↦ 0 + 1 * w) = id := funext fun z ↦ by
-    simp [TauCeti.Complex.realChart_apply]
   have hid' : realChart (fun w : ℂ ↦ (w - 0) / 1) = id := funext fun z ↦ by
     simp [TauCeti.Complex.realChart_apply]
-  rw [preglueAffineEnd_eq_preglueEndChart, hid, hid', id_comp, comp_id,
-    preglueEnd_eq_preglueEndChart]
+  rw [preglueAffineEnd_eq_preglueEndChart, TauCeti.Complex.realChart_zero_add_one_mul_eq_id, hid',
+    id_comp, comp_id, preglueEnd_eq_preglueEndChart]
 
 /-- **The pre-glued map at a moved end is a moved pre-glued pair of pants.** For `a ≠ 0` it is the
 pre-glued pair of pants of `u ∘ A`, `A(w) = c + a w`, at the end `q`, read through `A⁻¹`. -/
@@ -181,7 +182,7 @@ theorem preglueAffineEnd_of_le (ha : a ≠ 0)
 
 /-- Away from the moved centre `c + a e_q` of the end `q`, the inverse `w ↦ (w - c) / a` of the
 affine map avoids the centre `e_q`. -/
-private theorem equivRealProdCLM_symm_realChart_sub_div_ne (ha : a ≠ 0)
+theorem equivRealProdCLM_symm_realChart_sub_div_ne (ha : a ≠ 0)
     (hz : Complex.equivRealProdCLM.symm z ≠ c + a * q.endCenter) :
     Complex.equivRealProdCLM.symm (realChart (fun w ↦ (w - c) / a) z) ≠ q.endCenter := by
   rw [TauCeti.Complex.equivRealProdCLM_symm_realChart]
@@ -201,6 +202,23 @@ theorem preglueAffineEnd_eventuallyEq_of_lt (ha : a ≠ 0)
   exact (((continuousAt_fst_positiveEndCoord q
     (equivRealProdCLM_symm_realChart_sub_div_ne ha hz)).comp hA.continuousAt).eventually_lt
       continuousAt_const h).mono fun w hw ↦ preglueAffineEnd_of_le ha hw.le
+
+/-- Near a point other than the moved centre `c + a e_q` of the end `q`, the pre-glued map at the
+end moved by `A(w) = c + a w` only depends on the germ of `u`. -/
+theorem preglueAffineEnd_eventuallyEq_of_eventuallyEq (ha : a ≠ 0)
+    (hz : Complex.equivRealProdCLM.symm z ≠ c + a * q.endCenter) {u' : ℝ × ℝ → V}
+    (h : u =ᶠ[𝓝 z] u') :
+    preglueAffineEnd c a q x u v R =ᶠ[𝓝 z] preglueAffineEnd c a q x u' v R := by
+  have hA : Continuous (realChart fun w ↦ (w - c) / a) :=
+    (contDiff_realChart (n := 0) (by fun_prop)).continuous
+  have hB : Tendsto (realChart fun w ↦ c + a * w) (𝓝 (realChart (fun w ↦ (w - c) / a) z))
+      (𝓝 z) := by
+    have h := ((contDiff_realChart (n := 0) (f := fun w ↦ c + a * w)
+      (by fun_prop)).continuous.tendsto (realChart (fun w ↦ (w - c) / a) z))
+    rwa [realChart_add_mul_realChart_sub_div ha] at h
+  rw [preglueAffineEnd_eq_preglueEnd_comp ha, preglueAffineEnd_eq_preglueEnd_comp ha]
+  exact (preglueEnd_eventuallyEq_of_eventuallyEq (equivRealProdCLM_symm_realChart_sub_div_ne ha hz)
+    (h.comp_tendsto hB)).comp_tendsto hA.continuousAt
 
 /-- **The pre-glued map at a moved end in the moved end chart.** At the image under the moved end
 chart `A ∘ φ'_q`, `A(w) = c + a w`, of a point `(s, t)` with `s > 0`, the pre-glued map is the
@@ -282,6 +300,20 @@ theorem preglueAffineEnd_inf_eventuallyEq (ha : a ≠ 0) (hR : 1 ≤ R) :
     have h2 := (lt_fst_positiveEndCoord_inf_iff hz0).1 hlt
     rw [mul_zero, Real.exp_zero, mul_one] at h2
     exact absurd hz (not_lt.2 h2.le)
+
+/-- For `R ≥ 1`, the pre-glued map at the output end moved by `w ↦ c + a w` only depends on the
+germ of `u`, at every point, including the moved centre `c`. -/
+theorem preglueAffineEnd_inf_eventuallyEq_of_eventuallyEq (ha : a ≠ 0) (hR : 1 ≤ R)
+    {u' : ℝ × ℝ → V} (h : u =ᶠ[𝓝 z] u') :
+    preglueAffineEnd c a inf x u v R =ᶠ[𝓝 z] preglueAffineEnd c a inf x u' v R := by
+  by_cases hzc : Complex.equivRealProdCLM.symm z = c + a * inf.endCenter
+  · rw [endCenter_inf, mul_zero, add_zero] at hzc
+    have hz' : z = Complex.equivRealProdCLM c := by
+      rw [← hzc, ContinuousLinearEquiv.apply_symm_apply]
+    subst hz'
+    exact (preglueAffineEnd_inf_eventuallyEq ha hR).trans
+      (h.trans (preglueAffineEnd_inf_eventuallyEq ha hR).symm)
+  · exact preglueAffineEnd_eventuallyEq_of_eventuallyEq ha hzc h
 
 /-- **Below the neck the pre-glued map at the output end is `u`.** Near a point whose longitudinal
 coordinate on the output end is less than `R - 1`, for `R ≥ 1`, the pre-glued map at the output

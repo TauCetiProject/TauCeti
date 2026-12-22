@@ -23,7 +23,8 @@ import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 This file constructs the open radial domain `radiusDomain`, its logarithmic coordinate
 `radiusLogDiffeomorph`, its unit coordinate vector
 `radialVector`, and the cone parametrization `(r, x) ↦ r • f x`, with smoothness and
-differential formulas. For a link of locally constant unit length, the cone
+differential formulas. The map `radialChange` reparametrizes the positive radial domain by a
+real function with positive values there. For a link of locally constant unit length, the cone
 differential pairs the radial and link components orthogonally. These formulas apply to the
 regular part of a cone over
 an immersion.
@@ -81,6 +82,34 @@ theorem radiusLogDiffeomorph_apply (r : radiusDomain) :
 theorem coe_radiusLogDiffeomorph_symm_apply (t : ℝ) :
     (radiusLogDiffeomorph.symm t : ℝ) = Real.exp t :=
   Real.coe_expOrderIso_apply t
+
+/-- Restrict a real function that preserves positivity to the positive radial domain. -/
+def radialChange (g : ℝ → ℝ) (hg : ∀ s > 0, 0 < g s) (s : radiusDomain) :
+    radiusDomain :=
+  ⟨g s, mem_radiusDomain.mpr (hg s (coe_radiusDomain_pos s))⟩
+
+/-- The ambient coordinate of a changed radius is the value of the real function. -/
+@[simp]
+theorem coe_radialChange {g : ℝ → ℝ} (hg : ∀ s > 0, 0 < g s) (s : radiusDomain) :
+    (radialChange g hg s : ℝ) = g s :=
+  (rfl)
+
+/-- Restricting a real function to the radial domain preserves its regularity. -/
+theorem contMDiffAt_radialChange {g : ℝ → ℝ} {k : ℕ∞ω} (hg : ∀ s > 0, 0 < g s)
+    (s : radiusDomain) (hs : ContDiffAt ℝ k g s) :
+    ContMDiffAt 𝓘(ℝ) 𝓘(ℝ) k (radialChange g hg) s :=
+  (TauCeti.ContMDiffAt.subtypeVal_comp_iff radiusDomain _ s).mp
+    (hs.contMDiffAt.comp s (contMDiff_subtypeVal s))
+
+/-- The differential of a radial change multiplies by the scalar derivative. -/
+theorem mfderiv_radialChange_apply {g : ℝ → ℝ} (hg : ∀ s > 0, 0 < g s)
+    (s : radiusDomain) (v : TangentSpace 𝓘(ℝ) s) :
+    mfderiv 𝓘(ℝ) 𝓘(ℝ) (radialChange g hg) s v = deriv g s • v := by
+  rw [mfderiv_apply_of_subtype_val_comp_eq (A := g) rfl v, mfderiv_eq_fderiv]
+  -- The tangent space to the open real radius domain has model space ℝ.
+  have h : fderiv ℝ g (s : ℝ) (show ℝ from v) = deriv g s * (show ℝ from v) :=
+    fderiv_eq_deriv_mul
+  exact h.trans (smul_eq_mul (deriv g s) (show ℝ from v)).symm
 
 /-- The outward radial tangent vector with coordinate velocity one. -/
 def radialVector (r : radiusDomain) : TangentSpace 𝓘(ℝ) r :=
@@ -240,6 +269,26 @@ theorem mvfderiv_parametrization_apply {f : M → F} {p : radiusDomain × M}
   simp only [add_apply, smul_apply, ContinuousLinearMap.smulRight_apply]
   simp only [Function.comp_def] at h₁ h₂
   rw [h₁, h₂, tangentSpaceProdEquiv_apply]
+
+/-- The differential of the cone parametrization `(r, x) ↦ r • φ x` of a curve `φ`. -/
+theorem mvfderiv_parametrization_apply_of_hasDerivAt {φ : ℝ → F} {φ' : F} {p : radiusDomain × ℝ}
+    (hφ : HasDerivAt φ φ' p.2) (v : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) p) :
+    mvfderiv (𝓘(ℝ).prod 𝓘(ℝ)) (parametrization φ) p v =
+      NormedSpace.fromTangentSpace (p.1 : ℝ)
+          (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p v).1) • φ p.2 +
+        ((p.1 : ℝ) * NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2) • φ' := by
+  have h (c : ℝ) : fderiv ℝ φ p.2 c = c • φ' := by
+    rw [hφ.hasFDerivAt.fderiv, ContinuousLinearMap.toSpanSingleton_apply]
+  -- In `e1` and `e2`, `NormedSpace.fromTangentSpace` is the identity on the model space `ℝ`.
+  have e1 : mvfderiv 𝓘(ℝ) φ p.2 (tangentSpaceProdEquiv p v).2 =
+      NormedSpace.fromTangentSpace p.2 (tangentSpaceProdEquiv p v).2 • φ' :=
+    (mvfderiv_eq_fderiv_apply _ _ _).trans (h _)
+  have e2 : mvfderiv 𝓘(ℝ) (Subtype.val : radiusDomain → ℝ) p.1 (tangentSpaceProdEquiv p v).1 =
+      NormedSpace.fromTangentSpace (p.1 : ℝ)
+        (tangentSpaceOpenEquiv (I := 𝓘(ℝ)) p.1 (tangentSpaceProdEquiv p v).1) :=
+    (mvfderiv_subtype_val_apply _ _).trans (tangentSpaceOpenEquiv_apply _ _).symm
+  rw [mvfderiv_parametrization_apply
+    (mdifferentiableAt_iff_differentiableAt.mpr hφ.differentiableAt) v, e1, e2, smul_smul, add_comm]
 
 /-- The outward radial direction maps to the link's position vector. -/
 theorem mvfderiv_parametrization_radial {f : M → F} {p : radiusDomain × M}
