@@ -25,7 +25,8 @@ scalar `b : G → R` along `l`, then `(1 ⊗ x) * z` lies in `ρ.periodInvariant
 to give full bijectivity (`periodComparison_bijective_of_unit_period`). When `ρ` acts on a module
 `V` by scalars `a : G → F` along `l` and `B` itself has a unit `z` with `a g • g • z = z` along `l`,
 the `z ⊗ x` with `x ∈ V` are periods that span `B ⊗[F] V`, and no algebra structure on `V` is needed
-(`tmul_mem_periodInvariantsFilter`, `periodComparisonFilter_surjective_of_smul_smul_eq`). If
+(`tmul_mem_periodInvariantsFilter`, `periodComparisonFilter_surjective_of_smul_smul_eq`,
+`periodComparison_surjective_of_smul_smul_eq`). If
 `φ : B →ₐ[F] B` fixes `z` and `f` acts by `c : R`, then `ρ.periodLinearExt` of `φ ⊗ f` equals
 `(Algebra.lsmul F F T c).baseChange B` and is annihilated by `X - C c`
 (`periodLinearExt_eq_lsmul_baseChange_of_unit_period`,
@@ -84,6 +85,19 @@ theorem periodComparisonFilter_surjective_of_smul_smul_eq {F G : Type*} (B E : T
   have hx : (u : B) ⊗ₜ[F] x ∈ ρ.periodInvariantsFilter B E l :=
     tmul_mem_periodInvariantsFilter (hρ.mono fun g hg ↦ hg x) hz
   exact ⟨(↑u⁻¹ : B) ⊗ₜ ⟨_, hx⟩, by simp [smul_tmul']⟩
+
+/-- Let `ρ` act on a module `V` by the scalars `a g`. If `B` contains a unit that every `g`
+multiplies by the inverse of `a g`, then the comparison map of `ρ` is surjective. -/
+theorem periodComparison_surjective_of_smul_smul_eq {F G : Type*} (B E : Type*) {V : Type*}
+    [CommSemiring F] [Monoid G] [CommSemiring B] [Algebra F B] [MulSemiringAction G B]
+    [SMulCommClass G F B] [CommSemiring E] [Algebra E B] [SMulCommClass F E B]
+    [SMulCommClass G E B] [AddCommMonoid V] [Module F V] {ρ : Representation F G V}
+    {a : G → F} {z : B} (hz_unit : IsUnit z) (hρ : ∀ g x, ρ g x = a g • x)
+    (hz : ∀ g, a g • g • z = z) :
+    Function.Surjective (ρ.periodComparison B E) :=
+  (ρ.periodComparisonFilter_surjective_top_iff).mp <|
+    periodComparisonFilter_surjective_of_smul_smul_eq B E hz_unit
+      (Eventually.of_forall hρ) (Eventually.of_forall hz)
 
 section Surjective
 
