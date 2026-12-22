@@ -56,15 +56,16 @@ theorem volume_preserving_stdBasis_complexToReal_equivFun_symm :
       invFun y := ⟨y.1.1, y.1.2, y.2⟩
       left_inv _ := rfl
       right_inv _ := rfl }
-  have h := (b.reindex σ).measurePreserving_equivFunL_symm
+  -- `equivFunL` is `equivFun` together with its continuity, so their inverses agree as functions.
+  have h : MeasurePreserving (b.reindex σ).equivFun.symm volume (b.reindex σ).addHaar :=
+    (b.reindex σ).measurePreserving_equivFunL_symm
   rw [Module.Basis.addHaar_reindex] at h
   simp only [b, Module.Basis.addHaar_pi, Complex.addHaar_basisOneI, ← volume_pi] at h
   refine ((volume_preserving_ofMeasurableEquiv m n ℂ).comp h).congr ?_ (ae_of_all _ fun x ↦ ?_)
   · exact (LinearMap.continuous_of_finiteDimensional
       (stdBasis ℂ m n).complexToReal.equivFun.symm.toLinearMap).measurable
   · ext a c
-    change (b.reindex σ).equivFun.symm x a c = _
-    simp [b, σ, Module.Basis.equivFun_symm_apply, Fintype.sum_prod_type, ite_apply,
-      stdBasis_eq_single, single_apply, Pi.single_apply, ite_and, Finset.sum_add_distrib]
+    simp [σ, Module.Basis.equivFun_symm_apply, Fintype.sum_prod_type, stdBasis_eq_single,
+      single_apply, Pi.single_apply, ite_and, Finset.sum_add_distrib]
 
 end Matrix
