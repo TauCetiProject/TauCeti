@@ -7,12 +7,10 @@ module
 
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import Mathlib.Analysis.Distribution.Sobolev
-import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Fourier.Laplacian.Symbol
 import TauCeti.Analysis.Fourier.LpSpace
-import TauCeti.Analysis.Sobolev.BesselPotential.Basic
-import TauCeti.Analysis.Sobolev.BesselPotential.Conjugation
-import TauCeti.Analysis.Sobolev.BesselPotential.Laplacian.Power
+import TauCeti.Analysis.Fourier.RieszDerivative.L2
+import TauCeti.Analysis.Sobolev.BesselPotential.NormEquivalence.Basic
 
 /-!
 # Four descriptions of the Sobolev space `H²`
@@ -39,10 +37,8 @@ multiplication by `-4π² ‖ξ‖²`.
 
 * `MeasureTheory.Lp.memSobolev_two_tfae`: the four descriptions, for complex-valued functions.
 * `MeasureTheory.Lp.memSobolev_two_iff_exists_laplacian_eq` and
-  `MeasureTheory.Lp.memSobolev_two_iff_memLp_fourier`: the descriptions 4 and 3, for functions with
-  values in a complex Hilbert space.
-* `MeasureTheory.Lp.memSobolev_iff_ofReal_re_im`: a complex `Lᵖ` function lies in `H^{s,p}` exactly
-  when its real and imaginary parts do.
+  `MeasureTheory.Lp.memSobolev_two_iff_memLp_one_add_norm_sq_smul_fourier`: the descriptions 4
+  and 3, for functions with values in a complex Hilbert space.
 * `MeasureTheory.Lp.norm_laplacian_eq`: `‖Δu‖₂ = 4π² ‖ ‖ξ‖² 𝓕 u ‖₂`.
 * `MeasureTheory.Lp.eLpNorm_one_add_norm_sq_smul_fourier_le` and
   `MeasureTheory.Lp.norm_add_norm_laplacian_le`: the comparison of the norms.
@@ -73,14 +69,9 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 theorem memSobolev_two_iff_exists_laplacian_eq {u : Lp F 2 (volume : Measure E)} :
     MemSobolev 2 2 (u : 𝓢'(E, F)) ↔
       ∃ h : Lp F 2 (volume : Measure E), Δ (u : 𝓢'(E, F)) = (h : 𝓢'(E, F)) := by
-  rw [← zero_add (2 : ℝ), memSobolev_add_two_iff_neg_laplacian_add_smul one_pos, one_smul,
-    memSobolev_zero_iff]
-  simp only [← toTemperedDistributionCLM_apply]
-  refine ⟨fun ⟨g, hg⟩ ↦ ⟨u - g, ?_⟩, fun ⟨h, hh⟩ ↦ ⟨u - h, ?_⟩⟩
-  · rw [map_sub, ← hg]
-    abel
-  · rw [map_sub, hh]
-    abel
+  simp only [← exists_isRieszDerivOf_iff_memSobolev u zero_le_two,
+    laplacian_toTemperedDistribution_eq_iff_isRieszDerivOf_neg]
+  exact ⟨fun ⟨g, hg⟩ ↦ ⟨-g, by rwa [_root_.neg_neg]⟩, fun ⟨h, hh⟩ ↦ ⟨-h, hh⟩⟩
 
 /-- If `h` is the distributional Laplacian of `u`, then `(1 + ‖ξ‖²) 𝓕 u = 𝓕 u - (4π²)⁻¹ 𝓕 h`. -/
 private theorem coeFn_fourier_sub_ae_eq {u h : Lp F 2 (volume : Measure E)}
@@ -101,7 +92,7 @@ private theorem coeFn_fourier_sub_ae_eq {u h : Lp F 2 (volume : Measure E)}
 
 /-- **`H²` on the Fourier side**: `u ∈ L²` lies in `H²` exactly when `(1 + ‖ξ‖²) 𝓕 u` is square
 integrable. -/
-theorem memSobolev_two_iff_memLp_fourier {u : Lp F 2 (volume : Measure E)} :
+theorem memSobolev_two_iff_memLp_one_add_norm_sq_smul_fourier {u : Lp F 2 (volume : Measure E)} :
     MemSobolev 2 2 (u : 𝓢'(E, F)) ↔
       MemLp (fun ξ ↦ ((1 + ‖ξ‖ ^ 2 : ℝ) : ℂ) • (𝓕 u : Lp F 2 (volume : Measure E)) ξ) 2 volume := by
   rw [memSobolev_two_iff_exists_laplacian_eq]
@@ -126,19 +117,16 @@ theorem norm_laplacian_eq {u h : Lp F 2 (volume : Measure E)}
     (huh : Δ (u : 𝓢'(E, F)) = (h : 𝓢'(E, F))) :
     ‖h‖ = 4 * Real.pi ^ 2 * (eLpNorm (fun ξ ↦ ((‖ξ‖ ^ 2 : ℝ) : ℂ) •
       (𝓕 u : Lp F 2 (volume : Measure E)) ξ) 2 volume).toReal := by
-  have hae := (laplacian_toTemperedDistribution_eq_iff u h).1 huh
-  have hc : eLpNorm (𝓕 h : Lp F 2 (volume : Measure E)) 2 volume =
-      eLpNorm ((-(4 * Real.pi ^ 2) : ℝ) • fun ξ ↦ ((‖ξ‖ ^ 2 : ℝ) : ℂ) •
-        (𝓕 u : Lp F 2 (volume : Measure E)) ξ) 2 volume := by
-    refine eLpNorm_congr_ae (hae.mono fun ξ hξ ↦ ?_)
-    rw [hξ, Pi.smul_apply, ← Complex.coe_smul, smul_smul]
-    dsimp only
-    rw [laplacianSymbol_apply]
+  have hw : (fun ξ ↦ (2 * Real.pi * ‖ξ‖) ^ (2 : ℝ) • (𝓕 u : Lp F 2 (volume : Measure E)) ξ) =
+      (4 * Real.pi ^ 2) • fun ξ ↦ ((‖ξ‖ ^ 2 : ℝ) : ℂ) • (𝓕 u : Lp F 2 (volume : Measure E)) ξ := by
+    ext ξ
+    rw [Pi.smul_apply, Complex.coe_smul, smul_smul, Real.rpow_two]
     congr 1
-    push_cast
     ring
-  rw [← norm_fourier_eq h, Lp.norm_def, hc, eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm,
-    _root_.norm_neg, Real.norm_of_nonneg (by positivity)]
+  rw [← _root_.norm_neg h, ← toReal_eNorm,
+    ((laplacian_toTemperedDistribution_eq_iff_isRieszDerivOf_neg u h).1 huh).eNorm_eq,
+    eHomogeneousSobolevNorm_def, hw, eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm,
+    Real.norm_of_nonneg (by positivity)]
 
 /-- **The first norm comparison**: `‖(1 + ‖ξ‖²) 𝓕 u‖₂ ≤ ‖u‖₂ + (4π²)⁻¹ ‖Δu‖₂`. -/
 theorem eLpNorm_one_add_norm_sq_smul_fourier_le {u h : Lp F 2 (volume : Measure E)}
@@ -171,52 +159,7 @@ theorem norm_add_norm_laplacian_le {u h : Lp F 2 (volume : Measure E)}
     gcongr
     simp
 
-/-! ### Real and imaginary parts -/
-
-/-- A complex `Lᵖ` function lies in the Bessel-potential space `H^{s,p}` exactly when its real and
-imaginary parts, read as complex functions, do. -/
-theorem memSobolev_iff_ofReal_re_im {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
-    {u : Lp ℂ p (volume : Measure E)} :
-    MemSobolev s p (u : 𝓢'(E, ℂ)) ↔
-      MemSobolev s p ((Complex.ofRealCLM.compLp (Complex.reCLM.compLp u) :
-        Lp ℂ p (volume : Measure E)) : 𝓢'(E, ℂ)) ∧
-      MemSobolev s p ((Complex.ofRealCLM.compLp (Complex.imCLM.compLp u) :
-        Lp ℂ p (volume : Measure E)) : 𝓢'(E, ℂ)) := by
-  refine ⟨fun hu ↦ ⟨hu.ofReal_compLp _, hu.ofReal_compLp _⟩, fun ⟨h₁, h₂⟩ ↦ ?_⟩
-  have hu : u = Complex.ofRealCLM.compLp (Complex.reCLM.compLp u) +
-      Complex.I • Complex.ofRealCLM.compLp (Complex.imCLM.compLp u) := by
-    refine Lp.ext ?_
-    filter_upwards [coeFn_add (Complex.ofRealCLM.compLp (Complex.reCLM.compLp u))
-        (Complex.I • Complex.ofRealCLM.compLp (Complex.imCLM.compLp u)),
-      coeFn_smul Complex.I (Complex.ofRealCLM.compLp (Complex.imCLM.compLp u)),
-      Complex.ofRealCLM.coeFn_compLp (Complex.reCLM.compLp u),
-      Complex.ofRealCLM.coeFn_compLp (Complex.imCLM.compLp u),
-      Complex.reCLM.coeFn_compLp u, Complex.imCLM.coeFn_compLp u] with x e₁ e₂ e₃ e₄ e₅ e₆
-    rw [e₁, Pi.add_apply, e₂, Pi.smul_apply, e₃, e₄, e₅, e₆, smul_eq_mul, mul_comm]
-    exact (Complex.re_add_im _).symm
-  rw [hu, ← toTemperedDistributionCLM_apply, map_add, map_smul, toTemperedDistributionCLM_apply,
-    toTemperedDistributionCLM_apply]
-  exact h₁.add (h₂.smul Complex.I)
-
-/-- **Weak derivatives of the real and imaginary parts.** For `1 < p < ∞`, a complex `Lᵖ` function
-lies in `H^{k,p}` exactly when its real and imaginary parts lie in the weak-derivative Sobolev space
-`W^{k,p}`. -/
-theorem memSobolev_natCast_iff_exists_wkp_re_im {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p)
-    (hp_top : p ≠ ∞) (k : ℕ) {u : Lp ℂ p (volume : Measure E)} :
-    MemSobolev k p (u : 𝓢'(E, ℂ)) ↔
-      (∃ v : Wkp (volume : Measure E) ⊤ p k,
-        (Wkp.value k v : E → ℝ) =ᵐ[volume] fun x ↦ (u x).re) ∧
-      ∃ w : Wkp (volume : Measure E) ⊤ p k,
-        (Wkp.value k w : E → ℝ) =ᵐ[volume] fun x ↦ (u x).im := by
-  rw [memSobolev_iff_ofReal_re_im, memSobolev_natCast_iff_exists_wkp_value_eq hp hp_top,
-    memSobolev_natCast_iff_exists_wkp_value_eq hp hp_top]
-  have hre : (Complex.reCLM.compLp u : Lp ℝ p (volume : Measure E)) =ᵐ[volume]
-      fun x ↦ (u x).re := Complex.reCLM.coeFn_compLp u
-  have him : (Complex.imCLM.compLp u : Lp ℝ p (volume : Measure E)) =ᵐ[volume]
-      fun x ↦ (u x).im := Complex.imCLM.coeFn_compLp u
-  exact and_congr
-    (exists_congr fun v ↦ ⟨fun h ↦ h.trans hre, fun h ↦ h.trans hre.symm⟩)
-    (exists_congr fun v ↦ ⟨fun h ↦ h.trans him, fun h ↦ h.trans him.symm⟩)
+/-! ### The four descriptions -/
 
 /-- **Four descriptions of `H²`.** For a complex-valued `u ∈ L²(E)` the following are equivalent:
 `u` lies in the Bessel-potential space `H²`; the real and imaginary parts of `u` have weak
@@ -234,7 +177,7 @@ theorem memSobolev_two_tfae (u : Lp ℂ 2 (volume : Measure E)) :
   tfae_have 1 ↔ 2 := by
     simpa only [Nat.cast_ofNat] using
       memSobolev_natCast_iff_exists_wkp_re_im (by norm_num) ENNReal.ofNat_ne_top 2 (u := u)
-  tfae_have 1 ↔ 3 := memSobolev_two_iff_memLp_fourier
+  tfae_have 1 ↔ 3 := memSobolev_two_iff_memLp_one_add_norm_sq_smul_fourier
   tfae_have 1 ↔ 4 := memSobolev_two_iff_exists_laplacian_eq
   tfae_finish
 
