@@ -280,12 +280,15 @@ theorem abs_sub_valleePoussinMean_le {f : ℝ → ℝ} (hf : ContinuousOn f (Set
   have hg : IntervalIntegrable (fun s ↦ g (cos s)) volume 0 π := by
     unfold g
     exact Continuous.intervalIntegrable (by fun_prop) _ _
-  have hmean := norm_valleePoussinMean_le (f := f - g) herr n hx
+  have herr' (y : ℝ) (hy : y ∈ Set.Icc (-1) 1) : ‖(f - g) y‖ ≤
+      bestApproxError (-1) 1 n ⟨(Set.Icc (-1 : ℝ) 1).domRestrict f, hf.domRestrict⟩ := by
+    simpa only [Pi.sub_apply, Real.norm_eq_abs, g] using herr y hy
+  have hmean := norm_valleePoussinMean_le herr' n hx
   have hid : f x - valleePoussinMean f n x = (f - g) x - valleePoussinMean (f - g) n x := by
     rw [valleePoussinMean_sub n hf' hg, valleePoussinMean_eval_of_degree_le hn
       (natDegree_le_iff_degree_le.mp hp), Pi.sub_apply, Pi.sub_apply]
     exact (sub_sub_sub_cancel_right _ _ _).symm
   rw [hid, ← Real.norm_eq_abs]
-  exact (norm_sub_le _ _).trans ((add_le_add (herr x hx) hmean).trans_eq (by ring))
+  exact (norm_sub_le _ _).trans ((add_le_add (herr' x hx) hmean).trans_eq (by ring))
 
 end TauCeti

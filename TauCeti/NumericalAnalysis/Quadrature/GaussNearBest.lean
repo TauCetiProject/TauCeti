@@ -61,7 +61,7 @@ theorem abs_integral_sub_sum_le_bestApproxError (hμ : ∀ᵐ t ∂μ, t ∈ Icc
     Measure.restrict_eq_self_of_ae_mem hμ ▸ hu.integrableOn_compact isCompact_Icc
   obtain ⟨p, hp, hfp⟩ := hf.exists_forall_abs_sub_eval_le_bestApproxError m
   have h := norm_sum_smul_sub_integral_le (w := w) hμ hx (hint hf)
-    (hint p.continuous.continuousOn) hfp
+    (hint p.continuous.continuousOn) fun t ht ↦ by simpa only [Real.norm_eq_abs] using hfp t ht
   simpa only [smul_eq_mul, ← hexact p hp, sub_self, norm_zero, add_zero, Real.norm_eq_abs,
     abs_sub_comm (∑ i, w i * f (x i))] using h
 

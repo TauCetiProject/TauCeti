@@ -56,7 +56,8 @@ theorem abs_sub_chebyshevProj_le_of_forall_abs_sub_eval_le
       chebyshevProj_eval_of_degree_le n (natDegree_le_iff_degree_le.1 hp), Pi.sub_apply]
     exact (sub_sub_sub_cancel_right _ _ _).symm
   have hproj := norm_chebyshevProj_le_chebyshevProjLebesgue_mul (f := f - fun y ↦ p.eval y)
-    (hf.sub hpi) hM n hx
+    (hf.sub hpi) (fun y hy ↦ by simpa only [Pi.sub_apply, Real.norm_eq_abs] using hM y hy) n hx
+  rw [Real.norm_eq_abs] at hproj
   rw [hid, add_mul, one_mul]
   exact (abs_sub _ _).trans (add_le_add (hM x hx) hproj)
 
