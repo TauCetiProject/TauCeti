@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 public import TauCeti.LinearAlgebra.Matrix.Lagrangian
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Existence
+import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
@@ -79,8 +80,10 @@ The Lagrangians transversal to the span of `k` are ported from `New.SiegelWeil.s
 https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
 descended from https://github.com/lsernau/grh-lean). There they are stated for the hyperbolic plane
 over a CM field, with the lines of `l + j⁻¹ a k` for `a` in the maximal real subfield and `j` the
-purely imaginary element of the Weil data; here they are stated for complete splittings of any
-rank over a field with involution, with a skew-hermitian `X` in place of `j⁻¹ a`.
+purely imaginary element of the Weil data; here the Lagrangian of `l + k X`, its transversality
+and its injectivity are stated for complete splittings of any rank over a commutative ring with
+involution, and the characterisation over a field in which `2` is invertible, with a
+skew-hermitian `X` in place of `j⁻¹ a`.
 -/
 
 public section
@@ -193,9 +196,8 @@ theorem isLagrangian_range_l_add_k_mul {X : Matrix p p R} (hX : Xᴴ = -X) :
   refine ⟨fun hy ↦ ⟨P.lCoord *ᵥ y, ?_⟩, ?_⟩
   · -- `y = k (kCoord y) + l (lCoord y)`, and `kCoord y = X (lCoord y)`.
     rw [← mulVec_mulVec] at hy
-    conv_rhs => rw [← one_mulVec y, ← P.k_mul_kCoord_add_l_mul_lCoord]
-    rw [add_mulVec, add_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, hy,
-      add_comm]
+    rw [add_mulVec, ← mulVec_mulVec, ← hy, add_comm]
+    exact P.k_mulVec_kCoord_mulVec_add_l_mulVec_lCoord_mulVec y
   · rintro ⟨a, rfl⟩
     simp [mulVec_mulVec, Matrix.mul_add, Matrix.mul_assoc]
 
@@ -259,9 +261,8 @@ theorem exists_range_l_add_k_mul_eq_iff (hL : A.IsLagrangian L) :
       refine Submodule.disjoint_def.1 h _ (hQ.le (by rw [lagrangian_def]; exact ⟨c, rfl⟩)) ?_
       rw [lagrangian_def]
       refine ⟨P.kCoord *ᵥ (Q.k *ᵥ c), ?_⟩
-      rw [mulVecLin_apply]
-      conv_rhs => rw [← one_mulVec (Q.k *ᵥ c), ← P.k_mul_kCoord_add_l_mul_lCoord]
-      rw [add_mulVec, ← mulVec_mulVec, ← mulVec_mulVec, hc, mulVec_zero, add_zero]
+      have := P.k_mulVec_kCoord_mulVec_add_l_mulVec_lCoord_mulVec (Q.k *ᵥ c)
+      rwa [hc, mulVec_zero, add_zero] at this
     calc c = Q.kCoord *ᵥ (Q.k *ᵥ c) := by rw [mulVec_mulVec, Q.kCoord_mul_k, one_mulVec]
       _ = 0 := by rw [h₀, mulVec_zero]
   have hcard : Fintype.card (Fin (Module.finrank K L)) = Fintype.card p := by
@@ -270,10 +271,8 @@ theorem exists_range_l_add_k_mul_eq_iff (hL : A.IsLagrangian L) :
     simp only [Fintype.card_of_isEmpty] at h₁ h₂
     omega
   -- So `K₂` is invertible, with inverse `B`, and `Q.k B = l + k X` for `X = kCoord (Q.k B)`.
-  obtain ⟨B, hB⟩ := mulVec_surjective_iff_exists_right_inverse.1
-    ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by
-      rw [Module.finrank_fintype_fun_eq_card, Module.finrank_fintype_fun_eq_card, hcard])).1 hinj)
-  have hB' : B * K₂ = 1 := (mul_eq_one_comm_of_equiv (Fintype.equivOfCardEq hcard.symm)).1 hB
+  obtain ⟨B, hB, hB'⟩ := mulVec_bijective_iff_exists_mul_eq_one_and_mul_eq_one.1
+    ((mulVec_injective_iff_bijective_of_card_eq hcard.symm).1 hinj)
   set X := P.kCoord * (Q.k * B)
   have hQB : Q.k * B = P.l + P.k * X := by
     have := P.k_mul_kCoord_mul_add_l_mul_lCoord_mul (Q.k * B)

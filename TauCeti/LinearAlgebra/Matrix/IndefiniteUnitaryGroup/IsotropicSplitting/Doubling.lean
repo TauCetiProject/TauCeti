@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Lagrangian
 import TauCeti.LinearAlgebra.Matrix.Block.Congruence
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 
 /-!
 # Graph splittings of a doubled hermitian form
@@ -140,6 +141,10 @@ theorem doubling_l : (doubling hJ hJu A₀).l = fromRows ((⅟2 : R) • J⁻¹)
 theorem doubling_ι : (doubling hJ hJu A₀).ι = 0 :=
   (rfl)
 
+/-- The diagonal splitting is the graph splitting of `δ = 1`. -/
+theorem doubling_eq_graph : doubling hJ hJu A₀ = graph hJ hJu A₀ (δ := 1) (by simp) :=
+  (rfl)
+
 /-- A vector `v` lies in the Lagrangian of the graph splitting of `δ` exactly when its first half
 is `δ` applied to its second half: the Lagrangian is the graph `{(δ y, y)}`. -/
 @[simp]
@@ -209,10 +214,8 @@ theorem exists_lagrangian_graph_eq_iff (hJ : J.IsHermitian) (hJu : IsUnit J)
     simp only [Fintype.card_sum, Fintype.card_of_isEmpty] at this
     omega
   -- So `K₂` is invertible, with inverse `B`; `L` lies in the graph of `δ = K₁ B`.
-  obtain ⟨B, hB⟩ := mulVec_surjective_iff_exists_right_inverse.1
-    ((LinearMap.injective_iff_surjective_of_finrank_eq_finrank (by
-      rw [Module.finrank_fintype_fun_eq_card, Module.finrank_fintype_fun_eq_card, hcard])).1 hinj)
-  have hB' : B * K₂ = 1 := (mul_eq_one_comm_of_equiv (Fintype.equivOfCardEq hcard.symm)).1 hB
+  obtain ⟨B, hB, hB' : B * K₂ = 1⟩ := mulVec_bijective_iff_exists_mul_eq_one_and_mul_eq_one.1
+    ((mulVec_injective_iff_bijective_of_card_eq hcard.symm).1 hinj)
   have hgram : K₁ᴴ * J * K₁ = K₂ᴴ * J * K₂ := by
     have := P.gram_kk
     rwa [hk, conjTranspose_fromRows_mul_fromBlocks_mul_fromRows, Matrix.mul_neg, Matrix.neg_mul,

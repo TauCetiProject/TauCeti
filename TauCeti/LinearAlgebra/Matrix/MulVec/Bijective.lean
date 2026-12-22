@@ -23,6 +23,9 @@ of a matrix is lifted from a quotient ring: there `N` is a lift of an inverse of
 `M`, and the two products are square matrices reducing to the identity. No square matrix and no
 determinant of `M` itself is involved, so the index types need not be identified.
 
+Over a field, a matrix between index types of the same size acts bijectively as soon as it acts
+injectively (`Matrix.mulVec_injective_iff_bijective_of_card_eq`).
+
 If the basis vectors carry degrees and a matrix only joins basis vectors of equal degrees, then so
 does every two-sided inverse of it
 (`Matrix.eq_of_mul_eq_one_of_mul_eq_one_of_apply_ne_zero`). Finally, a map between finitely
@@ -37,6 +40,8 @@ acts bijectively (`Matrix.bijective_iff_mulVec_bijective_of_equivFunOnFinite`).
   bijectivity.
 * `Matrix.mulVec_bijective_of_isUnit_mul_of_isUnit_mul`: a matrix `M` acts bijectively when
   `M * N` and `N * M` are invertible for some `N`.
+* `Matrix.mulVec_injective_iff_bijective_of_card_eq`: over a field, a matrix between index types
+  of the same size acts bijectively exactly when it acts injectively.
 * `Matrix.eq_of_mul_eq_one_of_mul_eq_one_of_apply_ne_zero`: a two-sided inverse of a matrix
   joining only basis vectors of equal degrees again joins only basis vectors of equal degrees.
 * `Matrix.bijective_iff_mulVec_bijective_of_equivFunOnFinite`: a map between finitely supported
@@ -85,6 +90,23 @@ theorem mulVec_bijective_of_isUnit_mul_of_isUnit_mul [Fintype m] [Fintype n] [De
   · have h := congrArg (fun u => A *ᵥ (N *ᵥ u)) hvw
     simpa only [mulVec_mulVec, ← Matrix.mul_assoc, hA, one_mulVec] using h
   · rw [mulVec_mulVec, mulVec_mulVec, hB, one_mulVec]
+
+/-- **Over a field, a matrix between index types of the same size acts bijectively exactly when it
+acts injectively.** -/
+theorem mulVec_injective_iff_bijective_of_card_eq [Fintype m] [Fintype n] {K : Type*} [Field K]
+    {M : Matrix m n K} (hcard : Fintype.card m = Fintype.card n) :
+    Function.Injective M.mulVec ↔ Function.Bijective M.mulVec := by
+  classical
+  -- Reindex the columns by `m`: the square `M.submatrix id e` sends `v` to `M (v ∘ e.symm)`.
+  set e := Fintype.equivOfCardEq hcard
+  have hM' : (M.submatrix id e).mulVec = M.mulVec ∘ fun v ↦ v ∘ e.symm :=
+    funext fun v ↦ submatrix_mulVec_equiv M v id e
+  have he : Function.Bijective fun v : m → K ↦ v ∘ e.symm := (e.arrowCongr (.refl K)).bijective
+  refine ⟨fun h ↦ ⟨h, ?_⟩, fun h ↦ h.1⟩
+  have hsq : Function.Surjective (M.submatrix id e).mulVec :=
+    mulVec_surjective_iff_isUnit.2 (mulVec_injective_iff_isUnit.1 (hM' ▸ h.comp he.1))
+  rw [hM'] at hsq
+  exact .of_comp hsq
 
 /-- **A two-sided inverse of a matrix joining only equal degrees joins only equal degrees.** Give
 the indices of `m` and `n` degrees `gm` and `gn`. If every nonzero entry `A i j` has
