@@ -712,15 +712,29 @@ section Scalars
 variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] (σ : A ≃ₐ[R] A) (p : ℕ)
 
 /-- The transfer ideal `RingEquiv.transferIdeal` of the ring automorphism underlying an
-`R`-algebra automorphism `σ`, as an ideal of the `R`-algebra `A^σ`. -/
-def transferIdeal : Ideal ((σ : A →+* A).eqLocus (RingHom.id A)) :=
+`R`-algebra automorphism `σ`, as an ideal of the `R`-algebra `A^σ`. Its body is exposed so that
+the quotients by it and by `RingEquiv.transferIdeal` agree as types
+(`AlgEquiv.tateDiagonal_def`). -/
+@[expose] def transferIdeal : Ideal ((σ : A →+* A).eqLocus (RingHom.id A)) :=
   (σ : A ≃+* A).transferIdeal p
+
+/-- The transfer ideal of `σ` is that of its underlying ring automorphism, so the ring-level API
+of `RingEquiv.transferIdeal` applies to it. -/
+theorem transferIdeal_def : σ.transferIdeal p = (σ : A ≃+* A).transferIdeal p :=
+  (rfl)
 
 variable {σ p} in
 /-- The elements of the transfer ideal are exactly the transfers lying in the fixed subring. -/
 theorem mem_transferIdeal_iff {b : (σ : A →+* A).eqLocus (RingHom.id A)} :
     b ∈ σ.transferIdeal p ↔ ∃ a, (σ : A ≃+* A).cyclicTransfer p a = b :=
   RingEquiv.mem_transferIdeal_iff
+
+variable {σ p} in
+/-- The transfer ideal contains `p = Tr 1`, so the quotient by it has characteristic dividing
+`p`. -/
+theorem natCast_mem_transferIdeal :
+    (p : (σ : A →+* A).eqLocus (RingHom.id A)) ∈ σ.transferIdeal p :=
+  RingEquiv.natCast_mem_transferIdeal
 
 variable {p} [Fact p.Prime]
 
@@ -730,6 +744,12 @@ variable {p} [Fact p.Prime]
 def tateDiagonal (hσ : σ ^ p = 1) :
     A →+* (σ : A →+* A).eqLocus (RingHom.id A) ⧸ σ.transferIdeal p :=
   (σ : A ≃+* A).tateDiagonal (toRingEquiv_pow_eq_one hσ)
+
+/-- The Tate diagonal of `σ` is that of its underlying ring automorphism, so the ring-level API
+of `RingEquiv.tateDiagonal` applies to it. -/
+theorem tateDiagonal_def (hσ : σ ^ p = 1) :
+    σ.tateDiagonal hσ = (σ : A ≃+* A).tateDiagonal (toRingEquiv_pow_eq_one hσ) :=
+  (rfl)
 
 variable {σ}
 
@@ -745,6 +765,12 @@ theorem tateDiagonal_of_apply_eq (hσ : σ ^ p = 1) {b : A} (hb : σ b = b) :
     σ.tateDiagonal hσ b =
       Ideal.Quotient.mk (σ.transferIdeal p) ⟨b, RingHom.mem_eqLocus.2 hb⟩ ^ p :=
   RingEquiv.tateDiagonal_of_apply_eq (toRingEquiv_pow_eq_one hσ) hb
+
+/-- The Tate diagonal is invariant under `σ`: the norm of `σ a` is the norm of `a`. -/
+@[simp]
+theorem tateDiagonal_apply_self (hσ : σ ^ p = 1) (a : A) :
+    σ.tateDiagonal hσ (σ a) = σ.tateDiagonal hσ a :=
+  RingEquiv.tateDiagonal_apply_self (toRingEquiv_pow_eq_one hσ) a
 
 /-- The Tate diagonal of an `R`-algebra automorphism sends the scalar `r` to the scalar `r ^ p`. -/
 @[simp]
@@ -780,6 +806,14 @@ def tateQuotientMap :
   commutes' r := by
     rw [← Ideal.Quotient.mk_algebraMap, ← Ideal.Quotient.mk_algebraMap]
     exact congrArg _ (Subtype.ext (f.commutes r))
+
+/-- The induced map is `RingHom.tateQuotientMap` of the underlying ring homomorphism, so the
+ring-level API applies to it. -/
+theorem toRingHom_tateQuotientMap :
+    (f.tateQuotientMap (p := p) hf : (σ : A →+* A).eqLocus (RingHom.id A) ⧸ σ.transferIdeal p →+*
+      (τ : B →+* B).eqLocus (RingHom.id B) ⧸ τ.transferIdeal p) =
+      (f : A →+* B).tateQuotientMap (σ := (σ : A ≃+* A)) (τ := (τ : B ≃+* B)) (p := p) hf :=
+  (rfl)
 
 /-- The induced map sends the class of a fixed element `b` to the class of `f b`. -/
 @[simp]
