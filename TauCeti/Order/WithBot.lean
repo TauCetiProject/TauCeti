@@ -33,7 +33,7 @@ order-dense in `WithBotTop α`.
 * `WithBotTop.range_coe`: the range of `WithBotTop.coe : α → WithBotTop α` is `Set.Ioo ⊥ ⊤`.
 * `OrderIso.nonempty_orderIso_of_withBotTop`: an order isomorphism
   `WithBotTop α ≃o WithBotTop β` restricts to an order isomorphism `α ≃o β`.
-* `WithBotTop.forall_lt_exists_mem_image_coe`: in a nonempty linear order without least or
+* `WithBotTop.forall_lt_exists_mem_image_coe`: in a nonempty preorder without least or
   greatest element, the image of an order-dense subset is order-dense in `WithBotTop α`.
 -/
 
@@ -92,9 +92,9 @@ end OrderIso
 
 namespace WithBotTop
 
-variable {α : Type*} [LinearOrder α]
+variable {α : Type*} [Preorder α]
 
-/-- In a nonempty linear order without least or greatest element, the image of an order-dense
+/-- In a nonempty preorder without least or greatest element, the image of an order-dense
 subset is order-dense in `WithBotTop α`. -/
 theorem forall_lt_exists_mem_image_coe [NoMinOrder α] [NoMaxOrder α] [Nonempty α]
     {D : Set α} (hD : ∀ a b, a < b → ∃ d ∈ D, a < d ∧ d < b) (x y : WithBotTop α)
