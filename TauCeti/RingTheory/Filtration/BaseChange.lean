@@ -31,6 +31,8 @@ When `P = A'` is an `A`-algebra, this identifies `A' ⊗[A] N i` with the `A'`-s
 
 * `Ideal.Filtration.baseChangeGrMap`: the projection from the `A'`-span of `N i` onto
   `A' ⊗[A] (N i ⧸ N (i + 1))`, if `A' ⊗[A] N i → A' ⊗[A] M` is injective.
+* `Ideal.Filtration.baseChangeGrEquiv`: the resulting equivalence of `A' ⊗[A] (N i ⧸ N (i + 1))`
+  with the quotient of the `A'`-span of `N i` by that of `N (i + 1)`.
 
 ## Main results
 
@@ -113,7 +115,8 @@ change `A' ⊗[A] N i → A' ⊗[A] (N i ⧸ N (i + 1))` of the projection, read
 `Submodule.baseChange A' (N i)` of `N i` through `Submodule.baseChangeEquivOfInjective`. It is
 surjective, and its kernel is the `A'`-span of `N (i + 1)`
 (`Ideal.Filtration.baseChangeGrMap_surjective`, `Ideal.Filtration.ker_baseChangeGrMap`), so it
-identifies the quotient of these spans with the base change of the `i`-th graded piece. -/
+identifies the quotient of these spans with the base change of the `i`-th graded piece
+(`Ideal.Filtration.baseChangeGrEquiv`). -/
 noncomputable def baseChangeGrMap :
     (F.N i).baseChange A' →ₗ[A'] A' ⊗[A] F.GradedPiece i :=
   (Submodule.mkQ _).baseChange A' ∘ₗ ((F.N i).baseChangeEquivOfInjective hinj).symm.toLinearMap
@@ -130,14 +133,14 @@ theorem baseChangeGrMap_baseChangeEquivOfInjective (y : A' ⊗[A] ↥(F.N i)) :
   rw [baseChangeGrMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply, LinearMap.baseChange_eq_lTensor]
 
-/-- The base-changed projection sends `1 ⊗ x` to `1 ⊗ [x]`. -/
+/-- The base-changed projection sends `a ⊗ x` to `a ⊗ [x]`. -/
 @[simp]
-theorem baseChangeGrMap_one_tmul (x : F.N i) :
+theorem baseChangeGrMap_tmul (a : A') (x : F.N i) :
     F.baseChangeGrMap hinj
-        ⟨(1 : A') ⊗ₜ[A] (x : M), Submodule.tmul_mem_baseChange_of_mem 1 x.property⟩ =
-      (1 : A') ⊗ₜ[A] Submodule.Quotient.mk x := by
-  have hx : (F.N i).baseChangeEquivOfInjective hinj (1 ⊗ₜ x) =
-      ⟨(1 : A') ⊗ₜ[A] (x : M), Submodule.tmul_mem_baseChange_of_mem 1 x.property⟩ :=
+        ⟨a ⊗ₜ[A] (x : M), Submodule.tmul_mem_baseChange_of_mem a x.property⟩ =
+      a ⊗ₜ[A] Submodule.Quotient.mk x := by
+  have hx : (F.N i).baseChangeEquivOfInjective hinj (a ⊗ₜ x) =
+      ⟨a ⊗ₜ[A] (x : M), Submodule.tmul_mem_baseChange_of_mem a x.property⟩ :=
     Subtype.ext (by
       rw [Submodule.baseChangeEquivOfInjective_apply, Submodule.coe_toBaseChange_tmul])
   rw [← hx, baseChangeGrMap_baseChangeEquivOfInjective, LinearMap.lTensor_tmul,
@@ -167,6 +170,35 @@ theorem ker_baseChangeGrMap :
     exact ⟨w, (hcomp w).symm⟩
   · rintro ⟨w, hw⟩
     exact ⟨w, hinj ((hcomp w).trans hw)⟩
+
+/-- **The base change of a graded piece.** If `A' ⊗[A] N i → A' ⊗[A] M` is injective, the base
+change `A' ⊗[A] (N i ⧸ N (i + 1))` of the `i`-th graded piece is the quotient of the `A'`-span of
+`N i` by the `A'`-span of `N (i + 1)`. The inverse is induced by
+`Ideal.Filtration.baseChangeGrMap`. -/
+noncomputable def baseChangeGrEquiv :
+    -- Fix the additive structure of the tensor product before synthesizing the nested quotient.
+    letI : AddCommGroup (A' ⊗[A] M) := TensorProduct.addCommGroup
+    A' ⊗[A] F.GradedPiece i ≃ₗ[A']
+      ↥((F.N i).baseChange A') ⧸
+        ((F.N (i + 1)).baseChange A').comap ((F.N i).baseChange A').subtype :=
+  (Submodule.quotEquivOfEq _ _ (F.ker_baseChangeGrMap hinj).symm ≪≫ₗ
+    (F.baseChangeGrMap hinj).quotKerEquivOfSurjective (F.baseChangeGrMap_surjective hinj)).symm
+
+/-- The inverse of `Ideal.Filtration.baseChangeGrEquiv` is induced by
+`Ideal.Filtration.baseChangeGrMap`. -/
+@[simp]
+theorem baseChangeGrEquiv_symm_mk (y : (F.N i).baseChange A') :
+    (F.baseChangeGrEquiv hinj).symm (Submodule.Quotient.mk y) = F.baseChangeGrMap hinj y := by
+  rw [baseChangeGrEquiv, LinearEquiv.symm_symm, LinearEquiv.trans_apply,
+    Submodule.quotEquivOfEq_mk, LinearMap.quotKerEquivOfSurjective_apply_mk]
+
+/-- The equivalence `Ideal.Filtration.baseChangeGrEquiv` sends `a ⊗ [x]` to `[a ⊗ x]`. -/
+@[simp]
+theorem baseChangeGrEquiv_tmul_mk (a : A') (x : F.N i) :
+    F.baseChangeGrEquiv hinj (a ⊗ₜ[A] Submodule.Quotient.mk x) =
+      Submodule.Quotient.mk
+        ⟨a ⊗ₜ[A] (x : M), Submodule.tmul_mem_baseChange_of_mem a x.property⟩ := by
+  rw [← LinearEquiv.eq_symm_apply, baseChangeGrEquiv_symm_mk, baseChangeGrMap_tmul]
 
 end BaseChangeGrMap
 

@@ -85,9 +85,7 @@ private theorem nonempty_baseChange_gradedPiece_equiv {i : ℕ}
   -- The steps of the `I A'`-adic filtration are the spans of those of the `I`-adic one.
   have hN (k : ℕ) : F'.N k = (F.N k).baseChange A' := by
     rw [hF', hF, Submodule.baseChange_pow_smul_top]
-  exact ⟨((F.baseChangeGrMap hinj).quotKerEquivOfSurjective
-      (F.baseChangeGrMap_surjective hinj)).symm ≪≫ₗ
-    Submodule.quotEquivOfEq _ _ (F.ker_baseChangeGrMap hinj) ≪≫ₗ
+  exact ⟨F.baseChangeGrEquiv hinj ≪≫ₗ
     Submodule.subquotientEquivOfEq _ _ _ _ (hN (i + 1)).symm (hN i).symm⟩
 
 /-- The fibre of the `i`-th graded piece of the `I`-adic filtration of `M` at a prime containing `I`

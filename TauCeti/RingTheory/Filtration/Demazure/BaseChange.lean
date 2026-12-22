@@ -26,7 +26,7 @@ finite projective `A ⧸ I`-module, so `A' ⊗[A] N (i + 1) → A' ⊗[A] N i` s
 (`Ideal.Filtration.lTensor_inclusion_injective`), and therefore so does
 `A' ⊗[A] N i → A' ⊗[A] M` (`Ideal.DemazureFiltration.lTensor_subtype_N_injective`). By right
 exactness of the tensor product, the `i`-th graded piece of the base change is then the base change
-`A' ⊗[A] (N i ⧸ N (i + 1))` of the `i`-th graded piece (`Ideal.Filtration.ker_baseChangeGrMap`), so
+`A' ⊗[A] (N i ⧸ N (i + 1))` of the `i`-th graded piece (`Ideal.Filtration.baseChangeGrEquiv`), so
 modulo `I A'` it is the base change of a finite projective `A ⧸ I`-module along
 `A ⧸ I → A' ⧸ I A'`: finite projective of the same rank `#{j | i < μ j}` at every prime. Without the
 hypothesis `A' ⊗[A] N i → A' ⊗[A] M` can fail to be injective, so `N i A'` need not be
@@ -105,8 +105,7 @@ omit hI in
 of the `i`-th graded piece of `F` is, modulo `I A'`, finite projective of rank `#{j | i < μ j}`
 at every prime. Stated for an arbitrary ambient module, to be applied to `A' ⊗[A] M`. -/
 private theorem residue_gr {M' : Type*} [AddCommGroup M'] [Module A' M'] {X Y : Submodule A' M'}
-    (i : ℕ) (Ψ : X →ₗ[A'] A' ⊗[A] (↥(F.N i) ⧸ (F.N (i + 1)).comap (F.N i).subtype))
-    (hΨ : Surjective Ψ) (hker : LinearMap.ker Ψ = Y.comap X.subtype) :
+    (i : ℕ) (e : A' ⊗[A] F.GradedPiece i ≃ₗ[A'] ↥X ⧸ Y.comap X.subtype) :
     Module.Finite (A' ⧸ I.map (algebraMap A A'))
         ((A' ⧸ I.map (algebraMap A A')) ⊗[A'] (↥X ⧸ Y.comap X.subtype)) ∧
       Module.Projective (A' ⧸ I.map (algebraMap A A'))
@@ -115,9 +114,8 @@ private theorem residue_gr {M' : Type*} [AddCommGroup M'] [Module A' M'] {X Y : 
         ((A' ⧸ I.map (algebraMap A A')) ⊗[A'] (↥X ⧸ Y.comap X.subtype)) 𝔭 = #{j | i < μ j} := by
   -- The graded piece is `A' ⊗[A] gr`, so its reduction is `(A' ⧸ I A') ⊗[A] gr`, and `A' ⧸ I A'`
   -- is an `A`-algebra killed by `I`.
-  let e := (Submodule.quotEquivOfEq _ _ hker.symm).trans (Ψ.quotKerEquivOfSurjective hΨ)
   let R' := A' ⧸ I.map (algebraMap A A')
-  let E := AlgebraTensorModule.congr (LinearEquiv.refl R' R') e ≪≫ₗ
+  let E := AlgebraTensorModule.congr (LinearEquiv.refl R' R') e.symm ≪≫ₗ
     AlgebraTensorModule.cancelBaseChange A A' R' R' (F.GradedPiece i)
   obtain ⟨_, _, hrank⟩ := F.finite_projective_rankAtStalk_gradedPiece R' (fun a ha ↦ by
     rw [RingHom.mem_ker, IsScalarTower.algebraMap_apply A A' R', Ideal.Quotient.algebraMap_eq,
@@ -132,9 +130,8 @@ variable (A') in
 a Demazure filtration of type `μ` on `A' ⊗[A] M` for the ideal `I A'`. -/
 noncomputable def baseChange : (I.map (algebraMap A A')).DemazureFiltration μ (A' ⊗[A] M) :=
   -- The graded pieces are the base changed ones, so they are finite projective of the right rank.
-  have hgr i := F.residue_gr i _
-    (F.toFiltration.baseChangeGrMap_surjective (F.lTensor_subtype_N_injective hI i))
-    (F.toFiltration.ker_baseChangeGrMap (F.lTensor_subtype_N_injective hI i))
+  have hgr i := F.residue_gr i
+    (F.toFiltration.baseChangeGrEquiv (F.lTensor_subtype_N_injective hI i))
   { N i := (F.N i).baseChange A'
     mono i := Submodule.baseChange_mono A' (F.mono i)
     smul_le i := by
