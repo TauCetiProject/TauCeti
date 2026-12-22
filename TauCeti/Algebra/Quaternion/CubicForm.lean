@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Quaternion.Discriminant
 -- `QuaternionAlgebra.reducedTrace_eq_of_algEquiv`, used for the invariance under algebra
 -- equivalences.
 import TauCeti.Algebra.Quaternion.AlgEquiv
+import TauCeti.LinearAlgebra.Matrix.Determinant.FinFour
 
 /-!
 # The cubic form of a quaternion algebra
@@ -33,11 +34,15 @@ discriminant is `-m(α₁, α₂, α₃)²`.
 
 * `QuaternionAlgebra.cubicForm_add_left`, `QuaternionAlgebra.cubicForm_smul_left` and their
   companions: the cubic form is trilinear.
+* `QuaternionAlgebra.cubicForm_swap_left` and its companions: exchanging two arguments changes the
+  sign of the cubic form.
+* `QuaternionAlgebra.cubicForm_mem_of_mem_span`: a submodule containing the cubic forms of the
+  triples from a set contains those of the triples from its span.
 * `QuaternionAlgebra.discr_one_cons`: `disc (1, x, y, z) = -m(x, y, z)²`.
 * `QuaternionAlgebra.cubicForm_i_j_k`: `m(i, j, k) = -c₃ (c₂² + 4 c₁)`, which is `-4ab` for
   `ℍ[R,a,b]`.
-* `QuaternionAlgebra.cubicForm_algEquiv`: algebra equivalences preserve the cubic form once `2` is
-  regular.
+* `QuaternionAlgebra.cubicForm_eq_of_algEquiv`: algebra equivalences preserve the cubic form once
+  `2` is regular.
 
 ## References
 
@@ -84,6 +89,16 @@ theorem cubicForm_self_left_right (x y : ℍ[R,c₁,c₂,c₃]) : cubicForm x y 
 theorem cubicForm_one_left (y z : ℍ[R,c₁,c₂,c₃]) : cubicForm 1 y z = 0 := by
   simp [cubicForm]
 
+/-- The cubic form vanishes when its second argument is `1`. -/
+@[simp]
+theorem cubicForm_one_mid (x z : ℍ[R,c₁,c₂,c₃]) : cubicForm x 1 z = 0 := by
+  simp [cubicForm]
+
+/-- The cubic form vanishes when its third argument is `1`. -/
+@[simp]
+theorem cubicForm_one_right (x y : ℍ[R,c₁,c₂,c₃]) : cubicForm x y 1 = 0 := by
+  rw [cubicForm, mul_one, map_sub, reducedTrace_mul_comm, sub_self]
+
 @[simp]
 theorem cubicForm_zero_left (y z : ℍ[R,c₁,c₂,c₃]) : cubicForm 0 y z = 0 := by
   simp [cubicForm]
@@ -97,35 +112,41 @@ theorem cubicForm_zero_right (x y : ℍ[R,c₁,c₂,c₃]) : cubicForm x y 0 = 0
   simp [cubicForm]
 
 /-- The cubic form is additive in its first argument. -/
+@[simp]
 theorem cubicForm_add_left (x x' y z : ℍ[R,c₁,c₂,c₃]) :
     cubicForm (x + x') y z = cubicForm x y z + cubicForm x' y z := by
   simp only [cubicForm, add_mul, mul_add, sub_mul, map_add, map_sub]
   abel
 
 /-- The cubic form is additive in its second argument. -/
+@[simp]
 theorem cubicForm_add_mid (x y y' z : ℍ[R,c₁,c₂,c₃]) :
     cubicForm x (y + y') z = cubicForm x y z + cubicForm x y' z := by
   simp only [cubicForm, add_mul, mul_add, sub_mul, map_add, map_sub]
   abel
 
 /-- The cubic form is additive in its third argument. -/
+@[simp]
 theorem cubicForm_add_right (x y z z' : ℍ[R,c₁,c₂,c₃]) :
     cubicForm x y (z + z') = cubicForm x y z + cubicForm x y z' := by
   simp only [cubicForm, mul_add, map_add]
 
 /-- The cubic form is linear in its first argument, for a scalar `s` acting on `R`. -/
+@[simp]
 theorem cubicForm_smul_left {S : Type*} [CommSemiring S] [Algebra S R] (s : S)
     (x y z : ℍ[R,c₁,c₂,c₃]) : cubicForm (s • x) y z = s • cubicForm x y z := by
   rw [← algebraMap_smul R s x, ← algebraMap_smul R s (cubicForm x y z)]
   simp only [cubicForm, mul_smul_comm, smul_mul_assoc, ← smul_sub, map_smul]
 
 /-- The cubic form is linear in its second argument, for a scalar `s` acting on `R`. -/
+@[simp]
 theorem cubicForm_smul_mid {S : Type*} [CommSemiring S] [Algebra S R] (s : S)
     (x y z : ℍ[R,c₁,c₂,c₃]) : cubicForm x (s • y) z = s • cubicForm x y z := by
   rw [← algebraMap_smul R s y, ← algebraMap_smul R s (cubicForm x y z)]
   simp only [cubicForm, mul_smul_comm, smul_mul_assoc, ← smul_sub, map_smul]
 
 /-- The cubic form is linear in its third argument, for a scalar `s` acting on `R`. -/
+@[simp]
 theorem cubicForm_smul_right {S : Type*} [CommSemiring S] [Algebra S R] (s : S)
     (x y z : ℍ[R,c₁,c₂,c₃]) : cubicForm x y (s • z) = s • cubicForm x y z := by
   rw [← algebraMap_smul R s z, ← algebraMap_smul R s (cubicForm x y z)]
@@ -140,17 +161,65 @@ theorem cubicForm_smul {S : Type*} [CommSemiring S] [Algebra S R] (s : S) (x y z
   simp only [cubicForm, mul_smul_comm, smul_mul_assoc, ← smul_sub, map_smul, smul_eq_mul]
   ring
 
+/-- Exchanging the first two arguments of the cubic form changes its sign. -/
+theorem cubicForm_swap_left (x y z : ℍ[R,c₁,c₂,c₃]) : cubicForm y x z = -cubicForm x y z := by
+  have h := cubicForm_self_left (x + y) z
+  rw [cubicForm_add_left, cubicForm_add_mid, cubicForm_add_mid, cubicForm_self_left,
+    cubicForm_self_left, zero_add, add_zero] at h
+  exact eq_neg_of_add_eq_zero_right h
+
+/-- Exchanging the last two arguments of the cubic form changes its sign. -/
+theorem cubicForm_swap_right (x y z : ℍ[R,c₁,c₂,c₃]) : cubicForm x z y = -cubicForm x y z := by
+  have h := cubicForm_self_right x (y + z)
+  rw [cubicForm_add_mid, cubicForm_add_right, cubicForm_add_right, cubicForm_self_right,
+    cubicForm_self_right, zero_add, add_zero] at h
+  exact eq_neg_of_add_eq_zero_right h
+
+/-- Exchanging the first and last arguments of the cubic form changes its sign. -/
+theorem cubicForm_swap_left_right (x y z : ℍ[R,c₁,c₂,c₃]) :
+    cubicForm z y x = -cubicForm x y z := by
+  have h := cubicForm_self_left_right (x + z) y
+  rw [cubicForm_add_left, cubicForm_add_right, cubicForm_add_right, cubicForm_self_left_right,
+    cubicForm_self_left_right, zero_add, add_zero] at h
+  exact eq_neg_of_add_eq_zero_right h
+
+/-- The cubic forms of triples from the span of `s` lie in any submodule containing the cubic forms
+of triples from `s`. -/
+theorem cubicForm_mem_of_mem_span {S : Type*} [CommSemiring S] [Algebra S R]
+    {s : Set ℍ[R,c₁,c₂,c₃]} {N : Submodule S R}
+    (h : ∀ x ∈ s, ∀ y ∈ s, ∀ z ∈ s, cubicForm x y z ∈ N) {x y z : ℍ[R,c₁,c₂,c₃]}
+    (hx : x ∈ Submodule.span S s) (hy : y ∈ Submodule.span S s) (hz : z ∈ Submodule.span S s) :
+    cubicForm x y z ∈ N := by
+  induction hx using Submodule.span_induction with
+  | mem x hx =>
+    induction hy using Submodule.span_induction with
+    | mem y hy =>
+      induction hz using Submodule.span_induction with
+      | mem z hz => exact h x hx y hy z hz
+      | zero => simp
+      | add z z' _ _ h h' => rw [cubicForm_add_right]; exact add_mem h h'
+      | smul a z _ h => rw [cubicForm_smul_right]; exact N.smul_mem a h
+    | zero => simp
+    | add y y' _ _ h h' => rw [cubicForm_add_mid]; exact add_mem h h'
+    | smul a y _ h => rw [cubicForm_smul_mid]; exact N.smul_mem a h
+  | zero => simp
+  | add x x' _ _ h h' => rw [cubicForm_add_left]; exact add_mem h h'
+  | smul a x _ h => rw [cubicForm_smul_left]; exact N.smul_mem a h
+
 /-- **The discriminant of `1, x, y, z`** is minus the square of the cubic form:
 `disc (1, x, y, z) = -m(x, y, z)²`. -/
 theorem discr_one_cons (x y z : ℍ[R,c₁,c₂,c₃]) : discr ![1, x, y, z] = -cubicForm x y z ^ 2 := by
-  -- expand the `4 × 4` Gram determinant along its first row and compare coordinates
-  rw [discr_def, Matrix.det_succ_row_zero]
-  simp only [Fin.sum_univ_succ, Matrix.det_fin_three, Matrix.submatrix_apply, Matrix.of_apply,
-    Matrix.cons_val, Fin.succAbove, Fin.sum_univ_zero]
-  simp only [Fin.isValue, Fin.castSucc, Fin.succ, cubicForm, reducedTrace_apply, re_mul, imI_mul,
-    re_sub, imI_sub, one_mul, re_one, imI_one, mul_one, Fin.lt_def]
-  norm_num
+  -- expand the `4 × 4` Gram determinant and compare coordinates
+  rw [discr_def, Matrix.det_fin_four]
+  simp [cubicForm, reducedTrace_apply, re_mul, imI_mul]
   ring
+
+/-- If `disc (1, x, y, z) = c² disc (1, u, v, w)`, then `m(x, y, z) = ± c m(u, v, w)`. -/
+theorem cubicForm_eq_or_eq_neg_of_discr_one_cons_eq [NoZeroDivisors R] {c : R}
+    {x y z u v w : ℍ[R,c₁,c₂,c₃]} (h : discr ![1, x, y, z] = c ^ 2 * discr ![1, u, v, w]) :
+    cubicForm x y z = c * cubicForm u v w ∨ cubicForm x y z = -(c * cubicForm u v w) := by
+  rw [discr_one_cons, discr_one_cons, mul_neg, neg_inj, ← mul_pow] at h
+  exact sq_eq_sq_iff_eq_or_eq_neg.1 h
 
 /-- **The cubic form on `i, j, k`** is `-c₃ (c₂² + 4 c₁)`. -/
 theorem cubicForm_i_j_k :
@@ -167,7 +236,7 @@ theorem cubicForm_i_j_k_symbol (a b : R) :
   ring
 
 /-- **Algebra equivalences preserve the cubic form**, once `2` is regular. -/
-theorem cubicForm_algEquiv {d₁ d₂ d₃ : R} (h2 : IsRegular (2 : R))
+theorem cubicForm_eq_of_algEquiv {d₁ d₂ d₃ : R} (h2 : IsRegular (2 : R))
     (f : ℍ[R,c₁,c₂,c₃] ≃ₐ[R] ℍ[R,d₁,d₂,d₃]) (x y z : ℍ[R,c₁,c₂,c₃]) :
     cubicForm (f x) (f y) (f z) = cubicForm x y z := by
   simp only [cubicForm, ← map_mul, ← map_sub, reducedTrace_eq_of_algEquiv h2]
