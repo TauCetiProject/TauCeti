@@ -21,6 +21,9 @@ Suppose that the action fixes `T` pointwise. For a nonnegative weight `r ≠ 1`,
 determinant one on the sum of `T` and the part of `S` of weight `r` forces that
 part to vanish. This test needs no eigenbasis.
 
+If a smaller invariant subspace contains the part below one, the two determinants
+control the part above one. The comparison requires no choice of eigenbasis.
+
 ## References
 
 * G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
@@ -154,5 +157,88 @@ theorem eigenPart_eq_bot_of_det_restrict_eq_one [LinearOrder K] [IsStrictOrdered
   by_contra hne
   have : Nontrivial (F.eigenPart S (· = r)) := Submodule.nontrivial_iff_ne_bot.mpr hne
   exact hr ((pow_eq_one_iff_of_nonneg hr0 finrank_pos.ne').mp he)
+
+section Comparison
+
+variable [FiniteDimensional K V] {A : Submodule K V}
+
+private theorem det_restrict_sup_span_singleton (hd : ∀ y ∈ D, F y ∈ D)
+    {x : V} {r : K} (hx : x ∉ D) (he : x ∈ F.eigenspace r) :
+    ∃ h : ∀ y ∈ D ⊔ K ∙ x, F y ∈ D ⊔ K ∙ x,
+      LinearMap.det (F.restrict h) = LinearMap.det (F.restrict hd) * r := by
+  have h0 : x ≠ 0 := by rintro rfl; exact hx D.zero_mem
+  have hm (y) (hy : y ∈ K ∙ x) : F y = r • y :=
+    mem_eigenspace_iff.mp ((Submodule.span_singleton_le_iff_mem x _).mpr he hy)
+  have h₁ (y) (hy : y ∈ K ∙ x) : F y ∈ K ∙ x := by
+    rw [hm y hy]
+    exact Submodule.smul_mem _ _ hy
+  have h₂ : F.restrict h₁ = r • (1 : End K (K ∙ x)) :=
+    LinearMap.ext fun y ↦ Subtype.ext (hm _ y.property)
+  refine ⟨invtSubmodule.sup_mem (f := F) (p := D) (q := K ∙ x) hd h₁, ?_⟩
+  rw [det_restrict_eq_mul hd h₁ ((Submodule.disjoint_span_singleton' h0).mpr hx) rfl,
+    h₂, LinearMap.det_smul, map_one, finrank_span_singleton h0, pow_one, mul_one]
+
+variable [LinearOrder K] [IsStrictOrderedRing K]
+  (hs : A ≤ ⨆ r : K, F.eigenspace r) (ha : ∀ x ∈ A, F x ∈ A)
+  (hd : ∀ x ∈ D, F x ∈ D) (hda : D ≤ A) (hn : F.eigenPart A (· < 1) ≤ D)
+
+include hs hda hn
+
+/-- Let `D ≤ A` be invariant subspaces. Suppose the eigenspaces span `A` and `D` contains
+the part of `A` with eigenvalues below one. If the determinant on `D` is nonnegative,
+then the determinant on `A` is at least as large. -/
+theorem det_restrict_le_of_eigenPart_le (hp : 0 ≤ LinearMap.det (F.restrict hd)) :
+    LinearMap.det (F.restrict hd) ≤ LinearMap.det (F.restrict ha) := by
+  suffices ∀ n : ℕ, finrank K A ≤ finrank K D + n →
+      LinearMap.det (F.restrict hd) ≤ LinearMap.det (F.restrict ha) from
+    this (finrank K A) (Nat.le_add_left _ _)
+  intro n
+  induction n generalizing D with
+  | zero =>
+    intro h
+    have he := Submodule.eq_of_le_of_finrank_le hda (by simpa using h)
+    exact (det_restrict_congr hd ha he).le
+  | succ n ih =>
+    intro h
+    by_cases he : A ≤ D
+    · exact (det_restrict_congr hd ha (le_antisymm hda he)).le
+    by_contra! hlt
+    apply he
+    refine le_of_forall_mem_eigenspace hs ha ?_
+    intro r x hx hw
+    by_contra hx'
+    have hr : 1 ≤ r :=
+      le_of_not_gt fun hr ↦ hx' (hn (mem_eigenPart_of_mem_eigenspace hx hw hr))
+    obtain ⟨hb, heq⟩ := det_restrict_sup_span_singleton hd hx' hw
+    have hdb : D < D ⊔ K ∙ x := lt_of_le_of_ne le_sup_left fun he' ↦
+      hx' ((Submodule.span_singleton_le_iff_mem x D).mp (he' ▸ le_sup_right))
+    have hdim := Submodule.finrank_lt_finrank_of_lt hdb
+    have hba := sup_le hda ((Submodule.span_singleton_le_iff_mem x A).mpr hx)
+    have hl := ih hb hba (hn.trans le_sup_left)
+      (by rw [heq]; exact mul_nonneg hp (zero_le_one.trans hr)) (by omega)
+    rw [heq] at hl
+    exact hlt.not_ge ((le_mul_of_one_le_right hp hr).trans hl)
+
+/-- Under the same inclusion of the part below one, a positive determinant on `D` at least
+as large as that on `A` forces `D` to contain the part of `A` above one as well. -/
+theorem eigenPart_le_of_det_restrict_le (hp : 0 < LinearMap.det (F.restrict hd))
+    (hle : LinearMap.det (F.restrict ha) ≤ LinearMap.det (F.restrict hd)) :
+    F.eigenPart A (1 < ·) ≤ D := by
+  refine le_of_forall_mem_eigenspace ((F.eigenPart_le A _).trans hs)
+    (eigenPart_mem_invtSubmodule ha _) ?_
+  intro r x hx hw
+  by_contra hx'
+  have hr : 1 < r := by
+    by_contra h
+    exact hx' ((eq_zero_of_mem_eigenPart_of_mem_eigenspace hx hw h).symm ▸ D.zero_mem)
+  obtain ⟨hb, heq⟩ := det_restrict_sup_span_singleton hd hx' hw
+  have hA := F.eigenPart_le A (1 < ·) hx
+  have hba := sup_le hda ((Submodule.span_singleton_le_iff_mem x A).mpr hA)
+  have hl := det_restrict_le_of_eigenPart_le hs ha hb hba (hn.trans le_sup_left)
+    (by rw [heq]; exact mul_nonneg hp.le (zero_le_one.trans hr.le))
+  rw [heq] at hl
+  exact (lt_mul_of_one_lt_right hp hr).not_ge (hl.trans hle)
+
+end Comparison
 
 end Module.End
