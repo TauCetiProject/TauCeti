@@ -166,7 +166,8 @@ section IsIdempotentComplete
 
 variable [IsIdempotentComplete D]
 
-noncomputable instance : (toKaroubiEquivalence D).functor.Monoidal :=
+noncomputable instance toKaroubiEquivalenceFunctorMonoidal :
+    (toKaroubiEquivalence D).functor.Monoidal :=
   inferInstanceAs (toKaroubi D).Monoidal
 
 noncomputable instance toKaroubiEquivalenceInverseMonoidal :
