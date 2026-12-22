@@ -8,13 +8,13 @@ module
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Functions
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
-import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Beta.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.ParabolicCylinder
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
+import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
 
 /-!
 # Half-line integrals of Weber's function with an algebraic kernel
@@ -66,38 +66,25 @@ namespace TauCeti
 
 /-! ### The integral as a function of the base point -/
 
-/-- Near a point of the slit plane, the integrand `t^s e^{−t} (w + 2t)^p` is bounded, uniformly in
-`w`, by an integrable function of `t > 0`. -/
-private theorem exists_bound_cpow_mul_cexp_neg_mul_add_two_mul_cpow {s : ℂ} (p : ℂ)
-    (hs : -1 < s.re) {w₀ : ℂ} (hw₀ : w₀ ∈ slitPlane) :
-    ∃ u ∈ 𝓝 w₀, ∃ bound : ℝ → ℝ, Integrable bound (volume.restrict (Ioi 0)) ∧
-      ∀ᵐ t : ℝ ∂volume.restrict (Ioi 0), ∀ w ∈ u,
-        ‖(t : ℂ) ^ s * cexp (-t) * (w + 2 * t) ^ p‖ ≤ bound t := by
-  obtain ⟨c, hc, hcw⟩ := exists_pos_forall_mem_ball_mul_one_add_le_norm_add hw₀
-  set C := ‖w₀‖ + c + 2
-  set K := max (c ^ p.re) (C ^ p.re) * Real.exp (π * |p.im|)
-  refine ⟨Metric.ball w₀ c, Metric.ball_mem_nhds _ hc,
-    fun t ↦ K * (t ^ (s.re + 1 - 1) * (1 + t) ^ p.re * Real.exp (-(1 * t))),
-    (integrableOn_rpow_mul_one_add_rpow_mul_exp p.re (by linarith) one_pos).const_mul K, ?_⟩
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t) w hw
-  have hlow : c * (1 + t) ≤ ‖w + 2 * t‖ := by
-    have h : c * (1 + 2 * t) ≤ ‖w + 2 * t‖ := by
-      simpa [Real.coe_toNNReal, ht.le] using hcw w hw (2 * t).toNNReal
-    nlinarith
-  have hupp : ‖w + 2 * t‖ ≤ C * (1 + t) := by
-    have h : ‖w‖ ≤ ‖w₀‖ + c := by
-      linarith [norm_le_norm_add_norm_sub' w w₀, mem_ball_iff_norm.1 hw]
-    have h2 : ‖(2 * t : ℂ)‖ = 2 * t := by simp [abs_of_pos ht]
-    nlinarith [norm_add_le w (2 * t), norm_nonneg w₀]
-  have hpow := norm_cpow_le_max_rpow_mul_exp (by positivity) hlow hupp (abs_arg_le_pi _) p
-  rw [Real.mul_rpow hc.le (by positivity), Real.mul_rpow (by positivity) (by positivity),
-    ← max_mul_of_nonneg _ _ (by positivity)] at hpow
-  rw [norm_mul, norm_mul, norm_cpow_eq_rpow_re_of_pos ht, ← ofReal_neg, norm_exp_ofReal,
-    add_sub_cancel_right, one_mul]
-  calc t ^ s.re * Real.exp (-t) * ‖(w + 2 * t) ^ p‖
-      ≤ t ^ s.re * Real.exp (-t) *
-          (max (c ^ p.re) (C ^ p.re) * (1 + t) ^ p.re * Real.exp (π * |p.im|)) := by gcongr
-    _ = K * (t ^ s.re * (1 + t) ^ p.re * Real.exp (-t)) := by ring
+/-- Extract the scale factor to put the kernel in the slit-plane integral form. -/
+private theorem cpow_mul_cexp_neg_mul_add_two_mul_cpow (s p w : ℂ) (t : ℝ) :
+    (t : ℂ) ^ s * cexp (-t) * (w + 2 * t) ^ p =
+      2 ^ p * ((t : ℂ) ^ s * cexp (-t) * ((t : ℂ) + w / 2) ^ p) := by
+  rw [show w + 2 * t = ((2 : ℝ) : ℂ) * (t + w / 2) by push_cast; ring,
+    ofReal_mul_cpow zero_le_two, ofReal_ofNat]
+  ring
+
+/-- Integrability of the rescaled kernel at any point of the slit plane. -/
+private theorem integrableOn_cpow_mul_cexp_neg_mul_add_cpow {s w : ℂ} (p : ℂ)
+    (hs : -1 < s.re) (hw : w ∈ slitPlane) :
+    IntegrableOn (fun t : ℝ ↦ (t : ℂ) ^ s * cexp (-t) * ((t : ℂ) + w) ^ p) (Ioi 0) := by
+  refine (integrableOn_mul_ofReal_add_cpow_iff_norm_mul_one_add_rpow
+    (g := fun t ↦ (t : ℂ) ^ s * cexp (-t)) hw p).2 ⟨by fun_prop, ?_⟩
+  refine (integrableOn_rpow_mul_one_add_rpow_mul_exp (σ := s.re + 1) p.re
+    (by linarith) one_pos).congr_fun (fun t (ht : 0 < t) ↦ ?_) measurableSet_Ioi
+  dsimp only
+  rw [norm_mul, norm_cpow_eq_rpow_re_of_pos ht, ← ofReal_neg, norm_exp_ofReal,
+    add_sub_cancel_right, one_mul, mul_right_comm]
 
 /-- For `w` in the slit plane and every `p`, the integrand `t^s e^{−t} (w + 2t)^p` of DLMF 12.5.2
 and 12.5.3 is integrable on `(0, ∞)` exactly when `Re s > −1`. -/
@@ -120,78 +107,36 @@ theorem integrableOn_cpow_mul_cexp_neg_mul_add_two_mul_cpow_iff {s w : ℂ} (p :
     have h2 : (w + 2 * t) ^ p * (w + 2 * t) ^ (-p) = 1 := by
       rw [← cpow_add _ _ (slitPlane_ne_zero (hne ht)), add_neg_cancel, cpow_zero]
     linear_combination (t : ℂ) ^ s * (w + 2 * t) ^ p * (w + 2 * t) ^ (-p) * h1 + (t : ℂ) ^ s * h2
-  · obtain ⟨u, hu, bound, hbound, h⟩ :=
-      exists_bound_cpow_mul_cexp_neg_mul_add_two_mul_cpow p hs hw
-    exact hbound.mono' (by fun_prop) (h.mono fun t ht ↦ ht w (mem_of_mem_nhds hu))
-
-/-- The integral `∫₀^∞ t^s e^{−t} (w + 2t)^p dt` is holomorphic in `w` on the slit plane. For
-`Re s ≤ −1` it diverges, and its value is `0` by convention. -/
-private theorem differentiableOn_integral_cpow_mul_cexp_neg_mul_add_two_mul_cpow (s p : ℂ) :
-    DifferentiableOn ℂ
-      (fun w : ℂ ↦ ∫ t : ℝ in Ioi 0, (t : ℂ) ^ s * cexp (-t) * (w + 2 * t) ^ p) slitPlane := by
-  by_cases hs : -1 < s.re
-  · refine (analyticOnNhd_integral_of_dominated isOpen_slitPlane (fun w _ ↦ by fun_prop)
-      (fun w hw ↦ exists_bound_cpow_mul_cexp_neg_mul_add_two_mul_cpow p hs hw)
-      ?_).differentiableOn
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : 0 < t) w hw
-    have hne : w + 2 * t ∈ slitPlane := by
-      simpa using add_ofReal_mem_slitPlane hw (mul_nonneg zero_le_two ht.le)
-    exact ((differentiableAt_id.add_const _).cpow_const hne).const_mul _
-      |>.differentiableWithinAt
-  · exact (differentiableOn_const 0).congr fun w hw ↦ integral_undef
-      (mt (integrableOn_cpow_mul_cexp_neg_mul_add_two_mul_cpow_iff p hw).1 hs)
-
-/-- The substitution `t ↦ 2t/x²` in the Laplace integral of Tricomi's function at `x²/2`. -/
-private theorem integral_cexp_neg_sq_div_two_mul {x : ℝ} (hx : 0 < x) (s p : ℂ) :
-    ∫ t : ℝ in Ioi 0, cexp (-((x : ℂ) ^ 2 / 2 * t)) * (t : ℂ) ^ s * (1 + (t : ℂ)) ^ p =
-      2 ^ (s + 1) * (x : ℂ) ^ (-2 * (s + 1 + p)) *
-        ∫ t : ℝ in Ioi 0, (t : ℂ) ^ s * cexp (-t) * ((x : ℂ) ^ 2 + 2 * t) ^ p := by
-  have hb : 0 < x ^ 2 / 2 := by positivity
-  have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'
-  have hsq (q : ℂ) : ((x ^ 2 : ℝ) : ℂ) ^ q = (x : ℂ) ^ (2 * q) := by
-    simpa using ofReal_pow_cpow hx.le 2 q
-  have hhalf (q : ℂ) : ((x ^ 2 / 2 : ℝ) : ℂ) ^ q = (x : ℂ) ^ (2 * q) * 2 ^ (-q) := by
-    rw [← hsq, div_eq_mul_inv, ofReal_mul, ofReal_mul_cpow (by positivity), ofReal_inv,
-      ofReal_ofNat, inv_cpow _ _ (by simp [Real.pi_ne_zero.symm]), cpow_neg]
-  have h := integral_comp_mul_left_Ioi
-    (fun t : ℝ ↦ (t : ℂ) ^ s * cexp (-t) * ((x : ℂ) ^ 2 + 2 * t) ^ p) 0 hb
-  have hpt : ∀ t ∈ Ioi (0 : ℝ), ((x ^ 2 / 2 * t : ℝ) : ℂ) ^ s * cexp (-(x ^ 2 / 2 * t : ℝ)) *
-      ((x : ℂ) ^ 2 + 2 * (x ^ 2 / 2 * t : ℝ)) ^ p = (x : ℂ) ^ (2 * s) * 2 ^ (-s) *
-        (x : ℂ) ^ (2 * p) * (cexp (-((x : ℂ) ^ 2 / 2 * t)) * (t : ℂ) ^ s * (1 + (t : ℂ)) ^ p) := by
-    intro t _
-    rw [show (x : ℂ) ^ 2 + 2 * (x ^ 2 / 2 * t : ℝ) = (x ^ 2 : ℝ) * (1 + t) by push_cast; ring,
-      ofReal_mul_cpow (by positivity), hsq, ofReal_mul, ofReal_mul_cpow hb.le, hhalf]
-    push_cast
-    ring
-  rw [mul_zero, setIntegral_congr_fun measurableSet_Ioi hpt, integral_const_mul, real_smul] at h
-  have h2 : (2 : ℂ) ^ (s + 1) * 2 ^ (-s) = 2 := by
-    rw [← cpow_add _ _ two_ne_zero, add_neg_cancel_comm, cpow_one]
-  have hxp :
-      (x : ℂ) ^ (-2 * (s + 1 + p)) * ((x : ℂ) ^ (2 * s) * (x : ℂ) ^ (2 * p) * x ^ 2) = 1 := by
-    rw [← cpow_ofNat x 2, ← cpow_add _ _ hx0, ← cpow_add _ _ hx0, ← cpow_add _ _ hx0,
-      show -2 * (s + 1 + p) + (2 * s + 2 * p + 2) = 0 by ring, cpow_zero]
-  set J := ∫ t : ℝ in Ioi 0, (t : ℂ) ^ s * cexp (-t) * ((x : ℂ) ^ 2 + 2 * t) ^ p
-  have hJ : J = x ^ 2 / 2 * (((x ^ 2 / 2)⁻¹ : ℝ) * J) := by
-    push_cast
-    field_simp
-  rw [hJ, ← h]
-  linear_combination (-(∫ t : ℝ in Ioi 0, cexp (-((x : ℂ) ^ 2 / 2 * t)) * (t : ℂ) ^ s *
-    (1 + (t : ℂ)) ^ p)) * (hxp + (x : ℂ) ^ (-2 * (s + 1 + p)) *
-      ((x : ℂ) ^ (2 * s) * (x : ℂ) ^ (2 * p) * x ^ 2) / 2 * h2)
+  · have hw' : w / 2 ∈ slitPlane := by simpa using div_ofReal_mem_slitPlane hw zero_lt_two
+    simp_rw [cpow_mul_cexp_neg_mul_add_two_mul_cpow]
+    exact (integrableOn_cpow_mul_cexp_neg_mul_add_cpow p hs hw').const_mul _
 
 /-- Tricomi's function at `x²/2`, for `x > 0`, as an integral against `(x² + 2t)^{b−a−1}`. -/
 private theorem two_cpow_neg_mul_kummerU_sq_div_two {x : ℝ} (hx : 0 < x) {a : ℂ} (b : ℂ)
     (ha : 0 < a.re) :
     2 ^ (-a) * kummerU a b ((x : ℂ) ^ 2 / 2) = (x : ℂ) ^ (2 - 2 * b) / Gamma a *
       ∫ t : ℝ in Ioi 0, (t : ℂ) ^ (a - 1) * cexp (-t) * ((x : ℂ) ^ 2 + 2 * t) ^ (b - a - 1) := by
-  have h2 : (2 : ℂ) ^ (-a) * 2 ^ a = 1 := by
-    rw [← cpow_add _ _ two_ne_zero, neg_add_cancel, cpow_zero]
-  rw [kummerU_eq_integral ha (by rw [← ofReal_pow]; norm_cast; positivity),
-    integral_cexp_neg_sq_div_two_mul hx, sub_add_cancel,
-    show -2 * (a + (b - a - 1)) = 2 - 2 * b by ring]
-  linear_combination (x : ℂ) ^ (2 - 2 * b) / Gamma a *
-    (∫ t : ℝ in Ioi 0, (t : ℂ) ^ (a - 1) * cexp (-t) *
-      ((x : ℂ) ^ 2 + 2 * t) ^ (b - a - 1)) * h2
+  have h := cpow_mul_laplaceU_eq_integral (a - 1) (b - a - 1)
+    (show 0 < x ^ 2 / 2 by positivity)
+  have he : ((x ^ 2 / 2 : ℝ) : ℂ) ^ (b - 1) = (x : ℂ) ^ (2 * (b - 1)) * 2 ^ (-(b - 1)) := by
+    rw [div_eq_mul_inv, ofReal_mul, ofReal_mul_cpow (by positivity), ofReal_inv,
+      ofReal_ofNat, inv_cpow _ _ (by simp [Real.pi_ne_zero.symm]), cpow_neg]
+    simp only [ofReal_pow, ofReal_pow_cpow hx.le, Nat.cast_ofNat]
+  rw [show a - 1 + (b - a - 1) + 1 = b - 1 by ring, he] at h
+  push_cast at h
+  rw [kummerU_eq_integral ha (by rw [← ofReal_pow]; norm_cast; positivity)]
+  simp_rw [cpow_mul_cexp_neg_mul_add_two_mul_cpow, integral_const_mul]
+  conv_rhs at h =>
+    simp only [mul_comm (cexp (-_)) (_ ^ (a - 1)), add_comm ((x : ℂ) ^ 2 / 2) _]
+  rw [← h]
+  have hx0 := ofReal_ne_zero.mpr hx.ne'
+  have hx1 : (x : ℂ) ^ (2 - 2 * b) * (x : ℂ) ^ (2 * (b - 1)) = 1 := by
+    rw [← cpow_add _ _ hx0, show 2 - 2 * b + 2 * (b - 1) = 0 by ring, cpow_zero]
+  have h2 : (2 : ℂ) ^ (b - a - 1) * 2 ^ (-(b - 1)) = 2 ^ (-a) := by
+    rw [← cpow_add _ _ two_ne_zero, show b - a - 1 + -(b - 1) = -a by ring]
+  rw [← h2, ← mul_one ((2 : ℂ) ^ (b - a - 1) * 2 ^ (-(b - 1)))]
+  conv_lhs => lhs; rhs; rw [← hx1]
+  ring
 
 /-! ### Weber's function -/
 
@@ -205,9 +150,21 @@ private theorem eq_mul_integral_cpow_of_ofReal {f g : ℂ → ℂ} (hf : Differe
     f z = g z * ∫ t : ℝ in Ioi 0, (t : ℂ) ^ s * cexp (-t) * (z ^ 2 + 2 * t) ^ p := by
   have hsq : MapsTo (fun z : ℂ ↦ z ^ 2) {z | 0 < z.re} slitPlane := fun z hz ↦ by
     simpa only [sq] using mul_mem_slitPlane_of_re_pos hz hz
+  have hd : DifferentiableOn ℂ
+      (fun w : ℂ ↦ ∫ t : ℝ in Ioi 0, (t : ℂ) ^ s * cexp (-t) * (w + 2 * t) ^ p) slitPlane := by
+    by_cases hs : -1 < s.re
+    · simp_rw [cpow_mul_cexp_neg_mul_add_two_mul_cpow, integral_const_mul]
+      have h₁ : (1 : ℂ) ∈ slitPlane := by simp
+      have hd := differentiableOn_integral_mul_ofReal_add_cpow
+        (g := fun t ↦ (t : ℂ) ^ s * cexp (-t)) h₁
+        (integrableOn_cpow_mul_cexp_neg_mul_add_cpow p hs h₁)
+      exact (hd.comp (f := fun w ↦ w / 2) (by fun_prop)
+        (fun w hw ↦ by simpa using div_ofReal_mem_slitPlane hw zero_lt_two)).const_mul _
+    · exact (differentiableOn_const 0).congr fun w hw ↦ integral_undef
+        (mt (integrableOn_cpow_mul_cexp_neg_mul_add_two_mul_cpow_iff p hw).1 hs)
   refine hf.differentiableOn.eqOn_of_frequently_ofReal_eq (Ω := {z | 0 < z.re}) (t₀ := 1)
     (hg.differentiableOn.mul
-      ((differentiableOn_integral_cpow_mul_cexp_neg_mul_add_two_mul_cpow s p).comp
+      (hd.comp
         (by fun_prop) hsq))
     (isOpen_lt continuous_const continuous_re) (convex_halfSpace_re_gt 0).isPreconnected
     (by simp) ?_ hz
