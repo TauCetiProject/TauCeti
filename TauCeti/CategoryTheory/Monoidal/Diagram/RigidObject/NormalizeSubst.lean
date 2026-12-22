@@ -20,19 +20,20 @@ The substitution comparison `WindingWord.evalSubstIso` evaluates each replacing 
 dual level of its occurrence. Its compatibility with duality is the main step: with respect to the
 nested pairings of `WindingWord.rightDualExactPairing`, the mate of its inverse at a word `L` is the
 comparison at `L.rightDual`, and dually for left duals. Its inputs are the analogous mate
-identities for the level comparisons `WindingWord.evalDualPowIso`.
+identities for the level comparisons `WindingWord.evalDualPowIso`
+(`TauCeti.WindingWord.rightMate_evalDualPowIso_inv`, in the file on nested pairings).
 
 ## Main results
 
-* `TauCeti.WindingWord.rightMate_evalDualPowIso_inv`: raising the level of a dual power by one is
-  the mate of the inverse level comparison.
 * `TauCeti.WindingWord.rightMate_evalSubstIso_inv` and
   `TauCeti.WindingWord.leftMate_evalSubstIso_inv`: substitution is compatible with the nested
   right and left pairings.
 * `TauCeti.WindingWord.evalRightDualIso_hom_comp_evalSubstIso_hom` and
   `TauCeti.WindingWord.evalLeftDualIso_hom_comp_evalSubstIso_hom`: the substitution comparison
   commutes with the comparisons between chosen duals and dual words.
-* `TauCeti.RigidObject.normalizeIso_subst_hom`: normalization commutes with substitution.
+* `TauCeti.RigidObject.normalizeIso_subst`: normalization commutes with substitution, with the
+  component forms `TauCeti.RigidObject.normalizeIso_subst_hom` and
+  `TauCeti.RigidObject.normalizeIso_subst_inv`.
 
 The winding convention follows Joyal and Street, *Planar diagrams and tensor algebra*, §2.
 -/
@@ -53,102 +54,6 @@ variable {α : Type w} {β : Type w'}
 
 open ExactPairing
 
-/-- For `k ≥ 0`, the mate of the inverse comparison of the `k`-th dual power is the comparison of
-the `(k + 1)`-th dual power. -/
-theorem rightMate_evalRightDualPowIso_inv (g : β → C) (k : ℕ) (W : WindingWord β) :
-    rightMate (HasRightDual.exact (X := iteratedRightDual k (eval g W)))
-        (rightDualExactPairing g (dualPow k W)) (evalRightDualPowIso g k W).inv =
-      eqToHom (congrArg (eval g) (dualPow_add_one (k : ℤ) W).symm) ≫
-        (evalRightDualPowIso g (k + 1) W).hom := by
-  rw [evalRightDualPowIso_succ]
-  simp only [Iso.trans_hom, eqToIso.hom, Iso.symm_hom, Iso.rightAdjointMate_hom,
-    evalRightDualIso_eq_rightDualIso, rightDualIso_inv, rightAdjointMate_eq_rightMate]
-  rw [← comp_rightMate, Category.comp_id]
-  exact ((eqToHom_trans_assoc _ _ _).trans
-    ((congrArg (· ≫ _) (eqToHom_refl _ _)).trans (Category.id_comp _))).symm
-
-/-- The mate of the inverse `(m + 1)`-fold left dual comparison, with respect to the chosen left
-dual pairing and the nested left pairing, is the `m`-fold left dual comparison. -/
-theorem rightMate_evalLeftDualPowIso_succ_inv (g : β → C) (m : ℕ) (W : WindingWord β) :
-    rightMate (HasLeftDual.exact (Y := iteratedLeftDual m (eval g W)))
-        (leftDualExactPairing g (dualPow (-(m : ℤ)) W))
-        ((evalLeftDualPowIso g (m + 1) W).inv ≫
-          eqToHom (congrArg (eval g) (by
-            rw [show -((m + 1 : ℕ) : ℤ) = -(m : ℤ) - 1 by omega, dualPow_sub_one]))) =
-      (evalLeftDualPowIso g m W).hom := by
-  rw [evalLeftDualPowIso_succ]
-  simp only [Iso.trans_inv, eqToIso.inv, Iso.symm_inv, Iso.leftAdjointMate_inv,
-    evalLeftDualIso_eq_leftDualIso, leftDualIso_hom, leftAdjointMate_eq_leftMate,
-    Category.assoc, eqToHom_trans, eqToHom_refl, Category.comp_id]
-  rw [← comp_leftMate, Category.id_comp, rightMate_leftMate]
-
-/-- The previous statement, with the chosen left dual pairing replaced by the pairing of the
-iterated duals at levels `-(m + 1)` and `-m`. -/
-private theorem rightMate_iteratedDualExactPairing_negSucc_evalLeftDualPowIso_inv (g : β → C)
-    (m : ℕ) (W : WindingWord β) :
-    rightMate (iteratedDualExactPairing (.negSucc m) (eval g W))
-      (leftDualExactPairing g (dualPow (-(m : ℤ)) W))
-      ((evalLeftDualPowIso g (m + 1) W).inv ≫ eqToHom (congrArg (eval g) (by
-        rw [show -((m + 1 : ℕ) : ℤ) = -(m : ℤ) - 1 by omega, dualPow_sub_one]))) =
-      (evalLeftDualPowIso g m W).hom ≫ eqToHom (by cases m <;> rfl) := by
-  have hN := rightMate_evalLeftDualPowIso_succ_inv g m W
-  -- After unfolding `iteratedDualExactPairing`, the source objects of the pairings agree with
-  -- those in `hN` only up to unfolding `iteratedDual`, so `hN` is rewritten with `erw`.
-  cases m with
-  | zero =>
-    rw [iteratedDualExactPairing_negSucc_zero]
-    erw [hN]
-    exact (Category.comp_id _).symm.trans (congrArg _ (eqToHom_refl _ _).symm)
-  | succ j =>
-    rw [iteratedDualExactPairing_negSucc_succ]
-    erw [hN]
-    exact (Category.comp_id _).symm.trans (congrArg _ (eqToHom_refl _ _).symm)
-
-/-- For negative levels, the mate of the inverse comparison of a dual power at level `n` is the
-comparison at level `n + 1`. -/
-theorem rightMate_evalDualPowIso_negSucc_inv (g : β → C) (m : ℕ) (W : WindingWord β) :
-    rightMate (iteratedDualExactPairing (.negSucc m) (eval g W))
-        (rightDualExactPairing g (dualPow (.negSucc m) W)) (evalDualPowIso g (.negSucc m) W).inv =
-      eqToHom (congrArg (eval g) (dualPow_add_one (.negSucc m) W).symm) ≫
-        (evalDualPowIso g (.negSucc m + 1) W).hom := by
-  have hD : dualPow (.negSucc m) W = leftDual (dualPow (-(m : ℤ)) W) := by
-    rw [← dualPow_sub_one]; congr 1; omega
-  rw [rightMate_rightDualExactPairing_congr _ g hD]
-  have key := comp_rightMate (iteratedDualExactPairing (.negSucc m) (eval g W))
-    (leftDualExactPairing g (dualPow (-(m : ℤ)) W))
-    (rightDualExactPairing g (leftDual (dualPow (-(m : ℤ)) W)))
-    ((evalDualPowIso g (.negSucc m) W).inv ≫ eqToHom (congrArg (eval g) hD)) (𝟙 _)
-  rw [Category.comp_id] at key
-  rw [key, rightMate_leftDualExactPairing_id]
-  have hinv : (evalDualPowIso g (.negSucc m) W).inv ≫ eqToHom (congrArg (eval g) hD) =
-      (evalLeftDualPowIso g (m + 1) W).inv ≫ eqToHom (congrArg (eval g) (by
-        rw [show -((m + 1 : ℕ) : ℤ) = -(m : ℤ) - 1 by omega, dualPow_sub_one])) := by
-    simp
-  erw [hinv]
-  have hN' := rightMate_iteratedDualExactPairing_negSucc_evalLeftDualPowIso_inv g m W
-  erw [hN']
-  rw [evalDualPowIso_negSucc_add_one_hom]
-  exact (eqToHom_trans_assoc _ _ _).trans (eqToHom_trans_assoc _ _ _).symm
-
-/-- With respect to the pairing of the iterated duals at levels `n` and `n + 1` and the nested
-pairing of the dual power word, the mate of the inverse comparison at level `n` is the
-comparison at level `n + 1`. -/
-theorem rightMate_evalDualPowIso_inv (g : β → C) (n : ℤ) (W : WindingWord β) :
-    rightMate (iteratedDualExactPairing n (eval g W)) (rightDualExactPairing g (dualPow n W))
-        (evalDualPowIso g n W).inv =
-      eqToHom (congrArg (eval g) (dualPow_add_one n W).symm) ≫
-        (evalDualPowIso g (n + 1) W).hom := by
-  cases n with
-  | ofNat k =>
-    simp only [Int.ofNat_eq_natCast]
-    rw [evalDualPowIso_hom_congr g (Int.natCast_succ k).symm, evalDualPowIso_natCast,
-      evalDualPowIso_natCast, iteratedDualExactPairing_natCast]
-    erw [rightMate_evalRightDualPowIso_inv]
-    rw [eqToHom_trans_assoc]
-    congr 1
-    exact (Category.comp_id _).symm.trans (congrArg _ (eqToHom_refl _ _).symm)
-  | negSucc m => exact rightMate_evalDualPowIso_negSucc_inv g m W
-
 /-- Substitution is compatible with the nested pairings: with respect to them, the mate of the
 inverse substitution comparison of `L` is the substitution comparison of `L.rightDual`. -/
 theorem rightMate_evalSubstIso_inv (g : β → C) (F : α → WindingWord β) (L : WindingWord α) :
@@ -159,7 +64,9 @@ theorem rightMate_evalSubstIso_inv (g : β → C) (F : α → WindingWord β) (L
   induction L with
   | nil =>
     rw [rightMate_rightDualExactPairing_congr _ g (subst_nil F), rightDualExactPairing_nil,
-      rightDualExactPairing_nil, evalSubstIso_hom_congr g F rightDual_nil]
+      rightDualExactPairing_nil, dcongr_arg (fun L ↦ (evalSubstIso g F L).hom) rightDual_nil]
+    -- The unfolded pairings of the empty word pair `𝟙_ C`, which is `eval _ []` only by unfolding
+    -- `eval`, so the mate lemmas and `eqToHom_refl` are rewritten with `erw`.
     erw [rightMate_exactPairingCongrRight_left, rightMate_exactPairingCongrRight_right]
     simp only [evalSubstIso_nil, eqToIso.inv, eqToIso.hom, eqToHom_trans, Category.assoc]
     erw [eqToHom_refl, rightMate_id]
@@ -171,6 +78,9 @@ theorem rightMate_evalSubstIso_inv (g : β → C) (F : α → WindingWord β) (L
       simp
     rw [rightMate_rightDualExactPairing_congr _ g (subst_cons F p L), hs,
       rightDualExactPairing_cons]
+    -- The unfolded pairing of `p :: L` has left member `iteratedDual _ _ ⊗ eval _ L`, which is
+    -- `eval _ (p :: L)` only by unfolding `eval`; the mate lemmas, and below the components of
+    -- `whiskerLeftIso` and the singleton comparison, are therefore rewritten with `erw`.
     erw [rightMate_exactPairingCongrRight_left]
     erw [comp_rightMate (pY := @ExactPairing.tensor C _ _ _ _ _ _
       (rightDualExactPairing g (dualPow p.2 (F p.1))) (rightDualExactPairing g (subst F L))),
@@ -178,11 +88,11 @@ theorem rightMate_evalSubstIso_inv (g : β → C) (F : α → WindingWord β) (L
     refine Eq.trans (Category.assoc _ _ _).symm ?_
     refine (Iso.comp_inv_eq _).mpr ?_
     simp only [Iso.trans_hom, eqToIso.hom]
-    rw [Category.assoc, evalAppendIso_hom_comp_eqToHom_comp_tensorHom
+    rw [Category.assoc, evalAppendIso_hom_comp_eqToHom_comp_tensorHom_eqToHom_comp
       (hA := (subst_rightDual F L).symm) (hB := (dualPow_add_one _ _).symm),
-      evalSubstIso_hom_congr g F (rightDual_cons p L)]
+      dcongr_arg (fun L ↦ (evalSubstIso g F L).hom) (rightDual_cons p L)]
     simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
-    rw [reassoc_of% evalSubstIso_append_hom]
+    rw [evalSubstIso_append_hom_assoc]
     erw [whiskerLeftIso_hom, tensorHom_comp_whiskerLeft,
       evalSubstIso_singleton_hom_comp_rightUnitor_hom]
     rw [evalAppendIso_hom_comp_tensorHom_eqToHom_comp (hB := by simp)]
@@ -239,7 +149,7 @@ theorem leftMate_evalSubstIso_inv (g : β → C) (F : α → WindingWord β) (L 
   rw [h₁, h₂, rightMate_leftDualExactPairing_id, rightMate_rightDualExactPairing_leftDual_id,
     rightMate_rightDualExactPairing_eqToHom_comp (hA := (subst_leftDual F L).symm),
     rightMate_evalSubstIso_hom,
-    evalSubstIso_inv_congr g F (rightDual_leftDual L)]
+    dcongr_arg (fun L ↦ (evalSubstIso g F L).inv) (rightDual_leftDual L)]
   simp
 
 /-- The substitution comparison commutes with the comparisons between chosen left duals and left
@@ -270,8 +180,11 @@ private theorem normalizeIso_subst_hom_of (g : β → C) (F : α → RigidObject
       eqToHom (eval_subst g F (of a)) ≫ (normalizeIso (fun a ↦ eval g (F a)) (of a)).hom ≫
         (WindingWord.evalIso (fun a ↦ normalizeIso g (F a)) (of a).normalize).hom := by
   rw [WindingWord.evalIso_hom_congr _ (normalize_of a),
-    WindingWord.evalSubstIso_hom_congr g _ (normalize_of a)]
-  -- `(of a).subst F` is `F a` only by unfolding `subst`, which `rw` cannot see through.
+    dcongr_arg (fun L ↦ (WindingWord.evalSubstIso g (fun a ↦ (F a).normalize) L).hom)
+      (normalize_of a)]
+  -- `(of a).subst F` is `F a` by `subst_of`, but rewriting it with `rw` would break the types of
+  -- the transports that follow, whose endpoints mention `(of a).subst F`; `change` restates the
+  -- first factor at the unfolded spelling instead.
   change (normalizeIso g (F a)).hom ≫ _ = _
   rw [WindingWord.evalSubstIso_singleton_hom, WindingWord.evalDualPowIso_zero]
   simp only [normalizeIso_of, Iso.trans_hom, Iso.symm_hom, eqToIso.hom,
@@ -300,13 +213,19 @@ private theorem normalizeIso_subst_hom_unit (g : β → C) (F : α → RigidObje
         (WindingWord.evalIso (fun a ↦ normalizeIso g (F a))
           (unit : RigidObject α).normalize).hom := by
   rw [WindingWord.evalIso_hom_congr _ normalize_unit,
-    WindingWord.evalSubstIso_hom_congr g _ normalize_unit]
+    dcongr_arg (fun L ↦ (WindingWord.evalSubstIso g (fun a ↦ (F a).normalize) L).hom)
+      normalize_unit]
   simp only [normalizeIso_unit, eqToIso.hom, WindingWord.evalSubstIso_nil,
     WindingWord.evalIso_nil, Iso.refl_hom]
-  -- `unit.subst F` is `unit` only by unfolding `subst`, which `rw` cannot see through.
+  -- `unit.subst F` is `unit` by `subst_unit`, but rewriting it with `rw` would break the types of
+  -- the transports that follow, whose endpoints mention `unit.subst F`; `change` restates the
+  -- first factor at the unfolded spelling instead.
   change (normalizeIso g .unit).hom ≫ _ = _
   rw [normalizeIso_unit, eqToIso.hom]
   simp only [eqToHom_trans_assoc, eqToHom_trans]
+  -- The identity on the right is typed at `eval (fun a ↦ eval g (F a)) []`, while its neighbours
+  -- see it at the definitionally equal `eval (fun a ↦ eval g (F a).normalize) []`, so `simp`
+  -- cannot remove it; the transports are merged and the identity dropped as a term.
   exact (eqToHom_trans _ _).trans ((eqToHom_trans _ _).symm.trans
     (congrArg (eqToHom _ ≫ ·) (Category.id_comp _).symm))
 
@@ -339,7 +258,8 @@ private theorem normalizeIso_subst_hom_tensor (g : β → C) (F : α → RigidOb
       eval g (subst F X) ⊗ eval g (subst F Y) = _ ⊗ _) ≫ _
   rw [normalizeIso_tensor, normalizeIso_tensor,
     WindingWord.evalIso_hom_congr _ (normalize_tensor X Y),
-    WindingWord.evalSubstIso_hom_congr g _ (normalize_tensor X Y)]
+    dcongr_arg (fun L ↦ (WindingWord.evalSubstIso g (fun a ↦ (F a).normalize) L).hom)
+      (normalize_tensor X Y)]
   have hs := WindingWord.evalSubstIso_append_hom g (fun a ↦ (F a).normalize) X.normalize
     Y.normalize
   rw [← Iso.eq_comp_inv] at hs
@@ -351,6 +271,27 @@ private theorem normalizeIso_subst_hom_tensor (g : β → C) (F : α → RigidOb
     ← WindingWord.evalAppendIso_inv_naturality_assoc,
     tensorHom_comp_tensorHom_assoc, Category.assoc, Category.assoc, ihX, ihY]
   simp only [← tensorHom_comp_tensorHom_assoc, eqToHom_tensorHom_eqToHom]
+
+/-- An instance of `normalizeIso_subst_hom` gives the corresponding equation of inverses; the
+dual cases use it for their induction hypothesis. -/
+private theorem normalizeIso_subst_inv_of_hom (g : β → C) (F : α → RigidObject β)
+    (X : RigidObject α)
+    (ih : (normalizeIso g (X.subst F)).hom ≫
+        eqToHom (congrArg (WindingWord.eval g) (normalize_subst F X)) ≫
+        (WindingWord.evalSubstIso g (fun a ↦ (F a).normalize) X.normalize).hom =
+      eqToHom (eval_subst g F X) ≫ (normalizeIso (fun a ↦ eval g (F a)) X).hom ≫
+        (WindingWord.evalIso (fun a ↦ normalizeIso g (F a)) X.normalize).hom) :
+    (WindingWord.evalSubstIso g (fun a ↦ (F a).normalize) X.normalize).inv ≫
+        eqToHom (congrArg (WindingWord.eval g) (normalize_subst F X)).symm ≫
+        (normalizeIso g (X.subst F)).inv =
+      (WindingWord.evalIso (fun a ↦ normalizeIso g (F a)) X.normalize).inv ≫
+        (normalizeIso (fun a ↦ eval g (F a)) X).inv ≫ eqToHom (eval_subst g F X).symm := by
+  simpa only [Iso.trans_inv, eqToIso.inv, Category.assoc] using
+    congrArg Iso.inv (Iso.ext ih : normalizeIso g (X.subst F) ≪≫
+      eqToIso (congrArg (WindingWord.eval g) (normalize_subst F X)) ≪≫
+      WindingWord.evalSubstIso g (fun a ↦ (F a).normalize) X.normalize =
+    eqToIso (eval_subst g F X) ≪≫ normalizeIso (fun a ↦ eval g (F a)) X ≪≫
+      WindingWord.evalIso (fun a ↦ normalizeIso g (F a)) X.normalize)
 
 /-- The `rightDual` case of `normalizeIso_subst_hom`. -/
 private theorem normalizeIso_subst_hom_rightDual (g : β → C) (F : α → RigidObject β)
@@ -365,12 +306,7 @@ private theorem normalizeIso_subst_hom_rightDual (g : β → C) (F : α → Rigi
         (WindingWord.evalSubstIso g (fun a ↦ (F a).normalize) X.rightDual.normalize).hom =
       eqToHom (eval_subst g F X.rightDual) ≫ (normalizeIso (fun a ↦ eval g (F a)) X.rightDual).hom ≫
         (WindingWord.evalIso (fun a ↦ normalizeIso g (F a)) X.rightDual.normalize).hom := by
-  have h := congrArg Iso.inv (Iso.ext ih : normalizeIso g (X.subst F) ≪≫
-      eqToIso (congrArg (WindingWord.eval g) (normalize_subst F X)) ≪≫
-      WindingWord.evalSubstIso g (fun a ↦ (F a).normalize) X.normalize =
-    eqToIso (eval_subst g F X) ≪≫ normalizeIso (fun a ↦ eval g (F a)) X ≪≫
-      WindingWord.evalIso (fun a ↦ normalizeIso g (F a)) X.normalize)
-  simp only [Iso.trans_inv, eqToIso.inv, Category.assoc] at h
+  have h := normalizeIso_subst_inv_of_hom g F X ih
   -- As in the tensor case, `X.rightDual.subst F` unfolds to `(X.subst F).rightDual` only
   -- definitionally, so the goal is restated at that spelling before rewriting.
   change (normalizeIso g (subst F X).rightDual).hom ≫
@@ -379,11 +315,12 @@ private theorem normalizeIso_subst_hom_rightDual (g : β → C) (F : α → Rigi
     eqToHom (id (eval_subst g F X.rightDual) : (eval g (subst F X))ᘁ = _) ≫ _
   rw [normalizeIso_rightDual, normalizeIso_rightDual,
     WindingWord.evalIso_hom_congr _ (normalize_rightDual X),
-    WindingWord.evalSubstIso_hom_congr g _ (normalize_rightDual X)]
+    dcongr_arg (fun L ↦ (WindingWord.evalSubstIso g (fun a ↦ (F a).normalize) L).hom)
+      (normalize_rightDual X)]
   dsimp only [eval_rightDual]
   simp only [Iso.trans_hom, Iso.rightAdjointMate_hom, Iso.symm_hom, eqToIso.hom,
     eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, Category.assoc]
-  rw [WindingWord.evalRightDualIso_hom_congr g (normalize_subst F X)]
+  rw [dcongr_arg (fun L ↦ (WindingWord.evalRightDualIso g L).hom) (normalize_subst F X)]
   simp only [eqToHom_trans_assoc, Category.assoc]
   rw [WindingWord.evalRightDualIso_hom_comp_evalSubstIso_hom_assoc,
     WindingWord.evalRightDualIso_hom_naturality_assoc,
@@ -404,12 +341,7 @@ private theorem normalizeIso_subst_hom_leftDual (g : β → C) (F : α → Rigid
         (WindingWord.evalSubstIso g (fun a ↦ (F a).normalize) X.leftDual.normalize).hom =
       eqToHom (eval_subst g F X.leftDual) ≫ (normalizeIso (fun a ↦ eval g (F a)) X.leftDual).hom ≫
         (WindingWord.evalIso (fun a ↦ normalizeIso g (F a)) X.leftDual.normalize).hom := by
-  have h := congrArg Iso.inv (Iso.ext ih : normalizeIso g (X.subst F) ≪≫
-      eqToIso (congrArg (WindingWord.eval g) (normalize_subst F X)) ≪≫
-      WindingWord.evalSubstIso g (fun a ↦ (F a).normalize) X.normalize =
-    eqToIso (eval_subst g F X) ≪≫ normalizeIso (fun a ↦ eval g (F a)) X ≪≫
-      WindingWord.evalIso (fun a ↦ normalizeIso g (F a)) X.normalize)
-  simp only [Iso.trans_inv, eqToIso.inv, Category.assoc] at h
+  have h := normalizeIso_subst_inv_of_hom g F X ih
   -- As in the right dual case, restate the goal at the unfolded spelling of the substitution.
   change (normalizeIso g (subst F X).leftDual).hom ≫
       eqToHom (congrArg (WindingWord.eval g) (id (normalize_subst F X.leftDual) :
@@ -417,11 +349,12 @@ private theorem normalizeIso_subst_hom_leftDual (g : β → C) (F : α → Rigid
     eqToHom (id (eval_subst g F X.leftDual) : (ᘁ(eval g (subst F X)) : C) = _) ≫ _
   rw [normalizeIso_leftDual, normalizeIso_leftDual,
     WindingWord.evalIso_hom_congr _ (normalize_leftDual X),
-    WindingWord.evalSubstIso_hom_congr g _ (normalize_leftDual X)]
+    dcongr_arg (fun L ↦ (WindingWord.evalSubstIso g (fun a ↦ (F a).normalize) L).hom)
+      (normalize_leftDual X)]
   dsimp only [eval_leftDual]
   simp only [Iso.trans_hom, Iso.leftAdjointMate_hom, Iso.symm_hom, eqToIso.hom,
     eqToHom_trans_assoc, eqToHom_refl, Category.id_comp, Category.assoc]
-  rw [WindingWord.evalLeftDualIso_hom_congr g (normalize_subst F X)]
+  rw [dcongr_arg (fun L ↦ (WindingWord.evalLeftDualIso g L).hom) (normalize_subst F X)]
   simp only [eqToHom_trans_assoc, Category.assoc]
   rw [WindingWord.evalLeftDualIso_hom_comp_evalSubstIso_hom_assoc,
     WindingWord.evalLeftDualIso_hom_naturality_assoc,
@@ -445,6 +378,27 @@ theorem normalizeIso_subst_hom (g : β → C) (F : α → RigidObject β) (X : R
   | tensor X Y ihX ihY => exact normalizeIso_subst_hom_tensor g F X Y ihX ihY
   | rightDual X ih => exact normalizeIso_subst_hom_rightDual g F X ih
   | leftDual X ih => exact normalizeIso_subst_hom_leftDual g F X ih
+
+/-- Normalization commutes with substitution, as an equation of isomorphisms: the normalization of
+`X.subst F`, followed by `normalize_subst` and the word-level substitution comparison
+`WindingWord.evalSubstIso`, is the identification `eval_subst`, followed by the normalization of
+`X` at the evaluated replacing objects and the normalizations of the replacing objects. -/
+theorem normalizeIso_subst (g : β → C) (F : α → RigidObject β) (X : RigidObject α) :
+    normalizeIso g (X.subst F) ≪≫
+        eqToIso (congrArg (WindingWord.eval g) (normalize_subst F X)) ≪≫
+        WindingWord.evalSubstIso g (fun a ↦ (F a).normalize) X.normalize =
+      eqToIso (eval_subst g F X) ≪≫ normalizeIso (fun a ↦ eval g (F a)) X ≪≫
+        WindingWord.evalIso (fun a ↦ normalizeIso g (F a)) X.normalize :=
+  Iso.ext (normalizeIso_subst_hom g F X)
+
+/-- Normalization commutes with substitution, for the inverse normalization comparisons. -/
+theorem normalizeIso_subst_inv (g : β → C) (F : α → RigidObject β) (X : RigidObject α) :
+    (WindingWord.evalSubstIso g (fun a ↦ (F a).normalize) X.normalize).inv ≫
+        eqToHom (congrArg (WindingWord.eval g) (normalize_subst F X)).symm ≫
+        (normalizeIso g (X.subst F)).inv =
+      (WindingWord.evalIso (fun a ↦ normalizeIso g (F a)) X.normalize).inv ≫
+        (normalizeIso (fun a ↦ eval g (F a)) X).inv ≫ eqToHom (eval_subst g F X).symm :=
+  normalizeIso_subst_inv_of_hom g F X (normalizeIso_subst_hom g F X)
 
 end RigidObject
 

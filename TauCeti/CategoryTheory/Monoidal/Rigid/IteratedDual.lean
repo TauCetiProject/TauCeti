@@ -483,23 +483,27 @@ the mate of the identity between them is a transport. -/
 theorem rightMate_iteratedDualLeftExactPairing_id (n : ℤ) (X : C) :
     rightMate (iteratedDualLeftExactPairing n X) (iteratedDualExactPairing (n - 1) X)
       (𝟙 _) = eqToHom (congrArg (fun k ↦ iteratedDual k X) (Int.sub_add_cancel n 1)) := by
+  -- The cases are those of the definitions of the two pairings. In each, the pairing at level
+  -- `n - 1` is first moved to the level spelled as in the definition; the unfolded pairings pair
+  -- `iteratedDual` objects that agree with the chosen duals only up to unfolding `iteratedDual`,
+  -- so the mate lemmas are rewritten with `erw`.
   match n with
   | .ofNat 0 =>
-    have h0 : (Int.ofNat 0 : ℤ) - 1 = Int.negSucc 0 := rfl
-    have h0' : Int.ofNat 0 = 0 := rfl
+    have h0 : (Int.ofNat 0 : ℤ) - 1 = Int.negSucc 0 := by rw [Int.ofNat_eq_natCast]; omega
+    have h0' : Int.ofNat 0 = 0 := by omega
     rw [h0', iteratedDualLeftExactPairing_zero]
     erw [rightMate_iteratedDualExactPairing_congr _ h0]
     rw [iteratedDualExactPairing_negSucc_zero, Category.id_comp]
     erw [eqToHom_refl, rightMate_id, Category.comp_id]
   | .ofNat (k + 1) =>
-    have hk : Int.ofNat (k + 1) = (k : ℤ) + 1 := rfl
+    have hk : Int.ofNat (k + 1) = (k : ℤ) + 1 := by rw [Int.ofNat_eq_natCast]; omega
     rw [hk, iteratedDualLeftExactPairing_natCast_add_one]
     erw [rightMate_iteratedDualExactPairing_congr _ (show (k : ℤ) + 1 - 1 = k by omega)]
     rw [iteratedDualExactPairing_natCast]
     erw [rightMate_exactPairingCongrLeft_left]
     simp
   | .negSucc j =>
-    have hj : Int.negSucc j - 1 = Int.negSucc (j + 1) := rfl
+    have hj : Int.negSucc j - 1 = Int.negSucc (j + 1) := by omega
     rw [iteratedDualLeftExactPairing_negSucc]
     erw [rightMate_iteratedDualExactPairing_congr _ hj]
     rw [iteratedDualExactPairing_negSucc_succ, Category.id_comp]

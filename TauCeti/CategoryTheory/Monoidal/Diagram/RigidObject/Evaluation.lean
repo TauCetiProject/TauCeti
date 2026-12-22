@@ -322,23 +322,8 @@ noncomputable def evalSubstIso (g : β → C) (F : α → WindingWord β) :
         evalAppendIso g (dualPow p.2 (F p.1)) (subst F L) ≪≫
         (evalDualPowIso g p.2 (F p.1) ⊗ᵢ evalSubstIso g F L) := (rfl)
 
-/-- The splitting of the evaluation of `L ++ M` only depends on `M` up to transport. -/
-theorem evalAppendIso_hom_congr_right (f : α → C) (L : WindingWord α) {M M' : WindingWord α}
-    (h : M = M') :
-    (evalAppendIso f L M).hom =
-      eqToHom (by rw [h]) ≫ (evalAppendIso f L M').hom ≫ eqToHom (by rw [h]) := by
-  subst h
-  simp
-
-/-- The splitting of the evaluation of `L ++ M` only depends on `L` up to transport. -/
-theorem evalAppendIso_hom_congr_left (f : α → C) {L L' : WindingWord α} (M : WindingWord α)
-    (h : L = L') :
-    (evalAppendIso f L M).hom =
-      eqToHom (by rw [h]) ≫ (evalAppendIso f L' M).hom ≫ eqToHom (by rw [h]) ▷ eval f M := by
-  subst h
-  simp
-
 /-- Splitting the evaluation of a triple concatenation is associative up to the associator. -/
+@[reassoc]
 theorem evalAppendIso_hom_assoc (f : α → C) (L M N : WindingWord α) :
     (evalAppendIso f (L ++ M) N).hom ≫ (evalAppendIso f L M).hom ▷ eval f N ≫
         (α_ (eval f L) (eval f M) (eval f N)).hom =
@@ -347,7 +332,7 @@ theorem evalAppendIso_hom_assoc (f : α → C) (L M N : WindingWord α) :
   simp only [evalAppendIso_eq_listTensorAppendIso]
   exact listTensorAppendIso_hom_assoc _ L M N
 
-/-- Splitting off `L` and then splitting `M ++ N` is splitting off `L ++ M` and then splitting
+/-- Splitting off `L` and then splitting `M ++ N` is splitting off `N` and then splitting
 `L ++ M`, followed by the associator. -/
 theorem evalAppendIso_hom_whiskerLeft_evalAppendIso_hom (f : α → C) (L M N : WindingWord α) :
     (evalAppendIso f L (M ++ N)).hom ≫ eval f L ◁ (evalAppendIso f M N).hom =
@@ -362,12 +347,14 @@ theorem evalAppendIso_hom_whiskerRight_evalAppendIso_hom (f : α → C) (L M N :
     (evalAppendIso f (L ++ M) N).hom ≫ (evalAppendIso f L M).hom ▷ eval f N =
       eqToHom (by rw [List.append_assoc]) ≫ (evalAppendIso f L (M ++ N)).hom ≫
         eval f L ◁ (evalAppendIso f M N).hom ≫ (α_ (eval f L) (eval f M) (eval f N)).inv := by
-  rw [← reassoc_of% evalAppendIso_hom_assoc, Iso.hom_inv_id, Category.comp_id]
+  rw [← evalAppendIso_hom_assoc_assoc, Iso.hom_inv_id, Category.comp_id]
 
 /-- Splitting off the empty word on the left is the inverse left unitor. -/
 theorem evalAppendIso_nil_hom (f : α → C) (M : WindingWord α) :
     (evalAppendIso f [] M).hom = (λ_ (eval f M)).inv ≫ eqToHom (by rw [eval_nil]) := by
   rw [evalAppendIso_nil, Iso.symm_hom]
+  -- The transport is from `𝟙_ C ⊗ eval f M` to `eval f [] ⊗ eval f M`, an identity only after
+  -- unfolding `eval f []` to `𝟙_ C`, so `eqToHom_refl` is rewritten with `erw`.
   erw [eqToHom_refl, Category.comp_id]
 
 /-- Splitting off the empty word on the right is the inverse right unitor. -/
@@ -378,13 +365,17 @@ theorem evalAppendIso_nil_right_hom (f : α → C) (L : WindingWord α) :
   have h := listTensorAppendIso_nil_right_hom (fun p : α × ℤ ↦ iteratedDual p.2 (f p.1)) L
   rw [← Iso.eq_comp_inv] at h
   rw [evalAppendIso_eq_listTensorAppendIso, h]
+  -- `eval f []` is `𝟙_ C` by definition, so the trailing transport of `h` is an identity after
+  -- unfolding `eval`, and both sides then agree up to unfolding `eval` to `listTensor` and the
+  -- remaining casts by proof irrelevance.
   erw [eqToHom_refl, Category.comp_id]
   rfl
 
 /-- The splitting of a concatenation commutes with transports of its two factors. -/
 @[reassoc]
-theorem evalAppendIso_hom_comp_eqToHom_comp_tensorHom (f : α → C) {A A' B B' : WindingWord α}
-    (hA : A = A') (hB : B = B') {X Y : C} (φ : eval f A' ⟶ X) (ψ : eval f B' ⟶ Y) :
+theorem evalAppendIso_hom_comp_eqToHom_comp_tensorHom_eqToHom_comp (f : α → C)
+    {A A' B B' : WindingWord α} (hA : A = A') (hB : B = B') {X Y : C} (φ : eval f A' ⟶ X)
+    (ψ : eval f B' ⟶ Y) :
     (evalAppendIso f A B).hom ≫
         ((eqToHom (congrArg (eval f) hA) ≫ φ) ⊗ₘ (eqToHom (congrArg (eval f) hB) ≫ ψ)) =
       eqToHom (by rw [hA, hB]) ≫ (evalAppendIso f A' B').hom ≫ (φ ⊗ₘ ψ) := by
@@ -410,36 +401,10 @@ theorem evalAppendIso_inv_comp_eqToHom_comp_hom (f : α → C) {A A' B B' : Wind
   subst hA hB
   simp
 
-/-- The comparison of the chosen right dual of an evaluated word with its evaluated right dual
-word only depends on the word up to transport. -/
-theorem evalRightDualIso_hom_congr (f : α → C) {L M : WindingWord α} (h : L = M) :
-    (evalRightDualIso f L).hom =
-      eqToHom (congrArg (fun L ↦ (eval f L)ᘁ) h) ≫ (evalRightDualIso f M).hom ≫
-        eqToHom (congrArg (fun L ↦ eval f (rightDual L)) h.symm) := by
-  subst h
-  simp
-
-/-- The comparison of the chosen left dual of an evaluated word with its evaluated left dual word
-only depends on the word up to transport. -/
-theorem evalLeftDualIso_hom_congr (f : α → C) {L M : WindingWord α} (h : L = M) :
-    (evalLeftDualIso f L).hom =
-      eqToHom (congrArg (fun L ↦ (ᘁ(eval f L) : C)) h) ≫ (evalLeftDualIso f M).hom ≫
-        eqToHom (congrArg (fun L ↦ eval f (leftDual L)) h.symm) := by
-  subst h
-  simp
-
 /-- At level zero the evaluation of a dual power is the transport along `dualPow_zero`. -/
 @[simp] theorem evalDualPowIso_zero (f : α → C) (L : WindingWord α) :
     evalDualPowIso f 0 L = eqToIso (by simp) :=
   (evalDualPowIso_natCast f 0 L).trans (evalRightDualPowIso_zero f L)
-
-/-- The evaluation of a dual power only depends on the level up to transport. -/
-theorem evalDualPowIso_hom_congr (g : β → C) {m n : ℤ} (h : m = n) (W : WindingWord β) :
-    (evalDualPowIso g m W).hom =
-      eqToHom (congrArg (fun k ↦ eval g (dualPow k W)) h) ≫ (evalDualPowIso g n W).hom ≫
-        eqToHom (congrArg (fun k ↦ iteratedDual k (eval g W)) h.symm) := by
-  subst h
-  simp
 
 /-- At level `-(m + 1) + 1 = -m` the evaluation of a dual power is the `m`-fold left dual
 comparison, up to transport. -/
@@ -450,32 +415,15 @@ theorem evalDualPowIso_negSucc_add_one_hom (g : β → C) (m : ℕ) (W : Winding
         eqToHom (by cases m <;> rfl) := by
   cases m with
   | zero =>
-    rw [evalDualPowIso_hom_congr g (show Int.negSucc 0 + 1 = ((0 : ℕ) : ℤ) from rfl),
-      evalDualPowIso_natCast]
+    rw [dcongr_arg (fun k ↦ (evalDualPowIso g k W).hom)
+        (show Int.negSucc 0 + 1 = ((0 : ℕ) : ℤ) by omega), evalDualPowIso_natCast]
     simp only [evalLeftDualPowIso_zero, evalRightDualPowIso_zero, eqToIso.hom, eqToHom_trans]
     exact (eqToHom_trans_assoc _ _ _).trans (eqToHom_trans _ _)
   | succ j =>
-    rw [evalDualPowIso_hom_congr g (show Int.negSucc (j + 1) + 1 = .negSucc j from rfl),
-      evalDualPowIso_negSucc, Iso.trans_hom, eqToIso.hom]
+    rw [dcongr_arg (fun k ↦ (evalDualPowIso g k W).hom)
+        (show Int.negSucc (j + 1) + 1 = .negSucc j by omega), evalDualPowIso_negSucc,
+      Iso.trans_hom, eqToIso.hom]
     exact (congrArg (_ ≫ ·) (Category.assoc _ _ _)).trans (eqToHom_trans_assoc _ _ _)
-
-/-- The substitution comparison only depends on the word up to transport. -/
-theorem evalSubstIso_hom_congr (g : β → C) (F : α → WindingWord β) {L M : WindingWord α}
-    (h : L = M) :
-    (evalSubstIso g F L).hom =
-      eqToHom (congrArg (fun L ↦ eval g (subst F L)) h) ≫ (evalSubstIso g F M).hom ≫
-        eqToHom (congrArg (eval (fun a ↦ eval g (F a))) h.symm) := by
-  subst h
-  simp
-
-/-- The inverse substitution comparison only depends on the word up to transport. -/
-theorem evalSubstIso_inv_congr (g : β → C) (F : α → WindingWord β) {L M : WindingWord α}
-    (h : L = M) :
-    (evalSubstIso g F L).inv =
-      eqToHom (congrArg (eval (fun a ↦ eval g (F a))) h) ≫ (evalSubstIso g F M).inv ≫
-        eqToHom (congrArg (fun L ↦ eval g (subst F L)) h.symm) := by
-  subst h
-  simp
 
 /-- On a single letter at level `n`, the substitution comparison is the comparison of the `n`-th
 dual power of the replacing word followed by the inverse right unitor. -/
@@ -485,12 +433,15 @@ theorem evalSubstIso_singleton_hom (g : β → C) (F : α → WindingWord β) (a
         (evalDualPowIso g n (F a)).hom ≫ (ρ_ _).inv ≫ eqToHom (by rw [eval_cons, eval_nil]) := by
   rw [evalSubstIso_cons]
   simp only [Iso.trans_hom, eqToIso.hom, tensorIso_hom, evalSubstIso_nil]
-  rw [evalAppendIso_hom_congr_right g _ (subst_nil F), evalAppendIso_nil_right_hom]
+  rw [dcongr_arg (fun M ↦ (evalAppendIso g (dualPow n (F a)) M).hom) (subst_nil F),
+    evalAppendIso_nil_right_hom]
   simp only [Category.assoc, eqToHom_trans_assoc, tensorHom_def, whiskerLeft_eqToHom]
   rw [eqToHom_comp_whiskerRight_assoc
     (h := (eval_nil g).symm.trans (congrArg (eval g) (subst_nil F).symm))]
   rw [← rightUnitor_inv_naturality_assoc]
   simp only [eqToHom_trans]
+  -- The two sides differ only in the proofs of the transports and in spelling `eval g [(a, n)]`
+  -- as the definitionally equal `iteratedDual n (eval g (F a)) ⊗ 𝟙_ C`.
   rfl
 
 /-- On a single letter at level `n`, the substitution comparison followed by the right unitor is
@@ -506,6 +457,7 @@ theorem evalSubstIso_singleton_hom_comp_rightUnitor_hom (g : β → C) (F : α �
 
 /-- The substitution comparison of a concatenation is the tensor product of the substitution
 comparisons of its factors, through the splittings of both evaluations. -/
+@[reassoc]
 theorem evalSubstIso_append_hom (g : β → C) (F : α → WindingWord β) (L M : WindingWord α) :
     (evalSubstIso g F (L ++ M)).hom ≫ (evalAppendIso (fun a ↦ eval g (F a)) L M).hom =
       eqToHom (congrArg (eval g) (subst_append F L M)) ≫
@@ -514,18 +466,20 @@ theorem evalSubstIso_append_hom (g : β → C) (F : α → WindingWord β) (L M 
   induction L with
   | nil =>
     dsimp only [List.nil_append]
-    rw [evalAppendIso_hom_congr_left g _ (subst_nil F), evalAppendIso_nil_hom,
-      evalAppendIso_nil_hom, evalSubstIso_nil]
+    rw [dcongr_arg (fun L ↦ (evalAppendIso g L (subst F M)).hom) (subst_nil F),
+      evalAppendIso_nil_hom, evalAppendIso_nil_hom, evalSubstIso_nil]
     simp only [eqToIso.hom, Category.assoc, eqToHom_trans, eqToHom_trans_assoc, tensorHom_def,
       eqToHom_whiskerRight]
     rw [eqToHom_comp_whiskerLeft (h := (eval_nil _).symm)]
+    -- The remaining transport is between `eval _ []` and `𝟙_ C`, an identity after unfolding
+    -- `eval`; the unitor naturality then matches only at that unfolding as well.
     erw [eqToHom_refl, Category.id_comp, ← leftUnitor_inv_naturality_assoc]
   | cons p L ih =>
     dsimp only [List.cons_append]
     simp only [evalSubstIso_cons, evalAppendIso_cons, Iso.trans_hom, eqToIso.hom, tensorIso_hom,
       whiskerLeftIso_hom, Iso.symm_hom]
-    rw [evalAppendIso_hom_congr_left g (subst F M) (subst_cons F p L),
-      evalAppendIso_hom_congr_right g (dualPow p.2 (F p.1)) (subst_append F L M)]
+    rw [dcongr_arg (fun L ↦ (evalAppendIso g L (subst F M)).hom) (subst_cons F p L),
+      dcongr_arg (fun M ↦ (evalAppendIso g (dualPow p.2 (F p.1)) M).hom) (subst_append F L M)]
     dsimp only [eval_cons]
     simp only [Category.assoc, tensorHom_comp_whiskerLeft_assoc, ih]
     simp only [tensorHom_def, comp_whiskerRight, MonoidalCategory.whiskerLeft_comp,

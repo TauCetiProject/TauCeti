@@ -65,8 +65,10 @@ morphism.
   `CategoryTheory.ExactPairing.rightMate_tensorHom`: mates with respect to tensor product
   pairings;
 * `CategoryTheory.ExactPairing.rightMate_associator_hom`,
-  `CategoryTheory.ExactPairing.rightMate_leftUnitor_hom` and
-  `CategoryTheory.ExactPairing.rightMate_rightUnitor_hom`: mates of the structure morphisms;
+  `CategoryTheory.ExactPairing.rightMate_leftUnitor_hom`,
+  `CategoryTheory.ExactPairing.rightMate_rightUnitor_hom`,
+  `CategoryTheory.ExactPairing.rightMate_leftUnitor_inv` and
+  `CategoryTheory.ExactPairing.rightMate_rightUnitor_inv`: mates of the structure morphisms;
 * `CategoryTheory.ExactPairing.rightMate_evaluation` and
   `CategoryTheory.ExactPairing.rightMate_coevaluation`: the mate of an evaluation is a
   coevaluation, and conversely;
@@ -311,6 +313,26 @@ theorem rightMate_rightUnitor_hom {X X' : C} (pX : ExactPairing X X') :
   rw [rightMate_comp_evaluation]
   simp only [tensor_evaluation, TauCeti.ExactPairing.unit_evaluation]
   monoidal
+
+/-- The mate of the inverse left unitor of `X` with respect to `(X, X')` and the tensor product of
+the self-pairing of the unit with `(X, X')` is the right unitor of `X'`. -/
+@[simp]
+theorem rightMate_leftUnitor_inv {X X' : C} (pX : ExactPairing X X') :
+    rightMate pX (tensor : ExactPairing (𝟙_ C ⊗ X) (X' ⊗ 𝟙_ C)) (λ_ X).inv = (ρ_ X').hom := by
+  have h := comp_rightMate pX (tensor : ExactPairing (𝟙_ C ⊗ X) (X' ⊗ 𝟙_ C)) pX (λ_ X).inv
+    (λ_ X).hom
+  rw [Iso.inv_hom_id, rightMate_id, rightMate_leftUnitor_hom] at h
+  rw [← cancel_epi (ρ_ X').inv, ← h, Iso.inv_hom_id]
+
+/-- The mate of the inverse right unitor of `X` with respect to `(X, X')` and the tensor product of
+`(X, X')` with the self-pairing of the unit is the left unitor of `X'`. -/
+@[simp]
+theorem rightMate_rightUnitor_inv {X X' : C} (pX : ExactPairing X X') :
+    rightMate pX (tensor : ExactPairing (X ⊗ 𝟙_ C) (𝟙_ C ⊗ X')) (ρ_ X).inv = (λ_ X').hom := by
+  have h := comp_rightMate pX (tensor : ExactPairing (X ⊗ 𝟙_ C) (𝟙_ C ⊗ X')) pX (ρ_ X).inv
+    (ρ_ X).hom
+  rw [Iso.inv_hom_id, rightMate_id, rightMate_rightUnitor_hom] at h
+  rw [← cancel_epi (λ_ X').inv, ← h, Iso.inv_hom_id]
 
 /-- The comparison `rightDualIso p₁ p₂ : Y₁ ≅ Y₂` between two right duals of `X` is the mate of
 the identity of `X`. -/
@@ -655,19 +677,6 @@ theorem leftMate_rightMate {X X' Y Y' : C} (pX : ExactPairing X X') (pY : ExactP
     (f : X ⟶ Y) : leftMate pY pX (rightMate pX pY f) = f :=
   leftDualHom_ext (Y := Y') (by rw [leftMate_comp_evaluation, rightMate_comp_evaluation])
 
-/-- The right mate with respect to pairings transported along isomorphisms of their right
-members is the untransported mate, conjugated by those isomorphisms. -/
-theorem rightMate_exactPairingCongrRight {X Y Y₁ Y₂ Z₁ Z₂ : C} (p : ExactPairing X Y₂)
-    (q : ExactPairing Y Z₂) (i : Y₁ ≅ Y₂) (j : Z₁ ≅ Z₂) (f : X ⟶ Y) :
-    rightMate (@exactPairingCongrRight C _ _ X Y₁ Y₂ p i)
-        (@exactPairingCongrRight C _ _ Y Z₁ Z₂ q j) f =
-      j.hom ≫ rightMate p q f ≫ i.inv := by
-  refine @rightHom_ext C _ _ X Y₁ Z₁ (exactPairingCongrRight i) _ _ ?_
-  rw [rightMate_comp_evaluation, TauCeti.exactPairingCongrRight_evaluation,
-    TauCeti.exactPairingCongrRight_evaluation]
-  simp only [comp_whiskerRight, Category.assoc, inv_hom_whiskerRight_assoc]
-  rw [rightMate_comp_evaluation, whisker_exchange_assoc]
-
 /-- The left mate with respect to pairings transported along isomorphisms of their left
 members is the untransported left mate, conjugated by those isomorphisms. -/
 theorem leftMate_exactPairingCongrLeft {X Y X₁ X₂ Z₁ Z₂ : C} (p : ExactPairing X₂ X)
@@ -699,6 +708,16 @@ theorem rightMate_exactPairingCongrRight_right {X X' Y Z₁ Z₂ : C} (p : Exact
   refine rightHom_ext (X := X) ?_
   rw [rightMate_comp_evaluation, TauCeti.exactPairingCongrRight_evaluation, comp_whiskerRight,
     Category.assoc, rightMate_comp_evaluation, whisker_exchange_assoc]
+
+/-- The right mate with respect to pairings transported along isomorphisms of their right
+members is the untransported mate, conjugated by those isomorphisms. -/
+theorem rightMate_exactPairingCongrRight {X Y Y₁ Y₂ Z₁ Z₂ : C} (p : ExactPairing X Y₂)
+    (q : ExactPairing Y Z₂) (i : Y₁ ≅ Y₂) (j : Z₁ ≅ Z₂) (f : X ⟶ Y) :
+    rightMate (@exactPairingCongrRight C _ _ X Y₁ Y₂ p i)
+        (@exactPairingCongrRight C _ _ Y Z₁ Z₂ q j) f =
+      j.hom ≫ rightMate p q f ≫ i.inv := by
+  rw [rightMate_exactPairingCongrRight_left, rightMate_exactPairingCongrRight_right,
+    Category.assoc]
 
 /-- The right mate out of a pairing transported along an isomorphism `i` of its left member is
 the untransported mate of `i.inv ≫ f`. -/
@@ -743,16 +762,6 @@ theorem tensor_exactPairingCongrRight_right {X₁ X₂ Y₁ Y₂ Y₂' : C} (p :
   simp only [tensor_coevaluation, TauCeti.exactPairingCongrRight_coevaluation,
     whiskerRightIso_inv]
   monoidal
-
-/-- The mate of the inverse right unitor of `X` with respect to `(X, X')` and the tensor product of
-`(X, X')` with the self-pairing of the unit is the left unitor of `X'`. -/
-@[simp]
-theorem rightMate_rightUnitor_inv {X X' : C} (pX : ExactPairing X X') :
-    rightMate pX (tensor : ExactPairing (X ⊗ 𝟙_ C) (𝟙_ C ⊗ X')) (ρ_ X).inv = (λ_ X').hom := by
-  have h := comp_rightMate pX (tensor : ExactPairing (X ⊗ 𝟙_ C) (𝟙_ C ⊗ X')) pX (ρ_ X).inv
-    (ρ_ X).hom
-  rw [Iso.inv_hom_id, rightMate_id, rightMate_rightUnitor_hom] at h
-  rw [← cancel_epi (λ_ X').inv, ← h, Iso.inv_hom_id]
 
 end CategoryTheory.ExactPairing
 
