@@ -45,6 +45,8 @@ identification `rank (f^* E) = rank E ∘ f` (`FiniteLocallyFreeSheaf.rank_pullb
   composition isomorphisms of pullback;
 * `FiniteLocallyFreeSheaf.pullbackDetIso f E`: the isomorphism `f^* (det E) ≅ det (f^* E)` of
   invertible sheaves, for `E` of locally constant rank;
+* `FiniteLocallyFreeSheaf.pullbackDetIsoOfIso f e`: for an isomorphism `e : f^* E ≅ E'`, the
+  isomorphism `f^* (det E) ≅ det E'`;
 * `FiniteLocallyFreeSheaf.pullbackDetIsoDeterminant f E hE`: for `f` landing in the locus where
   `E` has rank `r`, the isomorphism `f^* (det E) ≅ ⋀ʳ (f^* E)`.
 
@@ -184,6 +186,28 @@ theorem pullbackDetIso_inv_hom (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :
           rw [det_obj, rank_pullback, FiniteLocallyFreeSheaf.pullback_obj_obj, Functor.comp_obj]) ≫
         inv ((pullbackLocallyConstantExteriorPowerComparison f E.rank).app E.obj) ≫
         eqToHom (by rw [InvertibleSheaf.pullback_obj_obj, det_obj, Functor.comp_obj]) :=
+  (rfl)
+
+/-- The determinant of an isomorphism `e : f^* E ≅ E'` of finite locally free sheaves, as an
+isomorphism `f^* (det E) ≅ det E'`: the comparison `pullbackDetIso` followed by the determinant
+`determinantCore` of `e`. -/
+def pullbackDetIsoOfIso (f : X ⟶ Y) {E : FiniteLocallyFreeSheaf Y} {E' : FiniteLocallyFreeSheaf X}
+    (e : (FiniteLocallyFreeSheaf.pullback f).obj E ≅ E') :
+    (InvertibleSheaf.pullback f).obj (det E) ≅ det E' :=
+  pullbackDetIso f E ≪≫ eqToIso (determinantCore_obj _).symm ≪≫
+    (determinantCore X).mapIso (Core.isoMk (x := ⟨(FiniteLocallyFreeSheaf.pullback f).obj E⟩)
+      (y := ⟨E'⟩) e) ≪≫
+    eqToIso (determinantCore_obj _)
+
+/-- `pullbackDetIsoOfIso f e` is the comparison `pullbackDetIso` followed by the determinant of
+`e`. -/
+lemma pullbackDetIsoOfIso_def (f : X ⟶ Y) {E : FiniteLocallyFreeSheaf Y}
+    {E' : FiniteLocallyFreeSheaf X} (e : (FiniteLocallyFreeSheaf.pullback f).obj E ≅ E') :
+    pullbackDetIsoOfIso f e =
+      pullbackDetIso f E ≪≫ eqToIso (determinantCore_obj _).symm ≪≫
+        (determinantCore X).mapIso (Core.isoMk (x := ⟨(FiniteLocallyFreeSheaf.pullback f).obj E⟩)
+          (y := ⟨E'⟩) e) ≪≫
+        eqToIso (determinantCore_obj _) :=
   (rfl)
 
 /-- **The determinant over a locus of constant rank.** For a morphism `f : X ⟶ Y` such that `E` has

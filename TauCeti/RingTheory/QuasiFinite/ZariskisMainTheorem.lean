@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.ZariskisMainTheorem
+public import TauCeti.RingTheory.QuasiFinite.Localization
 
 /-!
 # Consequences of Zariski's main theorem
@@ -29,6 +30,8 @@ finite type `R`-algebra from quasi-finiteness at `q` modulo the extension of `q.
 ## Main results
 
 * `Algebra.QuasiFiniteAt.of_quasiFinite_quotient`: quasi-finiteness from a quasi-finite quotient.
+* `Algebra.QuasiFiniteAt.of_map_eq_maximalIdeal`: local quasi-finiteness from a maximal-ideal
+  equality and a finite residue field extension.
 
 * `Ideal.exists_fg_subalgebra_and_span_sup_eq_top`: the global form of Zariski's main theorem
   over the closed subset `V(I)`, for an algebra of finite type that is quasi-finite at every prime
@@ -127,3 +130,17 @@ theorem of_quasiFinite_quotient [Algebra.FiniteType R A] (q : Ideal A) [q.IsPrim
   exact .of_weaklyQuasiFiniteAt q
 
 end Algebra.QuasiFiniteAt
+
+/-- A finite type algebra is quasi-finite at a prime if the extended prime generates
+the local maximal ideal and the residue field extension is finite. -/
+theorem Algebra.QuasiFiniteAt.of_map_eq_maximalIdeal
+    {R S : Type*} [CommRing R] [CommRing S] [Algebra R S] [Algebra.FiniteType R S]
+    (p : Ideal R) [p.IsPrime] (q : Ideal S) [q.IsPrime]
+    (hqp : p = q.comap (algebraMap R S))
+    (hmap : p.map (algebraMap R (Localization.AtPrime q)) =
+      IsLocalRing.maximalIdeal (Localization.AtPrime q))
+    (hfin : (IsLocalRing.ResidueField.map
+      (Localization.localRingHom p q (algebraMap R S) hqp)).Finite) :
+    Algebra.QuasiFiniteAt R q := by
+  have := Algebra.WeaklyQuasiFiniteAt.of_map_eq_maximalIdeal p q hqp hmap hfin
+  exact Algebra.QuasiFiniteAt.of_weaklyQuasiFiniteAt q

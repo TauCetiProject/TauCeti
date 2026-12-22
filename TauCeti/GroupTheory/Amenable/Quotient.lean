@@ -75,8 +75,8 @@ variable {G H : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 /-- The quotient of an amenable topological group by a normal subgroup, with the quotient
 topology, is amenable. -/
 instance Amenable.quotient [Amenable G] (N : Subgroup G) [N.Normal] : Amenable (G ⧸ N) :=
-  .of_denseRange (Subgroup.quotientMkContinuousMonoidHom N) <| Function.Surjective.denseRange
-    fun q => QuotientGroup.induction_on q fun g => ⟨g, N.quotientMkContinuousMonoidHom_apply g⟩
+  .of_denseRange (QuotientTopGroup.mk N) <| Function.Surjective.denseRange
+    fun q => QuotientGroup.induction_on q fun g => ⟨g, QuotientTopGroup.mk_apply N g⟩
 
 /-- The range of a continuous homomorphism out of an amenable topological group, with the subspace
 topology, is amenable. -/
@@ -146,7 +146,7 @@ variable {A B : Type*} [AddGroup A] [TopologicalSpace A] [IsTopologicalAddGroup 
 quotient topology, is amenable. -/
 instance AddAmenable.quotient [AddAmenable A] (N : AddSubgroup A) [N.Normal] :
     AddAmenable (A ⧸ N) :=
-  .of_denseRange ⟨QuotientAddGroup.mk' N, continuous_quot_mk⟩
+  .of_denseRange (QuotientTopAddGroup.mk N)
     (QuotientAddGroup.mk'_surjective N).denseRange
 
 attribute [to_additive existing] Amenable.quotient

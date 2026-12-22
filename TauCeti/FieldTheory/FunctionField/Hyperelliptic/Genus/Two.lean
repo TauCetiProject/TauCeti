@@ -7,7 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.Different
 public import TauCeti.FieldTheory.FunctionField.Hyperelliptic.WeierstrassGaps
-import Mathlib.FieldTheory.KummerPolynomial
+import TauCeti.FieldTheory.FunctionField.Place.RatFunc.XPowSubCX
 -- Proof-only: the rational place of an affine point off the branch locus.
 import TauCeti.FieldTheory.FunctionField.Hyperelliptic.RationalPoint
 
@@ -74,22 +74,14 @@ def equationPolynomial : (RatFunc k)[X] :=
 theorem equationPolynomial_def : equationPolynomial k =
     X ^ 2 - C (algebraMap k[X] (RatFunc k) (X ^ 5 - C 1)) := (rfl)
 
-private theorem irreducible_equationPolynomial : Irreducible (equationPolynomial k) := by
-  rw [equationPolynomial_def]
-  refine irreducible_X_pow_sub_C_of_prime Nat.prime_two fun b hb ↦ ?_
-  have hord := congrArg (Place.infty k).ord hb
-  simp only [Place.ord_pow, Place.ord_infty, RatFunc.intDegree_polynomial,
-    natDegree_X_pow_sub_C] at hord
-  norm_num at hord
-  omega
-
 /-- The function field of the affine equation `y² = x⁵ - 1`, obtained by adjoining its root
 to `k(x)`. -/
 abbrev FunctionField := AdjoinRoot (equationPolynomial k)
 
 /-- Irreducibility supplies the field structure on the root algebra. -/
 instance : Fact (Irreducible (equationPolynomial k)) :=
-  ⟨irreducible_equationPolynomial k⟩
+  ⟨irreducible_X_pow_sub_C_algebraMap_ratFunc_of_coprime_natDegree two_ne_zero
+    (by rw [natDegree_X_pow_sub_C]; decide)⟩
 
 /-- The `y`-coordinate in the quadratic field. -/
 def genY : FunctionField k := AdjoinRoot.root (equationPolynomial k)
