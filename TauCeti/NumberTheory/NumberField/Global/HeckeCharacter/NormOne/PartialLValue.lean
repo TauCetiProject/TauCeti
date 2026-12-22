@@ -85,7 +85,7 @@ All declarations are in the namespace `TauCeti.GlobalNumberFields.HeckeCharacter
 * `normOnePartialLValue_inv`, `normOnePartialLValueProd_inv`: for `ν` of nonzero weight,
   uniformizers `ϖ` and finite `S`, `L^S(z, ν⁻¹) = conj L^S(z, ν)` and
   `L_*(S, ν⁻¹, e) = L_*(S, ν, e)`.
-* `normOnePartialLValueProd_union_eq_mul`: for finite `S` and `T`, `L_*(S ∪ T, ν', s)` is
+* `normOnePartialLValueProd_union_eq_mul_prod_div`: for finite `S` and `T`, `L_*(S ∪ T, ν', s)` is
   `L_*(S, ν, s)` times `(∏_{v ∈ T \ S} N(v))^{s²}` times the square of
   `∏_{z = 1}^{s} |L^{S ∪ T}(z, ν')| / |L^S(z, ν)|`, if no `L^S(z, ν)` vanishes.
 * `normOnePartialLValueProd_union_mul_inv`: for `ν` of nonzero weight, uniformizers `ϖ`, finite
@@ -248,28 +248,14 @@ theorem normOnePartialLValueProdInt_natCast_add_one_eq_normOnePartialLSharp_sq_m
 `s`. -/
 theorem normOnePartialEulerProduct_inv (s : ℂ) :
     normOnePartialEulerProduct ν⁻¹ ϖ S (conj s) = conj (normOnePartialEulerProduct ν ϖ S s) := by
-  set a : HeightOneSpectrum (𝓞 E) → ℂ := (S ∪ conjPlace ⁻¹' S)ᶜ.indicator
-    fun v ↦ ((ofNormOneHom ν).finiteComponent v (ϖ v) : ℂ) with ha_def
+  rw [normOnePartialEulerProduct_def, normOnePartialEulerProduct_def, ← primeEulerProduct_conj]
   -- the coefficients of `ν⁻¹` are the conjugates of those of `ν`, which have modulus one
-  have ha_inv : (S ∪ conjPlace ⁻¹' S)ᶜ.indicator
-      (fun v ↦ ((ofNormOneHom ν⁻¹).finiteComponent v (ϖ v) : ℂ)) = fun v ↦ conj (a v) := by
-    funext v
-    by_cases hv : v ∈ (S ∪ conjPlace ⁻¹' S)ᶜ
-    · rw [ha_def, Set.indicator_of_mem hv, Set.indicator_of_mem hv]
-      simp
-    · rw [ha_def, Set.indicator_of_notMem hv, Set.indicator_of_notMem hv, map_zero]
-  have h_factor (v : HeightOneSpectrum (𝓞 E)) :
-      (1 - conj (a v) / (Ideal.absNorm v.asIdeal : ℂ) ^ conj s)⁻¹ =
-        conj ((1 - a v / (Ideal.absNorm v.asIdeal : ℂ) ^ s)⁻¹) := by
-    have harg : (Ideal.absNorm v.asIdeal : ℂ).arg ≠ Real.pi := by
-      rw [Complex.natCast_arg]
-      exact Real.pi_ne_zero.symm
-    rw [Complex.cpow_conj _ _ harg, map_natCast, map_inv₀, map_sub, map_one, map_div₀]
-  rw [normOnePartialEulerProduct_def, normOnePartialEulerProduct_def, ha_inv, primeEulerProduct_def,
-    primeEulerProduct_def]
-  simp_rw [h_factor]
-  exact (Function.LeftInverse.map_tprod _ Complex.continuous_conj Complex.continuous_conj
-    Complex.conj_conj).symm
+  congr 1
+  funext v
+  by_cases hv : v ∈ (S ∪ conjPlace ⁻¹' S)ᶜ
+  · rw [Set.indicator_of_mem hv, Set.indicator_of_mem hv]
+    simp
+  · rw [Set.indicator_of_notMem hv, Set.indicator_of_notMem hv, map_zero]
 
 /-- For real `z > 1` the partial L-value of `ν⁻¹` is the complex conjugate of that of `ν`. -/
 theorem normOnePartialLValue_inv_of_one_lt {z : ℝ} (hz : 1 < z) :
@@ -279,7 +265,7 @@ theorem normOnePartialLValue_inv_of_one_lt {z : ℝ} (hz : 1 < z) :
 
 /-- Compare two products of partial L-values by the square of the product of the ratios of the
 moduli of the L-values. The additional norm factor comes from the places of `T` outside `S`. -/
-theorem normOnePartialLValueProd_union_eq_mul (ν' : normOneAutomorphicCharacters E)
+theorem normOnePartialLValueProd_union_eq_mul_prod_div (ν' : normOneAutomorphicCharacters E)
     {T : Set (HeightOneSpectrum (𝓞 E))} (hS : S.Finite) (hT : T.Finite) (s : ℕ)
     (hL : ∀ z ∈ Finset.Icc 1 s, normOnePartialLValue ν ϖ S z ≠ 0) :
     normOnePartialLValueProd ν' ϖ (S ∪ T) s =
@@ -313,6 +299,22 @@ theorem normOnePartialLRatioProd_def (ξ : normOneAutomorphicCharacters E)
     normOnePartialLRatioProd ν ϖ S ξ T s = ∏ z ∈ Finset.Icc 1 s,
       ‖normOnePartialLValue (ν * ξ)⁻¹ ϖ (S ∪ T) z‖ / ‖normOnePartialLValue ν⁻¹ ϖ S z‖ :=
   (rfl)
+
+/-- The ratio product over no points is `1`. -/
+@[simp]
+theorem normOnePartialLRatioProd_zero (ξ : normOneAutomorphicCharacters E)
+    (T : Set (HeightOneSpectrum (𝓞 E))) : normOnePartialLRatioProd ν ϖ S ξ T 0 = 1 := by
+  simp [normOnePartialLRatioProd_def]
+
+/-- The recursion
+`Λ(ν, s + 1; ξ) = |L^{S ∪ T}(s + 1, (ν ξ)⁻¹)| / |L^S(s + 1, ν⁻¹)| · Λ(ν, s; ξ)`. -/
+theorem normOnePartialLRatioProd_succ (ξ : normOneAutomorphicCharacters E)
+    (T : Set (HeightOneSpectrum (𝓞 E))) (s : ℕ) :
+    normOnePartialLRatioProd ν ϖ S ξ T (s + 1) =
+      ‖normOnePartialLValue (ν * ξ)⁻¹ ϖ (S ∪ T) (s + 1 : ℕ)‖ /
+        ‖normOnePartialLValue ν⁻¹ ϖ S (s + 1 : ℕ)‖ * normOnePartialLRatioProd ν ϖ S ξ T s := by
+  rw [normOnePartialLRatioProd_def, normOnePartialLRatioProd_def,
+    Finset.prod_Icc_succ_top (by omega), mul_comm]
 
 /-- The ratio product is nonnegative. -/
 theorem normOnePartialLRatioProd_nonneg (ξ : normOneAutomorphicCharacters E)
@@ -459,13 +461,14 @@ theorem normOnePartialLValueProd_union_mul_inv (ξ : normOneAutomorphicCharacter
   have hL (z : ℕ) (_ : z ∈ Finset.Icc 1 s) : normOnePartialLValue ν⁻¹ ϖ S z ≠ 0 := by
     rw [normOnePartialLValue_inv he hne hϖ hS]
     exact (map_ne_zero _).mpr (normOnePartialLValue_ne_zero he hne hϖ hS z)
-  rw [normOnePartialLValueProd_union_eq_mul ν⁻¹ ϖ S (ν * ξ)⁻¹ hS hT s hL,
+  rw [normOnePartialLValueProd_union_eq_mul_prod_div ν⁻¹ ϖ S (ν * ξ)⁻¹ hS hT s hL,
     normOnePartialLValueProd_inv he hne hϖ hS, hST.sdiff_eq_right, normOnePartialLRatioProd_def]
 
 /-- For a character `ν` of nonzero weight, uniformizers `ϖ` and a finite set `S`, the ratio
 product at the trivial character with `T = ∅` is `1`. -/
 theorem normOnePartialLRatioProd_one_empty (s : ℕ) :
     normOnePartialLRatioProd ν ϖ S 1 ∅ s = 1 := by
+  rw [normOnePartialLRatioProd_def]
   refine Finset.prod_eq_one fun z _ ↦ ?_
   rw [mul_one, Set.union_empty, div_self]
   rw [norm_ne_zero_iff, normOnePartialLValue_inv he hne hϖ hS]
