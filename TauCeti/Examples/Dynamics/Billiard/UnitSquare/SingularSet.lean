@@ -8,6 +8,7 @@ module
 public import TauCeti.Dynamics.Billiard.PolygonalTable.SingularSet
 public import TauCeti.Examples.Dynamics.Billiard.UnitSquare.Basic
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
 # The singular set of the unit square

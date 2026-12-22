@@ -86,8 +86,7 @@ that the circle is two closed intervals glued at their endpoints `±1`.
   dense in the circle.
 * `Circle.exp_neg_arg_mul_self`: rotating `x : ℂ` by `exp (-i arg x)` gives `‖x‖`, and
   `Circle.continuousAt_exp_neg_arg`: the phase `x ↦ exp (-i arg x)` is continuous away from `0`.
-* `Circle.coe_exp_pi_div_four`: `exp (i π / 4) = √2 / 2 + (√2 / 2) i`, and
-  `Complex.arg_one_add_I`: the argument of `1 + i` is `π / 4`.
+* `Circle.coe_exp_pi_div_four`: `exp (i π / 4) = √2 / 2 + (√2 / 2) i`.
 * `Circle.inv_eq_self_iff`: the points of the circle equal to their inverses are `1` and `-1`,
   and `Circle.sq_eq_one_iff`: so are its square roots of unity.
 * `Circle.instInfinite`: the circle is infinite.
@@ -336,16 +335,6 @@ theorem continuousOn_exp_neg_arg : ContinuousOn (fun c : ℂ => exp (-Complex.ar
 theorem coe_exp_pi_div_four :
     (exp (Real.pi / 4) : ℂ) = ((√2 / 2 : ℝ) : ℂ) + ((√2 / 2 : ℝ) : ℂ) * Complex.I := by
   rw [coe_exp, Complex.exp_ofReal_mul_I, Real.cos_pi_div_four, Real.sin_pi_div_four]
-
-/-- The argument of `1 + i` is `π / 4`. -/
-theorem _root_.Complex.arg_one_add_I : Complex.arg (1 + Complex.I) = Real.pi / 4 := by
-  have h2 : ((√2 : ℝ) : ℂ) * ((√2 / 2 : ℝ) : ℂ) = 1 := by
-    rw [← Complex.ofReal_mul, ← mul_div_assoc, Real.mul_self_sqrt (by norm_num)]
-    norm_num
-  have h : (1 + Complex.I : ℂ) = (√2 : ℝ) * (exp (Real.pi / 4) : ℂ) := by
-    rw [coe_exp_pi_div_four, mul_add, ← mul_assoc, h2, one_mul]
-  rw [h, Complex.arg_ofReal_mul (by positivity), arg_exp (by linarith [Real.pi_pos])
-    (by linarith [Real.pi_pos])]
 
 /-- Every complex number in the closed unit disc is the midpoint of two points of the unit
 circle. -/
