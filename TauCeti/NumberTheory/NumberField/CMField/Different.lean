@@ -33,6 +33,12 @@ maximal real subfield `E⁺ = maximalRealSubfield E` with complex conjugation
   `β + ringOfIntegersComplexConj E β = 1`.
 * `NumberField.IsCMField.abs_discr_eq_discr_maximalRealSubfield_sq_of_differentIdeal_eq_top`: if
   `differentIdeal (𝓞 E⁺) (𝓞 E) = ⊤`, then `|discr E| = (discr E⁺) ^ 2`.
+* `NumberField.IsCMField.star_mem_one_iff` and `NumberField.IsCMField.star_mem_dual_one_iff`:
+  complex conjugation preserves `𝓞 E` and the inverse different `FractionalIdeal.dual ℤ ℚ 1`, as
+  fractional ideals of `E`.
+* `NumberField.IsCMField.forall_trace_star_mul_mem_one_iff`: for a conjugation-stable nonzero
+  fractional ideal `I`, `Tr_{E/ℚ}(conj w · z)` is integral for all `z ∈ I` exactly when `w` lies
+  in the trace dual of `I`.
 
 ## Provenance
 
@@ -46,7 +52,7 @@ extension results in `TauCeti/NumberTheory/NumberField/Discriminant/QuadraticExt
 
 public section
 
-open scoped NumberField
+open scoped NumberField nonZeroDivisors
 
 open Algebra
 
@@ -111,5 +117,41 @@ theorem NumberField.IsCMField.abs_discr_eq_discr_maximalRealSubfield_sq_of_diffe
     (hd : differentIdeal (𝓞 (NumberField.maximalRealSubfield E)) (𝓞 E) = ⊤) :
     |NumberField.discr E| = NumberField.discr (NumberField.maximalRealSubfield E) ^ 2 :=
   TauCeti.NumberField.abs_discr_eq_discr_sq_of_differentIdeal_eq_top hd
+
+namespace NumberField.IsCMField
+
+/-- Complex conjugation preserves the algebraic integers, viewed as the fractional ideal `1`. -/
+theorem star_mem_one_iff {z : E} :
+    star z ∈ (1 : FractionalIdeal (𝓞 E)⁰ E) ↔ z ∈ (1 : FractionalIdeal (𝓞 E)⁰ E) := by
+  have h {z : E} (hz : z ∈ (1 : FractionalIdeal (𝓞 E)⁰ E)) :
+      star z ∈ (1 : FractionalIdeal (𝓞 E)⁰ E) := by
+    obtain ⟨a, rfl⟩ := (FractionalIdeal.mem_one_iff _).mp hz
+    exact (FractionalIdeal.mem_one_iff _).mpr ⟨star a, RingOfIntegers.coe_star a⟩
+  exact ⟨fun hz ↦ star_star z ▸ h hz, h⟩
+
+/-- For a nonzero fractional ideal `I` stable under conjugation, `star w` has integral trace
+against `I` exactly when `w` lies in the trace dual of `I`. -/
+theorem forall_trace_star_mul_mem_one_iff {I : FractionalIdeal (𝓞 E)⁰ E} (hI : I ≠ 0)
+    (hstar : ∀ z ∈ I, star z ∈ I) {w : E} :
+    (∀ z ∈ I, Algebra.trace ℚ E (star w * z) ∈ (1 : Submodule ℤ ℚ)) ↔
+      w ∈ FractionalIdeal.dual ℤ ℚ I := by
+  have key (z : E) : Algebra.trace ℚ E (star w * z) = Algebra.trace ℚ E (w * star z) := by
+    rw [← trace_star, star_mul', star_star]
+  simp only [FractionalIdeal.mem_dual hI, Submodule.mem_one, Algebra.traceForm_apply,
+    RingHom.mem_range, key]
+  exact ⟨fun h z hz ↦ by simpa only [star_star] using h _ (hstar z hz), fun h z hz ↦
+    h _ (hstar z hz)⟩
+
+/-- Complex conjugation preserves the inverse different, the trace dual of `𝓞 E`. -/
+theorem star_mem_dual_one_iff {z : E} :
+    star z ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E)⁰ E) ↔
+      z ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E)⁰ E) := by
+  have h {z : E} (hz : z ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E)⁰ E)) :
+      star z ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 E)⁰ E) :=
+    (FractionalIdeal.mem_dual one_ne_zero).mpr fun a ha ↦ Submodule.mem_one.mp <|
+      (forall_trace_star_mul_mem_one_iff one_ne_zero fun _ ↦ star_mem_one_iff.mpr).mpr hz a ha
+  exact ⟨fun hz ↦ star_star z ▸ h hz, h⟩
+
+end NumberField.IsCMField
 
 end CMField

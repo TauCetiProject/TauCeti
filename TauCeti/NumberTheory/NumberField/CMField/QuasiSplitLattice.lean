@@ -11,6 +11,7 @@ public import TauCeti.LinearAlgebra.SymplecticOLattice.PolarizationType
 public import TauCeti.NumberTheory.NumberField.CMField.Basic
 public import TauCeti.RingTheory.DedekindDomain.Different.Basic
 import TauCeti.Data.Fin.Basic
+import TauCeti.NumberTheory.NumberField.CMField.Different
 import TauCeti.NumberTheory.NumberField.CMField.Trace
 import TauCeti.NumberTheory.NumberField.FractionalIdeal.Basic
 
@@ -142,30 +143,6 @@ theorem quasiSplitPairing_adjoint (a : F) (x y : Fin (n + n) → F) :
 
 /-! ### The lattice -/
 
-private theorem star_mem_one {z : F} (hz : z ∈ (1 : FractionalIdeal (𝓞 F)⁰ F)) :
-    star z ∈ (1 : FractionalIdeal (𝓞 F)⁰ F) := by
-  obtain ⟨a, rfl⟩ := (FractionalIdeal.mem_one_iff _).mp hz
-  exact (FractionalIdeal.mem_one_iff _).mpr ⟨star a, RingOfIntegers.coe_star a⟩
-
-/-- For a nonzero fractional ideal `I` stable under conjugation, `star w` has integral trace
-against `I` exactly when `w` lies in the trace dual of `I`. -/
-private theorem forall_trace_star_mul_mem_one_iff {I : FractionalIdeal (𝓞 F)⁰ F} (hI : I ≠ 0)
-    (hstar : ∀ z ∈ I, star z ∈ I) {w : F} :
-    (∀ z ∈ I, Algebra.trace ℚ F (star w * z) ∈ (1 : Submodule ℤ ℚ)) ↔
-      w ∈ FractionalIdeal.dual ℤ ℚ I := by
-  have key (z : F) : Algebra.trace ℚ F (star w * z) = Algebra.trace ℚ F (w * star z) := by
-    rw [← trace_star, star_mul', star_star]
-  simp only [FractionalIdeal.mem_dual hI, Submodule.mem_one, Algebra.traceForm_apply,
-    RingHom.mem_range, key]
-  exact ⟨fun h z hz ↦ by simpa only [star_star] using h _ (hstar z hz), fun h z hz ↦
-    h _ (hstar z hz)⟩
-
-private theorem star_mem_dual_one {z : F}
-    (hz : z ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 F)⁰ F)) :
-    star z ∈ FractionalIdeal.dual ℤ ℚ (1 : FractionalIdeal (𝓞 F)⁰ F) :=
-  (FractionalIdeal.mem_dual one_ne_zero).mpr fun a ha ↦ Submodule.mem_one.mp <|
-    (forall_trace_star_mul_mem_one_iff one_ne_zero fun _ ↦ star_mem_one).mpr hz a ha
-
 variable (F n)
 
 /-- The fractional ideals `𝓞 F` and `𝔡⁻¹` containing the coordinates of `(𝓞 F)^n ⊕ (𝔡⁻¹)^n`, the
@@ -212,9 +189,9 @@ private theorem forall_quasiSplitPairing_mem_iff {x : Fin (n + n) → F} :
       x ∈ quasiSplitSubmodule F n := by
   -- pairing with `𝔡⁻¹` detects the coordinates in `𝓞 F`, and pairing with `𝓞 F` those in `𝔡⁻¹`
   have hone {w : F} := forall_trace_star_mul_mem_one_iff (w := w)
-    (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero) fun _ ↦ star_mem_dual_one (F := F)
+    (FractionalIdeal.dual_ne_zero ℤ ℚ one_ne_zero) fun _ ↦ (star_mem_dual_one_iff (E := F)).mpr
   have hdual {w : F} := forall_trace_star_mul_mem_one_iff (w := w) one_ne_zero
-    fun _ ↦ star_mem_one (F := F)
+    fun _ ↦ (star_mem_one_iff (E := F)).mpr
   rw [FractionalIdeal.dual_dual] at hone
   refine ⟨fun h ↦ mem_quasiSplitSubmodule.mpr <| (Fin.forall_fin_add _).mpr
     ⟨fun i ↦ ?_, fun i ↦ ?_⟩, fun hx y hy ↦ ?_⟩
