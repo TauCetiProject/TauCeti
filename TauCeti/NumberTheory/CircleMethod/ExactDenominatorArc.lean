@@ -94,7 +94,16 @@ theorem fractionFrequency_zero_left (h₂ : K[X]) : fractionFrequency L 0 h₂ =
   funext r
   simp [fractionFrequency_apply]
 
-/-- The numerator `T^L α` of the fraction frequency is the polynomial part of `T^L h₁ / h₂`. -/
+variable (L h₁) in
+/-- The fraction frequency is `0` for a non-monic denominator, because `/ₘ` returns `0` there. -/
+@[simp]
+theorem fractionFrequency_eq_zero_of_not_monic (hmon : ¬ h₂.Monic) :
+    fractionFrequency L h₁ h₂ = 0 := by
+  funext r
+  simp [fractionFrequency_apply, divByMonic_eq_of_not_monic _ hmon]
+
+/-- The numerator `T^L α` of the fraction frequency is `(T^L h₁) /ₘ h₂`: the polynomial part of
+`T^L h₁ / h₂` when `h₂` is monic, and `0` otherwise. -/
 theorem frequencyNumerator_fractionFrequency (hdeg : h₁.degree < h₂.natDegree) :
     frequencyNumerator (fractionFrequency L h₁ h₂) = (X ^ L * h₁) /ₘ h₂ := by
   refine frequencyNumerator_eq_of_degree_lt ?_
@@ -165,10 +174,7 @@ theorem fractionFrequency_mem_hankelArc (hdeg : h₂.natDegree ≤ m)
   · exact mem_hankelArc_iff_exists_isFrequencyPadeApproximant.mpr
       ⟨h₁, h₂, isFrequencyPadeApproximant_fractionFrequency hmon hdeg h₁deg⟩
   -- Division by a non-monic polynomial is zero by convention, and `0 ∈ A_0 ⊆ A_m`.
-  have h0 : fractionFrequency L h₁ h₂ = 0 := by
-    funext r
-    simp [fractionFrequency_apply, divByMonic_eq_of_not_monic _ hmon]
-  rw [h0]
+  rw [fractionFrequency_eq_zero_of_not_monic L h₁ hmon]
   exact hankelArc_mono L (Nat.zero_le m) (by simp)
 
 /-- **Reduced fractions lie on the rank stratum.** For `2 m ≤ L + 1`, the fraction frequency of
