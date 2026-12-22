@@ -17,36 +17,37 @@ import TauCeti.Topology.Algebra.Module.Alternating.Basic
 /-!
 # Poisson bivector fields
 
-A bivector field `π` on a real manifold `M` is *Poisson* when its bracket `{f, g} = π(df, dg)` of
-smooth functions satisfies the Jacobi identity
-`{f, {g, h}} + {g, {h, f}} + {h, {f, g}} = 0` (`TauCeti.MultivectorField.IsPoisson`). The smooth
-functions then form a Lie algebra under the bracket, which is a derivation in each argument: the
-Poisson algebra of `π` (`TauCeti.MultivectorField.PoissonFunctions`).
+A bivector field `π` on a real manifold `M` defines the bracket `{f, g} = π(df, dg)` of smooth
+functions. On a finite-dimensional, Hausdorff, boundaryless manifold the left side of the Jacobi
+identity `{f, {g, h}} + {g, {h, f}} + {h, {f, g}}` is an alternating multiderivation in
+`(f, g, h)`, so it is given by a trivector field, the Jacobiator of `π`
+(`TauCeti.MultivectorField.jacobiator`). The bivector field is *Poisson* when its Jacobiator
+vanishes (`TauCeti.MultivectorField.IsPoisson`). This is the tensorial form of the Jacobi identity,
+the condition `[π, π] = 0` of Crainic–Fernandes–Marcut, Corollary 2.6, as their equation (2.5)
+reads `½ [π, π]` on `(df, dg, dh)` as the left side of the Jacobi identity. Equivalently, the
+bracket satisfies the Jacobi identity `{f, {g, h}} + {g, {h, f}} + {h, {f, g}} = 0`
+(`TauCeti.MultivectorField.isPoisson_iff_jacobi`). The smooth functions then form a Lie algebra
+under the bracket, which is a derivation in each argument: the Poisson algebra of `π`
+(`TauCeti.MultivectorField.PoissonFunctions`).
 
-On a finite-dimensional, Hausdorff, boundaryless manifold the left side of the Jacobi identity is
-an alternating multiderivation in `(f, g, h)`, so it is given by a trivector field, the Jacobiator
-of `π` (`TauCeti.MultivectorField.jacobiator`), and `π` is Poisson exactly when its Jacobiator
-vanishes. This is the tensorial form of the Jacobi identity, the condition `[π, π] = 0` of
-Crainic–Fernandes–Marcut, Corollary 2.6, as their equation (2.5) reads `½ [π, π]` on
-`(df, dg, dh)` as the left side of the Jacobi identity. As a trivector field on a manifold of
-dimension at most two vanishes, every bivector field there is Poisson. Conversely, every
+As a trivector field on a manifold of dimension at most two vanishes, every bivector field there
+is Poisson. Conversely, every
 alternating biderivation of `C^∞(M)` is the bracket of a unique bivector field, which is Poisson
 exactly when the biderivation satisfies the Jacobi identity: Poisson brackets and Poisson bivector
 fields determine each other, as in Crainic–Fernandes–Marcut, Theorem 2.8.
 
 ## Main definitions
 
-* `TauCeti.MultivectorField.IsPoisson`: the bracket of a bivector field satisfies the Jacobi
-  identity.
 * `TauCeti.MultivectorField.jacobiator`: the trivector field taking `(df, dg, dh)` to
   `{f, {g, h}} + {g, {h, f}} + {h, {f, g}}`.
+* `TauCeti.MultivectorField.IsPoisson`: the Jacobiator of a bivector field vanishes.
 * `TauCeti.MultivectorField.PoissonFunctions`: the smooth functions with the bracket of a
   bivector field; a Lie algebra over `ℝ` when the bivector field is Poisson.
 
 ## Main results
 
-* `TauCeti.MultivectorField.isPoisson_iff_jacobiator_eq_zero`: a bivector field is Poisson if and
-  only if its Jacobiator vanishes.
+* `TauCeti.MultivectorField.isPoisson_iff_jacobi`: a bivector field is Poisson if and only if its
+  bracket satisfies the Jacobi identity.
 * `TauCeti.MultivectorField.poissonBracket_ofMultiderivation`,
   `TauCeti.MultivectorField.isPoisson_ofMultiderivation_iff`: an alternating biderivation of
   `C^∞(M)` is the bracket of a bivector field, which is Poisson if and only if the biderivation
@@ -64,6 +65,13 @@ fields determine each other, as in Crainic–Fernandes–Marcut, Theorem 2.8.
 * M. Crainic, R. L. Fernandes, I. Marcut, *Lectures on Poisson Geometry*, Graduate Studies in
   Mathematics 217, American Mathematical Society (2021), §2.1 and §2.2: equation (2.5),
   Corollary 2.6, Definition 2.7 and Theorem 2.8.
+
+## Implementation notes
+
+`TauCeti.MultivectorField.IsPoisson` is the vanishing of the Jacobiator, a pointwise condition,
+rather than the Jacobi identity on smooth functions on all of `M`. On a non-Hausdorff manifold the
+global smooth functions can have too few differentials at a point to detect the Jacobiator there,
+so the Jacobi identity on them would be a weaker condition.
 -/
 
 public section
@@ -85,16 +93,6 @@ local notation "Der[" k "]" =>
 variable (π : MultivectorField I M 2)
 
 /-! ### The Jacobi identity -/
-
-/-- A bivector field is **Poisson** when its bracket satisfies the Jacobi identity
-`{f, {g, h}} + {g, {h, f}} + {h, {f, g}} = 0`. -/
-def IsPoisson : Prop :=
-  ∀ f g h : C^∞⟮I, M; ℝ⟯, π.poissonBracket f (π.poissonBracket g h) +
-    π.poissonBracket g (π.poissonBracket h f) + π.poissonBracket h (π.poissonBracket f g) = 0
-
-/-- The zero bivector field is Poisson. -/
-theorem isPoisson_zero : (0 : MultivectorField I M 2).IsPoisson :=
-  fun f g h ↦ by simp
 
 /-- The left side of the Jacobi identity vanishes when its first two arguments are equal. -/
 private theorem jacobi_self_left (a c : C^∞⟮I, M; ℝ⟯) :
@@ -180,12 +178,28 @@ theorem multiderivation_jacobiator (f : Fin 3 → C^∞⟮I, M; ℝ⟯) :
       π.poissonBracket (f 2) (π.poissonBracket (f 0) (f 1)) := by
   rw [jacobiator, multiderivation_ofMultiderivation, jacobiatorAux_apply]
 
-/-- **A bivector field is Poisson if and only if its Jacobiator vanishes.** -/
-theorem isPoisson_iff_jacobiator_eq_zero : π.IsPoisson ↔ π.jacobiator = 0 := by
-  rw [← multiderivation_injective.eq_iff, multiderivation_zero]
-  refine ⟨fun h ↦ AlternatingMap.ext fun f ↦ by simpa using h (f 0) (f 1) (f 2),
-    fun h f g k ↦ ?_⟩
-  simpa using congr($h ![f, g, k])
+/-- A bivector field is **Poisson** when its Jacobiator vanishes: the condition `[π, π] = 0` of
+Crainic–Fernandes–Marcut, Corollary 2.6, as the Jacobiator is half the Schouten bracket `[π, π]`.
+Equivalently, its bracket satisfies the Jacobi identity
+(`TauCeti.MultivectorField.isPoisson_iff_jacobi`). -/
+def IsPoisson : Prop :=
+  π.jacobiator = 0
+
+theorem isPoisson_iff_jacobiator_eq_zero : π.IsPoisson ↔ π.jacobiator = 0 :=
+  Iff.rfl
+
+/-- **A bivector field is Poisson if and only if its bracket satisfies the Jacobi identity**
+`{f, {g, h}} + {g, {h, f}} + {h, {f, g}} = 0`. -/
+theorem isPoisson_iff_jacobi : π.IsPoisson ↔ ∀ f g h : C^∞⟮I, M; ℝ⟯,
+    π.poissonBracket f (π.poissonBracket g h) + π.poissonBracket g (π.poissonBracket h f) +
+      π.poissonBracket h (π.poissonBracket f g) = 0 := by
+  rw [isPoisson_iff_jacobiator_eq_zero, ← multiderivation_injective.eq_iff, multiderivation_zero]
+  refine ⟨fun h f g k ↦ by simpa using congr($h ![f, g, k]),
+    fun h ↦ AlternatingMap.ext fun f ↦ by simpa using h (f 0) (f 1) (f 2)⟩
+
+/-- The zero bivector field is Poisson. -/
+theorem isPoisson_zero : (0 : MultivectorField I M 2).IsPoisson :=
+  (isPoisson_iff_jacobi _).2 fun f g h ↦ by simp
 
 /-- **Every bivector field on a surface is Poisson.** On a manifold of dimension at most two, the
 Jacobiator is a trivector field on cotangent spaces of dimension at most two, so it vanishes. -/
@@ -213,7 +227,7 @@ theorem isPoisson_ofMultiderivation_iff {B : C^∞⟮I, M; ℝ⟯ [⋀^Fin 2]→
     (hB : B ∈ Der[2]) :
     (ofMultiderivation B hB).IsPoisson ↔
       ∀ f g h, B ![f, B ![g, h]] + B ![g, B ![h, f]] + B ![h, B ![f, g]] = 0 := by
-  simp [IsPoisson]
+  simp [isPoisson_iff_jacobi]
 
 end Jacobiator
 
@@ -296,6 +310,10 @@ theorem lie_mul (f g h : π.PoissonFunctions) : ⁅f, g * h⁆ = ⁅f, g⁆ * h 
   simp only [ofFunctions_symm_lie, map_mul, map_add, poissonBracket_mul_right]
   ring
 
+section Lie
+
+variable [FiniteDimensional ℝ E] [T2Space M] [BoundarylessManifold I M]
+
 /-- **The Poisson algebra is a Lie ring.** The bracket of a Poisson bivector field satisfies the
 Jacobi identity. -/
 instance [Fact π.IsPoisson] : LieRing π.PoissonFunctions where
@@ -316,7 +334,7 @@ instance [Fact π.IsPoisson] : LieRing π.PoissonFunctions where
     set c := (ofFunctions π).symm h
     rw [← poissonBracket_skew π (π.poissonBracket a b) c, ← poissonBracket_skew π a c,
       poissonBracket_neg_right]
-    linear_combination (Fact.out : π.IsPoisson) a b c
+    linear_combination (π.isPoisson_iff_jacobi.1 Fact.out) a b c
 
 instance [Fact π.IsPoisson] : LieAlgebra ℝ π.PoissonFunctions where
   lie_smul t f g := by
@@ -336,6 +354,8 @@ def lieDerivation [Fact π.IsPoisson] (f : π.PoissonFunctions) :
 theorem lieDerivation_apply [Fact π.IsPoisson] (f g : π.PoissonFunctions) :
     lieDerivation π f g = ⁅f, g⁆ := by
   simp [lieDerivation]
+
+end Lie
 
 end PoissonFunctions
 
