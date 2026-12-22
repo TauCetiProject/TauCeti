@@ -116,6 +116,18 @@ theorem FrameValid.box {R : W → W → Prop} {φ : Formula α}
   (frameValid_iff R).mpr fun V w =>
     (sat_box R V w φ).mpr fun y _ => (frameValid_iff R).mp h V y
 
+/-- Pulling a model back along a surjection preserves and reflects satisfaction. -/
+theorem sat_comap_iff {X : Type*} {f : X → W} (hf : Function.Surjective f)
+    (x : X) (φ : Formula α) :
+    Sat (fun a b => R (f a) (f b)) (fun p => f ⁻¹' V p) x φ ↔ Sat R V (f x) φ := by
+  induction φ generalizing x with
+  | var p => simp only [sat_var, Set.mem_preimage]
+  | bot => simp only [not_sat_bot]
+  | imp φ ψ ihφ ihψ => simp only [sat_imp, ihφ x, ihψ x]
+  | box φ ih =>
+    simp only [sat_box, ih]
+    exact (hf.forall (p := fun y => R (f x) y → Sat R V y φ)).symm
+
 /-- Restricting a model to a successor-closed set of worlds preserves truth there. -/
 theorem sat_subtype_iff {s : Set W} (hs : ∀ ⦃x y⦄, x ∈ s → R x y → y ∈ s)
     (x : s) (φ : Formula α) :
