@@ -94,9 +94,8 @@ theorem isCompletedPushout (f : Hom S T) (hf : f.toRingHom = algebraMap A C) :
   have hC : algebraMap C D = b.toRingHom := RingHom.algebraMap_toAlgebra _
   have hA : algebraMap A D = b.toRingHom.comp f.toRingHom := RingHom.algebraMap_toAlgebra _
   have : IsScalarTower A C D := .of_algebraMap_eq' (by rw [hA, hC, hf])
-  have hab' : a.toRingHom.comp (algebraMap A B) = algebraMap A D := by
-    simpa [hA] using congrArg Hom.toRingHom hab
-  let a' : B →ₐ[A] D := { a.toRingHom with commutes' := fun r ↦ congrArg (· r) hab' }
+  let a' : B →ₐ[A] D :=
+    finiteAlgebra.homEquiv (b.comp f) ((Hom.toRingHom_comp _ _).trans hA.symm) ⟨a, hab⟩
   let k : C ⊗[A] B →ₐ[C] D :=
     Algebra.TensorProduct.lift (Algebra.ofId C D) a' fun _ _ ↦ Commute.all _ _
   refine ⟨lift b hC.symm k, ⟨Hom.ext (RingHom.ext fun x ↦ ?_), lift_comp_algebraHom _ _ _⟩,
