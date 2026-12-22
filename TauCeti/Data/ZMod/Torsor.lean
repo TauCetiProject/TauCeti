@@ -110,15 +110,9 @@ theorem exists_sum_eq_zero_and_sub_sub_one_eq {n : ℕ} [NeZero n] (v : ZMod n �
     exact sub_eq_iff_eq_add'.mpr h
   have hdvd : (n : ℤ) ∣ ∑ j : ZMod n, b0 j := by
     refine (ZMod.intCast_zmod_eq_zero_iff_dvd _ n).mp ?_
-    have hparts : -∑ j : ZMod n, (b0 j : ZMod n) = ∑ j : ZMod n, j * (v j : ZMod n) := by
-      simp_rw [← hb0, Int.cast_sub, mul_sub, Finset.sum_sub_distrib]
-      have hreindex : ∑ j : ZMod n, j * (b0 (j - 1) : ZMod n) =
-          ∑ j : ZMod n, (j + 1) * (b0 j : ZMod n) :=
-        Fintype.sum_equiv (Equiv.subRight (1 : ZMod n)) _ _ fun j ↦ by simp
-      rw [hreindex, ← Finset.sum_sub_distrib, ← Finset.sum_neg_distrib]
-      exact Finset.sum_congr rfl fun j _ ↦ by ring
-    push_cast
-    exact neg_eq_zero.mp (hparts.trans hw)
+    have hneg (j : ZMod n) : b0 (j - 1) - b0 j = -v j := by rw [← hb0, neg_sub]
+    simpa only [hneg, Int.cast_neg, mul_neg, Finset.sum_neg_distrib, hw, neg_zero, one_mul]
+      using (sum_mul_sub_shift b0 1).symm
   obtain ⟨q, hq⟩ := hdvd
   refine ⟨fun j ↦ b0 j - q, ?_, fun j ↦ by simpa using hb0 j⟩
   simp only [Finset.sum_sub_distrib, Finset.sum_const, Finset.card_univ, ZMod.card,
