@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 import TauCeti.Algebra.Module.DiscreteValuationRing.Basic
 import TauCeti.Combinatorics.Hall.Threshold
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 import TauCeti.RingTheory.Length
 
 /-!
@@ -91,12 +92,6 @@ private theorem exists_map_eq_smul_add (g : (R ⧸ maximalIdeal R ^ k) × M →�
   · simp [← hρ, Algebra.smul_def]
   · simp
 
-omit [IsDomain R] [IsDiscreteValuationRing R] in
-/-- `r • Ideal.Quotient.mk I x` vanishes exactly when `r * x ∈ I`. -/
-private theorem smul_mk_eq_zero_iff {I : Ideal R} {r x : R} :
-    r • Ideal.Quotient.mk I x = 0 ↔ r * x ∈ I := by
-  rw [Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul, Ideal.Quotient.eq_zero_iff_mem]
-
 variable {a b e : ℕ}
   {g : (R ⧸ maximalIdeal R ^ k) × M →ₗ[R] (R ⧸ maximalIdeal R ^ (k - a)) × (R ⧸ maximalIdeal R ^ b)}
 
@@ -117,8 +112,9 @@ private theorem pow_smul_map_ne_zero {ϖ : R} (hϖ : Irreducible ϖ) (hg : Funct
     rw [← hx, hρ, smul_add, smul_comm, h]
     simp [← map_smul, hm, Prod.mk_zero_zero]
   have h2 := congrArg Prod.fst h1
-  rw [Prod.smul_fst, Prod.fst_zero, ← map_one (Ideal.Quotient.mk _), smul_mk_eq_zero_iff,
-    mul_one, show k - a = k - a - 1 + 1 by omega, ← one_mul (ϖ ^ _)] at h2
+  rw [Prod.smul_fst, Prod.fst_zero, ← map_one (Ideal.Quotient.mk _),
+    Ideal.Quotient.smul_mk_eq_zero_iff, mul_one, show k - a = k - a - 1 + 1 by omega,
+    ← one_mul (ϖ ^ _)] at h2
   exact (maximalIdeal.isMaximal R).ne_top ((Ideal.eq_top_iff_one _).2
     (mem_maximalIdeal_of_mul_pow_mem_maximalIdeal_pow_succ hϖ h2))
 
@@ -201,8 +197,8 @@ theorem pow_add_le_annihilator_of_exact (hf : Function.Injective f) (hg : Functi
   have hmem := mem_maximalIdeal_pow_of_smul_map_eq_zero hg hM hk hker
   rw [map_smul, map_zero, pow_add, mul_comm, ← smul_smul, hfx, smul_smul]
   ext
-  · rw [Prod.smul_fst, Prod.fst_zero, ← map_one (Ideal.Quotient.mk _), smul_mk_eq_zero_iff,
-      mul_one]
+  · rw [Prod.smul_fst, Prod.fst_zero, ← map_one (Ideal.Quotient.mk _),
+      Ideal.Quotient.smul_mk_eq_zero_iff, mul_one]
     have := Ideal.mul_mem_mul (Ideal.pow_mem_pow hϖm a) hmem
     rwa [← pow_add, show a + (k - a) = k by omega] at this
   · simp
@@ -263,7 +259,7 @@ private theorem exists_eq_smul_add_smul (hg : Function.Surjective g)
     by_contra hγu
     apply pow_smul_map_ne_zero hϖ hg hM hk
     ext
-    · rw [Prod.smul_fst, Prod.fst_zero, ← hγ, smul_mk_eq_zero_iff]
+    · rw [Prod.smul_fst, Prod.fst_zero, ← hγ, Ideal.Quotient.smul_mk_eq_zero_iff]
       have := Ideal.mul_mem_mul (Ideal.pow_mem_pow hϖm (k - a - 1))
         ((IsLocalRing.mem_maximalIdeal _).2 hγu)
       rwa [← pow_succ, show k - a - 1 + 1 = k - a by omega] at this
@@ -275,9 +271,7 @@ private theorem exists_eq_smul_add_smul (hg : Function.Surjective g)
   obtain ⟨σ, hσ⟩ := Ideal.Quotient.mk_surjective (y.2 - (η * ↑hγu.unit⁻¹) • (g (1, 0)).2)
   refine ⟨η * ↑hγu.unit⁻¹, σ, ?_⟩
   ext
-  · rw [Prod.fst_add, Prod.smul_fst, Prod.smul_fst, smul_zero, add_zero, ← hγ, ← hη,
-      Algebra.smul_def, Ideal.Quotient.algebraMap_eq, ← map_mul, mul_assoc,
-      IsUnit.val_inv_mul, mul_one]
+  · simp [← hγ, ← hη, Ideal.Quotient.smul_mk, mul_assoc]
   · rw [Prod.snd_add, Prod.smul_snd, Prod.smul_snd, Algebra.smul_def (σ : R), mul_one,
       Ideal.Quotient.algebraMap_eq, hσ]
     abel
@@ -390,9 +384,13 @@ theorem exists_injective_quotient_pow_prod_of_injective {M' : Type*} [AddCommGro
       intro u v huv
       apply Subtype.val_injective
       apply hf'
-      have hu : (f' u).2 = 0 := u.property
-      have hv : (f' v).2 = 0 := v.property
-      exact Prod.ext huv (hu.trans hv.symm)
+      have hu : (f' u).2 = 0 := by
+        simpa only [hKdef, LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.snd_apply] using
+          u.property
+      have hv : (f' v).2 = 0 := by
+        simpa only [hKdef, LinearMap.mem_ker, LinearMap.comp_apply, LinearMap.snd_apply] using
+          v.property
+      exact Prod.ext (by simpa using huv) (hu.trans hv.symm)
     have hK := spanFinrank_top_le_of_injective hinj (isFiniteLength_quotient_maximalIdeal_pow _)
     have h0 := spanFinrank_pow_maximalIdeal_smul_top_quotient (R := R) k 0
     simp only [pow_zero, Ideal.one_eq_top, top_smul] at h0
