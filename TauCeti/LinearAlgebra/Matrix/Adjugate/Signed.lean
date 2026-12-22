@@ -68,7 +68,7 @@ theorem mul_signedAdjugate [Fintype n] (A : Matrix m n R) (e : n ≃ m) :
     A * A.signedAdjugate e = |(A.submatrix id e.symm).det| • 1 := by
   have h (B : Matrix m m R) : A * B.submatrix e id = A.submatrix id e.symm * B := by
     rw [← submatrix_id_mul_left, submatrix_id_id]
-  rw [signedAdjugate_def, Matrix.mul_smul, h, mul_adjugate, smul_smul, TauCeti.coe_sign_mul_self]
+  rw [signedAdjugate_def, Matrix.mul_smul, h, mul_adjugate, smul_smul, TauCeti.sign_mul_self]
 
 /-- The signed adjugate of `A` times `A` is `|det| • 1`. -/
 @[simp]
@@ -78,7 +78,7 @@ theorem signedAdjugate_mul [DecidableEq n] (A : Matrix m n R) (e : n ≃ m) :
       B.submatrix e id * A = (B * A.submatrix id e.symm).submatrix e e := by
     simp [submatrix_mul _ _ _ _ _ Function.bijective_id]
   rw [signedAdjugate_def, Matrix.smul_mul, h, adjugate_mul, submatrix_smul, Pi.smul_apply,
-    Pi.smul_apply, submatrix_one_equiv, smul_smul, TauCeti.coe_sign_mul_self]
+    Pi.smul_apply, submatrix_one_equiv, smul_smul, TauCeti.sign_mul_self]
 
 /-- **The signed adjugate does not depend on the bijection.** -/
 theorem signedAdjugate_eq (A : Matrix m n R) (e e' : n ≃ m) :

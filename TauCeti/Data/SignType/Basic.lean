@@ -35,7 +35,7 @@ distributive negation.
 ## Main results
 
 * `TauCeti.sign_eq_div_abs`: `sign x = x / |x|`.
-* `TauCeti.coe_sign_mul_self`: `sign x * x = |x|`.
+* `TauCeti.sign_mul_self`: `sign x * x = |x|`.
 * `TauCeti.sign_inv`, `TauCeti.sign_div`: inverses keep the sign, and the sign of a quotient is
   the product of the signs.
 * `TauCeti.sign_one_sub_pow`: the sign of a nonzero `1 - x ^ k`.
@@ -75,7 +75,7 @@ theorem sign_eq_div_abs {α : Type*} [DivisionRing α] [LinearOrder α] [IsStric
 /-- The sign of `x` times `x` is `|x|`, when the order of the ring is only compatible with the
 addition. Mathlib's `sign_mul_self` asks for a strictly ordered ring. -/
 @[simp]
-theorem coe_sign_mul_self {α : Type*} [NonAssocRing α] [LinearOrder α] [IsOrderedAddMonoid α]
+protected theorem sign_mul_self {α : Type*} [NonAssocRing α] [LinearOrder α] [IsOrderedAddMonoid α]
     (x : α) : (SignType.sign x : α) * x = |x| := by
   rcases lt_trichotomy x 0 with h | rfl | h
   · simp [sign_neg h, abs_of_neg h]

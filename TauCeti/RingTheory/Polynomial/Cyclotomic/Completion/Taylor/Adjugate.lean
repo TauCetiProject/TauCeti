@@ -203,9 +203,8 @@ theorem taylorSignedAdjugate_eq_smul_inv {N : ℕ} (hN : IsUnit ((N - 1).factori
       (taylorAbsDet N : R) • ((taylorMatrix R N).submatrix id e.symm)⁻¹.submatrix e id := by
   -- The reindexed inverse is a right inverse of `M_N`.
   have h : taylorMatrix R N * ((taylorMatrix R N).submatrix id e.symm)⁻¹.submatrix e id = 1 := by
-    rw [← Matrix.submatrix_id_id (taylorMatrix R N * _), ← Matrix.submatrix_mul_equiv _ _ id e.symm,
-      Matrix.submatrix_submatrix, Equiv.self_comp_symm, Function.comp_id, Matrix.submatrix_id_id,
-      Matrix.mul_nonsing_inv _ (isUnit_det_taylorMatrix hN e)]
+    rw [← Matrix.mul_nonsing_inv _ (isUnit_det_taylorMatrix hN e), ← Matrix.submatrix_id_mul_left,
+      Matrix.submatrix_id_id]
   rw [← Matrix.mul_one ((taylorSignedAdjugate N).map _), ← h, ← Matrix.mul_assoc,
     taylorSignedAdjugate_mul_taylorMatrix, Matrix.smul_mul, Matrix.one_mul]
 
