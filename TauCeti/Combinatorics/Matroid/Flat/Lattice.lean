@@ -31,7 +31,8 @@ in lattice form, and it makes the lattice of flats upper semimodular: if `F ⊓ 
 one, while a flat of finite rank has strictly smaller rank than any flat strictly containing it.
 Hence, for a matroid of finite rank, the rank `(M.eRk F).toNat` is a grading of the lattice of
 flats, with the bottom flat of rank `0`. A finite matroid has finitely many flats, its lattice
-is locally finite, and its restriction to each flat is finite.
+is locally finite, and its restriction to each flat is finite. Conversely, a matroid with finitely
+many flats has finite rank.
 
 These are the hypotheses on a lattice under which the Möbius function of the lattice alternates
 in sign with the rank (Rota's sign theorem `IncidenceAlgebra.neg_one_pow_mul_mu_nonneg`), and
@@ -65,6 +66,7 @@ its lattice of flats.
 * `Matroid.Flat.instFinite`, `Matroid.Flat.instLocallyFiniteOrder`: a finite matroid has finitely
   many flats.
 * `Matroid.Flat.instFiniteRestrict`: the restriction of a finite matroid to a flat is finite.
+* `Matroid.Flat.instRankFinite`: a matroid with finitely many flats has finite rank.
 
 ## References
 
@@ -345,6 +347,26 @@ instance instFinite [M.Finite] : Finite M.Flat :=
   have : Finite {X : Set α | X ⊆ M.E} := M.ground_finite.finite_subsets.to_subtype
   Finite.of_injective (fun F : M.Flat ↦ (⟨F, F.coe_subset_ground⟩ : {X : Set α | X ⊆ M.E}))
     fun _ _ h ↦ SetLike.coe_injective (congrArg Subtype.val h)
+
+/-- A matroid with finitely many flats has finite rank: distinct finite subsets of a base have
+distinct closures. -/
+instance instRankFinite [Finite M.Flat] : M.RankFinite := by
+  obtain ⟨B, hB⟩ := M.exists_isBase
+  refine hB.rankFinite_of_finite (Set.not_infinite.1 fun hinf ↦ ?_)
+  have := hinf.to_subtype
+  have hsub : ∀ s t : Finset B, Flat.closure M (Subtype.val '' (s : Set B)) =
+      Flat.closure M (Subtype.val '' (t : Set B)) → s ⊆ t := by
+    intro s t hst b hbs
+    by_contra hbt
+    have hb : (b : α) ∈ M.closure (Subtype.val '' (t : Set B)) := by
+      rw [← coe_closure, ← hst, coe_closure]
+      exact M.mem_closure_of_mem ⟨b, hbs, rfl⟩
+        (image_subset_iff.2 fun c _ ↦ hB.subset_ground c.property)
+    refine hB.indep.notMem_closure_sdiff_of_mem b.property (M.closure_subset_closure ?_ hb)
+    rintro _ ⟨c, hct, rfl⟩
+    exact ⟨c.property, fun hcb ↦ hbt (Subtype.ext hcb ▸ hct)⟩
+  have := Finite.of_injective _ fun s t hst ↦ (hsub s t hst).antisymm (hsub t s hst.symm)
+  exact not_finite (Finset B)
 
 /-- The lattice of flats of a finite matroid is locally finite. -/
 noncomputable instance instLocallyFiniteOrder [M.Finite] : LocallyFiniteOrder M.Flat :=
