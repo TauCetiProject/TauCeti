@@ -19,12 +19,12 @@ cocharacter lattices of the central isogeny `SL₂ → PGL₂`. The induced map 
 ## Main definitions
 
 * `QuantizedEnvelopingAlgebra.integralFormMap K φ`: the map `U_A(D) → U_A(D')`.
-* `QuantizedEnvelopingAlgebra.specializedMap R φ`: the map `U_R(D) → U_R(D')`.
+* `QuantizedEnvelopingAlgebra.specializedFormMap R φ`: the map `U_R(D) → U_R(D')`.
 
 ## Main results
 
 * `map_toralBinomial`: `[K_y; c choose m]` goes to `[K_(φ y); c choose m]`.
-* `integralFormMap_id`, `integralFormMap_comp`, `specializedMap_id`, `specializedMap_comp`:
+* `integralFormMap_id`, `integralFormMap_comp`, `specializedFormMap_id`, `specializedFormMap_comp`:
   functoriality.
 
 ## References
@@ -111,48 +111,50 @@ variable (R : Type*) [CommRing R] [Algebra ℤ[T;T⁻¹] R] (φ : CartanDatum.Ho
 
 /-- **The map `U_R(D) → U_R(D')` of a morphism of Cartan data**, the base change of
 `integralFormMap`. -/
-noncomputable def specializedMap : IntegralFormBaseChange D R →ₐ[R] IntegralFormBaseChange D' R :=
+noncomputable def specializedFormMap :
+    IntegralFormBaseChange D R →ₐ[R] IntegralFormBaseChange D' R :=
   Algebra.TensorProduct.map (AlgHom.id R R) (integralFormMap 𝕂 φ)
 
 variable {R}
 
-@[simp] theorem specializedMap_tmul (r : R) (x : integralForm D 𝕂) :
-    specializedMap R φ (r ⊗ₜ x) = r ⊗ₜ integralFormMap 𝕂 φ x :=
+@[simp] theorem specializedFormMap_tmul (r : R) (x : integralForm D 𝕂) :
+    specializedFormMap R φ (r ⊗ₜ x) = r ⊗ₜ integralFormMap 𝕂 φ x :=
   Algebra.TensorProduct.map_tmul ..
 
-@[simp] theorem specializedMap_specializedK (y : Y) :
-    specializedMap R φ (specializedK D R y) = specializedK D' R (φ.toLinearMap y) := by
-  rw [specializedK_def, specializedMap_tmul, specializedK_def]
+@[simp] theorem specializedFormMap_specializedK (y : Y) :
+    specializedFormMap R φ (specializedK D R y) = specializedK D' R (φ.toLinearMap y) := by
+  rw [specializedK_def, specializedFormMap_tmul, specializedK_def]
   exact congrArg _ (Subtype.ext (by simp))
 
-@[simp] theorem specializedMap_specializedToralBinomial (y : Y) (c : ℤ) (m : ℕ) :
-    specializedMap R φ (specializedToralBinomial D R y c m) =
+@[simp] theorem specializedFormMap_specializedToralBinomial (y : Y) (c : ℤ) (m : ℕ) :
+    specializedFormMap R φ (specializedToralBinomial D R y c m) =
       specializedToralBinomial D' R (φ.toLinearMap y) c m := by
-  rw [specializedToralBinomial_def, specializedMap_tmul, specializedToralBinomial_def]
+  rw [specializedToralBinomial_def, specializedFormMap_tmul, specializedToralBinomial_def]
   exact congrArg _ (Subtype.ext (by simp))
 
-@[simp] theorem specializedMap_specializedSimpleToralBinomial (i : ι) (m : ℕ) :
-    specializedMap R φ (specializedSimpleToralBinomial D R i m) =
+@[simp] theorem specializedFormMap_specializedSimpleToralBinomial (i : ι) (m : ℕ) :
+    specializedFormMap R φ (specializedSimpleToralBinomial D R i m) =
       specializedSimpleToralBinomial D' R i m := by
-  rw [specializedSimpleToralBinomial_def, specializedMap_tmul, specializedSimpleToralBinomial_def]
+  rw [specializedSimpleToralBinomial_def, specializedFormMap_tmul,
+    specializedSimpleToralBinomial_def]
   exact congrArg _ (Subtype.ext (by simp))
 
-@[simp] theorem specializedMap_specializedDividedE (i : ι) (n : ℕ) :
-    specializedMap R φ (specializedDividedE D R i n) = specializedDividedE D' R i n := by
-  rw [specializedDividedE_def, specializedMap_tmul, specializedDividedE_def]
+@[simp] theorem specializedFormMap_specializedDividedE (i : ι) (n : ℕ) :
+    specializedFormMap R φ (specializedDividedE D R i n) = specializedDividedE D' R i n := by
+  rw [specializedDividedE_def, specializedFormMap_tmul, specializedDividedE_def]
   exact congrArg _ (Subtype.ext (by simp [map_quantumDividedPower, φ.symmetrizer_eq]))
 
-@[simp] theorem specializedMap_specializedDividedF (i : ι) (n : ℕ) :
-    specializedMap R φ (specializedDividedF D R i n) = specializedDividedF D' R i n := by
-  rw [specializedDividedF_def, specializedMap_tmul, specializedDividedF_def]
+@[simp] theorem specializedFormMap_specializedDividedF (i : ι) (n : ℕ) :
+    specializedFormMap R φ (specializedDividedF D R i n) = specializedDividedF D' R i n := by
+  rw [specializedDividedF_def, specializedFormMap_tmul, specializedDividedF_def]
   exact congrArg _ (Subtype.ext (by simp [map_quantumDividedPower, φ.symmetrizer_eq]))
 
-@[simp] theorem specializedMap_id : specializedMap R (.id D) = AlgHom.id R _ := by
-  rw [specializedMap, integralFormMap_id, Algebra.TensorProduct.map_id]
+@[simp] theorem specializedFormMap_id : specializedFormMap R (.id D) = AlgHom.id R _ := by
+  rw [specializedFormMap, integralFormMap_id, Algebra.TensorProduct.map_id]
 
-theorem specializedMap_comp (ψ : CartanDatum.Hom D' D'') :
-    specializedMap R (ψ.comp φ) = (specializedMap R ψ).comp (specializedMap R φ) := by
-  rw [specializedMap, integralFormMap_comp]
+theorem specializedFormMap_comp (ψ : CartanDatum.Hom D' D'') :
+    specializedFormMap R (ψ.comp φ) = (specializedFormMap R ψ).comp (specializedFormMap R φ) := by
+  rw [specializedFormMap, integralFormMap_comp]
   exact (Algebra.TensorProduct.map_comp (AlgHom.id R R) (AlgHom.id R R) _ _)
 
 end Specialized
