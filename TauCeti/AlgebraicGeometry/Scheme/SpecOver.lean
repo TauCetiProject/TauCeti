@@ -469,6 +469,21 @@ theorem algSpecHomEquivAlgHom_symm_apply (φ : A →ₐ[R] B) :
     (algSpecHomEquivAlgHom A B).symm φ = (algSpec R).map (CommAlgCat.ofHom φ).op :=
   (rfl)
 
+/-- The structure morphism of `Spec A` is locally of finite type if `A` is a finitely generated
+algebra. -/
+-- `R` is unbundled in this instance and the next one: the search cannot find a bundled `R` from
+-- the type of `A`.
+instance locallyOfFiniteType_algSpec_obj_hom (R : Type u) [CommRing R] (A : CommAlgCat.{u} R)
+    [Algebra.FiniteType R A] :
+    LocallyOfFiniteType ((algSpec (CommRingCat.of R)).obj (op A)).hom := by
+  rw [algSpec_obj_hom]
+  exact inferInstanceAs (LocallyOfFiniteType (Spec.algebraMap R A))
+
+/-- `Spec A` is quasi-compact. The functor `algSpec` hides the spectrum from instance search. -/
+instance compactSpace_algSpec_obj_left (R : Type u) [CommRing R] (A : CommAlgCat.{u} R) :
+    CompactSpace ((algSpec (CommRingCat.of R)).obj (op A)).left :=
+  inferInstanceAs (CompactSpace (Spec (CommRingCat.of A)))
+
 /-- Applying `algSpec` to the algebra homomorphism of a morphism over `Spec R` recovers the
 morphism. -/
 @[simp]
