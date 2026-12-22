@@ -345,19 +345,14 @@ theorem IsHillSolution.eq_zero_of_eq_zero (hQ : Continuous Q) (hw : IsHillSoluti
 `a < b`: it cannot vanish on an open interval. -/
 theorem IsHillSolution.integral_norm_sq_pos (hQ : Continuous Q) (hw : IsHillSolution Q lam w)
     (hw0 : w ≠ 0) {a b : ℝ} (hab : a < b) : 0 < ∫ x in a..b, ‖w x‖ ^ 2 := by
-  have hc : Continuous fun x ↦ ‖w x‖ ^ 2 := hw.continuous.norm.pow 2
-  rw [intervalIntegral.integral_pos_iff_support_of_nonneg_ae
-    (Filter.Eventually.of_forall fun x ↦ by positivity) (hc.intervalIntegrable a b)]
-  refine ⟨hab, ?_⟩
   obtain ⟨x, hx, hwx⟩ : ∃ x ∈ Ioo a b, w x ≠ 0 := by
     by_contra! h
     have hm : (a + b) / 2 ∈ Ioo a b := ⟨by linarith, by linarith⟩
     have hev : w =ᶠ[nhds ((a + b) / 2)] 0 :=
       Filter.eventually_of_mem (isOpen_Ioo.mem_nhds hm) h
     exact hw0 (hw.eq_zero_of_eq_zero hQ (h _ hm) (by rw [hev.deriv_eq]; simp))
-  refine (IsOpen.measure_pos volume (hc.isOpen_support.inter isOpen_Ioo)
-    ⟨x, by simpa using hwx, hx⟩).trans_le (measure_mono (inter_subset_inter_right _
-    Ioo_subset_Ioc_self))
+  exact intervalIntegral.integral_pos hab (hw.continuous.norm.pow 2).continuousOn
+    (fun _ _ ↦ by positivity) ⟨x, Ioo_subset_Icc_self hx, by positivity⟩
 
 /-- **Constancy of the Wronskian.** The Wronskian `u w' - u' w` of two Hill solutions is
 independent of `x`, with no regularity assumption on `Q`. -/
