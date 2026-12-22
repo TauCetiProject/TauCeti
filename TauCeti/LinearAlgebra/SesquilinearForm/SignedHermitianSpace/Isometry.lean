@@ -32,7 +32,12 @@ with itself (`TauCeti.SignedHermitianSpace.IsometryEquiv.ofMemIsometryGroup`).
   map, as an isometric equivalence.
 * `TauCeti.SignedHermitianSpace.IsometryEquiv.isometryGroupCongr f`: the isomorphism
   `U(H₁) ≃* U(H₂)` given by conjugating by an isometric equivalence `f : H₁ ≅ H₂`, the case of
-  `LinearMap.isometryGroupCongr`.
+  `LinearMap.isometryGroupCongr`. It is functorial
+  (`TauCeti.SignedHermitianSpace.IsometryEquiv.isometryGroupCongr_refl`,
+  `TauCeti.SignedHermitianSpace.IsometryEquiv.isometryGroupCongr_symm`,
+  `TauCeti.SignedHermitianSpace.IsometryEquiv.isometryGroupCongr_trans`), and for an element of
+  `U(H)` it is the inner automorphism
+  (`TauCeti.SignedHermitianSpace.IsometryEquiv.isometryGroupCongr_ofMemIsometryGroup`).
 * `TauCeti.SignedHermitianSpace.isometryEquivStandard H b hb`: over a field, an orthonormal basis
   `b` of a hermitian space `H` gives an isometry with the standard hermitian space.
 
@@ -169,6 +174,17 @@ theorem trans_apply (f : IsometryEquiv H₁ H₂) (g : IsometryEquiv H₂ H₃) 
     f.trans g x = g (f x) :=
   (rfl)
 
+/-- The linear equivalence underlying `refl H` is the identity. -/
+@[simp]
+theorem toLinearEquiv_refl : (refl H).toLinearEquiv = LinearEquiv.refl K V :=
+  (rfl)
+
+/-- The linear equivalence underlying `f.trans g` is the composite of the underlying ones. -/
+@[simp]
+theorem toLinearEquiv_trans (f : IsometryEquiv H₁ H₂) (g : IsometryEquiv H₂ H₃) :
+    (f.trans g).toLinearEquiv = f.toLinearEquiv.trans g.toLinearEquiv :=
+  (rfl)
+
 /-- An element of the unitary group `U(V)`, the isometry group of the form, as an isometric
 equivalence of the space with itself. -/
 def ofMemIsometryGroup {e : V ≃ₗ[K] V} (he : e ∈ H.form.isometryGroup) : IsometryEquiv H H :=
@@ -209,6 +225,34 @@ theorem coe_isometryGroupCongr_symm_apply (f : IsometryEquiv H₁ H₂) (g : H�
     (x : V₁) :
     ((f.isometryGroupCongr).symm g : V₁ ≃ₗ[K] V₁) x = f.symm ((g : V₂ ≃ₗ[K] V₂) (f x)) := by
   simp [isometryGroupCongr]
+
+/-- Conjugation by the identity isometric equivalence is the identity of `U(H)`. -/
+@[simp]
+theorem isometryGroupCongr_refl : (refl H).isometryGroupCongr = MulEquiv.refl _ := by
+  simp only [isometryGroupCongr, toLinearEquiv_refl]
+  exact LinearMap.isometryGroupCongr_refl H.form
+
+/-- Conjugation by the inverse is the inverse of the conjugation. -/
+@[simp]
+theorem isometryGroupCongr_symm (f : IsometryEquiv H₁ H₂) :
+    f.symm.isometryGroupCongr = f.isometryGroupCongr.symm := by
+  simp only [isometryGroupCongr, toLinearEquiv_symm]
+  exact LinearMap.isometryGroupCongr_symm f.toLinearEquiv f.map_app
+
+/-- Conjugation by a composite is the composite of the conjugations. -/
+@[simp]
+theorem isometryGroupCongr_trans (f : IsometryEquiv H₁ H₂) (g : IsometryEquiv H₂ H₃) :
+    (f.trans g).isometryGroupCongr = f.isometryGroupCongr.trans g.isometryGroupCongr := by
+  simp only [isometryGroupCongr, toLinearEquiv_trans]
+  exact LinearMap.isometryGroupCongr_trans f.toLinearEquiv g.toLinearEquiv f.map_app g.map_app
+
+/-- Conjugation by an element `g` of `U(H)`, viewed as an isometric equivalence of `H` with
+itself, is the inner automorphism `h ↦ g h g⁻¹` of `U(H)`. -/
+@[simp]
+theorem isometryGroupCongr_ofMemIsometryGroup (g : H.form.isometryGroup) :
+    (ofMemIsometryGroup g.prop).isometryGroupCongr = MulAut.conj g := by
+  simp only [isometryGroupCongr, toLinearEquiv_ofMemIsometryGroup]
+  exact LinearMap.isometryGroupCongr_coe_eq_conj g
 
 /-- Two isometries of `H₂` are equal exactly when their conjugates back to `H₁` are equal as
 linear equivalences. -/

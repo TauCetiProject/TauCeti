@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Torus
 public import TauCeti.Geometry.Lie.Subgroup.Commutative
 import TauCeti.GroupTheory.GroupAction.Hom
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormalForm
+import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.PartialDiffeomorph
 
 /-!
 # The local normal form of a proper Hamiltonian torus action with the symplectic slice
@@ -53,18 +55,25 @@ types near `p` are read off (Guillemin–Sternberg, Marle).
 
 ## The model in weight coordinates, and convexity
 
-* **The chart onto the model in weight coordinates.** Following the symplectomorphism `Φ` by the
-  homeomorphism `[g, a, v] ↦ [g, a, L v]` of balanced products
-  (`TauCeti.BalancedProduct.congrRight`) gives a `G`-equivariant chart from a neighbourhood of the
-  orbit of `p` onto an open subset of `G ×_K (𝔪* × ℂⁿ)`, with `K` acting on `ℂⁿ` through the
-  characters `χⱼ`, in which `μ(x) = ν + a ∘ P - ½ Σⱼ |zⱼ|² (βⱼ ∘ R)` and the stabilizer of `x` is
-  read off the nonzero coordinates `zⱼ`. This is the model of
+* **The symplectic chart onto the model in weight coordinates.** The weight coordinates
+  `(a, v) ↦ (a, L v)` form a `K`-equivariant linear isomorphism of the fibre `𝔪* × V` onto
+  `𝔪* × ℂⁿ`, with `K` acting on `ℂⁿ` through the characters `χⱼ`, which carries the slice form to
+  the standard symplectic form of `ℂⁿ` (`mpullback_prodMap_localModelForm`) and the fibre map of
+  the slice to that of `ℂⁿ` (`localModelMap_eq_add_weightMomentMap_of_continuousLinearMap`). So the
+  induced diffeomorphism `[g, a, v] ↦ [g, a, L v]` of balanced products
+  (`TauCeti.BalancedProduct.congrRightDiffeomorphRightTranslation`) is a `G`-equivariant
+  symplectomorphism of the local models
+  (`mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedForm`). Following the
+  symplectomorphism `Φ` by it gives a `G`-equivariant symplectomorphism from a neighbourhood of the
+  orbit of `p` onto an open subset of `G ×_K (𝔪* × ℂⁿ)` with its induced form, in which
+  `μ(x) = ν + a ∘ P - ½ Σⱼ |zⱼ|² (βⱼ ∘ R)` and the stabilizer of `x` is read off the nonzero
+  coordinates `zⱼ`. This is the model of
   `TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Torus`, so its convexity charts and local
   cones transport to `M`.
 * **Local convexity.** For the same characters and weights, the point `p` lies in a convexity
   chart of `μ`, and `μ` maps the neighbourhoods of `p` onto the neighbourhoods of `μ(p)` within the
   local cone `{η | (η - μ(p))|_𝔨 ∈ cone{-βⱼ}}` of Hilgert, Neeb and Plank
-  (`exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative`).
+  (`exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative`).
 
 The global convexity of moment maps of proper torus actions, read off these convexity charts, is in
 `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity.Proper`.
@@ -77,9 +86,9 @@ The following declarations are in the namespace `TauCeti.CotangentBundle`.
   normal form of a proper Hamiltonian action of a commutative Lie group with the symplectic slice.
 * `exists_weightRotation_localModelMap_symplecticSlice_eq_add_weightMomentMap`: its fibre map and
   slice stabilizers in weight coordinates.
-* `exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative`: the chart onto the
-  model `G ×_K (𝔪* × ℂⁿ)` in weight coordinates, with the moment map and the stabilizers in it, a
-  convexity chart of `μ` at `p` and the local cone of `μ` at `p`.
+* `exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative`: the equivariant
+  symplectic chart onto the model `G ×_K (𝔪* × ℂⁿ)` in weight coordinates, with the moment map and
+  the stabilizers in it, a convexity chart of `μ` at `p` and the local cone of `μ` at `p`.
 
 ## References
 
@@ -264,6 +273,70 @@ theorem exists_weightRotation_localModelMap_symplecticSlice_eq_add_weightMomentM
       (V := SymplecticSliceModule I G hσ p) ν P R L.toContinuousLinearMap hL hLχ hβ (a, v)
   · rw [mem_stabilizer_iff, ← L.injective.eq_iff, hLχ, weightRotation_arg_apply_eq_self_iff]
 
+omit h𝔪 [I.Boundaryless] [IM.Boundaryless] [T2Space M] in
+include hσ hσG in
+/-- The weight coordinates `(a, v) ↦ (a, L v)` on the fibre `𝔪* × V` of the local model, with the
+linear symplectic coordinates `L` of
+`exists_weightRotation_localModelMap_symplecticSlice_eq_add_weightMomentMap`: a `K`-equivariant
+diffeomorphism onto `𝔪* × ℂⁿ`, for the action of `K` on `ℂⁿ` through the characters `χⱼ`, which
+carries the fibre map and the fibre form of the symplectic slice to those of `ℂⁿ` with its
+standard symplectic form, and in which the slice stabilizers are read off the coordinates. -/
+private theorem exists_diffeomorph_symplecticSliceFiber_characterRotationAction :
+    haveI : T2Space G := I.t2Space_of_lieGroup ∞
+    haveI := SymplecticSliceModule.fact_mpullback_smul_stabilizer (I := I) (x := p) hσG
+    letI := Lie.strongDualCoadjointAction 𝔪
+    ∃ (n : ℕ) (χ : Fin n → stabilizer G p →ₜ* Circle) (β : Fin n → StrongDual ℝ F),
+      (∀ j (ξ : GroupLieAlgebra 𝓘(ℝ, F) (stabilizer G p)),
+        χ j (mulInvariantExp (I := 𝓘(ℝ, F)) ξ) = Circle.exp (β j ξ)) ∧
+      letI := characterRotationAction χ
+      haveI := smulCommClass_characterRotationAction χ
+      haveI := contMDiffSMul_characterRotationAction χ 𝓘(ℝ, F)
+      ∃ e : SymplecticSliceFiber 𝔪 hσ ≃ₘ[ℝ] (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+          (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))),
+        (∀ (k : stabilizer G p) (y : SymplecticSliceFiber 𝔪 hσ), e (k • y) = k • e y) ∧
+        e 0 = 0 ∧
+        (∀ (ν : E →L[ℝ] ℝ) (P : E →L[ℝ] modelSubmodule (I := I) 𝔪.toSubmodule)
+          (R : E →L[ℝ] GroupLieAlgebra 𝓘(ℝ, F) (stabilizer G p)) (y : SymplecticSliceFiber 𝔪 hσ),
+          localModelMap stdSymplecticForm ν P R (e y) =
+            localModelMap (SymplecticSliceModule.symplecticForm (I := I) (G := G) hσ (x := p))
+              ν P R y) ∧
+        SmoothForm.mpullback e e.contMDiff
+            (localModelForm (modelSubmodule (I := I) 𝔪.toSubmodule) stdSymplecticForm) =
+          localModelForm (modelSubmodule (I := I) 𝔪.toSubmodule)
+            (SymplecticSliceModule.symplecticForm (I := I) (G := G) hσ (x := p)) ∧
+        ∀ (y : SymplecticSliceFiber 𝔪 hσ) (k : stabilizer G p),
+          k ∈ stabilizer (stabilizer G p) y.2 ↔
+            ∀ j, ((e y).2.1 j ≠ 0 ∨ (e y).2.2 j ≠ 0) → χ j k = 1 := by
+  have : T2Space G := I.t2Space_of_lieGroup ∞
+  have := SymplecticSliceModule.fact_mpullback_smul_stabilizer (I := I) (x := p) hσG
+  let := Lie.strongDualCoadjointAction 𝔪
+  obtain ⟨n, χ, β, L, hL, hLχ, hβ, -, hstab⟩ :=
+    exists_weightRotation_localModelMap_symplecticSlice_eq_add_weightMomentMap (𝔪 := 𝔪) (F := F)
+      hσ hσG
+  let := characterRotationAction χ
+  have := smulCommClass_characterRotationAction χ
+  have := contMDiffSMul_characterRotationAction χ 𝓘(ℝ, F)
+  let e := ContinuousLinearEquiv.toDiffeomorph (𝕜 := ℝ) (E := SymplecticSliceFiber 𝔪 hσ)
+    (E' := (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+          (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)))) ((ContinuousLinearEquiv.refl ℝ
+      (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule))).prodCongr L)
+  have he (y : SymplecticSliceFiber 𝔪 hσ) : e y = (y.1, L y.2) := by
+    rw [ContinuousLinearEquiv.coe_toDiffeomorph, ContinuousLinearEquiv.prodCongr_apply,
+      ContinuousLinearEquiv.refl_apply]
+  refine ⟨n, χ, β, hβ, e, fun k y ↦ ?_, by rw [he, Prod.fst_zero, Prod.snd_zero, map_zero,
+    Prod.mk_zero_zero], fun ν P R y ↦ ?_, ?_, fun y k ↦ by rw [hstab, he]⟩
+  · rw [he, he, Prod.smul_fst, Prod.smul_snd, Prod.smul_mk, hLχ,
+      characterRotationAction_smul_def]
+  · rw [he, localModelMap_eq_add_weightMomentMap _ _ _ (characterRotationAction_smul_def χ) hβ,
+      localModelMap_eq_add_weightMomentMap_of_continuousLinearMap _ _ _ L.toContinuousLinearMap
+        hL hLχ hβ]
+    -- The two sides differ by the projections of the pair `(y.1, L y.2)`.
+    rfl
+  · rw [SmoothForm.mpullback_congr _ (contDiff_id.prodMap L.contDiff).contMDiff (funext he)]
+    exact mpullback_prodMap_localModelForm (𝔪 := modelSubmodule (I := I) 𝔪.toSubmodule)
+      (SymplecticSliceModule.symplecticForm (I := I) (G := G) hσ (x := p))
+      (ωV' := stdSymplecticForm) L.toContinuousLinearMap hL
+
 /-! ### The local model in weight coordinates on a Hamiltonian space -/
 
 section WeightChart
@@ -272,9 +345,9 @@ open Filter Set
 open scoped Topology
 
 include hσ hσG hμ in
-/-- The chart of `exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative` onto
-the local model in weight coordinates, before its convexity chart and local cone are read off. -/
-private theorem exists_openPartialHomeomorph_characterRotationAction_aux (hσc : σ.IsClosed) :
+/-- The chart of `exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative` onto the
+local model in weight coordinates, before its convexity chart and local cone are read off. -/
+private theorem exists_partialDiffeomorph_characterRotationAction_aux (hσc : σ.IsClosed) :
     haveI : T2Space G := I.t2Space_of_lieGroup ∞
     have h𝔤 : (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule = ⊤ :=
       (LieSubalgebra.toSubmodule_eq_top _).2 (lieAnnihilator_eq_top ℝ _ (μ p))
@@ -286,17 +359,61 @@ private theorem exists_openPartialHomeomorph_characterRotationAction_aux (hσc :
           (stabilizer G p).subtype)).toSubmodule :=
       h𝔤 ▸ isCompl_top_bot
     letI := Lie.strongDualCoadjointAction 𝔪
+    haveI := Lie.contMDiffSMul_strongDualCoadjointAction (J := 𝓘(ℝ, F)) (𝔪 := 𝔪)
+    haveI : IsClosed ((stabilizer G p : Subgroup G) : Set G) := isClosed_stabilizer
+      (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := IM) (n := ∞) p).continuous
     ∃ (n : ℕ) (χ : Fin n → stabilizer G p →ₜ* Circle) (β : Fin n → StrongDual ℝ F),
       (∀ j (ξ : GroupLieAlgebra 𝓘(ℝ, F) (stabilizer G p)),
         χ j (mulInvariantExp (I := 𝓘(ℝ, F)) ξ) = Circle.exp (β j ξ)) ∧
       letI := characterRotationAction χ
-      ∃ Φ : OpenPartialHomeomorph M (BalancedProduct (stabilizer G p)
-          (stabilizer G p).RightTranslation (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
-            (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)))),
+      haveI := smulCommClass_characterRotationAction χ
+      haveI := contMDiffSMul_characterRotationAction χ 𝓘(ℝ, F)
+      letI := BalancedProduct.rightTranslationChartedSpace (stabilizer G p)
+        (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+          (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))) I
+        𝓘(ℝ, StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+          (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))) F
+      haveI := BalancedProduct.isManifold_rightTranslation (K := stabilizer G p)
+        (Z := StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+          (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))) (I := I)
+        (IZ := 𝓘(ℝ, StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+          (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)))) (F := F)
+      -- `K` acts on `ℂⁿ` by rotations, which preserve the standard symplectic form.
+      have hω (k : stabilizer G p) (u w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :
+          stdSymplecticForm (k • u) (k • w) = stdSymplecticForm u w := by
+        rw [characterRotationAction_smul_def, characterRotationAction_smul_def]
+        exact stdSymplecticForm_weightRotation _ u w
+      ∃ Φ : PartialDiffeomorph IM
+          𝓘(ℝ, ProperSMul.QuotientModelSpace F
+            (E × (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+              (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))))) M
+          (BalancedProduct (stabilizer G p) (stabilizer G p).RightTranslation
+            (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+              (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)))) ∞,
         p ∈ Φ.source ∧
         Φ p = BalancedProduct.mk (stabilizer G p) ((stabilizer G p).toRightTranslation 1) 0 ∧
         (∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) ∧
-        ∀ x ∈ Φ.source, ∀ (g : G) (a : StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule))
+        (∀ x ∈ Φ.source, ∀ v w : TangentSpace IM x,
+          (balancedProductInducedForm I G
+              (localModelForm (modelSubmodule (I := I) 𝔪.toSubmodule) stdSymplecticForm)
+              (contDiff_localModelMap _ (LinearMap.toContinuousLinearMap (μ p) : E →L[ℝ] ℝ)
+                (sliceComplementProjection h𝔪.disjoint h𝔪' h𝔮)
+                (sliceIsotropyProjection h𝔪.disjoint h𝔪' h𝔮 hι hrange)).contMDiff
+              (localModelMap_smul_eq_comp_adjoint_of_isMulCommutative
+                (fun k a ↦ by rw [Lie.strongDualCoadjointAction_smul_eq_self]) hω)
+              (fun k ↦ mpullback_smul_localModelForm (F := F) _ k (hω k))
+              (isMomentMap_localModelForm _ _ _ _ hω
+                (sliceComplementProjection_groupLieAlgebraMap h𝔪.disjoint h𝔪' h𝔮 hrange)
+                (sliceIsotropyProjection_groupLieAlgebraMap h𝔪.disjoint h𝔪' h𝔮 hι
+                  hrange))).eval₂ (Φ x)
+            (mfderiv IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F
+              (E × (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+                (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))))) Φ x v)
+            (mfderiv IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F
+              (E × (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+                (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))))) Φ x w) =
+            σ.eval₂ x v w) ∧
+        (∀ x ∈ Φ.source, ∀ (g : G) (a : StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule))
           (z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)),
           Φ x = BalancedProduct.mk (stabilizer G p) ((stabilizer G p).toRightTranslation g)
             (a, z) →
@@ -306,7 +423,7 @@ private theorem exists_openPartialHomeomorph_characterRotationAction_aux (hσc :
                   (sliceIsotropyProjection h𝔪.disjoint h𝔪' h𝔮 hι hrange)) z :
                 E →L[ℝ] ℝ) : E →ₗ[ℝ] ℝ) ∧
             ∀ h : G, h ∈ stabilizer G x ↔
-              ∃ k : stabilizer G p, (k : G) = h ∧ ∀ j, (z.1 j ≠ 0 ∨ z.2 j ≠ 0) → χ j k = 1 := by
+              ∃ k : stabilizer G p, (k : G) = h ∧ ∀ j, (z.1 j ≠ 0 ∨ z.2 j ≠ 0) → χ j k = 1) := by
   intro h𝔤 h𝔪' h𝔮
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have := SymplecticSliceModule.fact_mpullback_smul_stabilizer (I := I) (x := p) hσG
@@ -316,42 +433,49 @@ private theorem exists_openPartialHomeomorph_characterRotationAction_aux (hσc :
     (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := IM) (n := ∞) p).continuous
   let := BalancedProduct.rightTranslationChartedSpace (stabilizer G p)
     (SymplecticSliceFiber 𝔪 hσ) I 𝓘(ℝ, SymplecticSliceFiber 𝔪 hσ) F
-  obtain ⟨Φ, hp, hΦp, hΦG, -, hΦμ⟩ :=
+  have := BalancedProduct.isManifold_rightTranslation (K := stabilizer G p)
+    (Z := SymplecticSliceFiber 𝔪 hσ) (I := I) (IZ := 𝓘(ℝ, SymplecticSliceFiber 𝔪 hσ)) (F := F)
+  obtain ⟨Φ, hp, hΦp, hΦG, hΦσ, hΦμ⟩ :=
     exists_partialDiffeomorph_localModelMap_eq_symplecticSlice_of_isMulCommutative h𝔪 hι hrange
       hσ hσG hμ hσc
-  obtain ⟨n, χ, β, L, -, hLχ, hβ, hf, hstab⟩ :=
-    exists_weightRotation_localModelMap_symplecticSlice_eq_add_weightMomentMap (𝔪 := 𝔪) (F := F)
-      hσ hσG
+  obtain ⟨n, χ, β, hβ, e, he, he0, hfe, hσe, hstab⟩ :=
+    exists_diffeomorph_symplecticSliceFiber_characterRotationAction (𝔪 := 𝔪) (F := F) hσ hσG
   let := characterRotationAction χ
-  -- The weight coordinates `e (a, v) = (a, L v)` intertwine the actions of `K` on the fibres.
-  set e := (Homeomorph.refl (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule))).prodCongr
-    L.toHomeomorph with he_def
-  have he_apply (y : SymplecticSliceFiber 𝔪 hσ) : e y = (y.1, L y.2) := by
-    rw [he_def, Homeomorph.coe_prodCongr, Prod.map_apply, Homeomorph.refl_apply,
-      ContinuousLinearEquiv.coe_toHomeomorph, id_eq]
-  have he (k : stabilizer G p) (y : SymplecticSliceFiber 𝔪 hσ) : e (k • y) = k • e y := by
-    rw [he_apply, he_apply, Prod.smul_fst, Prod.smul_snd, Prod.smul_mk, hLχ,
-      characterRotationAction_smul_def]
-  set Ψ := BalancedProduct.congrRight (E := (stabilizer G p).RightTranslation) e he with hΨ
-  have hΨΦ (x : M) : Φ.toOpenPartialHomeomorph.transHomeomorph Ψ x = Ψ (Φ x) := by
-    rw [OpenPartialHomeomorph.transHomeomorph_apply, comp_apply,
-      PartialDiffeomorph.toFun'_toOpenPartialHomeomorph]
-  refine ⟨n, χ, β, hβ, Φ.toOpenPartialHomeomorph.transHomeomorph Ψ, hp, ?_,
-    fun g x hx ↦ ⟨(hΦG g x hx).1, ?_⟩, fun x hx g a z hxz ↦ ?_⟩
-  · rw [hΨΦ, hΦp, hΨ, BalancedProduct.congrRight_mk, he_apply, Prod.fst_zero, Prod.snd_zero,
-      map_zero, Prod.mk_zero_zero]
-  · rw [hΨΦ, hΨΦ, (hΦG g x hx).2, hΨ, BalancedProduct.coe_congrRight,
-      BalancedProduct.mapRight_smul_rightTranslation]
-  -- Back on the slice, `Φ x = [g, a, L⁻¹ z]`.
-  have hΦx : Φ x = BalancedProduct.mk (stabilizer G p) ((stabilizer G p).toRightTranslation g)
-      (a, L.symm z) := by
-    rw [← Ψ.symm_apply_apply (Φ x), ← hΨΦ, hxz, hΨ, BalancedProduct.congrRight_symm_mk,
-      (e.symm_apply_eq (x := (a, L.symm z))).2 (by simp only [he_apply, L.apply_symm_apply])]
-  obtain ⟨hμx, hstabx⟩ := hΦμ x hx g _ hΦx
-  refine ⟨by rw [hμx, hf, L.apply_symm_apply], fun h ↦ ?_⟩
+  have := smulCommClass_characterRotationAction χ
+  have := contMDiffSMul_characterRotationAction χ 𝓘(ℝ, F)
+  let := BalancedProduct.rightTranslationChartedSpace (stabilizer G p)
+    (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+      (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))) I
+    𝓘(ℝ, StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+      (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))) F
+  have := BalancedProduct.isManifold_rightTranslation (K := stabilizer G p)
+    (Z := StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+      (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))) (I := I)
+    (IZ := 𝓘(ℝ, StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+      (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)))) (F := F)
+  -- Follow `Φ` by the weight coordinates `[g, y] ↦ [g, e y]` on the fibres.
+  let Ψ := BalancedProduct.congrRightDiffeomorphRightTranslation I F le_rfl e he
+  have hΨΦ (x : M) : Φ.trans Ψ.toPartialDiffeomorph x = Ψ (Φ x) := by
+    rw [PartialDiffeomorph.coe_trans, Diffeomorph.coe_toPartialDiffeomorph, comp_apply]
+  refine ⟨n, χ, β, hβ, Φ.trans Ψ.toPartialDiffeomorph, ⟨hp, by simp⟩,
+    by rw [hΨΦ, hΦp, BalancedProduct.congrRightDiffeomorphRightTranslation_mk, he0],
+    fun g x hx ↦ ⟨⟨(hΦG g x hx.1).1, by simp⟩, by rw [hΨΦ, hΨΦ, (hΦG g x hx.1).2,
+      BalancedProduct.coe_congrRightDiffeomorphRightTranslation,
+      BalancedProduct.mapRight_smul_rightTranslation]⟩, fun x hx v w ↦ ?_, fun x hx g a z hxz ↦ ?_⟩
+  · -- `Ψ` pulls the induced form of the weight model back to that of the slice model, which `Φ`
+    -- pulls back to `σ`.
+    rw [PartialDiffeomorph.eval₂_mfderiv_trans_toPartialDiffeomorph _ _ _ hx.1,
+      mpullback_congrRightDiffeomorphRightTranslation_balancedProductInducedForm e he (hfe _ _ _)
+        hσe]
+    exact hΦσ x hx.1 v w
+  -- Back on the slice, `Φ x = [g, e⁻¹ (a, z)]`.
+  obtain ⟨hμx, hstabx⟩ := hΦμ x hx.1 g (e.symm (a, z)) (by rw [← Ψ.symm_apply_apply (Φ x),
+    ← hΨΦ, hxz, BalancedProduct.congrRightDiffeomorphRightTranslation_symm_mk])
+  -- The values of `μ` differ only by the projections `(a, z).1 = a` and `(a, z).2 = z`.
+  refine ⟨by rw [hμx, ← hfe, e.apply_symm_apply, localModelMap_eq_add_weightMomentMap _ _ _
+    (characterRotationAction_smul_def χ) hβ]; rfl, fun h ↦ ?_⟩
   rw [hstabx, Subgroup.mem_map]
-  refine exists_congr fun k ↦ ?_
-  rw [and_comm, hstab, L.apply_symm_apply, Subgroup.coe_subtype]
+  exact exists_congr fun k ↦ by rw [and_comm, hstab, e.apply_symm_apply, Subgroup.coe_subtype]
 
 include hι hrange hσ hσG hμ in
 /-- **The local model of a proper Hamiltonian torus action in weight coordinates.** Let a
@@ -361,9 +485,10 @@ equivariant moment map `μ`, and let `p ∈ M` have stabilizer `K = G_p`, with a
 inclusion `ι : 𝔨 → 𝔤` of Lie algebras as in
 `exists_partialDiffeomorph_localModelMap_eq_symplecticSlice_of_isMulCommutative`. Then there are
 continuous characters `χⱼ : K → S¹` with real weights `βⱼ ∈ 𝔨*`, `χⱼ (exp ξ) = e^{i βⱼ(ξ)}`, and a
-`G`-equivariant homeomorphism `Φ` from a `G`-invariant open neighbourhood of `p` onto an open subset
-of the local model `G ×_K (𝔪* × ℂⁿ)`, with `K` acting on `ℂⁿ` by `zⱼ ↦ χⱼ(k) zⱼ`
-(`TauCeti.characterRotationAction`) and `Φ p = [1, 0, 0]`, such that:
+`G`-equivariant symplectomorphism `Φ` from a `G`-invariant open neighbourhood of `p` onto an open
+subset of the local model `G ×_K (𝔪* × ℂⁿ)`, with `K` acting on `ℂⁿ` by `zⱼ ↦ χⱼ(k) zⱼ`
+(`TauCeti.characterRotationAction`), carrying the induced form of that model for the standard
+symplectic form of `ℂⁿ` to `σ`, with `Φ p = [1, 0, 0]`, such that:
 
 * a point `x` with `Φ x = [g, a, z]` has moment value and stabilizer
 
@@ -376,9 +501,8 @@ of the local model `G ×_K (𝔪* × ℂⁿ)`, with `K` acting on `ℂⁿ` by `z
   the same weights `βⱼ`: the image of the weight model `μ_β` is the cone spanned by the `-βⱼ`
   (`TauCeti.range_weightMomentMap`).
 
-The chart `Φ` is only a homeomorphism; it is not shown to be symplectic. Neither `G` nor `M` need
-be compact. -/
-theorem exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative
+Neither `G` nor `M` need be compact. -/
+theorem exists_partialDiffeomorph_characterRotationAction_of_isMulCommutative
     (hσc : σ.IsClosed) :
     haveI : T2Space G := I.t2Space_of_lieGroup ∞
     have h𝔤 : (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ p)).toSubmodule = ⊤ :=
@@ -391,16 +515,60 @@ theorem exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative
           (stabilizer G p).subtype)).toSubmodule :=
       h𝔤 ▸ isCompl_top_bot
     letI := Lie.strongDualCoadjointAction 𝔪
+    haveI := Lie.contMDiffSMul_strongDualCoadjointAction (J := 𝓘(ℝ, F)) (𝔪 := 𝔪)
+    haveI : IsClosed ((stabilizer G p : Subgroup G) : Set G) := isClosed_stabilizer
+      (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := IM) (n := ∞) p).continuous
     ∃ (n : ℕ) (χ : Fin n → stabilizer G p →ₜ* Circle) (β : Fin n → StrongDual ℝ F),
       (∀ j (ξ : GroupLieAlgebra 𝓘(ℝ, F) (stabilizer G p)),
         χ j (mulInvariantExp (I := 𝓘(ℝ, F)) ξ) = Circle.exp (β j ξ)) ∧
       letI := characterRotationAction χ
-      ∃ Φ : OpenPartialHomeomorph M (BalancedProduct (stabilizer G p)
-          (stabilizer G p).RightTranslation (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
-            (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)))),
+      haveI := smulCommClass_characterRotationAction χ
+      haveI := contMDiffSMul_characterRotationAction χ 𝓘(ℝ, F)
+      letI := BalancedProduct.rightTranslationChartedSpace (stabilizer G p)
+        (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+          (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))) I
+        𝓘(ℝ, StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+          (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))) F
+      haveI := BalancedProduct.isManifold_rightTranslation (K := stabilizer G p)
+        (Z := StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+          (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))) (I := I)
+        (IZ := 𝓘(ℝ, StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+          (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)))) (F := F)
+      -- `K` acts on `ℂⁿ` by rotations, which preserve the standard symplectic form.
+      have hω (k : stabilizer G p) (u w : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) :
+          stdSymplecticForm (k • u) (k • w) = stdSymplecticForm u w := by
+        rw [characterRotationAction_smul_def, characterRotationAction_smul_def]
+        exact stdSymplecticForm_weightRotation _ u w
+      ∃ Φ : PartialDiffeomorph IM
+          𝓘(ℝ, ProperSMul.QuotientModelSpace F
+            (E × (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+              (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))))) M
+          (BalancedProduct (stabilizer G p) (stabilizer G p).RightTranslation
+            (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+              (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)))) ∞,
         p ∈ Φ.source ∧
         Φ p = BalancedProduct.mk (stabilizer G p) ((stabilizer G p).toRightTranslation 1) 0 ∧
         (∀ g : G, ∀ x ∈ Φ.source, g • x ∈ Φ.source ∧ Φ (g • x) = g • Φ x) ∧
+        (∀ x ∈ Φ.source, ∀ v w : TangentSpace IM x,
+          (balancedProductInducedForm I G
+              (localModelForm (modelSubmodule (I := I) 𝔪.toSubmodule) stdSymplecticForm)
+              (contDiff_localModelMap _ (LinearMap.toContinuousLinearMap (μ p) : E →L[ℝ] ℝ)
+                (sliceComplementProjection h𝔪.disjoint h𝔪' h𝔮)
+                (sliceIsotropyProjection h𝔪.disjoint h𝔪' h𝔮 hι hrange)).contMDiff
+              (localModelMap_smul_eq_comp_adjoint_of_isMulCommutative
+                (fun k a ↦ by rw [Lie.strongDualCoadjointAction_smul_eq_self]) hω)
+              (fun k ↦ mpullback_smul_localModelForm (F := F) _ k (hω k))
+              (isMomentMap_localModelForm _ _ _ _ hω
+                (sliceComplementProjection_groupLieAlgebraMap h𝔪.disjoint h𝔪' h𝔮 hrange)
+                (sliceIsotropyProjection_groupLieAlgebraMap h𝔪.disjoint h𝔪' h𝔮 hι
+                  hrange))).eval₂ (Φ x)
+            (mfderiv IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F
+              (E × (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+                (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))))) Φ x v)
+            (mfderiv IM 𝓘(ℝ, ProperSMul.QuotientModelSpace F
+              (E × (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+                (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))))) Φ x w) =
+            σ.eval₂ x v w) ∧
         (∀ x ∈ Φ.source, ∀ (g : G) (a : StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule))
           (z : EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)),
           Φ x = BalancedProduct.mk (stabilizer G p) ((stabilizer G p).toRightTranslation g)
@@ -420,9 +588,9 @@ theorem exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative
             (LinearMap.toContinuousLinearMap (μ p) : StrongDual ℝ E) := by
   intro h𝔤 h𝔪' h𝔮
   have : T2Space G := I.t2Space_of_lieGroup ∞
-  obtain ⟨n, χ, β, hβ, Φ, hp, hΦp, hΦG, hΦ⟩ :=
-    exists_openPartialHomeomorph_characterRotationAction_aux h𝔪 hι hrange hσ hσG hμ hσc
-  refine ⟨n, χ, β, hβ, Φ, hp, hΦp, hΦG, hΦ, ?_⟩
+  obtain ⟨n, χ, β, hβ, Φ, hp, hΦp, hΦG, hΦσ, hΦ⟩ :=
+    exists_partialDiffeomorph_characterRotationAction_aux h𝔪 hι hrange hσ hσG hμ hσc
+  refine ⟨n, χ, β, hβ, Φ, hp, hΦp, hΦG, hΦσ, hΦ, ?_⟩
   -- The projections `P : 𝔤 → 𝔪` and `R : 𝔤 → 𝔨` of the splitting `𝔤 = 𝔤_p ⊕ 𝔪`, with `𝔮 = 0`.
   set P := sliceComplementProjection h𝔪.disjoint h𝔪' h𝔮
   set R := sliceIsotropyProjection h𝔪.disjoint h𝔪' h𝔮 hι hrange
@@ -432,12 +600,19 @@ theorem exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative
   let := characterRotationAction χ
   have := smulCommClass_characterRotationAction χ
   have := contMDiffSMul_characterRotationAction χ 𝓘(ℝ, F)
+  have : IsClosed ((stabilizer G p : Subgroup G) : Set G) := isClosed_stabilizer
+    (ContMDiffSMul.contMDiff_smul_const (I := I) (I' := IM) (n := ∞) p).continuous
+  let := BalancedProduct.rightTranslationChartedSpace (stabilizer G p)
+    (StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+      (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))) I
+    𝓘(ℝ, StrongDual ℝ (modelSubmodule (I := I) 𝔪.toSubmodule) ×
+      (EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n))) F
   have hχ := characterRotationAction_smul_def χ
   have hfK := localModelMap_smul_eq_comp_adjoint_of_isMulCommutative (I := I)
     (ν := (LinearMap.toContinuousLinearMap (μ p) : E →L[ℝ] ℝ)) (P := P) (R := R)
     (V := EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) (ωV := stdSymplecticForm)
     (fun k a ↦ by rw [Lie.strongDualCoadjointAction_smul_eq_self])
-    (fun k u w ↦ by rw [hχ, hχ]; exact stdSymplecticForm_weightRotation _ u w)
+    (stdSymplecticForm_smul_characterRotationAction χ)
   -- `Φ` carries `μ` to the moment map of the model.
   have hΦμ (x : M) (hx : x ∈ Φ.source) : balancedProductInducedMomentMap G hfK (Φ x) = μ x := by
     induction hΦx : Φ x using BalancedProduct.induction_on_toRightTranslation with
@@ -451,15 +626,16 @@ theorem exists_openPartialHomeomorph_characterRotationAction_of_isMulCommutative
       R (modelSubmoduleEquiv 𝔪.toSubmodule m : GroupLieAlgebra I G) = 0 :=
     sliceIsotropyProjection_apply_eq_zero _ _ _ _ _
       (Submodule.mem_sup_left (modelSubmoduleEquiv 𝔪.toSubmodule m).property)
-  refine ⟨exists_isConvexChart_of_balancedProductInducedMomentMap_eq hχ hβ hj hRj hΦμ hp hΦp, ?_⟩
+  refine ⟨exists_isConvexChart_of_balancedProductInducedMomentMap_eq
+    (Φ := Φ.toOpenPartialHomeomorph) hχ hβ hj hRj hΦμ hp hΦp, ?_⟩
   -- `P` vanishes exactly on `𝔤_p`, since `𝔮 = 0`.
   have hker (ξ : E) (hξ : P ξ = 0) :
       ∃ κ, (stabilizer G p).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I κ = ξ := by
     have h := (sliceComplementProjection_apply_eq_zero_iff h𝔪.disjoint h𝔪' h𝔮).1 hξ
     rw [Subrepresentation.toSubmodule_bot, sup_bot_eq, ← hrange] at h
     exact LinearMap.mem_range.1 h
-  rw [map_nhds_eq_nhdsWithin_apply_vadd_of_balancedProductInducedMomentMap_eq hχ hβ hj hRj hΦμ hp
-    hΦp]
+  rw [map_nhds_eq_nhdsWithin_apply_vadd_of_balancedProductInducedMomentMap_eq
+    (Φ := Φ.toOpenPartialHomeomorph) hχ hβ hj hRj hΦμ hp hΦp]
   congr 1
   exact vadd_range_comp_add_range_weightMomentMap hker
     (sliceComplementProjection_groupLieAlgebraMap _ _ _ hrange)

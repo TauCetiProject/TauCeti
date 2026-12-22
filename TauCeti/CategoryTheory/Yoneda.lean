@@ -71,6 +71,8 @@ corepresented by its algebra.
   along an isomorphism `e` of presheaves applies `e` to its classifying elements.
 * `CategoryTheory.Functor.RepresentableBy.homEquiv_uniqueUpToIso_hom`: the isomorphism between two
   representing objects classifies the universal element of the first.
+* `CategoryTheory.Functor.RepresentableBy.ofIsoObj_uniqueUpToIso`: transport along that
+  isomorphism recovers the original representation.
 * `CategoryTheory.Functor.RepresentableBy.homEquiv_comp_uniqueUpToIso_inv`: postcomposition
   with the inverse comparison identifies the two representations on every point.
 * `CategoryTheory.Functor.RepresentableBy.homEquiv_homEquiv_symm_comp_naturality`: postcomposition
@@ -219,6 +221,16 @@ theorem homEquiv_uniqueUpToIso_hom {Y' : C} (R' : F.RepresentableBy Y') :
   rw [uniqueUpToIso_hom, Yoneda.fullyFaithful_preimage]
   -- the preimage under Yoneda is the image of `𝟙 Y` under `R'.homEquiv.symm ∘ R.homEquiv`
   exact R'.homEquiv.apply_symm_apply _
+
+/-- Transport of a representation along the canonical comparison recovers the original
+representation. -/
+@[simp]
+theorem ofIsoObj_uniqueUpToIso {Y' : C} (R' : F.RepresentableBy Y') :
+    R'.ofIsoObj (R.uniqueUpToIso R') = R := by
+  apply Functor.RepresentableBy.ext
+  -- The identity at the original representing object transports to the comparison map.
+  change R'.homEquiv (𝟙 Y ≫ (R.uniqueUpToIso R').hom) = R.homEquiv (𝟙 Y)
+  rw [Category.id_comp, homEquiv_uniqueUpToIso_hom]
 
 /-- The comparison `uniqueUpToIso` of two representing objects carries the representation `e'` to
 the representation `e`. -/

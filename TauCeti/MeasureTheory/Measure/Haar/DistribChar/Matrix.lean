@@ -51,6 +51,8 @@ is a product of these
 * `MeasureTheory.distribHaarChar_transvection`: a transvection has Haar character one.
 * `MeasureTheory.distribHaarChar_map_subtype`: a matrix in `GL_ι(R)`, for a compact open subring
   `R`, has Haar character one.
+* `MeasureTheory.measurePreserving_map_subtype_mulVec`: a matrix in `GL_ι(R)`, for a compact open
+  subring `R`, preserves every additive Haar measure on `ι → A`.
 * `MeasureTheory.distribHaarChar_diagGL`: the diagonal matrix with unit entries `d i` scales Haar
   measure by `∏ i, distribHaarChar A (d i)`.
 * `MeasureTheory.distribHaarChar_eq_distribHaarChar_det`: over a locally compact second countable
@@ -65,6 +67,12 @@ is a product of these
   `New.map_mulVec_haar_finAdele` (`src/Lib/Adelic/Adeles/IdeleModulus.lean`;
   https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); no code of
   that file is used here.
+* `measurePreserving_map_subtype_mulVec` is the change of variables by an integral frame in the
+  computation of the terms along a line on standard data, which the source carries out through
+  the Kronecker form of the frame of one composite splitting:
+  `New.Exchange.exists_lineTerm_localDatum` in `src/Lib/SiegelWeil/Tower/LineGaussSums.lean` of
+  https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+  descended from https://github.com/lsernau/grh-lean). The statement and proof here are new.
 -/
 
 public section
@@ -186,6 +194,22 @@ theorem distribHaarChar_map_subtype {R : Subring A} (hR : IsCompact (R : Set A))
     ((isOpen_set_pi finite_univ fun _ _ ↦ hRo).measure_ne_zero _ ⟨0, by simp⟩)
     (isCompact_univ_pi fun _ ↦ hR).measure_lt_top.ne ?_
   rw [hK, ENNReal.coe_one, one_mul]
+
+omit [LocallyCompactSpace A] in
+/-- **Matrices over a compact open subring preserve Haar measure.** If `R` is a compact open
+subring of a σ-compact ring `A` and `ν` is an additive Haar measure on `ι → A`, every
+`V ∈ GL_ι(R)` preserves `ν`. For instance, when `A` is also second countable (so the product
+σ-algebra on `ι → A` is Borel), `ν` can be the product `Measure.pi fun _ ↦ μ` of copies of an
+additive Haar measure `μ` on `A`. -/
+theorem measurePreserving_map_subtype_mulVec [SigmaCompactSpace A] [MeasurableSpace (ι → A)]
+    [BorelSpace (ι → A)] {R : Subring A} (hR : IsCompact (R : Set A)) (hRo : IsOpen (R : Set A))
+    (ν : Measure (ι → A)) [ν.IsAddHaarMeasure] (V : GL ι R) :
+    MeasurePreserving ((GeneralLinearGroup.map R.subtype V : Matrix ι ι A) *ᵥ ·) ν ν := by
+  have : LocallyCompactSpace A := hR.locallyCompactSpace_of_mem_nhds_of_addGroup
+    (hRo.mem_nhds R.zero_mem)
+  have h := Measure.measurePreserving_smul_of_distribHaarChar_eq_one (μ := ν)
+    (distribHaarChar_map_subtype hR hRo V)
+  simpa only [Units.smul_def, smul_eq_mulVec] using h
 
 end Subring
 

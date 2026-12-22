@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.AlgebraicTopology.Singular.Cubical.Normalized
 
 /-!
@@ -26,6 +27,8 @@ normalized ones without any condition.
 * `TauCeti.NormalizedCubicalChain.augment_map`: the augmentation is natural.
 * `TauCeti.NormalizedCubicalChain.augment_eq_sum_zeroEquiv`: the augmentation of a `0`-chain is
   the sum of its coefficients as a formal combination of points.
+* `TauCeti.NormalizedCubicalChain.augment_eq_natCard_of_forall_zeroEquiv_eq_one`: a `0`-chain
+  giving every point of a finite space the coefficient `1` has as augmentation the number of points.
 
 ## References
 
@@ -149,6 +152,14 @@ theorem augment_eq_zeroEquiv_apply [Subsingleton X] (c : NormalizedCubicalChain 
     augment X R c = zeroEquiv X R c x := by
   rw [augment_eq_sum_zeroEquiv,
     Finsupp.sum_eq_single x (fun y _ hyx ↦ absurd (Subsingleton.elim y x) hyx) fun _ ↦ rfl]
+
+/-- On a finite space, a `0`-chain giving every point the coefficient `1` has as augmentation the
+number of points. -/
+theorem augment_eq_natCard_of_forall_zeroEquiv_eq_one [Finite X] {c : NormalizedCubicalChain X R 0}
+    (h : ∀ x, zeroEquiv X R c x = 1) : augment X R c = Nat.card X := by
+  have := Fintype.ofFinite X
+  rw [augment_eq_sum_zeroEquiv, Finsupp.sum_fintype _ _ fun _ ↦ rfl]
+  simp [h, Nat.card_eq_fintype_card]
 
 /-- The augmentation is surjective when a point of the space is given. -/
 theorem augment_surjective (x : X) : Function.Surjective (augment X R) := by

@@ -86,8 +86,10 @@ Given an almost complex structure `J`, the cutoff phase form also has a modulus 
 `TauCeti.SeibergWitten.modulusPotential χ` when `χ` is continuous and vanishes near `0`
 (`hasDerivAt_modulusPotential`); it is `Cⁿ⁺¹` for a `Cⁿ` cutoff
 (`contDiff_modulusPotential_of_contDiff`), and it is `log s` above a threshold `c < 1` beyond which
-`χ = 1` (`modulusPotential_eq_log`). If `χ` vanishes on `[0, c)` and `|χ| ≤ 1`, then
-`|H(s)| ≤ |s - 1| / c` and `‖E‖ ≤ (2 / √c) ‖∂bar_a α‖` pointwise
+`χ = 1` (`modulusPotential_eq_log`). Below the threshold the core defect `H(s) - log s` lies
+between `0` and `log c - log s`: `log s ≤ H(s)` when `χ ≤ 1` (`log_le_modulusPotential`), and
+`H(s) ≤ log c` when `0 ≤ χ ≤ 1` (`modulusPotential_le_log`). If `χ` vanishes on `[0, c)` and
+`|χ| ≤ 1`, then `|H(s)| ≤ |s - 1| / c` and `‖E‖ ≤ (2 / √c) ‖∂bar_a α‖` pointwise
 (`abs_modulusPotential_le`, `norm_cutoffDBarForm_le`). Since `Θ - i F_a = d(χ(s) τ)`, its pairing
 with a test form `ζ` is the pairing of `χ(s) τ = d^c_J H(s) + E` with `dζ`; after an integration
 by parts in the first term, these pointwise bounds reduce that pairing to integral bounds on
@@ -888,6 +890,67 @@ theorem abs_modulusPotential_le {c : ℝ} (hc : 0 < c) (hχc : ∀ t, 0 < t → 
   · calc |χ t| / t ≤ 1 / t := div_le_div_of_nonneg_right (hχ₁ t) ht₀.le
       _ ≤ 1 / c := one_div_le_one_div_of_le hc htc
       _ = c⁻¹ := one_div c
+
+/-- **The modulus potential lies above the logarithm.** If `χ ≤ 1` and `χ = 1` on `(c, ∞)` with
+`c < 1`, then `log s ≤ H(s)` for every `s > 0`: the core defect `H(s) - log s` is nonnegative. It
+vanishes for `s > c` (`modulusPotential_eq_log`). -/
+theorem log_le_modulusPotential {c s : ℝ} (hχ₁ : ∀ t, χ t ≤ 1) (hc : c < 1)
+    (hχ : EqOn χ 1 (Ioi c)) (hs : 0 < s) : Real.log s ≤ modulusPotential χ s := by
+  rcases lt_or_ge c s with hcs | hsc
+  · exact (modulusPotential_eq_log hc hχ hcs hs).ge
+  have hs₁ : s ≤ 1 := hsc.trans hc.le
+  -- `log s = -∫ₛ¹ t⁻¹` and `H(s) = -∫ₛ¹ χ(t) / t`, with `χ(t) / t ≤ t⁻¹` on `[s, 1]`; if
+  -- `χ(t) / t` is not integrable on `[s, 1]`, then `H(s) = 0 ≥ log s`.
+  have hinv : IntervalIntegrable (fun t : ℝ ↦ t⁻¹) volume s 1 :=
+    intervalIntegral.intervalIntegrable_inv (fun t ht ↦ (hs.trans_le (by
+      simpa [hs₁] using ht.1)).ne') continuousOn_id
+  rw [modulusPotential, intervalIntegral.integral_symm, ← neg_neg (Real.log s), neg_le_neg_iff,
+    ← Real.log_inv, ← one_div, ← integral_inv_of_pos hs one_pos]
+  by_cases hint : IntervalIntegrable (fun t ↦ χ t / t) volume s 1
+  · refine intervalIntegral.integral_mono_on hs₁ hint hinv fun t ht ↦ ?_
+    rw [div_eq_mul_inv]
+    exact mul_le_of_le_one_left (inv_nonneg.2 (hs.trans_le ht.1).le) (hχ₁ t)
+  · rw [intervalIntegral.integral_undef hint, integral_inv_of_pos hs one_pos]
+    exact Real.log_nonneg ((one_le_div hs).2 hs₁)
+
+/-- **The modulus potential on the core is at most `log c`.** If `χ` is measurable with values in
+`[0, 1]` and `χ = 1` on `(c, ∞)`, then `H(s) ≤ log c` for `0 < s ≤ c`: since `χ ≥ 0`, `H` is
+nondecreasing, and `H(c) ≤ log c` because `χ ≤ 1`, with equality when `c < 1`. Together with
+`log_le_modulusPotential`, the core defect `H(s) - log s` lies between `0` and `log c - log s` on
+`(0, c]` when `c < 1`. -/
+theorem modulusPotential_le_log {c s : ℝ} (hχm : Measurable χ) (hχ₁ : ∀ t, χ t ∈ Icc 0 1)
+    (hχ : EqOn χ 1 (Ioi c)) (hs : 0 < s) (hsc : s ≤ c) :
+    modulusPotential χ s ≤ Real.log c := by
+  have hc₀ : 0 < c := hs.trans_le hsc
+  -- `χ(t) / t` is integrable on every interval of positive numbers, being bounded by `t⁻¹`.
+  have hinv {a : ℝ} (ha : 0 < a) : IntervalIntegrable (fun t : ℝ ↦ t⁻¹) volume 1 a :=
+    intervalIntegral.intervalIntegrable_inv (fun t ht ↦ ((lt_min one_pos ha).trans_le
+      ht.1).ne') continuousOn_id
+  have hint {a : ℝ} (ha : 0 < a) : IntervalIntegrable (fun t ↦ χ t / t) volume 1 a := by
+    refine (hinv ha).mono_fun (hχm.div measurable_id).aestronglyMeasurable
+      (.of_forall fun t ↦ ?_)
+    dsimp only
+    rw [norm_div, norm_inv, div_eq_mul_inv]
+    exact mul_le_of_le_one_left (inv_nonneg.2 (norm_nonneg _))
+      (abs_le.2 ⟨by linarith [(hχ₁ t).1], (hχ₁ t).2⟩)
+  -- `H(c) ≤ log c = ∫₁ᶜ t⁻¹`: for `c < 1`, `χ = 1` on `(c, 1]`; for `c ≥ 1`, `χ(t) / t ≤ t⁻¹`.
+  have hHc : modulusPotential χ c ≤ Real.log c := by
+    have hlog : Real.log c = ∫ t in (1 : ℝ)..c, t⁻¹ := by
+      rw [integral_inv_of_pos one_pos hc₀, div_one]
+    rw [modulusPotential, hlog]
+    rcases lt_or_ge c 1 with hc | hc
+    · refine (intervalIntegral.integral_congr_ae (.of_forall fun t ht ↦ ?_)).le
+      rw [uIoc_of_ge hc.le] at ht
+      rw [hχ ht.1, Pi.one_apply, one_div]
+    · refine intervalIntegral.integral_mono_on hc (hint hc₀) (hinv hc₀) fun t ht ↦ ?_
+      rw [div_eq_mul_inv]
+      exact mul_le_of_le_one_left (inv_nonneg.2 (one_pos.trans_le ht.1).le) (hχ₁ t).2
+  -- `H(c) - H(s) = ∫ₛᶜ χ(t) / t ≥ 0`.
+  have hsub := intervalIntegral.integral_interval_sub_left (hint hc₀) (hint hs)
+  have hnn : 0 ≤ ∫ t in s..c, χ t / t :=
+    intervalIntegral.integral_nonneg hsc fun t ht ↦ div_nonneg (hχ₁ t).1 (hs.trans_le ht.1).le
+  simp only [modulusPotential] at hsub hHc ⊢
+  linarith
 
 /-! ### The modulus-potential decomposition of the cutoff phase form -/
 

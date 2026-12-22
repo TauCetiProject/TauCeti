@@ -44,6 +44,9 @@ when the model `I` itself has a boundary.
   read in `H` through `I.toHomeomorph.symm`, is a chart of the `C^n` maximal atlas; extending it
   along `I` recovers the original map
   (`OpenPartialHomeomorph.extend_transHomeomorph_toHomeomorph_symm`).
+* `PartialDiffeomorph.exists_maximalAtlas_extend_eq`: for a boundaryless model, every partial
+  diffeomorphism from a manifold onto an open subset of `E` is the extension of a chart of the
+  maximal atlas.
 
 ## References
 
@@ -223,5 +226,17 @@ theorem eqOn_extend_transHomeomorph_toHomeomorph_symm {φ : OpenPartialHomeomorp
   rw [hD _ (φ.map_target hv), φ.right_inv hv]
 
 end OpenPartialHomeomorph
+
+/-- On a boundaryless model, every partial diffeomorphism `e` from `M` onto an open subset of the
+model vector space is the extension of a chart of the maximal atlas, namely of `e` read in the model
+space `H` through the inverse of the model. This is a converse of
+`OpenPartialHomeomorph.toPartialDiffeomorphOfMemMaximalAtlas`. -/
+theorem PartialDiffeomorph.exists_maximalAtlas_extend_eq {n : ℕ∞ω} [IsManifold I n M]
+    (e : PartialDiffeomorph I 𝓘(𝕜, E) M E n) :
+    ∃ φ ∈ IsManifold.maximalAtlas I n M, φ.extend I = e.toPartialEquiv :=
+  ⟨e.toOpenPartialHomeomorph.transHomeomorph I.toHomeomorph.symm,
+    e.toOpenPartialHomeomorph.transHomeomorph_toHomeomorph_symm_mem_maximalAtlas e.contMDiffOn
+      e.symm.contMDiffOn,
+    e.toOpenPartialHomeomorph.extend_transHomeomorph_toHomeomorph_symm⟩
 
 end Boundaryless

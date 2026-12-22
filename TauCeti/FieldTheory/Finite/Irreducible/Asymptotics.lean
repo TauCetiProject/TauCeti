@@ -61,8 +61,7 @@ theorem pow_le_two_mul_mul_ncard_monicIrreduciblesOfDegree {K : Type*} [Field K]
       rcases this with rfl | rfl
       · exact Nat.prime_two
       · exact Nat.prime_three
-    have h := sum_divisors_mul_ncard_monicIrreduciblesOfDegree (K := K) hn.ne'
-    rw [hp.divisors, Finset.sum_pair (by omega), one_mul, ncard_monicIrreduciblesOfDegree_one] at h
+    have h := card_add_mul_ncard_monicIrreduciblesOfDegree (K := K) hp
     have hsq : 2 * Nat.card K ≤ Nat.card K ^ 2 := by
       simpa only [pow_two] using Nat.mul_le_mul_right (Nat.card K) hq
     have hsmall := hsq.trans (Nat.pow_le_pow_right (by omega) hp.two_le)

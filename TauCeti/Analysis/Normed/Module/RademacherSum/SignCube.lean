@@ -22,8 +22,9 @@ The statements include the empty family and zero coefficients.
 Regard the coordinate signs as vectors in the complex supremum-norm space of functions on
 the sign cube. Their Rademacher sum has norm equal to the number of coordinates at every
 outcome. The angular identity computes the norm of the same synthesis with arbitrary complex
-coefficients. This is the deterministic reduction used to compare circular random sums with
-sign sums sharply, before estimating the angular maximum probabilistically.
+coefficients; for real coefficients this norm is their `ℓ¹` norm. This is the deterministic
+reduction used to compare circular random sums with sign sums, and with real random sums,
+sharply, before estimating the angular maximum probabilistically.
 
 ## References
 
@@ -131,6 +132,21 @@ of functions on its sign cube has norm equal to the number of coordinates. -/
   · have h := norm_le_pi_norm
       (∑ i, η i • (fun ε : ι → ℤˣ ↦ (((ε i : ℤ) : ℂ)))) η
     simpa [sum_apply, Int.units_smul_eq_cast_mul, Int.cast_units_mul_self] using h
+
+/-- With real coefficients, the complex coordinate-sign synthesis has supremum norm equal to
+the `ℓ¹` norm of its coefficients. -/
+@[simp] theorem norm_sum_real_smul_intCast_apply (t : ι → ℝ) :
+    ‖∑ i, t i • (fun ε : ι → ℤˣ ↦ ((ε i : ℤ) : ℂ))‖ = ∑ i, |t i| := by
+  have hre (u : Circle) :
+      ∑ i, |((u : ℂ) * (t i : ℂ)).re| = |(u : ℂ).re| * ∑ i, |t i| := by
+    simp only [Complex.re_mul_ofReal, abs_mul, mul_sum]
+  have hle (u : Circle) : |(u : ℂ).re| * ∑ i, |t i| ≤ ∑ i, |t i| :=
+    mul_le_of_le_one_left (sum_nonneg fun i _ ↦ abs_nonneg (t i))
+      ((Complex.abs_re_le_norm _).trans (Circle.norm_coe u).le)
+  simp_rw [← Complex.coe_smul (t _), norm_sum_smul_intCast_apply_eq_iSup_sum_abs_re_mul, hre]
+  refine le_antisymm (ciSup_le hle) (le_ciSup_of_le ⟨∑ i, |t i|, ?_⟩ 1 (by simp))
+  rintro _ ⟨u, rfl⟩
+  exact hle u
 
 /-- Every Rademacher moment at a nonzero exponent of the complex coordinate-sign family
 equals the number of coordinates. -/

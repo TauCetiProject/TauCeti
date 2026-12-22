@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Symmetric.Stable.HallInner
 import TauCeti.Algebra.BigOperators.Multiset.PowSum
-public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PsumScale
+public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.PsumScale.Basic
 
 /-!
 # Deformations of the Hall inner product by power-sum weights
@@ -69,9 +69,11 @@ degree and by `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne` across d
 * `TauCeti.SymmetricFunction.weightedHallInner_one`: the weight `1` gives the Hall inner product.
 * `TauCeti.SymmetricFunction.weightedHallInner_psumScale_left`,
   `TauCeti.SymmetricFunction.weightedHallInner_psumScale_right`,
-  `TauCeti.SymmetricFunction.hallInner_psumScale_left`: scaling the power sums by a weight `c'`
+  `TauCeti.SymmetricFunction.hallInner_psumScale_left`,
+  `TauCeti.SymmetricFunction.hallInner_psumScale_right`: scaling the power sums by a weight `c'`
   (`TauCeti.SymmetricFunction.psumScale`) on either side multiplies the weights,
-  `⟨psumScale c' x, y⟩_c = ⟨x, y⟩_(c c')`; in particular `⟨x, y⟩_c = ⟨psumScale c x, y⟩`.
+  `⟨psumScale c' x, y⟩_c = ⟨x, y⟩_(c c')`; in particular
+  `⟨x, y⟩_c = ⟨psumScale c x, y⟩ = ⟨x, psumScale c y⟩`.
 * `TauCeti.SymmetricFunction.isSymm_weightedHallInner`,
   `TauCeti.SymmetricFunction.nondegenerate_weightedHallInner`,
   `TauCeti.SymmetricFunction.posDef_toQuadraticMap_weightedHallInner`: the form is symmetric,
@@ -96,6 +98,13 @@ degree and by `TauCeti.SymmetricFunction.weightedHallInner_of_of_of_ne` across d
   `TauCeti.SymmetricFunction.nondegenerate_jackHallInner`,
   `TauCeti.SymmetricFunction.posDef_toQuadraticMap_jackHallInner`: the `α`-scalar product is
   symmetric, nondegenerate when `α` is a non-zero-divisor, and positive definite for `α > 0`.
+* `TauCeti.SymmetricFunction.weightedHallInner_map`, `TauCeti.SymmetricFunction.jackHallInner_map`,
+  `TauCeti.SymmetricFunction.macdonaldHallInner_map`: the forms commute with changing the
+  coefficients.
+* `TauCeti.SymmetricFunction.macdonaldHallInner_map_eq_weightedHallInner`: if a ring `A` contains
+  weights `c(r)` with `(1 - tʳ) c(r) = 1 - qʳ`, then the `(q, t)`-scalar product of symmetric
+  functions with coefficients in `A` is the image of their weighted Hall inner product for `c`,
+  when the image of `t` in the field is not a root of unity.
 
 ## Implementation notes
 
@@ -292,12 +301,27 @@ theorem weightedHallInner_psumScale_right (c c' : ℕ → R) (x y : SymmetricFun
     weightedHallInner R c x (psumScale c' y) = weightedHallInner R (c * c') x y := by
   rw [weightedHallInner_comm, weightedHallInner_psumScale_left, weightedHallInner_comm]
 
+/-- **The weighted Hall inner product is the Hall inner product after scaling the power sums on the
+right**: `⟨x, y⟩_c = ⟨x, psumScale c y⟩`. -/
+theorem hallInner_psumScale_right (c : ℕ → R) (x y : SymmetricFunction R) :
+    hallInner R x (psumScale c y) = weightedHallInner R c x y := by
+  rw [← weightedHallInner_one, weightedHallInner_psumScale_right,
+    weightedHallInner_congr (c' := c) fun r _ => by simp]
+
 /-- **The weighted Hall inner product is the Hall inner product after scaling the power sums**:
 `⟨x, y⟩_c = ⟨psumScale c x, y⟩`. -/
 theorem hallInner_psumScale_left (c : ℕ → R) (x y : SymmetricFunction R) :
     hallInner R (psumScale c x) y = weightedHallInner R c x y := by
-  rw [← weightedHallInner_one, weightedHallInner_psumScale_left]
-  exact LinearMap.congr_fun₂ (congrArg _ (funext fun r => one_mul (c r))) x y
+  rw [hallInner_comm, hallInner_psumScale_right, weightedHallInner_comm]
+
+/-- **Changing the coefficients commutes with the weighted form**:
+`⟨f_* x, f_* y⟩_(f ∘ c) = f ⟨x, y⟩_c` for a ring homomorphism `f : R →+* S`. -/
+@[simp]
+theorem weightedHallInner_map {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (c : ℕ → R)
+    (x y : SymmetricFunction R) :
+    weightedHallInner S (fun r => f (c r)) (map f x) (map f y) =
+      f (weightedHallInner R c x y) := by
+  rw [← hallInner_psumScale_left, ← map_psumScale, hallInner_map, hallInner_psumScale_left]
 
 end Weighted
 
@@ -355,6 +379,14 @@ theorem nondegenerate_jackHallInner {α : R} (hα : α ∈ nonZeroDivisors R) :
 theorem posDef_toQuadraticMap_jackHallInner [LinearOrder R] [IsStrictOrderedRing R] {α : R}
     (hα : 0 < α) : (LinearMap.BilinMap.toQuadraticMap (jackHallInner R α)).PosDef :=
   posDef_toQuadraticMap_weightedHallInner fun _ _ => hα
+
+/-- **Changing the coefficients commutes with the `α`-scalar product**:
+`⟨f_* x, f_* y⟩_(f α) = f ⟨x, y⟩_α` for a ring homomorphism `f : R →+* S`. -/
+@[simp]
+theorem jackHallInner_map {S : Type*} [CommRing S] [Algebra ℚ S] (f : R →+* S) (α : R)
+    (x y : SymmetricFunction R) :
+    jackHallInner S (f α) (map f x) (map f y) = f (jackHallInner R α x y) :=
+  weightedHallInner_map f _ x y
 
 end Jack
 
@@ -441,6 +473,28 @@ theorem macdonaldHallInner_inv_inv_of_of {q t : F} (hq : q ≠ 0) (ht : t ≠ 0)
       fun r => (t / q) ^ r * ((1 - q ^ r) / (1 - t ^ r)) := funext fun r => by
     rw [h hq, h ht, mul_div_mul_comm, neg_div_neg_eq, inv_div_inv, div_pow]
   rw [macdonaldHallInner_def, hw, weightedHallInner_pow_mul_of_of, macdonaldHallInner_def]
+
+/-- **Changing the coefficients commutes with the `(q, t)`-scalar product**:
+`⟨f_* x, f_* y⟩_(f q, f t) = f ⟨x, y⟩_(q,t)` for a homomorphism of fields `f : F →+* L`. -/
+@[simp]
+theorem macdonaldHallInner_map {L : Type*} [Field L] [CharZero L] (f : F →+* L) (q t : F)
+    (x y : SymmetricFunction F) :
+    macdonaldHallInner L (f q) (f t) (map f x) (map f y) = f (macdonaldHallInner F q t x y) := by
+  simp only [macdonaldHallInner_def, ← weightedHallInner_map, map_div₀, map_sub, map_one, map_pow]
+
+/-- **The `(q, t)`-scalar product over a ring containing its weights**: let `q`, `t` and `c(r)`,
+`r ≥ 1`, be elements of a `ℚ`-algebra `A` with `(1 - tʳ) c(r) = 1 - qʳ`, and let `f : A →+* F` be a
+homomorphism to a field for which `f(t)` is not a root of unity. Then the `(f q, f t)`-scalar
+product of symmetric functions with coefficients in `A` is the image under `f` of an element of `A`,
+their weighted Hall inner product for the weight `c`. -/
+theorem macdonaldHallInner_map_eq_weightedHallInner {A : Type*} [CommRing A] [Algebra ℚ A]
+    (f : A →+* F) {q t : A} {c : ℕ → A} (hc : ∀ r, 0 < r → (1 - t ^ r) * c r = 1 - q ^ r)
+    (ht : ∀ r, 0 < r → f t ^ r ≠ 1) (x y : SymmetricFunction A) :
+    macdonaldHallInner F (f q) (f t) (map f x) (map f y) = f (weightedHallInner A c x y) := by
+  rw [← weightedHallInner_map, macdonaldHallInner_def]
+  refine LinearMap.congr_fun₂ (weightedHallInner_congr fun r hr => ?_) _ _
+  rw [div_eq_iff (sub_ne_zero.mpr (ht r hr).symm), mul_comm]
+  simpa using (congrArg f (hc r hr)).symm
 
 end Macdonald
 
