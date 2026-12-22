@@ -156,6 +156,21 @@ private theorem exists_basis_tangentialDivergence_immersionLift_eq_sum [IsManifo
 
 variable [MeasurableSpace M]
 
+omit [MeasurableSpace M] in
+/-- If an ambient field vanishes along an immersion near a point, its tangential divergence
+vanishes on the lifted tangent plane there. -/
+theorem tangentialDivergence_immersionLift_eq_zero_of_eventuallyEq_zero [IsManifold J 2 N]
+    [IsContMDiffRiemannianBundle J 1 F (fun y : N ↦ TangentSpace J y)]
+    (hx : Injective (mfderiv I J f x)) (hf : MDifferentiableAt I J f x)
+    {X : (y : N) → TangentSpace J y}
+    (hX : MDifferentiableAt J J.tangent (fun y ↦ (⟨y, X y⟩ : TangentBundle J N)) (f x))
+    (hzero : ∀ᶠ y in 𝓝 x, (0 : TangentSpace J (f y)) = X (f y)) :
+    tangentialDivergence J X (immersionLift I J hx) = 0 := by
+  obtain ⟨_, -, hsum⟩ := exists_basis_tangentialDivergence_immersionLift_eq_sum I J hx hf hX
+    (W := (0 : (y : M) → TangentSpace J (f y))) hzero
+  simpa only [CovariantDerivative.alongMap_zero, zero_apply, inner_zero_left,
+    Finset.sum_const_zero] using hsum
+
 /-- The measure of an immersed sheet with a source measure and a constant natural
 multiplicity `m`: the pushforward of the source measure by the lift, scaled by `m`.
 When the lift is measurable, it gives the planes over a set `m` times the source measure of
@@ -321,11 +336,9 @@ theorem hasDerivAt_relativeVolume_pullback_firstVariation_immersionMeasure
     filter_upwards [hU] with y hy
     rw [← congrFun hvel y]
     exact (familyVariationField_eq_zero (hΦK.mono fun t ht ↦ ht y hy)).symm
-  obtain ⟨a, -, hsum⟩ := exists_basis_tangentialDivergence_immersionLift_eq_sum I J
+  exact (tangentialDivergence_immersionLift_eq_zero_of_eventuallyEq_zero I J
     (hi t₀ z.ofWithMetric) (hC.mdifferentiableAt one_ne_zero)
-    ((hX _).mdifferentiableAt one_ne_zero) hzero
-  refine hsum.trans (Eq.trans ?_ (hconst.deriv_eq.trans (deriv_const t₀ 1)).symm)
-  simp only [CovariantDerivative.alongMap_zero, zero_apply, inner_zero_left,
-    Finset.sum_const_zero]
+    ((hX _).mdifferentiableAt one_ne_zero) hzero).trans
+    (hconst.deriv_eq.trans (deriv_const t₀ 1)).symm
 
 end Bundle.ContMDiffRiemannianMetric
