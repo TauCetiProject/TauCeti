@@ -18,8 +18,9 @@ import TauCeti.Analysis.Convex.Superlinear
 /-!
 # Spatial derivatives and minimizers of the Hopf–Lax formula
 
-Fix a time `t > 0`, a Lipschitz datum `g` and a continuous superlinear Lagrangian `L`
-on a finite-dimensional real inner product space. For `u x = inf_y (g y + t L ((x - y) / t))`,
+Fix a time `t > 0`, a `K`-Lipschitz datum `g` and a continuous Lagrangian `L` on a
+finite-dimensional real inner product space. Assume `L` grows at least linearly with
+slope greater than `K`. For `u x = inf_y (g y + t L ((x - y) / t))`,
 the spatial derivative encodes the starting point of a minimizing segment. For `L = H*`
 and a convex superlinear Hamiltonian `H` differentiable at `∇u x`, this point must be
 `x - t • ∇H (∇u x)` whenever `u` is differentiable at `x`.
@@ -36,7 +37,7 @@ minimizers is continuous at a point of uniqueness. The compactness argument foll
 * `LipschitzWith.isMinOn_hopfLax_legendreTransformToReal_iff` identifies the minimizer.
 * `LipschitzWith.hasGradientAt_hopfLax_legendreTransformToReal_of_unique` gives the gradient.
 * `LipschitzWith.differentiableAt_hopfLax_legendreTransformToReal_iff` characterizes spatial
-  differentiability by uniqueness when `H` is differentiable and strictly convex.
+  differentiability by uniqueness when `H` is strictly convex and differentiable at `∇u x`.
 
 ## References
 
@@ -149,19 +150,19 @@ theorem hasStrictFDerivAt_hopfLax_of_continuousAt {Y : E → E} {p : E →L[ℝ]
   rw [map_sub]
   linarith
 
-/-- A unique minimizing point gives strict spatial differentiability of the Hopf–Lax
-value whenever the Lagrangian is strictly differentiable at the minimizing velocity. -/
+/-- Suppose the continuous Lagrangian grows at least linearly with slope greater than the
+Lipschitz constant of the datum. At a point with a unique minimizer, the Hopf–Lax value
+inherits the strict derivative of the Lagrangian at the minimizing velocity. -/
 theorem _root_.LipschitzWith.hasStrictFDerivAt_hopfLax_of_unique [ProperSpace E]
-    (hg : LipschitzWith K g) (hLc : Continuous L)
-    (hLs : Tendsto (fun w ↦ L w / ‖w‖) (cocompact E) atTop) (ht : 0 < t)
+    (hg : LipschitzWith K g) (hLc : Continuous L) {K' M : ℝ}
+    (hK : (K : ℝ) < K') (hL : ∀ w, K' * ‖w‖ - M ≤ L w) (ht : 0 < t)
     (hy : IsMinOn (fun a ↦ g a + t * L (t⁻¹ • (x - a))) univ y)
     (hu : ∀ z, IsMinOn (fun a ↦ g a + t * L (t⁻¹ • (x - a))) univ z → z = y)
     {p : E →L[ℝ] ℝ} (hd : HasStrictFDerivAt L p (t⁻¹ • (x - y))) :
     HasStrictFDerivAt (hopfLax L g t) p x := by
-  choose Y hY using fun z ↦ (hg.exists_isMinOn_hopfLax hLc hLs ht z).imp fun _ h ↦ h.1
-  obtain ⟨M, hM⟩ := hLc.lowerSemicontinuous.exists_forall_mul_norm_sub_le_of_superlinear hLs
-    ((K : ℝ) + 1)
-  have hc := hg.continuousAt_of_isMinOn_hopfLax hLc (lt_add_one _) hM ht
+  choose Y hY using fun z ↦
+    (hg.exists_isMinOn_hopfLax_of_mul_norm_sub_le hLc hK hL ht z).imp fun _ h ↦ h.1
+  have hc := hg.continuousAt_of_isMinOn_hopfLax hLc hK hL ht
     (Eventually.of_forall hY) ⟨y, hy, hu⟩
   exact hasStrictFDerivAt_hopfLax_of_continuousAt ht (Eventually.of_forall hY) hc
     (by rwa [hu _ (hY x)])
@@ -239,21 +240,24 @@ theorem _root_.LipschitzWith.hasGradientAt_hopfLax_legendreTransformToReal_of_un
   have hfin := hc.lowerSemicontinuous.fenchelConjugate_coe_ne_top_of_superlinear hHs
   have hLs := hc.upperSemicontinuous.tendsto_legendreTransformToReal_div_norm_cocompact_atTop hfin
   have hL := hH.contDiff_legendreTransformToReal_of_superlinear hHs
+  obtain ⟨M, hM⟩ := hL.continuous.lowerSemicontinuous.exists_forall_mul_norm_sub_le_of_superlinear
+    hLs ((K : ℝ) + 1)
   rw [hasGradientAt_iff_hasFDerivAt, toDual_gradient]
-  exact (hg.hasStrictFDerivAt_hopfLax_of_unique hL.continuous hLs ht hy hu
+  exact (hg.hasStrictFDerivAt_hopfLax_of_unique hL.continuous (lt_add_one _) hM ht hy hu
     (hL.contDiffAt.hasStrictFDerivAt_fderiv one_ne_zero)).hasFDerivAt
 
-/-- For a differentiable strictly convex superlinear Hamiltonian, the Hopf–Lax value
-is spatially differentiable exactly at the endpoints with a unique minimizer. -/
+/-- If the strictly convex superlinear Hamiltonian is differentiable at the spatial gradient
+of the Hopf–Lax value at `x`, spatial differentiability at `x` is equivalent to uniqueness
+of the minimizer. -/
 theorem _root_.LipschitzWith.differentiableAt_hopfLax_legendreTransformToReal_iff
     (hg : LipschitzWith K g) (hH : StrictConvexOn ℝ univ H)
-    (hHs : Tendsto (fun p ↦ H p / ‖p‖) (cocompact E) atTop) (hdH : Differentiable ℝ H)
-    (ht : 0 < t) :
+    (hHs : Tendsto (fun p ↦ H p / ‖p‖) (cocompact E) atTop) (ht : 0 < t)
+    (hdH : DifferentiableAt ℝ H (gradient (hopfLax (legendreTransformToReal H) g t) x)) :
     DifferentiableAt ℝ (hopfLax (legendreTransformToReal H) g t) x ↔
       ∃! y, IsMinOn (fun a ↦ g a + t * legendreTransformToReal H (t⁻¹ • (x - a))) univ y := by
   constructor
   · intro hd
-    simp [hg.isMinOn_hopfLax_legendreTransformToReal_iff hH.convexOn hHs ht hd (hdH _)]
+    simp [hg.isMinOn_hopfLax_legendreTransformToReal_iff hH.convexOn hHs ht hd hdH]
   · rintro ⟨y, hy, hu⟩
     exact (hg.hasGradientAt_hopfLax_legendreTransformToReal_of_unique
       hH hHs ht hy hu).differentiableAt
