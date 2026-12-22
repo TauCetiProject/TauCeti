@@ -50,15 +50,12 @@ theorem isZero_restrict_supportedKernel {W : Y.Opens} (hW : W ≤ j.opensRange) 
     IsZero ((N.supportedKernel j).restrict W.ι) := by
   refine (isZero_restrict_iff _ W).2 fun U hU ↦
     ⟨fun a b ↦ N.supportedKernelι_app_injective j U ?_⟩
-  -- `j(j⁻¹ U) = U`, so the restriction in `mem_range_supportedKernelι_app_iff` is an isomorphism.
+  -- `j(j⁻¹ U) = U`, so every section of the supported kernel over `U` vanishes.
   have hU' : j ''ᵁ (j ⁻¹ᵁ U) = U := by
     rw [Scheme.Hom.image_preimage_eq_opensRange_inf]
     exact inf_eq_right.2 (hU.trans hW)
   have h0 (t : Γ(N.supportedKernel j, U)) : (N.supportedKernelι j).app U t = 0 := by
-    have ht := (N.mem_range_supportedKernelι_app_iff j _).1 ⟨t, rfl⟩
-    rw [show homOfLE (j.image_preimage_le U) = eqToHom hU' from Subsingleton.elim _ _] at ht
-    exact (map_eq_zero_iff _
-      (N.presheaf.mapIso (eqToIso hU').op).addCommGroupIsoToAddEquiv.injective).1 ht
+    simpa using (N.mem_range_supportedKernelι_app_iff_of_eq j hU' le_rfl _).1 ⟨t, rfl⟩
   rw [h0, h0]
 
 /-- **The supported quotient along a surjective open immersion is the module itself**: the

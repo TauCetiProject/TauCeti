@@ -103,11 +103,10 @@ inclusion `j` of the complement of `Z`, and both `𝟭` and `j_* ∘ j^*` preser
 instance : PreservesFiniteLimits (supportedSubsheafFunctor Z) := by
   let η := (restrictAdjunction (Scheme.Opens.ι Z.compl)).unit
   let F := parallelPair η 0
-  have : PreservesFiniteLimits F.flip := ⟨fun J _ _ ↦ preservesLimitsOfShape_of_evaluation _ _
-    fun k ↦ by
-      have : PreservesLimitsOfShape J (F.obj k) := by
-        cases k <;> dsimp [F] <;> infer_instance
-      exact preservesLimitsOfShape_of_natIso (flipCompEvaluation F k).symm⟩
+  have : PreservesFiniteLimits F.flip := preservesFiniteLimits_of_evaluation _ fun k ↦ by
+    have : PreservesFiniteLimits (F.obj k) := by
+      cases k <;> dsimp [F] <;> infer_instance
+    exact preservesFiniteLimits_of_natIso (flipCompEvaluation F k).symm
   have : PreservesFiniteLimits (kernel η) :=
     preservesFiniteLimits_of_natIso (limitIsoFlipCompLim F).symm
   -- Objectwise, `(kernel η).obj M` and `H_Z(M)` are both kernels of `η.app M`.
@@ -137,10 +136,7 @@ theorem mem_range_supportedSubsheafι_app_app_iff {M : X.Modules} {W : X.Opens} 
       M.presheaf.map (Z.complInclusion W).op s = 0 := by
   have h : Scheme.Opens.ι Z.compl ''ᵁ (Scheme.Opens.ι Z.compl ⁻¹ᵁ W) = W ⊓ Z.compl := by
     rw [Scheme.Hom.image_preimage_eq_opensRange_inf, Scheme.Opens.opensRange_ι, inf_comm]
-  refine (mem_range_supportedKernelι_app_iff M (Scheme.Opens.ι Z.compl) s).trans ?_
-  rw [show homOfLE (Scheme.Hom.image_preimage_le _ W) = eqToHom h ≫ Z.complInclusion W from
-      Subsingleton.elim _ _, op_comp, Functor.map_comp, ConcreteCategory.comp_apply]
-  exact map_eq_zero_iff _ (M.presheaf.mapIso (eqToIso h).op).addCommGroupIsoToAddEquiv.injective
+  exact mem_range_supportedKernelι_app_iff_of_eq M (Scheme.Opens.ι Z.compl) h inf_le_left s
 
 open TauCeti.AlgebraicGeometry.Scheme.Modules in
 /-- The underlying abelian sheaf of `H_Z(M)` is the sheaf `Γ_Z(M)` of sections of the underlying
@@ -200,7 +196,7 @@ lemma coe_supportedSubsheafGlobalSectionsLinearEquiv_apply (M : X.Modules)
 /-- For `Z = X` every section is supported in `Z`: the inclusion `H_X(M) ⟶ M` is an isomorphism,
 since the complement of `Z` is empty. -/
 instance : IsIso (supportedSubsheafι (⊤ : Closeds X)) := by
-  have : IsEmpty (Scheme.Opens.toScheme (⊤ : Closeds X).compl) := ⟨fun x ↦ x.property trivial⟩
+  have : IsEmpty (Scheme.Opens.toScheme (⊤ : Closeds X).compl) := ⟨fun x ↦ x.property (by simp)⟩
   have (M : X.Modules) : IsIso ((supportedSubsheafι (⊤ : Closeds X)).app M) :=
     inferInstanceAs (IsIso (M.supportedKernelι _))
   exact NatIso.isIso_of_isIso_app _
