@@ -73,11 +73,11 @@ theorem exists_algebraMap_add_algebraMap_mul_eq
     (hfix : ∀ c : E, IsSelfAdjoint c → c ∈ Set.range (algebraMap F E))
     (ht : (t : E) ∈ skewAdjoint E) (c : E) :
     ∃ a b : F, algebraMap F E a + algebraMap F E b * t = c := by
-  obtain ⟨a, ha⟩ := hfix _ (hermitianPart F c).property
-  obtain ⟨b, hb⟩ := hfix _ (hermitianPart F (((t⁻¹ : Eˣ) : E) • c)).property
+  obtain ⟨a, ha⟩ := hfix _ (selfAdjointPartAddHom F c).property
+  obtain ⟨b, hb⟩ := hfix _ (selfAdjointPartAddHom F (((t⁻¹ : Eˣ) : E) • c)).property
   refine ⟨a, b, ?_⟩
   rw [ha, hb, mul_comm, ← smul_eq_mul]
-  exact hermitianPart_add_smul_hermitianPart_inv_smul F ht c
+  exact selfAdjointPartAddHom_add_smul_selfAdjointPartAddHom_inv_smul F ht c
 
 
 variable {A : Type*} [AddCommGroup A] [Module F A] [Module E A] [IsScalarTower F E A]
@@ -202,13 +202,13 @@ private theorem liftBaseChange_subtype_selfAdjoint_injective
     TensorProduct.tmul_zero, add_zero]
 
 /-- `c ⊗ₜ x ↦ c • x` is surjective onto `A`, by
-`TauCeti.hermitianPart_add_smul_hermitianPart_inv_smul`. -/
+`TauCeti.selfAdjointPartAddHom_add_smul_selfAdjointPartAddHom_inv_smul`. -/
 private theorem liftBaseChange_subtype_selfAdjoint_surjective (ht : (t : E) ∈ skewAdjoint E) :
     Function.Surjective ((selfAdjoint.submodule F A).subtype.liftBaseChange E) := fun x ↦
-  ⟨(1 : E) ⊗ₜ ⟨_, (hermitianPart F x).property⟩ +
-      (t : E) ⊗ₜ ⟨_, (hermitianPart F (((t⁻¹ : Eˣ) : E) • x)).property⟩, by
+  ⟨(1 : E) ⊗ₜ ⟨_, (selfAdjointPartAddHom F x).property⟩ +
+      (t : E) ⊗ₜ ⟨_, (selfAdjointPartAddHom F (((t⁻¹ : Eˣ) : E) • x)).property⟩, by
     simp only [map_add, LinearMap.liftBaseChange_tmul, one_smul, Submodule.subtype_apply]
-    exact hermitianPart_add_smul_hermitianPart_inv_smul F ht x⟩
+    exact selfAdjointPartAddHom_add_smul_selfAdjointPartAddHom_inv_smul F ht x⟩
 
 variable (A) in
 /-- **The self-adjoint elements form an `F`-structure**: if `F` is the fixed ring of the

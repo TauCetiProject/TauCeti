@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Star.SelfAdjoint
 public import Mathlib.Topology.Algebra.ConstMulAction
 public import Mathlib.Topology.Algebra.Monoid.Defs
 public import Mathlib.Topology.Algebra.Star
-public import TauCeti.Algebra.Star.SelfAdjoint.HermitianPart
+public import TauCeti.Algebra.Star.SelfAdjoint.SelfAdjointPartAddHom
 import TauCeti.Topology.Compactness.LocallyCompact
 
 /-!
@@ -24,8 +24,8 @@ the limits of `z * e i` and `e i * star z`: `TauCeti.tendsto_mul_star_iff_tendst
 approximate unit this turns a right approximate unit for `z` into a left approximate unit for
 `star z`, and conversely.
 
-The hermitian part `x ↦ (x + star x) / 2` is continuous (`TauCeti.continuous_hermitianPart`).
-It retracts the space onto its self-adjoint part, so with scalars containing `1 / 2` the
+The map `x ↦ (x + star x) / 2` is continuous (`TauCeti.continuous_selfAdjointPartAddHom`). It
+retracts the space onto its self-adjoint elements, so with scalars containing `1 / 2` the
 self-adjoint part of a locally compact space is locally compact without a separation hypothesis
 (`TauCeti.locallyCompactSpace_selfAdjoint`).
 -/
@@ -54,14 +54,14 @@ end selfAdjoint
 
 namespace TauCeti
 
-/-- The hermitian part `(x + star x) / 2` depends continuously on `x`. -/
+/-- The self-adjoint part `(x + star x) / 2` depends continuously on `x`. -/
 @[continuity, fun_prop]
-theorem continuous_hermitianPart (R : Type*) {A : Type*} [Semiring R] [Invertible (2 : R)]
+theorem continuous_selfAdjointPartAddHom (R : Type*) {A : Type*} [Semiring R] [Invertible (2 : R)]
     [AddCommGroup A] [StarAddMonoid A] [Module R A] [TopologicalSpace A] [ContinuousAdd A]
     [ContinuousStar A] [ContinuousConstSMul R A] :
-    Continuous (hermitianPart R : A → selfAdjoint A) :=
+    Continuous (selfAdjointPartAddHom R : A → selfAdjoint A) :=
   continuous_induced_rng.2 <| by
-    simp only [Function.comp_def, hermitianPart_apply_coe]
+    simp only [Function.comp_def, selfAdjointPartAddHom_apply_coe]
     fun_prop
 
 /-- If the scalars contain `1 / 2`, the self-adjoint part of a locally compact module with
@@ -70,8 +70,8 @@ theorem locallyCompactSpace_selfAdjoint (R : Type*) {A : Type*} [Semiring R] [In
     [AddCommGroup A] [StarAddMonoid A] [Module R A] [TopologicalSpace A] [ContinuousAdd A]
     [ContinuousStar A] [ContinuousConstSMul R A] [LocallyCompactSpace A] :
     LocallyCompactSpace (selfAdjoint A) :=
-  locallyCompactSpace_of_leftInverse continuous_subtypeVal (continuous_hermitianPart R)
-    (hermitianPart_coe R)
+  locallyCompactSpace_of_leftInverse continuous_subtypeVal (continuous_selfAdjointPartAddHom R)
+    (selfAdjointPartAddHom_coe R)
 
 /-- For a family `e` that is eventually self-adjoint along a filter, in a space with continuous
 star, `e i * star z` tends to `star w` if and only if `z * e i` tends to `w`. -/

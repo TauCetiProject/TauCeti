@@ -110,7 +110,10 @@ theorem Measure.map_mul_mul_conjTranspose_addHaar (μ : Measure (Matrix m p R)) 
     μ.map (fun X ↦ (g : Matrix m m R) * X * (a : Matrix p p R)ᴴ) =
       (distribHaarChar (m → R) g ^ Fintype.card p *
         distribHaarChar (p → R) a ^ Fintype.card m)⁻¹ • μ := by
-  rw [← distribHaarChar_mulConjTranspose]
+  have h_map : (fun X : Matrix m p R ↦ (g : Matrix m m R) * X * (a : Matrix p p R)ᴴ) =
+      (MulEquiv.prodUnits.symm (g, a) • ·) :=
+    funext fun X ↦ by simp [Units.smul_def, MulEquiv.prodUnits]
+  rw [h_map, ← distribHaarChar_mulConjTranspose]
   exact map_smul_eq_inv_distribHaarChar_smul μ (MulEquiv.prodUnits.symm (g, a))
 
 end Rectangular
@@ -152,7 +155,11 @@ theorem Measure.map_conj_selfAdjoint_addHaar [Invertible (2 : R)] {j : Rˣ} (hj 
       (distribHaarChar (p → R) a ^ Fintype.card p)⁻¹ • μ := by
   have : LocallyCompactSpace (selfAdjoint (Matrix p p R)) :=
     TauCeti.locallyCompactSpace_selfAdjoint R
-  rw [← distribHaarChar_selfAdjointConj hj]
+  have h_map : (fun h : selfAdjoint (Matrix p p R) ↦ (⟨(a : Matrix p p R) * h *
+      (a : Matrix p p R)ᴴ, h.property.conjugate (a : Matrix p p R)⟩ :
+        selfAdjoint (Matrix p p R))) = (a • ·) :=
+    funext fun h ↦ Subtype.ext (by simp [Units.smul_def, star_eq_conjTranspose])
+  rw [h_map, ← distribHaarChar_selfAdjointConj hj]
   exact map_smul_eq_inv_distribHaarChar_smul μ a
 
 end Hermitian

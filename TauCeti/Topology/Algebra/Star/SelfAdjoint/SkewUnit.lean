@@ -42,8 +42,8 @@ def selfAdjointProdContinuousAddEquiv (ht : (t : E) ∈ skewAdjoint E) :
       ((continuous_subtypeVal.comp continuous_snd).const_smul (t : E))).congr
         fun x ↦ (selfAdjointProdAddEquiv_apply S ht x).symm
   continuous_invFun :=
-    ((continuous_hermitianPart S).prodMk
-      ((continuous_hermitianPart S).comp (continuous_const_smul ((t⁻¹ : Eˣ) : E)))).congr
+    ((continuous_selfAdjointPartAddHom S).prodMk
+      ((continuous_selfAdjointPartAddHom S).comp (continuous_const_smul ((t⁻¹ : Eˣ) : E)))).congr
         fun x ↦ (selfAdjointProdAddEquiv_symm_apply S ht x).symm
 
 /-- The element with self-adjoint coordinates `(h, k)` is `h + t • k`. -/
@@ -53,11 +53,11 @@ theorem selfAdjointProdContinuousAddEquiv_apply (ht : (t : E) ∈ skewAdjoint E)
     selfAdjointProdContinuousAddEquiv S ht x = (x.1 : A) + (t : E) • (x.2 : A) :=
   selfAdjointProdAddEquiv_apply S ht x
 
-/-- The self-adjoint coordinates of `x` are the hermitian parts of `x` and of `t⁻¹ • x`. -/
+/-- The self-adjoint coordinates of `x` are the self-adjoint parts of `x` and of `t⁻¹ • x`. -/
 @[simp]
 theorem selfAdjointProdContinuousAddEquiv_symm_apply (ht : (t : E) ∈ skewAdjoint E) (x : A) :
     (selfAdjointProdContinuousAddEquiv S ht).symm x =
-      (hermitianPart S x, hermitianPart S (((t⁻¹ : Eˣ) : E) • x)) :=
+      (selfAdjointPartAddHom S x, selfAdjointPartAddHom S (((t⁻¹ : Eˣ) : E) • x)) :=
   selfAdjointProdAddEquiv_symm_apply S ht x
 
 end TauCeti
