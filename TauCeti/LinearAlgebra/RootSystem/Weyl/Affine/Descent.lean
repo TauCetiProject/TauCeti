@@ -53,34 +53,14 @@ theorem finite_separatingAffineRoots [Finite ι] {x y : N} (hx : ∀ j, ∃ n : 
 
 variable [P.IsCrystallographic]
 
-/-- The affine root `p ∘ s`, for the reflection `s` in the hyperplane `αⱼ = k`. -/
-private noncomputable def compReflection (P : RootPairing ι R M N) [P.IsCrystallographic]
-    (j : ι) (k : ℤ) (p : ι × ℤ) : ι × ℤ :=
-  (P.reflectionPerm j p.1, p.2 - P.pairingIn ℤ p.1 j * k)
-
-omit [LinearOrder R] [IsStrictOrderedRing R] in
-private lemma root'_compReflection_sub [CharZero R] (j : ι) (k : ℤ) (p : ι × ℤ) (z : N) :
-    P.root' (compReflection P j k p).1 z - (compReflection P j k p).2 =
-      P.root' p.1 (P.affineCoreflection j k z) - p.2 := by
-  simp only [compReflection, root'_affineCoreflection_intCast]
-  push_cast
-  ring
-
-omit [LinearOrder R] [IsStrictOrderedRing R] in
-private lemma compReflection_injective [CharZero R] (j : ι) (k : ℤ) :
-    Function.Injective (compReflection P j k) := fun p q hpq ↦ by
-  obtain ⟨h1, h2⟩ := Prod.ext_iff.mp hpq
-  have h1' : p.1 = q.1 := (P.reflectionPerm j).injective h1
-  exact Prod.ext h1' (by simpa [compReflection, h1'] using h2)
-
 /-- Let `s` be the reflection in a hyperplane separating `x` from `y`. An affine root `p` that
 separates `x` from `s y` and not from `y` gives the affine root `p ∘ s`, which separates `x` from
 `y`. -/
-private lemma compReflection_mem {x y : N} {j : ι} {k : ℤ}
+private lemma affineRootPerm_mem {x y : N} {j : ι} {k : ℤ}
     (h : (j, k) ∈ P.separatingAffineRoots x y) {p : ι × ℤ}
     (hp : p ∈ P.separatingAffineRoots x (P.affineCoreflection j k y))
     (hpy : p ∉ P.separatingAffineRoots x y) :
-    compReflection P j k p ∈ P.separatingAffineRoots x y := by
+    P.affineRootPerm j k p ∈ P.separatingAffineRoots x y := by
   rw [mem_separatingAffineRoots] at h hp hpy ⊢
   obtain ⟨hpx, hpt⟩ := hp
   have hpy' : (p.2 : R) ≤ P.root' p.1 y := not_lt.mp fun h ↦ hpy ⟨hpx, h⟩
@@ -96,17 +76,17 @@ private lemma compReflection_mem {x y : N} {j : ι} {k : ℤ}
     have := mul_neg_of_pos_of_neg (sub_pos.mpr h.1) hc
     rw [hform]
     linarith
-  exact ⟨sub_pos.mp (by rw [root'_compReflection_sub]; exact sub_pos.mpr hxt),
-    sub_neg.mp (by rw [root'_compReflection_sub]; exact sub_neg.mpr hpt)⟩
+  exact ⟨sub_pos.mp (by rw [root'_affineRootPerm_sub]; exact sub_pos.mpr hxt),
+    sub_neg.mp (by rw [root'_affineRootPerm_sub]; exact sub_neg.mpr hpt)⟩
 
 /-- An affine root `p ∘ s` cannot separate `x` from `s y` when `p` separates `x` from `s y` and
 not from `y`. -/
-private lemma compReflection_notMem {x y : N} {j : ι} {k : ℤ} {p : ι × ℤ}
+private lemma affineRootPerm_notMem {x y : N} {j : ι} {k : ℤ} {p : ι × ℤ}
     (hp : p ∈ P.separatingAffineRoots x (P.affineCoreflection j k y))
     (hpy : p ∉ P.separatingAffineRoots x y) :
-    compReflection P j k p ∉ P.separatingAffineRoots x (P.affineCoreflection j k y) := fun h ↦ by
+    P.affineRootPerm j k p ∉ P.separatingAffineRoots x (P.affineCoreflection j k y) := fun h ↦ by
   rw [mem_separatingAffineRoots] at hp hpy h
-  have h1 := root'_compReflection_sub (P := P) j k p (P.affineCoreflection j k y)
+  have h1 := P.root'_affineRootPerm_sub j k p (P.affineCoreflection j k y)
   rw [affineCoreflection_affineCoreflection] at h1
   have h2 := h.2
   have h3 : (p.2 : R) ≤ P.root' p.1 y := not_lt.mp fun h ↦ hpy ⟨hp.1, h⟩
@@ -126,7 +106,7 @@ theorem ncard_separatingAffineRoots_affineCoreflection_lt {x y : N} {j : ι} {k 
   obtain ⟨hx, hy⟩ := P.mem_separatingAffineRoots.mp h
   -- keep the affine roots separating `x` from `y`, and compose the others with the reflection
   let f (p : ι × ℤ) : ι × ℤ :=
-    if p ∈ P.separatingAffineRoots x y then p else compReflection P j k p
+    if p ∈ P.separatingAffineRoots x y then p else P.affineRootPerm j k p
   have hle : (P.separatingAffineRoots x (P.affineCoreflection j k y)).ncard ≤
       (P.separatingAffineRoots x y \ {(j, k)}).ncard := by
     refine ncard_le_ncard_of_injOn f (fun p hp ↦ ?_) (fun p hp q hq hpq ↦ ?_) hfin.sdiff
@@ -138,8 +118,8 @@ theorem ncard_separatingAffineRoots_affineCoreflection_lt {x y : N} {j : ι} {k 
         simp only [hself] at this hx hy
         linarith
       · simp only [f, ite_eq_right hpy]
-        refine ⟨compReflection_mem h hp hpy, fun h ↦ ?_⟩
-        have h1 := root'_compReflection_sub (P := P) j k p (P.affineCoreflection j k x)
+        refine ⟨affineRootPerm_mem h hp hpy, fun h ↦ ?_⟩
+        have h1 := P.root'_affineRootPerm_sub j k p (P.affineCoreflection j k x)
         rw [h, affineCoreflection_affineCoreflection, hself] at h1
         have := (P.mem_separatingAffineRoots.mp hp).1
         simp only at h1 hx
@@ -148,9 +128,9 @@ theorem ncard_separatingAffineRoots_affineCoreflection_lt {x y : N} {j : ι} {k 
         by_cases hqy : q ∈ P.separatingAffineRoots x y <;>
         simp only [f, hpy, hqy, ite_true, ite_false] at hpq
       · exact hpq
-      · exact (compReflection_notMem hq hqy (hpq ▸ hp)).elim
-      · exact (compReflection_notMem hp hpy (hpq ▸ hq)).elim
-      · exact compReflection_injective j k hpq
+      · exact (affineRootPerm_notMem hq hqy (hpq ▸ hp)).elim
+      · exact (affineRootPerm_notMem hp hpy (hpq ▸ hq)).elim
+      · exact P.affineRootPerm_injective j k hpq
   have := ncard_sdiff_singleton_add_one h hfin
   omega
 
