@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Perm.Cycle.Type
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.LinearAlgebra.SymplecticGroup.EvenSubset
 import all TauCeti.LinearAlgebra.SymplecticGroup.EvenSubset
+import TauCeti.Algebra.Group.Conj
 
 /-!
 # The involutions of `Sp₄(𝔽₂)` through the even-subset representation
@@ -78,17 +79,6 @@ public section
 namespace TauCeti.EvenSubset
 
 open Matrix Equiv Finset
-
-/-- The double transposition `(12)(34)` acts by `I₄ + E₁₄ + E₂₃`. -/
-theorem matrix_swap_zero_one_mul_swap_two_three :
-    matrix (swap 0 1 * swap 2 3) = !![1, 0, 0, 1; 0, 1, 1, 0; 0, 0, 1, 0; 0, 0, 0, 1] := by
-  decide +kernel
-
-/-- The triple transposition `(12)(35)(46)` acts by `I₄ + E₁₂ + E₃₄`. -/
-theorem matrix_swap_zero_one_mul_swap_two_four_mul_swap_three_five :
-    matrix (swap 0 1 * swap 2 4 * swap 3 5) =
-      !![1, 1, 0, 0; 0, 1, 0, 0; 0, 0, 1, 1; 0, 0, 0, 1] := by
-  decide +kernel
 
 /-! ### The rank of `A - 1` -/
 
@@ -267,12 +257,8 @@ theorem isConj_iff_rank_sub_one_eq_and_diag_mul_J_eq_zero_iff
     permMulEquivSymplecticGroup.injective (by rw [map_pow, map_one]; exact hA)
   have hτ : τ ^ 2 = 1 :=
     permMulEquivSymplecticGroup.injective (by rw [map_pow, map_one]; exact hB)
-  have hconj : IsConj (permMulEquivSymplecticGroup σ) (permMulEquivSymplecticGroup τ) ↔
-      IsConj σ τ :=
-    ⟨fun h ↦ by simpa using permMulEquivSymplecticGroup.symm.toMonoidHom.map_isConj h,
-      permMulEquivSymplecticGroup.toMonoidHom.map_isConj⟩
-  rw [hconj, Perm.isConj_iff_cycleType_eq, rank_coe_permMulEquivSymplecticGroup_sub_one,
-    rank_coe_permMulEquivSymplecticGroup_sub_one,
+  rw [permMulEquivSymplecticGroup.isConj_apply_iff, Perm.isConj_iff_cycleType_eq,
+    rank_coe_permMulEquivSymplecticGroup_sub_one, rank_coe_permMulEquivSymplecticGroup_sub_one,
     diag_coe_permMulEquivSymplecticGroup_mul_J_eq_zero_iff,
     diag_coe_permMulEquivSymplecticGroup_mul_J_eq_zero_iff]
   -- Both sides only depend on the classes of `σ` and `τ`: compare the sixteen pairs of classes.

@@ -68,6 +68,9 @@ on `W` fixes every pair, and bijective because both groups have order `720`
 * `TauCeti.EvenSubset.matrix_swap_zero_one`,
   `TauCeti.EvenSubset.matrix_swap_zero_one_mul_swap_two_three_mul_swap_four_five`,
   `TauCeti.EvenSubset.matrix_cycleRange_four`: the values on `(12)`, `(12)(34)(56)` and `(12345)`.
+* `TauCeti.EvenSubset.matrix_swap_zero_one_mul_swap_two_three`,
+  `TauCeti.EvenSubset.matrix_swap_zero_one_mul_swap_two_four_mul_swap_three_five`: the values on
+  the representatives `(12)(34)` and `(12)(35)(46)` of the other classes of involutions.
 * `TauCeti.EvenSubset.matrix_swap`: transpositions act by symplectic transvections.
 * `TauCeti.EvenSubset.permMulEquivSymplecticGroup`: the isomorphism `S₆ ≃* Sp₄(𝔽₂)`.
 
@@ -314,6 +317,17 @@ theorem matrix_eq_one_iff {σ : Perm (Fin 6)} : matrix σ = 1 ↔ σ = 1 := by
 /-- The transposition `(12)` acts by the transvection `I₄ + E₁₄`. -/
 theorem matrix_swap_zero_one :
     matrix (swap 0 1) = !![1, 0, 0, 1; 0, 1, 0, 0; 0, 0, 1, 0; 0, 0, 0, 1] := by
+  decide +kernel
+
+/-- The double transposition `(12)(34)` acts by `I₄ + E₁₄ + E₂₃`. -/
+theorem matrix_swap_zero_one_mul_swap_two_three :
+    matrix (swap 0 1 * swap 2 3) = !![1, 0, 0, 1; 0, 1, 1, 0; 0, 0, 1, 0; 0, 0, 0, 1] := by
+  decide +kernel
+
+/-- The triple transposition `(12)(35)(46)` acts by `I₄ + E₁₂ + E₃₄`. -/
+theorem matrix_swap_zero_one_mul_swap_two_four_mul_swap_three_five :
+    matrix (swap 0 1 * swap 2 4 * swap 3 5) =
+      !![1, 1, 0, 0; 0, 1, 0, 0; 0, 0, 1, 1; 0, 0, 0, 1] := by
   decide +kernel
 
 /-- The triple transposition `(12)(34)(56)` acts by `(I₂, I₂; 0, I₂)`. -/
