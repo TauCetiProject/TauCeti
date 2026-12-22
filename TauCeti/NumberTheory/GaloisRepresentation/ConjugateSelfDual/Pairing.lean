@@ -7,9 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.NumberTheory.GaloisRepresentation.ConjugateSelfDual.Contragredient
-import TauCeti.Algebra.Lie.GeneralLinear.UpperTriangularTraceForm
+import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
 import TauCeti.LinearAlgebra.Matrix.BilinearForm.Invariant
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
+import TauCeti.RepresentationTheory.Semisimple.TraceForm
 
 /-!
 # Conjugate self-duality from an invariant pairing
@@ -80,7 +81,8 @@ trivial character has the traces of `1 ⊕ χ`, so it satisfies the trace relati
 theorem IsConjSelfDual.commute_of_isUpperTriangular [TopologicalSpace G] [TopologicalSpace K]
     [LinearOrder ι] {χ : G →* K} {R : G →* Matrix ι ι K} (h : IsConjSelfDual c χ t R)
     (hR : ∀ g, (R g).IsUpperTriangular) (g₁ g₂ : G) : Commute (R g₁) (R g₂) :=
-  R.commute_of_isUpperTriangular h.nondegenerate hR g₁ g₂
+  R.commute_of_isUpperTriangular
+    ((traceBilinForm_restrict_span_range_nondegenerate_iff R).mp h.nondegenerate) hR g₁ g₂
 
 end Triangular
 
