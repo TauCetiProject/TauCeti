@@ -14,6 +14,7 @@ import Mathlib.Data.Nat.Totient
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 import TauCeti.Data.ZMod.GCD
 import TauCeti.LinearAlgebra.Unimodular
+import TauCeti.RingTheory.MvPolynomial.LinearSubst
 
 /-!
 # Counting forms with a singular primitive zero
@@ -52,14 +53,13 @@ private theorem exists_separating_forms {x : σ → S} (hx : Module.IsUnimodular
   obtain ⟨c, hc⟩ := TauCeti.Module.isUnimodular_pi_iff.mp
     (isUnimodular_veronese (d := d - 1) hx)
   have hc' : eval x (form c) = 1 := by rw [eval_form, dotProduct_comm]; exact hc
-  let L (v : σ → S) : MvPolynomial σ S := ∑ i, C (v i) * X i
-  have hL (v) : (L v).IsHomogeneous 1 :=
-    IsHomogeneous.sum _ _ _ fun i _ ↦ isHomogeneous_C_mul_X _ _
+  let L (v : σ → S) := (Matrix.replicateRow Unit v).toMvPolynomial ()
   have hD (v) (i) : pderiv i (L v) = C (v i) := by
-    simp [L, map_sum, pderiv_X, Pi.single_apply]
+    simp only [L, Matrix.pderiv_toMvPolynomial, Matrix.replicateRow_apply]
   have hdeg (v) : (form c * L v).IsHomogeneous d := by
     simpa only [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hd)] using
-      (form_isHomogeneous c).mul (hL v)
+      (form_isHomogeneous c).mul
+        (Matrix.toMvPolynomial_isHomogeneous (Matrix.replicateRow Unit v) ())
   refine ⟨fun v m ↦ (form c * L v).coeff m.val, fun v w hv hgrad ↦ ?_⟩
   simp only [form_coeff (hdeg _), map_mul, hc', one_mul] at hv
   funext i
