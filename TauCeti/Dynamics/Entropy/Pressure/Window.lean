@@ -5,30 +5,26 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.ContinuousMap.Compact
 public import TauCeti.Dynamics.Entropy.Pressure
-public import TauCeti.Dynamics.Expansive
 import TauCeti.Analysis.Asymptotics.ExpGrowth
-import TauCeti.Dynamics.Expansive.FiniteWindow
 import TauCeti.Dynamics.TopologicalEntropy.Window
 
 /-!
-# Pressure of expansive maps at a single scale
+# Pressure at a single scale through a window of times
 
 If closeness at a coarse scale `V` during a window of times forces closeness at a fine scale `U`,
 then for a nonnegative potential the pressure sums at the scale `U` are at most those at the scale
-`V` for a slightly longer time. Hence the pressure is computed at the single scale `V`.
+`V` for a slightly longer time. Hence the pressure is computed at the single scale `V`. This
+extends `TauCeti.Dynamics.TopologicalEntropy.Window` from entropy to pressure; the expansive maps
+are treated in `TauCeti.Dynamics.Expansive.Pressure`.
 
 ## Main results
 
 * `TauCeti.pressureNetSum_le_pressureNetSum_add_of_window`,
   `TauCeti.pressureNetSum_le_pressureNetSum_add_of_forward_window`: the comparison of pressure sums
   for a two-sided and for a forward window.
-* `TauCeti.IsExpansive.topologicalPressure_eq_netPressureEntourage`: for an expansive homeomorphism
-  of a compact metric space with constant `δ` and `0 < ε ≤ δ`, the pressure of a continuous
-  potential is the growth rate of its pressure sums at the closed scale `ε`.
-* `TauCeti.IsPositivelyExpansive.topologicalPressure_eq_netPressureEntourage`: the same for
-  positively expansive maps.
+* `TauCeti.topologicalPressure_eq_netPressureEntourage_of_window`: such comparisons at every scale
+  of a basis of the uniformity compute the pressure at the single scale `V`.
 
 ## References
 
@@ -62,8 +58,8 @@ theorem pressureNetSum_le_pressureNetSum_add_of_window (T : Equiv.Perm X) (hφ :
   rw [Finset.sum_image hinj.injOn]
   refine Finset.sum_le_sum fun x _ ↦ ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 ?_)
   have hx : T^[N] ((T ^ (-(N : ℤ))) x) = x := by
-    rw [Equiv.Perm.iterate_eq_pow, ← Equiv.Perm.mul_apply, ← zpow_natCast, ← zpow_add,
-      add_neg_cancel, zpow_zero, Equiv.Perm.one_apply]
+    rw [Equiv.Perm.iterate_eq_pow, ← zpow_natCast, ← Equiv.Perm.mul_apply, ← zpow_add]
+    simp
   rw [show n + 2 * N = N + (n + N) by ring, birkhoffSum_add_right_apply, hx,
     birkhoffSum_add_right_apply]
   have hnonneg (m : ℕ) (y : X) : 0 ≤ birkhoffSum T φ m y := Finset.sum_nonneg fun _ _ ↦ hφ _
@@ -103,39 +99,5 @@ theorem topologicalPressure_eq_netPressureEntourage_of_window {ι : Sort*} {p : 
   simp only [netPressureEntourage_def]
   exact (expGrowthSup_monotone hN).trans_eq
     (Monotone.expGrowthSup_comp_add (pressureNetSum_monotone_time (φ := fun x ↦ φ x + c) hφ T V) N)
-
-section Expansive
-
-variable {Y : Type*} [PseudoMetricSpace Y] [CompactSpace Y] {δ ε : ℝ}
-
-private theorem add_norm_nonneg (φ : C(Y, ℝ)) (x : Y) : 0 ≤ φ x + ‖φ‖ := by
-  linarith [neg_le_of_abs_le (φ.norm_coe_le_norm x)]
-
-/-- **Pressure of an expansive homeomorphism at a single scale.** If `T` is an expansive
-homeomorphism of a compact metric space with constant `δ`, then for every `0 < ε ≤ δ` the pressure
-of a continuous potential is the growth rate of its pressure sums at the closed entourage
-`{p | dist p.1 p.2 ≤ ε}`. -/
-theorem IsExpansive.topologicalPressure_eq_netPressureEntourage {T : Equiv.Perm Y}
-    (h : IsExpansive T δ) (hT : Continuous T) (hT' : Continuous T.symm) (φ : C(Y, ℝ))
-    (hε : 0 < ε) (hεδ : ε ≤ δ) :
-    topologicalPressure T φ = netPressureEntourage T φ {p | dist p.1 p.2 ≤ ε} :=
-  topologicalPressure_eq_netPressureEntourage_of_window Metric.uniformity_basis_dist
-    (Metric.uniformity_basis_dist_le.mem_of_mem hε) (add_norm_nonneg φ) fun _ hη ↦
-      let ⟨N, hN⟩ := (h.mono hεδ).exists_window hT hT' hη
-      ⟨2 * N, pressureNetSum_le_pressureNetSum_add_of_window T (add_norm_nonneg φ) hN⟩
-
-/-- **Pressure of a positively expansive map at a single scale.** If a continuous map `T` of a
-compact metric space is positively expansive with constant `δ`, then for every `0 < ε ≤ δ` the
-pressure of a continuous potential is the growth rate of its pressure sums at the closed entourage
-`{p | dist p.1 p.2 ≤ ε}`. -/
-theorem IsPositivelyExpansive.topologicalPressure_eq_netPressureEntourage {T : Y → Y}
-    (h : IsPositivelyExpansive T δ) (hT : Continuous T) (φ : C(Y, ℝ)) (hε : 0 < ε) (hεδ : ε ≤ δ) :
-    topologicalPressure T φ = netPressureEntourage T φ {p | dist p.1 p.2 ≤ ε} :=
-  topologicalPressure_eq_netPressureEntourage_of_window Metric.uniformity_basis_dist
-    (Metric.uniformity_basis_dist_le.mem_of_mem hε) (add_norm_nonneg φ) fun _ hη ↦
-      let ⟨N, hN⟩ := (h.mono hεδ).exists_window hT hη
-      ⟨N, pressureNetSum_le_pressureNetSum_add_of_forward_window T (add_norm_nonneg φ) hN⟩
-
-end Expansive
 
 end TauCeti

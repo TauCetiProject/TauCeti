@@ -215,7 +215,9 @@ theorem pressureNetSum_le_pressureMeshSum :
   exact Finset.sum_le_sum_of_injOn A hinj (Finset.image_subset_iff.2 fun x _ ↦ hAt x)
     (fun x _ ↦ le_iSup₂_of_le x (hxA x) le_rfl) fun _ _ _ ↦ zero_le
 
-private theorem IsPressureMeshCover.of_isDynCoverOf [V.IsSymm] (hVU : V ○ V ⊆ U)
+/-- The dynamical balls around the points of a `(V, n)`-spanning set of the space form a mesh cover
+at any entourage `U` containing `V ○ V`. -/
+theorem IsPressureMeshCover.of_isDynCoverOf [V.IsSymm] (hVU : V ○ V ⊆ U)
     {s : Finset X} (hs : IsDynCoverOf T univ V n s) :
     IsPressureMeshCover T U n (s.image fun x ↦ (dynEntourage T V n).ball x) := by
   classical
@@ -268,7 +270,8 @@ theorem expGrowthSup_pressureMeshSum_eq_expGrowthInf {c C : ℝ}
     rw [hzero, expGrowthSup_zero, expGrowthInf_zero]
   · exact expGrowthSup_pressureMeshSum_eq_expGrowthInf_of_nonempty hc hC hcover
 
-private theorem exists_isPressureMeshCover [UniformSpace X] [CompactSpace X]
+/-- A uniformly continuous map of a compact space has a mesh cover at every entourage and time. -/
+theorem exists_isPressureMeshCover [UniformSpace X] [CompactSpace X]
     (hT : UniformContinuous T) (hU : U ∈ 𝓤 X) (n : ℕ) :
     ∃ s, IsPressureMeshCover T U n s := by
   obtain ⟨V, hV, hsymm, hVU⟩ := comp_symm_mem_uniformity_sets hU
