@@ -36,7 +36,9 @@ By the mean value inequality, a map on a convex set whose derivative stays withi
 approximates `L` with constant `c` (`Convex.approximatesLinearOn_of_nnnorm_fderiv_sub_le`). In
 particular, a map on a convex set whose derivative stays within `c < 1` of the identity is
 injective there, with invertible differential
-(`Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le`).
+(`Convex.injOn_and_isInvertible_of_norm_fderiv_sub_id_le`) Any constant
+`c < 1` is admissible in the inverse function theorem at the identity
+(`ContinuousLinearEquiv.lt_inv_nnnorm_refl_symm`).
 
 Combining the last two facts, a zero at which a continuous field of operators `D` is invertible
 persists: every map whose derivative stays close to `D` on a small ball around `x`, and which
@@ -376,6 +378,16 @@ theorem Convex.approximatesLinearOn_of_nnnorm_fderiv_sub_le {𝕜 E F : Type*}
     (hb : ∀ x ∈ s, ‖fderiv 𝕜 f x - L‖₊ ≤ c) :
     ApproximatesLinearOn f L s c :=
   fun _ hx _ hy ↦ hs.norm_image_sub_le_of_norm_fderiv_le' hd (fun z hz ↦ hb z hz) hy hx
+
+/-- Any constant below `1` is admissible in the inverse function theorem
+(`ApproximatesLinearOn.injOn`, `ApproximatesLinearOn.surjective`) for a map approximating the
+identity. -/
+theorem ContinuousLinearEquiv.lt_inv_nnnorm_refl_symm {𝕜 E : Type*} [NontriviallyNormedField 𝕜]
+    [NormedAddCommGroup E] [NormedSpace 𝕜 E] {c : ℝ≥0} (hc : c < 1) :
+    Subsingleton E ∨ c < ‖((ContinuousLinearEquiv.refl 𝕜 E).symm : E →L[𝕜] E)‖₊⁻¹ :=
+  (subsingleton_or_nontrivial E).imp id fun (_ : Nontrivial E) ↦ by
+    rwa [ContinuousLinearEquiv.refl_symm, ContinuousLinearEquiv.coe_refl,
+      ContinuousLinearMap.nnNorm_id, inv_one]
 
 /-- **Maps close to the identity on a convex set.** A map on a convex set whose derivative is
 everywhere within `c < 1` of the identity is injective there, with invertible differential at every

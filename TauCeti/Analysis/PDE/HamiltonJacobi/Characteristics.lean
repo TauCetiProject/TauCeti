@@ -11,11 +11,14 @@ public import TauCeti.Analysis.ODE.Nonautonomous
 import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Calculus.ParametricIntervalIntegral
+import TauCeti.Analysis.Calculus.ApproximatesLinearOn.Basic
 import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
+import TauCeti.Analysis.Calculus.FDeriv.Remainder
 import TauCeti.Analysis.Calculus.FDeriv.Uncurry
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem
 import TauCeti.Analysis.Calculus.InverseFunctionTheorem.DomRestrict
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Prod
 import TauCeti.Analysis.Calculus.ParametricFDeriv
 import TauCeti.Analysis.ODE.VariationalEquation
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
@@ -66,8 +69,8 @@ which depends only on that bound and on the Lipschitz constant, uniformly in spa
 * `TauCeti.IsRegularHamiltonian.hasFDerivAt_charValue`: the identity `dU = ⟪p, dx⟫ - H dt`.
 * `TauCeti.IsRegularHamiltonian.hasFDerivAt_solution`: `∇u = p` and `∂ₜu = -H` where the
   characteristics do not cross.
-* `TauCeti.IsRegularHamiltonian.contDiffOn_solution_one` and
-  `TauCeti.IsRegularHamiltonian.contDiffOn_solution_two`: the solution is `C¹`, and it is `C²` over
+* `TauCeti.IsRegularHamiltonian.contDiffOn_one_solution` and
+  `TauCeti.IsRegularHamiltonian.contDiffOn_two_solution`: the solution is `C¹`, and it is `C²` over
   a set of times on which `H` is jointly `C¹`.
 * `TauCeti.IsRegularHamiltonian.bijOn_charMap`: the characteristics do not cross for a uniform time
   and cover the slab.
@@ -181,6 +184,18 @@ theorem gradient_eq_of_hasFDerivAt_hamiltonJacobiCovector {H : ℝ → E × E �
   ext w
   simp
 
+/-- A short enough time `τ` for the characteristics of a Hamiltonian with second derivative bounded
+by `K` and a datum with `L`-Lipschitz gradient not to cross (`IsRegularHamiltonian.bijOn_charMap`).
+-/
+theorem exists_pos_mul_exp_lt_one (K L : ℝ≥0) {τ₀ : ℝ} (hτ₀ : 0 < τ₀) :
+    ∃ τ ∈ Ioo 0 τ₀, τ * (K * Real.exp (K * τ) * max 1 L) < 1 := by
+  have h : Tendsto (fun τ : ℝ ↦ τ * (K * Real.exp (K * τ) * max 1 L)) (𝓝[>] 0) (𝓝 0) := by
+    refine Tendsto.mono_left ?_ nhdsWithin_le_nhds
+    have : Continuous fun τ : ℝ ↦ τ * (K * Real.exp (K * τ) * max 1 (L : ℝ)) := by fun_prop
+    simpa using this.tendsto 0
+  obtain ⟨τ, h₁, h₂⟩ := ((h.eventually_lt_const one_pos).and (Ioo_mem_nhdsGT hτ₀)).exists
+  exact ⟨τ, h₂, h₁⟩
+
 namespace IsRegularHamiltonian
 
 variable {H : ℝ → E × E → ℝ} {K : ℝ≥0}
@@ -199,14 +214,11 @@ theorem of_contDiffOn {h : ℝ × (E × E) → ℝ} {I : Set ℝ} (hI : UniqueDi
   have h₁ := hh.fderiv_timeSlice_of_uniqueDiffOn_prod_isOpen (m := 1) hI isOpen_univ (by norm_num)
   have h₂ := h₁.fderiv_timeSlice_of_uniqueDiffOn_prod_isOpen (m := 0) hI isOpen_univ (by simp)
   have hC (t : ℝ) : ContDiff ℝ 2 fun z ↦ h (ρ t, z) :=
-    contDiffOn_univ.1 (hh.comp (contDiff_prodMk_right (ρ t)).contDiffOn
-      fun z _ ↦ ⟨hρI t, mem_univ z⟩)
+    contDiffOn_univ.1 (hh.comp_prodMk_right (hρI t))
   refine ⟨hC, fun t ↦ ?_, hh.continuousOn.comp_continuous hmaps hmem,
     h₁.continuousOn.comp_continuous hmaps hmem, h₂.continuousOn.comp_continuous hmaps hmem⟩
-  refine lipschitzWith_of_nnNorm_fderiv_le
-    (((hC t).fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero) fun z ↦ ?_
-  rw [← NNReal.coe_le_coe, coe_nnNorm, ← norm_iteratedFDeriv_one, norm_iteratedFDeriv_fderiv]
-  exact hK t z
+  simpa using lipschitzWith_fderiv_of_norm_iteratedFDeriv_le
+    (((hC t).fderiv_right (m := 1) (by norm_num)).differentiable one_ne_zero) (hK t)
 
 section Field
 
@@ -327,6 +339,16 @@ theorem contDiff_charFlow (hu₀ : ContDiff ℝ 2 u₀) : ContDiff ℝ 1 (hH.cha
 /-- The spacetime positions of the characteristics of a `C²` datum are `C¹`. -/
 theorem contDiff_charMap (hu₀ : ContDiff ℝ 2 u₀) : ContDiff ℝ 1 (hH.charMap t₀ u₀) :=
   contDiff_fst.prodMk (hH.contDiff_charFlow t₀ hu₀).fst
+
+/-- The derivative of the spacetime position map is `(dt, dx)`, with `dx` the derivative of the
+position of the characteristics. -/
+theorem hasFDerivAt_charMap (hu₀ : ContDiff ℝ 2 u₀) (q : ℝ × E) :
+    HasFDerivAt (hH.charMap t₀ u₀) ((ContinuousLinearMap.fst ℝ ℝ E).prod
+      (ContinuousLinearMap.fst ℝ E E ∘L fderiv ℝ (hH.charFlow t₀ u₀) q)) q := by
+  rw [show hH.charMap t₀ u₀ = fun q ↦ (q.1, (hH.charFlow t₀ u₀ q).1) from
+    funext (hH.charMap_apply t₀ u₀)]
+  exact hasFDerivAt_fst.prodMk
+    ((hH.contDiff_charFlow t₀ hu₀).differentiable one_ne_zero q).hasFDerivAt.fst
 
 /-- The derivative of the characteristic flow in the initial point. -/
 private noncomputable def dFlow (hH : IsRegularHamiltonian H K) (t₀ : ℝ) (u₀ : E → ℝ)
@@ -480,7 +502,7 @@ theorem hasFDerivAt_charValue (hu₀ : ContDiff ℝ 2 u₀) (q : ℝ × E) :
       (continuous_const.clm_comp (hH.continuous_dFlow t₀ hu₀))).continuousAt).hasFDerivAt
   · refine h.congr_fderiv ?_
     have hd := ((hH.contDiff_charFlow t₀ hu₀).differentiable one_ne_zero q).hasFDerivAt
-    have hm : HasFDerivAt (hH.charMap t₀ u₀) _ q := hasFDerivAt_fst.prodMk hd.fst
+    have hm := hH.hasFDerivAt_charMap t₀ hu₀ q
     have hτ : fderiv ℝ (hH.charFlow t₀ u₀) q (1, 0) =
         hamiltonianField H q.1 (hH.charFlow t₀ u₀ q) :=
       (HasFDerivAt.comp_hasDerivAt (f := fun s : ℝ ↦ (s, q.2)) q.1 hd
@@ -536,7 +558,7 @@ theorem hasFDerivAt_solution (hu₀ : ContDiff ℝ 2 u₀) (hΩ : IsOpen Ω)
   ext w <;> simp
 
 /-- The solution is `C¹` where the characteristics do not cross. -/
-theorem contDiffOn_solution_one (hu₀ : ContDiff ℝ 2 u₀) (hΩ : IsOpen Ω)
+theorem contDiffOn_one_solution (hu₀ : ContDiff ℝ 2 u₀) (hΩ : IsOpen Ω)
     (hinj : InjOn (hH.charMap t₀ u₀) Ω)
     (hinv : ∀ q ∈ Ω, (fderiv ℝ (hH.charMap t₀ u₀) q).IsInvertible) :
     ContDiffOn ℝ 1 (hH.solution t₀ u₀ Ω) (hH.charMap t₀ u₀ '' Ω) := by
@@ -552,7 +574,7 @@ theorem contDiffOn_solution_one (hu₀ : ContDiff ℝ 2 u₀) (hΩ : IsOpen Ω)
 /-- The solution is `C²`, where the characteristics do not cross, over a set `I` of times on which
 the Hamiltonian is jointly `C¹`. The set `I` may be a closed interval, and the regularity is then
 up to its endpoints. -/
-theorem contDiffOn_solution_two (hu₀ : ContDiff ℝ 2 u₀) (hΩ : IsOpen Ω)
+theorem contDiffOn_two_solution (hu₀ : ContDiff ℝ 2 u₀) (hΩ : IsOpen Ω)
     (hinj : InjOn (hH.charMap t₀ u₀) Ω)
     (hinv : ∀ q ∈ Ω, (fderiv ℝ (hH.charMap t₀ u₀) q).IsInvertible) {I : Set ℝ}
     (hHI : ContDiffOn ℝ 1 (fun q : ℝ × (E × E) ↦ H q.1 q.2) (I ×ˢ univ)) :
@@ -572,7 +594,8 @@ theorem contDiffOn_solution_two (hu₀ : ContDiff ℝ 2 u₀) (hΩ : IsOpen Ω)
       (ContDiffOn.smul (hHI.comp ((hψ.mono inter_subset_left).fst.prodMk hΦ) fun p hp ↦ ?_)
         contDiffOn_const)
     have h := congrArg Prod.fst (hmem p hp.1).2
-    exact ⟨(show (ψ p).1 = p.1 from h) ▸ hp.2.1, mem_univ _⟩
+    simp only [charMap_apply] at h
+    exact ⟨h ▸ hp.2.1, mem_univ _⟩
   rw [show (2 : WithTop ℕ∞) = 1 + 1 by norm_num]
   refine (contDiffOn_succ_iff_hasFDerivWithinAt (by simp)).2 fun p hp ↦
     ⟨_, self_mem_nhdsWithin, by simp, fun p ↦
@@ -649,19 +672,6 @@ private theorem approximatesLinearOn_charFlow (hL : LipschitzWith L (gradient u�
   rw [Real.coe_toNNReal _ (by positivity)]
   gcongr
 
-omit [CompleteSpace E] in
-/-- A constant below `1` is admissible in the inverse function theorem at the identity. -/
-private theorem lt_inv_nnnorm_refl {c : ℝ} (hc : c < 1) :
-    Subsingleton E ∨ c.toNNReal <
-      ‖((ContinuousLinearEquiv.refl ℝ E).symm : E →L[ℝ] E)‖₊⁻¹ := by
-  rcases subsingleton_or_nontrivial E with h | h
-  · exact .inl h
-  · right
-    have : ‖((ContinuousLinearEquiv.refl ℝ E).symm : E →L[ℝ] E)‖₊ = 1 := by
-      simp
-    rw [this, inv_one]
-    simpa using hc
-
 /-- **Characteristics do not cross for a uniform time.** If `K` bounds the second derivative of `H`,
 `∇u₀` is `L`-Lipschitz and `τ K exp(K τ) max(1, L) < 1`, then the characteristics issuing from the
 points of `E` cover the slab `(t₀ - τ, t₀ + τ) × E` exactly once. -/
@@ -674,10 +684,11 @@ theorem bijOn_charMap (hL : LipschitzWith L (gradient u₀))
   · rintro ⟨t, y⟩ hq ⟨t', y'⟩ - h
     obtain ⟨rfl, h⟩ := Prod.mk.inj h
     exact congrArg _ ((hH.approximatesLinearOn_charFlow t₀ hL (habs hq.1)).injOn
-      (lt_inv_nnnorm_refl hτ) (mem_univ y) (mem_univ y') h)
+      (ContinuousLinearEquiv.lt_inv_nnnorm_refl_symm (Real.toNNReal_lt_one.2 hτ)) (mem_univ y)
+      (mem_univ y') h)
   · rintro ⟨t, x⟩ hq
     obtain ⟨y, hy⟩ := (hH.approximatesLinearOn_charFlow t₀ hL (habs hq.1)).surjective
-      (lt_inv_nnnorm_refl hτ) x
+      (ContinuousLinearEquiv.lt_inv_nnnorm_refl_symm (Real.toNNReal_lt_one.2 hτ)) x
     exact ⟨(t, y), ⟨hq.1, mem_univ _⟩, Prod.ext rfl hy⟩
 
 /-- On the slab of `bijOn_charMap` the spacetime position map has invertible derivative. -/
@@ -687,27 +698,15 @@ theorem isInvertible_fderiv_charMap (hu₀ : ContDiff ℝ 2 u₀) (hL : Lipschit
     (fderiv ℝ (hH.charMap t₀ u₀) q).IsInvertible := by
   have habs : |q.1 - t₀| < τ :=
     abs_sub_lt_iff.2 ⟨by linarith [hq.1.2], by linarith [hq.1.1]⟩
-  have hd := ((hH.contDiff_charFlow t₀ hu₀).differentiable one_ne_zero q).hasFDerivAt
-  have hm : HasFDerivAt (hH.charMap t₀ u₀) _ q := hasFDerivAt_fst.prodMk hd.fst
-  rw [hm.fderiv,
+  rw [(hH.hasFDerivAt_charMap t₀ hu₀ q).fderiv,
     ContinuousLinearMap.isInvertible_iff_of_fst_comp_eq (ContinuousLinearMap.fst_comp_prod _ _),
     ← ContinuousLinearMap.comp_assoc, ContinuousLinearMap.snd_comp_prod]
-  rcases lt_inv_nnnorm_refl (E := E) hτ with hE | hc
+  rcases ContinuousLinearEquiv.lt_inv_nnnorm_refl_symm (𝕜 := ℝ) (E := E)
+    (Real.toNNReal_lt_one.2 hτ) with hE | hc
   · exact ⟨.refl ℝ E, by ext x; exact Subsingleton.elim _ _⟩
   · refine ContinuousLinearMap.isInvertible_of_norm_sub_lt (.refl ℝ E) (lt_of_le_of_lt ?_ hc)
     exact (hH.approximatesLinearOn_charFlow t₀ hL habs).norm_sub_le_of_hasFDerivAt univ_mem
       (hH.hasFDerivAt_charFlow_slice t₀ hu₀ q.1 q.2).fst
-
-omit [CompleteSpace E] in
-/-- A short enough time for the characteristics not to cross. -/
-theorem exists_pos_mul_exp_lt_one (K L : ℝ≥0) {τ₀ : ℝ} (hτ₀ : 0 < τ₀) :
-    ∃ τ ∈ Ioo 0 τ₀, τ * (K * Real.exp (K * τ) * max 1 L) < 1 := by
-  have h : Tendsto (fun τ : ℝ ↦ τ * (K * Real.exp (K * τ) * max 1 L)) (𝓝[>] 0) (𝓝 0) := by
-    refine Tendsto.mono_left ?_ nhdsWithin_le_nhds
-    have : Continuous fun τ : ℝ ↦ τ * (K * Real.exp (K * τ) * max 1 (L : ℝ)) := by fun_prop
-    simpa using this.tendsto 0
-  obtain ⟨τ, h₁, h₂⟩ := ((h.eventually_lt_const one_pos).and (Ioo_mem_nhdsGT hτ₀)).exists
-  exact ⟨τ, h₂, h₁⟩
 
 include hH in
 /-- **Classical solutions of the Hamilton–Jacobi equation for a short uniform time.** For a
@@ -724,7 +723,7 @@ theorem exists_classical_solution (hu₀ : ContDiff ℝ 2 u₀)
   have hΩ : IsOpen (Ioo (t₀ - τ) (t₀ + τ) ×ˢ (univ : Set E)) := isOpen_Ioo.prod isOpen_univ
   have hinv := fun q ↦ hH.isInvertible_fderiv_charMap t₀ hu₀ hL hτ (q := q)
   refine ⟨τ, hτ₀.1, hH.solution t₀ u₀ (Ioo (t₀ - τ) (t₀ + τ) ×ˢ univ), ?_, fun x ↦ ?_, ?_⟩
-  · simpa only [hbij.image_eq] using hH.contDiffOn_solution_one t₀ hu₀ hΩ hbij.injOn hinv
+  · simpa only [hbij.image_eq] using hH.contDiffOn_one_solution t₀ hu₀ hΩ hbij.injOn hinv
   · exact hH.solution_self t₀ hbij.injOn ⟨by simp [hτ₀.1], mem_univ _⟩
   · intro p hp
     obtain ⟨q, hq, rfl⟩ := hbij.surjOn hp
