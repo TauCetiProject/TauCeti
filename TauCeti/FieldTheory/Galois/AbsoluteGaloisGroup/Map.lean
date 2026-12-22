@@ -72,6 +72,9 @@ which statements about absolute Galois groups transport between isomorphic field
   (`TauCeti.injective_absoluteGaloisGroup_mapOfAlgebra`).
 * `TauCeti.mem_range_absoluteGaloisGroup_mapOfAlgebra_iff`: an element of `G_K` is in the image of
   the map exactly when its conjugate by that embedding fixes `L`.
+* `TauCeti.range_absoluteGaloisGroup_mapOfAlgebra`: for a `K`-embedding `j : L → Kᵃˡᵍ` compatible
+  with the embedding `Kᵃˡᵍ → Lᵃˡᵍ`, the image of the map is the subgroup fixing `j(L)`; this needs
+  no separability.
 * `TauCeti.bijective_absoluteGaloisGroup_mapOfAlgebra`: the map is bijective along a purely
   inseparable extension, and `TauCeti.bijective_absoluteGaloisGroup_map` along an isomorphism of
   fields.
@@ -244,6 +247,14 @@ theorem algebraicClosureAlgEquiv_apply [Algebra.IsAlgebraic K L] (x : AlgebraicC
   (AlgEquiv.ofBijective_apply _ _ x).trans
     (congrFun (IsScalarTower.coe_toAlgHom' K (AlgebraicClosure K) (AlgebraicClosure L)) x)
 
+/-- The inverse of `algebraicClosureAlgEquiv K L` undoes the embedding `Kᵃˡᵍ → Lᵃˡᵍ`. -/
+@[simp]
+theorem algebraicClosureAlgEquiv_symm_algebraMap [Algebra.IsAlgebraic K L]
+    (x : AlgebraicClosure K) :
+    (algebraicClosureAlgEquiv K L).symm (algebraMap (AlgebraicClosure K) (AlgebraicClosure L) x) =
+      x :=
+  (AlgEquiv.symm_apply_eq _).2 (algebraicClosureAlgEquiv_apply K L x).symm
+
 /-- **`Field.absoluteGaloisGroup.mapOfAlgebra K L g` is the conjugate of `g` by
 `algebraicClosureAlgEquiv K L`**: for `L/K` algebraic, it acts on `Kᵃˡᵍ` as `g` acts on `Lᵃˡᵍ`
 through that isomorphism. -/
@@ -306,7 +317,29 @@ theorem mem_range_absoluteGaloisGroup_mapOfAlgebra_iff [Algebra.IsAlgebraic K L]
     refine ⟨g, AlgEquiv.ext fun x ↦ (algebraMap_algebraicClosure_bijective K L).1 ?_⟩
     refine (absoluteGaloisGroup_mapOfAlgebra_commutes K L g x).trans ?_
     rw [hg, AlgEquiv.coe_toRingEquiv, AlgEquiv.trans_apply, AlgEquiv.trans_apply,
-      ← algebraicClosureAlgEquiv_apply K L x, E.symm_apply_apply, algebraicClosureAlgEquiv_apply]
+      algebraicClosureAlgEquiv_symm_algebraMap, algebraicClosureAlgEquiv_apply]
+
+variable {K L} in
+/-- **The image of `G_L` under Mathlib's map is the fixing subgroup of `L`**: for a `K`-embedding
+`j : L → Kᵃˡᵍ` with which the embedding `Kᵃˡᵍ → Lᵃˡᵍ` is compatible, the image of
+`Field.absoluteGaloisGroup.mapOfAlgebra K L` is the subgroup of `G_K` fixing `j(L)`. The embedding
+`Kᵃˡᵍ → Lᵃˡᵍ` is onto, and conjugation by it identifies the automorphisms of `Lᵃˡᵍ` over `L` with
+those of `Kᵃˡᵍ` fixing `j(L)`. No separability of `L/K` is needed. -/
+theorem range_absoluteGaloisGroup_mapOfAlgebra (j : L →ₐ[K] AlgebraicClosure K)
+    (hj : ∀ x : L, algebraMap (AlgebraicClosure K) (AlgebraicClosure L) (j x) =
+      algebraMap L (AlgebraicClosure L) x) :
+    (Field.absoluteGaloisGroup.mapOfAlgebra K L : Field.absoluteGaloisGroup L →*
+      Field.absoluteGaloisGroup K).range = j.fieldRange.fixingSubgroup := by
+  have := Algebra.IsAlgebraic.of_injective j j.injective
+  have hφ := (algebraMap_algebraicClosure_bijective K L).1
+  ext h
+  refine (mem_range_absoluteGaloisGroup_mapOfAlgebra_iff K L).trans
+    ⟨fun hh ↦ (mem_fixingSubgroup_iff _ h).2 fun _ ⟨x, hx⟩ ↦ ?_, fun hh x y hy ↦ ?_⟩
+  · subst hx
+    exact hφ ((hh x (j x) (hj x)).trans (hj x).symm)
+  · -- The preimage `y` of `x` is `j x`, which `h` fixes.
+    obtain rfl : y = j x := hφ (hy.trans (hj x).symm)
+    exact (congrArg _ ((mem_fixingSubgroup_iff _ h).1 hh _ ⟨x, rfl⟩)).trans hy
 
 /-- **Along a purely inseparable extension the map of absolute Galois groups is bijective**: for
 `L/K` purely inseparable, `Field.absoluteGaloisGroup.mapOfAlgebra K L : G_L → G_K` is a bijection,
@@ -326,8 +359,8 @@ theorem bijective_absoluteGaloisGroup_mapOfAlgebra [IsPurelyInseparable K L] :
       (IsScalarTower.toAlgHom K L (AlgebraicClosure L)) =
       IsScalarTower.toAlgHom K L (AlgebraicClosure L) :=
     Subsingleton.elim _ _
-  have hy' : E.symm (algebraMap L (AlgebraicClosure L) x) = y :=
-    E.symm_apply_eq.2 ((algebraicClosureAlgEquiv_apply K L y).trans hy).symm
+  have hy' : E.symm (algebraMap L (AlgebraicClosure L) x) = y := by
+    rw [← hy, algebraicClosureAlgEquiv_symm_algebraMap]
   have hx := DFunLike.congr_fun he x
   rw [AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', AlgEquiv.toAlgHom_apply, AlgEquiv.trans_apply,
     AlgEquiv.trans_apply, hy', algebraicClosureAlgEquiv_apply] at hx
