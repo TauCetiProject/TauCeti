@@ -16,8 +16,9 @@ import TauCeti.Analysis.Complex.UpperHalfPlane.Poisson.Basic
 /-!
 # Checks for Hardy spaces of the upper half-plane
 
-The function `F(z) = 1 / (z + i)` is in `H²(ℂ₊)` (`TauCeti.memUpperHalfPlaneHardy_two_inv_add_I`). On the
-line `Im z = y > 0`, `|F(x + iy)|² = 1 / (x² + (y + 1)²)` is `π / (y + 1)` times the Poisson
+The function `F(z) = 1 / (z + i)` is in `H²(ℂ₊)`
+(`TauCeti.memUpperHalfPlaneHardy_two_inv_add_I`). On the line `Im z = y > 0`,
+ `|F(x + iy)|² = 1 / (x² + (y + 1)²)` is `π / (y + 1)` times the Poisson
 kernel `P((y + 1) i, x)`, so `∫ |F(x + iy)|² dx = π / (y + 1)`
 (`eLpNorm_inv_add_I_add_mul_I`), and the supremum over `y > 0` is `‖F‖² = π`
 (`upperHalfPlaneHardyNorm_two_inv_add_I_sq`).

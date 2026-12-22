@@ -40,7 +40,8 @@ theorem MemUpperHalfPlaneHardy.eq_upperHalfPlanePoissonIntegralFun_slice
   have hd := hF.differentiableOn_add_mul_I hs
   have hG := eq_upperHalfPlanePoissonIntegralFun_upperHalfPlaneBoundaryFun
     (hd.mono fun w (hw : 0 < w.im) ↦ hw.le)
-    (fun w hw ↦ hF.norm_add_mul_I_le (ENNReal.ofReal_pos.2 hp) ENNReal.ofReal_ne_top hs (le_of_lt hw)) hz
+    (fun w hw ↦ hF.norm_add_mul_I_le (ENNReal.ofReal_pos.2 hp) ENNReal.ofReal_ne_top hs
+      (le_of_lt hw)) hz
   rwa [funext (upperHalfPlaneBoundaryFun_eq_of_continuousOn hd.continuousOn)] at hG
 
 /-- For a half-plane Hardy function, horizontal `L^p` norms are nonincreasing in
