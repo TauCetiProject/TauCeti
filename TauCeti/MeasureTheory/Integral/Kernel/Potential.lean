@@ -13,6 +13,7 @@ import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Integral.SchurTest
+import TauCeti.MeasureTheory.Measure.Decomposition.Atomic
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 
@@ -47,12 +48,16 @@ onto `f`:
 A kernel `k` continuous off the origin, against an integrable weight and a measure carried by a
 compact set `K`, gives an integrable integrand `y ↦ k (x - y) g(y)` at every point `x` off `K`
 (`MeasureTheory.Integrable.integrable_comp_sub_mul_of_continuousAt`).
+
+A kernel nonnegative off the diagonal has nonnegative integrals against a measure `ν` finite on
+`s` at almost every point of `s`, for a measure without point masses: the exceptions are the
+countably many atoms of `ν` (`MeasureTheory.ae_setIntegral_nonneg_of_nonneg_of_ne`).
 -/
 
 public section
 
 open Filter
-open scoped Topology
+open scoped ENNReal Topology
 
 namespace MeasureTheory
 namespace Integrable
@@ -577,5 +582,21 @@ theorem integrable_comp_sub_mul_of_continuousAt {E : Type*} [NormedAddCommGroup 
   rwa [IntegrableOn, Measure.restrict_eq_self_of_ae_mem (ae_iff.2 hσ)] at h
 
 end Integrable
+
+/-! ### Kernels nonnegative off the diagonal -/
+
+/-- Off the diagonal let a kernel `K` be nonnegative on `s`, and let `ν` be a measure finite on
+`s`. Then for `μ`-almost every `x ∈ s`, where `μ` gives no mass to points, the integral
+`∫_s K(x, y) dν(y)` is nonnegative: the exceptions are the atoms of `ν`, a countable set. -/
+theorem ae_setIntegral_nonneg_of_nonneg_of_ne {X : Type*} [MeasurableSpace X]
+    [MeasurableSingletonClass X] {μ ν : Measure X} [NullSingletonClass μ] {s : Set X}
+    (hs : MeasurableSet s) (hν : ν s ≠ ∞) {K : X → X → ℝ}
+    (hK : ∀ x ∈ s, ∀ y ∈ s, y ≠ x → 0 ≤ K x y) :
+    ∀ᵐ x ∂μ, x ∈ s → 0 ≤ ∫ y in s, K x y ∂ν := by
+  have : IsFiniteMeasure (ν.restrict s) := isFiniteMeasure_restrict.2 hν
+  filter_upwards [Measure.ae_measure_singleton_eq_zero (μ := μ) (ν.restrict s)] with x hx0 hxs
+  refine integral_nonneg_of_ae ?_
+  filter_upwards [ae_restrict_mem hs, measure_eq_zero_iff_ae_notMem.1 hx0] with y hy hyx
+  exact hK x hxs y hy fun h ↦ hyx (h ▸ rfl)
 
 end MeasureTheory

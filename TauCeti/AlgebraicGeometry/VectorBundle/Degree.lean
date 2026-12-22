@@ -156,6 +156,11 @@ Lemma 0AYZ).
   field extension `K / k` is the degree of `E`;
 * `FixedRank.vectorBundleDegree_twist_toInvertibleSheaf`: `deg E(-D) = deg E - r · deg D` for an
   effective Cartier divisor `D` finite over `k`, on any scheme over `k`;
+* `FixedRank.nonempty_twist_twist_iso_twist`: if `[L] = [𝒪_X(D₁)] [𝒪_X(D₂)]⁻¹` with `D₁` and `D₂`
+  effective, then `(E ⊗ L)(-D₁) ≅ E(-D₂)`;
+* `FixedRank.apply_eq_apply_free_of_forall_mono`: on a Noetherian integral scheme of dimension at
+  most one, an invariant of vector bundles of rank `r` unchanged along monomorphisms takes the
+  value of `𝒪_X^r` everywhere;
 * `FixedRank.vectorBundleDegree_twist`, `FixedRank.vectorBundleDegree_twist_of_isEffective` and
   `FixedRank.finiteDimensional_cohomology_twist`: on a proper integral curve,
   `deg (E ⊗ L) = deg E + r · deg L` for every line bundle `L`, `deg E(D) = deg E + r · deg D` for
@@ -611,6 +616,59 @@ theorem vectorBundleDegree_twist_toInvertibleSheaf {I : X.IdealSheafData}
     Scheme.IdealSheafData.eulerCharBelow_tensor_sheaf k I E s]
   ring
 
+/-- **Twisting by a difference of effective divisors.** On an integral scheme, if a line bundle `L`
+has class `[L] = [𝒪_X(D₁)] [𝒪_X(D₂)]⁻¹` with `D₁` and `D₂` effective Cartier divisors, then
+`(E ⊗ L) ⊗ 𝒪_X(-D₁) ≅ E ⊗ 𝒪_X(-D₂)` for every vector bundle `E` of constant rank, since
+`[L] [𝒪_X(-D₁)] = [𝒪_X(-D₂)]`. -/
+theorem nonempty_twist_twist_iso_twist [IsIntegral X] {D₁ D₂ : Scheme.CartierDivisor X}
+    (hD₁ : D₁.IsEffective) (hD₂ : D₂.IsEffective) {L : InvertibleSheaf X}
+    (hD : D₁.toLineBundleClass * D₂.toLineBundleClass⁻¹ = LineBundleClass.mk L)
+    (E : FixedRank X r) :
+    Nonempty ((E.twist L).twist hD₁.isEffectiveCartier_sectionsIdealSheaf.toInvertibleSheaf ≅
+      E.twist hD₂.isEffectiveCartier_sectionsIdealSheaf.toInvertibleSheaf) := by
+  -- `L ⊗ 𝒪_X(-D₁) ≅ 𝒪_X(-D₂)`, since `[L] [𝒪_X(D₁)]⁻¹ = [𝒪_X(D₂)]⁻¹`.
+  obtain ⟨e⟩ := LineBundleClass.mk_eq_mk_iff.mp
+    (show LineBundleClass.mk (InvertibleSheaf.tensorProduct L
+          hD₁.isEffectiveCartier_sectionsIdealSheaf.toInvertibleSheaf) =
+        LineBundleClass.mk hD₂.isEffectiveCartier_sectionsIdealSheaf.toInvertibleSheaf by
+      rw [LineBundleClass.mk_tensorProduct, hD₁.mk_toInvertibleSheaf_sectionsIdealSheaf,
+        hD₂.mk_toInvertibleSheaf_sectionsIdealSheaf, ← hD, mul_right_comm, mul_inv_cancel, one_mul])
+  exact ⟨twistTensorProductIso E L _ ≪≫ twistCongr (Iso.refl E) (ObjectProperty.isoMk _ e)⟩
+
+open MonoidalCategory in
+/-- **An invariant unchanged along monomorphisms is constant.** On a Noetherian integral scheme of
+dimension at most one, a function on vector bundles of constant rank `r` taking the same value at
+the source and the target of every monomorphism takes the value of `𝒪_X^r` everywhere. Some twist
+`E ⊗ L` contains `𝒪_X^r` (`FixedRank.exists_mono_free_twist_finite_support`), and writing
+`[L] = [𝒪_X(D₁)] [𝒪_X(D₂)]⁻¹` with `D₁` and `D₂` effective, `E(-D₂) ≅ (E ⊗ L)(-D₁)` is a subsheaf
+of both `E` and `E ⊗ L`. -/
+theorem apply_eq_apply_free_of_forall_mono [IsIntegral X] [IsNoetherian X]
+    (hX : ∀ x : X, coheight x ≤ 1) {α : Sort*} (D : FixedRank X r → α)
+    (hD : ∀ ⦃E F : FixedRank X r⦄ (φ : E ⟶ F), Mono φ.hom.hom → D E = D F)
+    (E : FixedRank X r) : D E = D (free X r) := by
+  -- `D` is unchanged along the inclusions `F(-D) ⟶ F` for effective Cartier divisors.
+  have htwist (F : FixedRank X r) {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) :
+      D (F.twist hI.toInvertibleSheaf) = D F := by
+    have h : (F.twist hI.toInvertibleSheaf).obj.obj = F.obj.obj ⊗ I.sheaf := by
+      rw [twist_obj_obj, Scheme.IdealSheafData.IsEffectiveCartier.toInvertibleSheaf_obj]
+    refine hD (ObjectProperty.homMk (ObjectProperty.homMk
+      (eqToHom h ≫ I.tensorSheafι F.obj.obj))) ?_
+    rw [ObjectProperty.homMk_hom, ObjectProperty.homMk_hom]
+    infer_instance
+  obtain ⟨L, ψ, _, -⟩ := E.exists_mono_free_twist_finite_support hX
+  obtain ⟨D₁, D₂, hD₁, hD₂, hD₁₂⟩ :=
+    Scheme.CartierDivisor.exists_isEffective_toLineBundleClass_mul_inv_eq hX (LineBundleClass.mk L)
+  obtain ⟨e⟩ := nonempty_twist_twist_iso_twist hD₁ hD₂ hD₁₂ E
+  have : IsIso e.hom.hom.hom := by
+    rw [← ObjectProperty.ι_map, ← ObjectProperty.ι_map]
+    infer_instance
+  have : Mono (ObjectProperty.homMk (ObjectProperty.homMk ψ) : free X r ⟶ E.twist L).hom.hom := by
+    rw [ObjectProperty.homMk_hom, ObjectProperty.homMk_hom]
+    infer_instance
+  rw [← htwist E hD₂.isEffectiveCartier_sectionsIdealSheaf, ← hD e.hom inferInstance,
+    htwist _ hD₁.isEffectiveCartier_sectionsIdealSheaf,
+    hD (ObjectProperty.homMk (ObjectProperty.homMk ψ)) inferInstance]
+
 section Curve
 
 variable [IsIntegral X] [IsProper (X ↘ Spec (.of k))] [RelativeDimensionLE 1 (X ↘ Spec (.of k))]
@@ -638,17 +696,11 @@ private theorem finiteDimensional_cohomology_twist_and_vectorBundleDegree_twist
     hI₁.isFinite_subschemeι_comp
   have : IsFinite (hD₂.sectionsIdealSheaf.subschemeι ≫ X ↘ Spec (.of k)) :=
     hI₂.isFinite_subschemeι_comp
-  -- `L ⊗ 𝒪_X(-D₁) ≅ 𝒪_X(-D₂)`, since `[L] [𝒪_X(D₁)]⁻¹ = [𝒪_X(D₂)]⁻¹`.
-  obtain ⟨e⟩ := LineBundleClass.mk_eq_mk_iff.mp
-    (show LineBundleClass.mk (InvertibleSheaf.tensorProduct L hI₁.toInvertibleSheaf) =
-        LineBundleClass.mk hI₂.toInvertibleSheaf by
-      rw [LineBundleClass.mk_tensorProduct, hD₁.mk_toInvertibleSheaf_sectionsIdealSheaf,
-        hD₂.mk_toInvertibleSheaf_sectionsIdealSheaf, ← hD, mul_right_comm, mul_inv_cancel, one_mul])
-  -- Hence `(E ⊗ L) ⊗ 𝒪_X(-D₁) ≅ E ⊗ 𝒪_X(-D₂)`.
+  -- `(E ⊗ L) ⊗ 𝒪_X(-D₁) ≅ E ⊗ 𝒪_X(-D₂)`.
+  obtain ⟨e⟩ := nonempty_twist_twist_iso_twist hD₁ hD₂ hD E
   let e' : ((E.twist L).twist hI₁.toInvertibleSheaf).obj.obj ≅
       (E.twist hI₂.toInvertibleSheaf).obj.obj :=
-    (Scheme.Modules.isFiniteLocallyFree X).ι.mapIso ((toFiniteLocallyFree X r).mapIso
-      (twistTensorProductIso E L _ ≪≫ twistCongr (Iso.refl E) (ObjectProperty.isoMk _ e)))
+    (Scheme.Modules.isFiniteLocallyFree X).ι.mapIso ((toFiniteLocallyFree X r).mapIso e)
   -- `E ⊗ 𝒪_X(-D₂)`, hence `(E ⊗ L) ⊗ 𝒪_X(-D₁)`, hence `E ⊗ L` has finite `H⁰` and `H¹`.
   have hiff (I : X.IdealSheafData) (hI : I.IsEffectiveCartier)
       [IsFinite (I.subschemeι ≫ X ↘ Spec (.of k))] (F : FixedRank X r) :

@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
@@ -86,6 +86,11 @@ the base changes of `Y₁ ⟶ W₁` along `i₁` and of `Y₂ ⟶ W₂` along `i
 The map `CategoryTheory.Over.pullbackLeftMap` gives the underlying map of a base change written
 with the new base as the first factor. `CategoryTheory.Over.pullbackLeftMapIso` specializes
 this comparison to an isomorphism over the base.
+
+An arrow over `S` induces a natural transformation between the functors that pull back along the
+two structure maps and then map back to `Over S` (`CategoryTheory.Over.pullbackCompMapNatTrans`).
+Its components commute with the counit projections onto the original object
+(`CategoryTheory.Over.pullbackCompMapNatTrans_counit`).
 -/
 
 public section
@@ -99,6 +104,36 @@ namespace CategoryTheory
 namespace Over
 
 variable {C : Type u} [Category.{v} C]
+
+section PullbackCompMap
+
+variable [HasPullbacks C] {S X Y : C} {r : X ⟶ S} {s : Y ⟶ S}
+
+/-- A map over `S` induces a map between base changes, viewed again in `Over S`. -/
+noncomputable def pullbackCompMapNatTrans (f : X ⟶ Y) (h : f ≫ s = r) :
+    Over.pullback r ⋙ Over.map r ⟶ Over.pullback s ⋙ Over.map s where
+  app U := Over.homMk (pullback.map U.hom r U.hom s (𝟙 _) f (𝟙 _)
+    (by simp) (by simpa using h.symm)) (by simp [Category.assoc, h])
+  naturality _ _ g := by
+    ext
+    apply pullback.hom_ext <;> simp [Category.assoc]
+
+/-- On underlying objects, the comparison is the pullback map over the unchanged factor. -/
+@[simp]
+lemma pullbackCompMapNatTrans_app_left (f : X ⟶ Y) (h : f ≫ s = r) (U : Over S) :
+    ((pullbackCompMapNatTrans f h).app U).left =
+      pullback.map U.hom r U.hom s (𝟙 _) f (𝟙 _) (by simp) (by simpa using h.symm) :=
+  by simp [pullbackCompMapNatTrans]
+
+/-- The comparison between base changes commutes with projection onto the original object. -/
+@[reassoc (attr := simp↓)]
+lemma pullbackCompMapNatTrans_counit (f : X ⟶ Y) (h : f ≫ s = r) (U : Over S) :
+    (pullbackCompMapNatTrans f h).app U ≫ (Over.mapPullbackAdj s).counit.app U =
+      (Over.mapPullbackAdj r).counit.app U := by
+  ext
+  simp
+
+end PullbackCompMap
 
 section MonoidalClosed
 
