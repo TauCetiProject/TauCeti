@@ -49,28 +49,6 @@ open Set Topology
 
 namespace TauCeti
 
-section Frontier
-
-variable {X : Type*} [TopologicalSpace X]
-
-/-- A nonempty proper open subset of a preconnected space has nonempty frontier. -/
-theorem isOpen_frontier_nonempty [PreconnectedSpace X] {U : Set X} (hU : IsOpen U)
-    (hne : U.Nonempty) (hproper : U ≠ univ) : (frontier U).Nonempty := by
-  by_contra hempty
-  rw [Set.not_nonempty_iff_eq_empty] at hempty
-  have hclosed : IsClosed U := by
-    rw [← closure_subset_iff_isClosed]
-    intro x hx
-    by_contra hxU
-    have hxfr : x ∈ frontier U := by
-      rw [hU.frontier_eq]
-      exact ⟨hx, hxU⟩
-    rw [hempty] at hxfr
-    exact hxfr
-  exact hproper (IsClopen.eq_univ ⟨hclosed, hU⟩ hne)
-
-end Frontier
-
 /-- A topological A3 exhaustion: an increasing sequence of open, preconnected and simply connected
 relatively compact domains, with nonempty frontier, whose closures are nested strictly inside the
 next stage and which covers the ambient space, together with a base point in the first stage.
@@ -135,7 +113,7 @@ variable {X : Type*} [TopologicalSpace X]
 /-- In a simply connected space, every stage of a retraction exhaustion is simply connected. -/
 theorem isSimplyConnected_stage [SimplyConnectedSpace X] (E : A3RetractionExhaustion X) (n : ℕ) :
     IsSimplyConnected (E.stage n) := by
-  let i : C(E.stage n, X) := ⟨Subtype.val, continuous_subtypeVal⟩
+  let i : C(E.stage n, X) := ContinuousMap.subtypeVal (E.stage n)
   have h : (E.retract n).comp i = ContinuousMap.id (E.stage n) := by
     ext x
     change ((E.retract n) x : X) = (x : X)
@@ -166,19 +144,16 @@ def toA3Exhaustion [SimplyConnectedSpace X] [PreconnectedSpace X] [NoncompactSpa
   isPreconnected := hIntPreconnected
   isSimplyConnected := fun n => hIntSimplyConnected n (E.isSimplyConnected_stage n)
   isCompact_closure := fun n => by
-    have hsub : closure (interior (E.stage n)) ⊆ E.stage n := by
-      calc closure (interior (E.stage n)) ⊆ closure (E.stage n) := closure_mono interior_subset
-        _ = E.stage n := (E.isClosed n).closure_eq
+    have hsub : closure (interior (E.stage n)) ⊆ E.stage n :=
+      (E.isClosed n).closure_interior_subset
     exact (E.isCompact n).of_isClosed_subset isClosed_closure hsub
   frontier_nonempty := fun n => by
-    refine isOpen_frontier_nonempty isOpen_interior
-      ⟨E.basepoint, E.basepoint_mem_interior n⟩ ?_
+    refine nonempty_frontier_iff.mpr ⟨⟨E.basepoint, E.basepoint_mem_interior n⟩, ?_⟩
     intro hUniv
     exact (E.isCompact n).ne_univ (Set.eq_univ_of_univ_subset (hUniv ▸ interior_subset))
   nested := fun n => by
-    have hsub : closure (interior (E.stage n)) ⊆ E.stage n := by
-      calc closure (interior (E.stage n)) ⊆ closure (E.stage n) := closure_mono interior_subset
-        _ = E.stage n := (E.isClosed n).closure_eq
+    have hsub : closure (interior (E.stage n)) ⊆ E.stage n :=
+      (E.isClosed n).closure_interior_subset
     exact hsub.trans (E.nested n)
   covering := fun x => by
     obtain ⟨m, hm⟩ := E.covering x
@@ -215,28 +190,6 @@ theorem isSimplyConnected_interior_of_homotopyEquiv {L : Set X}
   exact e.simplyConnectedSpace
 
 end HomotopyInterior
-
-section FiniteClosedCover
-
-variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-
-/-- A continuous map on a finite union of closed sets is continuous on the union. -/
-private theorem continuousOn_biUnion_finset_of_isClosed {ι : Type*} (s : Finset ι) (F : ι → Set X)
-    (hF : ∀ i ∈ s, IsClosed (F i)) {f : X → Y} (hf : ∀ i ∈ s, ContinuousOn f (F i)) :
-    ContinuousOn f (⋃ i ∈ s, F i) := by
-  classical
-  induction s using Finset.induction_on with
-  | empty => simp
-  | @insert a s _ ih =>
-      rw [Finset.set_biUnion_insert]
-      have hFa : IsClosed (F a) := hF a (Finset.mem_insert_self a s)
-      have hFs : IsClosed (⋃ i ∈ s, F i) :=
-        s.finite_toSet.isClosed_biUnion fun i hi => hF i (Finset.mem_insert_of_mem hi)
-      exact (hf a (Finset.mem_insert_self a s)).union_of_isClosed
-        (ih (fun i hi => hF i (Finset.mem_insert_of_mem hi))
-          (fun i hi => hf i (Finset.mem_insert_of_mem hi))) hFa hFs
-
-end FiniteClosedCover
 
 section Assembly
 
@@ -288,19 +241,19 @@ theorem exists_retraction_of_finite_closed_components {ι : Type*} [Finite ι] {
         exact congrArg Subtype.val hcompat
     rw [hEq]
     exact (r i).continuous
-  have hcoverUnion : L ∪ ⋃ i ∈ (Finset.univ : Finset ι), Z i = univ := by
+  have hcoverUnion : L ∪ ⋃ i, Z i = univ := by
     apply Set.eq_univ_of_univ_subset
     intro x _
     rcases hcover x with hxL | ⟨i, hxi⟩
     · exact Or.inl hxL
-    · exact Or.inr (Set.mem_biUnion (Finset.mem_univ i) hxi)
+    · exact Or.inr (Set.mem_iUnion.mpr ⟨i, hxi⟩)
   have hρcont : Continuous ρ := by
-    have hBigClosed : IsClosed (⋃ i ∈ (Finset.univ : Finset ι), Z i) :=
-      (Finset.univ : Finset ι).finite_toSet.isClosed_biUnion fun i _ => hZclosed i
-    have hcontUnion : ContinuousOn ρ (L ∪ ⋃ i ∈ (Finset.univ : Finset ι), Z i) :=
-      hρL.union_of_isClosed
-        (continuousOn_biUnion_finset_of_isClosed (Finset.univ : Finset ι) Z
-          (fun i _ => hZclosed i) (fun i _ => hρZ i)) hL hBigClosed
+    have hfin : LocallyFinite Z := locallyFinite_of_finite Z
+    have hcontAll : ContinuousOn ρ (⋃ i, Z i) :=
+      hfin.continuousOn_iUnion hZclosed hρZ
+    have hBigClosed : IsClosed (⋃ i, Z i) := hfin.isClosed_iUnion hZclosed
+    have hcontUnion : ContinuousOn ρ (L ∪ ⋃ i, Z i) :=
+      hρL.union_of_isClosed hcontAll hL hBigClosed
     rw [hcoverUnion] at hcontUnion
     exact continuousOn_univ.mp hcontUnion
   refine ⟨⟨ρ, hρcont⟩, fun x => ?_⟩
