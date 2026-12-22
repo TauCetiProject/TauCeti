@@ -299,8 +299,9 @@ theorem forall_gramForm_eq_zero_iff_of_support {P Q : Set ι}
   · intro h
     -- The part `γ'` of `γ` on `P` is orthogonal to every vector, so it vanishes.
     have hγ' : star (P.indicator γ) ᵥ* V.gram = 0 := dotProduct_eq_zero _ fun z ↦ by
-      rw [← dotProduct_mulVec, ← gramForm_apply, gramForm_eq_sum,
-        ← h (Q.indicator z) (by simp +contextual), gramForm_eq_sum]
+      -- Its pairing with `z` is the pairing of `γ` with the part of `z` on `Q`.
+      refine Eq.trans ?_ (h (Q.indicator z) (by simp +contextual))
+      rw [← dotProduct_mulVec, ← gramForm_apply, gramForm_eq_sum, gramForm_eq_sum]
       refine Finset.sum_congr rfl fun r _ ↦ Finset.sum_congr rfl fun r' _ ↦ ?_
       by_cases h0 : V.gram r r' = 0
       · simp [h0]

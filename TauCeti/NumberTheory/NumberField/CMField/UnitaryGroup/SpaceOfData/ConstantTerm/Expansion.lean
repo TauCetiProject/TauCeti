@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ConstantTerm.ZeroTerm
-import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Existence
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Slice
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
@@ -31,10 +30,7 @@ that of `θ` in the rational slices of `D`.
 ## Main results
 
 * `TauCeti.IsotropicSplitting.lCoord_mulVec_eq_zero_iff`: `k* J γ = 0` iff `γ` has degree `≥ 0`.
-* `TauCeti.FramedHermitianSpace.exists_isotropicSplitting_k_eq_submatrix_one`: a splitting of `V`
-  whose frame consists of the coordinate vectors of positive degree, for `E` with primitive fourth
-  and seventh roots of unity.
-* `TauCeti.FramedHermitianSpace.hasSum_constantTerm_out`: the expansion of `θ(f)`, for such `E`.
+* `TauCeti.FramedHermitianSpace.hasSum_constantTerm_out`: the expansion of `θ(f)`.
 * `TauCeti.FramedHermitianSpace.exists_tsum_enorm_constantTerm_out_le`: its uniform absolute
   convergence.
 
@@ -99,24 +95,6 @@ end IsotropicSplitting
 
 namespace FramedHermitianSpace
 
-/-- If `J r r' = 0` whenever `deg r + deg r' > 0` and `E` contains primitive fourth and seventh
-roots of unity, `V` has an isotropic splitting whose frame consists of the coordinate vectors of
-positive degree. -/
-theorem exists_isotropicSplitting_k_eq_submatrix_one {E : Type} [Field E] [NumberField E]
-    [IsCMField E] {n : Type*} [Fintype n] [DecidableEq n] {s : n → ℤˣ}
-    (V : FramedHermitianSpace E s) {deg : n → ℤ} {ζ₄ ζ₇ : E}
-    (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
-    (hdeg : ∀ r r', 0 < deg r + deg r' → V.gram r r' = 0) :
-    ∃ (m : ℕ) (s₀ : Fin m → ℤˣ) (V₀ : FramedHermitianSpace E s₀)
-      (D : IsotropicSplitting V.gram V₀.gram {r // 0 < deg r}),
-      D.k = (1 : Matrix n n E).submatrix id Subtype.val := by
-  let k : Matrix n {r // 0 < deg r} E := (1 : Matrix n n E).submatrix id Subtype.val
-  have hiso : kᴴ * V.gram * k = 0 := by
-    ext i j
-    simp [k, Matrix.mul_apply, Matrix.one_apply, hdeg i j (add_pos i.property j.property)]
-  exact V.exists_isotropicSplitting_k_eq h₄ h₇
-    ⟨_, submatrix_one_mul_submatrix_one (.subtype _)⟩ hiso
-
 /-! ### The expansion of a theta value in constant terms -/
 
 variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n : Type*} [Fintype n]
@@ -146,7 +124,8 @@ private theorem exists_equiv_constantTerm_eq :
         (algebraMap E 𝔸[E] ∘ Quotient.out q) f =
           θ₀ (T ((standard E _).rationalVectors (e q)) f) := by
   have hpos (r r') (h : 0 < deg r + deg r') : V.gram r r' = 0 := hdeg r r' h.ne'
-  obtain ⟨m, s₀, V₀, D, hDk⟩ := V.exists_isotropicSplitting_k_eq_submatrix_one h₄ h₇ hpos
+  obtain ⟨m, s₀, V₀, D, hDk⟩ := V.exists_isotropicSplitting_k_eq_submatrix_one h₄ h₇
+    fun r r' hr hr' ↦ hpos r r' (add_pos hr hr')
   have hD : LinearMap.range D.k.mulVecLin = posDegreeSubspace E deg := by
     rw [hDk, range_mulVecLin_submatrix_one_eq_posDegreeSubspace]
   obtain ⟨μ, -, _, _, -⟩ :=
