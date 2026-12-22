@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import Mathlib.Basic.Sign.Defs
-public import Mathlib.LinearAlgebra.Dimension.Finite
-public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+public import TauCeti.Analysis.Fourier.RieszTransform.Kernel
 
 /-!
 # The Calderón–Zygmund method-of-rotations kernel
@@ -27,8 +24,9 @@ Under opposite parity of `(Ω, F)`, the antipodal rays `±θ` combine into a sin
 principal-value operator over `r ∈ ℝ` (captured at the kernel level by
 `methodOfRotationsKernel_sub_smul_of_ne_zero`). Averaging the `L²` bounds of these 1-dimensional
 directional operators over the unit sphere bounds the `n`-dimensional singular integral operator on
-the graph of `h`; the graph Riesz kernels (`methodOfRotationsKernel_riesz`) are the motivating
-example.
+the graph of `h`; the graph Riesz kernels (`methodOfRotationsKernel_riesz`) and, for `h = 0`, the
+Riesz transform kernel `TauCeti.rieszKernel` (`methodOfRotationsKernel_zero_eq_inv_mul_rieszKernel`)
+are the motivating examples.
 
 ## Main declarations
 
@@ -41,6 +39,8 @@ example.
   `y = x - r • θ` for any `r ≠ 0` under opposite parity of `(Ω, F)`.
 * `TauCeti.methodOfRotationsKernel_riesz`: specialization to the graph Riesz kernel associated
   to a linear functional `ℓ : E →ₗ[ℝ] ℝ`.
+* `TauCeti.methodOfRotationsKernel_zero_eq_inv_mul_rieszKernel`: when `h = 0` on a real inner
+  product space `E`, the Riesz specialization equals `(rieszConst E)⁻¹ * rieszKernel v (x - y)`.
 
 ## References
 
@@ -128,6 +128,11 @@ end Kernel
 
 section Riesz
 
+private theorem sq_rpow_neg_add_one_div_two {a : ℝ} (ha : 0 ≤ a) (n : ℕ) :
+    (a ^ 2) ^ (-(((n : ℝ) + 1) / 2)) = (a ^ (n + 1))⁻¹ := by
+  have hexp : ((2 : ℕ) : ℝ) * -(((n : ℝ) + 1) / 2) = -(((n + 1 : ℕ) : ℝ)) := by push_cast; ring
+  rw [← Real.rpow_natCast a 2, ← Real.rpow_mul ha, hexp, Real.rpow_neg ha, Real.rpow_natCast]
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- **Graph Riesz kernel specialization:** for any linear functional `ℓ : E →ₗ[ℝ] ℝ` on a real
@@ -154,14 +159,38 @@ theorem methodOfRotationsKernel_riesz (h : E → ℝ) (ℓ : E →ₗ[ℝ] ℝ) 
         (‖x - y‖ ^ 2 + (h x - h y) ^ 2) * (‖x - y‖ ^ 2)⁻¹ := by
       rw [div_pow]; field_simp [hr.ne']
     have hpow_pos : 0 < ‖x - y‖ ^ 2 + (h x - h y) ^ 2 := by positivity
-    have hexp : ((2 : ℕ) : ℝ) * -(((n : ℝ) + 1) / 2) = -((n : ℝ) + 1) := by push_cast; ring
     have hrad : ((‖x - y‖ ^ 2)⁻¹) ^ (-(((n : ℝ) + 1) / 2)) = ‖x - y‖ ^ n * ‖x - y‖ := by
-      rw [Real.inv_rpow (by positivity), ← Real.rpow_natCast ‖x - y‖ 2, ← Real.rpow_mul hr.le,
-        hexp, Real.rpow_neg hr.le, inv_inv, Real.rpow_add hr, Real.rpow_natCast, Real.rpow_one]
+      rw [Real.inv_rpow (by positivity), sq_rpow_neg_add_one_div_two hr.le, inv_inv, pow_succ]
     rw [hsum, Real.mul_rpow hpow_pos.le (by positivity), hrad]
     field_simp [hr.ne']
   exact_mod_cast hreal
 
 end Riesz
+
+section RieszKernel
+
+open scoped RealInnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- When `h = 0` on a real inner product space `E`, the Riesz specialization of
+`methodOfRotationsKernel` in direction `v` is `(rieszConst E)⁻¹` times the Riesz transform
+kernel `rieszKernel v (x - y)`. -/
+theorem methodOfRotationsKernel_zero_eq_inv_mul_rieszKernel (v x y : E) :
+    methodOfRotationsKernel 0 (fun θ ↦ (⟪θ, v⟫ : ℂ))
+        (fun q ↦ (((1 + q ^ 2) ^ (-(((Module.finrank ℝ E : ℝ) + 1) / 2)) : ℝ) : ℂ)) x y =
+      (((rieszConst E)⁻¹ * rieszKernel v (x - y) : ℝ) : ℂ) := by
+  have hriesz := methodOfRotationsKernel_riesz 0 ((innerₗ E).flip v) x y
+  simp only [LinearMap.flip_apply, innerₗ_apply_apply, Pi.zero_apply, sub_self,
+    zero_pow two_ne_zero, add_zero] at hriesz
+  rw [hriesz]
+  have hreal : ⟪x - y, v⟫ * (‖x - y‖ ^ 2) ^ (-(((Module.finrank ℝ E : ℝ) + 1) / 2)) =
+      (rieszConst E)⁻¹ * rieszKernel v (x - y) := by
+    rw [sq_rpow_neg_add_one_div_two (norm_nonneg _), rieszKernel_apply, div_eq_mul_inv]
+    have hc : rieszConst E ≠ 0 := (rieszConst_pos E).ne'
+    field_simp [hc]
+  exact_mod_cast hreal
+
+end RieszKernel
 
 end TauCeti
