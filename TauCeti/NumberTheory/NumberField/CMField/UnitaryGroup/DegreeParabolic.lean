@@ -107,17 +107,11 @@ whose rational coordinates, at the infinite and at the finite places, do not low
 theorem mem_degreeRationalParabolic_iff_raisesDegree {g : adelicUnitaryGroup E s} :
     g ∈ V.degreeRationalParabolic d ↔ g ∈ V.rationalPoints ∧
       RaisesDegree d 0 (V.rationalCoords g).1 ∧ RaisesDegree d 0 (V.rationalCoords g).2 := by
-  have h_coords (γ : unitaryGroupOf V.gram) :
-      V.rationalCoords (V.rationalEmbedding γ) =
-        (γ.val.val.map (algebraMap E (InfiniteAdeleRing E)),
-          γ.val.val.map (algebraMap E 𝔸ᶠ[E])) := by
-    refine Prod.ext ?_ ?_ <;>
-    simp [rationalCoords_fst, rationalCoords_snd, ← coe_units_inv, Matrix.mul_assoc]
   have h_iff (γ : unitaryGroupOf V.gram) : RaisesDegree d 0 γ.val.val ↔
       RaisesDegree d 0 (V.rationalCoords (V.rationalEmbedding γ)).1 ∧
         RaisesDegree d 0 (V.rationalCoords (V.rationalEmbedding γ)).2 := by
     -- the finite places give nothing new, and the infinite ones already determine the entries
-    simp only [h_coords, raisesDegree_iff, Matrix.map_apply, ne_eq,
+    simp only [rationalCoords_rationalEmbedding, raisesDegree_iff, Matrix.map_apply, ne_eq,
       map_eq_zero_iff _ (algebraMap E (InfiniteAdeleRing E)).injective]
     exact ⟨fun h ↦ ⟨h, fun i j hij ↦ h i j (mt (by simp +contextual) hij)⟩, And.left⟩
   rw [rationalPoints_def, MonoidHom.mem_range]
