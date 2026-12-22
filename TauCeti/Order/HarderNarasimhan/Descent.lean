@@ -1,0 +1,257 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Order.HarderNarasimhan.Basic
+import Mathlib.Order.Hom.Lattice
+import TauCeti.Order.LTSeries
+
+/-!
+# Descent of Harder–Narasimhan series along an injective lattice homomorphism
+
+Let `D` be a rank and degree on a lattice `M` and let `φ : L → M` be an injective lattice
+homomorphism. Then `D` restricts to a rank and degree on `L`. This file compares semistable
+intervals, maximal destabilizing elements and Harder–Narasimhan series of `L` and `M`, and gives the
+order-theoretic step of Galois descent: a Harder–Narasimhan series of `M` whose ends are fixed by
+automorphisms preserving rank and degree is fixed termwise, so it comes from `L` when the fixed
+points of the automorphisms lie in the image of `φ`.
+
+In the intended application `L` is the lattice of subspaces over a field `K`, `M` the lattice of
+subspaces over a Galois extension, and `φ` is base change. For example, the lines of `ℚ(i)²` spanned
+by `(1, i)` and `(1, -i)` are exchanged by complex conjugation, so if rank and degree are invariant
+under conjugation and the ends are fixed, neither line is a term of a Harder–Narasimhan series.
+
+## Main definitions
+
+* `TauCeti.RankDegree.comap`: the rank and degree on `L` given by the rank and degree of the image
+  under an injective lattice homomorphism `φ`.
+
+## Main results
+
+* `TauCeti.RankDegree.semistable_comap_iff`, `TauCeti.RankDegree.isMaxDestabilizing_comap_iff`: if
+  the image of `φ` contains `(φ a, φ b]`, then semistability of `[a, b]` and being its maximal
+  destabilizing element can be tested in `M`.
+* `TauCeti.RankDegree.isHNSeries_comap_iff`: if the image of `φ` contains the interval between the
+  images of the ends of `p`, then `p` is a Harder–Narasimhan series exactly when its image is.
+* `TauCeti.RankDegree.IsHNSeries.orderIso_apply_eq`: an order automorphism that preserves rank and
+  degree and fixes the ends of a Harder–Narasimhan series fixes each of its terms.
+* `TauCeti.RankDegree.IsHNSeries.exists_map_eq`: a Harder–Narasimhan series of `M` with all terms in
+  the image of `φ` is the image of a Harder–Narasimhan series of `L`.
+* `TauCeti.RankDegree.IsHNSeries.exists_map_eq_of_forall_orderIso_apply_eq`: the descent statement.
+  If a family of automorphisms preserves rank and degree, fixes the ends of a Harder–Narasimhan
+  series of `M`, and fixes only elements in the image of `φ`, then the series comes from `L`.
+* `TauCeti.RankDegree.IsHNSeries.isHNSeries_comap_iff_map_eq`: for such a series `q`, a series `p`
+  of `L` whose ends map to the ends of `q` is a Harder–Narasimhan series exactly when its image
+  is `q`.
+
+## References
+
+* G. Harder, M. S. Narasimhan, *On the cohomology groups of moduli spaces of vector bundles on
+  curves*, Math. Ann. 212 (1975), 215–248.
+* Y. André, *Slope filtrations*, Confluentes Math. 1 (2009), §1.
+-/
+
+public section
+
+namespace TauCeti
+
+namespace RankDegree
+
+variable {L M 𝕜 : Type*} [Lattice L] [Lattice M]
+
+section Comap
+
+variable [Neg 𝕜] [Add 𝕜] [LE 𝕜]
+
+/-- The rank and degree on `L` obtained from one on `M` along an injective lattice homomorphism. -/
+def comap (D : RankDegree M 𝕜) (φ : LatticeHom L M) (hφ : Function.Injective φ) :
+    RankDegree L 𝕜 where
+  rank x := D.rank (φ x)
+  degree x := D.degree (φ x)
+  rank_strictMono := D.rank_strictMono.comp (orderEmbeddingOfInjective φ hφ).strictMono
+  rank_sup_add_rank_inf a b := by
+    rw [map_sup, map_inf]
+    exact D.rank_sup_add_rank_inf _ _
+  isSubmodular_neg_degree := D.isSubmodular_neg_degree.comp_latticeHom φ
+
+variable (D : RankDegree M 𝕜) (φ : LatticeHom L M) (hφ : Function.Injective φ)
+
+/-- The restricted rank of `x` is the rank of `φ x`. -/
+@[simp]
+theorem rank_comap (x : L) : (D.comap φ hφ).rank x = D.rank (φ x) :=
+  (rfl)
+
+/-- The restricted degree of `x` is the degree of `φ x`. -/
+@[simp]
+theorem degree_comap (x : L) : (D.comap φ hφ).degree x = D.degree (φ x) :=
+  (rfl)
+
+/-- An order automorphism leaves the rank and degree unchanged under restriction exactly when it
+preserves the rank and the degree of each element. -/
+theorem comap_orderIso_eq_self_iff (e : M ≃o M) :
+    D.comap e.toLatticeHom e.injective = D ↔
+      (∀ x, D.rank (e x) = D.rank x) ∧ ∀ x, D.degree (e x) = D.degree x := by
+  refine ⟨fun h ↦ ⟨fun x ↦ ?_, fun x ↦ ?_⟩, fun h ↦ RankDegree.ext (funext h.1) (funext h.2)⟩
+  · exact (D.rank_comap e.toLatticeHom e.injective x).symm.trans (congrArg (·.rank x) h)
+  · exact (D.degree_comap e.toLatticeHom e.injective x).symm.trans (congrArg (·.degree x) h)
+
+end Comap
+
+variable [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+variable {D : RankDegree M 𝕜} {φ : LatticeHom L M} {a b c : L}
+
+omit [IsStrictOrderedRing 𝕜] in
+/-- The restricted slope of `[a, b]` is the slope of `[φ a, φ b]`. -/
+@[simp]
+theorem slope_comap (D : RankDegree M 𝕜) (φ : LatticeHom L M) (hφ : Function.Injective φ)
+    (a b : L) : (D.comap φ hφ).slope a b = D.slope (φ a) (φ b) := by
+  simp [slope_def]
+
+/-! ### Semistability and maximal destabilizing elements -/
+
+omit [IsStrictOrderedRing 𝕜] in
+/-- An interval whose image is semistable is semistable for the restricted rank and degree. -/
+theorem Semistable.comap (h : D.Semistable (φ a) (φ b)) (hφ : Function.Injective φ) :
+    (D.comap φ hφ).Semistable a b := by
+  refine (semistable_iff _).2 fun c hac hcb ↦ ?_
+  simpa using (semistable_iff _).1 h (φ c) ((orderEmbeddingOfInjective φ hφ).strictMono hac)
+    (OrderHomClass.mono φ hcb)
+
+omit [IsStrictOrderedRing 𝕜] in
+/-- If the image of `φ` contains `(φ a, φ b]`, then semistability of `[a, b]` can be tested
+in `M`. -/
+theorem semistable_comap_iff (hφ : Function.Injective φ)
+    (h : Set.Ioc (φ a) (φ b) ⊆ Set.range φ) :
+    (D.comap φ hφ).Semistable a b ↔ D.Semistable (φ a) (φ b) := by
+  refine ⟨fun hs ↦ (semistable_iff _).2 fun y hay hyb ↦ ?_, fun hs ↦ hs.comap hφ⟩
+  obtain ⟨x, rfl⟩ := h ⟨hay, hyb⟩
+  let f := orderEmbeddingOfInjective φ hφ
+  simpa using (semistable_iff _).1 hs x (f.lt_iff_lt.1 hay) (f.le_iff_le.1 hyb)
+
+omit [IsStrictOrderedRing 𝕜] in
+/-- A maximal destabilizing element of the image of an interval, coming from `c : L`, makes `c`
+a maximal destabilizing element for the restricted rank and degree. -/
+theorem IsMaxDestabilizing.comap (h : D.IsMaxDestabilizing (φ a) (φ b) (φ c))
+    (hφ : Function.Injective φ) : (D.comap φ hφ).IsMaxDestabilizing a b c := by
+  let f := orderEmbeddingOfInjective φ hφ
+  refine ⟨f.lt_iff_lt.1 h.left_lt, f.le_iff_le.1 h.le_right, fun x hax hxb ↦ ?_,
+    fun x hax hxb hx ↦ f.le_iff_le.1 ?_⟩
+  · simpa using h.slope_le (φ x) (f.lt_iff_lt.2 hax) (f.le_iff_le.2 hxb)
+  · exact h.le_of_slope_eq (φ x) (f.lt_iff_lt.2 hax) (f.le_iff_le.2 hxb) (by simpa using hx)
+
+omit [IsStrictOrderedRing 𝕜] in
+/-- If the image of `φ` contains `(φ a, φ b]`, then the maximal destabilizing element of `[a, b]`
+can be tested in `M`. -/
+theorem isMaxDestabilizing_comap_iff (hφ : Function.Injective φ)
+    (h : Set.Ioc (φ a) (φ b) ⊆ Set.range φ) :
+    (D.comap φ hφ).IsMaxDestabilizing a b c ↔ D.IsMaxDestabilizing (φ a) (φ b) (φ c) := by
+  refine ⟨fun hc ↦ ?_, fun hc ↦ hc.comap hφ⟩
+  let f := orderEmbeddingOfInjective φ hφ
+  refine ⟨f.lt_iff_lt.2 hc.left_lt, f.le_iff_le.2 hc.le_right, fun y hay hyb ↦ ?_,
+    fun y hay hyb hy ↦ ?_⟩
+  · obtain ⟨x, rfl⟩ := h ⟨hay, hyb⟩
+    simpa using hc.slope_le x (f.lt_iff_lt.1 hay) (f.le_iff_le.1 hyb)
+  · obtain ⟨x, rfl⟩ := h ⟨hay, hyb⟩
+    exact f.le_iff_le.2 <|
+      hc.le_of_slope_eq x (f.lt_iff_lt.1 hay) (f.le_iff_le.1 hyb) (by simpa using hy)
+
+omit [IsStrictOrderedRing 𝕜] in
+/-- An order automorphism that preserves rank and degree and fixes `a` and `b` fixes the maximal
+destabilizing element of `[a, b]`. -/
+theorem IsMaxDestabilizing.orderIso_apply_eq {a b c : M} (hc : D.IsMaxDestabilizing a b c)
+    (e : M ≃o M) (he : D.comap e.toLatticeHom e.injective = D) (ha : e a = a) (hb : e b = b) :
+    e c = c := by
+  have h : (D.comap e.toLatticeHom e.injective).IsMaxDestabilizing a b c := by rwa [he]
+  rw [isMaxDestabilizing_comap_iff (φ := e.toLatticeHom) e.injective
+    fun y _ ↦ ⟨e.symm y, e.apply_symm_apply y⟩] at h
+  simp only [OrderIso.coe_toLatticeHom] at h
+  rw [ha, hb] at h
+  exact h.unique hc
+
+/-! ### Harder–Narasimhan series -/
+
+omit [IsStrictOrderedRing 𝕜] in
+/-- A series whose image is a Harder–Narasimhan series is one for the restricted rank and
+degree. -/
+theorem IsHNSeries.comap {p : LTSeries L} {hφ : Function.Injective φ}
+    (hp : D.IsHNSeries (p.map φ ((OrderHomClass.mono φ).strictMono_of_injective hφ))) :
+    (D.comap φ hφ).IsHNSeries p :=
+  ⟨fun i ↦ (hp.semistable i).comap hφ, fun i j hij ↦ by
+    simp only [slope_comap]
+    exact hp.strictAnti_slope hij⟩
+
+omit [IsStrictOrderedRing 𝕜] in
+/-- If the image of `φ` contains the interval between the images of the ends of `p`, then `p` is
+a Harder–Narasimhan series exactly when its image is one. -/
+theorem isHNSeries_comap_iff {p : LTSeries L} (hφ : Function.Injective φ)
+    (h : Set.Icc (φ p.head) (φ p.last) ⊆ Set.range φ) :
+    (D.comap φ hφ).IsHNSeries p ↔
+      D.IsHNSeries (p.map φ ((OrderHomClass.mono φ).strictMono_of_injective hφ)) := by
+  refine ⟨fun hp ↦ ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩, fun hp ↦ hp.comap⟩
+  · refine (semistable_comap_iff hφ fun y hy ↦ h ⟨?_, ?_⟩).1 (hp.semistable i)
+    · exact (OrderHomClass.mono φ (p.monotone (Fin.zero_le _))).trans hy.1.le
+    · exact hy.2.trans (OrderHomClass.mono φ (p.monotone (Fin.le_last _)))
+  · have hslope := hp.strictAnti_slope hij
+    simp only [slope_comap] at hslope
+    exact hslope
+
+namespace IsHNSeries
+
+/-- An order automorphism that preserves rank and degree and fixes the ends of a
+Harder–Narasimhan series fixes each of its terms. -/
+theorem orderIso_apply_eq {p : LTSeries M} (hp : D.IsHNSeries p) (e : M ≃o M)
+    (he : D.comap e.toLatticeHom e.injective = D) (hhead : e p.head = p.head)
+    (hlast : e p.last = p.last) (i : Fin (p.length + 1)) : e (p i) = p i := by
+  have h : (D.comap e.toLatticeHom e.injective).IsHNSeries p := by rwa [he]
+  rw [isHNSeries_comap_iff (φ := e.toLatticeHom) e.injective
+    fun y _ ↦ ⟨e.symm y, e.apply_symm_apply y⟩] at h
+  exact RelSeries.apply_eq_of_eq (h.eq hp hhead hlast) i.isLt i.isLt
+
+omit [IsStrictOrderedRing 𝕜] in
+/-- A Harder–Narasimhan series of `M` with all terms in the image of `φ` is the image of a
+Harder–Narasimhan series for the restricted rank and degree. -/
+theorem exists_map_eq {q : LTSeries M} (hq : D.IsHNSeries q) (hφ : Function.Injective φ)
+    (h : ∀ j, q j ∈ Set.range φ) :
+    ∃ p : LTSeries L, p.map φ ((OrderHomClass.mono φ).strictMono_of_injective hφ) = q ∧
+      (D.comap φ hφ).IsHNSeries p := by
+  choose x hx using h
+  let p : LTSeries L := LTSeries.mk q.length x fun i j hij ↦
+    (orderEmbeddingOfInjective φ hφ).lt_iff_lt.1 <| by simpa [hx] using q.strictMono hij
+  have hp : p.map φ ((OrderHomClass.mono φ).strictMono_of_injective hφ) = q :=
+    RelSeries.ext rfl (funext hx)
+  exact ⟨p, hp, IsHNSeries.comap (hp.symm ▸ hq)⟩
+
+/-- **Descent of a Harder–Narasimhan series.** Let `e` be a family of order automorphisms of `M`
+that preserve rank and degree, such that every element of `M` fixed by the whole family lies in the
+image of `φ`. Then a Harder–Narasimhan series of `M` whose ends are fixed by the family is the
+image of a Harder–Narasimhan series for the restricted rank and degree. -/
+theorem exists_map_eq_of_forall_orderIso_apply_eq {ι : Type*} {q : LTSeries M}
+    (hq : D.IsHNSeries q) (hφ : Function.Injective φ) (e : ι → M ≃o M)
+    (he : ∀ i, D.comap (e i).toLatticeHom (e i).injective = D)
+    (hfix : ∀ x, (∀ i, e i x = x) → x ∈ Set.range φ) (hhead : ∀ i, e i q.head = q.head)
+    (hlast : ∀ i, e i q.last = q.last) :
+    ∃ p : LTSeries L, p.map φ ((OrderHomClass.mono φ).strictMono_of_injective hφ) = q ∧
+      (D.comap φ hφ).IsHNSeries p :=
+  hq.exists_map_eq hφ fun j ↦
+    hfix _ fun i ↦ hq.orderIso_apply_eq (e i) (he i) (hhead i) (hlast i) j
+
+/-- Let `q` be a Harder–Narasimhan series of `M` with all terms in the image of `φ`, and let the
+ends of `p` map to the ends of `q`. Then `p` is a Harder–Narasimhan series for the restricted rank
+and degree exactly when its image is `q`. -/
+theorem isHNSeries_comap_iff_map_eq {p : LTSeries L} {q : LTSeries M} (hq : D.IsHNSeries q)
+    (hφ : Function.Injective φ) (h : ∀ j, q j ∈ Set.range φ) (hhead : φ p.head = q.head)
+    (hlast : φ p.last = q.last) :
+    (D.comap φ hφ).IsHNSeries p ↔
+      p.map φ ((OrderHomClass.mono φ).strictMono_of_injective hφ) = q := by
+  refine ⟨fun hp ↦ ?_, fun hp ↦ IsHNSeries.comap (hp.symm ▸ hq)⟩
+  obtain ⟨p', rfl, hp'⟩ := hq.exists_map_eq hφ h
+  rw [hp.eq hp' (hφ (by simpa using hhead)) (hφ (by simpa using hlast))]
+
+end IsHNSeries
+
+end RankDegree
+
+end TauCeti
