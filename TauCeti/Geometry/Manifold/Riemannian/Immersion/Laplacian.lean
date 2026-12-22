@@ -281,7 +281,8 @@ private theorem laplaceBeltrami_inner_sq {x : M} (hf : ContMDiffAt I 𝓘(ℝ, F
 /-- **The Laplacian of `|f|²`.** For a `C²` map `f` of an `m`-dimensional Riemannian manifold into
 a Euclidean space whose differential preserves inner products near `x`,
 `Δ |f|² = 2m (1 + ⟪f, H⟫)` at `x`, where `H` is the mean curvature vector. -/
-theorem _root_.ContMDiffAt.laplaceBeltrami_norm_sq_eq_mul_one_add_inner_immersionMeanCurvatureVector {x : M}
+theorem _root_.ContMDiffAt.laplaceBeltrami_norm_sq_eq_mul_one_add_inner_immersionMeanCurvatureVector
+    {x : M}
     (hf : ContMDiffAt I 𝓘(ℝ, F) 2 f x)
     (hg : ∀ᶠ y in 𝓝 x, ∀ v w : TangentSpace I y,
       ⟪v, w⟫_ℝ = ⟪mvfderiv I f y v, mvfderiv I f y w⟫_ℝ) :

@@ -86,7 +86,8 @@ theorem _root_.ContinuousOn.image_subset_convexHull_sdiff_of_immersionMeanCurvat
     · exact (contDiff_norm_sq ℝ).contMDiff.contMDiffAt.comp y (hf y hy)
     · exact ((immersionMeanCurvatureVector_eq_zero_iff_laplaceBeltrami_inner_eq_zero
         (hf y hy) (hg' y hy)).mp (hmin y hy) e).ge
-    · rw [(hf y hy).laplaceBeltrami_norm_sq_eq_of_meanCurvatureVector_eq_zero (hg' y hy) (hmin y hy)]
+    · rw [(hf y hy).laplaceBeltrami_norm_sq_eq_of_meanCurvatureVector_eq_zero
+        (hg' y hy) (hmin y hy)]
       exact mul_pos two_pos (Nat.cast_pos.2 (Nat.pos_of_ne_zero hE))
     · rw [← hle]
       exact (hl _ (subset_convexHull ℝ _ (mem_image_of_mem f hy))).le
@@ -95,7 +96,8 @@ theorem _root_.ContinuousOn.image_subset_convexHull_sdiff_of_immersionMeanCurvat
 /-- The convex hull property for a compact subset of a boundaryless manifold. Smoothness,
 metric preservation and minimality are required in the interior, and continuity on the compact
 set. -/
-theorem _root_.ContinuousOn.image_subset_convexHull_sdiff_interior_of_immersionMeanCurvatureVector_eq_zero
+theorem
+  _root_.ContinuousOn.image_subset_convexHull_sdiff_interior_of_immersionMeanCurvatureVector_eq_zero
     [BoundarylessManifold I M] {K : Set M} (hfc : ContinuousOn f K) (hK : IsCompact K)
     (hE : finrank ℝ E ≠ 0) (hf : ∀ x ∈ interior K, ContMDiffAt I 𝓘(ℝ, F) 2 f x)
     (hg : ∀ x ∈ interior K, ∀ v w : TangentSpace I x,
@@ -119,7 +121,8 @@ theorem IsMinimalImmersion.image_subset_convexHull_frontier [BoundarylessManifol
   have hfc : ContinuousOn f K := h.contMDiff.continuous.continuousOn
   refine (hfc.image_subset_convexHull_sdiff_interior_of_immersionMeanCurvatureVector_eq_zero hK hE
       (fun y _ ↦ h.contMDiff y) (fun y _ v w ↦ (h.inner_mfderiv y v w).symm.trans
-        (inner_mfderiv_eq_inner_mvfderiv f y v w)) fun y _ ↦ h.meanCurvatureVector_eq_zero y).trans ?_
+        (inner_mfderiv_eq_inner_mvfderiv f y v w))
+      fun y _ ↦ h.meanCurvatureVector_eq_zero y).trans ?_
   exact convexHull_mono (image_mono (sdiff_subset_sdiff_left subset_closure))
 
 /-- On a compact manifold, the image of a positive-dimensional Euclidean minimal immersion lies
