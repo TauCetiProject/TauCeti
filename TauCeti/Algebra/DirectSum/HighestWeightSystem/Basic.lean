@@ -13,12 +13,12 @@ public import TauCeti.Algebra.Module.GradedModule.Internal
 # Uniqueness of simple highest-weight modules with given commutation relations
 
 Let `M` be a vector space graded by an abelian group `Q`, with operators `Eᵢ^(n)` and `Fᵢ^(n)` of
-degrees `n αᵢ` and `-n αᵢ`. Suppose that `Eᵢ^(a)` commutes with `Fⱼ^(b)` for `i ≠ j`, that
-`Eᵢ^(a) Fᵢ^(b)` is a combination of the `Fᵢ^(b-t) Eᵢ^(a-t)` with prescribed coefficients on each
-graded piece, that `M` has no proper nonzero graded subspace stable under the operators, and that a
-nonzero vector of degree `λ` is killed by the `Eᵢ^(n)`, `n ≥ 1`. If the `αᵢ` are linearly
-independent, then `M` with its operators is determined up to isomorphism by `λ` and the
-coefficients.
+degrees `n αᵢ` and `-n αᵢ`, where `Eᵢ^(0) = Fᵢ^(0) = 1`. Suppose that `Eᵢ^(a)` commutes with
+`Fⱼ^(b)` for `i ≠ j`, that `Eᵢ^(a) Fᵢ^(b)` is a combination of the `Fᵢ^(b-t) Eᵢ^(a-t)` with
+prescribed coefficients on each graded piece, that `M` has no proper nonzero graded subspace stable
+under the operators, and that a nonzero vector of degree `λ` is killed by the `Eᵢ^(n)`, `n ≥ 1`. If
+the `αᵢ` are linearly independent, then `M` with its operators is determined up to isomorphism by
+`λ` and the coefficients.
 
 No relation among the `Fᵢ^(n)`, or among the `Eᵢ^(n)`, is needed. The isomorphism is the subspace of
 `M × M'` spanned by the pairs of vectors obtained from the two highest-weight vectors by the same
@@ -43,8 +43,8 @@ variable {ι Q k M M' : Type*} [AddCommGroup Q] [DecidableEq Q] [Field k] [AddCo
   [Module k M] [AddCommGroup M'] [Module k M']
 
 /-- Operators `Eᵢ^(n)` and `Fᵢ^(n)` on a graded vector space `M` of degrees `n αᵢ` and `-n αᵢ`, with
-the commutation coefficients `c`, making `M` graded-simple with highest-weight vector `m` of degree
-`λ`. -/
+`Eᵢ^(0) = Fᵢ^(0) = 1` and the commutation coefficients `c`, making `M` graded-simple with
+highest-weight vector `m` of degree `λ`. -/
 structure IsHighestWeightSystem (α : ι → Q) (c : ι → Q → ℕ → ℕ → ℕ → k)
     (G : InternalGrading k M Q) (E F : ι → ℕ → M →ₗ[k] M) (lam : Q) (m : M) : Prop where
   /-- `Fᵢ^(0) = 1`. -/
@@ -270,10 +270,11 @@ private theorem apply_fst_eq_snd {e : M →ₗ[k] M'} (he : e m = m')
   | nil => exact he
   | cons p a ih => rw [word_cons, word_cons, heF, ih]
 
-/-- **Uniqueness of simple highest-weight modules.** Two graded-simple vector spaces with operators
-`Eᵢ^(n)`, `Fᵢ^(n)` that have the same commutation coefficients and highest-weight vectors of the
-same degree are isomorphic, if the degrees `αᵢ` of the operators are linearly independent. There is
-exactly one isomorphism compatible with the operators, the gradings and the vectors. -/
+/-- **Uniqueness of simple highest-weight modules.** Two graded vector spaces with operators
+`Eᵢ^(n)`, `Fᵢ^(n)` that satisfy `IsHighestWeightSystem` for the same degrees `αᵢ`, the same
+commutation coefficients and the same highest weight are isomorphic, if the `αᵢ` are linearly
+independent. There is exactly one isomorphism compatible with the operators, the gradings and the
+highest-weight vectors. -/
 theorem existsUnique_linearEquiv (hα : LinearIndependent ℤ α)
     (h : IsHighestWeightSystem α c G E F lam m)
     (h' : IsHighestWeightSystem α c G' E' F' lam m') :
