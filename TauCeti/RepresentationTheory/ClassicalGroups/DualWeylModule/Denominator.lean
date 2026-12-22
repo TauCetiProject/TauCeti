@@ -40,8 +40,9 @@ over a commutative ring `R`, multiplication by `c` clears denominators in both d
 * `TauCeti.DualWeylModule.exists_prodGramMatrix_mulVec_eq_smul`: multi-place version for
   `prodGramMatrix` over any finite family of places `Φ`.
 * `TauCeti.DualWeylModule.exists_sum_prodGramMatrix_mulVec_smul_prod_bideterminant_eq_smul`: every
-  `f` in the multi-place dual Weyl module has `(∏ τ, c τ) • f` in the image of the multi-place Gram
-  polynomial map.
+  `f` in the multi-place dual Weyl module has
+  `(∏ τ, c τ) • f = ∑ T, (prodGramMatrix R N μ *ᵥ ζ) T • ∏ τ, rename (Sigma.mk τ) b_{T τ}` for some
+  vector `ζ`, with `b_{T τ}` the standard bideterminant of `T τ`.
 * `TauCeti.DualWeylModule.jetPairing_sum_gramMatrix_mulVec_bideterminant`: pairing a Gram
   polynomial with a standard bideterminant recovers `c * ξ U`.
 * `TauCeti.DualWeylModule.jetPairing_sum_gramMatrix_mulVec_sum`: pairing two Gram polynomials

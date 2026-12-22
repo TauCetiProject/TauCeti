@@ -39,10 +39,12 @@ Since `G` is invertible over `ℂ` (`TauCeti.DualWeylModule.det_gramMatrix_ne_ze
   `TauCeti.DualWeylModule.jetPairing_gramPoly_gramPoly`: pairing `gramPoly` with a standard
   bideterminant or another `gramPoly` recovers `hookNumber * ξ U` and
   `hookNumber * (ξ ⬝ᵥ (G *ᵥ η))`.
-* `TauCeti.DualWeylModule.exists_gramPoly_eq_hookNumber_smul` and
-  `exists_sum_prodGramMatrix_mulVec_smul_prod_bideterminant_eq_hookNumber_smul`
-  (in `TauCeti.DualWeylModule`): the hook number times any element of the dual Weyl module is a Gram
-  polynomial, at a single place and at several places.
+* `TauCeti.DualWeylModule.exists_gramPoly_eq_hookNumber_smul`: at a single place, the hook number
+  times any element of the dual Weyl module is `gramPoly R N μ hμ ζ` for some vector `ζ`.
+* `exists_sum_prodGramMatrix_mulVec_smul_prod_bideterminant_eq_prod_hookNumber_smul`
+  (in `TauCeti.DualWeylModule`): at several places, the product of the hook numbers times any
+  element `f` of the multi-place dual Weyl module is `∑ T, (prodGramMatrix R N μ *ᵥ ζ) T • b_T` for
+  some vector `ζ`, with `b_T` the product over the places of the standard bideterminants.
 
 ## References
 
@@ -162,7 +164,7 @@ theorem prodGramMatrix_mul_kroneckerPi_jetPairingMatrix {R : Type*} [CommRing R]
 Over every commutative ring `R`, for every `f` in the multi-place dual Weyl module the product of
 the hook numbers times `f` is `∑ T, (prodGramMatrix R N μ *ᵥ ζ) T • b_T` for some vector `ζ`, where
 `b_T` is the product over the places `τ` of the standard bideterminants of the `T τ`. -/
-theorem exists_sum_prodGramMatrix_mulVec_smul_prod_bideterminant_eq_hookNumber_smul
+theorem exists_sum_prodGramMatrix_mulVec_smul_prod_bideterminant_eq_prod_hookNumber_smul
     {R : Type*} [CommRing R] {Φ : Type*} [Fintype Φ] [DecidableEq Φ] {N n : Φ → ℕ}
     {μ : Φ → YoungDiagram} (hN : ∀ τ, (μ τ).colLen 0 ≤ N τ) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
     {f : MvPolynomial (Σ τ : Φ, Fin (N τ) × Fin (n τ)) R}
