@@ -40,6 +40,8 @@ restriction of `ω_{E/S}` to the base of `c` (`EllipticCurveGeom.chartDifferenti
 
 ## Main definitions
 
+* `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.coeffRingHom`: the ring map
+  `c.ring ⟶ Γ(Y, ⊤)` of a morphism `Y ⟶ c.base`.
 * `TauCeti.AlgebraicGeometry.PointedWeierstrassChart.toProjModel`: for a base change `P` of `X`
   along `f ≫ c.baseMap`, the morphism from `P` to the projective model of the equation of `c` with
   coefficients extended to `Γ(Y, ⊤)`.
@@ -102,12 +104,15 @@ section Model
 variable (c : PointedWeierstrassChart π zero) {Y P : Scheme.{u}} {a : P ⟶ X} {p : P ⟶ Y}
   {f : Y ⟶ c.base}
 
--- The ring map `c.ring ⟶ Γ(Y, ⊤)` adjoint to `f ≫ c.baseIso.hom : Y ⟶ Spec c.ring` under the
--- Γ–Spec adjunction.
-private noncomputable def coeffRingHom (f : Y ⟶ c.base) : c.ring →+* Γ(Y, ⊤) :=
+/-- The ring map `c.ring ⟶ Γ(Y, ⊤)` of a morphism `f : Y ⟶ c.base`, adjoint to
+`f ≫ c.baseIso.hom : Y ⟶ Spec c.ring` under the Γ–Spec adjunction. -/
+noncomputable def coeffRingHom (f : Y ⟶ c.base) : c.ring →+* Γ(Y, ⊤) :=
   ((Scheme.ΓSpecIso c.ring).inv ≫ (f ≫ c.baseIso.hom).appTop).hom
 
-private theorem toSpecΓ_specMap_coeffRingHom (f : Y ⟶ c.base) :
+/-- The ring map `c.coeffRingHom f` induces `f`, through `Y ⟶ Spec Γ(Y, ⊤)` and
+`c.base ≅ Spec c.ring`. -/
+@[reassoc (attr := simp)]
+theorem toSpecΓ_specMap_coeffRingHom (f : Y ⟶ c.base) :
     Y.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (c.coeffRingHom f)) = f ≫ c.baseIso.hom := by
   apply (Scheme.toSpecΓ_SpecMap_eq_iff (R := c.ring)).mpr
   exact CommRingCat.ofHom_hom ((Scheme.ΓSpecIso c.ring).inv ≫ (f ≫ c.baseIso.hom).appTop)

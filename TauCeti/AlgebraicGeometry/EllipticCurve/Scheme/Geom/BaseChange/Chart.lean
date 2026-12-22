@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.InvariantDifferential.Basic
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.Basic
-import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 
 /-!
 # Base change of pointed Weierstrass charts
@@ -63,17 +62,6 @@ namespace PointedWeierstrassChart
 variable {S X S' X' : Scheme.{u}} {π : X ⟶ S} {zero : S ⟶ X} {π' : X' ⟶ S'} {zero' : S' ⟶ X'}
   {g : X' ⟶ X} {f : S' ⟶ S}
 
--- Coefficient extensions of Weierstrass curves compose, through the identifications of equations.
-private theorem eqToHom_projModelBaseChange_comp {R R' R'' : Type u} [CommRing R] [CommRing R']
-    [CommRing R''] {W : WeierstrassCurve R} {W' : WeierstrassCurve R'} {W'' : WeierstrassCurve R''}
-    (φ : R →+* R') (ψ : R' →+* R'') (h : W' = W.map φ) (h' : W'' = W'.map ψ) :
-    eqToHom (congrArg projModel h') ≫ W'.projModelBaseChange ψ ≫ eqToHom (congrArg projModel h) ≫
-        W.projModelBaseChange φ =
-      eqToHom (congrArg projModel (by rw [h', h, map_map])) ≫
-        W.projModelBaseChange (ψ.comp φ) := by
-  subst h h'
-  simp
-
 -- A relation by a change of variables is unchanged by identifying the equations with equal ones.
 private theorem exists_eq_comp_variableChangeIso_of_eq {R : Type u} [CommRing R]
     {W₁ W₂ W₁' W₂' : WeierstrassCurve R} {Z : Scheme.{u}} {t₁ : Z ⟶ W₁.projModel}
@@ -87,12 +75,6 @@ private theorem exists_eq_comp_variableChangeIso_of_eq {R : Type u} [CommRing R]
   subst h₁ h₂
   refine ⟨hC, ?_⟩
   rw [← ht₁, ← ht₂, eqToHom_refl, eqToHom_refl, Category.comp_id, Category.comp_id, ht]
-
--- Morphisms to affine schemes are given by ring maps to global functions.
-private theorem exists_toSpecΓ_specMap {Y : Scheme.{u}} {R : CommRingCat.{u}} (q : Y ⟶ Spec R) :
-    ∃ φ : R →+* Γ(Y, ⊤), Y.toSpecΓ ≫ Spec.map (CommRingCat.ofHom φ) = q :=
-  ⟨((Scheme.ΓSpecIso R).inv ≫ q.appTop).hom,
-    Scheme.toSpecΓ_SpecMap_eq_iff.mpr (CommRingCat.ofHom_hom _)⟩
 
 /-- **Base change of charts.** For a base change square `hg` of `π` along `f : S' ⟶ S`, the chart
 `k` of `π'` is the *base change* of the chart `c` of `π` along `h : k.base ⟶ c.base` if `h` lies
@@ -116,16 +98,6 @@ variable (c : PointedWeierstrassChart π zero) (hg : IsPullback g π' π f)
   (h0 : zero' ≫ g = f ≫ zero) {V : Scheme.{u}} [IsAffine V] (j : V ⟶ S') [IsOpenImmersion j]
   (h : V ⟶ c.base) (hh : h ≫ c.baseMap = j ≫ f)
 
--- The ring map `c.ring ⟶ Γ(V, ⊤)` of `h : V ⟶ c.base ≅ Spec c.ring`.
-private noncomputable def baseChangeRingHom : c.ring ⟶ Γ(V, ⊤) :=
-  (Scheme.ΓSpecIso c.ring).inv ≫ (h ≫ c.baseIso.hom).appTop
-
-omit [IsAffine V] in
-private theorem toSpecΓ_specMap_baseChangeRingHom :
-    V.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (c.baseChangeRingHom h).hom) =
-      h ≫ c.baseIso.hom := by
-  exact Scheme.toSpecΓ_SpecMap_eq_iff.mpr (CommRingCat.ofHom_hom _)
-
 omit [IsAffine V] [IsOpenImmersion j] in
 include hg hh in
 private theorem isPullback_baseChange :
@@ -135,12 +107,12 @@ private theorem isPullback_baseChange :
 
 -- The restriction of `X'` to `V` maps to the projective model of the extended equation.
 private noncomputable def baseChangeModelHom :
-    pullback π' j ⟶ (c.equation.map (c.baseChangeRingHom h).hom).projModel :=
-  c.toProjModel (c.isPullback_baseChange hg j h hh) _ (c.toSpecΓ_specMap_baseChangeRingHom h)
+    pullback π' j ⟶ (c.equation.map (c.coeffRingHom h)).projModel :=
+  c.toProjModel (c.isPullback_baseChange hg j h hh) _ (c.toSpecΓ_specMap_coeffRingHom h)
 
 private instance : IsIso (c.baseChangeModelHom hg j h hh) :=
   (c.isPullback_toProjModel (c.isPullback_baseChange hg j h hh) _
-    (c.toSpecΓ_specMap_baseChangeRingHom h)).isIso_fst_of_isIso
+    (c.toSpecΓ_specMap_coeffRingHom h)).isIso_fst_of_isIso
 
 /-- **The base change of a pointed Weierstrass chart.** For a base change square `hg` of `π` along
 `f : S' ⟶ S` compatible with the sections, an open immersion `j : V ⟶ S'` from an affine scheme on
@@ -153,7 +125,7 @@ noncomputable def baseChange (hsec : j ≫ zero' ≫ π' = j) : PointedWeierstra
   baseMap_open := inferInstance
   ring := Γ(V, ⊤)
   baseIso := V.isoSpec
-  equation := c.equation.map (c.baseChangeRingHom h).hom
+  equation := c.equation.map (c.coeffRingHom h)
   equation_elliptic := inferInstance
   pullbackCarrier := pullback π' j
   toTotal := pullback.fst π' j
@@ -184,19 +156,26 @@ theorem isBaseChange_baseChange (hsec : j ≫ zero' ≫ π' = j) :
       ((c.baseChangeBaseIso hg h0 j h hh hsec).hom ≫ h) where
   comp_baseMap := by rw [Category.assoc, hh, baseChangeBaseIso_hom_comp_assoc]
   exists_ringHom := by
-    refine ⟨(c.baseChangeRingHom h).hom, rfl, ?_, ?_⟩
-    · exact (c.toSpecΓ_specMap_baseChangeRingHom h).trans
-        (congrArg (· ≫ c.baseIso.hom) (Category.id_comp h).symm)
-    · refine (congrArg _ (Category.id_comp _)).trans ?_
-      rw [← Iso.comp_inv_eq]
-      refine c.isPullback.hom_ext ?_ ?_
-      · rw [carrierMap_toTotal, Category.assoc]
-        exact (Category.assoc _ _ _).trans
-          (c.toProjModel_projModelBaseChange_modelIso_inv_toTotal _ _ _)
-      · rw [carrierMap_toBase, Category.assoc]
-        refine (Category.assoc _ _ _).trans
-          ((c.toProjModel_projModelBaseChange_modelIso_inv_toBase _ _ _).trans ?_)
-        exact congrArg _ (Category.id_comp h).symm
+    -- The fields of `c.baseChange` are read off by definition: its base is `V`, identified with
+    -- `Spec Γ(V, ⊤)` by `V.toSpecΓ`, its equation is the extended one, and its identification with
+    -- the projective model is `c.baseChangeModelHom`. Likewise `c.baseChangeBaseIso` is `𝟙 V`.
+    refine ⟨c.coeffRingHom h, rfl, ?_, ?_⟩
+    · change V.toSpecΓ ≫ Spec.map (CommRingCat.ofHom (c.coeffRingHom h)) =
+        (𝟙 V ≫ h) ≫ c.baseIso.hom
+      rw [Category.id_comp, toSpecΓ_specMap_coeffRingHom]
+    · change c.baseChangeModelHom hg j h hh ≫
+        𝟙 (c.equation.map (c.coeffRingHom h)).projModel ≫
+          c.equation.projModelBaseChange (c.coeffRingHom h) = _
+      rw [Category.id_comp]
+      refine (Iso.comp_inv_eq _).mp (c.isPullback.hom_ext ?_ ?_)
+      · refine Eq.trans ?_ (carrierMap_toTotal (k := c.baseChange hg h0 j h hh hsec) hg _).symm
+        change _ = pullback.fst π' j ≫ g
+        rw [Category.assoc, Category.assoc]
+        exact c.toProjModel_projModelBaseChange_modelIso_inv_toTotal _ _ _
+      · refine Eq.trans ?_ (carrierMap_toBase (k := c.baseChange hg h0 j h hh hsec) hg _).symm
+        change _ = pullback.snd π' j ≫ 𝟙 V ≫ h
+        rw [Category.id_comp, Category.assoc, Category.assoc]
+        exact c.toProjModel_projModelBaseChange_modelIso_inv_toBase _ _ _
 
 end Existence
 
@@ -308,11 +287,11 @@ theorem variableChange_eq {k₁ k₂ : PointedWeierstrassChart π' zero'}
   have hP₁ := IsPullback.of_hasPullback π' (a₁ ≫ k₁.baseMap)
   have hP₂ : IsPullback (pullback.fst π' (a₁ ≫ k₁.baseMap)) (pullback.snd π' (a₁ ≫ k₁.baseMap)) π'
       (a₂ ≫ k₂.baseMap) := by rwa [← w]
-  obtain ⟨φ₁, hφ₁⟩ := exists_toSpecΓ_specMap (a₁ ≫ k₁.baseIso.hom)
-  obtain ⟨φ₂, hφ₂⟩ := exists_toSpecΓ_specMap (a₂ ≫ k₂.baseIso.hom)
+  have hφ₁ := k₁.toSpecΓ_specMap_coeffRingHom a₁
+  have hφ₂ := k₂.toSpecΓ_specMap_coeffRingHom a₂
   obtain ⟨hC, hm⟩ := variableChange_spec k₁ k₂ w hP₁ hP₂ hφ₁ hφ₂
-  obtain ⟨χ₁, hχ₁, hW₁, ht₁⟩ := H₁.exists_toProjModel_comp_eqToHom hP₁ φ₁ hφ₁
-  obtain ⟨χ₂, hχ₂, hW₂, ht₂⟩ := H₂.exists_toProjModel_comp_eqToHom hP₂ φ₂ hφ₂
+  obtain ⟨χ₁, hχ₁, hW₁, ht₁⟩ := H₁.exists_toProjModel_comp_eqToHom hP₁ _ hφ₁
+  obtain ⟨χ₂, hχ₂, hW₂, ht₂⟩ := H₂.exists_toProjModel_comp_eqToHom hP₂ _ hφ₂
   exact eq_variableChange c₁ c₂ _ (H₁.isPullback_comp hP₁) (H₂.isPullback_comp hP₂) hχ₁ hχ₂
     (exists_eq_comp_variableChangeIso_of_eq hW₁ hW₂ ht₁ ht₂ hC hm)
 

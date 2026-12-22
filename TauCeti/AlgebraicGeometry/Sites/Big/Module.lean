@@ -261,6 +261,7 @@ lemma bigSectionsRestrictLE_id {X : Scheme.{u}} (h : X ⟶ S) (U U' : X.Opens)
 
 /-- The identification of the pullbacks of `F` along equal structure morphisms carries local
 restrictions to local restrictions. -/
+@[simp]
 lemma pullbackCongr_hom_app_bigSectionsRestrictLE {X X' : Scheme.{u}} {h : X ⟶ S}
     {h₁ h₂ : X' ⟶ S} (e : h₁ = h₂) (b : X' ⟶ X) (w : b ≫ h = h₁) (U : X.Opens) (U' : X'.Opens)
     (hU : U' ≤ b ⁻¹ᵁ U) (s : Γ((pullback h).obj F, U)) :
@@ -358,6 +359,43 @@ lemma bigSectionsRestrictLE_pullbackSectionsLE {X X' : Scheme.{u}} {h : X ⟶ S}
       h'.pullbackSectionsLE F U V' hV'' s := by
   rw [bigSectionsRestrictLE_apply, Hom.comp_app, ConcreteCategory.comp_apply,
     Hom.pullbackSectionsLE_comp_hom, Hom.pullbackSectionsLE_congr]
+
+/-- The restriction of a free generator along a morphism of schemes over `X` is a free generator. -/
+theorem isIso_unitHomEquivTop_symm_bigSectionsRestrictLE {X Y U : Scheme.{u}} {h : U ⟶ X}
+    {q : Y ⟶ X} {M : X.Modules} (b : Y ⟶ U) (w : b ≫ h = q) (s : Γ((pullback h).obj M, ⊤))
+    [hs : IsIso (C := U.Modules) (((pullback h).obj M).unitHomEquivTop.symm s)] :
+    IsIso (C := Y.Modules) (((pullback q).obj M).unitHomEquivTop.symm
+      (bigSectionsRestrictLE M b w ⊤ ⊤ b.preimage_top.ge s)) := by
+  rw [bigSectionsRestrictLE_apply]
+  exact isIso_unitHomEquivTop_symm_app
+    ((pullbackComp b h).hom.app M ≫ (pullbackCongr w).hom.app M) _
+    (hs := isIso_unitHomEquivTop_symm_pullbackSectionsLE b s)
+
+/-- Restricting along `a` the value of `ψ : g^* M ⟶ g^* N` on the pullback of a global section `s`
+of `M` gives the value on the pullback of `s` of the restriction of `ψ` along `a`. -/
+theorem bigSectionsRestrictLE_app_pullbackSectionsLE {X Y U : Scheme.{u}} {g : U ⟶ X}
+    {q : Y ⟶ X} {M N : X.Modules} (ψ : (pullback g).obj M ⟶ (pullback g).obj N) (a : Y ⟶ U)
+    (h : a ≫ g = q) (s : Γ(M, ⊤)) :
+    bigSectionsRestrictLE N a h ⊤ ⊤ a.preimage_top.ge
+        (ψ.app ⊤ (g.pullbackSectionsLE M ⊤ ⊤ g.preimage_top.ge s)) =
+      (modulesPullHom ψ a q q h h).app ⊤ (q.pullbackSectionsLE M ⊤ ⊤ q.preimage_top.ge s) := by
+  rw [bigSectionsRestrictLE_app a h h ψ ⊤ ⊤ a.preimage_top.ge,
+    bigSectionsRestrictLE_pullbackSectionsLE]
+
+/-- Around a commutative square, the comparison `a^* g^* M ≅ b^* h^* M` carries the pullback of `s`
+to `r` times the pullback of `t` when the restrictions of `s` and `t` along `a` and `b` differ by
+the factor `r`. -/
+theorem pullbackCompIsoOfCommSq_hom_app_pullbackSectionsLE_eq_smul {X Y U V : Scheme.{u}}
+    {g : U ⟶ X} {h : V ⟶ X} {a : Y ⟶ U} {b : Y ⟶ V} (w : a ≫ g = b ≫ h) (M : X.Modules)
+    (s : Γ((pullback g).obj M, ⊤)) (t : Γ((pullback h).obj M, ⊤)) (r : Γ(Y, ⊤))
+    (hr : bigSectionsRestrictLE M a w ⊤ ⊤ a.preimage_top.ge s =
+      r • bigSectionsRestrictLE M b rfl ⊤ ⊤ b.preimage_top.ge t) :
+    ((pullbackCompIsoOfCommSq ⟨w⟩).hom.app M).app ⊤
+        (a.pullbackSectionsLE _ ⊤ ⊤ a.preimage_top.ge s) =
+      r • b.pullbackSectionsLE _ ⊤ ⊤ b.preimage_top.ge t := by
+  rw [pullbackCompIsoOfCommSq_hom_app, ← Category.assoc, Hom.comp_app,
+    ConcreteCategory.comp_apply, ← bigSectionsRestrictLE_apply, hr, Hom.app_smul,
+    pullbackComp_inv_app_bigSectionsRestrictLE]
 
 /-- Restriction on the big site along `f : T ⟶ T'` of the pullback of a section of `F` over an open
 `U` of `S` containing the image of `T'` is its pullback to `T`. -/

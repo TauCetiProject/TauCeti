@@ -25,7 +25,8 @@ image of the tensor product of the pullbacks of `x` and `y`, and the identificat
 `g^* 𝒪_X ≅ 𝒪_Y` sends the pullback of a function `r` to `g^♯ r`. These make pullback of sections
 multiplicative on sections of algebras. Under the same identification, the morphism `𝒪_Y ⟶ g^* M`
 of a pulled-back global section is the pullback of the morphism `𝒪_X ⟶ M` of the section
-(`Scheme.Modules.unitHomEquivTop_symm_pullbackSections`).
+(`Scheme.Modules.unitHomEquivTop_symm_pullbackSections`), so the pullback of a free generator is a
+free generator (`Scheme.Modules.isIso_unitHomEquivTop_symm_pullbackSectionsLE`).
 Along the inclusion `U.ι` of an open, pulling back sections over `U` is a bijection onto the global
 sections of the pullback (`Scheme.Modules.bijective_pullbackSectionsLE_ι`). More generally, along
 an open immersion the comparison of restriction with pullback sends a restricted section to the
@@ -461,6 +462,18 @@ lemma _root_.AlgebraicGeometry.Scheme.Modules.unitHomEquivTop_symm_pullbackSecti
         rw [← pullbackObjUnitIso_inv_app_one]
         symm
         exact unitHomEquivTop_apply _ _
+
+/-- The pullback of a free generator is a free generator of the pullback. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isIso_unitHomEquivTop_symm_pullbackSectionsLE
+    {M : X.Modules} (s : Γ(M, ⊤))
+    [hs : IsIso (C := X.Modules) (M.unitHomEquivTop.symm s)] :
+    IsIso (C := Y.Modules)
+      (((pullback g).obj M).unitHomEquivTop.symm
+        (g.pullbackSectionsLE M ⊤ ⊤ g.preimage_top.ge s)) := by
+  let p : unit X ⟶ M := M.unitHomEquivTop.symm s
+  have : IsIso p := ‹_›
+  rw [pullbackSectionsLE_top, unitHomEquivTop_symm_pullbackSections]
+  exact inferInstanceAs (IsIso ((pullbackObjUnitIso g).inv ≫ (pullback g).map p))
 
 /-- Evaluating a morphism on a pulled-back global section is the global section of the
 composite with the canonical identification of the pulled-back unit. -/

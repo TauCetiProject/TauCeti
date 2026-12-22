@@ -187,6 +187,8 @@ theorem hom_ext_pullback_invariantDifferentialLine {N : S'.Modules}
   refine (jointlyFaithful_pullback_of_isOpenCover_opensRange (fun s ↦ (k s).baseMap)
     hcov).map_injective fun s ↦ ?_
   have := isIso_unitHomEquivTop_symm_pulledDifferential ⟨k s, c s, h s, H s⟩
+  have := IsIso.epi_of_iso (C := (k s).base.Modules)
+    (Equiv.symm (unitHomEquivTop _) (pulledDifferential ⟨k s, c s, h s, H s⟩))
   have h := hom_ext_of_epi_unitHomEquivTop_symm (pulledDifferential ⟨k s, c s, h s, H s⟩) (hφ s)
   rwa [baseChangeHom_def, baseChangeHom_def, cancel_epi] at h
 
