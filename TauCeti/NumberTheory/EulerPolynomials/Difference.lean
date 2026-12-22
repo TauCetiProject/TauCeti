@@ -20,6 +20,8 @@ equation: the derivative `Eₙ′ = n Eₙ₋₁`, the translation formula and t
 ## Main statements
 
 * `Polynomial.euler_comp_X_add_one_add`: `Eₙ(X + 1) + Eₙ(X) = 2 Xⁿ` (DLMF 24.4.2).
+* `Polynomial.map_euler_comp_X_add_one_add`: the same equation with the coefficients mapped
+  along a ring homomorphism `ℚ →+* R`.
 * `Polynomial.eq_euler_of_comp_X_add_one_add`: `Eₙ` is the only rational polynomial satisfying this
   equation.
 * `Polynomial.derivative_euler`: `Eₙ′ = n Eₙ₋₁`, which reads `0 = 0` at `n = 0` (DLMF 24.4.35).
@@ -68,6 +70,12 @@ theorem euler_comp_X_add_one_add (n : ℕ) : (euler n).comp (X + 1) + euler n = 
       norm_num
     rw [euler_def, sub_comp, mul_comp, C_comp, pow_comp, X_comp]
     linear_combination -C (1 / 2) * hsum - ((X + 1) ^ n - X ^ n) * h2
+
+/-- The difference equation `Eₙ(X + 1) + Eₙ(X) = 2 Xⁿ`, with the coefficients mapped along a ring
+homomorphism `f : ℚ →+* R`. -/
+theorem map_euler_comp_X_add_one_add {R : Type*} [Semiring R] (f : ℚ →+* R) (n : ℕ) :
+    ((euler n).map f).comp (X + 1) + (euler n).map f = 2 * X ^ n := by
+  simpa [map_comp] using congrArg (Polynomial.map f) (euler_comp_X_add_one_add n)
 
 /-- The map `q ↦ q(X + 1) + q(X)` is injective on `ℚ[X]`. -/
 private theorem eq_of_comp_X_add_one_add_eq {p q : ℚ[X]}
@@ -125,10 +133,7 @@ theorem euler_eval_one {n : ℕ} (hn : n ≠ 0) : (euler n).eval 1 = -(euler n).
 theorem aeval_add_euler {A : Type*} [CommRing A] [Algebra ℚ A] (x h : A) (n : ℕ) :
     aeval (x + h) (euler n) =
       ∑ k ∈ range (n + 1), (n.choose k : A) * aeval x (euler k) * h ^ (n - k) := by
-  have hE (n : ℕ) : ((euler n).map (algebraMap ℚ A)).comp (X + 1) +
-      (euler n).map (algebraMap ℚ A) = 2 * X ^ n := by
-    simpa [map_comp] using
-      congrArg (Polynomial.map (algebraMap ℚ A)) (euler_comp_X_add_one_add n)
+  have hE := map_euler_comp_X_add_one_add (algebraMap ℚ A)
   have h2 : IsSMulRegular A (2 : ℕ) := by
     have := HasUniqueDiv.of_module_rat A
     exact nsmul_right_injective two_ne_zero
