@@ -111,8 +111,7 @@ private theorem exists_laurentQExpansion_inv_modularLambda_div_sixteen :
   obtain ⟨v, hv⟩ := modularLambdaCoordinate.exists_unit_toPowerSeries_eq_X_mul
   have hv₁ : (v : PowerSeries ℤ).constantCoeff = 1 := by
     have h := coeff_one_modularLambdaCoordinate
-    rwa [hv, ← zero_add 1, PowerSeries.coeff_succ_X_mul,
-      PowerSeries.coeff_zero_eq_constantCoeff_apply] at h
+    rwa [hv, PowerSeries.coeff_succ_X_mul 0, PowerSeries.coeff_zero_eq_constantCoeff_apply] at h
   refine ⟨(v⁻¹ : (PowerSeries ℤ)ˣ), ?_, ?_⟩
   · have h := congrArg PowerSeries.constantCoeff v.mul_inv
     rwa [map_mul, hv₁, one_mul, map_one] at h
@@ -254,8 +253,8 @@ private theorem exists_isBoundedAtImInfty_mul_pow {f : ℍ → ℂ} (hf : IsWeak
   have hzero : IsZeroAtImInfty (V ∣[(0 : ℤ)] g) := by
     have h := hℓ.mul (hℓ.sub_const 16)
     rw [hℓ₀] at h
-    rw [SL_slash_zero]
-    exact h
+    rw [IsZeroAtImInfty, ZeroAtFilter, SL_slash_zero]
+    simpa only [Pi.mul_apply, Pi.sub_apply] using h
   have hdecay := hzero.exp_decay_atImInfty two_pos (by simpa using hvg.periodic_level)
     hvg.mdifferentiable hzero.isBoundedAtImInfty
   have hsplit : (f * V ^ m) ∣[(0 : ℤ)] g =
