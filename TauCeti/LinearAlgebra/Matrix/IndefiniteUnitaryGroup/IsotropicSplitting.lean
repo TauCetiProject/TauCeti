@@ -751,6 +751,12 @@ theorem ιCoord_mul_shear :
     D.ιCoord * ((D.shear X hX : GL n R) : Matrix n n R) = D.ιCoord := by
   simp [val_shear, Matrix.mul_add, Matrix.mul_assoc]
 
+/-- The shear by `X` fixes every matrix `M` with `lCoord M = 0`, that is, with columns orthogonal to
+the frame `k`. -/
+theorem shear_mul_of_lCoord_mul_eq_zero {m : Type*} {M : Matrix n m R} (h : D.lCoord * M = 0) :
+    ((D.shear X hX : GL n R) : Matrix n n R) * M = M := by
+  rw [val_shear, Matrix.add_mul, Matrix.one_mul, Matrix.mul_assoc, h, Matrix.mul_zero, add_zero]
+
 end ShearAction
 
 /-- The shear by `0` is the identity. -/

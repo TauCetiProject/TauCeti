@@ -74,8 +74,9 @@ Here `GL_p(𝔸)` and the adelic matrices are written by their archimedean and f
   when `e a = e 1`. The elements `n(c, b)` and `z_D(M)` always fix it
   (`TauCeti.IsotropicSplitting.adelicUnipotent_mem_frameStabilizer`,
   `TauCeti.IsotropicSplitting.adelicCenter_mem_frameStabilizer`).
-* `TauCeti.IsotropicSplitting.commute_adelicCenter_of_mem_frameStabilizer`: an element fixing `k`
-  commutes with every `z_D(M)`.
+* `TauCeti.IsotropicSplitting.mul_adelicCenter_of_mul_k`: an element `g` with `g k = k a` satisfies
+  `g z_D(M) g⁻¹ = z_D(a M a*)`. So an element fixing `k` commutes with every `z_D(M)`
+  (`TauCeti.IsotropicSplitting.commute_adelicCenter_of_mem_frameStabilizer`).
 * For another splitting `D₁` of the space, `z_{D₁}(M)` fixes `k` if the frames are orthogonal
   (`TauCeti.IsotropicSplitting.adelicCenter_mem_frameStabilizer_of_lCoord_mul_k`), and `n_u(a)`
   fixes the frame of `D₁` if this is `ι u`
@@ -695,24 +696,39 @@ theorem adelicCenter_mem_frameStabilizer (e : 𝔸[E])
   D.mem_frameStabilizer_of_mul_k (by rw [adelicCenter_fst, shear_mul_k])
     (by rw [adelicCenter_snd, shear_mul_k]) e
 
+/-- **Conjugating the centre.** If `g ∈ G(V)` acts on the adelic frame `k` by `a`, that is
+`g k = k a` at the infinite and at the finite places, then `g z_D(M) g⁻¹ = z_D(a M a*)`. -/
+theorem mul_adelicCenter_of_mul_k {g : adelicUnitaryGroup E s}
+    {a : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]}
+    (h₁ : ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n (InfiniteAdeleRing E)) *
+      D.infiniteSplitting.k = D.infiniteSplitting.k * a.1)
+    (h₂ : ((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 : Matrix n n 𝔸ᶠ[E]) *
+      D.finiteSplitting.k = D.finiteSplitting.k * a.2)
+    (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
+    g * D.adelicCenter M = D.adelicCenter (a.1 * M.1 * a.1ᴴ, a.2 * M.2 * a.2ᴴ) * g := by
+  refine Subtype.ext (Prod.ext ?_ ?_)
+  · have h := D.infiniteSplitting.mul_shear_of_mul_k (g := adelicUnitaryGroup.infinitePart E s g)
+      (by rwa [adelicUnitaryGroup.coe_infinitePart]) (X := M.1 - M.1ᴴ) (by simp)
+    simpa only [Subgroup.coe_mul, Prod.fst_mul, adelicCenter_fst, Matrix.mul_sub,
+      Matrix.sub_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
+      adelicUnitaryGroup.coe_infinitePart] using congrArg Subtype.val h
+  · have h := D.finiteSplitting.mul_shear_of_mul_k
+      (g := MulEquiv.subgroupCongr unitaryGroupOf_one.symm (adelicUnitaryGroup.finitePart E s g))
+      (by rwa [MulEquiv.subgroupCongr_apply, adelicUnitaryGroup.coe_finitePart])
+      (X := M.2 - M.2ᴴ) (by simp)
+    simpa only [Subgroup.coe_mul, Prod.snd_mul, adelicCenter_snd, Matrix.mul_sub,
+      Matrix.sub_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
+      adelicUnitaryGroup.coe_finitePart, MulEquiv.subgroupCongr_apply] using congrArg Subtype.val h
+
 /-- An element fixing the adelic frame `k` commutes with every `z_D(M)`. -/
 theorem commute_adelicCenter_of_mem_frameStabilizer {g : adelicUnitaryGroup E s}
     (hg : g ∈ D.frameStabilizer 1) (M : Matrix p p (InfiniteAdeleRing E) × Matrix p p 𝔸ᶠ[E]) :
     Commute (D.adelicCenter M) g := by
   rw [mem_frameStabilizer_iff, Prod.fst_one, Prod.snd_one, one_smul, one_smul] at hg
-  refine (Subtype.ext (Prod.ext ?_ ?_) : g * D.adelicCenter M = D.adelicCenter M * g).symm
-  · have h := D.infiniteSplitting.mul_shear_of_mul_k (g := adelicUnitaryGroup.infinitePart E s g)
-      (a := 1) (by rw [adelicUnitaryGroup.coe_infinitePart, hg.1, Matrix.mul_one])
-      (X := M.1 - M.1ᴴ) (by simp)
-    simpa only [Subgroup.coe_mul, Prod.fst_mul, adelicCenter_fst, Matrix.one_mul, Matrix.mul_one,
-      conjTranspose_one, adelicUnitaryGroup.coe_infinitePart] using congrArg Subtype.val h
-  · have h := D.finiteSplitting.mul_shear_of_mul_k
-      (g := MulEquiv.subgroupCongr unitaryGroupOf_one.symm (adelicUnitaryGroup.finitePart E s g))
-      (a := 1) (by rw [MulEquiv.subgroupCongr_apply, adelicUnitaryGroup.coe_finitePart, hg.2,
-        Matrix.mul_one]) (X := M.2 - M.2ᴴ) (by simp)
-    simpa only [Subgroup.coe_mul, Prod.snd_mul, adelicCenter_snd, Matrix.one_mul, Matrix.mul_one,
-      conjTranspose_one, adelicUnitaryGroup.coe_finitePart, MulEquiv.subgroupCongr_apply] using
-      congrArg Subtype.val h
+  have h := D.mul_adelicCenter_of_mul_k (a := 1) (by rw [hg.1, Prod.fst_one, Matrix.mul_one])
+    (by rw [hg.2, Prod.snd_one, Matrix.mul_one]) M
+  simp only [Prod.fst_one, Prod.snd_one, Matrix.one_mul, conjTranspose_one, Matrix.mul_one] at h
+  exact h.symm
 
 /-- `z_D(0)` is the identity. -/
 @[simp]
@@ -938,30 +954,18 @@ theorem rationalEmbedding_mul_adelicCenter {γ : unitaryGroupOf V.gram} {a : Mat
     V.rationalEmbedding γ * D.adelicCenter M =
       D.adelicCenter (a.map (algebraMap E _) * M.1 * (a.map (algebraMap E _))ᴴ,
         a.map (algebraMap E _) * M.2 * (a.map (algebraMap E _))ᴴ) * V.rationalEmbedding γ := by
-  refine Subtype.ext (Prod.ext ?_ ?_)
-  · have h := D.infiniteSplitting.mul_shear_of_mul_k
-      (g := adelicUnitaryGroup.infinitePart E s (V.rationalEmbedding γ))
-      (a := a.map (algebraMap E _)) (by
-        rw [FramedHermitianSpace.infinitePart_rationalEmbedding,
-          FramedHermitianSpace.coe_infiniteRationalEmbedding, infiniteSplitting_k]
-        simp only [Units.val_mul, coe_units_inv, GeneralLinearGroup.val_map_apply,
-          Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units V.frame.1),
-          ← Matrix.map_mul, hγ]) (X := M.1 - M.1ᴴ) (by simp)
-    simpa only [Subgroup.coe_mul, Prod.fst_mul, adelicCenter_fst, Matrix.mul_sub,
-      Matrix.sub_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
-      adelicUnitaryGroup.coe_infinitePart] using congrArg Subtype.val h
-  · have h := D.finiteSplitting.mul_shear_of_mul_k
-      (g := MulEquiv.subgroupCongr unitaryGroupOf_one.symm
-        (adelicUnitaryGroup.finitePart E s (V.rationalEmbedding γ)))
-      (a := a.map (algebraMap E _)) (by
-        rw [FramedHermitianSpace.finitePart_rationalEmbedding, MulEquiv.subgroupCongr_apply,
-          FramedHermitianSpace.coe_finiteRationalEmbedding, finiteSplitting_k]
-        simp only [Units.val_mul, coe_units_inv, GeneralLinearGroup.val_map_apply,
-          Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units V.frame.2),
-          ← Matrix.map_mul, hγ]) (X := M.2 - M.2ᴴ) (by simp)
-    simpa only [Subgroup.coe_mul, Prod.snd_mul, adelicCenter_snd, Matrix.mul_sub,
-      Matrix.sub_mul, conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
-      adelicUnitaryGroup.coe_finitePart, MulEquiv.subgroupCongr_apply] using congrArg Subtype.val h
+  refine D.mul_adelicCenter_of_mul_k
+    (a := (a.map (algebraMap E (InfiniteAdeleRing E)), a.map (algebraMap E 𝔸ᶠ[E]))) ?_ ?_ M
+  · rw [← adelicUnitaryGroup.coe_infinitePart, FramedHermitianSpace.infinitePart_rationalEmbedding,
+      FramedHermitianSpace.coe_infiniteRationalEmbedding, infiniteSplitting_k]
+    simp only [Units.val_mul, coe_units_inv, GeneralLinearGroup.val_map_apply,
+      Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units V.frame.1),
+      ← Matrix.map_mul, hγ]
+  · rw [← adelicUnitaryGroup.coe_finitePart, FramedHermitianSpace.finitePart_rationalEmbedding,
+      FramedHermitianSpace.coe_finiteRationalEmbedding, finiteSplitting_k]
+    simp only [Units.val_mul, coe_units_inv, GeneralLinearGroup.val_map_apply,
+      Matrix.mul_assoc, mul_nonsing_inv_cancel_left _ _ (isUnits_det_units V.frame.2),
+      ← Matrix.map_mul, hγ]
 
 variable {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
   {s₁ : n₁ → ℤˣ} {s₂ : n₂ → ℤˣ} {V₁ : FramedHermitianSpace E s₁} {V₂ : FramedHermitianSpace E s₂}
@@ -973,10 +977,14 @@ theorem adelicCenter_mem_frameStabilizer_of_lCoord_mul_k {q : Type*} [Fintype q]
     (M : Matrix q q (InfiniteAdeleRing E) × Matrix q q 𝔸ᶠ[E]) :
     D₁.adelicCenter M ∈ D.frameStabilizer e := by
   refine D.mem_frameStabilizer_of_mul_k ?_ ?_ e
-  · rw [adelicCenter_fst, val_shear, infiniteSplitting_lCoord, infiniteSplitting_k D]
-    simp [Matrix.add_mul, Matrix.mul_assoc, ← Matrix.map_mul, h]
-  · rw [adelicCenter_snd, val_shear, finiteSplitting_lCoord, finiteSplitting_k D]
-    simp [Matrix.add_mul, Matrix.mul_assoc, ← Matrix.map_mul, h]
+  · rw [adelicCenter_fst]
+    refine shear_mul_of_lCoord_mul_eq_zero _ _ _ ?_
+    rw [infiniteSplitting_lCoord, infiniteSplitting_k]
+    simp [Matrix.mul_assoc, ← Matrix.map_mul, h]
+  · rw [adelicCenter_snd]
+    refine shear_mul_of_lCoord_mul_eq_zero _ _ _ ?_
+    rw [finiteSplitting_lCoord, finiteSplitting_k]
+    simp [Matrix.mul_assoc, ← Matrix.map_mul, h]
 
 /-- If `ι u` is the frame of a splitting `A` of the same space, then the line shifts `n_u(a)` of `D`
 fix it, so they fix its multiple by every adele `e`. -/
@@ -985,24 +993,17 @@ theorem adelicLineShift_mem_frameStabilizer {u : Matrix n₀ Unit E}
     (a : Matrix Unit p (InfiniteAdeleRing E) × Matrix Unit p 𝔸ᶠ[E]) :
     D.adelicLineShift hj u a ∈ A.frameStabilizer e := by
   have hu := D.conjTranspose_mul_core_mul_eq_zero_of_k_eq hA
-  -- `n(c, 0)` moves `ι` by `k c* ε`, and `c* ε x₀⁻¹ u = 0` for `c = x₀⁻¹ u a`
   refine A.mem_frameStabilizer_of_mul_k ?_ ?_ e
   · have hk : A.infiniteSplitting.k = D.infiniteSplitting.ι *
         ((V₀.frame.1 : Matrix n₀ n₀ (InfiniteAdeleRing E))⁻¹ * u.map (algebraMap E _)) := by
       simp [hA, Matrix.mul_assoc, Matrix.map_mul]
-    have h := conjTranspose_inv_frame_fst_mul_diagonal_mul_eq_zero hu
-    rw [adelicLineShift_def, adelicUnipotent_fst, hk, ← Matrix.mul_assoc, unipotent_mul_ι,
-      Matrix.add_mul, conjTranspose_mul _ a.1]
-    simp only [Matrix.mul_assoc] at h ⊢
-    rw [h, Matrix.mul_zero, Matrix.mul_zero, add_zero]
+    rw [D.adelicLineShift_fst hj u (conjTranspose_inv_frame_fst_mul_diagonal_mul_eq_zero hu), hk,
+      lineShift_mul_ι_mul]
   · have hk : A.finiteSplitting.k = D.finiteSplitting.ι *
         ((V₀.frame.2 : Matrix n₀ n₀ 𝔸ᶠ[E])⁻¹ * u.map (algebraMap E _)) := by
       simp [hA, Matrix.mul_assoc, Matrix.map_mul]
-    have h := conjTranspose_inv_frame_snd_mul_eq_zero hu
-    rw [adelicLineShift_def, adelicUnipotent_snd, hk, ← Matrix.mul_assoc, unipotent_mul_ι,
-      Matrix.add_mul, conjTranspose_mul _ a.2]
-    simp only [Matrix.mul_assoc] at h ⊢
-    rw [h, Matrix.mul_zero, Matrix.mul_zero, add_zero]
+    rw [D.adelicLineShift_snd hj u (conjTranspose_inv_frame_snd_mul_eq_zero hu), hk,
+      lineShift_mul_ι_mul]
 
 /-- **The centre along a frame with one more column.** Let `u` be a column of the core of `D`, and
 let `A` and `C` be splittings of the same space with frames `ι u` and `(ι u, k)`. Then
