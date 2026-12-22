@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Euclidean.LastCoordinate
 public import TauCeti.Analysis.PDE.GreenFunction.HalfSpace.Basic
 import TauCeti.Analysis.InnerProductSpace.OrthogonalLast
 import TauCeti.Analysis.PDE.PoissonIntegral.HalfSpace
@@ -77,14 +78,14 @@ theorem euclideanPoissonKernel_neg_right (t : ℝ) (x : EuclideanSpace ℝ (Fin 
 theorem euclideanPoissonKernel_nonneg {t : ℝ} (ht : 0 ≤ t) (x : EuclideanSpace ℝ (Fin n)) :
     0 ≤ euclideanPoissonKernel t x := by
   rw [euclideanPoissonKernel_def]
-  have _ : 0 < Real.Gamma (((n : ℝ) + 1) / 2) := Real.Gamma_pos_of_pos (by positivity)
+  have _hΓ : 0 < Real.Gamma (((n : ℝ) + 1) / 2) := Real.Gamma_pos_of_pos (by positivity)
   positivity
 
 /-- For `t > 0`, the Euclidean Poisson kernel is strictly positive everywhere. -/
 theorem euclideanPoissonKernel_pos {t : ℝ} (ht : 0 < t) (x : EuclideanSpace ℝ (Fin n)) :
     0 < euclideanPoissonKernel t x := by
   rw [euclideanPoissonKernel_def]
-  have _ : 0 < Real.Gamma (((n : ℝ) + 1) / 2) := Real.Gamma_pos_of_pos (by positivity)
+  have _hΓ : 0 < Real.Gamma (((n : ℝ) + 1) / 2) := Real.Gamma_pos_of_pos (by positivity)
   positivity
 
 /-- Dilation scaling of the Euclidean Poisson kernel: for `t > 0`,
@@ -128,22 +129,24 @@ private theorem halfSpacePoissonKernel_eq_euclideanPoissonKernel
     ← div_eq_mul_inv]
 
 /-- The Euclidean Poisson kernel on `ℝⁿ` agrees with `TauCeti.halfSpacePoissonKernel (n + 1)`
-for the upper half-space with unit inward normal `eₙ`, evaluated at `(x, t)` and `(y, 0)`. -/
+for the upper half-space with unit inward normal `eₙ`, evaluated at
+`EuclideanSpace.snocLinearIsometryEquiv n (WithLp.toLp 2 (t, x))` and
+`EuclideanSpace.snocLinearIsometryEquiv n (WithLp.toLp 2 (0, y))`. -/
 theorem euclideanPoissonKernel_eq_halfSpacePoissonKernel (t : ℝ)
     (x y : EuclideanSpace ℝ (Fin n)) :
     euclideanPoissonKernel t (x - y) =
       halfSpacePoissonKernel (n + 1) ⟨EuclideanSpace.single (Fin.last n) 1, by simp⟩
-        (WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) x.ofLp t))
-        (WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) y.ofLp 0)) := by
-  let p := WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) x.ofLp t)
-  let q := WithLp.toLp 2 (Fin.snoc (α := fun _ ↦ ℝ) y.ofLp 0)
-  have hinner : ⟪EuclideanSpace.single (Fin.last n) (1 : ℝ), p⟫ = t := by
-    rw [EuclideanSpace.inner_single_left]; simp [p]
-  have hnorm : ‖q - p‖ ^ 2 = t ^ 2 + ‖x - y‖ ^ 2 := by
-    rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq, Fin.sum_univ_castSucc]
-    simp only [p, q, PiLp.sub_apply, Fin.snoc_castSucc, Fin.snoc_last, Real.norm_eq_abs, sq_abs,
-      zero_sub, neg_sq]
-    rw [add_comm]; congr 1; exact Finset.sum_congr rfl fun i _ ↦ by ring
+        (EuclideanSpace.snocLinearIsometryEquiv n (WithLp.toLp 2 (t, x)))
+        (EuclideanSpace.snocLinearIsometryEquiv n (WithLp.toLp 2 (0, y))) := by
+  have hinner : ⟪EuclideanSpace.single (Fin.last n) (1 : ℝ),
+      EuclideanSpace.snocLinearIsometryEquiv n (WithLp.toLp 2 (t, x))⟫ = t := by
+    rw [EuclideanSpace.inner_single_left, EuclideanSpace.snocLinearIsometryEquiv_apply_last]
+    simp
+  have hnorm : ‖EuclideanSpace.snocLinearIsometryEquiv n (WithLp.toLp 2 (0, y)) -
+      EuclideanSpace.snocLinearIsometryEquiv n (WithLp.toLp 2 (t, x))‖ ^ 2 =
+        t ^ 2 + ‖x - y‖ ^ 2 := by
+    rw [← map_sub, LinearIsometryEquiv.norm_map, WithLp.prod_norm_sq_eq_of_L2]
+    simp [norm_sub_rev]
   exact (halfSpacePoissonKernel_eq_euclideanPoissonKernel hinner hnorm).symm
 
 /-- For every `t > 0`, the Euclidean Poisson kernel has total mass `1`. -/
@@ -171,7 +174,7 @@ theorem integral_euclideanPoissonKernel {t : ℝ} (ht : 0 < t) :
     integral_halfSpacePoissonKernel e (hinner.symm ▸ ht)]
 
 /-- For every `t`, the Euclidean Poisson kernel `P_t` is integrable on `ℝⁿ`. -/
-@[simp]
+@[simp, fun_prop]
 theorem integrable_euclideanPoissonKernel (t : ℝ) :
     Integrable (euclideanPoissonKernel t : EuclideanSpace ℝ (Fin n) → ℝ) := by
   rcases lt_trichotomy t 0 with ht | rfl | ht
