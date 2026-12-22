@@ -57,9 +57,9 @@ makes a place from the remaining data.
 * `TauCeti.HermitianPlace.IsFinitePlace.integral_indicator_mul_ψ`: the indicator function of `O` is
   its own transform.
 * `TauCeti.HermitianPlace.isFinitePlace_ofIntegers`: `ofIntegers` is a finite place.
-* `TauCeti.HermitianPlace.exists_isAddHaarMeasure_map_prod_eq_volume`: the measure on the skew
-  elements exists, so that `TauCeti.HermitianPlace.exists_isFinitePlace` makes a finite place from
-  the integers, `τ`, `δ` and the character alone.
+* `TauCeti.HermitianPlace.exists_isFinitePlace`: under the same conditions on `O`, `τ`, `δ`, the
+  character and the units of `A`, there is a finite place with these data, without a given measure
+  on the skew elements.
 
 ## References
 
@@ -249,25 +249,6 @@ section Exists
 
 variable [ContinuousStar A] [T2Space A] [SecondCountableTopology A] [BorelSpace A]
   [(volume : Measure A).IsAddHaarMeasure]
-
-/-- Let `τ + star τ = 1`, and let `δ` be a skew unit. There is a Haar measure `ν` on the skew
-elements such that `(a, b) ↦ τδ⁻¹a + b` carries `ν × ν` to the volume. -/
-theorem exists_isAddHaarMeasure_map_prod_eq_volume {τ : A} (hτ : τ + star τ = 1) {δ : Aˣ}
-    (hδ : star (δ : A) = -δ) : ∃ ν : Measure (skewAdjoint A), ν.IsAddHaarMeasure ∧
-      (ν.prod ν).map (fun p ↦ τ * ↑δ⁻¹ * ↑p.1 + ↑p.2) = volume := by
-  let e := skewAdjoint.prodEquiv hτ hδ
-  let ν₀ : Measure (skewAdjoint A) := Measure.addHaar
-  have h_haar : ((ν₀.prod ν₀).map e).IsAddHaarMeasure := e.isAddHaarMeasure_map _
-  -- the image of `ν₀ × ν₀` is a multiple `c` of the volume; divide `ν₀` by `√c`
-  let c : ℝ≥0 := Measure.addHaarScalarFactor (volume : Measure A) ((ν₀.prod ν₀).map e)
-  have hc : (volume : Measure A) = c • (ν₀.prod ν₀).map e :=
-    Measure.isAddLeftInvariant_eq_smul _ _
-  have hc₀ : c ≠ 0 := (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure _ _).ne'
-  refine ⟨NNReal.sqrt c • ν₀, .nnreal_smul _ (by simpa using hc₀), ?_⟩
-  have h_prod : (NNReal.sqrt c • ν₀).prod (NNReal.sqrt c • ν₀) = c • ν₀.prod ν₀ := by
-    rw [Measure.prod_smul_left, Measure.prod_smul_right, smul_smul, NNReal.mul_self_sqrt]
-  rw [h_prod, Measure.map_smul _ (by fun_prop), ← funext (skewAdjoint.prodEquiv_apply hτ hδ)]
-  exact hc.symm
 
 /-- **A finite place from its integers.** Let `O` be a compact open subring of volume one that is
 stable under the involution, is a valuation pair in `A` and is self-dual for the character `ψ`.

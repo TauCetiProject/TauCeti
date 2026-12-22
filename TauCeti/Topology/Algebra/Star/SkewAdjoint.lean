@@ -38,6 +38,12 @@ elements with elements of the ring (`skewAdjoint.prodEquiv`).
 * `TauCeti.isClosed_skewAdjoint`: the skew-adjoint elements form a closed set.
 * `skewAdjoint.instLocallyCompactSpace`, `skewAdjoint.instSecondCountableTopology`: they form a
   locally compact (resp. second countable) space when the ambient space does.
+
+## References
+
+`skewAdjoint.prodEquiv` follows the skew splitting of `New.Floors.Place` in the Lean project
+grh-lean (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/General/Measure/QuadricDisintegration.lean`.
 -/
 
 public section

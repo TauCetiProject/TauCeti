@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.HermitianPlace.Finite
 public import TauCeti.NumberTheory.NumberField.CMField.CompletionsAt
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.PiIntegers
+import Mathlib.Topology.Algebra.Valued.WithZeroMulInt
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar.NormedField
 import TauCeti.NumberTheory.LocalField.Haar.AdicCompletion
@@ -16,6 +17,7 @@ import TauCeti.NumberTheory.LocalField.Topology
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.IntegralAdeleNorm
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Borel
+import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.RootsOfUnity.Basic
 
 /-!
@@ -145,21 +147,17 @@ theorem isValuationPair_integers : (integers S).IsValuationPair :=
 theorem exists_unit_mem_integers_isTopologicallyNilpotent :
     ∃ ϖ : (CompletionsAt E S)ˣ, (ϖ : CompletionsAt E S) ∈ integers S ∧
       IsTopologicallyNilpotent (ϖ : CompletionsAt E S) := by
-  choose x hx using fun w : ↥(conjClosure S) ↦
-    @NormedField.exists_one_lt_norm _
-      (Valued.toNontriviallyNormedField (w.val.adicCompletion E) (WithZero (Multiplicative ℤ)))
-  have hx₀ (w) : x w ≠ 0 := norm_pos_iff.1 (zero_lt_one.trans (hx w))
-  let u : (∀ w : ↥(conjClosure S), w.val.adicCompletion E)ˣ :=
-    MulEquiv.piUnits.symm fun w ↦ (Units.mk0 (x w) (hx₀ w))⁻¹
-  refine ⟨Units.map (equivPi S).symm.toMonoidHom u, mem_integers.2 fun w ↦ ?_, ?_⟩
-  · have h : Valued.v (x w)⁻¹ ≤ 1 := Valued.toNormedField.norm_le_one_iff.1 <| by
-      simpa using inv_le_one_of_one_le₀ (hx w).le
-    simpa [u, mem_adicCompletionIntegers] using h
-  · have h : IsTopologicallyNilpotent (u : ∀ w : ↥(conjClosure S), w.val.adicCompletion E) :=
-      tendsto_pi_nhds.2 fun w ↦ by
-        simpa [u] using tendsto_pow_atTop_nhds_zero_of_norm_lt_one
-          (x := (x w)⁻¹) (by simpa using inv_lt_one_of_one_lt₀ (hx w))
-    exact h.map (φ := (equivPi S).symm) (continuous_equivPi_symm S)
+  choose x hx using fun w : ↥(conjClosure S) ↦ exists_unit_valued_eq_exp E w.val (-1)
+  have hx₁ (w) : Valued.v (x w : w.val.adicCompletion E) < 1 := by simp [hx, ← WithZero.exp_zero]
+  let u : (CompletionsAt E S)ˣ :=
+    Units.mapEquiv (equivPi S).symm.toMulEquiv (MulEquiv.piUnits.symm x)
+  have hu (w) : (u : CompletionsAt E S) w = x w := by simp [u]
+  refine ⟨u, mem_integers.2 fun w ↦ ?_, ?_⟩
+  · rw [hu, mem_adicCompletionIntegers]
+    exact (hx₁ w).le
+  · have h : IsTopologicallyNilpotent (equivPi S u) := tendsto_pi_nhds.2 fun w ↦ by
+      simpa [hu] using Valued.tendsto_zero_pow_of_v_lt_one (hx₁ w)
+    simpa using h.map (φ := (equivPi S).symm) (continuous_equivPi_symm S)
 
 /-! ### The Haar measure -/
 
@@ -188,7 +186,7 @@ theorem exists_locallyIntegrable_inv_distribHaarChar_le [MeasurableSpace (Comple
   have he (y : CompletionsAt E S) : e y = equivPi S y := congrFun (coe_continuousAddEquivPi S) y
   let v : (∀ w : ↥(conjClosure S), w.val.adicCompletion E)ˣ :=
     Units.map (equivPi S).toMonoidHom u
-  have hv : e u = v := he u
+  have hv : e u = v := by simp [v, he]
   have h_char := e.distribHaarChar_eq u v fun x ↦ by
     rw [he, he]
     exact map_mul (equivPi S) _ _

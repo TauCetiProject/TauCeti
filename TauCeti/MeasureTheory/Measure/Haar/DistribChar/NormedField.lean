@@ -33,7 +33,7 @@ the definition of a place (`TauCeti.HermitianPlace`).
 
 * `TauCeti.measure_closedBall_le_of_distribHaarChar_eq`: the measure of a ball of radius `ρ`.
 * `TauCeti.integrable_sqrt_inv_norm_sub_one`: `√(‖x‖⁻¹ - 1)` is integrable.
-* `TauCeti.distribHaarChar_pi_units`: the modulus of a unit of a finite product of fields.
+* `TauCeti.distribHaarChar_pi_eq_prod_nnnorm`: the modulus of a unit of a finite product of fields.
 * `TauCeti.ae_isUnit_pi`: almost every element of a finite product of fields is a unit.
 * `TauCeti.exists_locallyIntegrable_inv_distribHaarChar_le_pi`: the bound for the inverse modulus.
 
@@ -131,7 +131,7 @@ variable {ι : Type*} {K : ι → Type*} [∀ i, NormedField (K i)]
 
 /-- On a finite product of locally compact normed fields whose norms are their moduli, the modulus
 of a unit is the product of the norms of its components. -/
-theorem distribHaarChar_pi_units [Fintype ι]
+theorem distribHaarChar_pi_eq_prod_nnnorm [Fintype ι]
     (h : ∀ i, ∀ u : (K i)ˣ, distribHaarChar (K i) u = ‖(u : K i)‖₊)
     (u : (∀ i, K i)ˣ) : distribHaarChar (∀ i, K i) u = ∏ i, ‖(u : ∀ i, K i) i‖₊ := by
   let coord (i : ι) : (∀ i, K i)ˣ →* (K i)ˣ := Units.map (Pi.evalRingHom K i).toMonoidHom
@@ -180,7 +180,7 @@ theorem exists_locallyIntegrable_inv_distribHaarChar_le_pi [Finite ι]
       rcases le_total 1 r with hr | hr
       · nlinarith [Real.sq_sqrt (sub_nonneg.2 hr), Real.sqrt_nonneg (r - 1)]
       · nlinarith [Real.sqrt_nonneg (r - 1)]
-    rw [distribHaarChar_pi_units h, ← NNReal.coe_le_coe]
+    rw [distribHaarChar_pi_eq_prod_nnnorm h, ← NNReal.coe_le_coe]
     push_cast
     rw [← Finset.prod_inv_distrib, Real.norm_eq_abs, sq_abs, ← Finset.prod_pow]
     gcongr with i

@@ -14,6 +14,7 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.DistribChar
 public import Mathlib.MeasureTheory.Measure.Prod
 public import TauCeti.Algebra.Star.SelfAdjoint
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import Mathlib.Topology.Instances.Matrix
 import TauCeti.MeasureTheory.Group.Arithmetic
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
@@ -67,6 +68,8 @@ measure by `TauCeti.HermitianPlace.isAddHaarMeasure_volume`.
   multiplication by a self-adjoint unit, giving the affine skew-splitting change-of-variables
   formula for `volume`, and bounding `P.ν S ^ 2` from the volume of a set containing a translate
   of `S ×ˢ S` under `u * skewSplitEquiv`.
+* `TauCeti.HermitianPlace.exists_isAddHaarMeasure_map_prod_eq_volume`: conversely, when `volume` is
+  a Haar measure, the measure `ν` of a place exists for every `τ` of trace one and skew unit `δ`.
 * `TauCeti.HermitianPlace.sigmaFinite_volume`: `volume` is σ-finite.
 * `TauCeti.HermitianPlace.map_mulVec_volume`: a matrix with unit determinant, on `A^ι` for any
   finite type `ι`, scales Haar measure by the inverse modulus of its determinant.
@@ -251,6 +254,27 @@ theorem measurePreserving_skewSplitEquiv [ContinuousStar A] [MeasurableAdd₂ A]
   rw [funext P.skewSplitEquiv_apply]
   exact ⟨((measurable_subtypeVal.comp measurable_fst).const_mul _).add
     (measurable_subtypeVal.comp measurable_snd), P.map_prod_ν⟩
+
+/-- Let `τ + star τ = 1`, and let `δ` be a skew unit. There is a Haar measure `ν` on the skew
+elements such that `(a, b) ↦ τδ⁻¹a + b` carries `ν × ν` to the volume. -/
+theorem exists_isAddHaarMeasure_map_prod_eq_volume [ContinuousStar A] [T2Space A]
+    [SecondCountableTopology A] [BorelSpace A] [(volume : Measure A).IsAddHaarMeasure] {τ : A}
+    (hτ : τ + star τ = 1) {δ : Aˣ} (hδ : star (δ : A) = -δ) :
+    ∃ ν : Measure (skewAdjoint A), ν.IsAddHaarMeasure ∧
+      (ν.prod ν).map (fun p ↦ τ * ↑δ⁻¹ * ↑p.1 + ↑p.2) = volume := by
+  let e := skewAdjoint.prodEquiv hτ hδ
+  let ν₀ : Measure (skewAdjoint A) := Measure.addHaar
+  have h_haar : ((ν₀.prod ν₀).map e).IsAddHaarMeasure := e.isAddHaarMeasure_map _
+  -- the image of `ν₀ × ν₀` is a multiple `c` of the volume; divide `ν₀` by `√c`
+  let c : ℝ≥0 := Measure.addHaarScalarFactor (volume : Measure A) ((ν₀.prod ν₀).map e)
+  have hc : (volume : Measure A) = c • (ν₀.prod ν₀).map e :=
+    Measure.isAddLeftInvariant_eq_smul _ _
+  have hc₀ : c ≠ 0 := (Measure.addHaarScalarFactor_pos_of_isAddHaarMeasure _ _).ne'
+  refine ⟨NNReal.sqrt c • ν₀, .nnreal_smul _ (by simpa using hc₀), ?_⟩
+  have h_prod : (NNReal.sqrt c • ν₀).prod (NNReal.sqrt c • ν₀) = c • ν₀.prod ν₀ := by
+    rw [Measure.prod_smul_left, Measure.prod_smul_right, smul_smul, NNReal.mul_self_sqrt]
+  rw [h_prod, Measure.map_smul _ (by fun_prop), ← funext (skewAdjoint.prodEquiv_apply hτ hδ)]
+  exact hc.symm
 
 include P in
 /-- On a second-countable Hausdorff Borel space with continuous `star`, `volume` is an additive

@@ -247,6 +247,16 @@ theorem continuousAddEquivPi_apply (y : CompletionsAt E S) (w : ↥(conjClosure 
     continuousAddEquivPi S y w = y w :=
   equivPi_apply y w
 
+/-- As a function, the inverse of `continuousAddEquivPi S` is the inverse of `equivPi S`. -/
+theorem coe_continuousAddEquivPi_symm :
+    ⇑(continuousAddEquivPi (E := E) S).symm = (equivPi S).symm :=
+  (rfl)
+
+@[simp]
+theorem continuousAddEquivPi_symm_apply (y : ∀ w : ↥(conjClosure S), w.val.adicCompletion E)
+    (w : ↥(conjClosure S)) : (continuousAddEquivPi S).symm y w = y w :=
+  equivPi_symm_apply y w
+
 /-- `E_T` is locally compact, being a finite product of locally compact fields. -/
 instance instLocallyCompactSpace : LocallyCompactSpace (CompletionsAt E S) :=
   have := (finite_conjClosure S).to_subtype
