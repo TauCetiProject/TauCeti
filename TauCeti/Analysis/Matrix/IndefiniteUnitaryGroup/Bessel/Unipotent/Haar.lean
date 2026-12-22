@@ -21,6 +21,7 @@ public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Bessel
 public import TauCeti.Topology.Algebra.UnitaryGroup
 public import TauCeti.Topology.Bases
 public import TauCeti.Topology.MetricSpace.Polish.Matrix
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.Unimodular
 
 /-!
 # Haar measures on the unipotent Bessel groups `U⁰ ⊆ U`, with orbit cutoffs
@@ -77,8 +78,6 @@ in the coordinates `(u, h) ↦ u ι(h)`, is invariant under inversion.
 * `TauCeti.isMulRightInvariant_of_isHaarMeasure_besselU`,
   `TauCeti.isInvInvariant_of_isHaarMeasure_besselU`: every Haar measure on `U` is right invariant
   and invariant under inversion.
-* `TauCeti.regular_of_isHaarMeasure_of_isClosed_unitaryGroupOf`: Haar measures on a closed
-  subgroup of the unitary group of an invertible complex matrix are regular.
 * `TauCeti.hasOrbitCutoff_of_isHaarMeasure_besselU`: the action of `U` on `G_N` by left
   multiplication has an orbit cutoff for every Haar measure on `U`.
 * `TauCeti.measurePreserving_semidirectGraphAction_splitInclusion_besselU0Volume`: conjugation by
@@ -209,29 +208,6 @@ instance hasOrbitCutoff_besselU0Volume
 
 end BesselU0
 
-/-! ### Regularity of Haar measures on closed subgroups -/
-
-section Regular
-
-variable {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
-  {V : Subgroup (unitaryGroupOf A)} [IsClosed (V : Set (unitaryGroupOf A))]
-  [MeasurableSpace V] [BorelSpace V]
-
-/-- Haar measures on a closed subgroup `V` of the unitary group of an invertible complex matrix `A`,
-such as `U` or `U⁰`, are regular, as `V` is metrizable and σ-compact. -/
-theorem regular_of_isHaarMeasure_of_isClosed_unitaryGroupOf (hA : IsUnit A) (ν : Measure V)
-    [ν.IsHaarMeasure] : ν.Regular := by
-  have : TopologicalSpace.PseudoMetrizableSpace (unitaryGroupOf A) :=
-    .subtype (X := GL n ℂ) (unitaryGroupOf A)
-  have : TopologicalSpace.PseudoMetrizableSpace V := .subtype (X := unitaryGroupOf A) V
-  have hV := (unitaryGroupOf.isClosedEmbedding_val hA).comp
-    (IsClosed.isClosedEmbedding_subtypeVal ‹IsClosed (V : Set (unitaryGroupOf A))›)
-  have : LocallyCompactSpace V := hV.locallyCompactSpace
-  have : SigmaCompactSpace V := hV.sigmaCompactSpace
-  infer_instance
-
-end Regular
-
 /-! ### Haar measures on `U` -/
 
 section BesselU
@@ -243,7 +219,7 @@ variable {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ] {N : ℂ} [NeZero
 
 /-- Haar measures on `U` are regular, as `U` is metrizable and σ-compact. -/
 instance regular_of_isHaarMeasure_besselU : ν.Regular :=
-  regular_of_isHaarMeasure_of_isClosed_unitaryGroupOf
+  unitaryGroupOf.regular_of_isHaarMeasure_of_isClosed
     (isUnit_splitGram ϱ (isUnit_middleGram (NeZero.ne N).isUnit)) ν
 
 open scoped Matrix.Norms.L2Operator in
@@ -309,7 +285,7 @@ theorem measurePreserving_semidirectGraphAction_splitInclusion_besselU0Volume
     MeasurePreserving ((besselU0 ϱ (middleGram (κ := κ) N)).semidirectGraphAction
       (splitInclusion ϱ N) splitInclusion_mem_normalizer_besselU0 h)
       (besselU0Volume ϱ κ N) (besselU0Volume ϱ κ N) := by
-  have := regular_of_isHaarMeasure_of_isClosed_unitaryGroupOf
+  have := unitaryGroupOf.regular_of_isHaarMeasure_of_isClosed
     (isUnit_splitGram ϱ (isUnit_middleGram (NeZero.ne N).isUnit)) (besselU0Volume ϱ κ N)
   have : LocallyCompactSpace (besselU0 ϱ (middleGram (κ := κ) N)) :=
     (isClosed_besselU0 (middleGram (κ := κ) N)).isClosedEmbedding_subtypeVal.locallyCompactSpace
@@ -329,9 +305,7 @@ theorem measurePreserving_semidirectGraphAction_inv_inv_besselU0Volume_prod
       ((besselU0Volume ϱ κ N).prod μ) ((besselU0Volume ϱ κ N).prod μ) := by
   refine Subgroup.measurePreserving_semidirectGraphAction_inv_inv_prod ?_
     measurePreserving_semidirectGraphAction_splitInclusion_besselU0Volume
-  refine Continuous.measurable (continuous_induced_rng.2 ?_)
-  simp only [Function.comp_def, Subgroup.semidirectGraphAction_apply_val]
-  fun_prop
+  exact (Subgroup.continuous_semidirectGraphAction _ (continuous_splitInclusion ϱ N)).measurable
 
 end BesselU0Conj
 

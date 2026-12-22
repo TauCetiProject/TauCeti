@@ -20,6 +20,8 @@ which is invariant on both sides.
 
 * `Matrix.unitaryGroupOf.isMulRightInvariant_of_isHaarMeasure`: a Haar measure on `U(A)` is right
   invariant.
+* `Matrix.unitaryGroupOf.regular_of_isHaarMeasure_of_isClosed`: for invertible `A`, a Haar measure
+  on a closed subgroup of `U(A)` is regular.
 -/
 
 public section
@@ -29,7 +31,22 @@ open MeasureTheory Measure
 namespace Matrix.unitaryGroupOf
 
 variable {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℂ}
-  [MeasurableSpace (unitaryGroupOf A)] [BorelSpace (unitaryGroupOf A)]
+
+/-- Haar measures on a closed subgroup `V` of the unitary group of an invertible complex matrix `A`
+are regular, as `V` is metrizable and σ-compact. -/
+theorem regular_of_isHaarMeasure_of_isClosed (hA : IsUnit A) {V : Subgroup (unitaryGroupOf A)}
+    [IsClosed (V : Set (unitaryGroupOf A))] [MeasurableSpace V] [BorelSpace V] (ν : Measure V)
+    [ν.IsHaarMeasure] : ν.Regular := by
+  have : TopologicalSpace.PseudoMetrizableSpace (unitaryGroupOf A) :=
+    .subtype (X := GL n ℂ) (unitaryGroupOf A)
+  have : TopologicalSpace.PseudoMetrizableSpace V := .subtype (X := unitaryGroupOf A) V
+  have hV := (isClosedEmbedding_val hA).comp
+    (IsClosed.isClosedEmbedding_subtypeVal ‹IsClosed (V : Set (unitaryGroupOf A))›)
+  have : LocallyCompactSpace V := hV.locallyCompactSpace
+  have : SigmaCompactSpace V := hV.sigmaCompactSpace
+  infer_instance
+
+variable [MeasurableSpace (unitaryGroupOf A)] [BorelSpace (unitaryGroupOf A)]
 
 /-- **The unitary group of an invertible hermitian matrix is unimodular**: every left Haar measure
 on it is right invariant. -/
