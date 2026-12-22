@@ -29,8 +29,8 @@ with an invertible derivative and with its mark off the frontier of `B`, and if
 expected number of solutions of `F t = u` in `T` with mark in `B` is at most `∫_T q t u dt`.
 
 This is the half of the Kac–Rice formula that needs no domination of the counts. The proof is the
-one of Adler and Taylor. By Kac's counting formula
-(`TauCeti.integral_bump_abs_det_fderiv_eq_ncard_levelSet`), almost surely the count equals, for
+one of Adler and Taylor. By Kac's counting formula in its lower-integral form
+(`TauCeti.lintegral_bump_abs_det_fderiv_eq_encard_levelSet`), almost surely the count equals, for
 every small `ε > 0`, the integral `N^ε = ∫_T δ_ε(F t − u) 1_B(g t) |det DF(t)| dt`, where
 `δ_ε` is the normalized indicator of the ball of radius `ε`. Fatou's lemma bounds the expected
 count by `liminf E N^ε`. By Tonelli's theorem and the kernel,
@@ -66,68 +66,6 @@ namespace TauCeti
 variable {Ω E Y : Type*} [MeasurableSpace Ω] [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] [TopologicalSpace Y]
   [MeasurableSpace Y] [OpensMeasurableSpace Y]
-
-omit [MeasurableSpace Y] [OpensMeasurableSpace Y] in
-/-- The integral of Kac's counting formula, as a lower integral: for `ε > 0`, the real integral
-`∫_T |B(u, ε)|⁻¹ 1_{B(u, ε)}(F t) 1_B(g t) |det DF(t)| dt` of a `C¹` map `F` and a continuous mark
-`g` is `|B(u, ε)|⁻¹ ∫⁻_T 1_{B(u, ε)}(F t) |det DF(t)| 1_B(g t) dt`. -/
-private theorem ofReal_setIntegral_bump_eq {F : E → E} {g : E → Y} {T : Set E} {B : Set Y}
-    {u : E} {ε : ℝ} (hF : ContDiff ℝ 1 F) (hg : Continuous g) (hT : IsCompact T) (hB : IsOpen B)
-    (hε : 0 < ε) :
-    ENNReal.ofReal (∫ t in T, (volume.real (ball u ε))⁻¹ *
-        (ball u ε).indicator (fun _ ↦ (1 : ℝ)) (F t) * B.indicator (fun _ ↦ (1 : ℝ)) (g t) *
-          |(fderiv ℝ F t).det|) =
-      (volume (ball u ε))⁻¹ * ∫⁻ t in T, (ball u ε).indicator (fun _ ↦ (1 : ℝ≥0∞)) (F t) *
-        ENNReal.ofReal |(fderiv ℝ F t).det| * B.indicator (fun _ ↦ (1 : ℝ≥0∞)) (g t) := by
-  have hpos : 0 < volume (ball u ε) := measure_ball_pos volume u hε
-  have hfin : volume (ball u ε) ≠ ∞ := measure_ball_lt_top.ne
-  have hcinv : ENNReal.ofReal (volume.real (ball u ε))⁻¹ = (volume (ball u ε))⁻¹ := by
-    rw [measureReal_def, ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos hpos.ne' hfin),
-      ENNReal.ofReal_toReal hfin]
-  set c := (volume.real (ball u ε))⁻¹
-  have hc : 0 ≤ c := inv_nonneg.2 measureReal_nonneg
-  have hdet : Continuous fun t ↦ |(fderiv ℝ F t).det| :=
-    (ContinuousLinearMap.continuous_det.comp (hF.continuous_fderiv one_ne_zero)).abs
-  have hmF : Measurable fun t ↦ (ball u ε).indicator (fun _ ↦ (1 : ℝ)) (F t) :=
-    (measurable_const.indicator measurableSet_ball).comp hF.continuous.measurable
-  -- The indicator of `B` along `g` is the indicator of the open set `g ⁻¹' B`.
-  have hmg : Measurable fun t ↦ B.indicator (fun _ ↦ (1 : ℝ)) (g t) :=
-    measurable_const.indicator (hB.preimage hg).measurableSet
-  -- The integrand is bounded by the integrable function `c |det DF|` on the compact set `T`.
-  have hint : IntegrableOn (fun t ↦ c * (ball u ε).indicator (fun _ ↦ (1 : ℝ)) (F t) *
-      B.indicator (fun _ ↦ (1 : ℝ)) (g t) * |(fderiv ℝ F t).det|) T := by
-    refine Integrable.mono' ((hdet.continuousOn.integrableOn_compact hT).const_mul c)
-      (((measurable_const.mul hmF).mul hmg).mul hdet.measurable).aestronglyMeasurable
-      (.of_forall fun t ↦ ?_)
-    by_cases h₁ : F t ∈ ball u ε <;> by_cases h₂ : g t ∈ B <;>
-      simp [h₁, h₂, abs_of_nonneg hc, mul_nonneg hc (abs_nonneg _)]
-  have hnn : ∀ t, 0 ≤ c * (ball u ε).indicator (fun _ ↦ (1 : ℝ)) (F t) *
-      B.indicator (fun _ ↦ (1 : ℝ)) (g t) * |(fderiv ℝ F t).det| := fun t ↦
-    mul_nonneg (mul_nonneg (mul_nonneg hc (indicator_nonneg (fun _ _ ↦ zero_le_one) _))
-      (indicator_nonneg (fun _ _ ↦ zero_le_one) _)) (abs_nonneg _)
-  rw [ofReal_integral_eq_lintegral_ofReal hint (.of_forall hnn),
-    ← lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 hpos.ne')]
-  refine setLIntegral_congr_fun hT.measurableSet fun t _ ↦ ?_
-  by_cases h₁ : F t ∈ ball u ε <;> by_cases h₂ : g t ∈ B <;>
-    simp [h₁, h₂, ENNReal.ofReal_mul hc, hcinv]
-
-omit [MeasurableSpace Y] [OpensMeasurableSpace Y] in
-/-- Kac's counting formula for a `C¹` map, in the form of a lower integral: under the regularity
-hypothesis at the level `u`, for every small `ε > 0` the number of solutions of `F t = u` in `T`
-with mark in `B` is `|B(u, ε)|⁻¹ ∫⁻_T 1_{B(u, ε)}(F t) |det DF(t)| 1_B(g t) dt`. -/
-private theorem eventually_bump_eq_encard {F : E → E} {g : E → Y} {T : Set E} {B : Set Y} {u : E}
-    (hF : ContDiff ℝ 1 F) (hg : Continuous g) (hT : IsCompact T) (hB : IsOpen B)
-    (hreg : ∀ t ∈ T, F t = u → t ∈ interior T ∧ g t ∉ frontier B ∧ (fderiv ℝ F t).det ≠ 0) :
-    ∀ᶠ ε in 𝓝[>] (0 : ℝ), (volume (ball u ε))⁻¹ * ∫⁻ t in T,
-        (ball u ε).indicator (fun _ ↦ (1 : ℝ≥0∞)) (F t) * ENNReal.ofReal |(fderiv ℝ F t).det| *
-          B.indicator (fun _ ↦ 1) (g t) =
-      ({t ∈ T | F t = u ∧ g t ∈ B}.encard : ℝ≥0∞) := by
-  obtain ⟨hfin, hev⟩ := integral_bump_abs_det_fderiv_eq_ncard_levelSet hT hF.continuous.continuousOn
-    hF.contDiffOn hg.continuousOn hreg
-  filter_upwards [hev, self_mem_nhdsWithin] with ε hε hε0
-  rw [← ofReal_setIntegral_bump_eq hF hg hT hB hε0, hε, ENNReal.ofReal_natCast,
-    ← (hfin.subset (t := {t ∈ T | F t = u ∧ g t ∈ B}) fun t ht ↦ ⟨ht.1, ht.2.1⟩).cast_ncard_eq,
-    ENat.toENNReal_coe]
 
 omit [TopologicalSpace Y] [OpensMeasurableSpace Y] in
 /-- Joint measurability of the integrand of Kac's counting formula in the point and the sample. -/
@@ -212,7 +150,8 @@ theorem lintegral_encard_levelSet_le_of_abs_det_fderiv {P : Measure Ω} [SFinite
           ENNReal.ofReal |(fderiv ℝ (fun s ↦ F s ω) t).det| * B.indicator (fun _ ↦ 1) (g t ω))
         (𝓝[>] 0) := by
     filter_upwards [hreg] with ω hω
-    rw [liminf_congr (eventually_bump_eq_encard (hF ω) (hg ω) hT hB hω), liminf_const]
+    rw [liminf_congr (lintegral_bump_abs_det_fderiv_eq_encard_levelSet (hF ω) (hg ω) hT hB hω),
+      liminf_const]
   -- Fatou's lemma, then the means of the `N^ε` are averages of `v ↦ ∫_T q t v dt` over balls.
   calc ∫⁻ ω, ({t ∈ T | F t ω = u ∧ g t ω ∈ B}.encard : ℝ≥0∞) ∂P
       = _ := lintegral_congr_ae hpath
