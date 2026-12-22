@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteIdeal
-public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.FiniteAdele
-public import TauCeti.NumberTheory.NumberField.LocalGlobal.Semilocal.GaloisAction
+public import TauCeti.NumberTheory.NumberField.Global.Ideles.Transport
 public import Mathlib.GroupTheory.OrderOfElement
 public import TauCeti.RingTheory.DedekindDomain.PrimesAbove
 import TauCeti.Algebra.Algebra.Equiv
+import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
+import TauCeti.RingTheory.DedekindDomain.HeightOneSpectrumAction
 
 /-!
 # Galois action on ideles, idele classes and `S`-ideles
@@ -23,6 +24,10 @@ the adeles, so that they do not compete with other actions on these groups. A fi
 `e : L ≃+* M` transports idele classes, `C_L ≃* C_M` (`ideleClassEquiv`), and for a
 `K`-isomorphism this transport carries the action of `Aut(L/K)` to that of `Aut(M/K)` along
 conjugation by `e` (`ideleClassEquiv_smul`).
+
+If `σ` carries the finite place `w` of `L` to the finite place `w'`, then the coordinate of `σ • x`
+at `w'` is the coordinate of `x` at `w`, transported along the isomorphism `L_w ≃ L_{w'}` that
+extends `σ` (`IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_smul`).
 
 These actions are continuous. Transport of idele classes along a field isomorphism is a
 homeomorphism, since it is induced by the continuous transport of adeles, and the action of
@@ -55,6 +60,9 @@ from that of the `S`-ideles and the `S`-units.
 
 * `TauCeti.GlobalNumberFields.smul_unitEmbedding`: the action on principal ideles is the action
   on `Lˣ`.
+* `IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_smul`: the finite coordinates of `σ • x`.
+* `IsDedekindDomain.HeightOneSpectrum.smul_ofAdicCompletion`: `σ` sends an idele concentrated at
+  one finite place to an idele concentrated at the image of this place.
 * `TauCeti.GlobalNumberFields.ideleClassEquiv_smul`: transport of idele classes along a
   `K`-isomorphism is Galois equivariant.
 * `TauCeti.GlobalNumberFields.isHomeomorph_ideleClassEquiv`: transport of idele classes along a
@@ -79,7 +87,7 @@ public section
 noncomputable section
 
 open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum NumberField
-open scoped AdeleGaloisAction Pointwise TensorProduct
+open scoped AdeleGaloisAction Pointwise
 
 namespace TauCeti.GlobalNumberFields
 
@@ -108,6 +116,11 @@ it is written elsewhere. -/
 theorem idele_smul_def (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
     σ • x = Units.map (adeleGaloisAction K L σ) x :=
   Units.ext (coe_idele_smul σ x)
+
+/-- The Galois action of `σ` on an idele is the transport along the field automorphism `σ`. -/
+theorem idele_smul_eq_unitsMap_adeleEquiv (σ : L ≃ₐ[K] L) (x : IdeleGroup (𝓞 L) L) :
+    σ • x = Units.map (adeleEquiv L L σ.toRingEquiv).toMonoidHom x :=
+  Units.ext <| (coe_idele_smul σ x).trans (adeleGaloisAction_apply K L σ _)
 
 /-- The finite part of `σ • x` is the image of the finite part of `x` under the Galois action on
 finite adeles. -/
@@ -226,6 +239,45 @@ theorem prod_range_units_map_finiteAdeleGaloisAction_eq_one_iff (σ : L ≃ₐ[K
   rw [Units.ext_iff, Units.coe_prod, Units.val_one]
   simp only [Units.coe_map, MonoidHom.coe_ofClass, finiteAdeleGaloisAction_apply,
     AlgEquiv.toRingEquiv_pow, AlgEquiv.orderOf_toRingEquiv]
+
+/-! ### Coordinates of a conjugate idele at the finite places -/
+
+section FiniteCoord
+
+variable (σ : L ≃ₐ[K] L) {w w' : HeightOneSpectrum (𝓞 L)}
+  (h : ∀ a, w'.valuation L (σ a) = w.valuation L a)
+
+/-- **Coordinates of a conjugate idele.** If `σ` carries the valuation of `w` to the valuation of
+`w'`, then the coordinate of `σ • x` at `w'` is the coordinate of `x` at `w`, transported along the
+isomorphism `L_w ≃ L_{w'}` that extends `σ`. -/
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.ideleFiniteCoord_smul
+    (x : IdeleGroup (𝓞 L) L) :
+    w'.ideleFiniteCoord (σ • x) =
+      Units.map (adicCompletionCongr w w' σ.toRingEquiv h).toMonoidHom (w.ideleFiniteCoord x) := by
+  rw [idele_smul_eq_unitsMap_adeleEquiv, ideleFiniteCoord_unitsMap_adeleEquiv]
+
+include h in
+/-- If `σ` carries the valuation of `w` to the valuation of `w'`, then the coordinate of `σ • x`
+at `w'` has the valuation of the coordinate of `x` at `w`. -/
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.valued_ideleFiniteCoord_smul
+    (x : IdeleGroup (𝓞 L) L) :
+    Valued.v (w'.ideleFiniteCoord (σ • x) : w'.adicCompletion L) =
+      Valued.v (w.ideleFiniteCoord x : w.adicCompletion L) := by
+  rw [idele_smul_eq_unitsMap_adeleEquiv]
+  exact valued_ideleFiniteCoord_unitsMap_adeleEquiv _ h x
+
+/-- **Conjugating a local idele.** If `σ` carries the valuation of `w` to the valuation of `w'`,
+then `σ` sends the idele with coordinate `u` at `w` and `1` elsewhere to the idele with the
+transported coordinate at `w'` and `1` elsewhere. -/
+theorem _root_.IsDedekindDomain.HeightOneSpectrum.smul_ofAdicCompletion
+    (u : (w.adicCompletion L)ˣ) :
+    σ • IdeleGroup.ofAdicCompletion (𝓞 L) L w u =
+      IdeleGroup.ofAdicCompletion (𝓞 L) L w'
+        (Units.map (adicCompletionCongr w w' σ.toRingEquiv h).toMonoidHom u) := by
+  rw [idele_smul_eq_unitsMap_adeleEquiv]
+  exact unitsMap_adeleEquiv_ofAdicCompletion _ h u
+
+end FiniteCoord
 
 /-! ### Transport of idele classes along field isomorphisms -/
 
@@ -477,50 +529,15 @@ theorem exists_mem_sIdeles_mk_eq
     ∃ x ∈ sIdeles L S, (x : IdeleClassGroup (𝓞 L) L) = c :=
   IdeleClassGroup.exists_valued_ideleFiniteCoord_eq_one_and_mk_eq hS c
 
-/-- The valuation of a component of `σ • x` is the valuation of the component of `x` at the place
-`w'` with `σ w' = w`. This is read off the semi-local components above the place of `K` below
-`w`, on which `σ` acts by `id ⊗ σ`. -/
-private theorem valued_ideleFiniteCoord_smul [NumberField K] (σ : L ≃ₐ[K] L)
-    (x : IdeleGroup (𝓞 L) L) {v : HeightOneSpectrum (𝓞 K)}
-    (w w' : {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver v.asIdeal})
-    (h : w.val.asIdeal = σ • w'.val.asIdeal) :
-    Valued.v (w.val.ideleFiniteCoord (σ • x) : w.val.adicCompletion L) =
-      Valued.v (w'.val.ideleFiniteCoord x : w'.val.adicCompletion L) := by
-  have hmap (z : v.adicCompletion K ⊗[K] L) :
-      Algebra.TensorProduct.map (AlgHom.id (v.adicCompletion K) (v.adicCompletion K))
-        (σ : L →ₐ[K] L) z = Algebra.TensorProduct.baseChangeAutHom (v.adicCompletion K) L σ z := by
-    induction z using TensorProduct.inductionOn with
-    | tmul a y => simp
-    | add y z hy hz => rw [map_add, map_add, hy, hz]
-  have hw := congrFun (semilocalEquiv_finiteAdeleSemilocalHom (v := v)
-    (finiteAdeleEquiv L L σ.toRingEquiv (x : AdeleRing (𝓞 L) L).2)) w
-  rw [finiteAdeleSemilocalHom_finiteAdeleEquiv, hmap, semilocalEquiv_baseChangeAutHom σ h,
-    semilocalEquiv_finiteAdeleSemilocalHom] at hw
-  rw [coe_ideleFiniteCoord, coe_idele_smul, adeleGaloisAction_apply, adeleEquiv_snd,
-    ← hw, valued_completionCongr, coe_ideleFiniteCoord]
-
 /-- **The `S`-ideles are stable under the Galois action.** Since `S` is a set of places of `K`,
 the places of `L` not above `S` are permuted by `Aut(L/K)`. -/
 theorem smul_mem_sIdeles (σ : L ≃ₐ[K] L) {x : IdeleGroup (𝓞 L) L}
     (hx : x ∈ sIdeles L S) :
     σ • x ∈ sIdeles L S := by
-  -- `K` embeds in the number field `L`, so it is a number field
-  have : CharZero K := (algebraMap K L).charZero
-  have : FiniteDimensional ℚ K :=
-    Module.Finite.of_injective (algebraMap K L).toRatAlgHom.toLinearMap
-      (algebraMap K L).injective
-  have : NumberField K := ⟨⟩
   intro w hw
-  set v := w.under (𝓞 K)
-  let w₀ : {w : HeightOneSpectrum (𝓞 L) // w.asIdeal.LiesOver v.asIdeal} := ⟨w, inferInstance⟩
-  let w' := (liesOverEquivPrimesOver (𝓞 L) v).symm (σ⁻¹ • liesOverEquivPrimesOver (𝓞 L) v w₀)
-  have h : w₀.val.asIdeal = σ • w'.val.asIdeal := by
-    simp [w', liesOverEquivPrimesOver_symm_apply, coe_smul_primesOver_ringOfIntegers,
-      liesOverEquivPrimesOver_apply, smul_inv_smul]
-  rw [valued_ideleFiniteCoord_smul σ x w₀ w' h]
-  have hv : w'.val.under (𝓞 K) = v := HeightOneSpectrum.ext (w'.property.over).symm
-  rw [mem_primesAbove_iff] at hw
-  exact hx w'.val (by rwa [mem_primesAbove_iff, hv])
+  rw [valued_ideleFiniteCoord_smul σ (w := σ⁻¹ • w)
+    (valuation_apply_eq_of_asIdeal_eq_smul σ (by rw [asIdeal_smul, smul_inv_smul]))]
+  exact hx _ (by rwa [mem_primesAbove_iff, under_smul, ← mem_primesAbove_iff])
 
 variable (L S) in
 /-- The Galois action of `Aut(L/K)` on the `S`-ideles, restricted from the action on ideles. -/

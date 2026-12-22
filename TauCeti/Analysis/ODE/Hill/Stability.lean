@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Normed.Group.Bounded
 public import TauCeti.Analysis.ODE.Hill.Floquet
 import Mathlib.Analysis.Normed.Module.Ball.Pointwise
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Topology.Instances.Real.Periodic
 
 /-!
@@ -41,6 +43,10 @@ that is when `M(λ) = ±I`; otherwise some solution grows linearly.
   solution is unbounded on `ℝ`.
 * `TauCeti.forall_hillSolution_isBounded_range_iff`: every solution is bounded on `ℝ` iff
   `Δ(λ)` is real with `|Δ(λ)| < 2`, or `M(λ) = I`, or `M(λ) = -I`.
+* `TauCeti.forall_hillSolution_zero_isBounded_range_iff`: for the zero potential and real `a`,
+  every solution of `w'' + a w = 0` is bounded on `ℝ` iff `a > 0`; the two directions are
+  `TauCeti.IsHillSolution.isBounded_range_of_zero_potential` and, for `a < 0`,
+  `TauCeti.two_lt_norm_hillDiscriminant_zero_potential` (`Δ(a) = 2 cosh (√(-a) π) > 2`).
 
 ## References
 
@@ -212,5 +218,56 @@ theorem forall_hillSolution_isBounded_range_iff (hQ : Continuous Q)
     · exact hw.isBounded_range_of_hillMonodromy_eq_smul hQ hper (s := 1) (by rw [hM, one_smul])
     · exact hw.isBounded_range_of_hillMonodromy_eq_smul hQ hper (s := -1)
         (by rw [hM, neg_one_smul])
+
+/-! ### The zero potential -/
+
+/-- For the zero potential and real `a < 0`, the discriminant `Δ(a) = 2 cosh (√(-a) π)` exceeds
+`2`. -/
+theorem two_lt_norm_hillDiscriminant_zero_potential {a : ℝ} (ha : a < 0) :
+    2 < ‖hillDiscriminant 0 a‖ := by
+  have hΔ : hillDiscriminant 0 a = (2 * Real.cosh (√(-a) * π) : ℝ) := by
+    rw [hillDiscriminant_zero_potential, Complex.sqrt_ofReal_of_nonpos ha.le, mul_right_comm,
+      Complex.cos_mul_I]
+    norm_cast
+  -- `cosh (√(-a) π) > 1` since `√(-a) π > 0`
+  have h := Real.one_lt_cosh.2 (mul_pos (Real.sqrt_pos.2 (neg_pos.2 ha)) Real.pi_pos).ne'
+  rw [hΔ, norm_real, Real.norm_of_nonneg (by positivity)]
+  linarith
+
+/-- For the zero potential and real `a > 0`, every solution of `w'' + a w = 0` is bounded on `ℝ`:
+`w x = w 0 cos (√a x) + w' 0 sin (√a x) / √a`. -/
+theorem IsHillSolution.isBounded_range_of_zero_potential {a : ℝ} (ha : 0 < a)
+    (hw : IsHillSolution 0 a w) : IsBounded (range w) := by
+  refine isBounded_iff_forall_norm_le.2 ⟨‖w 0‖ + ‖deriv w 0‖ / √a, ?_⟩
+  rintro _ ⟨x, rfl⟩
+  rw [hw.eq_add continuous_zero x, hillWI_zero_potential,
+    hillWII_zero_potential (ofReal_ne_zero.2 ha.ne'), Complex.sqrt_ofReal_of_nonneg ha.le]
+  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
+  · simpa [← ofReal_mul, ← ofReal_cos] using
+      mul_le_of_le_one_right (norm_nonneg (w 0)) (Real.abs_cos_le_one (√a * x))
+  · calc ‖deriv w 0 * (Complex.sin (√a * x) / √a)‖
+        = ‖deriv w 0‖ * |Real.sin (√a * x)| / √a := by
+          simp [← ofReal_mul, ← ofReal_sin, abs_of_pos (Real.sqrt_pos.2 ha), mul_div_assoc]
+      _ ≤ ‖deriv w 0‖ / √a := by
+          gcongr
+          exact mul_le_of_le_one_right (norm_nonneg _) (Real.abs_sin_le_one _)
+
+/-- **Stability for the zero potential.** For real `a`, every solution of `w'' + a w = 0` is
+bounded on `ℝ` iff `a > 0`. -/
+theorem forall_hillSolution_zero_isBounded_range_iff (a : ℝ) :
+    (∀ w, IsHillSolution 0 a w → IsBounded (range w)) ↔ 0 < a := by
+  refine ⟨fun h ↦ ?_, fun ha w hw ↦ hw.isBounded_range_of_zero_potential ha⟩
+  by_contra ha
+  rcases (not_lt.1 ha).eq_or_lt with rfl | ha
+  · -- the solution `w_II(x) = x` is unbounded
+    obtain ⟨C, hC⟩ := (h _ (isHillSolution_hillWII 0 _)).exists_norm_le
+    have h₁ := hC _ ⟨|C| + 1, rfl⟩
+    simp only [ofReal_zero, hillWII_zero_potential_zero, norm_real, Real.norm_eq_abs] at h₁
+    linarith [le_abs_self C, le_abs_self (|C| + 1)]
+  · -- the discriminant exceeds `2`
+    have hI := isHillSolution_hillWI 0 a
+    exact hI.not_isBounded_range_of_two_lt_norm_hillDiscriminant continuous_zero (fun _ ↦ rfl)
+      (two_lt_norm_hillDiscriminant_zero_potential ha)
+      (fun h₀ ↦ by simpa [hillWI_zero continuous_zero] using congrFun h₀ 0) (h _ hI)
 
 end TauCeti

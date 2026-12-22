@@ -56,6 +56,7 @@ is the Artin symbol of the norm of `𝔞` in `H / K`. That identity is not prove
 * `FractionalIdeal.exists_relNorm_unitOfPrime_eq_pow`: the norm of a prime `v` is a power of
   `v ∩ A`, without separability.
 * `FractionalIdeal.relNorm_relNorm`: transitivity of the norm in a tower `C / B / A`.
+* `FractionalIdeal.relNorm_extendedHom`: the norm of the extension `I B` is `I ^ [B : A]`.
 * `FractionalIdeal.absNorm_relNorm`: the norm preserves the absolute norm.
 * `ClassGroup.relNorm_mk`: the class of the norm is the class-group norm of the class.
 * `TauCeti.NumberFieldArithmetic.idealsAway_le_comap_relNorm`: fractional ideals away from the
@@ -213,11 +214,42 @@ theorem relNorm_relNorm {C M : Type*} [CommRing C] [IsDedekindDomain C] [Field M
       exact congrArg _ (Subtype.ext (by simp only [Ideal.coe_relNorm0, Ideal.relNorm_relNorm]))
   exact DFunLike.congr_fun h I
 
+/-- **Extend, then take the norm, is the `[B : A]`-th power**: the relative norm of the extension
+`I B` of an invertible fractional ideal `I` of `A` is `I ^ [B : A]`. This is the fractional-ideal
+form of `Ideal.relNorm_algebraMap`. -/
+theorem relNorm_extendedHom (I : (FractionalIdeal A⁰ K)ˣ) :
+    relNorm A K (Units.map (extendedHom L B :
+      FractionalIdeal A⁰ K →+* FractionalIdeal B⁰ L).toMonoidHom I) = I ^ Module.finrank A B := by
+  -- both sides are homomorphisms of `I`, and on integral ideals this is `Ideal.relNorm_algebraMap`
+  have h := units_hom_ext (R := A) (K := K)
+    (f := (relNorm A K).comp (Units.map (extendedHom L B :
+      FractionalIdeal A⁰ K →+* FractionalIdeal B⁰ L).toMonoidHom))
+    (g := powMonoidHom (Module.finrank A B)) fun J ↦ by
+      have hJ : Units.map (extendedHom L B :
+          FractionalIdeal A⁰ K →+* FractionalIdeal B⁰ L).toMonoidHom (mk0 K J) =
+          mk0 L (ClassGroup.extendedIdeal A B J) := by
+        refine Units.ext ?_
+        rw [Units.coe_map, coe_mk0, coe_mk0]
+        exact extendedHom_coeIdeal_eq_map L B (J : Ideal A)
+      rw [MonoidHom.comp_apply, hJ, relNorm_mk0, Ideal.relNorm0_extendedIdeal, map_pow,
+        powMonoidHom_apply]
+  exact DFunLike.congr_fun h I
+
+section AbsNorm
+
+variable [Module.Free ℤ A] [Module.Finite ℤ A] [Module.Free ℤ B] [Module.Finite ℤ B]
+
+/-- The absolute norms of fractional ideals of `A` need finite quotients, which `A` has as a
+finite `ℤ`-module. -/
+local instance : Ring.HasFiniteQuotients A := .of_module_finite ℤ A
+
+/-- The absolute norms of fractional ideals of `B` need finite quotients, which `B` has as a
+finite `ℤ`-module. -/
+local instance : Ring.HasFiniteQuotients B := .of_module_finite ℤ B
+
 /-- **The relative norm preserves the absolute norm** of an invertible fractional ideal. -/
-theorem absNorm_relNorm [Module.Free ℤ A] [Module.Finite ℤ A] [Module.Free ℤ B]
-    [Module.Finite ℤ B] (I : (FractionalIdeal B⁰ L)ˣ) :
+theorem absNorm_relNorm (I : (FractionalIdeal B⁰ L)ˣ) :
     absNorm (relNorm A K I : FractionalIdeal A⁰ K) = absNorm (I : FractionalIdeal B⁰ L) := by
-  have : Ring.HasFiniteQuotients B := .of_module_finite ℤ B
   -- both sides are homomorphisms of `I`, and on integral ideals this is `Ideal.absNorm_relNorm`
   have h := units_hom_ext (K := L)
     (f := ((absNorm : FractionalIdeal A⁰ K →*₀ ℚ) : FractionalIdeal A⁰ K →* ℚ).comp
@@ -229,6 +261,8 @@ theorem absNorm_relNorm [Module.Free ℤ A] [Module.Finite ℤ A] [Module.Free �
         coe_mk0, Ideal.coe_relNorm0]
       rw [coeIdeal_absNorm, coeIdeal_absNorm, Ideal.absNorm_relNorm]
   exact DFunLike.congr_fun h I
+
+end AbsNorm
 
 end FractionalIdeal
 

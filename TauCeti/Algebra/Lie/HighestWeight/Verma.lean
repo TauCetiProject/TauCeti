@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.Lie.HighestWeight.Maximal
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Cyclic
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Character
--- Non-public: `U(n⁻)` is a domain containing `n⁻`, used only to prove that lowering the canonical
--- generator never gives zero.
+-- Non-public: `U(n⁻)` is a domain containing `n⁻`, used only to prove that lowering a nonzero
+-- vector never gives zero.
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Domain
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Embedding
 
@@ -41,9 +41,10 @@ of `TauCeti.exists_ι_sub_algebraMap_mem_vermaIdeal_of_mem_borelSubalgebra` belo
 
 Its module structures, its canonical projection
 `TauCeti.UniversalEnvelopingAlgebra.cyclicMk`, the generation of `M(lam)` by its canonical vector
-(`TauCeti.UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top`) and the universal property
-of the quotient all come from `TauCeti/Algebra/Lie/UniversalEnveloping/Cyclic.lean`; this file
-adds what is specific to the Verma relations.
+(`TauCeti.UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top`, stated for `M(lam)` as
+`TauCeti.lieSpan_vermaGenerator_eq_top`) and the universal property of the quotient all come from
+`TauCeti/Algebra/Lie/UniversalEnveloping/Cyclic.lean`; this file adds what is specific to the
+Verma relations.
 
 ## The universal property, and nonvanishing
 
@@ -87,6 +88,7 @@ is a linear equivalence (`TauCeti.universalEnvelopingEquivVermaModule`). Through
 
 ## Main results
 
+* `TauCeti.lieSpan_vermaGenerator_eq_top`: the canonical generator generates `M(lam)`.
 * `TauCeti.lie_vermaGenerator_eq_smul` and
   `TauCeti.lie_vermaGenerator_eq_zero_of_mem_positiveNilradical`: the Cartan subalgebra acts on the
   canonical generator through `lam`, and the positive nilradical annihilates it.
@@ -111,6 +113,8 @@ is a linear equivalence (`TauCeti.universalEnvelopingEquivVermaModule`). Through
   one on `v_lam`**, the map `y ↦ y · v_lam` being a `U(n⁻)`-linear equivalence `U(n⁻) ≃ M(lam)`.
 * `TauCeti.pow_toEnd_vermaGenerator_ne_zero`: lowering `v_lam` by a nonzero element of `n⁻`, any
   number of times, never gives zero.
+* `TauCeti.VermaModule.pow_toEnd_apply_ne_zero`: more generally, a nonzero element of `n⁻` acts
+  injectively on `M(lam)`, and so does every power of it.
 * `TauCeti.irreducibleQuotientMk_surjective` and
   `TauCeti.lieSpan_irreducibleQuotientGenerator_eq_top`: every vector of `L(lam)` is the class of
   one of `M(lam)`, and the canonical generator generates `L(lam)`.
@@ -201,6 +205,11 @@ weight vector of weight `lam` exactly when it is nonzero, which is
 `TauCeti.isHighestWeightVector_vermaGenerator_iff`. -/
 noncomputable abbrev vermaGenerator : VermaModule b lam :=
   cyclicGenerator (vermaIdeal b lam)
+
+/-- **The canonical generator generates `M(lam)`** as an `L`-module. -/
+theorem lieSpan_vermaGenerator_eq_top :
+    LieSubmodule.lieSpan K L {vermaGenerator b lam} = ⊤ :=
+  lieSpan_cyclicGenerator_eq_top _
 
 /-- **The Cartan subalgebra acts on the canonical generator through `lam`.** -/
 @[simp]
@@ -327,7 +336,7 @@ instance : Nontrivial (VermaModule b lam) :=
 generalized weight spaces span it. -/
 instance instIsTriangularizableVermaModule : IsTriangularizable K H (VermaModule b lam) :=
   isTriangularizable_of_isHighestWeightVector_of_lieSpan_eq_top
-    (isHighestWeightVector_vermaGenerator b lam) (lieSpan_cyclicGenerator_eq_top _)
+    (isHighestWeightVector_vermaGenerator b lam) (lieSpan_vermaGenerator_eq_top b lam)
 
 /-! ### The Verma module is free of rank one over `U(n⁻)` -/
 
@@ -386,6 +395,30 @@ theorem pow_toEnd_vermaGenerator_ne_zero {f : L} (hf : f ∈ negativeNilradical 
     (isCompl_negativeNilradical_borelSubalgebra H b) _
     (vermaIdeal_eq_span_range_ι_sub_algebraMap b lam) hf hf0 k
 
+variable {b lam} in
+/-- **Lowering never kills a vector of a Verma module**: for a nonzero `f` in the negative
+nilradical and a nonzero `m ∈ M(lam)`, every power `f^k m` is nonzero. Through the freeness
+`U(n⁻) ≃ M(lam)` the action of `f` is left multiplication by `f` in `U(n⁻)`, a domain by
+Poincaré--Birkhoff--Witt. -/
+theorem VermaModule.pow_toEnd_apply_ne_zero {f : L} (hf : f ∈ negativeNilradical H b)
+    (hf0 : f ≠ 0) {m : VermaModule b lam} (hm : m ≠ 0) (k : ℕ) :
+    ((toEnd K L (VermaModule b lam) f) ^ k) m ≠ 0 := by
+  obtain ⟨y, rfl⟩ := (universalEnvelopingEquivVermaModule b lam).surjective m
+  have hy : y ≠ 0 := by
+    rintro rfl
+    exact hm (map_zero _)
+  set a : negativeNilradical H b := ⟨f, hf⟩
+  have key : ∀ z, universalEnvelopingEquivVermaModule b lam
+      (_root_.UniversalEnvelopingAlgebra.ι K a ^ k * z) =
+        ((toEnd K L (VermaModule b lam) f) ^ k) (universalEnvelopingEquivVermaModule b lam z) :=
+    universalEnvelopingEquivVermaModule_ι_pow_mul a k
+  have hpow : _root_.UniversalEnvelopingAlgebra.ι K a ^ k ≠ 0 := by
+    intro h
+    apply pow_toEnd_vermaGenerator_ne_zero b lam hf hf0 k
+    rw [← universalEnvelopingEquivVermaModule_one, ← key, h, zero_mul, map_zero]
+  rw [← key]
+  exact (LinearEquiv.map_ne_zero_iff _).mpr (mul_ne_zero hpow hy)
+
 /-- **The irreducible quotient `L(lam)`**: the quotient of the Verma module by the maximal
 submodule of `TauCeti/Algebra/Lie/HighestWeight/Maximal.lean`. The carrier is a definition with
 its module structures declared one by one, so that statements about `L(lam)` are made against this
@@ -413,6 +446,16 @@ noncomputable instance : LieRingModule L (irreducibleQuotient b lam) :=
 noncomputable instance : LieModule K L (irreducibleQuotient b lam) :=
   inferInstanceAs
     (LieModule K L (VermaModule b lam ⧸ maximalSubmodule H (VermaModule b lam) lam))
+
+/-- `L(lam)` is a `U(L)`-module through the canonical structure
+`TauCeti.UniversalEnvelopingAlgebra.asModule` of a Lie module. For instance, the augmentation of the
+BGG complex onto `L(lam)` is a morphism of `U(L)`-modules. -/
+noncomputable instance : Module U (irreducibleQuotient b lam) :=
+  asModule K L _
+
+/-- The `U(L)`-module structure of `L(lam)` extends its `K`-module structure. -/
+instance : IsScalarTower K U (irreducibleQuotient b lam) :=
+  isScalarTower_asModule K L _
 
 /-- **The canonical projection** `M(lam) → L(lam)`, bundled as a Lie module homomorphism, so that
 its algebraic behaviour — `map_zero`, `map_add`, `map_smul`, `map_lie` — is available from the
@@ -448,7 +491,7 @@ theorem irreducibleQuotientMk_vermaGenerator :
 theorem lieSpan_irreducibleQuotientGenerator_eq_top :
     LieSubmodule.lieSpan K L {irreducibleQuotientGenerator b lam} = ⊤ := by
   rw [← irreducibleQuotientMk_vermaGenerator]
-  exact lieSpan_apply_eq_top_of_lieSpan_eq_top (lieSpan_cyclicGenerator_eq_top _)
+  exact lieSpan_apply_eq_top_of_lieSpan_eq_top (lieSpan_vermaGenerator_eq_top b lam)
     (irreducibleQuotientMk_surjective b lam)
 
 /-- **`L(lam)` is irreducible, for every weight `lam`.** The Verma module is nonzero, so it is a
@@ -458,7 +501,7 @@ irreducible highest weight module of weight `lam`, up to isomorphism. -/
 theorem isIrreducible_irreducibleQuotient :
     LieModule.IsIrreducible K L (irreducibleQuotient b lam) :=
   isIrreducible_quotient_maximalSubmodule_of_isHighestWeightVector_of_lieSpan_eq_top
-    (isHighestWeightVector_vermaGenerator b lam) (lieSpan_cyclicGenerator_eq_top _)
+    (isHighestWeightVector_vermaGenerator b lam) (lieSpan_vermaGenerator_eq_top b lam)
 
 instance : LieModule.IsIrreducible K L (irreducibleQuotient b lam) :=
   isIrreducible_irreducibleQuotient b lam
@@ -475,7 +518,7 @@ pairwise non-isomorphic irreducibles would do. -/
 theorem isHighestWeightVector_irreducibleQuotientGenerator :
     IsHighestWeightVector b lam (irreducibleQuotientGenerator b lam) :=
   isHighestWeightVector_mk_of_isHighestWeightVector_of_lieSpan_eq_top
-    (isHighestWeightVector_vermaGenerator b lam) (lieSpan_cyclicGenerator_eq_top _)
+    (isHighestWeightVector_vermaGenerator b lam) (lieSpan_vermaGenerator_eq_top b lam)
 
 /-- **`L(lam)` is triangularizable for the Cartan subalgebra**, being a highest weight module. When
 `L(lam)` is finite-dimensional, Mathlib's results on root vectors and weight spaces of

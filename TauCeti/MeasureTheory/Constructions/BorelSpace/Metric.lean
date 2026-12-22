@@ -46,7 +46,7 @@ theorem borel_le_of_measurable_dist {m : MeasurableSpace β}
 functions `a ↦ dist (g a) y` are measurable. -/
 theorem measurable_of_measurable_dist [MeasurableSpace α] [MeasurableSpace β] [BorelSpace β]
     {g : α → β} (h : ∀ y, Measurable fun a ↦ dist (g a) y) : Measurable g := by
-  rw [measurable_iff_le_map, BorelSpace.measurable_eq (α := β)]
+  rw [measurable_iff_le_map, BorelSpace.measurable_eq (X := β)]
   refine borel_le_of_measurable_dist fun y ↦ ?_
   simpa only [measurable_iff_comap_le, ← MeasurableSpace.comap_le_iff_le_map,
     MeasurableSpace.comap_comp, Function.comp_def] using h y

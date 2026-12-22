@@ -104,6 +104,19 @@ theorem residueProductPairing_tmul (f g : R⸨X⸩) (x y : L) :
       LaurentSeries.residueProductPairing R f g * Φ x y := by
   rw [residueProductPairing, LinearMap.BilinForm.tensorDistrib_tmul, smul_eq_mul, mul_comm]
 
+/-- The residue product pairing `Res(f g dt) Φ(x, y)` is the residue of the `R⸨t⸩`-bilinear
+extension of `Φ`. -/
+theorem residueProductPairing_apply_eq_coeff_baseChange (u v : currentAlgebra R L) :
+    residueProductPairing R L Φ u v = (LinearMap.BilinForm.baseChange R⸨X⸩ Φ u v).coeff (-1) := by
+  induction u using TensorProduct.inductionOn with
+  | add u₁ u₂ h₁ h₂ => simp only [map_add, LinearMap.add_apply, h₁, h₂, HahnSeries.coeff_add]
+  | tmul f x =>
+    induction v using TensorProduct.inductionOn with
+    | add v₁ v₂ h₁ h₂ => simp only [map_add, h₁, h₂, HahnSeries.coeff_add]
+    | tmul f' y =>
+      rw [residueProductPairing_tmul, LinearMap.BilinForm.baseChange_tmul,
+        LaurentSeries.residueProductPairing_apply, HahnSeries.coeff_smul, smul_eq_mul, mul_comm]
+
 variable {R L} in
 /-- The residue pairing of `X⁻¹ ⊗ x` with `X ⊗ y` exceeds that of `1 ⊗ x` with `1 ⊗ y` by
 `Φ(x, y)`. -/
