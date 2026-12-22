@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Pullback.WeaklyFiniteType
 public import TauCeti.RingTheory.Huber.TensorProduct.Finite.Pushout
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.StructurePresheaf.StablySheafy
 import TauCeti.AlgebraicGeometry.AdicSpace.Spa.TensorProduct.Points
-import TauCeti.RingTheory.Huber.ModuleTopology.NaturallyComplete
+import TauCeti.Topology.Algebra.Module.Finite
 
 /-!
 # Base change of finite étale morphisms of adic spaces
@@ -42,8 +42,6 @@ chart of `f` at `g y` and a stably sheafy affinoid open neighbourhood of `y` lyi
 * `TauCeti.AdicSpace.IsFiniteEtale.hasPullback`: existence of the fibre product.
 * `TauCeti.AdicSpace.IsFiniteEtale.of_isPullback`: finite étale morphisms are stable under base
   change to a locally stably sheafy adic space.
-* `TauCeti.AdicSpace.IsFiniteEtale.of_forall_exists_isPullback`: being finite étale can be tested
-  after base change to open immersions covering the target.
 
 ## References
 
@@ -96,20 +94,16 @@ theorem isPullback_comapOfPair_finiteAlgebra [IsHuberRing A] [TopologicalSpace B
   have : IsUniformAddGroup B := isUniformAddGroup_of_addCommGroup
   let : UniformSpace (C ⊗[A] B) := IsTopologicalAddGroup.rightUniformSpace _
   have : IsUniformAddGroup (C ⊗[A] B) := isUniformAddGroup_of_addCommGroup
-  have : CompleteSpace B := (isNaturallyComplete_iff.mp <| isNaturallyComplete_iff_t2Space.mpr <|
-    eq_moduleTopology A B ▸ ‹T2Space B›).1
-  have : CompleteSpace (C ⊗[A] B) :=
-    (isNaturallyComplete_iff.mp <| isNaturallyComplete_iff_t2Space.mpr <|
-      eq_moduleTopology C (C ⊗[A] B) ▸ ‹T2Space (C ⊗[A] B)›).1
+  have : CompleteSpace B := completeSpace_of_isModuleTopology (A := A)
+  have : CompleteSpace (C ⊗[A] B) := completeSpace_of_isModuleTopology (A := C)
   exact isPullback_ofPair_of_isCompletedPushout hS hB hT hE
     (Pair.finiteAlgebra.isCompletedPushout f hf)
 
-/-- **Affinoid base change of finite étale morphisms along a stably sheafy affinoid.** Over a Tate
-ring `A`, let `φ : (A, A⁺) → (B, B⁺)` be finite étale and `ψ : (A, A⁺) → (C, C⁺)` a morphism with
-`C` stably sheafy. Then the base change of `Spa(φ)` along `Spa(ψ)` exists, its projection to
-`Spa(C, C⁺)` is finite étale, and compatible points of `Spa(B, B⁺)` and `Spa(C, C⁺)` lift to it.
-The proof takes the base change to be `Spa(C ⊗[A] B, (C ⊗[A] B)⁺)`, by
-`isPullback_comapOfPair_finiteAlgebra`. -/
+/-- **Affinoid base change of finite étale morphisms along a stably sheafy affinoid.** Over a
+complete Hausdorff Tate ring `A`, let `φ : (A, A⁺) → (B, B⁺)` be finite étale and
+`ψ : (A, A⁺) → (C, C⁺)` a morphism with `C` complete, Hausdorff and stably sheafy. Then the base
+change of `Spa(φ)` along `Spa(ψ)` exists, its projection to `Spa(C, C⁺)` is finite étale, and
+compatible points of `Spa(B, B⁺)` and `Spa(C, C⁺)` lift to it. -/
 theorem exists_isPullback_comapOfPair_of_isFiniteEtale [IsTateRing A] [TopologicalSpace B]
     [IsTopologicalRing B] [IsHuberRing B] {S : Pair A} {T : Pair B} {R : Pair C}
     (hS : IsSheafyForEveryPresentation S.plus)
@@ -225,62 +219,6 @@ theorem IsLocallyStablySheafy.exists_isPullback_comapOfPair_of_isFiniteEtale
       (ofPairHomEquiv hP hR (liftOfIsOpenImmersion i (k ≫ g) hrange))
   rw [comapOfPair_ofPairHomEquiv] at hE hpt
   exact ⟨_, k, _, hk, hyk, liftOfIsOpenImmersion_fac _ _ _, E, a, b, hE, hb, hpt⟩
-
-/-- **A finite étale chart is a base-change square**: the morphism `Spa(φ)` modelling `f` over the
-neighbourhood `c.V` is the base change of `f` along an open immersion through the given point. -/
-theorem IsFiniteEtale.OfPairChart.exists_isPullback {f : X ⟶ Y} {y : Y.obj}
-    (c : IsFiniteEtale.OfPairChart f y) :
-    ∃ (j : ofPair c.data.sourcePair c.data.isSheafySource ⟶ X)
-      (i : ofPair c.data.targetPair c.data.isSheafyTarget ⟶ Y),
-      PreAdicSpace.IsOpenImmersion i.hom ∧ y ∈ Set.range i.hom.base ∧
-        IsPullback j (comapOfPair c.data.isSheafyTarget c.data.isSheafySource c.data.pairHom)
-          f i := by
-  let eS : ofPair c.data.sourcePair c.data.isSheafySource ≅
-      X.restrict ((Opens.map f.hom.base).obj c.V) :=
-    (ObjectProperty.isoMk PreAdicSpace.isAdic c.sourceIso).symm
-  let eT : ofPair c.data.targetPair c.data.isSheafyTarget ≅ Y.restrict c.V :=
-    (ObjectProperty.isoMk PreAdicSpace.isAdic c.targetIso).symm
-  have hrange : Set.range (eT.hom ≫ Y.ofRestrict c.V).hom.base = c.V := by
-    rw [comp_hom_base, (isHomeomorph_hom_base_of_isIso eT.hom).surjective.range_comp,
-      range_ofRestrict]
-  have hrange' : Set.range (eS.hom ≫ X.ofRestrict _).hom.base = f.hom.base ⁻¹' c.V := by
-    rw [comp_hom_base, (isHomeomorph_hom_base_of_isIso eS.hom).surjective.range_comp,
-      range_ofRestrict, Opens.map_coe]
-  refine ⟨eS.hom ≫ X.ofRestrict _, eT.hom ≫ Y.ofRestrict c.V, inferInstance,
-    hrange.symm ▸ c.mem, (isPullback_of_isOpenImmersion _ _ _ _ ?_ ?_).flip⟩
-  · ext1
-    simp only [ObjectProperty.FullSubcategory.comp_hom, ofRestrict_hom, Category.assoc, eS, eT]
-    simp [c.fac]
-  · rw [hrange, hrange']
-
-/-! ### Locality on the target -/
-
-/-- **Being finite étale can be tested after base change to an open cover of the target.** If every
-point of `Y` lies in the image of an open immersion along which the base change of `q : Z ⟶ Y` is
-finite étale, then `q` is finite étale. -/
-theorem IsFiniteEtale.of_forall_exists_isPullback {q : Z ⟶ Y}
-    (h : ∀ y : Y.obj, ∃ (V W : AdicSpace.{u}) (j : W ⟶ Z) (q₀ : W ⟶ V) (i : V ⟶ Y),
-      PreAdicSpace.IsOpenImmersion i.hom ∧ y ∈ Set.range i.hom.base ∧ IsPullback j q₀ q i ∧
-        IsFiniteEtale q₀) : IsFiniteEtale q := by
-  choose V W j q₀ i hi hy hpb hq₀ using h
-  let O (y : Y.obj) : Opens Y.obj := ⟨Set.range (i y).hom.base, (hi y).base_open.isOpen_range⟩
-  refine .of_iSup_eq_top O (eq_top_iff.mpr fun y _ ↦ Opens.mem_iSup.mpr ⟨y, hy y⟩) fun y ↦ ?_
-  let e : V y ≅ Y.restrict (O y) :=
-    ObjectProperty.isoMk PreAdicSpace.isAdic
-      (IsOpenImmersion.isoRestrictOfRangeEq (i y).hom (O := O y) rfl)
-  have he : e.hom ≫ Y.ofRestrict (O y) = i y := by
-    ext1
-    rw [ObjectProperty.FullSubcategory.comp_hom, ofRestrict_hom]
-    exact IsOpenImmersion.isoRestrictOfRangeEq_hom_ofRestrict (i y).hom (O := O y) rfl
-  have hpb' : IsPullback (j y) (q₀ y ≫ e.hom) q (Y.ofRestrict (O y)) :=
-    (hpb y).of_iso (.refl _) (.refl _) e (.refl _) (by simp) (by simp) (by simp) (by simp [he])
-  -- the restriction of `q` over the image of `i y` is the base change of `q` along `i y`
-  have hq : ObjectProperty.homMk (q.hom.restrictPreimage (O y)) = restrictPreimage q (O y) := by
-    ext1
-    rw [ObjectProperty.homMk_hom, restrictPreimage_hom]
-  rw [hq, ← (isPullback_restrictPreimage q (O y)).flip.isoIsPullback_hom_snd _ _ hpb']
-  exact MorphismProperty.RespectsIso.precomp @IsFiniteEtale.{u} _ _
-    (MorphismProperty.RespectsIso.postcomp @IsFiniteEtale.{u} _ _ (hq₀ y))
 
 /-! ### Global base change -/
 

@@ -44,8 +44,9 @@ topology on `M` from typeclass search.
   first-countable topological ring is first countable.
 * `TauCeti.nonarchimedeanAddGroup_moduleTopology`: over a nonarchimedean topological ring it makes
   the additive group of the module nonarchimedean.
-* `TauCeti.completeSpace_moduleTopology`: over a complete first-countable ring its canonical right
-  uniformity is complete.
+* `TauCeti.completeSpace_of_isModuleTopology` and `TauCeti.completeSpace_moduleTopology`: over a
+  complete first-countable ring it is complete for every uniform additive group structure inducing
+  it, in particular for its canonical right uniformity.
 * `TauCeti.t2Space_moduleTopology_of_projective`: over a Hausdorff topological ring the module
   topology on a finite projective module is Hausdorff.
 
@@ -91,6 +92,14 @@ theorem nonarchimedeanAddGroup_moduleTopology [TopologicalSpace A]
     (IsModuleTopology.continuous_of_linearMap f).continuousAt
     (IsModuleTopology.isOpenQuotientMap_of_surjective hf).isOpenMap
 
+/-- **A finite module with its module topology over a complete first-countable ring is complete**,
+for any uniform additive group structure inducing that topology. -/
+theorem completeSpace_of_isModuleTopology [UniformSpace A] [IsTopologicalRing A]
+    [IsUniformAddGroup A] [CompleteSpace A] [FirstCountableTopology A] [UniformSpace M]
+    [IsUniformAddGroup M] [IsModuleTopology A M] : CompleteSpace M := by
+  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' A M
+  exact (IsModuleTopology.isOpenQuotientMap_of_surjective hf).completeSpace
+
 /-- **The canonical right uniformity of the module topology on a finite module over a complete
 first-countable ring is complete.** -/
 theorem completeSpace_moduleTopology [UniformSpace A] [IsTopologicalRing A]
@@ -104,8 +113,7 @@ theorem completeSpace_moduleTopology [UniformSpace A] [IsTopologicalRing A]
   let _ : UniformSpace M := IsTopologicalAddGroup.rightUniformSpace M
   have _ : IsModuleTopology A M := inferInstance
   have _ : IsUniformAddGroup M := isUniformAddGroup_of_addCommGroup
-  obtain ⟨n, f, hf⟩ := Module.Finite.exists_fin' A M
-  exact (IsModuleTopology.isOpenQuotientMap_of_surjective hf).completeSpace
+  exact completeSpace_of_isModuleTopology (A := A)
 
 /-- **The module topology on a finite projective module over a Hausdorff topological ring is
 Hausdorff.** -/

@@ -62,10 +62,7 @@ theorem IsEtaleLocalDescription.hasPullback (hf : IsEtaleLocalDescription f) (g 
   hasPullback_of_locallyOfWeaklyFiniteType_left_of_isAnalytic g
     hf.locallyOfFiniteType.locallyOfWeaklyFiniteType hf.isAnalytic_target hY
 
-/-- **Étale morphisms are stable under base change** to a locally stably sheafy adic space `Y`. If
-`f` is locally an open immersion `j : U ⟶ W`, a finite étale `W ⟶ V` and an open immersion
-`V ⟶ S`, then `q` is locally the open immersion of the base change of `U` into that of `W`, the
-finite étale projection to the base change of `V`, and the open immersion of the latter in `Y`. -/
+/-- **Étale morphisms are stable under base change** to a locally stably sheafy adic space `Y`. -/
 theorem IsEtaleLocalDescription.of_isPullback (hs : IsPullback p q f g)
     (hf : IsEtaleLocalDescription f) (hY : Y.IsLocallyStablySheafy) :
     IsEtaleLocalDescription q := by
