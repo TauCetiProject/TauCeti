@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.AMax.AwayPeriod.Action
 public import TauCeti.RingTheory.Perfectoid.AMax.Galois
 public import TauCeti.RepresentationTheory.PeriodRing.Filter.Basic
+public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.Topology.Defs.Filter
 
 import TauCeti.RepresentationTheory.PeriodRing.ScalarCharacter
@@ -20,7 +21,8 @@ Let a monoid `G` act on `B_max` (`TauCeti.Perfectoid.BMaxAwayPeriod.mapMonoidHom
 `T`. Then `γ ∈ Γ` acts on `B_max ⊗ T` by `j(γ) ⊗ ρ(γ)`. For a filter `l` on `Γ`, the periods of `ρ`
 along `l` are the elements of `B_max ⊗ T` fixed by `l`-almost all `γ`, and `ρ` is admissible along
 `l` when they span `B_max ⊗ T` over `B_max`. The two cases of interest are the periods fixed by
-every `γ`, and those fixed by all `γ` near `1`, which form `D_pcris(T)`.
+every `γ`, and, for a topology on `G`, those fixed by all `γ` with `j γ` near `1` (the filter
+`(𝓝 1).comap j`), which form `D_pcris(T)`. No topology on `Γ` is used.
 
 No finiteness or continuity is assumed of `T`. In particular every representation on a module killed
 by a power of `p` is admissible, since then `B_max ⊗ T = 0`: on such modules the condition says
@@ -35,10 +37,10 @@ twists `ℤ_p(c)`.
 ## Main definitions
 
 * `TauCeti.Perfectoid.maxPeriodsAlong`: the periods of `ρ` along a filter.
-* `TauCeti.Perfectoid.dPcris`: the periods fixed near `1`.
+* `TauCeti.Perfectoid.dPcris`: the periods fixed by all `γ` with `j γ` near `1`.
 * `TauCeti.Perfectoid.MaxAdmissibleAlong`, `TauCeti.Perfectoid.MaxAdmissible`,
   `TauCeti.Perfectoid.PotentiallyMaxAdmissible`: admissibility along a filter, for all of `Γ`, and
-  near `1`.
+  for the `γ` with `j γ` near `1`.
 
 ## Main results
 
@@ -111,14 +113,16 @@ theorem mem_maxPeriodsAlong_iff {ρ : Representation ℤ_[p] Γ T} {l : Filter �
   haveI := smulCommClassComp hG ht j
   Representation.mem_periodInvariantsFilter_iff ρ l
 
-/-- `D_pcris(T)`: the elements of `B_max ⊗ T` fixed by `j(γ) ⊗ ρ(γ)` for all `γ` near `1`. -/
-noncomputable def dPcris [TopologicalSpace Γ] (ρ : Representation ℤ_[p] Γ T) :
+/-- `D_pcris(T)`, for a topology on `G`: the elements of `B_max ⊗ T` fixed by `j(γ) ⊗ ρ(γ)` for all
+`γ` with `j γ` near `1`. -/
+noncomputable def dPcris [TopologicalSpace G] (ρ : Representation ℤ_[p] Γ T) :
     Submodule ℤ_[p] (BMaxAwayPeriod p ε ⊗[ℤ_[p]] T) :=
-  maxPeriodsAlong hG ht j ρ (𝓝 1)
+  maxPeriodsAlong hG ht j ρ ((𝓝 1).comap j)
 
-/-- `D_pcris(T)` is the module of periods along the neighbourhood filter of `1`. -/
-theorem dPcris_def [TopologicalSpace Γ] (ρ : Representation ℤ_[p] Γ T) :
-    dPcris hG ht j ρ = maxPeriodsAlong hG ht j ρ (𝓝 1) :=
+/-- `D_pcris(T)` is the module of periods along the preimage under `j` of the neighbourhood filter
+of `1` in `G`. -/
+theorem dPcris_def [TopologicalSpace G] (ρ : Representation ℤ_[p] Γ T) :
+    dPcris hG ht j ρ = maxPeriodsAlong hG ht j ρ ((𝓝 1).comap j) :=
   (rfl)
 
 /-- `ρ` is `B_max`-admissible along `l` when its periods along `l` span `B_max ⊗ T` over
@@ -131,9 +135,10 @@ def MaxAdmissibleAlong (ρ : Representation ℤ_[p] Γ T) (l : Filter Γ) : Prop
 def MaxAdmissible (ρ : Representation ℤ_[p] Γ T) : Prop :=
   MaxAdmissibleAlong hG ht j ρ ⊤
 
-/-- `ρ` is potentially `B_max`-admissible when `D_pcris(T)` spans `B_max ⊗ T` over `B_max`. -/
-def PotentiallyMaxAdmissible [TopologicalSpace Γ] (ρ : Representation ℤ_[p] Γ T) : Prop :=
-  MaxAdmissibleAlong hG ht j ρ (𝓝 1)
+/-- `ρ` is potentially `B_max`-admissible, for a topology on `G`, when `D_pcris(T)` spans
+`B_max ⊗ T` over `B_max`. -/
+def PotentiallyMaxAdmissible [TopologicalSpace G] (ρ : Representation ℤ_[p] Γ T) : Prop :=
+  MaxAdmissibleAlong hG ht j ρ ((𝓝 1).comap j)
 
 variable {ρ : Representation ℤ_[p] Γ T} {l l' : Filter Γ}
 
@@ -146,7 +151,7 @@ theorem maxAdmissible_iff_maxAdmissibleAlong_top :
     MaxAdmissible hG ht j ρ ↔ MaxAdmissibleAlong hG ht j ρ ⊤ :=
   Iff.rfl
 
-theorem potentiallyMaxAdmissible_iff_span_dPcris_eq_top [TopologicalSpace Γ] :
+theorem potentiallyMaxAdmissible_iff_span_dPcris_eq_top [TopologicalSpace G] :
     PotentiallyMaxAdmissible hG ht j ρ ↔ Submodule.span (BMaxAwayPeriod p ε)
       (dPcris hG ht j ρ : Set (BMaxAwayPeriod p ε ⊗[ℤ_[p]] T)) = ⊤ :=
   Iff.rfl
@@ -210,7 +215,7 @@ theorem MaxAdmissibleAlong.mono (h : MaxAdmissibleAlong hG ht j ρ l) (hl : l' �
   exact ρ.periodComparisonFilter_surjective_of_le hl h
 
 /-- An admissible representation is potentially admissible. -/
-theorem MaxAdmissible.potentiallyMaxAdmissible [TopologicalSpace Γ]
+theorem MaxAdmissible.potentiallyMaxAdmissible [TopologicalSpace G]
     (h : MaxAdmissible hG ht j ρ) : PotentiallyMaxAdmissible hG ht j ρ :=
   MaxAdmissibleAlong.mono h le_top
 
@@ -327,11 +332,11 @@ theorem maxPeriodsAlong_ne_bot_of_cyclotomicCharacter_zpow {l : Filter Γ}
   simpa using congrArg (TensorProduct.rid ℤ_[p] (BMaxAwayPeriod p ε)) h
 
 /-- For a representation of a monoid `Γ` over `Gal(PadicAlgCl p / K)` on `ℤ_p` in which `γ` acts by
-`χ(j γ) ^ c` for all `γ` near `1`, with `χ` the cyclotomic character, `D_pcris(ℤ_p(c))` is not zero:
-it contains `t ^ (-c) ⊗ 1`. -/
-theorem dPcris_ne_bot_of_cyclotomicCharacter_zpow [TopologicalSpace Γ]
+`χ(j γ) ^ c` for all `γ` with `j γ` near `1` in the Krull topology, with `χ` the cyclotomic
+character, `D_pcris(ℤ_p(c))` is not zero: it contains `t ^ (-c) ⊗ 1`. -/
+theorem dPcris_ne_bot_of_cyclotomicCharacter_zpow
     {ρ : Representation ℤ_[p] Γ ℤ_[p]} {c : ℤ}
-    (hρ : ∀ᶠ γ in 𝓝 1, ρ γ 1 =
+    (hρ : ∀ᶠ γ in (𝓝 1).comap j, ρ γ 1 =
       ((cyclotomicCharacter (PadicAlgCl p) p (j γ).toRingEquiv ^ c : ℤ_[p]ˣ) : ℤ_[p]) • 1) :
     dPcris (smul_xi_mem_span_pair (ker_fontaineTheta_eq_span_xi hε))
       (isUnit_algebraMap_mapMonoidHom_period hε) j ρ ≠ ⊥ :=
