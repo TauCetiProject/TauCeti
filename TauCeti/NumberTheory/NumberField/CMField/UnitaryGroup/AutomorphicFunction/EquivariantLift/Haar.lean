@@ -9,7 +9,8 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AutomorphicFunction.EquivariantLift
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Haar
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Topology
+import TauCeti.MeasureTheory.Integral.LocallyConstant
 import TauCeti.Topology.LocallyConstant.CompactSupport.Filtration
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
 import TauCeti.NumberTheory.LocalField.Haar.AdicCompletion
@@ -87,7 +88,7 @@ theorem isEquivariantLift_of_eq_integral (X : FramedHermitianSpace E s)
         (kroneckerHom (GeneralLinearGroup.map (restrictAt E S) (g : GL m 𝔸ᶠ[E]),
           (1 : GL b (∀ w : S, w.val.adicCompletion E)))) : ℝ≥0) : ℝ) =
         (∏ w : S, ‖(GeneralLinearGroup.det (g : GL m 𝔸ᶠ[E]) : 𝔸ᶠ[E]) w‖) ^ Fintype.card b := by
-      simp only [distribHaarChar_kroneckerHom_one_right, Finset.prod_pow,
+      simp only [distribHaarChar_kroneckerHom, map_one, one_pow, mul_one, Finset.prod_pow,
         distribHaarChar_adicCompletion_eq_nnnorm, hdet, NNReal.coe_pow, NNReal.coe_prod,
         coe_nnNorm]
     rw [h𝒟 _ (hM' _ hΨ g hg), h𝒟 _ hΨ, finitePart_normPow_det_cutGL, Complex.cpow_natCast]
@@ -134,9 +135,17 @@ theorem exists_isEquivariantLift_normPow_ne_zero (X : FramedHermitianSpace E s)
   have hunits : IsOpen {u : ∀ w : S, w.val.adicCompletion E | IsUnit u} := by
     simp only [Pi.isUnit_iff, isUnit_iff_ne_zero, Set.ofPred_forall]
     exact isOpen_iInter_of_finite fun w ↦ isOpen_ne.preimage (continuous_apply w)
-  obtain ⟨Ψ, hΨU, hΨ⟩ := exists_support_mem_unimodularFrames_and_integral_ne_zero hunits hbm μ
+  -- The frames form a nonempty open set, so they support a function with nonzero integral.
+  have hU : IsOpen U := (isOpen_unimodularFrames hunits).preimage
+    (continuous_pi fun i ↦ continuous_pi fun j ↦ continuous_apply (i, j))
+  obtain ⟨f⟩ : Nonempty (b ↪ m) := Function.Embedding.nonempty_of_card_le hbm
+  have hy₀ : (fun p ↦ (1 : Matrix m m _).submatrix id f p.1 p.2) ∈ U :=
+    submatrix_one_mem_unimodularFrames f.injective
+  obtain ⟨Ψ, hΨU, hΨ⟩ :=
+    LocallyConstant.exists_mem_compactlySupportedIn_integral_ne_zero ℂ ℂ μ hU ⟨_, hy₀⟩
   refine ⟨M, 𝒟, X.isEquivariantLift_of_eq_integral μ (fun Ψ hΨ ↦ (hM Ψ).1 hΨ)
-    (fun Ψ hΨ g _ ↦ (hM _).2 fun y hy ↦ ?_) (fun _ _ _ ↦ rfl), Ψ, (hM Ψ).2 hΨU, fun _ ↦ hΨ⟩
+    (fun Ψ hΨ g _ ↦ (hM _).2 fun y hy ↦ ?_) (fun _ _ _ ↦ rfl),
+    ⟨Ψ, LocallyConstant.compactlySupportedIn_le_compactlySupported U hΨU⟩, hΨU, fun _ ↦ hΨ⟩
   -- A left inverse of `g_S⁻¹ y` gives one of `y`.
   rw [compactlySupportedRep_apply_coe] at hy
   have h := mul_mem_unimodularFrames

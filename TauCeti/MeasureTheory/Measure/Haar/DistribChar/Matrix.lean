@@ -61,8 +61,8 @@ is a product of these
   field, the Haar character of `g ∈ GL ι K` on `ι → K` is the Haar character of `det g` on `K`.
 * `MeasureTheory.distribHaarChar_pi_eq_prod_map_evalRingHom`: over a finite product of rings,
   the Haar character of `g` is the product of those of its components.
-* `MeasureTheory.distribHaarChar_kroneckerHom_one_right`: over a finite product of fields, `(g, 1)`
-  scales Haar measure on `m × b` matrices by `∏ w, |det g_w|_w ^ #b`.
+* `MeasureTheory.distribHaarChar_kroneckerHom`: over a finite product of fields, `(g, h)` scales
+  Haar measure on `m × b` matrices by `∏ w, |det g_w|_w ^ #b * |det h_w|_w ^ #m`.
 
 ## References
 
@@ -335,26 +335,23 @@ theorem distribHaarChar_pi_eq_prod_map_evalRingHom {κ ι : Type*} [Fintype κ] 
       rw [distribHaarChar_pi]
       exact Finset.prod_congr rfl fun w _ ↦ distribHaarChar_compHom (ev w) g
 
-/-- Left multiplication by an invertible `m × m` matrix `g` over a finite product `∏ w, K w` of
-fields scales Haar measure on the `m × b` matrices by `∏ w, |det g_w|_w ^ #b`, where `|·|_w` is the
-Haar character of `K w`. -/
-theorem distribHaarChar_kroneckerHom_one_right {κ m b : Type*} [Fintype κ] [Fintype m]
-    [DecidableEq m] [Fintype b] [DecidableEq b] {K : κ → Type*} [∀ w, Field (K w)]
-    [∀ w, TopologicalSpace (K w)] [∀ w, IsTopologicalRing (K w)] [∀ w, LocallyCompactSpace (K w)]
-    [∀ w, SecondCountableTopology (K w)] (g : GL m (∀ w, K w)) :
-    distribHaarChar (m × b → ∀ w, K w)
-        (GeneralLinearGroup.kroneckerHom (g, (1 : GL b (∀ w, K w)))) =
+/-- The map `y ↦ g y hᵀ` on the `m × b` matrices over a finite product `∏ w, K w` of fields, for
+invertible `g` and `h`, scales Haar measure by `∏ w, |det g_w|_w ^ #b * |det h_w|_w ^ #m`, where
+`|·|_w` is the Haar character of `K w`. -/
+theorem distribHaarChar_kroneckerHom {κ m b : Type*} [Fintype κ] [Fintype m] [DecidableEq m]
+    [Fintype b] [DecidableEq b] {K : κ → Type*} [∀ w, Field (K w)] [∀ w, TopologicalSpace (K w)]
+    [∀ w, IsTopologicalRing (K w)] [∀ w, LocallyCompactSpace (K w)]
+    [∀ w, SecondCountableTopology (K w)] (g : GL m (∀ w, K w)) (h : GL b (∀ w, K w)) :
+    distribHaarChar (m × b → ∀ w, K w) (GeneralLinearGroup.kroneckerHom (g, h)) =
       ∏ w, distribHaarChar (K w)
-        (Units.map (Pi.evalRingHom K w : (∀ w, K w) →* K w) (GeneralLinearGroup.det g)) ^
-          Fintype.card b := by
+          (Units.map (Pi.evalRingHom K w : (∀ w, K w) →* K w) (GeneralLinearGroup.det g)) ^
+            Fintype.card b *
+        distribHaarChar (K w)
+          (Units.map (Pi.evalRingHom K w : (∀ w, K w) →* K w) (GeneralLinearGroup.det h)) ^
+            Fintype.card m := by
   rw [distribHaarChar_pi_eq_prod_map_evalRingHom]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
-  have h : GeneralLinearGroup.det (GeneralLinearGroup.map (Pi.evalRingHom K w)
-      (GeneralLinearGroup.kroneckerHom (g, (1 : GL b (∀ w, K w))))) =
-      Units.map (Pi.evalRingHom K w : (∀ w, K w) →* K w) (GeneralLinearGroup.det g) ^
-        Fintype.card b := by
-    rw [GeneralLinearGroup.map_det, GeneralLinearGroup.det_kroneckerHom, map_one, one_pow,
-      mul_one, map_pow]
-  rw [distribHaarChar_eq_distribHaarChar_det, h, map_pow]
+  rw [distribHaarChar_eq_distribHaarChar_det, GeneralLinearGroup.map_det,
+    GeneralLinearGroup.det_kroneckerHom, map_mul, map_pow, map_pow, map_mul, map_pow, map_pow]
 
 end MeasureTheory
