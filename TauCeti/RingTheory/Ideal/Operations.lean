@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Data.Nat.Factorial.Basic
 public import Mathlib.LinearAlgebra.Basis.Defs
 public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.RingTheory.Finiteness.Defs
 public import Mathlib.RingTheory.Ideal.Operations
 
@@ -23,6 +24,7 @@ import Mathlib.LinearAlgebra.Basis.Prod
 import Mathlib.LinearAlgebra.Finsupp.Span
 import Mathlib.RingTheory.Finiteness.Prod
 import Mathlib.LinearAlgebra.Pi
+import Mathlib.LinearAlgebra.Quotient.Basic
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.Fin.Tuple.Basic
 
@@ -42,6 +44,8 @@ of an ideal on a module, complementing `Mathlib/RingTheory/Ideal/Operations.lean
 * `Ideal.exists_pow_le_pow` and `Ideal.exists_pow_le_trans`: power cofinality of left ideals
   passes to arbitrary powers and is transitive.
 * `Ideal.toAddSubgroup_mul_eq_closure_mul`: additive generators of a product of ideals.
+* `Ideal.smul_top_eq_map_mkQ`: the action of a two-sided ideal `J` on `R ⧸ I` is the image of
+  `J`.
 * `Ideal.smul_top_eq_top_of_surjective`: an ideal that expands the whole of a module expands the
   whole of the target of any surjective linear map out of it, for instance of every factor of a
   product.
@@ -154,6 +158,12 @@ theorem toAddSubgroup_mul_eq_closure_mul
     ← Submodule.toAddSubgroup_toAddSubmonoid I, ← Submodule.toAddSubgroup_toAddSubmonoid J,
     hI, hJ, ← _root_.AddSubgroup.mul_toAddSubmonoid,
     AddSubgroup.closure_mul_closure]
+
+/-- For a two-sided ideal `J`, `J` times `R ⧸ I` is the image of `J` in `R ⧸ I`. -/
+theorem smul_top_eq_map_mkQ (I J : Ideal R) [J.IsTwoSided] :
+    (J • ⊤ : Submodule R (R ⧸ I)) = Submodule.map I.mkQ J := by
+  rw [← Submodule.range_mkQ, ← Submodule.map_top, ← Submodule.map_smul'', Ideal.smul_eq_mul,
+    Ideal.mul_top]
 
 section Mul
 
