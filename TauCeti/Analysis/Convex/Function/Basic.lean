@@ -40,7 +40,7 @@ ordered field these give `2 φ ((a + b) / 2) ≤ φ x + φ (a + b - x) ≤ φ a 
 (`ConvexOn.two_mul_map_add_div_two_le`, `ConvexOn.map_add_map_add_sub_le`).
 
 A finite sum of convex functions is convex on a convex set (`TauCeti.convexOn_sum`), and the
-positive part `x ↦ max (x - t) 0` of `x - t` is convex on a linearly ordered field
+positive part `x ↦ max (x - t) 0` of `x - t` is convex on a linearly ordered ring
 (`TauCeti.convexOn_max_sub_zero`).
 
 `StrictConvexOn.comp_affineMap_of_injective` is extracted from the tangent argument adapted
@@ -224,7 +224,7 @@ theorem convexOn_sum {𝕜 E β ι : Type*} [Semiring 𝕜] [PartialOrder 𝕜] 
   rwa [Finset.sum_fn] at h
 
 /-- The positive part `x ↦ max (x - t) 0` of `x - t` is convex. -/
-theorem convexOn_max_sub_zero {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
+theorem convexOn_max_sub_zero {𝕜 : Type*} [Ring 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
     (t : 𝕜) : ConvexOn 𝕜 univ fun x : 𝕜 ↦ max (x - t) 0 :=
   ((convexOn_id convex_univ).sub (concaveOn_const t convex_univ)).sup
     (convexOn_const 0 convex_univ)
