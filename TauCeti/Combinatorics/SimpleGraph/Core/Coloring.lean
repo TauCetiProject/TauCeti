@@ -135,6 +135,7 @@ theorem IsMinimalImperfect.isCore (hG : G.IsMinimalImperfect) : G.IsCore :=
 /-! ### Cycles -/
 
 /-- The cycle graph on `n` vertices is a core exactly when `n ≤ 2` or `n` is odd. -/
+@[simp]
 theorem isCore_cycleGraph_iff {n : ℕ} : (cycleGraph n).IsCore ↔ n ≤ 2 ∨ Odd n := by
   rcases le_or_gt n 3 with h3 | h3
   · rw [cycleGraph_eq_top_iff.2 h3]
