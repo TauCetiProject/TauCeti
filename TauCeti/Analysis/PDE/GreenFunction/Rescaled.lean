@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Analysis.PDE.GreenFunction.Ball
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Ball
+import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Analysis.PDE.FundamentalSolution.Euclidean.BallPotential
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # The Green kernel of a ball of any centre and radius
@@ -54,9 +57,15 @@ with the Green function of the ball in
   `TauCeti.rescaledBallGreenKernel_pos`, `TauCeti.rescaledBallGreenKernel_le_newtonianKernel_sub`:
   symmetry, boundary values, positivity and domination by `Φ`.
 * `TauCeti.harmonicOnNhd_rescaledBallGreenCorrector`,
-  `TauCeti.harmonicOnNhd_rescaledBallGreenKernel`: the corrector is harmonic in the ball, the
-  kernel off its pole.
+  `TauCeti.harmonicOnNhd_rescaledBallGreenCorrector_left`,
+  `TauCeti.harmonicOnNhd_rescaledBallGreenKernel`: the corrector is harmonic in the ball in each
+  variable, the kernel off its pole.
 * `TauCeti.exists_abs_rescaledBallGreenKernel_le`: `|G_{c,R}(x, y)| ≤ |Φ(x - y)| + C` on the ball.
+* `TauCeti.continuous_rescaledBallGreenKernel_one`: in dimension one the kernel is jointly
+  continuous, also on the diagonal.
+* `TauCeti.integrableOn_ball_rescaledBallGreenKernel`,
+  `TauCeti.setIntegral_ball_rescaledBallGreenKernel_le`: on a ball `B(z, r)` with closure in
+  `B(c, R)` the kernel is integrable and satisfies the super-mean-value inequality.
 
 ## References
 
@@ -147,6 +156,15 @@ theorem harmonicOnNhd_rescaledBallGreenCorrector {c : EuclideanSpace ℝ (Fin n)
   convert h using 1
   funext y
   simp [rescaledBallGreenCorrector_def]
+
+/-- **The corrector is harmonic in its first variable.** For a second variable `y` in the closed
+ball `‖y - c‖ ≤ R`, the corrector `z ↦ φ_{c,R}(z, y)` of the Green kernel of `B(c, R)` is harmonic
+in `B(c, R)`. -/
+theorem harmonicOnNhd_rescaledBallGreenCorrector_left {c : EuclideanSpace ℝ (Fin n)} {R : ℝ}
+    {y : EuclideanSpace ℝ (Fin n)} (hy : ‖y - c‖ ≤ R) :
+    HarmonicOnNhd (fun z ↦ rescaledBallGreenCorrector n c R z y) (ball c R) := by
+  simp_rw [rescaledBallGreenCorrector_comm c R _ y]
+  exact harmonicOnNhd_rescaledBallGreenCorrector hy
 
 /-- The corrector of the Green kernel of `B(c, R)` is jointly smooth wherever
 `‖x - c‖ ‖y - c‖ ≠ R ^ 2`; this holds when one point lies in the open ball and the other in the
@@ -329,6 +347,63 @@ theorem exists_abs_rescaledBallGreenKernel_le (n : ℕ) (c : EuclideanSpace ℝ 
   rw [rescaledBallGreenKernel_eq_rpow_mul_ballGreenKernel c hR, abs_mul, abs_of_pos hRpos, ← hΦ,
     ← mul_add]
   exact mul_le_mul_of_nonneg_left (hC _ hσx _ hσy hσ) hRpos.le
+
+/-! ### Integrals over subballs -/
+
+/-- The singular part `y ↦ Φ(y - x)` of the Green kernel is integrable on every ball. -/
+private theorem integrableOn_ball_newtonianKernel_sub_pole (x z : EuclideanSpace ℝ (Fin n))
+    (r : ℝ) : IntegrableOn (fun y ↦ newtonianKernel n (y - x)) (ball z r) :=
+  (integrableOn_ball_newtonianKernel_sub x z r).congr_fun
+    (fun y _ ↦ newtonianKernel_sub_comm n x y) measurableSet_ball
+
+/-- For a pole in the closed ball `‖x - c‖ ≤ R`, the corrector of the Green kernel of `B(c, R)`
+is integrable on every ball `B(z, r)` with closure in `B(c, R)`. -/
+private theorem integrableOn_ball_rescaledBallGreenCorrector {c x z : EuclideanSpace ℝ (Fin n)}
+    {R r : ℝ} (hx : ‖x - c‖ ≤ R) (hsub : closedBall z r ⊆ ball c R) :
+    IntegrableOn (rescaledBallGreenCorrector n c R x) (ball z r) :=
+  ((((harmonicOnNhd_rescaledBallGreenCorrector hx).mono hsub).continuousOn.integrableOn_compact
+    (isCompact_closedBall z r)).mono_set ball_subset_closedBall)
+
+/-- The Green kernel of `B(c, R)` with a pole `x` in the closed ball `‖x - c‖ ≤ R` is integrable
+on every ball `B(z, r)` with closure in `B(c, R)`. -/
+theorem integrableOn_ball_rescaledBallGreenKernel {c x z : EuclideanSpace ℝ (Fin n)} {R r : ℝ}
+    (hx : ‖x - c‖ ≤ R) (hsub : closedBall z r ⊆ ball c R) :
+    IntegrableOn (rescaledBallGreenKernel n c R x) (ball z r) :=
+  ((integrableOn_ball_newtonianKernel_sub_pole x z r).sub
+    (integrableOn_ball_rescaledBallGreenCorrector hx hsub)).congr_fun
+    (fun y _ ↦ (rescaledBallGreenKernel_def c R x y).symm) measurableSet_ball
+
+/-- **The super-mean-value inequality for the Green kernel of a ball.** For a pole `x` in the
+closed ball `‖x - c‖ ≤ R` and a ball `B(z, r)` with closure in `B(c, R)` not centred at the pole,
+`∫_{B(z, r)} G_{c,R}(x, y) dy ≤ |B(z, r)| G_{c,R}(x, z)`: the Newtonian kernel lies above its
+averages across its pole, and the harmonic corrector is equal to them. -/
+theorem setIntegral_ball_rescaledBallGreenKernel_le {c x z : EuclideanSpace ℝ (Fin n)}
+    {R r : ℝ} (hx : ‖x - c‖ ≤ R) (hsub : closedBall z r ⊆ ball c R) (hxz : x ≠ z) :
+    ∫ y in ball z r, rescaledBallGreenKernel n c R x y ≤
+      volume.real (ball z r) * rescaledBallGreenKernel n c R x z := by
+  rcases le_or_gt r 0 with hr | hr
+  · simp [ball_eq_empty.2 hr]
+  have hΦ := setAverage_ball_newtonianKernel_sub_le hxz hr
+  rw [setAverage_eq, smul_eq_mul, inv_mul_le_iff₀ (measureReal_ball_pos volume z hr),
+    newtonianKernel_sub_comm n x z,
+    setIntegral_congr_fun measurableSet_ball fun y _ ↦ newtonianKernel_sub_comm n x y] at hΦ
+  rw [setIntegral_congr_fun measurableSet_ball fun y _ ↦ rescaledBallGreenKernel_def c R x y,
+    integral_sub (integrableOn_ball_newtonianKernel_sub_pole x z r)
+      (integrableOn_ball_rescaledBallGreenCorrector hx hsub),
+    ((harmonicOnNhd_rescaledBallGreenCorrector hx).mono hsub).setIntegral_ball_eq, smul_eq_mul,
+    rescaledBallGreenKernel_def, mul_sub]
+  linarith
+
+/-- **The Green kernel of an interval is continuous.** In dimension one the Green kernel
+`TauCeti.rescaledBallGreenKernel 1 c R` is jointly continuous, also on the diagonal: its
+Newtonian part is `-|x - y| / 2`, and its corrector is the square root of a square. -/
+@[fun_prop]
+theorem continuous_rescaledBallGreenKernel_one (c : EuclideanSpace ℝ (Fin 1)) (R : ℝ) :
+    Continuous (Function.uncurry (rescaledBallGreenKernel 1 c R)) := by
+  unfold Function.uncurry
+  simp_rw [rescaledBallGreenKernel_def, newtonianKernel_one, rescaledBallGreenCorrector_def,
+    ballGreenCorrector_def]
+  fun_prop (disch := norm_num)
 
 /-- The Green kernel of `B(c, R)` is jointly measurable. -/
 @[fun_prop]

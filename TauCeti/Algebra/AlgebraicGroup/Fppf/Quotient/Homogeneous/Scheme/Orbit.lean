@@ -43,6 +43,8 @@ Smoothness of `X`, as for a homogeneous variety, in particular supplies its redu
   quotient projection `G ⟶ X` is the orbit map.
 * `TauCeti.SchemeAction.modObj_eq_representedQuotientModObj`: the action of `G` on `X` is the
   action on the quotient `G/N`.
+* `CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_iff_isIso_hom`: the stabilizer is the whole group
+  exactly when `X` is the base point.
 
 ## References
 
@@ -118,5 +120,39 @@ theorem modObj_eq_representedQuotientModObj :
     rw [representedQuotientProjection_fppfHomogeneousQuotientStabilizerIso]
     exact isModHom_orbitMap _ rfl x
   exact _root_.CommHopfAlgCat.eq_representedQuotientModObj _
+
+include htrans in
+/-- A reduced homogeneous scheme whose scheme-theoretic stabilizer is the whole acting group
+is the base point as a scheme. No smoothness of the acting group is required. -/
+theorem _root_.CommHopfAlgCat.isIso_hom_of_stabilizerHopfIdeal_eq_bot
+    (h : stabilizerHopfIdeal H x = ⊥) : IsIso X.hom := by
+  -- Evaluate the stabilizer condition at the universal group point, so the resulting
+  -- constancy is an equality of scheme morphisms, not just of rational points.
+  obtain ⟨g, hid⟩ := Spec.mapMulEquiv.surjective
+    (𝟙 ((Spec (CommRingCat.of H)).asOver (Spec (CommRingCat.of k))))
+  have hfixed := (mem_quotientPointsSubgroup_stabilizerHopfIdeal_iff H x
+    (CommAlgCat.of k H) g).mp
+      (by rw [h, CommHopfAlgCat.quotientPointsSubgroup_bot]; trivial)
+  have hconstant := (mem_stabilizerPoints_iff _ x _).mp hfixed
+  rw [hid, Category.id_comp] at hconstant
+  have hepi : Epi (orbitMap ((Spec (CommRingCat.of H)).asOver
+      (Spec (CommRingCat.of k))) x).left := by
+    rw [← representedQuotientProjection_fppfHomogeneousQuotientStabilizerIso H x htrans]
+    infer_instance
+  have hx : X.hom ≫ x.left = 𝟙 X.left := by
+    apply (cancel_epi (orbitMap ((Spec (CommRingCat.of H)).asOver
+      (Spec (CommRingCat.of k))) x).left).mp
+    simpa only [Over.comp_left, Over.toUnit_left, ← Category.assoc, Over.w,
+      Category.comp_id] using (congrArg Over.Hom.left hconstant).symm
+  exact ⟨⟨x.left, hx, by simp⟩⟩
+
+include htrans in
+/-- **The stabilizer is everything exactly at the base point.** A reduced homogeneous scheme is
+the base point as a scheme exactly when the scheme-theoretic stabilizer of a rational point is
+the whole acting group. -/
+theorem _root_.CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_iff_isIso_hom :
+    stabilizerHopfIdeal H x = ⊥ ↔ IsIso X.hom :=
+  ⟨CommHopfAlgCat.isIso_hom_of_stabilizerHopfIdeal_eq_bot H x htrans,
+    fun _ ↦ CommHopfAlgCat.stabilizerHopfIdeal_eq_bot_of_isIso_hom H x⟩
 
 end TauCeti.SchemeAction

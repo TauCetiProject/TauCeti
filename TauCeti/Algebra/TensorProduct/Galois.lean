@@ -28,6 +28,10 @@ For such an extension, the elements of `L ⊗[k] A` fixed by the scalar-factor a
 the tensors `1 ⊗ a`. This identifies the original vector space inside its scalar extension, in
 arbitrary characteristic.
 
+For an extension of commutative rings and any group acting on the coefficient ring by algebra
+automorphisms, the same fixed-tensor criterion holds for free modules when the invariant
+scalars are exactly the image of the base ring.
+
 More generally, a subspace of `L ⊗[k] V` stable under the scalar-factor action is the scalar
 extension of a unique subspace of `V`, namely of the vectors `v` with `1 ⊗ v` in it. The proof
 reduces to the case of a stable subspace meeting the original space trivially, by passing to the
@@ -44,6 +48,9 @@ For integral extensions, each tensor also has an open stabilizer in the Krull to
 ## Main declarations
 
 * `TauCeti.ScalarAut.stabilizer_isOpen_of_isIntegral`: tensors have open stabilizers.
+* `TauCeti.GaloisDescent.tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq`: fixed tensors
+  in the scalar extension of a free module come from that module when the fixed scalars come
+  from the base ring.
 * `TauCeti.GaloisDescent.tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq`: the fixed
   tensors are exactly those coming from the original vector space.
 * `Submodule.baseChange_comap_eq_of_forall_map_mem`: a stable subspace of a scalar
@@ -91,6 +98,30 @@ end TauCeti.ScalarAut
 
 namespace TauCeti.GaloisDescent
 
+section Invariants
+
+variable {k L A : Type*} [CommRing k] [CommRing L] [Algebra k L] [AddCommGroup A] [Module k A]
+  {G : Type*} [Monoid G] [MulSemiringAction G L] [SMulCommClass G k L]
+
+local instance : SMulCommClass k G L := SMulCommClass.symm _ _ _
+
+/-- For a free module, invariant tensors descend when invariant scalars do. -/
+theorem tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq (G : Type*) [Group G]
+    [MulSemiringAction G L] [SMulCommClass G k L] [Algebra.IsInvariant k L G]
+    [Module.Free k A] (x : L ⊗[k] A) :
+    (∀ g : G, g • x = x) ↔ ∃ a : A, 1 ⊗ₜ[k] a = x := by
+  classical
+  let b := Module.Free.chooseBasis k A
+  constructor
+  · intro hx
+    refine b.exists_one_tmul_eq_of_baseChange_repr_mem_range x fun i ↦
+      Algebra.IsInvariant.isInvariant (A := k) (G := G) _ fun g ↦ ?_
+    rw [← b.baseChange_repr_smul, hx g]
+  · rintro ⟨a, rfl⟩ g
+    rw [TensorProduct.smul_tmul', smul_one]
+
+end Invariants
+
 variable {k L A : Type*} [Field k] [Field L] [Algebra k L]
 variable [AddCommGroup A] [Module k A] [Algebra.IsInvariant k L (L ≃ₐ[k] L)]
 
@@ -99,26 +130,8 @@ elements of a scalar extension are exactly the image of the original vector spac
 theorem tensorProduct_forall_map_eq_self_iff_exists_one_tmul_eq (x : L ⊗[k] A) :
     (∀ σ : L ≃ₐ[k] L, TensorProduct.map σ.toLinearMap LinearMap.id x = x) ↔
       ∃ a : A, 1 ⊗ₜ[k] a = x := by
-  classical
-  let b := Module.Free.chooseBasis k A
-  constructor
-  · intro hx
-    have hc (i) : ∃ c : k, algebraMap k L c = (b.baseChange L).repr x i := by
-      refine (Algebra.isInvariant_iff k L (L ≃ₐ[k] L)).mp inferInstance _ fun σ ↦ ?_
-      rw [AlgEquiv.smul_def]
-      exact (b.map_baseChange_repr σ.toLinearMap x i).trans
-        (congrArg (fun y ↦ (b.baseChange L).repr y i) (hx σ))
-    choose c hc using hc
-    refine ⟨∑ i ∈ ((b.baseChange L).repr x).support, c i • b i, ?_⟩
-    conv_rhs => rw [← (b.baseChange L).linearCombination_repr x]
-    simp only [TensorProduct.tmul_sum, TensorProduct.tmul_smul,
-      Finsupp.linearCombination_apply, Finsupp.sum, Module.Basis.baseChange_apply]
-    apply Finset.sum_congr rfl
-    intro i _
-    rw [← hc i]
-    simp [Algebra.algebraMap_eq_smul_one, TensorProduct.smul_tmul']
-  · rintro ⟨a, rfl⟩ σ
-    simp
+  simpa only [ScalarAut.tensorProductMap_eq_smul] using
+    tensorProduct_forall_smul_eq_self_iff_exists_one_tmul_eq (L ≃ₐ[k] L) x
 
 end TauCeti.GaloisDescent
 

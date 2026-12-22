@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicGeometry.Sites.Etale
+public import Mathlib.CategoryTheory.Sites.Over
 public import TauCeti.AlgebraicGeometry.Sites.Small
+import TauCeti.CategoryTheory.Sites.Over.Basic
 
 /-!
 # Covering sieves of the étale sites
@@ -14,7 +16,9 @@ public import TauCeti.AlgebraicGeometry.Sites.Small
 The big étale precoverage `precoverage @Etale` of `Scheme.{u}` is `u`-small
 (`AlgebraicGeometry.Scheme.small_precoverage_etale`) and stable under base change
 (`AlgebraicGeometry.Scheme.isStableUnderBaseChange_precoverage_etale`), and contains the Zariski
-precoverage (`AlgebraicGeometry.Scheme.zariskiPrecoverage_le_etalePrecoverage`).
+precoverage (`AlgebraicGeometry.Scheme.zariskiPrecoverage_le_etalePrecoverage`). A single étale
+surjective morphism in `Over S` is a cover in the big étale site of `S`
+(`AlgebraicGeometry.Scheme.generate_singleton_mem_etaleTopology_over`).
 
 On the small étale site of the empty scheme every sieve covers
 (`AlgebraicGeometry.Scheme.smallEtaleTopology_eq_top_of_isEmpty`).
@@ -52,6 +56,13 @@ instance isStableUnderBaseChange_precoverage_etale :
 theorem zariskiPrecoverage_le_etalePrecoverage :
     zariskiPrecoverage.{u} ≤ etalePrecoverage.{u} :=
   etalePrecoverage.eq_def ▸ precoverage_mono fun _ _ _ _ ↦ inferInstance
+
+/-- A single étale surjective morphism is a cover in the big étale site of `S`. -/
+theorem generate_singleton_mem_etaleTopology_over {S : Scheme.{u}} {U V : Over S} (d : U ⟶ V)
+    [Etale d.left] [Surjective d.left] :
+    Sieve.generate (Presieve.singleton d) ∈ (etaleTopology.over S) V :=
+  (etaleTopology.generate_singleton_mem_over_iff d).2 (Precoverage.generate_mem_toGrothendieck
+    ((singleton_mem_precoverage_iff @Etale _).2 ⟨d.left.surjective, ‹Etale d.left›⟩))
 
 variable (S : Scheme.{u})
 

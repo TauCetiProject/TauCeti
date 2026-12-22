@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Matrix.PEquiv
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 
@@ -53,6 +55,10 @@ matrices `A ⊗ₖ 1` and `1 ⊗ₖ B` commute, and their product is `A ⊗ₖ B
   commute.
 * `Matrix.kronecker_eq_kronecker_one_mul_one_kronecker`: over a semiring,
   `A ⊗ₖ B = (A ⊗ₖ 1) * (1 ⊗ₖ B)`.
+* `Matrix.IsUpperTriangular.kronecker`: the Kronecker product of two upper triangular matrices
+  is upper triangular for the lexicographic order.
+* `Matrix.IsUpperTriangular.kronecker_one_add_one_kronecker`: the Kronecker sum of two upper
+  triangular matrices is upper triangular for the lexicographic order.
 * `TauCeti.diagonal_pairSigns`: the diagonal matrix of the product signs `(r, c) ↦ ε r * ε' c` is
   the Kronecker product of the diagonal matrices of `ε` and `ε'`.
 
@@ -66,6 +72,17 @@ public section
 open scoped Kronecker
 
 namespace Matrix
+
+/-- The matrix of a product equivalence is the Kronecker product of its two matrices. -/
+theorem _root_.PEquiv.toMatrix_toPEquiv_kronecker_toMatrix_toPEquiv
+    {K m n p q : Type*} [MulZeroOneClass K]
+    [DecidableEq n] [DecidableEq q]
+    (e : m ≃ n) (f : p ≃ q) :
+    (e.toPEquiv.toMatrix ⊗ₖ f.toPEquiv.toMatrix : Matrix _ _ K) =
+      (e.prodCongr f).toPEquiv.toMatrix := by
+  rw [PEquiv.toMatrix_toPEquiv_eq, PEquiv.toMatrix_toPEquiv_eq, PEquiv.toMatrix_toPEquiv_eq,
+    Matrix.kroneckerMap_submatrix_submatrix,
+    Matrix.one_kronecker_one, Equiv.prodCongr_apply, Prod.map_id]
 
 /-- Orthogonality in the first factor implies orthogonality for the tensor product form. -/
 theorem kronecker_gram_eq_zero {R n i j m : Type*} [CommSemiring R] [StarMul R]
@@ -249,6 +266,31 @@ theorem kronecker_eq_kronecker_one_mul_one_kronecker {V W R : Type*} [DecidableE
   rw [Matrix.mul_apply, Fintype.sum_prod_type]
   simp [Matrix.one_apply, ite_mul, mul_ite]
 
+/-- The Kronecker product of two upper triangular matrices is upper triangular for the
+lexicographic order on pairs of indices. -/
+theorem IsUpperTriangular.kronecker {α m n : Type*} [MulZeroClass α] [Preorder m]
+    [Preorder n] {A : Matrix m m α} {B : Matrix n n α} (hA : A.IsUpperTriangular)
+    (hB : B.IsUpperTriangular) : (reindex toLex toLex (A ⊗ₖ B)).IsUpperTriangular := by
+  intro i j (hji : j < i)
+  rw [reindex_apply, submatrix_apply, kroneckerMap_apply]
+  rcases Prod.Lex.lt_iff.mp hji with h | ⟨-, h'⟩
+  · exact mul_eq_zero_of_left (hA h) _
+  · exact mul_eq_zero_of_right _ (hB h')
+
+/-- The Kronecker sum `A ⊗ₖ 1 + 1 ⊗ₖ B` of two upper triangular matrices is upper triangular for
+the lexicographic order on pairs of indices. -/
+theorem IsUpperTriangular.kronecker_one_add_one_kronecker {α m n : Type*}
+    [NonUnitalNonAssocSemiring α] [One α] [Preorder m] [Preorder n] [DecidableEq m] [DecidableEq n]
+    {A : Matrix m m α} {B : Matrix n n α} (hA : A.IsUpperTriangular) (hB : B.IsUpperTriangular) :
+    (reindex toLex toLex
+      (A ⊗ₖ (1 : Matrix n n α) + (1 : Matrix m m α) ⊗ₖ B)).IsUpperTriangular := by
+  have h := (IsUpperTriangular.kronecker hA
+      (blockTriangular_one (b := id) : (1 : Matrix n n α).IsUpperTriangular)).add
+    (IsUpperTriangular.kronecker
+      (blockTriangular_one (b := id) : (1 : Matrix m m α).IsUpperTriangular) hB)
+  intro i j hij
+  simpa [reindex_apply, submatrix_apply] using h hij
+
 section
 
 variable {R S a b c d e g : Type*} [CommSemiring R] [CommSemiring S]
@@ -282,6 +324,12 @@ theorem pairSigns_apply (ε : R → ℤˣ) (ε' : C → ℤˣ) (r : R) (c : C) :
     pairSigns ε ε' (r, c) = ε r * ε' c :=
   (rfl)
 
+/-- Relabelling the rows along `f` and the columns along `g` relabels the pair signs. -/
+@[simp]
+theorem pairSigns_comp_prodMap {R' C' : Type*} (ε : R → ℤˣ) (ε' : C → ℤˣ) (f : R' → R)
+    (g : C' → C) : pairSigns ε ε' ∘ Prod.map f g = pairSigns (ε ∘ f) (ε' ∘ g) :=
+  (rfl)
+
 /-- Transposing the indices exchanges the two sign vectors. -/
 @[simp]
 theorem pairSigns_swap (ε : R → ℤˣ) (ε' : C → ℤˣ) (p : R × C) :
@@ -295,6 +343,11 @@ theorem pairSigns_neg_swap (ε : R → ℤˣ) (ε' : C → ℤˣ) (p : R × C) :
   rw [pairSigns_swap]
   obtain ⟨i, j⟩ := p
   simp
+
+/-- Negating the column signs negates the pair signs. -/
+@[simp]
+theorem pairSigns_neg_right (ε : R → ℤˣ) (ε' : C → ℤˣ) : pairSigns ε (-ε') = -pairSigns ε ε' :=
+  funext fun p ↦ (pairSigns_swap ε (-ε') p).symm.trans (pairSigns_neg_swap ε ε' p)
 
 /-- The diagonal matrix of the signs `pairSigns ε ε'` is the Kronecker product of the diagonal
 matrices of `ε` and of `ε'`. -/

@@ -7,8 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Group.OrbitImage
 public import TauCeti.MeasureTheory.Group.ModularCharacter
-import Mathlib.Topology.Algebra.Group.OpenMapping
-import Mathlib.Topology.Baire.LocallyCompactRegular
 
 /-!
 # The modular character and orbit charts
@@ -26,15 +24,13 @@ namespace MeasureTheory
 
 variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [SecondCountableTopology G] [LocallyCompactSpace G]
-  [TopologicalSpace X] [T2Space X] [LocallyCompactSpace X] [SecondCountableTopology X]
-  [MeasurableSpace X] [BorelSpace X] [MulAction G X] [ContinuousSMul G X]
-  [MulAction.IsPretransitive G X]
+  [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X] [MulAction G X]
   (μ : Measure X) [SFinite μ] [SMulInvariantMeasure G X μ] {U : Set G}
 
-/-- Right translation of the parameter set of a chart multiplies its
-volume by the modular character, provided both charts are injective. -/
+/-- For an open orbit map, right translation of the parameter set of a chart
+multiplies its volume by the modular character if both charts are injective. -/
 theorem measure_image_smul_preimage_mul_right_eq_modularCharacter_mul {x : X}
-    (g : G) (hU : IsOpen U)
+    (g : G) (ho : IsOpenMap (fun a : G ↦ a • x)) (hU : IsOpen U)
     (hi : InjOn (fun a : G ↦ a • x) U)
     (hj : InjOn (fun a : G ↦ a • x) ((· * g) ⁻¹' U)) :
     μ ((fun a : G ↦ a • x) '' ((· * g) ⁻¹' U)) =
@@ -47,7 +43,6 @@ theorem measure_image_smul_preimage_mul_right_eq_modularCharacter_mul {x : X}
   let V := interior K
   have h0 : m.inv V ≠ 0 := (isOpen_interior.measure_pos m.inv ⟨u₀, hu⟩).ne'
   have ht : m.inv V ≠ ∞ := (measure_mono interior_subset |>.trans_lt hK.measure_lt_top).ne
-  have ho := isOpenMap_smul_of_sigmaCompact (G := G) x
   have hv : InjOn (fun a : G ↦ a • x) V := hi.mono (interior_subset.trans hKU)
   apply (ENNReal.mul_right_inj h0 ht).mp
   rw [mul_left_comm, ← lintegral_measure_exists_smul_eq_mul_mem m μ x ho isOpen_interior

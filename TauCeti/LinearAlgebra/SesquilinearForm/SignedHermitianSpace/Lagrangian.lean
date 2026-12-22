@@ -84,7 +84,6 @@ theorem isLagrangian_map_iff (f : IsometryEquiv H H') :
 variable [RingHomInvPair σ σ] {ι : Type*} [Fintype ι]
 
 /-- The first coordinate subspace of a hyperbolic space is Lagrangian. -/
-@[simp]
 theorem isLagrangian_range_inl_hyperbolic :
     (hyperbolic K σ ε ι).IsLagrangian (LinearMap.range (LinearMap.inl K (ι → K) (ι → K))) := by
   classical
@@ -99,7 +98,6 @@ theorem isLagrangian_range_inl_hyperbolic :
     simp
 
 /-- The second coordinate subspace of a hyperbolic space is Lagrangian. -/
-@[simp]
 theorem isLagrangian_range_inr_hyperbolic :
     (hyperbolic K σ ε ι).IsLagrangian (LinearMap.range (LinearMap.inr K (ι → K) (ι → K))) := by
   classical

@@ -10,10 +10,15 @@ public import TauCeti.MeasureTheory.Group.OrbitImage.ModularCharacter
 import TauCeti.Dynamics.Ergodic.Action.Recurrence
 import TauCeti.Topology.Algebra.GroupAction.Stabilizer
 import TauCeti.MeasureTheory.Measure.Haar.Unimodular
+import Mathlib.Topology.Algebra.Group.OpenMapping
 import Mathlib.Topology.Baire.LocallyCompactRegular
 
 /-!
 # Unimodularity from finite invariant volume
+
+For a locally finite nonzero invariant measure on a transitive space,
+`modularCharacter_eq_one_of_mem_stabilizer` shows that the modular character
+is trivial on a discrete stabilizer.
 
 For a transitive action with a finite nonzero invariant measure and a discrete
 stabilizer, `Measure.isMulRightInvariant_of_discreteTopology_stabilizer` gives unimodularity.
@@ -51,7 +56,7 @@ include μ in
 omit [MeasurableSpace G] [BorelSpace G] in
 /-- The modular character is trivial on a discrete stabilizer when the
 transitive space carries a locally finite nonzero invariant measure. -/
-private theorem modularCharacter_eq_one_of_mem_stabilizer {x : X}
+theorem modularCharacter_eq_one_of_mem_stabilizer {x : X}
     [DiscreteTopology (MulAction.stabilizer G x)] {g : G} (hg : g ∈ MulAction.stabilizer G x) :
     Measure.modularCharacter g = 1 := by
   rw [MulAction.mem_stabilizer_iff] at hg
@@ -87,7 +92,7 @@ private theorem modularCharacter_eq_one_of_mem_stabilizer {x : X}
   have hfin : μ ((fun a : G ↦ a • x) '' U) ≠ ∞ :=
     (measure_mono (image_mono interior_subset) |>.trans_lt hcomp.measure_lt_top).ne
   have h := measure_image_smul_preimage_mul_right_eq_modularCharacter_mul μ g
-    isOpen_interior hi hj
+    (isOpenMap_smul_of_sigmaCompact x) isOpen_interior hi hj
   rw [him] at h
   apply ENNReal.coe_eq_one.mp
   apply (ENNReal.mul_left_inj hpos.ne' hfin).mp
@@ -119,7 +124,7 @@ theorem Measure.isMulRightInvariant_of_discreteTopology_stabilizer (x : X)
   constructor
   intro g
   rw [Measure.map_right_mul_eq_modularCharacter_smul_of_regular m, hm,
-    MonoidHom.one_apply, one_smul]
+    one_apply, one_smul]
 
 include μ in
 omit [MeasurableSpace G] [BorelSpace G] in

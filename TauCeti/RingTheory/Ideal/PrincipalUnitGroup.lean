@@ -16,6 +16,7 @@ import Mathlib.RingTheory.LocalRing.RingHom.Basic
 import Mathlib.Tactic.NoncommRing
 import TauCeti.GroupTheory.QuotientGroup.KerEquiv
 import TauCeti.RingTheory.Jacobson.Basic
+import TauCeti.RingTheory.Jacobson.Polynomial
 import TauCeti.RingTheory.LocalRing.Residue
 import TauCeti.RingTheory.Ideal.Operations
 
@@ -62,6 +63,8 @@ so `1 + I` is an iterated extension of additive groups.
 
 ## Main results
 
+* `Ideal.pow_injective_principalUnitGroup`: a unit exponent acts injectively on principal units
+  for ideals contained in the Jacobson radical.
 * `Ideal.principalUnitGroup_ker`: the principal unit group of the kernel of a ring homomorphism
   is the kernel of the induced map on units.
 * `Ideal.normal_principalUnitGroup`: the principal unit group of a two-sided ideal is normal.
@@ -335,5 +338,26 @@ characteristic `p` with `𝔪 ^ (m + 1) = 0`, the group `1 + 𝔪` has exponent 
 theorem pow_pow_eq_one_of_mem_principalUnitGroup {J : Ideal R} {n m : ℕ} (hn : (n : R) ∈ J)
     (hJ : J ^ (m + 1) = ⊥) {u : Rˣ} (hu : u ∈ J.principalUnitGroup) : u ^ n ^ m = 1 := by
   simpa [hJ] using pow_pow_mem_principalUnitGroup_pow hn hu m
+
+end Ideal
+
+namespace Ideal
+
+variable {R : Type*} [CommRing R] {I : Ideal R} {n : ℕ}
+
+/-- For an ideal contained in the Jacobson radical, raising principal units to the
+`n`-th power is injective when `n` is a unit in `R`. No Henselian hypothesis is needed. -/
+theorem pow_injective_principalUnitGroup (hI : I ≤ Ring.jacobson R) (hn : IsUnit (n : R)) :
+    Function.Injective (fun u : I.principalUnitGroup ↦ u ^ n) := by
+  intro u v huv
+  apply Subtype.ext
+  apply Units.ext
+  have huv' : (u.val : R) - (v.val : R) ∈ Ring.jacobson R := by
+    simpa using hI (I.sub_mem (mem_principalUnitGroup.mp u.property)
+      (mem_principalUnitGroup.mp v.property))
+  have h := pow_sub_pow_mem_iff_of_sub_mem_jacobson ⊥ hn huv' v.val.isUnit
+  simpa only [mem_bot, sub_eq_zero] using h.mp (by
+    rw [mem_bot, sub_eq_zero, ← Units.val_pow_eq_pow_val, ← Units.val_pow_eq_pow_val]
+    exact congrArg (fun w : I.principalUnitGroup ↦ (w.val : R)) huv)
 
 end Ideal

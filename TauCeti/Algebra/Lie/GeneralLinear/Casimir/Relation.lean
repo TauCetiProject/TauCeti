@@ -46,6 +46,11 @@ block Casimir acts by the scalar `TauCeti.glBlockCasimirEigenvalue l ε ν`.
   on `r`-related pairs.
 * `TauCeti.IsKHighest.glBlockCasimir_apply`: scalar action of `glBlockCasimir` on a `K`-highest
   vector when the ordering `l` is injective on each block.
+* `TauCeti.glRelationCasimir_map`, `TauCeti.glRelationCasimir_onRange_apply`: a linear map
+  intertwining two representations intertwines their relation Casimir operators, in particular for
+  the action `LieHom.onRange` on the range of a linear map.
+* `TauCeti.glRelationCasimir_prodRepresentation_apply`: the relation Casimir operators of
+  `LieHom.prodRepresentation` act componentwise.
 
 ## Provenance
 
@@ -53,7 +58,13 @@ Adapted from `New.GlModule.casimir`, `New.GlModule.casimirK`,
 `New.GlModule.casimir_eq_diag_add_twoRho_add`, and `New.HCParam.IsKHighest.casimirK_eq_smul` in
 `src/Lib/DiscreteSeries/Rigidity/RepresentationsAndCasimirs.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), expressed over
-TauCeti's `Matrix n n R →ₗ⁅R⁆ Module.End R M` and `TauCeti.IsKHighest`.
+TauCeti's `Matrix n n R →ₗ⁅R⁆ Module.End R M` and `TauCeti.IsKHighest`. The transport along
+intertwiners and products is adapted from the Casimir computations in
+`New.exists_isUnitaryCasimirGe_generatedModule` and `New.IsUnitaryCasimirGe.exists_prodL2` in
+`src/Lib/DiscreteSeries/Rigidity/KernelFixes.lean` of the community Riemann hypothesis repository
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), stated there for the full Casimir operator on a generated submodule
+and an orthogonal sum.
 -/
 
 public section
@@ -156,6 +167,36 @@ theorem commute_map_single_glBlockCasimir (ρ : Matrix n n R →ₗ⁅R⁆ Modul
       have h2 : v ≠ i := fun h ↦ hv (h ▸ rfl)
       simp [h1, h2]
     exact (hdisj a b ha' hb').mul_right (hdisj b a hb' ha')
+
+/-- A linear map `f` with `σ Y (f y) = f (ρ Y y)` intertwines the relation Casimir operators:
+`glRelationCasimir σ r (f x) = f (glRelationCasimir ρ r x)`. -/
+theorem glRelationCasimir_map {N : Type*} [AddCommGroup N] [Module R N]
+    {ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M} {σ : Matrix n n R →ₗ⁅R⁆ Module.End R N}
+    (r : n → n → Prop) [DecidableRel r] (f : M →ₗ[R] N)
+    (hf : ∀ (Y : Matrix n n R) (y : M), σ Y (f y) = f (ρ Y y)) (x : M) :
+    glRelationCasimir σ r (f x) = f (glRelationCasimir ρ r x) := by
+  simp only [glRelationCasimir_apply, hf, map_sum]
+
+/-- The relation Casimir operators of the action `LieHom.onRange` induced on the range of a linear
+map `f` with stable kernel are those of `ρ`, carried to the range by `f`. -/
+@[simp]
+theorem glRelationCasimir_onRange_apply {N : Type*} [AddCommGroup N] [Module R N]
+    (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) {f : M →ₗ[R] N}
+    (h_ker : ∀ Y : Matrix n n R, f.ker ≤ f.ker.comap (ρ Y)) (r : n → n → Prop) [DecidableRel r]
+    (x : M) :
+    glRelationCasimir (ρ.onRange f h_ker) r (f.rangeRestrict x) =
+      f.rangeRestrict (glRelationCasimir ρ r x) :=
+  glRelationCasimir_map r f.rangeRestrict (LieHom.onRange_apply ρ f h_ker) x
+
+/-- The relation Casimir operators of the componentwise action `LieHom.prodRepresentation ρ σ` act
+componentwise. -/
+@[simp]
+theorem glRelationCasimir_prodRepresentation_apply {N : Type*} [AddCommGroup N] [Module R N]
+    (ρ : Matrix n n R →ₗ⁅R⁆ Module.End R M) (σ : Matrix n n R →ₗ⁅R⁆ Module.End R N)
+    (r : n → n → Prop) [DecidableRel r] (p : M × N) :
+    glRelationCasimir (ρ.prodRepresentation σ) r p =
+      (glRelationCasimir ρ r p.1, glRelationCasimir σ r p.2) := by
+  simp [glRelationCasimir_apply, Prod.ext_iff, Prod.fst_sum, Prod.snd_sum]
 
 end RelationCasimir
 

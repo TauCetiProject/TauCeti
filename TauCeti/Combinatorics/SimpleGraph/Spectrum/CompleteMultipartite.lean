@@ -39,6 +39,8 @@ and `0`; the rank of each product is the product of the ranks
 * `SimpleGraph.adjMatrix_top_eq_averaging`: the decomposition `A(Kₙ) = (n - 1) P - (1 - P)` along
   the averaging matrix `P = J / n`.
 * `SimpleGraph.adjSpectrum_completeBipartiteGraph`: the spectrum of `K_{a,b}`.
+* `SimpleGraph.largestEigenvalue_completeBipartiteGraph`: the largest adjacency eigenvalue of
+  `K_{a,b}` is `√(ab)`.
 * `SimpleGraph.adjSpectrum_completeEquipartiteGraph`: the spectrum of `K_{r × t}`.
 
 ## References
@@ -145,6 +147,21 @@ theorem adjSpectrum_completeBipartiteGraph [Nonempty V] [Nonempty W] :
   simp only [Option.elim_none, Option.elim_some, Fintype.sum_bool, hr, hr₀,
     ite_true, Bool.false_eq_true, ite_false, Multiset.replicate_one]
   rw [add_comm, Multiset.singleton_add, Multiset.cons_add, Multiset.singleton_add]
+
+/-- The largest adjacency eigenvalue of the complete bipartite graph `K_{a,b}` (for `a, b ≥ 1`)
+is `√(ab)`. -/
+@[simp]
+theorem largestEigenvalue_completeBipartiteGraph [Nonempty V] [Nonempty W] :
+    (completeBipartiteGraph V W).largestEigenvalue =
+      √((Fintype.card V : ℝ) * Fintype.card W) := by
+  have hspec := adjSpectrum_completeBipartiteGraph (V := V) (W := W)
+  have hs0 : 0 ≤ √((Fintype.card V : ℝ) * Fintype.card W) := Real.sqrt_nonneg _
+  have hmem := (completeBipartiteGraph V W).largestEigenvalue_mem_adjSpectrum
+  have hle := (completeBipartiteGraph V W).le_largestEigenvalue_of_mem_adjSpectrum
+    (hspec ▸ Multiset.mem_cons_self _ _)
+  rw [hspec] at hmem
+  simp only [Multiset.mem_cons, Multiset.mem_replicate] at hmem
+  rcases hmem with h | h | ⟨-, h⟩ <;> linarith
 
 /-- The adjacency matrix `J - I` of the complete graph on `n` vertices is `(n - 1) P - (I - P)`,
 for the averaging matrix `P = J / n`. -/

@@ -34,8 +34,8 @@ pairs `(g, f u)` with `u ∈ U` and `g * u ∈ W` form an open set.
 
 ## Main results
 
-* `IsOpenMap.isOpen_exists_mem_mul_mem` proves that this set of pairs is open.
-
+* `IsOpenMap.isOpen_exists_mem_mul_mem`: for an open map `f` and open sets `U` and `W`,
+  the pairs `(g, f u)` with `u ∈ U` and `g * u ∈ W` form an open set.
 * `Continuous.finPartialProd`: the partial products of a tuple of continuous functions into a
   topological monoid are continuous, with additive version `Continuous.finPartialSum`.
 * `IsCompact.isOpen_setOf_mapsTo_mul`: the right translations carrying a compact set into an open
