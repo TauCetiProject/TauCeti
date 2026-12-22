@@ -7,6 +7,9 @@ module
 
 public import TauCeti.RingTheory.WittVector.Big.Basic
 
+import Mathlib.Algebra.Module.Torsion.Free
+import TauCeti.NumberTheory.Basic
+import TauCeti.RingTheory.Coprime.Lemmas
 import TauCeti.RingTheory.MvPolynomial.Expand
 
 /-!
@@ -16,9 +19,14 @@ The Frobenius `F_n : W_S(R) → W_{S/n}(R)` shifts ghost components by multiplic
 of the index by `n`. Integral universal polynomials construct it over every commutative
 ring, including rings with torsion. It commutes with coefficient maps and restriction.
 
+For a prime `p`, the Frobenius `F_p` lifts the `p`-th power map: `F_p(x) ≡ x ^ p` modulo
+`p W_{S/p}(R)`, where `x ^ p` is restricted from `S` to `S / p`
+(`TauCeti.BigWittVector.frobenius_sub_pow_mem_span`).
+
 ## References
 
-* L. Hesselholt, *The big de Rham–Witt complex*, Acta Math. 214 (2015), Lemma 1.4.
+* L. Hesselholt, *The big de Rham–Witt complex*, Acta Math. 214 (2015), Lemma 1.4, and
+  Lemma 1.18 of arXiv:1006.3125v3.
 -/
 
 public section
@@ -183,5 +191,96 @@ theorem frobenius_zero (x : BigWittVector S R) : frobenius 0 x = 0 := by
     rw [TruncationSet.div_zero]
     infer_instance
   exact Subsingleton.elim _ _
+
+/-! ### The Frobenius congruence -/
+
+section Congruence
+
+variable {A : Type*} [CommRing A] {p : ℕ}
+
+/-- The congruences satisfied by `w_{pk}(x) - w_k(x) ^ p`, one power of `p` better at `p` than
+those of a ghost sequence. -/
+private theorem pow_multiplicity_dvd_ghostPolynomial_sub_pow (hp : p.Prime) {l : ℕ}
+    (hl : l.Prime) (φ : A →+* A) (hφ : ∀ a : A, φ a - a ^ l ∈ Ideal.span {(l : A)}) {k : ℕ}
+    (hk : k ≠ 0) (hlk : l ∣ k) (x : ℕ → A) :
+    (l : A) ^ multiplicity l (p * k) ∣ ghostPolynomial (p * k) x - ghostPolynomial k x ^ p -
+      φ (ghostPolynomial (p * (k / l)) x - ghostPolynomial (k / l) x ^ p) := by
+  have h₁ := Ideal.mem_span_singleton.1
+    (ghostPolynomial_sub_map_ghostPolynomial_div_mem hl φ hφ (p * k) x)
+  have h₂ := Ideal.mem_span_singleton.1
+    (ghostPolynomial_sub_map_ghostPolynomial_div_mem hl φ hφ k x)
+  have := Fact.mk hl
+  rw [Nat.mul_div_assoc p hlk] at h₁
+  rw [map_sub, map_pow, sub_sub_sub_comm]
+  refine dvd_sub h₁ ?_
+  rw [Nat.multiplicity_mul hp.ne_zero hk]
+  rcases eq_or_ne l p with rfl | hlp
+  · -- at `p`, the `p`-th power improves the congruence for `w_k` by one factor `p`
+    rw [Nat.Prime.multiplicity_self, pow_add, pow_one, ← Commute.geom_sum₂_mul (Commute.all _ _)]
+    refine mul_dvd_mul (dvd_geom_sum₂_self ((dvd_pow_self _ ?_).trans h₂)) h₂
+    exact (multiplicity_pos_of_dvd hlk
+      (Nat.finiteMultiplicity_iff.2 ⟨hl.ne_one, Nat.pos_of_ne_zero hk⟩)).ne'
+  · rw [multiplicity_eq_zero_of_not_dvd fun h ↦ hlp ((Nat.prime_dvd_prime_iff_eq hl hp).1 h),
+      zero_add]
+    exact h₂.trans (sub_dvd_pow_sub_pow _ _ _)
+
+/-- Dwork's criterion for the quotient of `w_{pk}(x) - w_k(x) ^ p` by `p`. -/
+private theorem exists_natCast_mul_ghostPolynomial_eq (hp : p.Prime)
+    [HasUniqueDiv A] (φ : ℕ → A →+* A)
+    (hφ : ∀ l : ℕ, l.Prime → ∀ a : A, φ l a - a ^ l ∈ Ideal.span {(l : A)}) (T : TruncationSet)
+    (x : ℕ → A) :
+    ∃ y : ℕ → A, ∀ k ∈ T,
+      (p : A) * ghostPolynomial k y = ghostPolynomial (p * k) x - ghostPolynomial k x ^ p := by
+  have hdvd (k : ℕ) : (p : A) ∣ ghostPolynomial (p * k) x - ghostPolynomial k x ^ p := by
+    rcases eq_or_ne k 0 with rfl | hk
+    · simp [hp.ne_zero]
+    have := Fact.mk hp
+    have h := Ideal.mem_span_singleton.1
+      (ghostPolynomial_sub_map_ghostPolynomial_div_mem hp (φ p) (hφ p hp) (p * k) x)
+    rw [Nat.mul_div_cancel_left k hp.pos, Nat.multiplicity_mul hp.ne_zero hk,
+      Nat.Prime.multiplicity_self, pow_add, pow_one] at h
+    rw [← sub_add_sub_cancel _ (φ p (ghostPolynomial k x))]
+    exact dvd_add (dvd_of_mul_right_dvd h) (Ideal.mem_span_singleton.1 (hφ p hp _))
+  choose b hb using hdvd
+  obtain ⟨y, hy⟩ := (ghost_image T φ (fun l hl _ ↦ hφ l hl) b).2 fun l hl k hk hlk ↦ by
+    have := Fact.mk hl
+    have hk0 := T.ne_zero_of_mem hk
+    have h := pow_multiplicity_dvd_ghostPolynomial_sub_pow hp hl (φ l) (hφ l hl) hk0 hlk x
+    rw [hb, hb, map_mul, map_natCast, ← mul_sub, Nat.multiplicity_mul hp.ne_zero hk0] at h
+    rw [Ideal.mem_span_singleton]
+    rcases eq_or_ne l p with rfl | hlp
+    · rw [Nat.Prime.multiplicity_self, pow_add, pow_one] at h
+      obtain ⟨c, hc⟩ := h
+      exact ⟨c, nsmul_right_injective hl.ne_zero (by simpa [mul_assoc] using hc)⟩
+    · have hcop : IsCoprime ((l : A) ^ multiplicity l k) (p : A) :=
+        IsCoprime.pow_left (Nat.Coprime.cast ((Nat.coprime_primes hl hp).2 hlp))
+      exact hcop.dvd_of_dvd_mul_left ((pow_dvd_pow _ (Nat.le_add_left _ _)).trans h)
+  exact ⟨y, fun k hk ↦ by rw [hy k hk, ← hb]⟩
+
+end Congruence
+
+/-- **The Frobenius congruence.** For a prime `p`, the big Witt Frobenius `F_p` lifts the `p`-th
+power map modulo `p`: for `x ∈ W_S(R)`, the difference of `F_p(x)` and the `p`-th power of the
+restriction of `x` is divisible by `p` in `W_{S/p}(R)`. -/
+theorem frobenius_sub_pow_mem_span {p : ℕ} (hp : p.Prime) (x : BigWittVector S R) :
+    frobenius p x - restrict (S.div_le p) x ^ p ∈
+      Ideal.span {(p : BigWittVector (S / p) R)} := by
+  obtain ⟨x, rfl⟩ := map_surjective (S := S) (counit R) (counit_surjective R) x
+  obtain ⟨y, hy⟩ := exists_natCast_mul_ghostPolynomial_eq hp
+    (fun l ↦ (expand l : _ →ₐ[ℤ] _).toRingHom)
+    (fun l hl a ↦ have := Fact.mk hl; Ideal.mem_span_singleton.2 (natCast_dvd_expand_sub_pow l a))
+    (S / p) x.coeff
+  have h : (p : BigWittVector (S / p) (MvPolynomial R ℤ)) * mk' y =
+      frobenius p x - restrict (S.div_le p) x ^ p := by
+    refine ghostMap_injective (fun _ _ hq ↦ .of_ne_zero (Nat.cast_ne_zero.2 hq.ne_zero))
+      (funext fun k ↦ ?_)
+    have hk : ghostMap (mk' y) k = ghostPolynomial k y := by
+      rw [ghostMap_apply]
+      exact ghostPolynomial_congr fun d hd ↦ coeff_mk'_of_mem _ ((S / p).mem_of_dvd k.property hd)
+    simp only [map_mul, map_natCast, map_sub, map_pow, Pi.mul_apply, Pi.natCast_apply,
+      Pi.sub_apply, Pi.pow_apply, hk, hy k k.property, ghostMap_frobenius, ghostMap_restrict]
+    simp only [ghostMap_apply]
+  rw [frobenius_map, ← map_restrict, ← map_pow, ← map_sub, ← h, map_mul, map_natCast]
+  exact Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _)
 
 end TauCeti.BigWittVector

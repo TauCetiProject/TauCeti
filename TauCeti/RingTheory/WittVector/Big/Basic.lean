@@ -47,6 +47,8 @@ Witt ring.
 
 * `TauCeti.BigWittVector.ghostMap_injective`: the ghost map is injective when no prime in `S` is a
   zero-divisor of `R`.
+* `HasUniqueDiv (BigWittVector S R)`, an instance: big Witt vectors over a torsion-free ring are
+  torsion-free.
 * `TauCeti.BigWittVector.ghostMap_bijective_of_isUnit`: the ghost map is bijective when every
   element of `S` is a unit of `R`.
 * `TauCeti.BigWittVector.ghostMap_map` and `TauCeti.BigWittVector.ghostMap_restrict`: ghost
@@ -472,6 +474,14 @@ vector is determined by its ghost components. -/
 theorem ghostMap_injective (hS : ∀ p ∈ S, p.Prime → IsSMulRegular R (p : R)) :
     Injective (ghostMap : BigWittVector S R →+* (S → R)) :=
   ghostFun_injective hS
+
+/-- Big Witt vectors over a ring in which positive integers are non-zero-divisors form such a ring
+again. -/
+instance [HasUniqueDiv R] : HasUniqueDiv (BigWittVector S R) where
+  nsmul_right_injective n hn x y h := by
+    refine ghostMap_injective (fun p _ hp a b hab ↦ ?_) (funext fun k ↦ ?_)
+    · exact nsmul_right_injective hp.ne_zero (by simpa using hab)
+    · exact nsmul_right_injective hn (by simpa using congrFun (congrArg ghostMap h) k)
 
 /-- If every element of `S` is a unit of `R`, the ghost map is bijective: every sequence indexed
 by `S` is the sequence of ghost components of exactly one big Witt vector. -/
