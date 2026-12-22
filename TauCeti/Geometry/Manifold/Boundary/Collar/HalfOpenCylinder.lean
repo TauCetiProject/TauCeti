@@ -139,10 +139,17 @@ def SmoothCollar.halfOpenCylinder (k : ℕ∞ω) [IsManifold (𝓡 n) k Y] :
     have h := (((halfOpenCylinderBoundaryDiffeomorph (n := n) (Y := Y) k).symm.prodCongr
       (Diffeomorph.refl (𝓡∂ 1) (normalIioOpens 1) k)).isLocalDiffeomorph p).comp
         (hg := (halfOpenCylinderDiffeomorph k).symm.isLocalDiffeomorph _)
-    rwa [coe_halfOpenCylinderDiffeomorph_symm, id_comp] at h
-  injective' p q h := Prod.ext
-    ((halfOpenCylinderBoundaryDiffeomorph (n := n) k).symm.injective (Prod.ext_iff.1 h).1)
-    (Prod.ext_iff.1 h).2
+    rw [coe_halfOpenCylinderDiffeomorph_symm, id_comp, Diffeomorph.coe_prodCongr,
+      Diffeomorph.coe_refl] at h
+    convert h using 1
+    funext q
+    rw [Prod.map_apply, halfOpenCylinderBoundaryDiffeomorph_symm_apply, id_eq]
+  injective' p q h := by
+    have h₁ := (Prod.ext_iff.1 h).1
+    rw [← halfOpenCylinderBoundaryDiffeomorph_symm_apply k,
+      ← halfOpenCylinderBoundaryDiffeomorph_symm_apply k] at h₁
+    exact Prod.ext ((halfOpenCylinderBoundaryDiffeomorph (n := n) k).symm.injective h₁)
+      (Prod.ext_iff.1 h).2
   apply_zero' q := Prod.ext rfl (mem_boundary_halfOpenCylinder_iff.1 q.property).symm
 
 namespace SmoothCollar

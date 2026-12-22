@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Boundary.DefiningFunction.Basic
-public import TauCeti.Geometry.Manifold.Gluing.Boundary.Double
+public import TauCeti.Geometry.Manifold.Gluing.Boundary.Diffeomorph
 public import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.SmoothEmbedding
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
@@ -31,9 +31,9 @@ cutoff `β` which is `1` near the seam and supported in the image of the seam co
 `ρ` is the signed depth where `β = 1`; when `∂M` is compact this can be arranged on
 `∂M × [-r, r]`, for any `r < 1`.
 
-A seam defining function exhibits `M` as a regular domain in a manifold without boundary. This
-applies to the double of `M`, the case `N = M`, where `ρ` is positive on one copy of the interior
-of `M` and negative on the other.
+A seam defining function exhibits `M` as a regular domain in a manifold without boundary. The case
+of the double of `M`, `N = M`, is in the module
+`TauCeti.Geometry.Manifold.Gluing.Boundary.Double.DefiningFunction`.
 
 ## Main definitions
 
@@ -50,7 +50,6 @@ of `M` and negative on the other.
   `M`, a seam defining function is a boundary defining function.
 * `TauCeti.BoundaryPushout.exists_isSeamDefiningFunction`,
   `TauCeti.BoundaryPushout.exists_isSeamDefiningFunction_of_compactSpace`: existence.
-* `TauCeti.SmoothCollar.exists_isSeamDefiningFunction_double`: the defining function on the double.
 
 ## References
 
@@ -92,17 +91,6 @@ structure IsSeamDefiningFunction (ρ : BoundaryPushout e.toHomeomorph → ℝ) :
   eventually_seamCollar : ∀ p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth, (p.2 : ℝ) = 0 →
     ∀ᶠ q in 𝓝 p, ρ (seamCollar c d e q) = q.2
 
-/-- The signed depth `0`, of the points of the seam. -/
-private def depthZero : signedDepth := ⟨0, mem_signedDepth.2 ⟨by norm_num, by norm_num⟩⟩
-
-/-- At depth zero the seam collar is the inclusion of the seam. -/
-private theorem seamCollar_depthZero (x : (𝓡∂ (n + 1)).boundary M) :
-    seamCollar c d e (x, depthZero) =
-      pushout.inl (seamInl M) (seamInr e.toHomeomorph) (x : M) := by
-  have h : depthPos depthZero = normalIioOpensZero one_pos :=
-    Subtype.ext (by rw [coe_depthPos, coe_normalIioOpensZero]; exact normalRay_zero)
-  rw [seamCollar_eq_inl_depthPos c d e (p := (x, depthZero)) le_rfl, h, c.apply_zero]
-
 namespace IsSeamDefiningFunction
 
 variable {c d e} {ρ : BoundaryPushout e.toHomeomorph → ℝ} (hρ : IsSeamDefiningFunction c d e ρ)
@@ -111,8 +99,9 @@ include hρ
 /-- A seam defining function vanishes on the seam, the boundary of `M`. -/
 theorem apply_inl_eq_zero {x : M} (hx : x ∈ (𝓡∂ (n + 1)).boundary M) :
     ρ (pushout.inl (seamInl M) (seamInr _) x) = 0 := by
-  have h := (hρ.eventually_seamCollar (⟨x, hx⟩, depthZero) rfl).self_of_nhds
-  rwa [seamCollar_depthZero] at h
+  simpa [coe_normalIioOpensZero] using
+    (hρ.eventually_seamCollar (⟨x, hx⟩, depthOfNormal (normalIioOpensZero one_pos))
+      (by simp [coe_normalIioOpensZero])).self_of_nhds
 
 /-- A seam defining function vanishes on the seam, the boundary of `N`. -/
 theorem apply_inr_eq_zero {y : N} (hy : y ∈ (𝓡∂ (n + 1)).boundary N) :
@@ -167,15 +156,16 @@ theorem isRegularValue :
   rw [isRegularValue_iff]
   intro z hz
   obtain ⟨x, hx, rfl⟩ := hρ.eq_zero_iff.1 hz
-  rw [← seamCollar_depthZero c d e ⟨x, hx⟩]
-  refine ((isLocalDiffeomorph_seamCollar c d e (⟨x, hx⟩, depthZero)).isRegularPoint_comp_iff
-    (by simp)).1 ?_
+  rw [← seamCollar_depthOfNormal_zero c d e ⟨x, hx⟩]
+  -- The point of the seam collar at the seam point `x` and depth `0`.
+  let p : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth :=
+    (⟨x, hx⟩, depthOfNormal (normalIioOpensZero one_pos))
+  refine ((isLocalDiffeomorph_seamCollar c d e p).isRegularPoint_comp_iff (by simp)).1 ?_
   -- The composite with the seam collar is, near the seam, the projection to the depth.
-  have h : IsRegularPoint ((𝓡 n).prod 𝓘(ℝ)) 𝓘(ℝ)
-      ((Subtype.val : signedDepth → ℝ) ∘ Prod.snd)
-      ((⟨x, hx⟩, depthZero) : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth) :=
+  have h : IsRegularPoint ((𝓡 n).prod 𝓘(ℝ)) 𝓘(ℝ) ((Subtype.val : signedDepth → ℝ) ∘ Prod.snd) p :=
     IsRegularPoint.comp (isRegularPoint_subtype_val _) (isRegularPoint_snd _)
-  exact h.congr_of_eventuallyEq (hρ.eventually_seamCollar (⟨x, hx⟩, depthZero) rfl)
+  exact h.congr_of_eventuallyEq
+    (hρ.eventually_seamCollar p (by simp [p, coe_normalIioOpensZero]))
 
 /-- **A seam defining function restricts to a boundary defining function of `M`.** -/
 theorem isBoundaryDefiningFunctionOn :
@@ -295,7 +285,8 @@ private theorem contMDiff_blend [IsManifold (𝓡∂ (n + 1)) ∞ M] [IsManifold
     · obtain ⟨p, rfl⟩ := hz
       refine hβ.contMDiffAt.mul ?_
       refine ((isLocalDiffeomorph_seamCollar c d e p).contMDiffAt_comp_iff le_rfl).1 ?_
-      exact (contMDiff_subtypeVal.comp contMDiff_snd).congr (blendDepth_seamCollar c d e) |>.contMDiffAt
+      exact ((contMDiff_subtypeVal.comp contMDiff_snd).congr
+        (blendDepth_seamCollar c d e)).contMDiffAt
     · refine (contMDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
       filter_upwards [hβ0.filter_mono (nhds_le_nhdsSet hz)] with w hw
       simp [hw]
@@ -337,7 +328,8 @@ theorem exists_isSeamDefiningFunction {K : Set (BoundaryPushout e.toHomeomorph)}
     ((𝓡∂ (n + 1)).isClosed_boundary_of_finiteDimensional M)
   have hSψ : S ⊆ range ψ := by
     rintro _ ⟨x, hx, rfl⟩
-    exact ⟨(⟨x, hx⟩, depthZero), seamCollar_depthZero c d e ⟨x, hx⟩⟩
+    exact ⟨(⟨x, hx⟩, depthOfNormal (normalIioOpensZero one_pos)),
+      seamCollar_depthOfNormal_zero c d e ⟨x, hx⟩⟩
   -- The cutoff `β` is `1` near `K` and the seam, and `0` near the complement of the seam collar.
   obtain ⟨β, hβ0, hβ1, hβ⟩ := exists_contMDiffMap_zero_one_nhds_of_isClosed (𝓡 (n + 1)) (n := ⊤)
     hψ.isOpen_range.isClosed_compl (hK.union hS)
@@ -369,8 +361,9 @@ theorem exists_isSeamDefiningFunction {K : Set (BoundaryPushout e.toHomeomorph)}
         rw [← hp, hDψ, neg_pos]; exact neg_of_seamCollar_eq_inr c d e (y := ⟨y, hy⟩) hp)
     · exact .inl (hβ0.self_of_nhdsSet _ hz)
   · obtain ⟨x, t⟩ := p
-    obtain rfl : t = depthZero := Subtype.ext hp
-    exact ⟨x, x.property, (seamCollar_depthZero c d e x).symm⟩
+    obtain rfl : t = depthOfNormal (normalIioOpensZero one_pos) :=
+      Subtype.ext (hp.trans (by simp [coe_normalIioOpensZero]))
+    exact ⟨x, x.property, (seamCollar_depthOfNormal_zero c d e x).symm⟩
 
 /-- **Existence of seam defining functions, for a compact seam.** If `∂M` is compact, then for every
 `r < 1` there is a seam defining function which is the signed depth on `∂M × [-r, r]`. -/
@@ -390,49 +383,5 @@ theorem exists_isSeamDefiningFunction_of_compactSpace [CompactSpace ((𝓡∂ (n
 end Existence
 
 end BoundaryPushout
-
-/-! ### The double -/
-
-namespace SmoothCollar
-
-variable {n : ℕ} {M : Type u} [TopologicalSpace M] [ChartedSpace (EuclideanHalfSpace (n + 1)) M]
-  [IsManifold (𝓡∂ (n + 1)) ∞ M] [T2Space M] [SecondCountableTopology M]
-  [CompactSpace ((𝓡∂ (n + 1)).boundary M)] (c : SmoothCollar n ∞ M)
-
-/-- **The defining function on the double.** Let `M` be a Hausdorff second-countable smooth
-manifold with compact boundary, for instance a compact Hausdorff one, and `r < 1`. There is a seam
-defining function on the double `D(M)`: a smooth function with regular value `0` which is positive
-on the interior of the first copy of `M`, zero on the seam and negative on the interior of the
-second copy. At the point `c (q, t)` of the collar, with `t ≤ r`, it takes the value `t` on the
-first copy and `-t` on the second. -/
-theorem exists_isSeamDefiningFunction_double {r : ℝ} (hr : r < 1) :
-    ∃ ρ : BoundaryDouble n M → ℝ,
-      BoundaryPushout.IsSeamDefiningFunction c c (Diffeomorph.refl (𝓡 n) _ ∞) ρ ∧
-      ∀ p, (p.2 : EuclideanHalfSpace 1).val 0 ≤ r →
-        ρ (.inl (c p)) = (p.2 : EuclideanHalfSpace 1).val 0 ∧
-          ρ (.inr (c p)) = -(p.2 : EuclideanHalfSpace 1).val 0 := by
-  obtain ⟨ρ, hρ, h⟩ := BoundaryPushout.exists_isSeamDefiningFunction_of_compactSpace c c
-    (Diffeomorph.refl (𝓡 n) _ ∞) hr
-  refine ⟨ρ, hρ, fun ⟨q, t⟩ ht ↦ ?_⟩
-  have h0 : 0 ≤ (t : EuclideanHalfSpace 1).val 0 := (t : EuclideanHalfSpace 1).property
-  have h1 : (t : EuclideanHalfSpace 1).val 0 < 1 := mem_normalIioOpens.1 t.property
-  let s : BoundaryPushout.signedDepth :=
-    ⟨(t : EuclideanHalfSpace 1).val 0, BoundaryPushout.mem_signedDepth.2 ⟨by linarith, h1⟩⟩
-  let s' : BoundaryPushout.signedDepth := ⟨-(s : ℝ), BoundaryPushout.neg_mem_signedDepth s⟩
-  have hs : BoundaryPushout.depthPos s = t := Subtype.ext <| by
-    rw [BoundaryPushout.coe_depthPos]
-    exact normalRay_normalCoord _
-  have hs' : BoundaryPushout.depthNeg s' = t := Subtype.ext <| by
-    rw [BoundaryPushout.coe_depthNeg, neg_neg]
-    exact normalRay_normalCoord _
-  rw [BoundaryDouble.inl_eq_pushout_inl, BoundaryDouble.inr_eq_pushout_inr]
-  constructor
-  · have hq := h (q, s) (by rwa [abs_of_nonneg h0])
-    rwa [BoundaryPushout.seamCollar_eq_inl_depthPos c c _ (p := (q, s)) h0, hs] at hq
-  · have hq := h (q, s') (by rwa [abs_neg, abs_of_nonneg h0])
-    rwa [BoundaryPushout.seamCollar_eq_inr_depthNeg c c _ (p := (q, s')) (neg_nonpos.2 h0),
-      hs'] at hq
-
-end SmoothCollar
 
 end TauCeti

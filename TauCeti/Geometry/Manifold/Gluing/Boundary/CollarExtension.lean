@@ -12,33 +12,35 @@ public import TauCeti.Geometry.Manifold.Gluing.Boundary.DefiningFunction
 # The collar extension of a manifold with boundary
 
 Let `M` be a manifold with boundary, modelled on `𝓡∂ (n + 1)`, and `c` a smooth collar of `M`. The
-**collar extension** `M̃ = M ∪ (∂M × [0, 1))` (`TauCeti.CollarExtension`) is `M` with a half-open
+**collar extension** `M⁺ = M ∪ (∂M × [0, 1))` (`TauCeti.CollarExtension`) is `M` with a half-open
 cylinder glued to its boundary along `q ↦ (q, 0)`. With the atlas built from `c` and the product
 collar of the cylinder (`TauCeti.SmoothCollar.extensionChartedSpace`) it is a manifold without
 boundary, in which `M` is closed and smoothly embedded.
 
-The two collars fit together to the **bicollar** `c̃ : ∂M × (-1, 1) → M̃`
+The two collars fit together to the **bicollar** `c⁺ : ∂M × (-1, 1) → M⁺`
 (`TauCeti.SmoothCollar.bicollar`), an open embedding and a local diffeomorphism, equal to `c` at
 the depths `t ≥ 0` and to `(q, t) ↦ (q, -t)` in the cylinder at the depths `t ≤ 0`. So
-`c̃ (q, t) ∈ M` exactly when `t ≥ 0`, and `M` and the image of `c̃` cover `M̃`.
+`c⁺ (q, t) ∈ M` exactly when `t ≥ 0`, and `M` and the image of `c⁺` cover `M⁺`.
 
-If `M` is Hausdorff and second countable, then `M̃` carries a seam defining function: a smooth
+If `M` is Hausdorff and second countable, then `M⁺` carries a seam defining function: a smooth
 function with regular value `0`, positive on the interior of `M`, zero on `∂M`, negative off `M`,
-and equal to `t` at `c̃ (q, t)` near `∂M`, and on `∂M × [-r, r]` for a given `r < 1` if `∂M` is
+and equal to `t` at `c⁺ (q, t)` near `∂M`, and on `∂M × [-r, r]` for a given `r < 1` if `∂M` is
 compact. By `TauCeti.BoundaryPushout.IsSeamDefiningFunction.sublevelDiffeomorph`, `M` is then a
 regular sublevel in a manifold without boundary, with its own smooth structure.
 
 ## Main definitions
 
-* `TauCeti.CollarExtension`: the space `M̃`.
+* `TauCeti.CollarExtension`: the space `M⁺`.
 * `TauCeti.SmoothCollar.extensionChartedSpace`: its atlas.
-* `TauCeti.SmoothCollar.bicollar`: the bicollar of `∂M` in `M̃`.
+* `TauCeti.SmoothCollar.bicollar`: the bicollar of `∂M` in `M⁺`.
 
 ## Main results
 
-* `TauCeti.SmoothCollar.isManifold_extension`: `M̃` is a manifold without boundary.
-* `TauCeti.SmoothCollar.isSmoothEmbedding_extension_inl`: `M → M̃` is a smooth embedding.
-* `TauCeti.SmoothCollar.bicollar_mem_range_inl_iff`: `c̃ (q, t) ∈ M` exactly when `t ≥ 0`.
+* `TauCeti.CollarExtension.range_inl_union_range_inr`, `TauCeti.CollarExtension.inl_eq_inr_iff`:
+  `M` and the cylinder cover `M⁺` and meet exactly along `∂M = ∂M × {0}`.
+* `TauCeti.SmoothCollar.isManifold_extension`: `M⁺` is a manifold without boundary.
+* `TauCeti.SmoothCollar.isSmoothEmbedding_extension_inl`: `M → M⁺` is a smooth embedding.
+* `TauCeti.SmoothCollar.bicollar_mem_range_inl_iff`: `c⁺ (q, t) ∈ M` exactly when `t ≥ 0`.
 * `TauCeti.SmoothCollar.exists_isSeamDefiningFunction_extension`,
   `TauCeti.SmoothCollar.exists_isSeamDefiningFunction_extension_of_compactSpace`: the existence of
   seam defining functions.
@@ -49,7 +51,7 @@ regular sublevel in a manifold without boundary, with its own smooth structure.
   Dimensions*, Cambridge University Press (2023), Lemma 3.1.8 and Exercise 3.1.9.
 -/
 
-@[expose] public section
+public section
 
 noncomputable section
 
@@ -90,14 +92,14 @@ pushout. -/
 theorem inl_eq_pushout_inl :
     inl (n := n) (M := M) = pushout.inl (BoundaryPushout.seamInl M)
       (BoundaryPushout.seamInr halfOpenCylinderBoundaryHomeomorph) :=
-  rfl
+  (rfl)
 
 /-- The inclusion of the half-open cylinder into the collar extension is the second inclusion of the
 boundary pushout. -/
 theorem inr_eq_pushout_inr :
     inr (n := n) (M := M) = pushout.inr (BoundaryPushout.seamInl M)
       (BoundaryPushout.seamInr halfOpenCylinderBoundaryHomeomorph) :=
-  rfl
+  (rfl)
 
 /-- `M` is a closed subspace of its collar extension. -/
 theorem isClosedEmbedding_inl : IsClosedEmbedding (inl (n := n) (M := M)) :=
@@ -107,6 +109,20 @@ theorem isClosedEmbedding_inl : IsClosedEmbedding (inl (n := n) (M := M)) :=
 theorem inl_boundary_eq_inr (q : (𝓡∂ (n + 1)).boundary M) :
     inl (n := n) (q : M) = inr (q, normalIioOpensZero one_pos) :=
   BoundaryPushout.inl_boundary_eq_inr halfOpenCylinderBoundaryHomeomorph q
+
+/-- `M` and the half-open cylinder cover the collar extension. -/
+theorem range_inl_union_range_inr :
+    range (inl (n := n) (M := M)) ∪ range (inr (n := n) (M := M)) = univ := by
+  rw [inl_eq_pushout_inl, inr_eq_pushout_inr]
+  exact BoundaryPushout.range_inl_union_range_inr _
+
+/-- In the collar extension, a point `x` of `M` is the point `p` of the cylinder exactly when `x`
+is a boundary point of `M` and `p = (x, 0)`. -/
+theorem inl_eq_inr_iff {x : M} {p : (𝓡∂ (n + 1)).boundary M × normalIioOpens 1} :
+    inl (n := n) x = inr p ↔
+      ∃ h : x ∈ (𝓡∂ (n + 1)).boundary M, p = (⟨x, h⟩, normalIioOpensZero one_pos) := by
+  rw [inl_eq_pushout_inl, inr_eq_pushout_inr, BoundaryPushout.inl_eq_inr_iff]
+  exact exists_congr fun _ ↦ eq_comm
 
 /-- The collar extension of a second-countable manifold with boundary is second countable. -/
 instance instSecondCountableTopology [SecondCountableTopology M] :
@@ -124,7 +140,7 @@ variable {n : ℕ} {k : ℕ∞ω} {M : Type u} [TopologicalSpace M]
 
 /-- **The atlas of the collar extension** of `M` given by a collar `c` of `M`: the glued atlas of
 `M` and the half-open cylinder over `∂M`, for `c` and the product collar of the cylinder. -/
-@[instance_reducible]
+@[expose, instance_reducible]
 def extensionChartedSpace :
     ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) (CollarExtension n M) :=
   BoundaryPushout.chartedSpace c (halfOpenCylinder k) (halfOpenCylinderBoundaryDiffeomorph k)
@@ -142,7 +158,7 @@ theorem isSmoothEmbedding_extension_inl (hk : 1 ≤ k) :
   BoundaryPushout.isSmoothEmbedding_inl c (halfOpenCylinder k)
     (halfOpenCylinderBoundaryDiffeomorph k) hk
 
-/-- **The bicollar** `c̃ : ∂M × (-1, 1) → M̃` of the boundary of `M` in the collar extension: the
+/-- **The bicollar** `c⁺ : ∂M × (-1, 1) → M⁺` of the boundary of `M` in the collar extension: the
 seam collar of the collar `c` of `M` and the product collar of the cylinder. -/
 def bicollar : ↥((𝓡∂ (n + 1)).boundary M) × BoundaryPushout.signedDepth → CollarExtension n M :=
   BoundaryPushout.seamCollar c (halfOpenCylinder k) (halfOpenCylinderBoundaryDiffeomorph k)
@@ -151,7 +167,7 @@ def bicollar : ↥((𝓡∂ (n + 1)).boundary M) × BoundaryPushout.signedDepth 
 theorem bicollar_eq_seamCollar :
     c.bicollar = BoundaryPushout.seamCollar c (halfOpenCylinder k)
       (halfOpenCylinderBoundaryDiffeomorph k) :=
-  rfl
+  (rfl)
 
 /-- The bicollar is an open embedding. -/
 theorem isOpenEmbedding_bicollar : IsOpenEmbedding c.bicollar :=
@@ -192,17 +208,11 @@ theorem bicollar_mem_range_inl_iff :
 theorem range_inl_union_range_bicollar :
     range (CollarExtension.inl (n := n) (M := M)) ∪ range c.bicollar = univ := by
   refine eq_univ_of_forall fun z ↦ ?_
-  rcases (BoundaryPushout.range_inl_union_range_inr halfOpenCylinderBoundaryHomeomorph).ge
-    (mem_univ z) with h | ⟨⟨q, t⟩, rfl⟩
+  rcases CollarExtension.range_inl_union_range_inr.ge (mem_univ z) with h | ⟨⟨q, t⟩, rfl⟩
   · exact .inl h
-  · have h0 : 0 ≤ (t : EuclideanHalfSpace 1).val 0 := (t : EuclideanHalfSpace 1).property
-    have h1 : (t : EuclideanHalfSpace 1).val 0 < 1 := mem_normalIioOpens.1 t.property
-    refine .inr ⟨(q, ⟨-(t : EuclideanHalfSpace 1).val 0,
-      BoundaryPushout.mem_signedDepth.2 ⟨by linarith, by linarith⟩⟩), ?_⟩
-    rw [c.bicollar_of_nonpos (neg_nonpos.2 h0)]
-    refine congrArg (fun s ↦ CollarExtension.inr (q, s)) (Subtype.ext ?_)
-    rw [BoundaryPushout.coe_depthNeg, neg_neg]
-    exact normalRay_normalCoord _
+  · refine .inr ⟨(q, BoundaryPushout.negDepthOfNormal t), ?_⟩
+    rw [c.bicollar_of_nonpos (by simpa using (t : EuclideanHalfSpace 1).property),
+      BoundaryPushout.depthNeg_negDepthOfNormal]
 
 end SmoothCollar
 
@@ -236,7 +246,7 @@ theorem exists_isSeamDefiningFunction_extension :
 
 /-- **The defining function on the collar extension, for a compact boundary.** If `∂M` is compact
 and `r < 1`, there is a seam defining function on the collar extension whose value at the point
-`c̃ (q, t)` of the bicollar is `t` whenever `|t| ≤ r`. -/
+`c⁺ (q, t)` of the bicollar is `t` whenever `|t| ≤ r`. -/
 theorem exists_isSeamDefiningFunction_extension_of_compactSpace
     [CompactSpace ((𝓡∂ (n + 1)).boundary M)] {r : ℝ} (hr : r < 1) :
     ∃ ρ : CollarExtension n M → ℝ, BoundaryPushout.IsSeamDefiningFunction c (halfOpenCylinder ∞)
