@@ -25,10 +25,12 @@ arbitrarily long words in `E₀` and `E₁` act by nonzero operators.
 
 ## Main results
 
-* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.inOint_of_finite`: a type-1 weight
-  module with finitely many weights lies in `O_int`, for every `q`.
-* `TauCeti.QuantizedEnvelopingAlgebra.IsTypeOneWeightModule.inOint`: for generic `q`, a
-  finite-dimensional type-1 weight module lies in `O_int`.
+* `IsTypeOneWeightModule.inOint_of_finite_setOf_weightSpace_ne_bot`: a type-1 weight module with
+  finitely many weights lies in `O_int`, for every `q`.
+* `IsTypeOneWeightModule.inOint_of_finite_of_isGeneric`: for generic `q`, a finite-dimensional
+  type-1 weight module lies in `O_int`.
+
+Both are in the namespace `TauCeti.QuantizedEnvelopingAlgebra`.
 
 ## References
 
@@ -47,7 +49,8 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M]
 
 /-- **A type-1 weight module with finitely many weights lies in `O_int`**, for every `q`. -/
-theorem IsTypeOneWeightModule.inOint_of_finite (hM : IsTypeOneWeightModule D q M)
+theorem IsTypeOneWeightModule.inOint_of_finite_setOf_weightSpace_ne_bot
+    (hM : IsTypeOneWeightModule D q M)
     (hfin : {lam : X | weightSpace D q M lam ≠ ⊥}.Finite) : InOint D q M := by
   have he := hM.exists_forall_list_prod_smul_eq_zero (e D q) fun lam m hm => by
     obtain ⟨l, hl⟩ := D.linearIndependent_root.exists_forall_add_sum_map_notMem hfin lam
@@ -68,9 +71,10 @@ theorem IsTypeOneWeightModule.inOint_of_finite (hM : IsTypeOneWeightModule D q M
     exact ⟨l, fun w hw => hl w hw.ge⟩
 
 /-- **A finite-dimensional type-1 weight module lies in `O_int`** when `q` is generic. -/
-theorem IsTypeOneWeightModule.inOint [Module.Finite K M] (hq : IsGenericQuantumParameter q)
-    (hM : IsTypeOneWeightModule D q M) : InOint D q M :=
-  hM.inOint_of_finite (WellFoundedGT.finite_ne_bot_of_iSupIndep (iSupIndep_weightSpace hq))
+theorem IsTypeOneWeightModule.inOint_of_finite_of_isGeneric [Module.Finite K M]
+    (hq : IsGenericQuantumParameter q) (hM : IsTypeOneWeightModule D q M) : InOint D q M :=
+  hM.inOint_of_finite_setOf_weightSpace_ne_bot
+    (WellFoundedGT.finite_ne_bot_of_iSupIndep (iSupIndep_weightSpace hq))
 
 end QuantizedEnvelopingAlgebra
 

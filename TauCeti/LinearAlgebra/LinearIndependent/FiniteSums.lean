@@ -12,10 +12,11 @@ import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 /-!
 # Sums of a linearly independent family in a finite set
 
-For a family `v` linearly independent over a ring of characteristic zero, only finitely many lists
-of indices have a given sum of vectors (`LinearIndependent.finite_setOf_sum_map_eq`). Hence, for a
-finite set `W` and a vector `x`, only finitely many lists `l` have `x + ∑ i ∈ l, v i` in `W`, and
-the sums along all long enough lists leave `W`. The index type may be infinite.
+For a family `v` linearly independent over a semiring of characteristic zero, only finitely many
+lists of indices have a given sum of vectors (`LinearIndependent.finite_setOf_sum_map_eq`). Hence,
+for a finite set `W` and a vector `x`, only finitely many lists `l = [i₁, …, iₙ]` have
+`x + (v i₁ + ⋯ + v iₙ)` in `W`, and these sums leave `W` once `l` is long enough. The sum is over
+the list, so an index that is repeated in `l` counts every time. The index type may be infinite.
 
 ## Main results
 
@@ -29,18 +30,20 @@ public section
 
 namespace LinearIndependent
 
-variable {ι R M : Type*} [Ring R] [CharZero R] [AddCommGroup M] [Module R M] {v : ι → M}
+variable {ι R M : Type*} [Semiring R] [CharZero R] [AddCommGroup M] [Module R M] {v : ι → M}
   {W : Set M}
 
-/-- For a family `v` linearly independent over a ring of characteristic zero, only finitely many
-lists `l` of indices have `x + ∑ i ∈ l, v i` in a given finite set. -/
+/-- For a family `v` linearly independent over a semiring of characteristic zero, only finitely
+many lists `l` of indices have `x + (l.map v).sum` in a given finite set. The sum is over the list,
+with repetition. -/
 theorem finite_setOf_add_sum_map_mem (hv : LinearIndependent R v) (hW : W.Finite) (x : M) :
     {l : List ι | x + (l.map v).sum ∈ W}.Finite :=
   hW.preimage' fun y _ => (hv.finite_setOf_sum_map_eq (y - x)).subset fun _ hl =>
     eq_sub_of_add_eq' hl
 
-/-- For a family `v` linearly independent over a ring of characteristic zero, the sums
-`x + ∑ i ∈ l, v i` leave a given finite set once the list `l` is long enough. -/
+/-- For a family `v` linearly independent over a semiring of characteristic zero, the sums
+`x + (l.map v).sum` leave a given finite set once the list `l` is long enough. The sum is over the
+list, with repetition. -/
 theorem exists_forall_add_sum_map_notMem (hv : LinearIndependent R v) (hW : W.Finite) (x : M) :
     ∃ n : ℕ, ∀ l : List ι, n ≤ l.length → x + (l.map v).sum ∉ W := by
   obtain ⟨b, hb⟩ := ((hv.finite_setOf_add_sum_map_mem hW x).image List.length).bddAbove
