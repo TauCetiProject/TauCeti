@@ -19,7 +19,7 @@ balls of positive radius and its closed balls of nonnegative radius are the Bowe
 `Flow.flowBowenEntourage`.
 
 The points whose orbit stays within `ε` of that of `x` at all real times form the *two-sided Bowen
-ball* `Flow.twoSidedBowenBall g x ε`. It is closed.
+ball* `Flow.twoSidedBowenBall g x ε`. It is closed, and compact in a proper space.
 
 ## Main definitions
 
@@ -267,10 +267,11 @@ theorem isClosed_twoSidedBowenBall (x : X) (ε : ℝ) : IsClosed (g.twoSidedBowe
   exact isClosed_iInter fun t ↦
     isClosed_le (continuous_const.dist (g.continuous_toFun t)) continuous_const
 
-/-- On a compact space two-sided Bowen balls are compact. -/
-theorem isCompact_twoSidedBowenBall [CompactSpace X] (x : X) (ε : ℝ) :
+/-- In a proper space two-sided Bowen balls are compact. -/
+theorem isCompact_twoSidedBowenBall [ProperSpace X] (x : X) (ε : ℝ) :
     IsCompact (g.twoSidedBowenBall x ε) :=
-  (g.isClosed_twoSidedBowenBall x ε).isCompact
+  (isCompact_closedBall x ε).of_isClosed_subset (g.isClosed_twoSidedBowenBall x ε)
+    (g.twoSidedBowenBall_subset_closedBall x ε)
 
 /-- The flow permutes the two-sided Bowen balls of a given radius. -/
 theorem apply_mem_twoSidedBowenBall_iff (s : ℝ) :
