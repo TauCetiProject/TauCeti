@@ -6,8 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.LinearMap.End
+public import Mathlib.Algebra.Module.Submodule.Invariant
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Basic
+import Mathlib.Algebra.Polynomial.Roots
+import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.LinearAlgebra.Span.Basic
 
 /-!
@@ -24,7 +27,11 @@ the evaluated operator kills the entire range of the lift, not just images of ei
 (`LinearMap.range_le_ker_glnHeckePolynomialOperator_of_qPochhammer_dvd`). Over a ring with zero
 divisors the common factor can vanish at other points, which this does not cover. No injectivity
 of the lift is needed. Evaluated Hecke polynomials of two families `T` and `S` commute if every
-`T i` commutes with every `S j` (`TauCeti.commute_glnHeckePolynomialOperator`).
+`T i` commutes with every `S j` (`TauCeti.commute_glnHeckePolynomialOperator`). Over an infinite
+field with `q ≠ 0` the operators `T i` are recovered from the evaluated Hecke polynomials: a
+subspace containing `H(x) v` for every `x` contains every `T i v`
+(`TauCeti.apply_mem_of_forall_glnHeckePolynomialOperator_apply_mem`), since a polynomial with
+coefficients in a vector space that vanishes on an infinite field is zero.
 
 The extra factor and the application to range annihilation are those of
 `New.DescentPair.hasHeckePolynomial_thetaLift` and
@@ -32,6 +39,12 @@ The extra factor and the application to range annihilation are those of
 `grh/src/New/Determinant/Norms/AdjointThetaLift.lean` of
 [grh-lean](https://github.com/lsernau/grh-lean) (revision `72fead1`, Apache 2.0, Copyright 2026
 Anthropic, PBC), as adapted in TauCetiProject/TauCeti#50500 by sqrt-of-2.
+
+The recovery of the `T i` is adapted from `New.heckeSplit_mem_of_heckePolyOp` in
+`src/Lib/Weil/Unramified/SplitHecke.lean` of
+leanprover-community/riemann-hypothesis
+(https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
+descended from grh-lean), from the complex numbers to any infinite field.
 -/
 
 public section
@@ -93,6 +106,45 @@ theorem glnHeckePolynomialOperator_apply_of_forall_apply_eq_smul {n : ℕ} (q : 
   simp only [eval_mul, eval_C, eval_pow, eval_X]
   congr 1
   ring
+
+section Field
+
+variable {K : Type*} [Field K] [Infinite K] [Module K V]
+
+/-- **The Hecke operators from their Hecke polynomials.** Over an infinite field, with `q ≠ 0`, if
+the evaluated Hecke polynomials `H(x) = ∑ i, (-x)^i q^(i.choose 2) T i` send `v` into a subspace
+`p` for every `x`, then so does every `T i`. -/
+theorem apply_mem_of_forall_glnHeckePolynomialOperator_apply_mem {n : ℕ} {q : K} (hq : q ≠ 0)
+    {T : Fin (n + 1) → Module.End K V} {p : Submodule K V} {v : V}
+    (h : ∀ x, glnHeckePolynomialOperator q T x v ∈ p) (i : Fin (n + 1)) : T i v ∈ p := by
+  rw [← Submodule.Quotient.mk_eq_zero]
+  refine (Module.forall_dual_apply_eq_zero_iff K _).1 fun f ↦ ?_
+  -- `g = f ∘ (V → V ⧸ p)` kills every `H(x) v`, so the polynomial with coefficients
+  -- `c j = (-1)^j q^(j.choose 2) g(T j v)` vanishes on `K`
+  let g := f ∘ₗ p.mkQ
+  let c (j : Fin (n + 1)) : K := (-1) ^ (j : ℕ) * q ^ (j : ℕ).choose 2 * g (T j v)
+  have hP : ∑ j : Fin (n + 1), C (c j) * X ^ (j : ℕ) = 0 := Polynomial.funext fun x ↦ by
+    have hx : g (glnHeckePolynomialOperator q T x v) = 0 := by
+      simp [g, (Submodule.Quotient.mk_eq_zero p).2 (h x)]
+    simp only [glnHeckePolynomialOperator_apply, map_sum, map_smul, smul_eq_mul] at hx
+    simp only [eval_finsetSum, eval_mul, eval_C, eval_pow, eval_X, eval_zero, c, ← hx]
+    exact Finset.sum_congr rfl fun j _ ↦ by ring
+  have hi := congrArg (·.coeff i) hP
+  simp only [finsetSum_coeff, coeff_C_mul_X_pow, Fin.val_inj, Finset.sum_ite_eq,
+    Finset.mem_univ, ite_true] at hi
+  simpa [c, g, hq] using hi
+
+/-- Over an infinite field, with `q ≠ 0`, a subspace stable under every evaluated Hecke polynomial
+`H(x)` is stable under every `T i`. -/
+theorem mem_invtSubmodule_of_forall_glnHeckePolynomialOperator {n : ℕ} {q : K} (hq : q ≠ 0)
+    {T : Fin (n + 1) → Module.End K V} {p : Submodule K V}
+    (h : ∀ x, p ∈ (glnHeckePolynomialOperator q T x).invtSubmodule) (i : Fin (n + 1)) :
+    p ∈ (T i).invtSubmodule :=
+  (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).2 fun _ hv ↦
+    apply_mem_of_forall_glnHeckePolynomialOperator_apply_mem hq
+      (fun x ↦ (Module.End.mem_invtSubmodule_iff_forall_mem_of_mem _).1 (h x) _ hv) i
+
+end Field
 
 end TauCeti
 
