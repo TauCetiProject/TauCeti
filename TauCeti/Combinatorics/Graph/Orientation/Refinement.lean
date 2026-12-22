@@ -34,8 +34,10 @@ lengths at each stage add up. Successive proportional extension of a cochain is 
 the common refinement, and successive restriction, adding the jumps along the chains, is
 restriction along the common refinement. So a jump `c e` is spread over the refined pieces as
 `(subpiece e i j / ℓ e) * c e` in both constructions; the intermediate lengths cancel, provided they
-are nonzero. This lets the cochains, harmonic representatives and cohomology classes attached to
-two successive subdivisions with a fixed metric be compared with those of a single subdivision.
+are nonzero. So extension and restriction of cochains along two successive subdivisions with a
+fixed metric are compatible with the refinement isomorphism. Comparing harmonic representatives or
+cohomology classes also needs those identifications to be transported along graph isomorphisms,
+which this file does not provide.
 
 ## Main definitions
 
@@ -104,7 +106,7 @@ theorem val_finSigmaFinEquiv_eq_subdivideRefineOffset_add {e : G.edgeSet} {N : �
     (finSigmaFinEquiv x : ℕ) = subdivideRefineOffset m e x.1 + x.2 := by
   rw [finSigmaFinEquiv_apply, subdivideRefineOffset,
     ← Fin.sum_univ_eq_sum_range (fun i ↦ m e i + 1)]
-  rfl
+  simp only [Fin.val_castLE]
 
 /-- The refined pieces of distinct pieces, or distinct refined pieces of one piece, are at
 distinct positions. -/
@@ -148,8 +150,8 @@ theorem subdivideRefineOffset_self_add_one (e : G.edgeSet) :
 in the common refinement. -/
 private theorem sum_fin_eq_subdivideRefineCount_add_one (e : G.edgeSet) :
     ∑ i : Fin (k e + 1), (m e i + 1) = subdivideRefineCount k m e + 1 := by
-  rw [Fin.sum_univ_eq_sum_range (fun i ↦ m e i + 1), ← subdivideRefineOffset_self_add_one]
-  rfl
+  rw [Fin.sum_univ_eq_sum_range (fun i ↦ m e i + 1), ← subdivideRefineOffset_self_add_one,
+    subdivideRefineOffset]
 
 /-- The refined pieces of the pieces of `e` are pieces of `e` in the common refinement. -/
 theorem subdivideRefineOffset_add_le {e : G.edgeSet} {i j : ℕ} (hi : i ≤ k e) (hj : j ≤ m e i) :
