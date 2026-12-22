@@ -89,6 +89,7 @@ theorem contactVelocity_symm (t : unitInterval) (x : N) :
   have hcurve : (fun s : unitInterval ↦ F.symm (s, x)) =
       (fun s : unitInterval ↦ F (s, x)) ∘ unitInterval.symm :=
     funext fun s ↦ F.symm_apply (s, x)
+  -- As `σ` is a diffeomorphism, the chain rule needs no differentiability of the trajectory.
   have hchain : mfderiv (𝓡∂ 1) I ((fun s : unitInterval ↦ F (s, x)) ∘ unitInterval.symm) t =
       (mfderiv (𝓡∂ 1) I (fun s : unitInterval ↦ F (s, x)) (unitInterval.symm t)).comp
         (mfderiv (𝓡∂ 1) (𝓡∂ 1) unitInterval.symm t) :=
