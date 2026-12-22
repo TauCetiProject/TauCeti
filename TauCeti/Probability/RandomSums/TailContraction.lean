@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomSums.Symmetry
-import Mathlib.Analysis.SpecialFunctions.Pow.Integral
-import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Analysis.Normed.Module.Basic
+import TauCeti.Data.Fintype.Sort
+import TauCeti.MeasureTheory.Function.LpSeminorm.TailComparison
 import TauCeti.Probability.Independence.Basic
 import TauCeti.Probability.IndependentSeries.SymmetricMaximal
 
@@ -99,6 +99,7 @@ private theorem measure_lt_norm_sum_smul_le_of_antitone (hind : iIndepFun Z μ)
     μ {ω | t < ‖∑ i, (c i : 𝕜) • Z i ω‖} ≤ 2 * μ {ω | t < ‖∑ i, Z i ω‖} := by
   classical
   let : NormedSpace ℝ E := NormedSpace.restrictScalars ℝ 𝕜 E
+  have _ : IsScalarTower ℝ 𝕜 E := .restrictScalars ℝ 𝕜 E
   have : MeasurableNeg E :=
     ⟨by simpa only [neg_smul, one_smul] using measurable_const_smul (α := E) (-1 : 𝕜)⟩
   -- The reordered family, padded by zero after the first `n` indices, and its weights.
@@ -117,9 +118,6 @@ private theorem measure_lt_norm_sum_smul_le_of_antitone (hind : iIndepFun Z μ)
     exact hind.precomp hg
   have hXsym (k : ℕ) (hk : k < n) : IdentDistrib (fun ω ↦ -X k ω) (X k) μ μ := by
     simpa [X, hk] using symmetricLaw_iff.1 (hsym (e ⟨k, hk⟩)) (-1) (by simp)
-  -- The real action of `NormedSpace.restrictScalars ℝ 𝕜 E` is, by definition, the action of the
-  -- real scalar coerced to `𝕜`.
-  have hsmul (r : ℝ) (x : E) : r • x = (r : 𝕜) • x := (rfl)
   -- By summation by parts, the contracted sum is no larger than some partial sum.
   have hsub : {ω | t < ‖∑ i, (c i : 𝕜) • Z i ω‖} ⊆
       {ω | ∃ k ≤ n, t < ‖partialSum X k ω‖} := by
@@ -136,7 +134,8 @@ private theorem measure_lt_norm_sum_smul_le_of_antitone (hind : iIndepFun Z μ)
       (fun k hk ↦ by simpa [partialSum_apply] using hcon k hk) hw hw₀
     have heq : ∑ i, (c i : 𝕜) • Z i ω = ∑ k ∈ range n, w k • X k ω := by
       rw [← e.sum_comp, ← Fin.sum_univ_eq_sum_range (fun k ↦ w k • X k ω)]
-      simp [w, X, hsmul]
+      simp only [RCLike.real_smul_eq_coe_smul (K := 𝕜)]
+      simp [w, X]
     rw [heq] at hω
     nlinarith
   have hsumX (ω : Ω) : partialSum X n ω = ∑ i, Z i ω := by
@@ -157,10 +156,8 @@ theorem measure_lt_norm_sum_smul_le (hind : iIndepFun Z μ)
     μ {ω | t < ‖∑ i, a i • Z i ω‖} ≤ 2 * μ {ω | t < ‖∑ i, Z i ω‖} := by
   rw [measure_lt_norm_sum_smul_eq_norm hind hsym a t]
   -- Enumerate the indices so that the moduli `‖a i‖` decrease.
-  let e₀ : Fin (Fintype.card ι) ≃ ι := (Fintype.equivFin ι).symm
-  let c : ι → ℝ := fun i ↦ ‖a i‖
-  exact measure_lt_norm_sum_smul_le_of_antitone hind hsym ((Tuple.sortDesc (c ∘ e₀)).trans e₀)
-    (fun i ↦ norm_nonneg _) ha (Tuple.antitone_sortDesc (c ∘ e₀)) t
+  obtain ⟨σ, hσ⟩ := Fintype.exists_equiv_fin_antitone_comp_symm fun i ↦ ‖a i‖
+  exact measure_lt_norm_sum_smul_le_of_antitone hind hsym σ.symm (fun i ↦ norm_nonneg _) ha hσ t
 
 /-- **The contraction principle in moment form.** Let `Z i` be finitely many independent
 field-symmetric random vectors in a real or complex normed space. For scalars with `‖a i‖ ≤ 1`
@@ -171,44 +168,10 @@ theorem eLpNorm_sum_smul_le_two_rpow_inv_mul (hind : iIndepFun Z μ)
     (hsym : ∀ i, SymmetricLaw 𝕜 (Z i) μ) (hZ : ∀ i, AEStronglyMeasurable (Z i) μ)
     {a : ι → 𝕜} (ha : ∀ i, ‖a i‖ ≤ 1) (p : ℝ≥0∞) :
     eLpNorm (fun ω ↦ ∑ i, a i • Z i ω) p μ ≤
-      2 ^ p.toReal⁻¹ * eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ := by
-  have hS : AEStronglyMeasurable (fun ω ↦ ∑ i, Z i ω) μ :=
-    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ hZ i
-  have hT : AEStronglyMeasurable (fun ω ↦ ∑ i, a i • Z i ω) μ :=
-    Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hZ i).const_smul (a i)
-  rcases eq_or_ne p 0 with rfl | hp₀
-  · simp [eLpNorm_exponent_zero hT, eLpNorm_exponent_zero hS]
-  rcases eq_or_ne p ∞ with rfl | hp
-  · -- The essential supremum `C` of the full sum bounds the contracted sum almost surely.
-    rw [eLpNorm_exponent_top hT, eLpNorm_exponent_top hS, ENNReal.toReal_top, inv_zero,
-      ENNReal.rpow_zero, one_mul]
-    set C := eLpNormEssSup (fun ω ↦ ∑ i, Z i ω) μ
-    rcases eq_or_ne C ∞ with hC | hC
-    · exact hC ▸ le_top
-    have hnull : μ {ω | C.toReal < ‖∑ i, Z i ω‖} = 0 :=
-      measure_eq_zero_iff_ae_notMem.2 <| ae_le_eLpNormEssSup.mono fun ω h ↦ by
-        rwa [Set.mem_ofPred_eq, not_lt, ← ENNReal.ofReal_le_iff_le_toReal hC, ofReal_norm]
-    have hnull' : μ {ω | C.toReal < ‖∑ i, a i • Z i ω‖} = 0 := le_antisymm
-      ((measure_lt_norm_sum_smul_le hind hsym ha _).trans_eq (by rw [hnull, mul_zero]))
-      zero_le
-    refine eLpNormEssSup_le_of_ae_eNorm_bound <|
-      (measure_eq_zero_iff_ae_notMem.1 hnull').mono fun ω h ↦ ?_
-    rwa [← ofReal_norm, ENNReal.ofReal_le_iff_le_toReal hC, ← not_lt]
-  have hr := ENNReal.toReal_pos hp₀ hp
-  have hint : ∫⁻ ω, ‖∑ i, a i • Z i ω‖ₑ ^ p.toReal ∂μ ≤
-      2 * ∫⁻ ω, ‖∑ i, Z i ω‖ₑ ^ p.toReal ∂μ := by
-    simp_rw [← ofReal_norm, ENNReal.ofReal_rpow_of_nonneg (norm_nonneg _) hr.le]
-    rw [lintegral_rpow_eq_lintegral_meas_lt_mul _ (Filter.Eventually.of_forall
-        fun _ ↦ norm_nonneg _) hT.norm.aemeasurable hr,
-      lintegral_rpow_eq_lintegral_meas_lt_mul _ (Filter.Eventually.of_forall
-        fun _ ↦ norm_nonneg _) hS.norm.aemeasurable hr, mul_left_comm,
-      ← lintegral_const_mul' _ _ ENNReal.ofNat_ne_top]
-    refine mul_le_mul' le_rfl (lintegral_mono fun t ↦ ?_)
-    rw [← mul_assoc]
-    exact mul_le_mul' (measure_lt_norm_sum_smul_le hind hsym ha t) le_rfl
-  rw [eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp hT,
-    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp hS, one_div,
-    ← ENNReal.mul_rpow_of_nonneg _ _ (inv_nonneg.2 hr.le)]
-  gcongr
+      2 ^ p.toReal⁻¹ * eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ :=
+  eLpNorm_le_rpow_inv_mul_of_measure_lt_le
+    (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ (hZ i).const_smul (a i))
+    (Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦ hZ i)
+    (measure_lt_norm_sum_smul_le hind hsym ha) p
 
 end ProbabilityTheory.iIndepFun
