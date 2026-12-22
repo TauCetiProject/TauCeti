@@ -380,7 +380,7 @@ theorem coeff_eulerProduct (hw : R.IsPartitionFamily w) {ν : Dual K H} {s : Fin
 
 /-- **The partition series inverts the Euler product**:
 `(∑_ν p(ν) e^{-ν}) ∏ᵢ (1 - e^{-wᵢ}) = 1`. -/
-theorem partitionSeries_mul_eulerProduct (hw : R.IsPartitionFamily w) :
+@[simp] theorem partitionSeries_mul_eulerProduct (hw : R.IsPartitionFamily w) :
     partitionSeries S hw * eulerProduct S hw = 1 := by
   ext x
   rw [← toConeExponent_ofConeExponent x, ← neg_neg x.ofConeExponent]
