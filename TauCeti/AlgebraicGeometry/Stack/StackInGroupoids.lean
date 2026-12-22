@@ -13,6 +13,7 @@ public import TauCeti.AlgebraicGeometry.Stack.Basic
 public import TauCeti.CategoryTheory.FiberedCategory.Grothendieck
 public import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Pseudo
 public import TauCeti.CategoryTheory.Sites.Descent.Discrete
+import TauCeti.CategoryTheory.Bicategory.NaturalTransformation.Cat
 
 /-!
 # Stacks in groupoids over schemes
@@ -117,7 +118,7 @@ lemma IsFiberwiseEquiv.comp (hf : f.IsFiberwiseEquiv) (hg : g.IsFiberwiseEquiv) 
     IsFiberwiseEquiv (Pseudofunctor.StrongTrans.vcomp f g) := fun T ↦
   have := hf T
   have := hg T
-  inferInstanceAs ((f.app (.mk (op T))).toFunctor ⋙ (g.app (.mk (op T))).toFunctor).IsEquivalence
+  Pseudofunctor.StrongTrans.isEquivalence_comp_app f g (.mk (op T))
 
 /-- If `g` and the composite `Pseudofunctor.StrongTrans.vcomp f g` are fiberwise equivalences,
 so is `f`. -/

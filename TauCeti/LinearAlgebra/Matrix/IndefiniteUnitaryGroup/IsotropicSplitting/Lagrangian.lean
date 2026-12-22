@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting
 public import TauCeti.LinearAlgebra.Matrix.Lagrangian
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Existence
+import TauCeti.LinearAlgebra.Matrix.MulVec.Bijective
 import TauCeti.LinearAlgebra.Matrix.Range
 
 /-!
@@ -23,6 +24,13 @@ a complete splitting. Over a field every Lagrangian `L` has such a frame, so `L`
 of a complete splitting into `dim L` hyperbolic planes, and one such splitting is chosen for each
 Lagrangian. These are the complete splittings and Lagrangians along which the zero terms of theta
 functions are taken in the Siegel–Weil formula.
+
+The other Lagrangians are described relative to a complete splitting `(k, l)`: for a
+skew-hermitian `X` (`Xᴴ = -X`) the span of `l + k X`, the image of the span of `l` under the shear
+by `X`, is a Lagrangian, and it determines `X`. Over a field in which `2` is invertible these are
+exactly the Lagrangians that meet the span of `k` only in `0`. For a splitting along one line, of a
+hyperbolic plane, every isotropic line is therefore the line of `k` or the line of `l + k s` for a
+skew-hermitian scalar `s`.
 
 The hypothesis on `2` is needed: over `𝔽₂` with the trivial involution the line spanned by `(1, 1)`
 is a Lagrangian of the identity matrix on `𝔽₂²`, but no isotropic vector is dual to `(1, 1)`.
@@ -42,6 +50,19 @@ is a Lagrangian of the identity matrix on `𝔽₂²`, but no isotropic vector i
   commutative ring in which `2` is invertible.
 * `Matrix.IsLagrangian.exists_completeSplitting_lagrangian_eq`: for an invertible hermitian `A` over
   a field in which `2` is invertible, every Lagrangian is the Lagrangian of a complete splitting.
+* `Matrix.CompleteSplitting.conjTranspose_l_add_k_mul_mul_mul`: the form of `A` on the frame
+  `l + k X` is `Xᴴ + X`.
+* `Matrix.CompleteSplitting.mem_range_l_add_k_mul_iff`: a vector lies in the span of `l + k X`
+  exactly when its coordinates along `k` are `X` applied to its coordinates along `l`.
+* `Matrix.CompleteSplitting.isLagrangian_range_l_add_k_mul`: for a skew-hermitian `X`, the span of
+  `l + k X` is a Lagrangian; `Matrix.CompleteSplitting.range_l_add_k_mul_inj`: it determines `X`;
+  `Matrix.CompleteSplitting.disjoint_range_l_add_k_mul_lagrangian`: it meets the span of `k` only
+  in `0`.
+* `Matrix.CompleteSplitting.exists_range_l_add_k_mul_eq_iff`: over a field in which `2` is
+  invertible, a Lagrangian is the span of `l + k X` for a skew-hermitian `X` exactly when it meets
+  the Lagrangian of the splitting only in `0`.
+* `Matrix.CompleteSplitting.eq_lagrangian_or_exists_range_l_add_k_mul_eq`: for a splitting along
+  one line, every Lagrangian is the line of `k` or the line of `l + k s`, `s` skew-hermitian.
 
 ## Provenance
 
@@ -54,6 +75,17 @@ Adapted from `grh-lean` (https://github.com/lsernau/grh-lean, commit
 There they are stated for adelically framed hermitian spaces over a CM field, with the number of
 planes chosen with the splitting; here they are stated for a hermitian matrix over a commutative
 ring with involution, and the planes are indexed by `Fin (dim L)`.
+
+The Lagrangians transversal to the span of `k` are ported from `New.SiegelWeil.shearSplitting` and
+`New.SiegelWeil.eq_lagrangian_of_notMem_range_shear` in
+`src/Lib/SiegelWeil/OneVector/SiegelClassSum.lean` of
+https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6` (Apache 2.0,
+descended from https://github.com/lsernau/grh-lean). There they are stated for the hyperbolic plane
+over a CM field, with the lines of `l + j⁻¹ a k` for `a` in the maximal real subfield and `j` the
+purely imaginary element of the Weil data; here the Lagrangian of `l + k X`, its transversality
+and its injectivity are stated for complete splittings of any rank over a commutative ring with
+involution, and the characterisation over a field in which `2` is invertible, with a
+skew-hermitian `X` in place of `j⁻¹ a`.
 -/
 
 public section
@@ -138,3 +170,167 @@ theorem lagrangian_chosenSplitting (hL : A.IsLagrangian L) (hA : A.IsHermitian)
   (hL.exists_completeSplitting_lagrangian_eq hA huA).choose_spec
 
 end Matrix.IsLagrangian
+
+/-! ### The Lagrangians transversal to the span of `k` -/
+
+namespace Matrix.CompleteSplitting
+
+section CommRing
+
+variable (P : CompleteSplitting A p)
+
+/-- The form of `A` on the frame `l + k X` is `Xᴴ + X`. -/
+theorem conjTranspose_l_add_k_mul_mul_mul (X : Matrix p p R) :
+    (P.l + P.k * X)ᴴ * A * (P.l + P.k * X) = Xᴴ + X := by
+  simp [conjTranspose_add, conjTranspose_mul, Matrix.add_mul, Matrix.mul_add, Matrix.mul_assoc]
+
+/-- A vector `v` lies in the span of the frame `l + k X` of a complete splitting exactly when its
+coordinates along `k` are `X` applied to its coordinates along `l`. -/
+theorem mem_range_l_add_k_mul_iff (X : Matrix p p R) {v : n → R} :
+    v ∈ LinearMap.range (P.l + P.k * X).mulVecLin ↔ P.kCoord *ᵥ v = X *ᵥ (P.lCoord *ᵥ v) := by
+  classical
+  rw [LinearMap.mem_range]
+  refine ⟨?_, fun hv ↦ ⟨P.lCoord *ᵥ v, ?_⟩⟩
+  · rintro ⟨a, rfl⟩
+    simp only [mulVecLin_apply, mulVec_mulVec, Matrix.mul_add, ← Matrix.mul_assoc, P.kCoord_mul_l,
+      P.kCoord_mul_k, P.lCoord_mul_l, P.lCoord_mul_k, Matrix.zero_mul, zero_add, add_zero,
+      Matrix.one_mul, Matrix.mul_one]
+  · -- `v = k (kCoord v) + l (lCoord v)`, and `kCoord v = X (lCoord v)`.
+    rw [mulVecLin_apply, add_mulVec, ← mulVec_mulVec, ← hv, add_comm]
+    exact P.k_mulVec_kCoord_mulVec_add_l_mulVec_lCoord_mulVec v
+
+/-- For a skew-hermitian `X` (`Xᴴ = -X`), the span of the frame `l + k X` of a complete splitting
+is a Lagrangian: the image of the span of `l` under the shear by `X`. -/
+theorem isLagrangian_range_l_add_k_mul {X : Matrix p p R} (hX : Xᴴ = -X) :
+    A.IsLagrangian (LinearMap.range (P.l + P.k * X).mulVecLin) := by
+  have hM : (P.l + P.k * X)ᴴ * A = P.kCoord - X * P.lCoord := by
+    simp [conjTranspose_add, conjTranspose_mul, Matrix.add_mul, Matrix.mul_assoc, hX,
+      sub_eq_add_neg]
+  rw [isLagrangian_def, orthogonalBilin_range_mulVecLin, hM]
+  ext y
+  rw [LinearMap.mem_ker, mulVecLin_apply, sub_mulVec, sub_eq_zero, ← mulVec_mulVec,
+    mem_range_l_add_k_mul_iff]
+
+/-- The span of `l + k X` meets the Lagrangian of the splitting, the span of `k`, only in `0`. -/
+theorem disjoint_range_l_add_k_mul_lagrangian (X : Matrix p p R) :
+    Disjoint (LinearMap.range (P.l + P.k * X).mulVecLin) P.lagrangian := by
+  refine Submodule.disjoint_def.2 fun v hv hv' ↦ ?_
+  rw [lagrangian_def] at hv'
+  obtain ⟨a, rfl⟩ := hv
+  obtain ⟨b, hb⟩ := hv'
+  -- The coordinate along `l` of `(l + k X) a = k b` is `a = 0`.
+  have := congrArg (P.lCoord *ᵥ ·) hb
+  simp only [mulVecLin_apply, mulVec_mulVec, P.lCoord_mul_k, zero_mulVec, Matrix.mul_add,
+    ← Matrix.mul_assoc, P.lCoord_mul_l, Matrix.zero_mul, add_zero, one_mulVec] at this
+  simp [← this]
+
+variable {P} in
+/-- **The span of `l + k X` determines `X`.** -/
+theorem range_l_add_k_mul_inj {X X' : Matrix p p R} :
+    LinearMap.range (P.l + P.k * X).mulVecLin = LinearMap.range (P.l + P.k * X').mulVecLin ↔
+      X = X' := by
+  refine ⟨fun h ↦ ext_of_mulVec_single fun i ↦ ?_, fun h ↦ by rw [h]⟩
+  -- The column `(l + k X) eᵢ` is `(l + k X') c`; the coordinates along `l` give `c = eᵢ`.
+  obtain ⟨c, hc⟩ : (P.l + P.k * X) *ᵥ Pi.single i 1 ∈
+      LinearMap.range (P.l + P.k * X').mulVecLin := h ▸ ⟨Pi.single i 1, rfl⟩
+  rw [mulVecLin_apply] at hc
+  have hl := congrArg (P.lCoord *ᵥ ·) hc
+  have hk := congrArg (P.kCoord *ᵥ ·) hc
+  simp only [mulVec_mulVec, Matrix.mul_add, ← Matrix.mul_assoc, P.lCoord_mul_l, P.lCoord_mul_k,
+    P.kCoord_mul_l, P.kCoord_mul_k, Matrix.zero_mul, add_zero, zero_add, Matrix.one_mul,
+    one_mulVec] at hl hk
+  rw [← hk, hl]
+
+end CommRing
+
+section Field
+
+variable {K : Type*} [Field K] [StarRing K] [Invertible (2 : K)] {A : Matrix n n K}
+  (P : CompleteSplitting A p) {L : Submodule K (n → K)}
+
+/-- **The Lagrangians transversal to the Lagrangian of a splitting.** Over a field in which `2`
+is invertible, let `P` be a complete splitting of `A` and `L` a Lagrangian of `A`. Then `L` meets
+the Lagrangian of `P`, the span of `k`, only in `0` exactly when `L` is the span of `l + k X` for a
+skew-hermitian `X`. -/
+theorem exists_range_l_add_k_mul_eq_iff (hL : A.IsLagrangian L) :
+    (∃ X : Matrix p p K, Xᴴ = -X ∧ LinearMap.range (P.l + P.k * X).mulVecLin = L) ↔
+      Disjoint L P.lagrangian := by
+  classical
+  refine ⟨?_, fun h ↦ ?_⟩
+  · rintro ⟨X, -, rfl⟩
+    exact P.disjoint_range_l_add_k_mul_lagrangian X
+  -- Take a complete splitting `Q` with Lagrangian `L`; its frame has coordinate
+  -- `K₂ = lCoord (Q.k)` along `l`.
+  obtain ⟨Q, hQ⟩ := hL.exists_completeSplitting_lagrangian_eq P.isHermitian P.isUnit
+  set K₂ := P.lCoord * Q.k with hK₂
+  -- `K₂` is injective: `K₂ c = 0` puts `Q.k c` in the span of `k`, and `Q.k` has a left inverse.
+  have hinj : Function.Injective K₂.mulVec := by
+    rw [← coe_mulVecLin]
+    refine (injective_iff_map_eq_zero _).2 fun c hc ↦ ?_
+    rw [mulVecLin_apply, ← mulVec_mulVec] at hc
+    have h₀ : Q.k *ᵥ c = 0 := by
+      refine Submodule.disjoint_def.1 h _ (hQ.le (by rw [lagrangian_def]; exact ⟨c, rfl⟩)) ?_
+      rw [lagrangian_def]
+      refine ⟨P.kCoord *ᵥ (Q.k *ᵥ c), ?_⟩
+      have := P.k_mulVec_kCoord_mulVec_add_l_mulVec_lCoord_mulVec (Q.k *ᵥ c)
+      rwa [hc, mulVec_zero, add_zero] at this
+    calc c = Q.kCoord *ᵥ (Q.k *ᵥ c) := by rw [mulVec_mulVec, Q.kCoord_mul_k, one_mulVec]
+      _ = 0 := by rw [h₀, mulVec_zero]
+  have hcard : Fintype.card (Fin (Module.finrank K L)) = Fintype.card p := by
+    have h₁ := P.card_eq
+    have h₂ := Q.card_eq
+    simp only [Fintype.card_of_isEmpty] at h₁ h₂
+    omega
+  -- So `K₂` is invertible, with inverse `B`, and `Q.k B = l + k X` for `X = kCoord (Q.k B)`.
+  obtain ⟨B, hB, hB'⟩ := mulVec_bijective_iff_exists_mul_eq_one_and_mul_eq_one.1
+    ((mulVec_injective_iff_bijective_of_card_eq hcard.symm).1 hinj)
+  set X := P.kCoord * (Q.k * B)
+  have hQB : Q.k * B = P.l + P.k * X := by
+    have := P.k_mul_kCoord_mul_add_l_mul_lCoord_mul (Q.k * B)
+    rw [← Matrix.mul_assoc P.lCoord, ← hK₂, hB, Matrix.mul_one] at this
+    rw [← this, add_comm]
+  -- `X` is skew-hermitian, as `Q.k B` is isotropic.
+  have hX : Xᴴ = -X := by
+    have h₀ : (Q.k * B)ᴴ * A * (Q.k * B) = 0 := by
+      simp only [conjTranspose_mul, Matrix.mul_assoc]
+      rw [← Matrix.mul_assoc Q.kᴴ, ← Matrix.mul_assoc (Q.kᴴ * A), Q.gram_kk, Matrix.zero_mul,
+        Matrix.mul_zero]
+    rw [hQB, conjTranspose_l_add_k_mul_mul_mul] at h₀
+    exact eq_neg_iff_add_eq_zero.2 h₀
+  -- `L` lies in the span of `l + k X`, a Lagrangian, so they are equal.
+  refine ⟨X, hX, (hL.eq_of_le (P.isLagrangian_range_l_add_k_mul hX) fun v hv ↦ ?_).symm⟩
+  rw [← hQ, lagrangian_def] at hv
+  obtain ⟨c, rfl⟩ := hv
+  refine ⟨K₂ *ᵥ c, ?_⟩
+  rw [mulVecLin_apply, mulVecLin_apply, ← hQB, mulVec_mulVec, Matrix.mul_assoc, hB',
+    Matrix.mul_one]
+
+/-- **The Lagrangians of a splitting along one line.** Over a field in which `2` is invertible,
+let `P` be a complete splitting of `A` along one line, so that `A` is a hyperbolic plane. Then
+every Lagrangian of `A` (an isotropic line) is the line of `k` or the line of `l + k s` for a
+skew-hermitian `s`. -/
+theorem eq_lagrangian_or_exists_range_l_add_k_mul_eq [Unique p] (hL : A.IsLagrangian L) :
+    L = P.lagrangian ∨
+      ∃ X : Matrix p p K, Xᴴ = -X ∧ LinearMap.range (P.l + P.k * X).mulVecLin = L := by
+  rw [P.exists_range_l_add_k_mul_eq_iff hL, or_iff_not_imp_right, Submodule.disjoint_def]
+  push Not
+  rintro ⟨v, hv, hvk, hne⟩
+  rw [lagrangian_def] at hvk
+  obtain ⟨c, rfl⟩ := hvk
+  -- The nonzero vector `k c` of `L` spans the line of `k`.
+  have hc₀ : c default ≠ 0 := by
+    intro h0
+    apply hne
+    have : c = 0 := funext fun i ↦ by rw [Unique.eq_default i, h0, Pi.zero_apply]
+    rw [this, map_zero]
+  refine (P.isLagrangian_lagrangian.eq_of_le hL fun w hw ↦ ?_).symm
+  rw [lagrangian_def] at hw
+  obtain ⟨c', rfl⟩ := hw
+  have hc' : c' = (c' default / c default) • c := funext fun i ↦ by
+    rw [Unique.eq_default i, Pi.smul_apply, smul_eq_mul, div_mul_cancel₀ _ hc₀]
+  rw [hc', map_smul]
+  exact L.smul_mem _ hv
+
+end Field
+
+end Matrix.CompleteSplitting
