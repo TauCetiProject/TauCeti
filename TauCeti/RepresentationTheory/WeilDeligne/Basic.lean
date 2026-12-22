@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Semisimple
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.Topology.Constructions
-import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.Semisimple
 
 /-!
 # Raw Weil–Deligne parameters
@@ -242,14 +242,10 @@ theorem comp_assoc (f : Hom D'' D''') (g : Hom D' D'') (h : Hom D D') :
   simp [LinearMap.comp_assoc]
 
 /-- **Frobenius semisimplicity passes to subobjects**: a parameter with an injective morphism to a
-finite-dimensional Frobenius-semisimple parameter is Frobenius semisimple. -/
-theorem isFrobeniusSemisimple_of_injective [FiniteDimensional E V'] (f : Hom D D')
-    (hf : Function.Injective f) (hD' : D'.IsFrobeniusSemisimple) : D.IsFrobeniusSemisimple :=
-  fun w hw ↦ by
-    refine Module.End.isSemisimple_of_squarefree_aeval_eq_zero
-      (hD'.isSemisimple hw).minpoly_squarefree ((LinearMap.cancel_left hf).1 ?_)
-    rw [← Module.End.aeval_comp_of_comp_eq (f.comp_r w).symm, minpoly.aeval, LinearMap.zero_comp,
-      LinearMap.comp_zero]
+Frobenius-semisimple parameter is Frobenius semisimple. -/
+theorem isFrobeniusSemisimple_of_injective (f : Hom D D') (hf : Function.Injective f)
+    (hD' : D'.IsFrobeniusSemisimple) : D.IsFrobeniusSemisimple :=
+  fun w hw ↦ (hD'.isSemisimple hw).of_injective f.toLinearMap hf (f.comp_r w)
 
 end Hom
 

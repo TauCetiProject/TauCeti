@@ -252,6 +252,7 @@ theorem isSemisimple_frobeniusSemisimplification_r (w : W) :
   (isSemisimple_def _).1 (isSemisimple_semisimplePart _)
 
 /-- **The Frobenius semisimplification is Frobenius semisimple.** -/
+@[simp]
 theorem isFrobeniusSemisimple_frobeniusSemisimplification :
     (D.frobeniusSemisimplification hI).IsFrobeniusSemisimple :=
   (isFrobeniusSemisimple_def _).2 fun w _ ↦ D.isSemisimple_frobeniusSemisimplification_r hI w
@@ -327,15 +328,19 @@ theorem Iso.frobeniusSemisimplification_apply (f : Iso D D') (v : V) :
     f.frobeniusSemisimplification hI hI' v = f v := by
   simp [Iso.frobeniusSemisimplification]
 
+@[simp]
+theorem Iso.toLinearEquiv_frobeniusSemisimplification (f : Iso D D') :
+    (f.frobeniusSemisimplification hI hI').toLinearEquiv = f.toLinearEquiv :=
+  LinearEquiv.ext fun v ↦ by
+    rw [Iso.coe_toLinearEquiv, Iso.frobeniusSemisimplification_apply, Iso.coe_toLinearEquiv]
+
 /-- **Frobenius semisimplification commutes with transport** along a linear equivalence. -/
 theorem frobeniusSemisimplification_transport (e : V ≃ₗ[E] V')
     (h : ((D.transport e).r '' (deg.ker : Set W)).Finite) :
     (D.transport e).frobeniusSemisimplification h =
       (D.frobeniusSemisimplification hI).transport e := by
-  have hf : ((D.transportIso e).frobeniusSemisimplification hI h).toLinearEquiv = e :=
-    LinearEquiv.ext fun v ↦ by
-      rw [Iso.coe_toLinearEquiv, Iso.frobeniusSemisimplification_apply, coe_transportIso]
-  exact (((D.transportIso e).frobeniusSemisimplification hI h).eq_transport).trans (by rw [hf])
+  rw [((D.transportIso e).frobeniusSemisimplification hI h).eq_transport,
+    Iso.toLinearEquiv_frobeniusSemisimplification, transportIso_toLinearEquiv]
 
 end Functoriality
 

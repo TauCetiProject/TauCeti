@@ -8,14 +8,17 @@ module
 public import TauCeti.LinearAlgebra.SymmetricPower.Basic
 public import Mathlib.LinearAlgebra.Semisimple
 import TauCeti.LinearAlgebra.End.Aeval
+import TauCeti.LinearAlgebra.SymmetricPower.Derivation
 import TauCeti.LinearAlgebra.TensorPower.Semisimple
+import TauCeti.RingTheory.Nilpotent.Log
 
 /-!
 # Semisimple endomorphisms of symmetric powers
 
 Over a perfect field, a semisimple endomorphism of a finite-dimensional vector space acts
 semisimply on each symmetric power. This yields semisimplicity of induced symmetric-power
-actions of individual group elements, including Frobenius actions in Weil–Deligne parameters.
+actions of individual group elements, including Frobenius actions in Weil–Deligne parameters. In
+characteristic zero, a unipotent endomorphism acts unipotently on each symmetric power.
 -/
 
 public section
@@ -43,3 +46,16 @@ theorem IsSemisimple.symmetricPower (hf : f.IsSemisimple) (m : ℕ) :
   rw [aeval_comp_of_comp_eq hcomp, minpoly.aeval, LinearMap.comp_zero, LinearMap.zero_comp]
 
 end Module.End
+
+/-- In characteristic zero, a unipotent endomorphism acts unipotently on every symmetric power:
+if `f - 1` is nilpotent, so is `Symᵐ f - 1`. -/
+theorem IsNilpotent.symmetricPower_map_sub_one {K V : Type*} [Field K] [CharZero K]
+    [AddCommGroup V] [Module K V] {f : Module.End K V} (hf : IsNilpotent (f - 1)) (m : ℕ) :
+    IsNilpotent (SymmetricPower.map (ι := Fin m) f - 1) := by
+  let : Module ℚ V := Module.compHom V (algebraMap ℚ K)
+  let : Module ℚ (Sym[K]^m V) := Module.compHom _ (algebraMap ℚ K)
+  let : Algebra ℚ (Module.End K V) := Algebra.compHom _ (algebraMap ℚ K)
+  -- `f` is `exp (log f)`, so `Symᵐ f` is the exponential of a nilpotent.
+  rw [← IsNilpotent.exp_log hf, SymmetricPower.map_exp (n := m) (IsNilpotent.isNilpotent_log hf)]
+  exact IsNilpotent.isNilpotent_exp_sub_one
+    (SymmetricPower.isNilpotent_differential m (IsNilpotent.isNilpotent_log hf))

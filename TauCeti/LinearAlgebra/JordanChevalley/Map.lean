@@ -6,55 +6,35 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
-public import Mathlib.LinearAlgebra.TensorProduct.Tower
+public import TauCeti.RepresentationTheory.SymmetricPower
 public import Mathlib.RepresentationTheory.Basic
 import TauCeti.LinearAlgebra.Dual.Exp
+import TauCeti.LinearAlgebra.Dual.Semisimple
+import TauCeti.LinearAlgebra.SymmetricPower.Semisimple
 
 /-!
 # The multiplicative Jordan decomposition under homomorphisms
 
-A group homomorphism `F` between general linear groups which preserves semisimple and unipotent
-elements preserves the multiplicative Jordan decomposition. This file records the general statement
-and two instances over perfect fields: homomorphisms induced by an algebra homomorphism between
-endomorphism algebras, such as scalar extension along a field extension; and the contragredient
-`g ↦ (g⁻¹)ᵗ` from `GL(V)` to `GL(V^∨)`, which is the dual of the tautological representation,
-`(Representation.dual (Units.coeHom _)).toHomUnits`.
+A group homomorphism between general linear groups which preserves semisimple and unipotent elements
+preserves the multiplicative Jordan decomposition
+(`LinearMap.GeneralLinearGroup.semisimplePart_map`). This file records three instances over perfect
+fields: homomorphisms induced by an algebra homomorphism between endomorphism algebras, such as
+scalar extension along a field extension; the contragredient `g ↦ (g⁻¹)ᵗ` from `GL(V)` to
+`GL(V^∨)`, which is the dual of the tautological representation,
+`(Representation.dual (Units.coeHom _)).toHomUnits`; and, in characteristic zero, the symmetric
+powers `(Representation.symmetricPower (Units.coeHom _) m).toHomUnits`.
 
 ## Main results
 
-* `LinearMap.GeneralLinearGroup.semisimplePart_map`, `.unipotentPart_map`: the general statement.
-* `LinearMap.GeneralLinearGroup.semisimplePart_unitsMap`: algebra homomorphisms.
-* `LinearMap.GeneralLinearGroup.semisimplePart_contragredient`: contragredients.
+* `LinearMap.GeneralLinearGroup.semisimplePart_unitsMap`, `.unipotentPart_unitsMap`: algebra
+  homomorphisms.
+* `LinearMap.GeneralLinearGroup.semisimplePart_contragredient`, `.unipotentPart_contragredient`:
+  contragredients.
+* `LinearMap.GeneralLinearGroup.semisimplePart_symmetricPower`, `.unipotentPart_symmetricPower`:
+  symmetric powers.
 -/
 
 public section
-
-open Polynomial
-
-namespace Module.End
-
-/-- Applying a polynomial commutes with transposition. -/
-theorem aeval_dualMap {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] (f : End R M)
-    (p : R[X]) : aeval f.dualMap p = (aeval f p).dualMap := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq =>
-    rw [map_add, map_add, hp, hq]
-    ext φ v
-    simp
-  | monomial n a =>
-    rw [aeval_monomial, aeval_monomial, ← LinearMap.dualMap_pow]
-    ext φ v
-    simp
-
-variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-
-/-- The transpose of a semisimple endomorphism is semisimple. -/
-theorem IsSemisimple.dualMap {f : End K V} (hf : f.IsSemisimple) :
-    IsSemisimple (R := K) (M := Module.Dual K V) f.dualMap :=
-  isSemisimple_of_squarefree_aeval_eq_zero hf.minpoly_squarefree
-    (by rw [aeval_dualMap, minpoly.aeval]; ext φ v; simp)
-
-end Module.End
 
 namespace LinearMap.GeneralLinearGroup
 
@@ -63,42 +43,6 @@ open Module
 variable {K L V W : Type*} [Field K] [PerfectField K] [AddCommGroup V] [Module K V]
   [FiniteDimensional K V] [Field L] [PerfectField L] [AddCommGroup W] [Module L W]
   [FiniteDimensional L W]
-
-section Map
-
-variable (F : GeneralLinearGroup K V →* GeneralLinearGroup L W)
-  (hs : ∀ {a}, IsSemisimple a → IsSemisimple (F a))
-  (hu : ∀ {a}, IsUnipotent a → IsUnipotent (F a)) (g : GeneralLinearGroup K V)
-
-include hs hu
-
-/-- A group homomorphism preserving semisimple and unipotent automorphisms preserves the
-multiplicative Jordan decomposition. -/
-theorem jordanDecomposition_map :
-    jordanDecomposition (F g) = (F (semisimplePart g), F (unipotentPart g)) :=
-  ((eq_jordanDecomposition_iff _ _ _).2
-    ⟨hs (isSemisimple_semisimplePart g), hu (isUnipotent_unipotentPart g),
-      (commute_semisimplePart_unipotentPart g).map F,
-      by rw [← map_mul, semisimplePart_mul_unipotentPart]⟩).symm
-
-/-- A group homomorphism preserving semisimple and unipotent automorphisms preserves semisimple
-parts. -/
-theorem semisimplePart_map : semisimplePart (F g) = F (semisimplePart g) := by
-  rw [semisimplePart_def (F g), jordanDecomposition_map F hs hu]
-
-/-- A group homomorphism preserving semisimple and unipotent automorphisms preserves unipotent
-parts. -/
-theorem unipotentPart_map : unipotentPart (F g) = F (unipotentPart g) := by
-  rw [unipotentPart_def (F g), jordanDecomposition_map F hs hu]
-
-end Map
-
-/-- The semisimple part of a power is the corresponding power of the semisimple part. -/
-@[simp]
-theorem semisimplePart_zpow (g : GeneralLinearGroup K V) (m : ℤ) :
-    semisimplePart (g ^ m) = semisimplePart g ^ m := by
-  rw [← mul_left_inj (unipotentPart (g ^ m)), semisimplePart_mul_unipotentPart, unipotentPart_zpow,
-    ← (commute_semisimplePart_unipotentPart g).mul_zpow, semisimplePart_mul_unipotentPart]
 
 section AlgHom
 
@@ -121,8 +65,8 @@ theorem IsSemisimple.unitsMap {g : GeneralLinearGroup K V} (hg : IsSemisimple g)
   have hp : (minpoly K (g : End K V)).Separable :=
     PerfectField.separable_iff_squarefree.2 hg.minpoly_squarefree
   refine End.isSemisimple_of_squarefree_aeval_eq_zero (hp.map (f := algebraMap K L)).squarefree ?_
-  rw [Units.coe_map, aeval_map_algebraMap]
-  exact (aeval_algHom_apply φ (g : End K V) _).trans (by rw [minpoly.aeval, map_zero])
+  rw [Units.coe_map, Polynomial.aeval_map_algebraMap]
+  exact (Polynomial.aeval_algHom_apply φ (g : End K V) _).trans (by rw [minpoly.aeval, map_zero])
 
 variable (φ : End K V →ₐ[K] End L W) (g : GeneralLinearGroup K V)
 
@@ -177,5 +121,41 @@ theorem unipotentPart_contragredient :
   unipotentPart_map _ (fun h ↦ h.contragredient) (fun h ↦ h.contragredient) g
 
 end Contragredient
+
+section SymmetricPower
+
+variable {K : Type} {V : Type*} [Field K] [AddCommGroup V] [Module K V] (m : ℕ)
+
+/-- In characteristic zero, the symmetric powers of a unipotent automorphism are unipotent. -/
+theorem IsUnipotent.symmetricPower [CharZero K] {g : GeneralLinearGroup K V}
+    (hg : IsUnipotent g) :
+    IsUnipotent ((Representation.symmetricPower (Units.coeHom (End K V)) m).toHomUnits g) := by
+  rw [isUnipotent_def, MonoidHom.coe_toHomUnits, Representation.symmetricPower_apply]
+  exact ((isUnipotent_def g).1 hg).symmetricPower_map_sub_one m
+
+/-- The symmetric powers of a semisimple automorphism are semisimple. -/
+theorem IsSemisimple.symmetricPower [PerfectField K] [FiniteDimensional K V]
+    {g : GeneralLinearGroup K V} (hg : IsSemisimple g) :
+    IsSemisimple ((Representation.symmetricPower (Units.coeHom (End K V)) m).toHomUnits g) := by
+  rw [isSemisimple_def, MonoidHom.coe_toHomUnits, Representation.symmetricPower_apply]
+  exact ((isSemisimple_def g).1 hg).symmetricPower m
+
+variable [CharZero K] [FiniteDimensional K V] (g : GeneralLinearGroup K V)
+
+/-- The semisimple part of a symmetric power is the symmetric power of the semisimple part. -/
+@[simp]
+theorem semisimplePart_symmetricPower :
+    semisimplePart ((Representation.symmetricPower (Units.coeHom (End K V)) m).toHomUnits g) =
+      (Representation.symmetricPower (Units.coeHom (End K V)) m).toHomUnits (semisimplePart g) :=
+  semisimplePart_map _ (fun h ↦ h.symmetricPower m) (fun h ↦ h.symmetricPower m) g
+
+/-- The unipotent part of a symmetric power is the symmetric power of the unipotent part. -/
+@[simp]
+theorem unipotentPart_symmetricPower :
+    unipotentPart ((Representation.symmetricPower (Units.coeHom (End K V)) m).toHomUnits g) =
+      (Representation.symmetricPower (Units.coeHom (End K V)) m).toHomUnits (unipotentPart g) :=
+  unipotentPart_map _ (fun h ↦ h.symmetricPower m) (fun h ↦ h.symmetricPower m) g
+
+end SymmetricPower
 
 end LinearMap.GeneralLinearGroup

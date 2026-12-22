@@ -15,9 +15,6 @@ import TauCeti.LinearAlgebra.JordanChevalley.Commuting
 import TauCeti.LinearAlgebra.JordanChevalley.Map
 import TauCeti.LinearAlgebra.JordanChevalley.Prod
 import TauCeti.LinearAlgebra.JordanChevalley.TensorProduct
-import TauCeti.LinearAlgebra.SymmetricPower.Derivation
-import TauCeti.LinearAlgebra.SymmetricPower.Semisimple
-import TauCeti.RingTheory.Nilpotent.Log
 
 /-!
 # Frobenius semisimplification and operations on Weil–Deligne parameters
@@ -74,15 +71,15 @@ include hI in
 theorem finite_image_dual_r_ker : (D.dual.r '' (deg.ker : Set W)).Finite := by
   refine (hI.image Module.Dual.transpose).subset ?_
   rintro _ ⟨w, hw, rfl⟩
-  exact ⟨_, ⟨w⁻¹, inv_mem hw, rfl⟩, by rw [dual_r]; rfl⟩
+  exact ⟨_, ⟨w⁻¹, inv_mem hw, rfl⟩, by rw [dual_r, Representation.dual_apply]⟩
 
 /-- The action on a scalar extension, through the algebra homomorphism
 `Module.End.baseChangeHom`. -/
 private theorem baseChange_r_eq_baseChangeHom (D : WeilDeligneParameter E W V deg q)
     (E' : Type*) [Field E'] [Algebra E E'] (w : W) :
     (D.baseChange E').r w = Module.End.baseChangeHom E E' V (D.r w) := by
-  rw [baseChange_r, Representation.baseChange_apply]
-  rfl
+  ext v
+  simp [TensorProduct.liftAux_tmul]
 
 include hI in
 /-- Extending the coefficient field keeps the inertia image finite. -/
@@ -97,7 +94,7 @@ include hI hI' in
 theorem finite_image_prod_r_ker : ((D.prod D').r '' (deg.ker : Set W)).Finite := by
   refine (hI.image2 LinearMap.prodMap hI').subset ?_
   rintro _ ⟨w, hw, rfl⟩
-  exact ⟨_, ⟨w, hw, rfl⟩, _, ⟨w, hw, rfl⟩, by rw [prod_r]; rfl⟩
+  exact ⟨_, ⟨w, hw, rfl⟩, _, ⟨w, hw, rfl⟩, by rw [prod_r, Representation.prod_apply]⟩
 
 variable [SeparatelyContinuousMul W]
 
@@ -106,7 +103,7 @@ include hI hI' in
 theorem finite_image_tensor_r_ker : ((D.tensor D').r '' (deg.ker : Set W)).Finite := by
   refine (hI.image2 TensorProduct.map hI').subset ?_
   rintro _ ⟨w, hw, rfl⟩
-  exact ⟨_, ⟨w, hw, rfl⟩, _, ⟨w, hw, rfl⟩, by rw [tensor_r]; rfl⟩
+  exact ⟨_, ⟨w, hw, rfl⟩, _, ⟨w, hw, rfl⟩, by rw [tensor_r, Representation.tprod_apply]⟩
 
 include hI in
 /-- The twist of a parameter with finite inertia image by a character with finite image on the
@@ -132,10 +129,10 @@ theorem frobeniusSemisimplification_prod (h : ((D.prod D').r '' (deg.ker : Set W
       (D.frobeniusSemisimplification hI).prod (D'.frobeniusSemisimplification hI') := by
   refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) (by simp)
   have hw : (D.prod D').r.toHomUnits w = prodMap (D.r.toHomUnits w) (D'.r.toHomUnits w) :=
-    Units.ext (by rw [coe_prodMap, MonoidHom.coe_toHomUnits, prod_r]; rfl)
+    Units.ext (by simp only [coe_prodMap, MonoidHom.coe_toHomUnits, prod_r,
+      Representation.prod_apply])
   rw [frobeniusSemisimplification_r, hw, semisimplePart_prodMap, coe_prodMap, prod_r,
-    ← frobeniusSemisimplification_r, ← frobeniusSemisimplification_r]
-  rfl
+    ← frobeniusSemisimplification_r, ← frobeniusSemisimplification_r, Representation.prod_apply]
 
 /-- **Frobenius semisimplification commutes with tensor products.** -/
 theorem frobeniusSemisimplification_tensor
@@ -144,10 +141,10 @@ theorem frobeniusSemisimplification_tensor
       (D.frobeniusSemisimplification hI).tensor (D'.frobeniusSemisimplification hI') := by
   refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) (by simp)
   have hw : (D.tensor D').r.toHomUnits w = tensorProduct (D.r.toHomUnits w) (D'.r.toHomUnits w) :=
-    Units.ext (by rw [coe_tensorProduct, MonoidHom.coe_toHomUnits, tensor_r]; rfl)
+    Units.ext (by simp only [coe_tensorProduct, MonoidHom.coe_toHomUnits, tensor_r,
+      Representation.tprod_apply])
   rw [frobeniusSemisimplification_r, hw, semisimplePart_tensorProduct, coe_tensorProduct, tensor_r,
-    ← frobeniusSemisimplification_r, ← frobeniusSemisimplification_r]
-  rfl
+    ← frobeniusSemisimplification_r, ← frobeniusSemisimplification_r, Representation.tprod_apply]
 
 /-- **Frobenius semisimplification commutes with duals.** -/
 theorem frobeniusSemisimplification_dual (h : (D.dual.r '' (deg.ker : Set W)).Finite) :
@@ -155,11 +152,12 @@ theorem frobeniusSemisimplification_dual (h : (D.dual.r '' (deg.ker : Set W)).Fi
   refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) (by simp)
   have hw : D.dual.r.toHomUnits w =
       (Representation.dual (Units.coeHom (Module.End E V))).toHomUnits (D.r.toHomUnits w) :=
-    Units.ext (by rw [MonoidHom.coe_toHomUnits, MonoidHom.coe_toHomUnits, dual_r]; rfl)
+    Units.ext (by simp only [MonoidHom.coe_toHomUnits, dual_r, Representation.dual_apply,
+      ← map_inv, Units.coeHom_apply])
   rw [frobeniusSemisimplification_r, hw, semisimplePart_contragredient, MonoidHom.coe_toHomUnits,
     dual_r, Representation.dual_apply, Representation.dual_apply,
-    ← toHomUnits_frobeniusSemisimplification_r D hI, ← map_inv]
-  rfl
+    ← toHomUnits_frobeniusSemisimplification_r D hI, ← map_inv, Units.coeHom_apply,
+    MonoidHom.coe_toHomUnits]
 
 /-- **Frobenius semisimplification commutes with twists.** -/
 theorem frobeniusSemisimplification_twist {χ : W →* Eˣ} (hχ : IsOpen (χ.ker : Set W))
@@ -190,13 +188,13 @@ theorem frobeniusSemisimplification_baseChange (E' : Type*) [Field E'] [CharZero
       Units.map (Module.End.baseChangeHom E E' V : Module.End E V →* _) (D.r.toHomUnits w) :=
     Units.ext (D.baseChange_r_eq_baseChangeHom E' w)
   rw [frobeniusSemisimplification_r, hw, semisimplePart_unitsMap, Units.coe_map,
-    ← frobeniusSemisimplification_r D hI, baseChange_r_eq_baseChangeHom]
-  rfl
+    MonoidHom.coe_ofClass, ← frobeniusSemisimplification_r D hI, baseChange_r_eq_baseChangeHom]
 
 /-! ### Unramified and special parameters -/
 
 /-- **The Frobenius semisimplification of an unramified parameter** is the unramified parameter of
 the semisimple factor. -/
+@[simp]
 theorem frobeniusSemisimplification_unramified (hdeg : Continuous deg)
     (A : LinearMap.GeneralLinearGroup E V)
     (h : ((unramified q hdeg A).r '' (deg.ker : Set W)).Finite) :
@@ -207,6 +205,7 @@ theorem frobeniusSemisimplification_unramified (hdeg : Continuous deg)
   rw [frobeniusSemisimplification_r, hw, unramified_r, semisimplePart_zpow]
 
 /-- **The special parameters are fixed** by Frobenius semisimplification. -/
+@[simp]
 theorem frobeniusSemisimplification_special (n : ℕ) (hdeg : Continuous deg) (hq : (q : E) ≠ 0)
     (h : ((special (W := W) q n hdeg hq).r '' (deg.ker : Set W)).Finite) :
     (special q n hdeg hq).frobeniusSemisimplification h = special q n hdeg hq :=
@@ -233,31 +232,15 @@ theorem finite_image_sym_r_ker : ((D.sym m).r '' (deg.ker : Set W)).Finite := by
 theorem frobeniusSemisimplification_sym [CharZero E] [FiniteDimensional E V]
     (h : ((D.sym m).r '' (deg.ker : Set W)).Finite) :
     (D.sym m).frobeniusSemisimplification h = (D.frobeniusSemisimplification hI).sym m := by
-  let F : LinearMap.GeneralLinearGroup E V →* LinearMap.GeneralLinearGroup E (Sym[E]^m V) :=
-    (Representation.symmetricPower (Units.coeHom (Module.End E V)) m).toHomUnits
-  have hF (g : LinearMap.GeneralLinearGroup E V) :
-      (F g : Module.End E (Sym[E]^m V)) = SymmetricPower.map (ι := Fin m) (g : Module.End E V) :=
-    Representation.symmetricPower_apply _ m g
   refine WeilDeligneParameter.ext (MonoidHom.ext fun w ↦ ?_) (by simp)
-  have hw : (D.sym m).r.toHomUnits w = F (D.r.toHomUnits w) :=
-    Units.ext (by rw [hF, MonoidHom.coe_toHomUnits, sym_r,
-      Representation.symmetricPower_apply]; rfl)
-  rw [frobeniusSemisimplification_r, hw, semisimplePart_map F, hF,
-    ← frobeniusSemisimplification_r D hI]
-  · rw [sym_r, Representation.symmetricPower_apply]
-  · intro a ha
-    rw [isSemisimple_def, hF]
-    exact ((isSemisimple_def a).1 ha).symmetricPower m
-  · -- A unipotent `a` is `exp (log a)`, so `Sym^m a` is the exponential of a nilpotent.
-    intro a ha
-    rw [isUnipotent_def] at ha ⊢
-    let : Module ℚ V := Module.compHom V (algebraMap ℚ E)
-    let : Module ℚ (Sym[E]^m V) := Module.compHom _ (algebraMap ℚ E)
-    let : Algebra ℚ (Module.End E V) := Algebra.compHom _ (algebraMap ℚ E)
-    rw [hF, ← IsNilpotent.exp_log ha, SymmetricPower.map_exp (n := m)
-      (IsNilpotent.isNilpotent_log ha)]
-    exact IsNilpotent.isNilpotent_exp_sub_one
-      (SymmetricPower.isNilpotent_differential m (IsNilpotent.isNilpotent_log ha))
+  have hw : (D.sym m).r.toHomUnits w =
+      (Representation.symmetricPower (Units.coeHom (Module.End E V)) m).toHomUnits
+        (D.r.toHomUnits w) :=
+    Units.ext (by simp only [MonoidHom.coe_toHomUnits, sym_r, Representation.symmetricPower_apply,
+      Units.coeHom_apply])
+  rw [frobeniusSemisimplification_r, hw, semisimplePart_symmetricPower, MonoidHom.coe_toHomUnits,
+    sym_r, Representation.symmetricPower_apply, Representation.symmetricPower_apply,
+    Units.coeHom_apply, ← frobeniusSemisimplification_r D hI]
 
 end SymmetricPower
 

@@ -21,11 +21,10 @@ inertia, it acts by `r(Φ ^ m σ) u ^ (-m)`, where `u` is the unipotent factor o
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.isCompact_ker_weilDegree`: the kernel of the degree is compact.
 * `TauCeti.LocalWeilDeligneParameter.finite_image_ker`: the inertia image of a raw parameter of a
   local field is finite.
-* `TauCeti.LocalWeilDeligneParameter.frobeniusSemisimplification_r`: Deligne's formula for an
-  arithmetic Frobenius lift.
+* `TauCeti.LocalWeilDeligneParameter.frobeniusSemisimplification_r_of_weilDegree_eq_ofAdd_one`:
+  Deligne's formula for an arithmetic Frobenius lift.
 
 ## References
 
@@ -39,19 +38,11 @@ noncomputable section
 
 namespace TauCeti
 
-variable (K : Type*) [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
-
-/-- The kernel of the degree of the local Weil group, which is the inertia, is compact. -/
-theorem ClassFieldTheory.isCompact_ker_weilDegree :
-    IsCompact ((ClassFieldTheory.weilDegree K).ker : Set (ClassFieldTheory.WeilGroup K)) := by
-  have : CompactSpace (inertiaSubgroup K) :=
-    isCompact_iff_compactSpace.1 (isClosed_inertiaSubgroup K).isCompact
-  rw [ClassFieldTheory.ker_weilDegree, ← ClassFieldTheory.range_inertiaToWeil, MonoidHom.coe_range]
-  exact isCompact_range (ClassFieldTheory.isOpenEmbedding_inertiaToWeil K).continuous
+variable {K : Type*} [Field K] [ValuativeRel K] [TopologicalSpace K] [IsNonarchimedeanLocalField K]
 
 namespace LocalWeilDeligneParameter
 
-variable {K} {E V : Type*} [Field E] [AddCommGroup V] [Module E V]
+variable {E V : Type*} [Field E] [AddCommGroup V] [Module E V]
   (D : LocalWeilDeligneParameter K E V)
 
 /-- **Every raw parameter of a local field has finite inertia image.** -/
@@ -62,8 +53,8 @@ theorem finite_image_ker :
 /-- **Deligne's formula for a local field.** Let `Φ` be an arithmetic Frobenius lift, that is, an
 element of degree one, and let `u` be the unipotent factor of `r(Φ)`. An element `w` of degree `m`
 acts on the Frobenius semisimplification by `r(w) u ^ (-m)`. -/
-theorem frobeniusSemisimplification_r [CharZero E] [FiniteDimensional E V]
-    {Φ : ClassFieldTheory.WeilGroup K}
+theorem frobeniusSemisimplification_r_of_weilDegree_eq_ofAdd_one [CharZero E]
+    [FiniteDimensional E V] {Φ : ClassFieldTheory.WeilGroup K}
     (hΦ : ClassFieldTheory.weilDegree K Φ = Multiplicative.ofAdd 1)
     (w : ClassFieldTheory.WeilGroup K) :
     (D.frobeniusSemisimplification D.finite_image_ker).r w =
