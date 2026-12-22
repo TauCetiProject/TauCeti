@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Polish.Basic
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 -- Non-public: `eLpNorm_condExp_le_eLpNorm` (the Lᵖ contraction of conditional expectation) is
 -- used only inside proofs below, not in any public signature.
+import Mathlib.MeasureTheory.Function.ConditionalExpectation.Indicator
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 
@@ -56,6 +57,10 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 - `integral_bilin_sub_condExp` and `integral_mul_sub_condExp`: the residual `g - μ[g | m]` of an
   integrable `g` is annihilated by pairing with every a.e. `m`-measurable `f` through a continuous
   bilinear map, in particular `∫ f * (g - μ[g | m]) = 0`.
+- `integral_bilin_condExp`: pairing with an a.e. `m`-measurable function through a continuous
+  bilinear map does not distinguish an integrable function from its conditional expectation.
+- `integral_norm_condExp_mono` and `integral_norm_condExp_indicator`: `∫ ‖μ[f | m]‖` increases with
+  the σ-algebra `m`, and restricting `f` to an event of `m` restricts the integral to this event.
 - `integral_condExp_smul` and `integral_condExpL1CLM_smul`: integrating against an
   a.e. `m`-measurable Banach-valued `g` does not distinguish an integrable real function, or a
   class in `L¹(μ)`, from its conditional expectation, `∫ μ[f | m] • g = ∫ f • g`.
@@ -482,21 +487,35 @@ theorem integral_mul_sub_condExp {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : M
     ∫ ω, f ω * (g ω - μ[g | m] ω) ∂μ = 0 :=
   integral_bilin_sub_condExp (ContinuousLinearMap.mul ℝ ℝ) hm hf hg
 
+/-- Pairing with an a.e. `m`-measurable function `f` through a continuous bilinear map does not
+distinguish an integrable function `g` from its conditional expectation:
+`∫ B f μ[g | m] = ∫ B f g`. -/
+theorem integral_bilin_condExp {Ω E F G : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedAddCommGroup G] [NormedSpace ℝ G]
+    (B : F →L[ℝ] E →L[ℝ] G) (hm : m ≤ mΩ) [SigmaFinite (μ.trim hm)] {f : Ω → F} {g : Ω → E}
+    (hf : AEStronglyMeasurable[m] f μ) (hfg : Integrable (fun ω ↦ B (f ω) (g ω)) μ)
+    (hg : Integrable g μ) :
+    ∫ ω, B (f ω) (μ[g | m] ω) ∂μ = ∫ ω, B (f ω) (g ω) ∂μ := by
+  by_cases hG : CompleteSpace G
+  swap
+  · simp [integral_of_not_completeSpace hG]
+  rw [← integral_congr_ae (condExp_bilin_of_aestronglyMeasurable_left B hf hfg hg),
+    integral_condExp hm]
+
 /-- Integrating against an a.e. `m`-measurable function `g` does not distinguish an integrable real
 function `f` from its conditional expectation: `∫ μ[f | m] • g = ∫ f • g`. -/
 theorem integral_condExp_smul {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (hm : m ≤ mΩ)
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (hm : m ≤ mΩ)
     [SigmaFinite (μ.trim hm)] {f : Ω → ℝ} {g : Ω → E} (hf : Integrable f μ)
     (hg : AEStronglyMeasurable[m] g μ) (hfg : Integrable (f • g) μ) :
     ∫ ω, μ[f | m] ω • g ω ∂μ = ∫ ω, f ω • g ω ∂μ :=
-  calc ∫ ω, μ[f | m] ω • g ω ∂μ = ∫ ω, μ[f • g | m] ω ∂μ :=
-        integral_congr_ae (condExp_smul_of_aestronglyMeasurable_right hf hfg hg).symm
-    _ = ∫ ω, f ω • g ω ∂μ := integral_condExp hm
+  integral_bilin_condExp (ContinuousLinearMap.lsmul ℝ ℝ).flip hm hg hfg hf
 
 /-- Integrating against an a.e. `m`-measurable function `g` does not distinguish a class
 `f ∈ L¹(μ)` from its conditional expectation `condExpL1CLM ℝ hm μ f`. -/
 theorem integral_condExpL1CLM_smul {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {μ : Measure Ω}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (hm : m ≤ mΩ)
+    [NormedAddCommGroup E] [NormedSpace ℝ E] (hm : m ≤ mΩ)
     [SigmaFinite (μ.trim hm)] (f : Ω →₁[μ] ℝ) {g : Ω → E} (hg : AEStronglyMeasurable[m] g μ)
     (hfg : Integrable (⇑f • g) μ) :
     ∫ ω, condExpL1CLM ℝ hm μ f ω • g ω ∂μ = ∫ ω, f ω • g ω ∂μ := by
@@ -505,6 +524,25 @@ theorem integral_condExpL1CLM_smul {Ω E : Type*} {m mΩ : MeasurableSpace Ω} {
   refine integral_congr_ae ?_
   filter_upwards [condExp_ae_eq_condExpL1CLM hm hf] with ω hω
   rw [hω, Integrable.toL1_coeFn]
+
+/-- The `L¹` norm of the conditional expectation increases with the σ-algebra:
+`∫ ‖μ[f | m₁]‖ ≤ ∫ ‖μ[f | m₂]‖` for `m₁ ≤ m₂`. -/
+theorem integral_norm_condExp_mono {Ω E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {m₁ m₂ mΩ : MeasurableSpace Ω} {μ : Measure Ω} (hm₁₂ : m₁ ≤ m₂)
+    (hm₂ : m₂ ≤ mΩ) [SigmaFinite (μ.trim hm₂)] (f : Ω → E) :
+    ∫ ω, ‖μ[f | m₁] ω‖ ∂μ ≤ ∫ ω, ‖μ[f | m₂] ω‖ ∂μ := by
+  rw [← integral_congr_ae ((condExp_condExp_of_le hm₁₂ hm₂).mono fun ω hω ↦ congrArg norm hω)]
+  exact integral_norm_condExp_le _
+
+/-- The `L¹` norm of the conditional expectation of an `m`-measurable restriction of `f` is the
+integral over the event of the norm of the conditional expectation of `f`. -/
+theorem integral_norm_condExp_indicator {Ω E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {m mΩ : MeasurableSpace Ω} {μ : Measure Ω} (hm : m ≤ mΩ) {f : Ω → E}
+    (hf : Integrable f μ) {s : Set Ω} (hs : MeasurableSet[m] s) :
+    ∫ ω, ‖μ[s.indicator f | m] ω‖ ∂μ = ∫ ω in s, ‖μ[f | m] ω‖ ∂μ := by
+  rw [← integral_indicator (hm s hs)]
+  refine integral_congr_ae ((condExp_indicator hf hs).mono fun ω hω ↦ ?_)
+  simp only [hω, norm_indicator_eq_indicator_norm]
 
 /-- **Comparison through finitely many conditionally centred differences.** Let `h i` be
 integrable with `μ[h i | m] = 0`, and let `G i` be almost everywhere `m`-measurable with
