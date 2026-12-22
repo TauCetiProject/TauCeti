@@ -16,7 +16,7 @@ stops. The *length* of the trajectory of `x` is the largest `n` for which the `n
 is defined at `x`. It is `0` exactly where `g` is undefined, and `g` lowers it by one.
 
 Two criteria for the trajectories to stop are `Option.exists_iterate_eq_none_of_lt` and
-`Option.exists_iterate_eq_none_of_isSome_iff`.
+`Option.exists_iterate_eq_none_of_isSome_imp_le`.
 
 ## Main definitions
 

@@ -109,7 +109,7 @@ theorem f_eq_none_iff : c.f i x = none ↔ c.φ i x = 0 := (isSeminormal_iff.1 h
 
 /-- In a seminormal crystal every `fᵢ`-string stops. -/
 theorem exists_iterate_f_eq_none : ∃ n, Option.iterate (c.f i) n x = none :=
-  Option.exists_iterate_eq_none_of_isSome_iff fun n => hc.isSome_iterate_f_iff i n x
+  Option.exists_iterate_eq_none_of_isSome_imp_le fun n => (hc.isSome_iterate_f_iff i n x).1
 
 end IsSeminormal
 

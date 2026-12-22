@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Logic.Relation
 public import TauCeti.Data.Option.Iterate.Length
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Basic
 
@@ -36,11 +35,9 @@ operators `eᵢ` and `fᵢ` that are partial inverses, such that `eᵢ` adds `α
 * `TauCeti.KashiwaraCrystal.isUpperSeminormal_ofLocallyNilpotent`,
   `TauCeti.KashiwaraCrystal.IsUpperSeminormal.eq_ofLocallyNilpotent`: the crystals
   `ofLocallyNilpotent` are upper seminormal, and every upper seminormal crystal is of this form.
-* `TauCeti.KashiwaraCrystal.reflTransGen_f`: if only one element is sent to `0` by every raising
-  operator, and the raising operators lower a function with values in the natural numbers, then
-  every element is obtained from that one by lowering operators. In an upper seminormal crystal the
-  condition on the element is that all `εᵢ = 0`
-  (`TauCeti.KashiwaraCrystal.IsUpperSeminormal.reflTransGen_f`).
+* `TauCeti.KashiwaraCrystal.IsUpperSeminormal.reflTransGen_f`: if only one element has all
+  `εᵢ = 0`, and the raising operators lower a function with values in the natural numbers, then
+  every element is obtained from that one by lowering operators.
 
 ## References
 
@@ -69,21 +66,6 @@ theorem isUpperSeminormal_iff {c : KashiwaraCrystal D B} :
   have he (i : ι) := Option.isSome_iterate_iff_forall (g := c.e i) (s := c.ε i) c.ε_of_e_eq_some
   exact ⟨fun h i => (he i).1 (h.isSome_iterate_e_iff i), fun h => ⟨fun i => (he i).2 (h i)⟩⟩
 
-/-- **Generation by lowering operators.** Suppose that the raising operators of a crystal lower a
-function `r` with values in the natural numbers, and that `u` is the only element that every raising
-operator sends to `0`. Then every element is obtained from `u` by lowering operators. -/
-theorem reflTransGen_f {c : KashiwaraCrystal D B} {r : B → ℕ}
-    (hr : ∀ {i x y}, c.e i x = some y → r y < r x) {u : B}
-    (hu : ∀ x, (∀ i, c.e i x = none) → x = u) (x : B) :
-    Relation.ReflTransGen (fun x y => ∃ i, c.f i x = some y) u x := by
-  induction hk : r x using Nat.strong_induction_on generalizing x with
-  | _ k ih =>
-    by_cases h : ∀ i, c.e i x = none
-    · exact hu x h ▸ Relation.ReflTransGen.refl
-    · obtain ⟨i, hi⟩ := not_forall.1 h
-      obtain ⟨y, hy⟩ := Option.ne_none_iff_exists'.1 hi
-      exact (ih (r y) (hk ▸ hr hy) y rfl).tail ⟨i, c.f_eq_some_iff.2 hy⟩
-
 namespace IsUpperSeminormal
 
 variable {c d : KashiwaraCrystal D B}
@@ -108,7 +90,7 @@ theorem exists_natCast_eq_ε (hc : c.IsUpperSeminormal) (i : ι) (x : B) :
 /-- In an upper seminormal crystal every `eᵢ`-string stops. -/
 theorem exists_iterate_e_eq_none (hc : c.IsUpperSeminormal) (i : ι) (x : B) :
     ∃ n, Option.iterate (c.e i) n x = none :=
-  Option.exists_iterate_eq_none_of_isSome_iff fun n => hc.isSome_iterate_e_iff i n x
+  Option.exists_iterate_eq_none_of_isSome_imp_le fun n => (hc.isSome_iterate_e_iff i n x).1
 
 /-- **An upper seminormal crystal is determined by its weights and its raising operators.** -/
 theorem ext (hc : c.IsUpperSeminormal) (hd : d.IsUpperSeminormal) (hwt : c.wt = d.wt)
@@ -180,6 +162,7 @@ theorem ofLocallyNilpotent_φ (i : ι) (x : B) : (ofLocallyNilpotent wt e f hfe 
   (rfl)
 
 /-- The crystal `ofLocallyNilpotent` is upper seminormal. -/
+@[simp]
 theorem isUpperSeminormal_ofLocallyNilpotent :
     (ofLocallyNilpotent wt e f hfe hwt hnil).IsUpperSeminormal := by
   refine ⟨fun i n x => (Option.isSome_iterate_iff_le_iterateLength (hnil i) n x).trans ?_⟩

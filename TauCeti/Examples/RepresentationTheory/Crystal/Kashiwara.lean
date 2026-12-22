@@ -9,15 +9,13 @@ public import Mathlib.Data.Nat.PSub
 public import TauCeti.RepresentationTheory.Crystal.Kashiwara.Seminormal
 
 /-!
-# Kashiwara crystals with no simple root and with one simple root
+# A Kashiwara crystal over a Cartan datum with one simple root
 
-* Over a Cartan datum with empty index set, a crystal is a set with a weight map, and the tensor
-  product is the product of sets with the sum of the weights.
-* Over a Cartan datum with one simple root `α`, there is an upper seminormal crystal on the natural
-  numbers in which `n` has weight `-n α`, `ε n = n` and `φ n = -n`, the raising operator is
-  `n + 1 ↦ n`, and the lowering operator is `n ↦ n + 1`. It is not seminormal. The crystal `B(∞)`
-  of the quantized enveloping algebra of `sl₂` has this form, with `n` the class of the `n`-th
-  divided power of the generator.
+Over a Cartan datum with one simple root `α`, there is an upper seminormal crystal on the natural
+numbers in which `n` has weight `-n α`, `ε n = n` and `φ n = -n`, the raising operator is
+`n + 1 ↦ n`, and the lowering operator is `n ↦ n + 1`. It is not seminormal. The crystal `B(∞)` of
+the quantized enveloping algebra of `sl₂` has this form, with `n` the class of the `n`-th divided
+power of the generator.
 -/
 
 public section
@@ -27,44 +25,6 @@ namespace TauCeti
 namespace KashiwaraCrystal
 
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
-
-section IsEmpty
-
-variable [IsEmpty ι] (B : Type*)
-
-/-- Over a Cartan datum with empty index set, a crystal is a set with a weight map. -/
-def equivWeight : KashiwaraCrystal D B ≃ (B → X) where
-  toFun c := c.wt
-  invFun wt :=
-    { wt := wt
-      e := isEmptyElim
-      f := isEmptyElim
-      ε := isEmptyElim
-      φ := isEmptyElim
-      φ_eq_ε_add := isEmptyElim
-      f_eq_some_iff := fun {i} => isEmptyElim i
-      wt_of_e_eq_some := fun {i} => isEmptyElim i
-      ε_of_e_eq_some := fun {i} => isEmptyElim i
-      e_eq_none_of_ε_eq_bot := fun {i} => isEmptyElim i }
-  left_inv _ := KashiwaraCrystal.ext rfl (Subsingleton.elim _ _) (Subsingleton.elim _ _)
-  right_inv _ := rfl
-
-@[simp]
-theorem equivWeight_apply (c : KashiwaraCrystal D B) : equivWeight D B c = c.wt := (rfl)
-
-@[simp]
-theorem equivWeight_symm_wt (wt : B → X) : ((equivWeight D B).symm wt).wt = wt := (rfl)
-
-/-- Over a Cartan datum with empty index set, the tensor product is the product of sets with the sum
-of the weights. -/
-theorem tensor_equivWeight_symm {B₁ B₂ : Type*} (w₁ : B₁ → X) (w₂ : B₂ → X) :
-    ((equivWeight D B₁).symm w₁).tensor ((equivWeight D B₂).symm w₂) =
-      (equivWeight D (B₁ × B₂)).symm fun x => w₁ x.1 + w₂ x.2 :=
-  (equivWeight D _).injective (by ext x; simp)
-
-end IsEmpty
-
-section Unique
 
 variable [Unique ι]
 
@@ -102,10 +62,12 @@ variable (i : ι) (n : ℕ)
   congr 1
   ring
 
+@[simp]
 theorem isUpperSeminormal_nat : (nat D).IsUpperSeminormal :=
   isUpperSeminormal_ofLocallyNilpotent ..
 
 /-- The crystal on the natural numbers is not seminormal. -/
+@[simp]
 theorem not_isSeminormal_nat : ¬(nat D).IsSeminormal :=
   not_isSeminormal_of_f_ne_none (i := default) (by simp)
 
@@ -113,8 +75,6 @@ theorem not_isSeminormal_nat : ¬(nat D).IsSeminormal :=
 theorem nat_ε_eq_zero_iff : (nat D).ε i n = 0 ↔ n = 0 := by
   rw [nat_ε]
   norm_cast
-
-end Unique
 
 end KashiwaraCrystal
 

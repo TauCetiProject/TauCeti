@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Monoid.Unbundled.WithTop
+public import Mathlib.Logic.Relation
 public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 
 /-!
@@ -44,6 +45,8 @@ determined by `wt`, `eᵢ` and `εᵢ`.
 * `TauCeti.KashiwaraCrystal.elementary`: the elementary crystal `Bᵢ = {bᵢ(n) : n ∈ ℤ}`, with
   `wt bᵢ(n) = n αᵢ`, `εᵢ bᵢ(n) = −n`, `φᵢ bᵢ(n) = n`, `eᵢ bᵢ(n) = bᵢ(n + 1)` and
   `fᵢ bᵢ(n) = bᵢ(n − 1)`, and `εⱼ = φⱼ = −∞`, `eⱼ = fⱼ = 0` for `j ≠ i`.
+* `TauCeti.KashiwaraCrystal.equivWeight`: over a datum with empty index set, a crystal is a set with
+  a weight map.
 
 ## Main results
 
@@ -55,6 +58,9 @@ determined by `wt`, `eᵢ` and `εᵢ`.
   `TauCeti.KashiwaraCrystal.f_eq_none_of_φ_eq_bot`: the root operators vanish where `φᵢ = −∞`.
 * `TauCeti.KashiwaraCrystal.e_ne_some_self`, `TauCeti.KashiwaraCrystal.f_ne_some_self`: no root
   operator fixes an element.
+* `TauCeti.KashiwaraCrystal.reflTransGen_f`: if only one element is sent to `0` by every raising
+  operator, and the raising operators lower a function with values in the natural numbers, then
+  every element is obtained from that one by lowering operators.
 
 ## References
 
@@ -170,6 +176,21 @@ theorem ext {c d : KashiwaraCrystal D B} (hwt : c.wt = d.wt) (he : c.e = d.e) (h
     rw [c.f_eq_some_iff, d.f_eq_some_iff, he]
   cases c; cases d
   simp_all
+
+/-- **Generation by lowering operators.** Suppose that the raising operators of a crystal lower a
+function `r` with values in the natural numbers, and that `u` is the only element that every raising
+operator sends to `0`. Then every element is obtained from `u` by lowering operators. -/
+theorem reflTransGen_f {c : KashiwaraCrystal D B} {r : B → ℕ}
+    (hr : ∀ {i x y}, c.e i x = some y → r y < r x) {u : B}
+    (hu : ∀ x, (∀ i, c.e i x = none) → x = u) (x : B) :
+    Relation.ReflTransGen (fun x y => ∃ i, c.f i x = some y) u x := by
+  induction hk : r x using Nat.strong_induction_on generalizing x with
+  | _ k ih =>
+    by_cases h : ∀ i, c.e i x = none
+    · exact hu x h ▸ Relation.ReflTransGen.refl
+    · obtain ⟨i, hi⟩ := not_forall.1 h
+      obtain ⟨y, hy⟩ := Option.ne_none_iff_exists'.1 hi
+      exact (ih (r y) (hk ▸ hr hy) y rfl).tail ⟨i, c.f_eq_some_iff.2 hy⟩
 
 end Basic
 
@@ -342,6 +363,37 @@ theorem elementary_φ_of_ne (hj : j ≠ i) (n : ℤ) : (elementary D i).φ j n =
   simp [elementary, hj]
 
 end Elementary
+
+/-! ### Crystals over a datum with no simple root -/
+
+section IsEmpty
+
+variable (D) [IsEmpty ι] (B : Type*)
+
+/-- Over a Cartan datum with empty index set, a crystal is a set with a weight map. -/
+def equivWeight : KashiwaraCrystal D B ≃ (B → X) where
+  toFun c := c.wt
+  invFun wt :=
+    { wt := wt
+      e := isEmptyElim
+      f := isEmptyElim
+      ε := isEmptyElim
+      φ := isEmptyElim
+      φ_eq_ε_add := isEmptyElim
+      f_eq_some_iff := fun {i} => isEmptyElim i
+      wt_of_e_eq_some := fun {i} => isEmptyElim i
+      ε_of_e_eq_some := fun {i} => isEmptyElim i
+      e_eq_none_of_ε_eq_bot := fun {i} => isEmptyElim i }
+  left_inv _ := KashiwaraCrystal.ext rfl (Subsingleton.elim _ _) (Subsingleton.elim _ _)
+  right_inv _ := rfl
+
+@[simp]
+theorem equivWeight_apply (c : KashiwaraCrystal D B) : equivWeight D B c = c.wt := (rfl)
+
+@[simp]
+theorem equivWeight_symm_wt (wt : B → X) : ((equivWeight D B).symm wt).wt = wt := (rfl)
+
+end IsEmpty
 
 end KashiwaraCrystal
 

@@ -20,8 +20,8 @@ crystal strings and path root operators. A function lowered by one along each st
 lengths of the trajectories exactly when it is nonnegative and vanishes exactly where the map is
 undefined (`Option.isSome_iterate_iff_forall`).
 
-A trajectory stops if some function measures its length
-(`Option.exists_iterate_eq_none_of_isSome_iff`), and all trajectories stop if the map lowers a
+A trajectory stops if its length is bounded above
+(`Option.exists_iterate_eq_none_of_isSome_imp_le`), and all trajectories stop if the map lowers a
 function with values in the natural numbers (`Option.exists_iterate_eq_none_of_lt`).
 -/
 
@@ -116,14 +116,14 @@ theorem exists_iterate_eq_none_of_lt {g : α → Option α} {r : α → ℕ}
       obtain ⟨n, hn⟩ := ih (r y) (hk ▸ hr hx) y rfl
       exact ⟨n + 1, by rw [iterate_succ, hx, Option.bind_some, hn]⟩
 
-/-- If the `n`-th iterate of `g` is defined at `x` exactly when `n ≤ s`, then the trajectory of `x`
+/-- If the `n`-th iterate of `g` is defined at `x` only when `n ≤ s`, then the trajectory of `x`
 stops. -/
-theorem exists_iterate_eq_none_of_isSome_iff {g : α → Option α} {s : WithBot ℤ} {x : α}
-    (h : ∀ n : ℕ, (iterate g n x).isSome ↔ (n : WithBot ℤ) ≤ s) : ∃ n, iterate g n x = none := by
+theorem exists_iterate_eq_none_of_isSome_imp_le {g : α → Option α} {s : WithBot ℤ} {x : α}
+    (h : ∀ n : ℕ, (iterate g n x).isSome → (n : WithBot ℤ) ≤ s) : ∃ n, iterate g n x = none := by
   obtain ⟨n, hn⟩ : ∃ n : ℕ, ¬(n : WithBot ℤ) ≤ s := by
     induction s using WithBot.recBotCoe with
     | bot => exact ⟨0, by simp⟩
     | coe a => exact ⟨a.toNat + 1, by rw [WithBot.natCast_le_some_iff]; omega⟩
-  exact ⟨n, Option.not_isSome_iff_eq_none.1 ((h n).not.2 hn)⟩
+  exact ⟨n, Option.not_isSome_iff_eq_none.1 (mt (h n) hn)⟩
 
 end Option
