@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Probability.IndependentSeries.ChaosMoments
 public import TauCeti.Probability.IndependentSeries.UnitExpSquare
 import TauCeti.Probability.RandomSums.MomentBound.Rademacher
 
