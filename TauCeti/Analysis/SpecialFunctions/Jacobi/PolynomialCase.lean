@@ -7,8 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Jacobi.Basic
 public import TauCeti.RingTheory.Polynomial.Jacobi.Basic
-import Mathlib.Data.Nat.Choose.Cast
-import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Jacobi
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -55,7 +54,7 @@ the series terminates. This file gives two forms of the Jacobi function at these
 
 public section
 
-open Finset Polynomial
+open Polynomial
 open scoped Nat
 
 namespace Complex
@@ -80,34 +79,6 @@ theorem jacobiFunction_I_mul_eq_pow_mul_Gamma_mul_regularizedGaussHGFun (α β :
     rw [← neg_add', neg_div_neg_eq, add_comm]
   rw [jacobiFunction_def, ha, hb, hz, neg_neg, cpow_natCast, sub_neg_eq_add]
 
-/-- The coefficient of `uⁱ (1 + u)^{k-i}` in `k! / (α + 1)_k · P_k^{(α,β)}(1 + 2u)` is the `i`-th
-coefficient `(-k)_i (-k - β)_i / (i! (α + 1)_i)` of the terminating Gauss series
-`₂F₁(-k, -k - β; α + 1; ·)`, for `i ≤ k`, when `(α + 1)_k ≠ 0`. -/
-private theorem factorial_div_ascPochhammer_mul_jacobiCoeff (α β : ℂ) {i k : ℕ} (hik : i ≤ k)
-    (hα : (ascPochhammer ℂ k).eval (α + 1) ≠ 0) :
-    (k ! : ℂ) / (ascPochhammer ℂ k).eval (α + 1) * jacobiCoeff α β i (k - i) =
-      (ascPochhammer ℂ i).eval (-(k : ℂ)) * (ascPochhammer ℂ i).eval (-(k : ℂ) - β) /
-        (i ! * (ascPochhammer ℂ i).eval (α + 1)) := by
-  -- `(α + 1)_k = (α + 1)_i (α + i + 1)_{k-i}`
-  have hsplit : (ascPochhammer ℂ k).eval (α + 1) =
-      (ascPochhammer ℂ i).eval (α + 1) * (ascPochhammer ℂ (k - i)).eval (α + i + 1) := by
-    rw [add_right_comm α, ← TauCeti.ascPochhammer_add_eval, Nat.add_sub_cancel' hik]
-  -- `(-k - β)_i = (-1)^i (β + k - i + 1)_i`
-  have hb : (ascPochhammer ℂ i).eval (-(k : ℂ) - β) =
-      (-1) ^ i * (ascPochhammer ℂ i).eval (β + (k - i : ℕ) + 1) := by
-    rw [← TauCeti.ascPochhammer_eval_neg_sub_add_one, Nat.cast_sub hik]
-    congr 1
-    ring
-  rw [hsplit] at hα ⊢
-  obtain ⟨h1, h2⟩ := mul_ne_zero_iff.1 hα
-  have hi : (i ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 i.factorial_ne_zero
-  have hki : ((k - i)! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (k - i).factorial_ne_zero
-  rw [jacobiCoeff_def, hb, TauCeti.ascPochhammer_eval_neg_natCast, Nat.cast_choose ℂ hik,
-    ← eval_eq_smeval, ← eval_eq_smeval, Rat.smul_def]
-  push_cast
-  field_simp
-  rw [pow_right_comm, neg_one_sq, one_pow, mul_one]
-
 /-- **The polynomial case of the Jacobi function**: at `λ = i(2k + ρ)`, `ρ = α + β + 1`, and for
 `α + 1` not a pole of `Γ`, `φ_λ^{(α,β)}(t) = k! / (α + 1)_k · P_k^{(α,β)}(cosh 2t)`, with the
 Jacobi polynomial `Polynomial.jacobi α β k`. -/
@@ -122,20 +93,11 @@ theorem jacobiFunction_eq_jacobi (α β : ℂ) (hα : ∀ k : ℕ, α + 1 ≠ -k
     rw [Real.cosh_two_mul, Real.cosh_sq]
     push_cast
     ring
-  have hΓ : Gamma (α + 1) ≠ 0 := Gamma_ne_zero hα
-  rw [jacobiFunction_I_mul_eq_pow_mul_Gamma_mul_regularizedGaussHGFun, hx,
-    eval_one_add_two_mul_jacobi, regularizedGaussHGFun_neg_natCast_eq_sum, mul_sum, mul_sum,
-    mul_sum]
-  refine sum_congr rfl fun m hm => ?_
-  have hmk : m ≤ k := Nat.lt_succ_iff.1 (mem_range.1 hm)
-  have hm0 := TauCeti.ascPochhammer_eval_ne_zero hα m
-  have hfac : (m ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 m.factorial_ne_zero
-  have hpow : (1 + (Real.sinh t : ℂ) ^ 2) ^ k =
-      (1 + (Real.sinh t : ℂ) ^ 2) ^ m * (1 + (Real.sinh t : ℂ) ^ 2) ^ (k - m) := by
-    rw [← pow_add, Nat.add_sub_cancel' hmk]
-  rw [← mul_assoc ((k ! : ℂ) / _),
-    factorial_div_ascPochhammer_mul_jacobiCoeff α β hmk (TauCeti.ascPochhammer_eval_ne_zero hα k),
-    Gamma_add_natCast_eq_ascPochhammer_eval_mul hα m, div_pow, hpow]
+  have hk := TauCeti.ascPochhammer_eval_ne_zero hα k
+  have hfac : (k ! : ℂ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
+  rw [jacobiFunction_I_mul_eq_pow_mul_Gamma_mul_regularizedGaussHGFun,
+    Gamma_mul_regularizedGaussHGFun hα, hx,
+    eval_one_add_two_mul_jacobi_eq_ordinaryHypergeometric α β _ k hk hv]
   field_simp
 
 /-- The polynomial case of the Jacobi function at `λ = -i(2k + ρ)`, `ρ = α + β + 1`: for `α + 1`
