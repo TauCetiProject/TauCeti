@@ -12,7 +12,7 @@ public import Mathlib.SetTheory.Ordinal.Rank
 import Mathlib.Data.Fin.Tuple.Take
 import Mathlib.Topology.MetricSpace.PiNat
 import Mathlib.Topology.MetricSpace.Polish
-import TauCeti.Order.SuccPred.CompleteLinearOrder
+import TauCeti.Order.SuccPred.Limit
 
 /-!
 # Well-founded descriptive trees, ordinal ranks, and analytic boundedness
@@ -66,7 +66,7 @@ at `z*`.
   `Descriptive.Tree.isWellFounded_and_rank_le_succ_iSup_iff`: the successor and limit clauses
   bounding the rank by the bounds on the children, with
   `Descriptive.Tree.IsWellFounded.rank_le_succ_iff` and
-  `Descriptive.Tree.IsWellFounded.rank_le_succ_iff_of_isSuccLimit` for well-founded trees.
+  `Descriptive.Tree.IsWellFounded.rank_le_succ_iff_of_isSuccPrelimit` for well-founded trees.
 * `Descriptive.Tree.IsWellFounded.rank_lt_omega_one`: on a countable alphabet, every well-founded
   tree has rank strictly below `ω₁`.
 * `Descriptive.Tree.IsWellFounded.wellFounded_strictExt` and
@@ -389,19 +389,21 @@ theorem not_isSuccLimit_rank (T : tree A) : ¬ Order.IsSuccLimit (rank T) := by
     · rw [hT.rank_eq_succ_iSup h]
       exact Order.not_isSuccLimit_succ _
     · rw [rank_eq_zero_of_notMem h]
-      exact Order.not_isSuccLimit_bot
+      exact Ordinal.not_isSuccLimit_zero
   · rw [rank_of_not_isWellFounded hT]
-    exact Order.not_isSuccLimit_bot
+    exact Ordinal.not_isSuccLimit_zero
 
-/-- **Bounding the rank by the successor of a limit.** For a limit `β`, a well-founded tree has rank
-at most `succ β` exactly when every child present has rank below `β`: a child of rank `β` would
-have limit rank. -/
-theorem IsWellFounded.rank_le_succ_iff_of_isSuccLimit (hT : IsWellFounded T) {β : Ordinal.{u}}
-    (hβ : Order.IsSuccLimit β) :
+/-- **Bounding the rank by the successor of a prelimit.** For `β` zero or a limit, a well-founded
+tree has rank at most `succ β` exactly when every child present has rank below `β`: the rank of a
+child present is positive and not a limit, so it is not `β`. -/
+theorem IsWellFounded.rank_le_succ_iff_of_isSuccPrelimit (hT : IsWellFounded T) {β : Ordinal.{u}}
+    (hβ : Order.IsSuccPrelimit β) :
     rank T ≤ Order.succ β ↔ ∀ a, [a] ∈ T → rank (Tree.subAt T [a]) < β := by
   rw [hT.rank_le_succ_iff]
-  exact forall₂_congr fun a _ => ⟨fun hle => hle.lt_of_ne fun heq =>
-    not_isSuccLimit_rank _ (heq ▸ hβ), le_of_lt⟩
+  refine forall₂_congr fun a ha => ⟨fun hle => hle.lt_of_ne ?_, le_of_lt⟩
+  rintro rfl
+  exact not_isSuccLimit_rank _
+    (Ordinal.isSuccLimit_iff.2 ⟨((hT.subAt [a]).rank_pos (by simpa using ha)).ne', hβ⟩)
 
 /-- **The successor clause of the rank convention.** A tree is well-founded of rank at most
 `succ β` exactly when every child present is well-founded of rank at most `β`. -/
@@ -420,24 +422,19 @@ theorem isWellFounded_and_rank_le_succ_iSup_iff {ι : Type*} [Preorder ι] [NoMa
     (IsWellFounded T ∧ rank T ≤ Order.succ (⨆ m, α m)) ↔
       ∀ a, [a] ∈ T → ∃ m, IsWellFounded (Tree.subAt T [a]) ∧
         rank (Tree.subAt T [a]) ≤ Order.succ (α m) := by
-  rcases isEmpty_or_nonempty ι with _ | _
-  · -- over an empty index type both sides say that `T` has no children
-    rw [isWellFounded_and_rank_le_succ_iff]
-    refine forall₂_congr fun a ha => ⟨fun ⟨hT, hle⟩ => ?_, fun ⟨m, _⟩ => isEmptyElim m⟩
-    rw [iSup_of_empty, Ordinal.bot_eq_zero] at hle
-    exact absurd (hT.rank_pos (by simpa using ha)) hle.not_gt
-  have hlim := hα.isSuccLimit_ciSup Ordinal.bddAbove_of_small
-  -- an ordinal is below the limit exactly when it is at most a successor of some `α m`
+  have hlim : Order.IsSuccPrelimit (⨆ m, α m) :=
+    hα.isSuccPrelimit_of_isLUB (isLUB_csSup' Ordinal.bddAbove_of_small)
+  -- an ordinal is below the supremum exactly when it is at most a successor of some `α m`
   have hchild (o : Ordinal.{u}) : o < ⨆ m, α m ↔ ∃ m, o ≤ Order.succ (α m) :=
     ⟨fun ho => (Ordinal.lt_iSup_iff.1 ho).imp fun m hm => hm.le.trans (Order.le_succ _),
       fun ⟨m, hm⟩ => hm.trans_lt (hlim.succ_lt ((exists_gt m).elim fun k hk =>
         (hα hk).trans_le (Ordinal.le_iSup α k)))⟩
   refine ⟨fun ⟨hT, hle⟩ a ha => ?_, fun h => ?_⟩
-  · obtain ⟨m, hm⟩ := (hchild _).1 ((hT.rank_le_succ_iff_of_isSuccLimit hlim).1 hle a ha)
+  · obtain ⟨m, hm⟩ := (hchild _).1 ((hT.rank_le_succ_iff_of_isSuccPrelimit hlim).1 hle a ha)
     exact ⟨m, hT.subAt [a], hm⟩
   · have hT := isWellFounded_iff_forall_isWellFounded_subAt.2 fun a ha =>
       (h a ha).elim fun _ hm => hm.1
-    refine ⟨hT, (hT.rank_le_succ_iff_of_isSuccLimit hlim).2 fun a ha => (hchild _).2 ?_⟩
+    refine ⟨hT, (hT.rank_le_succ_iff_of_isSuccPrelimit hlim).2 fun a ha => (hchild _).2 ?_⟩
     obtain ⟨m, -, hm⟩ := h a ha
     exact ⟨m, hm⟩
 
