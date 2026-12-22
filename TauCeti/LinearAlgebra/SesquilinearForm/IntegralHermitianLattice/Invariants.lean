@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
 public import TauCeti.LinearAlgebra.SesquilinearForm.IntegralHermitianLattice.Dual
-import Mathlib.RingTheory.DedekindDomain.Ideal.Lemmas
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 
 /-!
