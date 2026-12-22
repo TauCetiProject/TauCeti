@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Curve.OrientedReparametrization
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import TauCeti.Analysis.Convex.Measure
 
 /-!
 # Locally absolutely continuous curves in a manifold
@@ -233,8 +234,7 @@ theorem ae_mdifferentiableAt [FiniteDimensional ℝ E] [IsManifold I 1 M]
     (h : IsLocallyAbsolutelyContinuousCurveOn I γ s) (hs : s.OrdConnected) :
     ∀ᵐ t, t ∈ s → MDifferentiableAt 𝓘(ℝ, ℝ) I γ t := by
   have hne : ∀ᵐ t, t ∈ s → s ∈ 𝓝 t :=
-    ae_of_mem_of_ae_of_mem_inter_Ioo fun a b ha hb _ ↦ .of_forall fun t ht ↦
-      mem_of_superset (Icc_mem_nhds ht.2.1 ht.2.2) (hs.out ha hb)
+    hs.convex.ae_mem_interior.mono fun _ ht hts ↦ mem_interior_iff_mem_nhds.1 (ht hts)
   have hint : ∀ᵐ t, s ∈ 𝓝 t → MDifferentiableAt 𝓘(ℝ, ℝ) I γ t := by
     rw [ae_iff]
     refine measure_null_of_locally_null _ fun t ht ↦ ?_

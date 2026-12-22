@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Function.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Basic
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Gluing
 import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Reparam
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Locally absolutely continuous functions of a real variable
@@ -146,23 +147,10 @@ theorem continuousOn (h : LocallyAbsolutelyContinuousOn f s) (hs : s.OrdConnecte
     ContinuousOn f s := by
   intro x hx
   -- A compact interval of `s` containing `x` is a neighbourhood of `x` within `s`.
-  obtain ⟨a, ha, hax, hae⟩ : ∃ a ∈ s, a ≤ x ∧ ∀ᶠ y in 𝓝[s] x, a ≤ y := by
-    by_cases hex : ∃ a ∈ s, a < x
-    · obtain ⟨a, ha, hax⟩ := hex
-      exact ⟨a, ha, hax.le, (eventually_ge_nhds hax).filter_mono nhdsWithin_le_nhds⟩
-    · push Not at hex
-      exact ⟨x, hx, le_rfl, eventually_mem_nhdsWithin.mono hex⟩
-  obtain ⟨b, hb, hxb, hbe⟩ : ∃ b ∈ s, x ≤ b ∧ ∀ᶠ y in 𝓝[s] x, y ≤ b := by
-    by_cases hex : ∃ b ∈ s, x < b
-    · obtain ⟨b, hb, hxb⟩ := hex
-      exact ⟨b, hb, hxb.le, (eventually_le_nhds hxb).filter_mono nhdsWithin_le_nhds⟩
-    · push Not at hex
-      exact ⟨x, hx, le_rfl, eventually_mem_nhdsWithin.mono hex⟩
-  have hcont : ContinuousWithinAt f (uIcc a b) x :=
-    (h.absolutelyContinuousOnInterval hs ha hb).continuousOn' x
-      (Icc_subset_uIcc ⟨hax, hxb⟩)
-  refine hcont.mono_of_mem_nhdsWithin ?_
-  filter_upwards [hae, hbe] with y hay hyb using Icc_subset_uIcc ⟨hay, hyb⟩
+  obtain ⟨c, d, hsub, -, hxcd, hnhds⟩ := hs.exists_Icc_mem_nhdsWithin hx hx
+  have hcd : c ≤ d := hxcd.1.trans hxcd.2
+  rw [← uIcc_of_le hcd] at hsub hxcd hnhds
+  exact ((h hsub).continuousOn' x hxcd).mono_of_mem_nhdsWithin hnhds
 
 /-- The composition of a locally absolutely continuous function with an increasing locally
 absolutely continuous function is locally absolutely continuous. -/

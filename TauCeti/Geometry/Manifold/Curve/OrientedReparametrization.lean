@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.ChangeOfParameter
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.Analysis.Holder.Jet.Bounds
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Interval
 import TauCeti.Order.Hom.Set
@@ -100,7 +101,7 @@ protected theorem trans (h : IsOrientedReparametrization γ s δ t)
     (h' : IsOrientedReparametrization δ t ε u) : IsOrientedReparametrization γ s ε u := by
   obtain ⟨φ, hφ, heq⟩ := h
   obtain ⟨ψ, hψ, heq'⟩ := h'
-  exact ⟨ψ ∘ φ, hφ.comp hψ, fun x hx ↦ (heq hx).trans (heq' (hφ.mapsTo hx))⟩
+  exact ⟨ψ ∘ φ, hψ.comp hφ, fun x hx ↦ (heq hx).trans (heq' (hφ.mapsTo hx))⟩
 
 /-- Oriented reparametrizations have the same image. -/
 theorem image_eq (h : IsOrientedReparametrization γ s δ t) : γ '' s = δ '' t := by
@@ -214,19 +215,17 @@ private theorem IsOrientedReparametrization.ae_curveVelocityLift_mem {C : Set (T
     (hδ : ∀ᵐ y, y ∈ t → MDifferentiableAt 𝓘(ℝ, ℝ) I δ y ∧ curveVelocityLift I δ y ∈ C) :
     ∀ᵐ x, x ∈ s → MDifferentiableAt 𝓘(ℝ, ℝ) I γ x ∧ curveVelocityLift I γ x ∈ C := by
   obtain ⟨φ, hφ, heq⟩ := h
-  refine ae_of_mem_of_ae_of_mem_inter_Ioo fun a b ha hb _ ↦ ?_
-  filter_upwards [hφ.ae_curveVelocity_comp (hδ.mono fun _ hy hyt ↦ (hy hyt).1), hφ.ae_comp hδ]
-    with x hx hCx hxs
-  obtain ⟨hd, hpos, hv⟩ := hx hxs.1
-  have hev : δ ∘ φ =ᶠ[𝓝 x] γ := by
-    filter_upwards [Ioo_mem_nhds hxs.2.1 hxs.2.2] with y hy
-    exact (heq (hφ.ordConnected.out ha hb (Ioo_subset_Icc_self hy))).symm
+  filter_upwards [hφ.ae_curveVelocity_comp (hδ.mono fun _ hy hyt ↦ (hy hyt).1), hφ.ae_comp hδ,
+    hφ.ordConnected.convex.ae_mem_interior] with x hx hCx hxi hxs
+  obtain ⟨hd, hpos, hv⟩ := hx hxs
+  have hev : δ ∘ φ =ᶠ[𝓝 x] γ :=
+    heq.symm.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.1 (hxi hxs))
   refine ⟨hd.congr_of_eventuallyEq hev.symm, ?_⟩
   have hlift : curveVelocityLift I γ x = curveVelocityLift I (δ ∘ φ) x := by
     rw [← curveVelocityLiftWithin_univ, ← curveVelocityLiftWithin_univ]
     exact (hev.symm.filter_mono nhdsWithin_le_nhds).curveVelocityLiftWithin_eq hev.symm.eq_of_nhds
   rw [hlift, curveVelocityLift_apply, hv]
-  have := (hCx hxs.1).2
+  have := (hCx hxs).2
   rw [curveVelocityLift_apply] at this
   exact hC hpos this
 

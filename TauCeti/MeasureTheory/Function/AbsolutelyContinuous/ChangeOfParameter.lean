@@ -10,6 +10,8 @@ public import TauCeti.MeasureTheory.Function.AbsolutelyContinuous.Local
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import TauCeti.Analysis.Calculus.Deriv.LipschitzReparametrization
+import TauCeti.Analysis.Calculus.Rademacher
+import TauCeti.Analysis.Convex.Measure
 import TauCeti.MeasureTheory.Function.LusinN.AbsolutelyContinuous
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousSubstitution.Basic
 import TauCeti.Topology.Order.IntermediateValue
@@ -135,12 +137,9 @@ theorem congr (heq : EqOn φ ψ s) : IsOrientedChangeOfParameter ψ s t where
   image_eq := heq.image_eq ▸ h.image_eq
   locallyAbsolutelyContinuousOn := h.locallyAbsolutelyContinuousOn.congr heq
   ae_deriv_pos := by
-    refine ae_of_mem_of_ae_of_mem_inter_Ioo fun a b ha hb _ ↦ ?_
-    filter_upwards [h.ae_deriv_pos] with x hx hxs
-    have hev : φ =ᶠ[𝓝 x] ψ := by
-      filter_upwards [Ioo_mem_nhds hxs.2.1 hxs.2.2] with y hy
-      exact heq (h.ordConnected.out ha hb (Ioo_subset_Icc_self hy))
-    exact hev.deriv_eq ▸ hx hxs.1
+    filter_upwards [h.ae_deriv_pos, h.ordConnected.convex.ae_mem_interior] with x hx hxi hxs
+    have hev : φ =ᶠ[𝓝 x] ψ := heq.eventuallyEq_of_mem (mem_interior_iff_mem_nhds.1 (hxi hxs))
+    exact hev.deriv_eq ▸ hx hxs
 
 /-- **Restriction** of an oriented change of parameter to a subinterval. -/
 theorem mono (hu : u.OrdConnected) (hus : u ⊆ s) : IsOrientedChangeOfParameter φ u (φ '' u) where
@@ -195,16 +194,17 @@ theorem ae_comp_iff {p : ℝ → Prop} :
   obtain ⟨x, hx, rfl⟩ := h.image_eq ▸ hyt
   exact ⟨x, Classical.not_imp.2 ⟨hx, hpy⟩, rfl⟩
 
+omit h in
 /-- **Composition** of oriented changes of parameter. -/
-theorem comp (hψ : IsOrientedChangeOfParameter ψ t u) :
+theorem comp (hψ : IsOrientedChangeOfParameter ψ t u) (hφ : IsOrientedChangeOfParameter φ s t) :
     IsOrientedChangeOfParameter (ψ ∘ φ) s u where
-  ordConnected := h.ordConnected
-  strictMonoOn := hψ.strictMonoOn.comp h.strictMonoOn h.mapsTo
-  image_eq := by rw [image_comp, h.image_eq, hψ.image_eq]
+  ordConnected := hφ.ordConnected
+  strictMonoOn := hψ.strictMonoOn.comp hφ.strictMonoOn hφ.mapsTo
+  image_eq := by rw [image_comp, hφ.image_eq, hψ.image_eq]
   locallyAbsolutelyContinuousOn := hψ.locallyAbsolutelyContinuousOn.comp_monotoneOn
-    h.locallyAbsolutelyContinuousOn h.strictMonoOn.monotoneOn h.mapsTo
+    hφ.locallyAbsolutelyContinuousOn hφ.strictMonoOn.monotoneOn hφ.mapsTo
   ae_deriv_pos := by
-    filter_upwards [h.ae_hasDerivAt, h.ae_comp hψ.ae_hasDerivAt] with x hx hx' hxs
+    filter_upwards [hφ.ae_hasDerivAt, hφ.ae_comp hψ.ae_hasDerivAt] with x hx hx' hxs
     rw [((hx' hxs).1.comp x (hx hxs).1).deriv]
     exact mul_pos (hx' hxs).2 (hx hxs).2
 
@@ -257,24 +257,21 @@ theorem of_leftInvOn (hψ : LeftInvOn ψ φ s) : IsOrientedChangeOfParameter ψ 
   image_eq := h.image_of_leftInvOn hψ
   locallyAbsolutelyContinuousOn := h.locallyAbsolutelyContinuousOn_of_leftInvOn hψ
   ae_deriv_pos := by
-    refine ae_of_mem_of_ae_of_mem_inter_Ioo fun c d hc hd _ ↦ ?_
     have hder : ∀ᵐ y, y ∈ t → HasDerivAt φ (deriv φ (ψ y)) (ψ y) ∧ 0 < deriv φ (ψ y) := by
       refine h.ae_comp_iff.1 ?_
       filter_upwards [h.ae_hasDerivAt] with x hx hxs
       rw [hψ hxs]
       exact hx hxs
-    filter_upwards [hder] with y hy hyt
-    have hcd : Icc c d ⊆ t := h.ordConnected_right.out hc hd
-    have hnhds : Icc c d ∈ 𝓝 y := Icc_mem_nhds hyt.2.1 hyt.2.2
-    have hcont : ContinuousAt ψ y :=
-      ((h.locallyAbsolutelyContinuousOn_of_leftInvOn hψ).continuousOn h.ordConnected_right y
-        hyt.1).continuousAt (mem_of_superset hnhds hcd)
+    filter_upwards [hder, h.ordConnected_right.convex.ae_mem_interior] with y hy hyi hyt
+    have hnhds : t ∈ 𝓝 y := mem_interior_iff_mem_nhds.1 (hyi hyt)
+    have hcont : ContinuousAt ψ y := ((h.locallyAbsolutelyContinuousOn_of_leftInvOn hψ).continuousOn
+      h.ordConnected_right).continuousAt hnhds
     have hinv : ∀ᶠ z in 𝓝 y, φ (ψ z) = z := by
       filter_upwards [hnhds] with z hz
-      obtain ⟨x, hx, rfl⟩ := h.image_eq ▸ hcd hz
+      obtain ⟨x, hx, rfl⟩ := h.image_eq ▸ hz
       rw [hψ hx]
-    rw [((hy hyt.1).1.of_local_left_inverse hcont (hy hyt.1).2.ne' hinv).deriv]
-    exact inv_pos.2 (hy hyt.1).2
+    rw [((hy hyt).1.of_local_left_inverse hcont (hy hyt).2.ne' hinv).deriv]
+    exact inv_pos.2 (hy hyt).2
 
 /-- Every oriented change of parameter has an inverse. -/
 theorem exists_inverse :
@@ -293,8 +290,7 @@ theorem of_contDiffOn (hs : s.OrdConnected) (hφ : ContDiffOn ℝ 1 φ s)
   refine ⟨hs, strictMonoOn_of_deriv_pos hs.convex hφ.continuousOn hpos, rfl,
     locallyAbsolutelyContinuousOn_iff.2 fun a b hab ↦ ?_, ?_⟩
   · exact (hφ.mono hab).absolutelyContinuousOnInterval
-  · refine ae_of_mem_of_ae_of_mem_inter_Ioo fun a b ha hb _ ↦ .of_forall fun x hx ↦ hpos x ?_
-    exact interior_maximal (Ioo_subset_Icc_self.trans (hs.out ha hb)) isOpen_Ioo hx.2
+  · exact hs.convex.ae_mem_interior.mono fun x hx hxs ↦ hpos x (hx hxs)
 
 /-- An increasing locally Lipschitz function on an interval with a locally Lipschitz inverse is an
 oriented change of parameter. -/
@@ -302,16 +298,13 @@ theorem of_locallyLipschitzOn (hs : s.OrdConnected) (hmono : StrictMonoOn φ s)
     (hφ : LocallyLipschitzOn s φ) (hψ : LocallyLipschitzOn (φ '' s) ψ) (hinv : LeftInvOn ψ φ s) :
     IsOrientedChangeOfParameter φ s (φ '' s) := by
   refine ⟨hs, hmono, rfl, hφ.locallyAbsolutelyContinuousOn, ?_⟩
-  refine ae_of_mem_of_ae_of_mem_inter_Ioo fun a b ha hb _ ↦ ?_
-  have hsub : uIcc a b ⊆ s := hs.uIcc_subset ha hb
-  filter_upwards [(hφ.locallyAbsolutelyContinuousOn.on_uIcc hsub).ae_differentiableAt] with x hx hxs
-  have hnhds : s ∈ 𝓝 x :=
-    mem_of_superset (Icc_mem_nhds hxs.2.1 hxs.2.2) (hs.out ha hb)
+  filter_upwards [hφ.ae_differentiableWithinAt_of_mem, hs.convex.ae_mem_interior] with x hx hxi hxs
+  have hnhds : s ∈ 𝓝 x := mem_interior_iff_mem_nhds.1 (hxi hxs)
   have hnn : 0 ≤ deriv φ x := by
     rw [← derivWithin_of_mem_nhds hnhds]
     exact hmono.monotoneOn.derivWithin_nonneg
   exact hnn.lt_of_ne' (deriv_ne_zero_of_leftInvOn hnhds hψ (mapsTo_image φ s) hinv
-    (hx (Icc_subset_uIcc (Ioo_subset_Icc_self hxs.2))))
+    ((hx hxs).differentiableAt hnhds))
 
 end IsOrientedChangeOfParameter
 
