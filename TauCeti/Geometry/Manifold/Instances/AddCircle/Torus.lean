@@ -61,12 +61,13 @@ and the linear translation orbit `s ↦ x + [s v]` has velocity `v`
 * `AddCircle.contMDiff_coe_pi`: the covering map `(ι → ℝ) → ∀ i, AddCircle (p i)` is smooth.
 * `AddCircle.hasMFDerivAt_coe_pi`, `AddCircle.mfderiv_coe_pi`: the covering map
   `(ι → ℝ) → ∀ i, AddCircle (p i)` has derivative the identity.
-* `AddCircle.isCoveringMap_coe_pi`, `AddCircle.isLocalDiffeomorph_coe_pi`: it is a covering map
-  and a local diffeomorphism.
+* `AddCircle.surjective_coe_pi`, `AddCircle.isCoveringMap_coe_pi`,
+  `AddCircle.isLocalDiffeomorph_coe_pi`: it is surjective, a covering map and a local
+  diffeomorphism.
 * `AddCircle.coe_extChartAt_pi_apply`: the extended charts of `Tⁿ` are local inverses of the
   covering map.
 * `AddCircle.continuous_tangentBundle_mk_pi`: the flat trivialisation `(x, v) ↦ v ∈ T_xTⁿ` of the
-  tangent bundle is continuous.
+  tangent bundle of `∀ i, AddCircle (p i)` is continuous.
 * `AddCircle.hasMFDerivAt_pi_add_right`, `AddCircle.mfderiv_pi_add_right`: translations of a torus
   `∀ i, AddCircle (p i)` have derivative the identity.
 * `AddCircle.hasMFDerivAt_pi_add_coe_mul`: the translation orbit `s ↦ x + [s v]` has velocity `v`.
@@ -96,6 +97,11 @@ variable {ι : Type*} [Fintype ι]
 section Periods
 
 variable (p : ι → ℝ) [∀ i, Fact (0 < p i)]
+
+omit [Fintype ι] [∀ i, Fact (0 < p i)] in
+/-- The covering map `(ι → ℝ) → (∀ i, AddCircle (p i))`, `t ↦ ([t i])ᵢ`, is surjective. -/
+theorem surjective_coe_pi : Surjective fun t : ι → ℝ ↦ fun i ↦ (t i : AddCircle (p i)) :=
+  Surjective.piMap fun _ ↦ QuotientAddGroup.mk_surjective
 
 /-- The covering map `(ι → ℝ) → (∀ i, AddCircle (p i))`, `t ↦ ([t i])ᵢ`, has derivative the
 identity of `ι → ℝ`, the tangent spaces of the torus being read in its product charts. -/
@@ -133,6 +139,25 @@ theorem isLocalDiffeomorph_coe_pi (n : ℕ∞ω) :
   (TauCeti.isLocalDiffeomorph_of_mfderiv_eq (contMDiff_coe_pi p ω) le_top fun t ↦
     ⟨ContinuousLinearEquiv.refl ℝ (ι → ℝ), (mfderiv_coe_pi p t).symm⟩).of_le le_top
 
+/-- **The flat trivialisation of the tangent bundle of a torus is continuous.** Reading the tangent
+spaces of the torus `∀ i, AddCircle (p i)` as `ι → ℝ` in its product charts, `(x, v) ↦ v ∈ T_x` is
+continuous. -/
+theorem continuous_tangentBundle_mk_pi :
+    Continuous fun q : (∀ i, AddCircle (p i)) × (ι → ℝ) ↦
+      (⟨q.1, q.2⟩ :
+        TangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (∀ i, AddCircle (p i))) := by
+  let c : (ι → ℝ) → ∀ i, AddCircle (p i) := fun t i ↦ (t i : AddCircle (p i))
+  have hc : IsOpenQuotientMap c :=
+    IsOpenQuotientMap.piMap fun _ ↦ QuotientAddGroup.isOpenQuotientMap_mk
+  refine (hc.prodMap IsOpenQuotientMap.id).isQuotientMap.continuous_iff.2 ?_
+  -- Upstairs the map is the tangent map of the covering map.
+  have h := (ContMDiff.continuous_tangentMap (contMDiff_coe_pi p 1) le_rfl).comp
+    (tangentBundleModelSpaceHomeomorph 𝓘(ℝ, ι → ℝ)).symm.continuous
+  refine h.congr fun q ↦ ?_
+  -- Unfolded, `tangentMap` sends `(t, v)` to `(c t, Dc_t v)`, so it remains to see `Dc_t v = v`.
+  refine congrArg (Bundle.TotalSpace.mk (c q.1)) ?_
+  exact DFunLike.congr_fun (mfderiv_coe_pi p q.1) q.2
+
 end Periods
 
 variable (p : ℝ)
@@ -159,28 +184,6 @@ omit [Fintype ι] in
 theorem isCoveringMap_coe_pi [Finite ι] :
     IsCoveringMap fun t : ι → ℝ ↦ fun i ↦ (t i : AddCircle p) :=
   IsCoveringMap.piMap fun _ ↦ isCoveringMap_coe p
-
-/-- **The flat trivialisation of the tangent bundle of a torus is continuous.** Reading the tangent
-spaces of the torus `ι → AddCircle p` as `ι → ℝ` in its product charts, `(x, v) ↦ v ∈ T_x` is
-continuous. -/
-theorem continuous_tangentBundle_mk_pi [Fact (0 < p)] :
-    Continuous fun q : (ι → AddCircle p) × (ι → ℝ) ↦
-      (⟨q.1, q.2⟩ : TangentBundle (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p)) := by
-  let c : (ι → ℝ) → (ι → AddCircle p) := fun t i ↦ (t i : AddCircle p)
-  -- The covering map is an open quotient map.
-  have hc : IsOpenQuotientMap c :=
-    { surjective := fun x ↦ ⟨fun i ↦ (QuotientAddGroup.mk_surjective (x i)).choose,
-        funext fun i ↦ (QuotientAddGroup.mk_surjective (x i)).choose_spec⟩
-      continuous := (isCoveringMap_coe_pi p).continuous
-      isOpenMap := (isCoveringMap_coe_pi p).isLocalHomeomorph.isOpenMap }
-  refine (hc.prodMap IsOpenQuotientMap.id).isQuotientMap.continuous_iff.2 ?_
-  -- Upstairs the map is the tangent map of the covering map.
-  have h := (ContMDiff.continuous_tangentMap (contMDiff_coe_pi (fun _ : ι ↦ p) 1) le_rfl).comp
-    (tangentBundleModelSpaceHomeomorph 𝓘(ℝ, ι → ℝ)).symm.continuous
-  refine h.congr fun q ↦ ?_
-  -- Unfolded, `tangentMap` sends `(t, v)` to `(c t, Dc_t v)`, so it remains to see `Dc_t v = v`.
-  refine congrArg (Bundle.TotalSpace.mk (c q.1)) ?_
-  exact DFunLike.congr_fun (mfderiv_coe_pi (fun _ : ι ↦ p) q.1) q.2
 
 /-! ### Translations -/
 
@@ -301,9 +304,7 @@ theorem hasMFDerivAt_generalLinearGroup_smul (A : GL ι ℤ) (x : ι → AddCirc
       (fun y ↦ A • y) x
       (LinearMap.toContinuousLinearMap (Matrix.toLin' ((A : Matrix ι ι ℤ).map ((↑) : ℤ → ℝ)))) := by
   set L := LinearMap.toContinuousLinearMap (Matrix.toLin' ((A : Matrix ι ι ℤ).map ((↑) : ℤ → ℝ)))
-  obtain ⟨t, rfl⟩ : ∃ t : ι → ℝ, (fun i ↦ (t i : AddCircle p)) = x :=
-    ⟨fun i ↦ (QuotientAddGroup.mk_surjective (x i)).choose,
-      funext fun i ↦ (QuotientAddGroup.mk_surjective (x i)).choose_spec⟩
+  obtain ⟨t, rfl⟩ := surjective_coe_pi (fun _ ↦ p) x
   -- The action composed with the covering map is the covering map composed with `L`.
   have hcomp : HasMFDerivAt 𝓘(ℝ, ι → ℝ) (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
       ((fun y ↦ A • y) ∘ fun t : ι → ℝ ↦ fun i ↦ (t i : AddCircle p)) t L := by

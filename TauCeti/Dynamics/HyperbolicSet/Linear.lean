@@ -173,10 +173,8 @@ theorem isHyperbolicSet_singleton_zero_iff [FiniteDimensional ℝ F] (A : F ≃L
   rw [isHyperbolicSet_singleton_iff h0]
   have hA : fixedPointDerivative 𝓘(ℝ, F) (A.toContDiffDiffeomorph 1) ⟨0, h0⟩ =
       (A : F →ₗ[ℝ] F) := by
-    refine LinearMap.ext fun v ↦ ?_
-    rw [fixedPointDerivative_apply, mfderiv_toContDiffDiffeomorph]
-    -- `A` applied as a continuous linear map is `A` applied as a linear map.
-    rfl
+    rw [← toLinearMap_mfderiv_eq_fixedPointDerivative h0, mfderiv_toContDiffDiffeomorph]
+    exact A.toLinearMap_toContinuousLinearMap
   exact iff_of_eq (congrArg (fun L : F →ₗ[ℝ] F ↦ ∀ z ∈ L.charpoly.aroots ℂ, ‖z‖ ≠ 1) hA)
 
 /-- **A bounded two-sided orbit prevents hyperbolicity.** If some `v ≠ 0` has

@@ -48,7 +48,8 @@ quotient of `ℝⁿ` by the diagonal integers `ℤ (1, …, 1)`, a circle times 
 ## Main results
 
 * `TauCeti.dotProductMetric_inner`, `AddSubgroup.quotientDotProductMetric_inner`,
-  `AddCircle.flatMetric_inner`: these metrics are the dot product.
+  `AddCircle.flatMetric_inner`, `AddCircle.inner_tangentSpace`: these metrics are the dot
+  product.
 * `AddSubgroup.isLocalRiemannianIsometry_quotientMk`: the projection is a local Riemannian
   isometry.
 * `TauCeti.Manifold.mgradient_eq_of_inner_eq_dotProduct`: for the dot-product metric, the gradient
@@ -158,13 +159,6 @@ namespace AddCircle
 
 variable {ι : Type*} [Fintype ι] (p : ι → ℝ) [∀ i, Fact (0 < p i)]
 
-omit [Fintype ι] [∀ i, Fact (0 < p i)] in
-/-- The covering map `(ι → ℝ) → ∀ i, AddCircle (p i)`, `t ↦ ([t i])ᵢ`, is surjective. -/
-private theorem surjective_coe_pi :
-    Function.Surjective fun t : ι → ℝ ↦ fun i ↦ (t i : AddCircle (p i)) :=
-  fun x ↦ ⟨fun i ↦ (QuotientAddGroup.mk_surjective (x i)).choose,
-    funext fun i ↦ (QuotientAddGroup.mk_surjective (x i)).choose_spec⟩
-
 /-- The dot-product metric is compatible with the covering map `(ι → ℝ) → ∀ i, AddCircle (p i)`:
 the differential of the covering map is the identity at every point. -/
 private theorem dotProductMetric_inner_eq_of_coe_pi_eq (x x' : ι → ℝ)
@@ -225,6 +219,14 @@ instance instIsContinuousRiemannianBundleFlatMetric :
     IsContinuousRiemannianBundle (ι → ℝ)
       (fun x : ∀ i, AddCircle (p i) ↦ TangentSpace (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) x) :=
   Bundle.instIsContinuousRiemannianBundle (flatMetric p).toContinuousRiemannianMetric
+
+/-- In the flat metric that the torus `∀ i, AddCircle (p i)` carries by instance, the inner product
+of two tangent vectors is their dot product, read in `ι → ℝ` in the product charts. -/
+@[simp]
+theorem inner_tangentSpace (x : ∀ i, AddCircle (p i))
+    (v w : TangentSpace (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) x) :
+    inner ℝ v w = dotProduct (v : ι → ℝ) w :=
+  flatMetric_inner p x v w
 
 end AddCircle
 

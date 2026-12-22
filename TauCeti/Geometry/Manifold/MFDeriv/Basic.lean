@@ -96,20 +96,6 @@ theorem mfderiv_apply_mfderiv_of_apply_eq_self_of_eventuallyEq {φ : M → M} {f
   rwa [mfderiv_comp_of_apply_eq_self hf hφ hx, ContinuousLinearMap.comp_apply,
     mfderiv_comp_apply x R.mdifferentiableAt hf, R.mfderiv_eq] at h
 
-/-- **The chain rule for iterates at a fixed point.** If `f x = x` and `f` has differential `f'`
-at `x`, an endomorphism of `T_x M`, then `f^[n]` has differential `f' ^ n` at `x`. This is the
-manifold version of `HasFDerivAt.iterate`. -/
-theorem _root_.HasMFDerivAt.iterate {f : M → M} {f' : TangentSpace I x →L[𝕜] TangentSpace I x}
-    (hf : HasMFDerivAt I I f x f') (hx : f x = x) (n : ℕ) :
-    HasMFDerivAt I I f^[n] x (f' ^ n) := by
-  induction n with
-  | zero => exact hasMFDerivAt_id x
-  | succ n ihn =>
-    rw [Function.iterate_succ, pow_succ]
-    -- Move the derivative of `f^[n]` to the point `f x`, where the chain rule evaluates it.
-    have ihn' : HasMFDerivAt I I f^[n] (f x) (f' ^ n) := by rw [hx]; exact ihn
-    exact ihn'.comp x hf
-
 /-- **The chain rule for iterates on an invariant set.** If `f` maps `s` into itself and has the
 same differential `f'`, an endomorphism of the model space `E`, at every point of `s`, then `f^[n]`
 has differential `f' ^ n` at every point of `s`. -/
@@ -121,6 +107,15 @@ theorem _root_.HasMFDerivAt.iterate_of_mapsTo {f : M → M} {s : Set M} {f' : E 
   | succ n ihn =>
     rw [Function.iterate_succ, pow_succ]
     exact (ihn (hs hx)).comp x (hf x hx)
+
+/-- **The chain rule for iterates at a fixed point.** If `f x = x` and `f` has differential `f'`
+at `x`, an endomorphism of `T_x M`, then `f^[n]` has differential `f' ^ n` at `x`. This is the
+manifold version of `HasFDerivAt.iterate`. -/
+theorem _root_.HasMFDerivAt.iterate {f : M → M} {f' : TangentSpace I x →L[𝕜] TangentSpace I x}
+    (hf : HasMFDerivAt I I f x f') (hx : f x = x) (n : ℕ) :
+    HasMFDerivAt I I f^[n] x (f' ^ n) :=
+  HasMFDerivAt.iterate_of_mapsTo (s := {x}) (Set.mapsTo_singleton.2 hx) (by rintro y rfl; exact hf)
+    rfl n
 
 /-- **Iterates of a map differentiable along an orbit.** If `f` is differentiable at the points
 `f^[m] x`, `m < n`, of the orbit of `x`, then `f^[n]` is differentiable at `x`. -/

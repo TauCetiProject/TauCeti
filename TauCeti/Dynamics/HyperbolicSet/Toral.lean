@@ -8,7 +8,7 @@ module
 public import TauCeti.Dynamics.Ergodic.ToralEndomorphism
 public import TauCeti.Dynamics.HyperbolicSet.Basic
 public import TauCeti.Geometry.Manifold.Instances.AddCircle.Torus
-public import TauCeti.LinearAlgebra.Charpoly.SpectralSubspace
+public import TauCeti.LinearAlgebra.Charpoly.Spectral.Subspace
 import Mathlib.LinearAlgebra.Charpoly.ToMatrix
 import TauCeti.Dynamics.HyperbolicSet.ConstantDerivative
 import TauCeti.LinearAlgebra.Matrix.Charpoly.FinTwo.UnitCircle
@@ -88,7 +88,7 @@ theorem isAnosov_constSmul_iff
   rw [isAnosov_iff, and_iff_right (inferInstance : CompactSpace (ι → AddCircle p)),
     isHyperbolicSet_iff_of_mfderiv_eq isCompact_univ univ_nonempty
       (image_univ_of_surjective (EquivLike.surjective _))
-      (AddCircle.continuous_tangentBundle_mk_pi p).continuousOn
+      (AddCircle.continuous_tangentBundle_mk_pi fun _ ↦ p).continuousOn
       fun x _ ↦ AddCircle.mfderiv_constSmul p A x,
     LinearMap.coe_toContinuousLinearMap, toLin'_apply', charpoly_mulVecLin]
 
@@ -109,7 +109,7 @@ theorem stable_eq_of_isAnosov_constSmul :
     S.stable x = (toLin' ((A : Matrix ι ι ℤ).map ((↑) : ℤ → ℝ))).spectralSubspace
       {z | ‖z‖ < 1} :=
   h.isHyperbolicSet.stable_eq_spectralSubspace S
-    (AddCircle.continuous_tangentBundle_mk_pi p).continuousOn
+    (AddCircle.continuous_tangentBundle_mk_pi fun _ ↦ p).continuousOn
     (fun x _ ↦ AddCircle.mfderiv_constSmul p A x) x
 
 /-- **The unstable subspaces of a hyperbolic toral automorphism** are at every point, in the flat
@@ -118,7 +118,7 @@ theorem unstable_eq_of_isAnosov_constSmul :
     S.unstable x = (toLin' ((A : Matrix ι ι ℤ).map ((↑) : ℤ → ℝ))).spectralSubspace
       {z | 1 < ‖z‖} :=
   h.isHyperbolicSet.unstable_eq_spectralSubspace S
-    (AddCircle.continuous_tangentBundle_mk_pi p).continuousOn
+    (AddCircle.continuous_tangentBundle_mk_pi fun _ ↦ p).continuousOn
     (fun x _ ↦ AddCircle.mfderiv_constSmul p A x) x
 
 end Splitting

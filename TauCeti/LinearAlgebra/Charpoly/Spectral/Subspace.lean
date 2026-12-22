@@ -12,7 +12,7 @@ import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 import Mathlib.RingTheory.Flat.Basic
 import Mathlib.LinearAlgebra.Dimension.Finite
 import TauCeti.LinearAlgebra.Charpoly.Roots
-import TauCeti.LinearAlgebra.Charpoly.SpectralSplit
+import TauCeti.LinearAlgebra.Charpoly.Spectral.Split
 import TauCeti.LinearAlgebra.Complex.Conjugation
 
 /-!
@@ -29,7 +29,10 @@ If `V` is finite-dimensional and membership in `s` is invariant under conjugatio
 the characteristic polynomial, then `V` is the direct sum of the subspaces of `s` and of its
 complement (`LinearMap.isCompl_spectralSubspace_compl`), and the characteristic roots of `f` on
 the subspace of `s` are those of `f` that lie in `s`, with multiplicity
-(`LinearMap.aroots_charpoly_restrict_spectralSubspace`). These are the subspaces of
+(`LinearMap.aroots_charpoly_restrict_spectralSubspace`). In particular, when no characteristic
+root has modulus `1`, the subspaces of the roots of modulus `< 1` and `> 1` are complementary
+(`LinearMap.isCompl_spectralSubspace_norm_lt_one`), and an invertible `f` maps each of its
+subspaces onto itself (`LinearMap.map_spectralSubspace_eq`). These are the subspaces of
 `LinearMap.exists_isCompl_restrict_aroots_of_conj_invariant`; indeed any two complementary
 invariant subspaces on which the characteristic roots lie in disjoint sets `s` and `t` are the
 subspaces of `s` and `t` (`LinearMap.eq_spectralSubspace_of_isCompl`).
@@ -82,10 +85,7 @@ theorem mem_spectralSubspace_of_apply_eq_smul {f : End ℝ V} {s : Set ℂ} {v :
     (hμ : (μ : ℂ) ∈ s) (hv : f v = μ • v) : v ∈ f.spectralSubspace s := by
   refine mem_spectralSubspace.2 (Submodule.mem_iSup_of_mem (μ : ℂ) <|
     Submodule.mem_iSup_of_mem hμ <| End.mem_maxGenEigenspace _ _ _ |>.2 ⟨1, ?_⟩)
-  rw [pow_one, LinearMap.sub_apply, LinearMap.smul_apply, one_apply_eq_self, sub_eq_zero,
-    LinearMap.baseChange_tmul, hv,
-    TensorProduct.tmul_smul, TensorProduct.smul_tmul', TensorProduct.smul_tmul',
-    Complex.real_smul, smul_eq_mul]
+  simp [hv, TensorProduct.smul_tmul', Complex.real_smul]
 
 /-- The subspaces of disjoint sets of eigenvalues meet only in zero. -/
 theorem disjoint_spectralSubspace (f : End ℝ V) {s t : Set ℂ} (h : Disjoint s t) :
@@ -176,6 +176,25 @@ theorem isCompl_spectralSubspace_compl (f : End ℝ V) {s : Set ℂ}
     (hconj : ∀ z ∈ f.charpoly.aroots ℂ, starRingEnd ℂ z ∈ s ↔ z ∈ s) :
     IsCompl (f.spectralSubspace s) (f.spectralSubspace sᶜ) :=
   f.isCompl_spectralSubspace disjoint_compl_right (fun z _ ↦ em (z ∈ s)) hconj
+
+/-- If no characteristic root of `f` has modulus `1`, the subspaces of the roots of modulus `< 1`
+and of the roots of modulus `> 1` are complementary. -/
+theorem isCompl_spectralSubspace_norm_lt_one (f : End ℝ V)
+    (hf : ∀ z ∈ f.charpoly.aroots ℂ, ‖z‖ ≠ 1) :
+    IsCompl (f.spectralSubspace {z | ‖z‖ < 1}) (f.spectralSubspace {z | 1 < ‖z‖}) :=
+  f.isCompl_spectralSubspace
+    (Set.disjoint_left.2 fun _ h h' ↦ lt_asymm (Set.mem_ofPred.1 h) (Set.mem_ofPred.1 h'))
+    (fun z hz ↦ lt_or_gt_of_ne (hf z hz)) fun z _ ↦ by simp
+
+/-- An invertible linear map carries each of its spectral subspaces onto itself. -/
+theorem map_spectralSubspace_eq {f g : End ℝ V} (hfg : f * g = 1) (s : Set ℂ) :
+    (f.spectralSubspace s).map f = f.spectralSubspace s := by
+  have hinj : Function.Injective f := Function.LeftInverse.injective (g := g)
+    (LinearMap.congr_fun (mul_eq_one_comm.1 hfg))
+  refine Submodule.eq_of_le_of_finrank_eq ?_
+    (LinearEquiv.finrank_eq (Submodule.equivMapOfInjective f hinj _)).symm
+  rintro _ ⟨x, hx, rfl⟩
+  exact f.apply_mem_spectralSubspace s hx
 
 open Classical in
 /-- The characteristic roots of `f` on `spectralSubspace f s` are those of `f` that lie in `s`,

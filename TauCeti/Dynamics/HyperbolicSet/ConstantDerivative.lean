@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Dynamics.HyperbolicSet.Basic
-public import TauCeti.LinearAlgebra.Charpoly.SpectralSubspace
+public import TauCeti.LinearAlgebra.Charpoly.Spectral.Subspace
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 import TauCeti.Analysis.Normed.Module.RotationIterate
-import TauCeti.Analysis.Normed.Operator.SpectralSubspace
+import TauCeti.Analysis.Normed.Operator.Spectral.Subspace
 import TauCeti.Dynamics.HyperbolicSet.Uniqueness
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
@@ -90,7 +90,7 @@ theorem exists_hyperbolicSplitting_of_mfderiv_eq [IsManifold I 1 M]
         ∀ x, S.unstable x = A.toLinearMap.spectralSubspace {z | 1 < ‖z‖} := by
   have hf : MapsTo f Λ Λ := mapsTo_iff_image_subset.2 himage.subset
   have hf' : MapsTo f.symm Λ Λ := (f.image_eq_preimage_symm Λ ▸ himage).ge
-  obtain ⟨B, hAB, hB⟩ := f.exists_mfderiv_symm_eq one_ne_zero hne hf' hA
+  obtain ⟨B, hAB, -, hB⟩ := f.exists_mfderiv_symm_eq one_ne_zero hne hf' hA
   obtain ⟨C, r, hC, hr0, hr1, hs, hu⟩ :=
     LinearMap.exists_norm_pow_apply_le_mul_pow_of_mem_spectralSubspace hAB
   obtain ⟨K, hK, hKv⟩ := hΛ.exists_norm_tangentSpace_le hcont
@@ -138,8 +138,7 @@ theorem IsHyperbolicSet.norm_ne_one_of_mfderiv_eq [IsManifold I 1 M] (h : IsHype
   intro hz1
   have := h.isContinuousRiemannianBundle
   have hf : MapsTo f Λ Λ := mapsTo_iff_image_subset.2 h.image_eq.subset
-  obtain ⟨B, hAB, hB⟩ := f.exists_mfderiv_symm_eq one_ne_zero hne h.mapsTo_symm hA
-  have hBA : LeftInverse B A.toLinearMap := LinearMap.congr_fun (mul_eq_one_comm.1 hAB)
+  obtain ⟨B, -, hBA, hB⟩ := f.exists_mfderiv_symm_eq one_ne_zero hne h.mapsTo_symm hA
   obtain ⟨u, v, huv, hu, hv⟩ :=
     A.toLinearMap.exists_apply_eq_re_smul_sub_im_smul_of_mem_aroots hz
   -- `A` rotates `u` and `v` by the argument `θ` of `z`, so `B = A⁻¹` rotates them by `-θ`.
@@ -148,7 +147,7 @@ theorem IsHyperbolicSet.norm_ne_one_of_mfderiv_eq [IsManifold I 1 M] (h : IsHype
     · rw [← Complex.norm_mul_cos_arg z, hz1, one_mul]
     · rw [← Complex.norm_mul_sin_arg z, hz1, one_mul]
   rw [hre, him] at hu hv
-  obtain ⟨hu', hv'⟩ := apply_eq_rotation_neg_of_leftInverse A.toLinearMap hBA hu hv
+  obtain ⟨hu', hv'⟩ := apply_eq_rotation_neg_of_leftInverse A.toLinearMap (LinearMap.congr_fun hBA) hu hv
   obtain ⟨x, hx⟩ := hne
   obtain ⟨K, hK, hKv⟩ := h.isCompact.exists_norm_tangentSpace_le hcont
   have hfwd := norm_iterate_le_of_apply_eq_rotation A.toLinearMap hu hv
@@ -219,11 +218,12 @@ section FixedPoint
 
 variable [IsManifold I 1 M] {p : M}
 
-omit [RiemannianBundle (TangentSpace I : M → Type _)] [FiniteDimensional ℝ E]
-  [IsManifold I 1 M] in
-private theorem toLinearMap_mfderiv_eq_fixedPointDerivative (hp : f p = p) :
-    (show E →L[ℝ] E from mfderiv I I f p).toLinearMap = fixedPointDerivative I f ⟨p, hp⟩ :=
-  LinearMap.ext fun v ↦ (fixedPointDerivative_apply ⟨p, hp⟩ v).symm
+omit [RiemannianBundle (TangentSpace I : M → Type _)] [FiniteDimensional ℝ E] in
+/-- Over `{p}`, the identification `T_pM = E` is continuous. -/
+private theorem continuousOn_tangentBundle_mk_singleton :
+    ContinuousOn (fun q : M × E ↦ (⟨q.1, q.2⟩ : TangentBundle I M)) ({p} ×ˢ univ) :=
+  ((FiberBundle.continuous_totalSpaceMk E (TangentSpace I : M → Type _) p).comp
+    continuous_snd).continuousOn.congr fun q hq ↦ by rw [mem_singleton_iff.1 hq.1]; rfl
 
 /-- **The eigenvalue criterion for a hyperbolic fixed point.** For a continuous metric, a fixed
 point `p` of a `C¹` diffeomorphism `f` is a hyperbolic set `{p}` exactly when no complex
@@ -232,11 +232,9 @@ theorem isHyperbolicSet_singleton_iff
     [IsContinuousRiemannianBundle E (TangentSpace I : M → Type _)] (hp : f p = p) :
     IsHyperbolicSet I f {p} ↔
       ∀ z ∈ (fixedPointDerivative I f ⟨p, hp⟩).charpoly.aroots ℂ, ‖z‖ ≠ 1 := by
-  rw [← toLinearMap_mfderiv_eq_fixedPointDerivative hp]
+  rw [← toLinearMap_mfderiv_eq_fixedPointDerivative (f := ⇑f) hp]
   exact isHyperbolicSet_iff_of_mfderiv_eq isCompact_singleton (singleton_nonempty p)
-    (by rw [image_singleton, hp])
-    (((FiberBundle.continuous_totalSpaceMk E (TangentSpace I : M → Type _) p).comp
-      continuous_snd).continuousOn.congr fun q hq ↦ by rw [mem_singleton_iff.1 hq.1]; rfl)
+    (by rw [image_singleton, hp]) continuousOn_tangentBundle_mk_singleton
     (by rintro x rfl; rfl)
 
 /-- The stable subspace of a hyperbolic fixed point `p` is the real subspace of the eigenvalues of
@@ -244,10 +242,8 @@ theorem isHyperbolicSet_singleton_iff
 theorem IsHyperbolicSet.stable_singleton_eq (h : IsHyperbolicSet I f {p}) (hp : f p = p)
     (S : HyperbolicSplitting I f {p}) :
     S.stable ⟨p, rfl⟩ = (fixedPointDerivative I f ⟨p, hp⟩).spectralSubspace {z | ‖z‖ < 1} := by
-  rw [← toLinearMap_mfderiv_eq_fixedPointDerivative hp]
-  exact h.stable_eq_spectralSubspace S
-    (((FiberBundle.continuous_totalSpaceMk E (TangentSpace I : M → Type _) p).comp
-      continuous_snd).continuousOn.congr fun q hq ↦ by rw [mem_singleton_iff.1 hq.1]; rfl)
+  rw [← toLinearMap_mfderiv_eq_fixedPointDerivative (f := ⇑f) hp]
+  exact h.stable_eq_spectralSubspace S continuousOn_tangentBundle_mk_singleton
     (by rintro x rfl; rfl) ⟨p, rfl⟩
 
 /-- The unstable subspace of a hyperbolic fixed point `p` is the real subspace of the eigenvalues of
@@ -255,10 +251,8 @@ theorem IsHyperbolicSet.stable_singleton_eq (h : IsHyperbolicSet I f {p}) (hp : 
 theorem IsHyperbolicSet.unstable_singleton_eq (h : IsHyperbolicSet I f {p}) (hp : f p = p)
     (S : HyperbolicSplitting I f {p}) :
     S.unstable ⟨p, rfl⟩ = (fixedPointDerivative I f ⟨p, hp⟩).spectralSubspace {z | 1 < ‖z‖} := by
-  rw [← toLinearMap_mfderiv_eq_fixedPointDerivative hp]
-  exact h.unstable_eq_spectralSubspace S
-    (((FiberBundle.continuous_totalSpaceMk E (TangentSpace I : M → Type _) p).comp
-      continuous_snd).continuousOn.congr fun q hq ↦ by rw [mem_singleton_iff.1 hq.1]; rfl)
+  rw [← toLinearMap_mfderiv_eq_fixedPointDerivative (f := ⇑f) hp]
+  exact h.unstable_eq_spectralSubspace S continuousOn_tangentBundle_mk_singleton
     (by rintro x rfl; rfl) ⟨p, rfl⟩
 
 end FixedPoint

@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
-public import TauCeti.LinearAlgebra.Charpoly.SpectralSubspace
-import TauCeti.Analysis.Normed.Operator.SpectralPower
+public import TauCeti.LinearAlgebra.Charpoly.Spectral.Subspace
+import TauCeti.Analysis.Normed.Operator.Spectral.Power
 
 /-!
 # The contracting and expanding subspaces of an invertible linear map
@@ -18,7 +18,8 @@ subspace of the characteristic roots of modulus `< 1`
 subspace of the characteristic roots of modulus `> 1` the powers of `f⁻¹` do, and a common constant
 and rate serve for both (`LinearMap.exists_norm_pow_apply_le_mul_pow_of_mem_spectralSubspace`).
 When no characteristic root has modulus `1`, the two subspaces are complementary
-(`LinearMap.isCompl_spectralSubspace_norm_lt_one`). This is the linear theory of a hyperbolic
+(`LinearMap.isCompl_spectralSubspace_norm_lt_one`, in
+`TauCeti.LinearAlgebra.Charpoly.Spectral.Subspace`). This is the linear theory of a hyperbolic
 fixed point.
 -/
 
@@ -28,34 +29,7 @@ open Module Polynomial
 
 namespace LinearMap
 
-variable {E : Type*}
-
-section Algebra
-
-variable [AddCommGroup E] [Module ℝ E] [FiniteDimensional ℝ E]
-
-/-- If no characteristic root of `f` has modulus `1`, the subspaces of the roots of modulus `< 1`
-and of the roots of modulus `> 1` are complementary. -/
-theorem isCompl_spectralSubspace_norm_lt_one (f : End ℝ E)
-    (hf : ∀ z ∈ f.charpoly.aroots ℂ, ‖z‖ ≠ 1) :
-    IsCompl (f.spectralSubspace {z | ‖z‖ < 1}) (f.spectralSubspace {z | 1 < ‖z‖}) :=
-  f.isCompl_spectralSubspace
-    (Set.disjoint_left.2 fun _ h h' ↦ lt_asymm (Set.mem_ofPred.1 h) (Set.mem_ofPred.1 h'))
-    (fun z hz ↦ lt_or_gt_of_ne (hf z hz)) fun z _ ↦ by simp
-
-/-- An invertible linear map carries each of its spectral subspaces onto itself. -/
-theorem map_spectralSubspace_eq {f g : End ℝ E} (hfg : f * g = 1) (s : Set ℂ) :
-    (f.spectralSubspace s).map f = f.spectralSubspace s := by
-  have hinj : Function.Injective f := Function.LeftInverse.injective (g := g)
-    (LinearMap.congr_fun (mul_eq_one_comm.1 hfg))
-  refine Submodule.eq_of_le_of_finrank_eq ?_
-    (LinearEquiv.finrank_eq (Submodule.equivMapOfInjective f hinj _)).symm
-  rintro _ ⟨x, hx, rfl⟩
-  exact f.apply_mem_spectralSubspace s hx
-
-end Algebra
-
-variable [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
 
 /-- **Geometric estimates on the contracting and expanding subspaces.** For an invertible `f` with
 inverse `g`, some `C > 0` and `0 < r < 1` satisfy `‖fᵏ v‖ ≤ C rᵏ ‖v‖` on the subspace of the
@@ -91,9 +65,8 @@ theorem exists_norm_pow_apply_le_mul_pow_of_mem_spectralSubspace {f g : End ℝ 
     induction k with
     | zero => simp
     | succ k ih =>
-      rw [pow_succ', pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, ih, hsymm]
-      -- `e.symm` applied as a linear equivalence is `e.symm` applied as an endomorphism.
-      rfl
+      rw [pow_succ', pow_succ', mul_apply_eq_comp, mul_apply_eq_comp, ih, hsymm,
+        LinearEquiv.coe_toLinearMap]
   refine ⟨max C₁ C₂, max r₁ r₂, lt_max_of_lt_left hC₁, lt_max_of_lt_left hr₁, max_lt hr₁1 hr₂1,
     fun k v hv ↦ ?_, fun k v hv ↦ ?_⟩
   · have h := h₁ k ⟨v, hv⟩
