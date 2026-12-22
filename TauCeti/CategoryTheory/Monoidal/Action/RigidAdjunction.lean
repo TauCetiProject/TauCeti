@@ -21,8 +21,11 @@ mate `Functor.LaxLeftLinear.dualLineator G X Y` of the lineators at `Y`
 For an adjunction `F ⊣ G`, the mates `adj.linearityMate Y d` are then invertible as well
 (`Adjunction.isIso_linearityMate_of_exactPairing`). So over a rigid category the left adjoint of a
 lax left-linear functor and the right adjoint of an oplax left-linear functor
-(`Adjunction.rightAdjointLeftLinear`) are left-linear, without an invertibility hypothesis. If `F`
-is left-linear, then the unit and the counit are left-linear for the structure on the right adjoint.
+(`Adjunction.rightAdjointLeftLinear`) are left-linear, without an invertibility hypothesis. The
+lax structure of the right adjoint is `Adjunction.rightAdjointLaxLeftLinear`
+(`Adjunction.rightAdjointLeftLinear_toLaxLeftLinear`). So `Adjunction.isLeftLinear_unit` and
+`Adjunction.isLeftLinear_counit` apply to it: if `F` is left-linear, the unit and the counit are
+left-linear.
 
 ## References
 
@@ -199,14 +202,13 @@ noncomputable def rightAdjointLeftLinear [F.OplaxLeftLinear C] [RightRigidCatego
   letI := adj.rightAdjointLaxLeftLinear C
   Functor.LeftLinear.ofLaxLeftLinear G
 
-/-- The lax lineator of the right adjoint is the transpose of the oplax lineator followed
-by the action on the counit. -/
+/-- The formula for the lax lineator of `adj.rightAdjointLeftLinear C`, whose body is not exposed:
+the transpose of the oplax lineator followed by the action on the counit. -/
 lemma rightAdjointLeftLinear_μₗ [F.OplaxLeftLinear C] [RightRigidCategory C] (c : C) (d : D') :
     letI := adj.rightAdjointLeftLinear C
-    μₗ G c d = adj.homEquiv _ _ (δₗ F c (G.obj d) ≫ c ⊴ₗ adj.counit.app d) := by
-  let := adj.rightAdjointLaxLeftLinear C
-  exact (Functor.LeftLinear.ofLaxLeftLinear_μₗ G c d).trans
-    (adj.rightAdjointLaxLeftLinear_μₗ c d)
+    μₗ G c d = adj.homEquiv _ _ (δₗ F c (G.obj d) ≫ c ⊴ₗ adj.counit.app d) :=
+  letI := adj.rightAdjointLaxLeftLinear C
+  (Functor.LeftLinear.ofLaxLeftLinear_μₗ G c d).trans (adj.rightAdjointLaxLeftLinear_μₗ c d)
 
 /-- The transpose of the oplax lineator of `F` followed by the action on the counit is invertible at
 each object with a right dual: it is the lineator of `adj.rightAdjointLaxLeftLinear C`. -/
@@ -232,25 +234,5 @@ lemma rightAdjointLeftLinear_toLaxLeftLinear [F.OplaxLeftLinear C] [RightRigidCa
     (adj.rightAdjointLeftLinear C).toLaxLeftLinear = adj.rightAdjointLaxLeftLinear C := by
   let := adj.rightAdjointLaxLeftLinear C
   exact Functor.LeftLinear.ofLaxLeftLinear_toLaxLeftLinear G
-
-variable (C)
-
-/-- If `F` is left-linear and `C` is right rigid, the unit `𝟭 D ⟶ F ⋙ G` of the adjunction is
-left-linear for the structure of `adj.rightAdjointLeftLinear C`. -/
-theorem isLeftLinear_unit_rightAdjoint [F.LeftLinear C] [RightRigidCategory C] :
-    letI := adj.rightAdjointLeftLinear C
-    NatTrans.IsLeftLinear adj.unit C := by
-  have h := adj.isLeftLinear_unit C
-  rw [← rightAdjointLeftLinear_toLaxLeftLinear] at h
-  exact h
-
-/-- If `F` is left-linear and `C` is right rigid, the counit `G ⋙ F ⟶ 𝟭 D'` of the adjunction is
-left-linear for the structure of `adj.rightAdjointLeftLinear C`. -/
-theorem isLeftLinear_counit_rightAdjoint [F.LeftLinear C] [RightRigidCategory C] :
-    letI := adj.rightAdjointLeftLinear C
-    NatTrans.IsLeftLinear adj.counit C := by
-  have h := adj.isLeftLinear_counit C
-  rw [← rightAdjointLeftLinear_toLaxLeftLinear] at h
-  exact h
 
 end CategoryTheory.Adjunction

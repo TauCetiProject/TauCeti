@@ -53,14 +53,6 @@ noncomputable def internalHomTensorStrength (X : C) (n : M) :
   letI := actionRightOplaxLeftLinear (C := C) m
   adj.rightAdjointLaxLeftLinear C
 
-/-- The lax left-linear structure of the internal Hom is the right-adjoint structure
-`Adjunction.rightAdjointLaxLeftLinear` of the oplax left-linear action functor. -/
-theorem internalHomLaxLeftLinear_eq_rightAdjointLaxLeftLinear :
-    internalHomLaxLeftLinear adj =
-      letI := actionRightOplaxLeftLinear (C := C) m
-      adj.rightAdjointLaxLeftLinear C :=
-  (rfl)
-
 /-- The lax internal-Hom lineator is the canonical transposed tensor comparison. -/
 theorem internalHomLaxLeftLinear_μₗ (X : C) (n : M) :
     letI := internalHomLaxLeftLinear adj

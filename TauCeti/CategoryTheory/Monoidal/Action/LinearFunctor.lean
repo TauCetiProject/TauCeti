@@ -190,13 +190,6 @@ lemma ofOplaxLeftLinear_μₗ (F : D ⥤ D') [F.OplaxLeftLinear C]
     μₗ F c d = CategoryTheory.inv (δₗ F c d) := by
   rfl
 
-/-- The oplax lineators of `LeftLinear.ofOplaxLeftLinear F` are those of `F`. -/
-lemma ofOplaxLeftLinear_δₗ (F : D ⥤ D') [F.OplaxLeftLinear C]
-    [∀ (c : C) (d : D), IsIso (δₗ F c d)] (c : C) (d : D) :
-    @OplaxLeftLinear.δₗ _ _ _ _ F C _ _ _ _
-      (ofOplaxLeftLinear (C := C) F).toOplaxLeftLinear c d = δₗ F c d := by
-  rfl
-
 /-- The oplax left-linear structure of `LeftLinear.ofOplaxLeftLinear F` is that of `F`. -/
 lemma ofOplaxLeftLinear_toOplaxLeftLinear (F : D ⥤ D') [inst : F.OplaxLeftLinear C]
     [∀ (c : C) (d : D), IsIso (δₗ F c d)] :
@@ -401,23 +394,22 @@ variable {C : Type*} [Category* C] [MonoidalCategory C]
   {F : D ⥤ D'} {G : D' ⥤ D} (adj : F ⊣ G)
 
 /-- The mate `F.obj (c ⊙ₗ d) ⟶ c ⊙ₗ F.obj d` of the lax lineator of the right adjoint `G`: the
-adjoint of `c ⊴ₗ adj.unit.app d ≫ μₗ G c (F.obj d) : c ⊙ₗ d ⟶ G.obj (c ⊙ₗ F.obj d)`. -/
+component at `d` of the transpose, along `adj` and `adj`, of the natural transformation
+`lineator G c`. -/
 def linearityMate [G.LaxLeftLinear C] (c : C) (d : D) : F.obj (c ⊙ₗ d) ⟶ c ⊙ₗ F.obj d :=
-  (adj.homEquiv _ _).symm (c ⊴ₗ adj.unit.app d ≫ μₗ G c (F.obj d))
+  ((mateEquiv adj adj).symm (lineator G c)).app d
 
 /-- The adjoint of `adj.linearityMate c d` is `c ⊴ₗ adj.unit.app d ≫ μₗ G c (F.obj d)`. -/
 @[simp]
 lemma homEquiv_linearityMate [G.LaxLeftLinear C] (c : C) (d : D) :
     adj.homEquiv _ _ (adj.linearityMate c d) = c ⊴ₗ adj.unit.app d ≫ μₗ G c (F.obj d) := by
-  rw [linearityMate, Equiv.apply_symm_apply]
+  exact (adj.homEquiv_unit ..).trans (unit_mateEquiv_symm adj adj (lineator G c) d).symm
 
 /-- The mate `adj.linearityMate c d` is the component at `d` of the transpose, along `adj` and
 `adj`, of the natural transformation `lineator G c`. -/
 lemma linearityMate_eq_mateEquiv_symm_app [G.LaxLeftLinear C] (c : C) (d : D) :
-    adj.linearityMate c d = ((mateEquiv adj adj).symm (lineator G c)).app d := by
-  apply (adj.homEquiv _ _).injective
-  rw [homEquiv_linearityMate]
-  exact (unit_mateEquiv_symm adj adj (lineator G c) d).trans (adj.homEquiv_unit ..).symm
+    adj.linearityMate c d = ((mateEquiv adj adj).symm (lineator G c)).app d :=
+  (rfl)
 
 /-- The unit followed by the image of the mate is the map that defines the mate. -/
 @[reassoc]
@@ -443,20 +435,17 @@ lemma linearityMate_rightAdjointLaxLeftLinear [F.OplaxLeftLinear C] (c : C) (d :
     letI := adj.rightAdjointLaxLeftLinear C
     adj.linearityMate c d = δₗ F c d := by
   let := adj.rightAdjointLaxLeftLinear C
-  -- State the triangle identity for arbitrary maps, so that rewriting does not have to match the
-  -- composite functors in the types of the unit and counit components.
-  have aux (u : d ⟶ G.obj (F.obj d)) (v : F.obj (G.obj (F.obj d)) ⟶ F.obj d)
-      (h : F.map u ≫ v = 𝟙 _) :
-      F.map (c ⊴ₗ u) ≫ δₗ F c (G.obj (F.obj d)) ≫ c ⊴ₗ v = δₗ F c d := by
-    rw [δₗ_naturality_right_assoc, ← actionHomRight_comp, h, actionHomRight_id, Category.comp_id]
-  have key : F.map (c ⊴ₗ adj.unit.app d) ≫ δₗ F c (G.obj (F.obj d)) ≫
-      c ⊴ₗ adj.counit.app (F.obj d) = δₗ F c d :=
-    aux _ _ (adj.left_triangle_components d)
-  apply (adj.homEquiv _ _).injective
-  rw [homEquiv_linearityMate, rightAdjointLaxLeftLinear_μₗ]
-  exact (adj.homEquiv_naturality_left (c ⊴ₗ adj.unit.app d)
-    (δₗ F c (G.obj (F.obj d)) ≫ c ⊴ₗ adj.counit.app (F.obj d))).symm.trans
-    (congrArg (adj.homEquiv _ _) key)
+  -- The oplax lineators of `F` as a natural transformation. Its mate is `lineator G c`.
+  let δ : TwoSquare (actionLeft D c) F F (actionLeft D' c) :=
+    { app := fun d ↦ δₗ F c d
+      naturality := fun _ _ f ↦ δₗ_naturality_right F c f }
+  have h : mateEquiv adj adj δ = lineator G c := by
+    ext e
+    rw [lineator_app, rightAdjointLaxLeftLinear_μₗ]
+    exact (adj.eq_homEquiv_apply _ _).mpr
+      ((adj.homEquiv_counit ..).trans (mateEquiv_counit adj adj δ e))
+  rw [linearityMate_eq_mateEquiv_symm_app]
+  exact congrArg (fun α ↦ NatTrans.app α d) ((mateEquiv adj adj).symm_apply_eq.mpr h.symm)
 
 variable (C) in
 /-- The left adjoint of a lax left-linear functor is oplax left-linear: the lineator
@@ -507,12 +496,13 @@ lemma leftAdjointLeftLinear_μₗ [G.LaxLeftLinear C]
     μₗ F c d = CategoryTheory.inv (adj.linearityMate c d) := by
   rfl
 
-/-- The oplax lineators of `adj.leftAdjointLeftLinear C` are the mates `adj.linearityMate c d`. -/
+/-- The formula for the oplax lineators of `adj.leftAdjointLeftLinear C`, whose body is not exposed:
+they are the mates `adj.linearityMate c d`. -/
 lemma leftAdjointLeftLinear_δₗ [G.LaxLeftLinear C]
     [∀ (c : C) (d : D), IsIso (adj.linearityMate c d)] (c : C) (d : D) :
     letI := adj.leftAdjointLeftLinear C
-    δₗ F c d = adj.linearityMate c d := by
-  rfl
+    δₗ F c d = adj.linearityMate c d :=
+  adj.leftAdjointOplaxLeftLinear_δₗ c d
 
 /-- The oplax left-linear structure of `adj.leftAdjointLeftLinear C` is
 `adj.leftAdjointOplaxLeftLinear C`. -/
