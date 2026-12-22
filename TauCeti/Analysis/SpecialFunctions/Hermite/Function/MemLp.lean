@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Hermite.Function.Basic
 public import TauCeti.RingTheory.Polynomial.Hermite.Real
 public import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
+public import TauCeti.Analysis.SpecialFunctions.Gaussian.Moments
 
 /-!
 # Integrability, `L²` membership, and normalization of the Hermite functions
@@ -92,7 +93,8 @@ theorem integrable_hermiteFunction (n : ℕ) : Integrable (hermiteFunction n) vo
   exact h.div_const _
 
 /-- **`L²` membership.** Each Hermite function lies in `L²(volume)`. Its square is
-`(Hₙ(x√2))² exp(-x²)` up to the constant `(n!√π)`, integrable by `integrable_eval_mul_exp_neg_sq`,
+`(Hₙ(x√2))² exp(-x²)` up to the constant `(n!√π)`, integrable by
+`Polynomial.integrable_eval_mul_exp_neg_mul_sq`,
 and `L²` membership is integrability of the square (`memLp_two_iff_integrable_sq`). This is the
 membership `hermiteFunctionLp` needs to realize `ψₙ` as an element of `Lp ℝ 2 volume`. -/
 theorem memLp_two_hermiteFunction (n : ℕ) : MemLp (hermiteFunction n) 2 volume := by
@@ -106,7 +108,8 @@ theorem memLp_two_hermiteFunction (n : ℕ) : MemLp (hermiteFunction n) 2 volume
       rw [pow_two, ← Real.exp_add]; congr 1; ring
     rw [hermiteFunction_def, div_pow, mul_pow, henv, eval_pow, eval_hermiteDilated]
   rw [hfun]
-  exact (integrable_eval_mul_exp_neg_sq _).div_const _
+  exact (by simpa [-eval_pow] using Polynomial.integrable_eval_mul_exp_neg_mul_sq (𝕜 := ℝ) (hermiteDilated n ^ 2) one_pos :
+    Integrable fun x : ℝ => (hermiteDilated n ^ 2).eval x * Real.exp (-x ^ 2)).div_const _
 
 /-- **Integrability of translated products.** For all indices `a, b` and shifts `x, y`, the product
 `z ↦ ψₐ(x + z) ψ_b(y + z)` is integrable: translation preserves `L²` membership, and a product of
