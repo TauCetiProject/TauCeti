@@ -140,13 +140,23 @@ private theorem norm_coeff_pow_mul_le (hs : 0 ≤ s) (h0 : constantCoeff h = 0)
           gcongr
       _ = _ := by rw [mul_pow]; ring
 
+/-- The coefficients of the binomial expansion of `(h + ε) ^ k` for a constant `ε`. -/
+private theorem coeff_add_C_pow (ε : S) (k n : ℕ) :
+    coeff n ((h + C ε) ^ k) =
+      ∑ m ∈ range (k + 1), coeff n (h ^ m) * (ε ^ (k - m) * (k.choose m : S)) := by
+  rw [add_pow, map_sum]
+  refine sum_congr rfl fun m _ ↦ ?_
+  -- The constant factor `εᵏ⁻ᵐ (k choose m)` is a constant series.
+  have hC : C ε ^ (k - m) * (k.choose m : S⟦X⟧) = C (ε ^ (k - m) * (k.choose m : S)) := by
+    rw [map_mul, map_pow, map_natCast]
+  rw [mul_assoc, hC, coeff_mul_C]
+
 /-- The binomial expansion of `(h + ε) ^ k`, where `ε ^ N = 0`: the coefficients vanish for
 `k ≥ n + N`. -/
 private theorem coeff_add_C_pow_eq_zero (h0 : constantCoeff h = 0) {ε : S} {N : ℕ}
     (hε : ε ^ N = 0) {k n : ℕ} (hk : n + N ≤ k) : coeff n ((h + C ε) ^ k) = 0 := by
-  rw [add_pow, map_sum]
+  rw [coeff_add_C_pow]
   refine sum_eq_zero fun m _ ↦ ?_
-  rw [← map_pow, mul_assoc, ← map_natCast (C (R := S)), ← map_mul, coeff_mul_C]
   rcases le_or_gt m n with hmn | hnm
   · rw [pow_eq_zero_of_le (by lia) hε, zero_mul, mul_zero]
   · rw [coeff_of_lt_order n ((Nat.cast_lt.2 hnm).trans_le
@@ -197,9 +207,7 @@ private theorem norm_coeff_add_C_pow_mul_le (hs : 0 ≤ s) (h0 : constantCoeff h
         (2 * A) ^ n * (n ! : ℝ) ^ s := by
   set E := ∑ j ∈ range N, ‖ε ^ j‖
   have hE : 0 ≤ E := sum_nonneg fun _ _ ↦ norm_nonneg _
-  rw [add_pow, map_sum]
-  simp only [← map_pow, mul_assoc (h ^ _), ← map_natCast (C (R := S)), ← map_mul,
-    coeff_mul_C]
+  rw [coeff_add_C_pow]
   calc ‖∑ m ∈ range (k + 1), coeff n (h ^ m) * (ε ^ (k - m) * (k.choose m : S))‖ * (k ! : ℝ) ^ s
       ≤ ∑ m ∈ range (k + 1),
           ‖coeff n (h ^ m) * (ε ^ (k - m) * (k.choose m : S))‖ * (k ! : ℝ) ^ s := by
