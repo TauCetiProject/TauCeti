@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.GradedObject.Comap
 public import TauCeti.CategoryTheory.GradedObject.Twisted.Basic
+public import TauCeti.CategoryTheory.GradedObject.Twisted.Equivalence
 
 /-!
 # Pulling back cocycle-twisted graded objects along an isomorphism of gradings
@@ -27,6 +28,7 @@ summand by summand, because `c.comap e` evaluates `c` at the images.
 
 * `TauCeti.GradedObject.TwistingCocycle.comap`: the pullback of a twisting cocycle along an
   additive monoid homomorphism;
+* `TauCeti.GradedObject.TwistingCocycle.Gauge.comap`: the pullback of a change of cocycle;
 * `TauCeti.TwistedGradedObject.comap`: pulling back the grading of twisted graded objects, with
   its strong monoidal structure `TauCeti.TwistedGradedObject.comapMonoidal`;
 * `TauCeti.TwistedGradedObject.comapEquivalence`: the resulting monoidal equivalence.
@@ -60,6 +62,20 @@ def comap (c : TwistingCocycle J R) (f : I →+ J) : TwistingCocycle I R where
 @[simp]
 lemma comap_ω (c : TwistingCocycle J R) (f : I →+ J) (i₁ i₂ i₃ : I) :
     (c.comap f).ω i₁ i₂ i₃ = c.ω (f i₁) (f i₂) (f i₃) :=
+  (rfl)
+
+/-- The pullback of a change of cocycle along an additive monoid homomorphism. -/
+def Gauge.comap {R : Type*} [CommMonoid R] {c d : TwistingCocycle J R} (g : Gauge c d)
+    (f : I →+ J) : Gauge (c.comap f) (d.comap f) where
+  u i j := g.u (f i) (f j)
+  u_zero_left := by simp
+  u_zero_right := by simp
+  coherence i j k := by simpa using g.coherence (f i) (f j) (f k)
+
+/-- The pulled back gauge evaluates the original two-cochain at the images. -/
+@[simp]
+lemma Gauge.comap_u {R : Type*} [CommMonoid R] {c d : TwistingCocycle J R} (g : Gauge c d)
+    (f : I →+ J) (i j : I) : (g.comap f).u i j = g.u (f i) (f j) :=
   (rfl)
 
 end GradedObject.TwistingCocycle
