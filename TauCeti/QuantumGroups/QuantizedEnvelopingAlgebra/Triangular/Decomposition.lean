@@ -11,6 +11,7 @@ import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.Algebra.MonoidAlgebra.TensorProduct
 import TauCeti.Algebra.TensorProduct.Mul
 import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Triangular.Quotient
+import TauCeti.RingTheory.TensorProduct.TriangularLift
 
 /-!
 # The triangular decomposition of the quantized enveloping algebra
@@ -268,9 +269,7 @@ variable (D q)
 
 /-- The opposite triangular map `f ⊗ K[Y] ⊗ f → U`, `x ⊗ a ⊗ z ↦ x(E) a(K) z(F)`. -/
 def oppositeTriangularMap : H ⊗[K] (AddMonoidAlgebra K Y ⊗[K] H) →ₗ[K] U :=
-  LinearMap.mul' K _ ∘ₗ TensorProduct.map (positiveHalf D q).toLinearMap
-    (LinearMap.mul' K _ ∘ₗ
-      TensorProduct.map (torusAlgHom D q).toLinearMap (negativeHalf D q).toLinearMap)
+  (positiveHalf D q).triangularMap (torusAlgHom D q) (negativeHalf D q)
 
 @[simp] theorem oppositeTriangularMap_tmul (x : H) (a : AddMonoidAlgebra K Y) (z : H) :
     oppositeTriangularMap D q (x ⊗ₜ (a ⊗ₜ z)) =
