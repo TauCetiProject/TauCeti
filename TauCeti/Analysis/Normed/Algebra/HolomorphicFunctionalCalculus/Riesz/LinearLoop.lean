@@ -19,10 +19,10 @@ degree one on the unit circle, with `a` and `b` in `A`, is homotopic through inv
 proof of Bott periodicity.
 
 After division by `c`, the loop has the form `1 + (z - 1) a`, for another element `a` of `A`. The
-points `μ` at which `1 + (z - 1) μ` vanishes for some `z` on the unit circle are those of the line `re μ = 1/2`, so the loop is invertible
-exactly when the spectrum of `a` does not meet this line
-(`TauCeti.forall_isUnit_one_add_sub_one_smul_iff`). The idempotent is then the Riesz idempotent of
-the part of the spectrum of `a` in the half-plane `1/2 < re μ`
+points `μ` at which `1 + (z - 1) μ` vanishes for some `z` on the unit circle are those of the
+line `re μ = 1/2`, so the loop is invertible exactly when the spectrum of `a` does not meet this
+line (`TauCeti.forall_isUnit_one_add_sub_one_smul_iff`). The idempotent is then the Riesz idempotent
+of the part of the spectrum of `a` in the half-plane `1/2 < re μ`
 (`TauCeti.linearLoopIdempotent`), and the homotopy is the segment from `a` to `e`: along it, the
 spectrum moves on straight lines towards `1` on one side of the line and towards `0` on the
 other.
