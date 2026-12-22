@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.Orthogonality
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Flag
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Flag.Basic
 
 /-!
 # Positive Ext vanishing for standard and proper costandard flags
+
+Under prestandard stratification, positive Ext vanishing for individual factors
+extends to arbitrary finite flags of standards and proper costandards.
 -/
 
 public section

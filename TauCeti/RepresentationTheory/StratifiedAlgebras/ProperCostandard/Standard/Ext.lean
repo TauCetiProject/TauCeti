@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.RelativeProjective
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Support
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Comparison
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.RelativeInjective
 
 /-!

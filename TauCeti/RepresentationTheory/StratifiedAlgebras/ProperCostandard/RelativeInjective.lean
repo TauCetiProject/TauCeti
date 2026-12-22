@@ -11,6 +11,9 @@ import Mathlib.Algebra.Category.ModuleCat.Abelian
 
 /-!
 # Relative injectivity of proper costandards
+
+Maps to a proper costandard extend across monomorphisms whose cokernel has no maps
+to the ambient injectives outside the strict lower set. This yields first Ext vanishing.
 -/
 
 public section

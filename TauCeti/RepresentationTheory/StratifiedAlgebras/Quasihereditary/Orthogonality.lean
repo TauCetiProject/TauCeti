@@ -5,11 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.FlagComparison
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Flag.Comparison
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Prestandard.FilteredOrthogonality
 
 /-!
 # Positive Ext vanishing for a quasihereditary order
+
+For a quasihereditary order, proper costandards agree with ordinary costandards.
+Thus positive Ext vanishes from standard flags to ordinary costandard flags.
 -/
 
 public section

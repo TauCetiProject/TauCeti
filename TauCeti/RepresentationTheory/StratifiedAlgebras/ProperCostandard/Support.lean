@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Basic
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Support
+public import TauCeti.Algebra.Module.ProjectiveCover.LabelledCovers
 import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 import TauCeti.CategoryTheory.Abelian.SimpleDetection
 import TauCeti.Algebra.Module.LinearMap.Defs
@@ -19,6 +20,10 @@ with the marked image. Such maps descend to the image in the ambient quotient,
 where injectivity permits extension to the whole quotient.
 In particular the quotient by the distinguished image is left orthogonal
 to the envelopes outside the strict lower set.
+
+Maps from quotients of projective covers outside the strict lower set factor through
+the socle. The comparison inclusion and the resulting weak support bound are in
+`TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Comparison`.
 
 ## References
 
@@ -138,34 +143,6 @@ theorem le_properCostandardSubmodule_iff
 
 end
 
-section Comparison
-
-variable {R : Type u} [Ring R] {I : Type w} [Preorder I] {L E : I → ModuleCat.{v} R}
-  {ι : ∀ j, L j ⟶ E j} {i : I}
-  (h : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, ι i ≫ f = 0)
-
-/-- The comparison inclusion, given that the marked submodule lies in the costandard. -/
-def properCostandardToCostandard : properCostandard ι i ⟶ costandard E i :=
-  costandardLift E i (properCostandardι ι i) fun j hj f ↦
-    properCostandardι_comp_eq_zero ι i (fun hj' ↦ hj hj'.le) f (h j hj f)
-
-@[reassoc (attr := simp)]
-theorem properCostandardToCostandard_ι :
-    properCostandardToCostandard h ≫ costandardι E i = properCostandardι ι i :=
-  costandardLift_ι _ _ _ _
-
-instance : Mono (properCostandardToCostandard h) :=
-  mono_of_mono_fac (properCostandardToCostandard_ι h)
-
-@[reassoc (attr := simp)]
-theorem properCostandardSocle_toCostandard :
-    properCostandardSocle ι i ≫ properCostandardToCostandard h =
-      costandardLift E i (ι i) h := by
-  apply (cancel_mono (costandardι E i)).mp
-  simp
-
-end Comparison
-
 section ProjectiveSupport
 
 open CategoryTheory.Limits
@@ -195,14 +172,6 @@ theorem exists_comp_properCostandardSocle [LT I] [Injective (E i)]
     apply (comp_eq_zero_iff_of_epi π).mp
     exact hom_cokernel_properCostandardSocle_eq_zero hi hij _
   exact ⟨Abelian.monoLift _ _ hf, Abelian.monoLift_comp _ _ hf⟩
-
-/-- A proper costandard is supported on the weak lower set of its label. -/
-theorem supportedOn_properCostandard [Preorder I] [∀ k, Injective (E k)]
-    (hι : ∀ k, IsEssentialMono (ι k)) (j : I) :
-    D.supportedOn {k | k ≤ j} (properCostandard ι j) :=
-  (D.supportedOn _).prop_of_mono
-    (properCostandardToCostandard (socle_comp_eq_zero_of_not_le hι j))
-    (supportedOn_costandard hι j)
 
 end ProjectiveSupport
 

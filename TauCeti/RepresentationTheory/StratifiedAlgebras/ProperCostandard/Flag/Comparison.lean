@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Flag
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Flag.Basic
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Costandard.Flag
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Comparison
 
 /-!
 # Comparison of proper and ordinary costandard factors
+
+When standards have division endomorphism rings, the proper and ordinary costandards
+give the same allowed factors for each label set. This transports flag orthogonality.
 -/
 
 public section
@@ -34,7 +37,8 @@ theorem properCostandardObjects_eq_costandardObjects (hd : HasDivisionStandardEn
     properCostandardObjects ι s = costandardObjects E s := by
   funext M
   apply propext
-  rw [properCostandardObjects_iff, costandardObjects_iff]
+  rw [properCostandardObjects, costandardObjects, ObjectProperty.ofObjOn_iff,
+    ObjectProperty.ofObjOn_iff]
   constructor
   · rintro ⟨j, hj, ⟨e⟩⟩
     exact ⟨j, hj, ⟨e ≪≫ hd.properCostandardIsoCostandard hι j⟩⟩

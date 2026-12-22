@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Flag
+public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Flag.Basic
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.Standard.Ext
 public import TauCeti.RepresentationTheory.StratifiedAlgebras.ProperCostandard.Standard.Hom
 
 /-!
 # Disjoint labels for standard and proper costandard flags
+
+Every morphism from a standard flag to a proper costandard flag vanishes if
+their allowed labels are disjoint. This requires no stratification hypothesis.
 -/
 
 public section
