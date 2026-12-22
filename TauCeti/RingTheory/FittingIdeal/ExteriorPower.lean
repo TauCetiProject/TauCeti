@@ -47,7 +47,8 @@ of `⋀[R]^r N`.
 
 For a map between finite free modules of the same rank, passing to its top exterior power
 preserves the zeroth Fitting ideal of its cokernel
-(`LinearMap.fittingIdeal_coker_zero_exteriorPower_top`).
+(`LinearMap.fittingIdeal_coker_zero_exteriorPower_top`); over a domain, it is therefore injective
+when the map is (`LinearMap.injective_exteriorPower_map_top`).
 
 ## Implementation notes
 
@@ -175,6 +176,19 @@ theorem fittingIdeal_coker_zero_exteriorPower_top (f : M →ₗ[R] N) {n : ℕ}
   rw [← hwedge, ← e.range_comp f, fittingIdeal_coker_zero_eq_span_det,
     fittingIdeal_coker_zero_eq_span_det, LinearMap.map_exteriorPower_finrank_eq_det_smul]
   simp [hdim]
+
+/-- Over a domain, the top exterior power of an injective map between finite free modules of the
+same rank is injective: by `LinearMap.fittingIdeal_coker_zero_exteriorPower_top`, both maps have
+the same zeroth Fitting ideal of the cokernel, which is nonzero exactly when the map is
+injective. -/
+theorem injective_exteriorPower_map_top [IsDomain R] {f : M →ₗ[R] N} {n : ℕ}
+    (hM : finrank R M = n) (hN : finrank R N = n) (hf : Function.Injective f) :
+    Function.Injective (exteriorPower.map n f) := by
+  have hr : finrank R M = finrank R N := hM.trans hN.symm
+  refine ((exteriorPower.map n f).fittingIdeal_coker_zero_ne_bot_iff
+    (by rw [exteriorPower.finrank_eq, exteriorPower.finrank_eq, hr])).mp ?_
+  rw [f.fittingIdeal_coker_zero_exteriorPower_top hM hN]
+  exact (f.fittingIdeal_coker_zero_ne_bot_iff hr).mpr hf
 
 end Top
 
