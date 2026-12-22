@@ -14,7 +14,9 @@ public import TauCeti.Analysis.ODE.LinearMultistep.Basic
 Applied to the linear test equation `y' = λ y` with a step `h`, a linear `k`-step method `m`
 produces the recurrence `∑ j, (α j - μ β j) y (n + j) = 0` with `μ = h λ`. Its characteristic
 polynomial is the stability polynomial `ρ - μ σ`
-(`TauCeti.LinearMultistepMethod.stabilityPolynomial`), with complex coefficients.
+(`TauCeti.LinearMultistepMethod.stabilityPolynomial`), with complex coefficients. Its basic API
+gives its values and coefficients, the bound `k` on its natural degree, and, when
+`α k - μ β k ≠ 0`, its natural degree `k` and leading coefficient `α k - μ β k`.
 
 * `TauCeti.LinearMultistepMethod.stabilityRegion`, the region of absolute stability: the
   `μ : ℂ` for which the leading coefficient `α k - μ β k` does not vanish and every root of
@@ -49,6 +51,13 @@ recurrence `∑ j, (α j - μ β j) y (n + j) = 0` that `m` produces for `y' = �
 noncomputable def stabilityPolynomial (μ : ℂ) : ℂ[X] :=
   m.rho.map (algebraMap ℝ ℂ) - C μ * m.sigma.map (algebraMap ℝ ℂ)
 
+/-- The stability polynomial at `μ` is `ρ - μ σ`, with `ρ` and `σ` mapped to complex
+coefficients. -/
+theorem stabilityPolynomial_def (μ : ℂ) :
+    m.stabilityPolynomial μ =
+      m.rho.map (algebraMap ℝ ℂ) - C μ * m.sigma.map (algebraMap ℝ ℂ) := by
+  rw [stabilityPolynomial]
+
 /-- The value of the stability polynomial at `z` is `ρ(z) - μ σ(z)`. -/
 @[simp] theorem eval_stabilityPolynomial (μ z : ℂ) :
     (m.stabilityPolynomial μ).eval z = aeval z m.rho - μ * aeval z m.sigma := by
@@ -59,6 +68,32 @@ noncomputable def stabilityPolynomial (μ : ℂ) : ℂ[X] :=
 @[simp] theorem coeff_stabilityPolynomial (μ : ℂ) (j : Fin (k + 1)) :
     (m.stabilityPolynomial μ).coeff (j : ℕ) = m.α j - μ * m.β j := by
   simp [stabilityPolynomial, coeff_map]
+
+/-- The coefficients of the stability polynomial beyond the last index of the method vanish. -/
+@[simp] theorem coeff_stabilityPolynomial_eq_zero_of_lt (μ : ℂ) {j : ℕ} (hj : k < j) :
+    (m.stabilityPolynomial μ).coeff j = 0 := by
+  simp [stabilityPolynomial, coeff_map, m.coeff_rho_eq_zero_of_lt hj,
+    m.coeff_sigma_eq_zero_of_lt hj]
+
+/-- The natural degree of the stability polynomial is at most the step count. -/
+theorem natDegree_stabilityPolynomial_le (μ : ℂ) : (m.stabilityPolynomial μ).natDegree ≤ k :=
+  natDegree_le_iff_degree_le.2 <| (degree_le_iff_coeff_zero _ _).2 fun _ hj =>
+    m.coeff_stabilityPolynomial_eq_zero_of_lt μ (by exact_mod_cast hj)
+
+/-- If `α k - μ β k ≠ 0`, the stability polynomial at `μ` has natural degree `k`. -/
+theorem natDegree_stabilityPolynomial_of_ne_zero {μ : ℂ}
+    (h : (m.α (Fin.last k) : ℂ) - μ * m.β (Fin.last k) ≠ 0) :
+    (m.stabilityPolynomial μ).natDegree = k := by
+  have hc : (m.stabilityPolynomial μ).coeff k ≠ 0 :=
+    (m.coeff_stabilityPolynomial μ (Fin.last k)).trans_ne h
+  exact le_antisymm (m.natDegree_stabilityPolynomial_le μ) (le_natDegree_of_ne_zero hc)
+
+/-- If `α k - μ β k ≠ 0`, it is the leading coefficient of the stability polynomial at `μ`. -/
+theorem leadingCoeff_stabilityPolynomial_of_ne_zero {μ : ℂ}
+    (h : (m.α (Fin.last k) : ℂ) - μ * m.β (Fin.last k) ≠ 0) :
+    (m.stabilityPolynomial μ).leadingCoeff = m.α (Fin.last k) - μ * m.β (Fin.last k) := by
+  rw [leadingCoeff, m.natDegree_stabilityPolynomial_of_ne_zero h]
+  exact m.coeff_stabilityPolynomial μ (Fin.last k)
 
 /-- The region of absolute stability of `m`: the `μ : ℂ` with `α k - μ β k ≠ 0` such that every
 root of the stability polynomial `ρ - μ σ` lies in the open unit disc. -/
