@@ -12,10 +12,11 @@ public import TauCeti.AlgebraicGeometry.Stack.Gerbe
 # Classifying stacks and the affine line as gerbes
 
 * For an fppf sheaf of groups `G` on schemes, the classifying stack `BG` is a gerbe over the
-  terminal stack `Spec ℤ` (`isGerbeOver_terminal_classifyingStack`).
-* If `G` is not trivial, no morphism from an fppf sheaf to `BG`, in particular not the morphism
-  from `Spec ℤ` given by the trivial torsor, makes its source a gerbe over `BG`
-  (`not_isGerbeOver_classifyingStack`): the automorphisms of the trivial torsor do not lift.
+  terminal stack `Spec ℤ` (`StackInGroupoids.classifying.isGerbeOver_terminal_lift`).
+* If `G` is not trivial, no morphism to `BG` from a stack in groupoids with thin fibres, such as an
+  fppf sheaf, in particular not the morphism from `Spec ℤ` given by the trivial torsor, makes its
+  source a gerbe over `BG`
+  (`not_isGerbeOver_classifying`): the automorphisms of the trivial torsor do not lift.
 * The affine line over a field is a gerbe over some algebraic space, namely itself, and it does not
   satisfy the condition `Pseudofunctor.IsGerbe` of being a gerbe over `Spec ℤ`: the points `0` and
   `1` are not fppf-locally isomorphic (`isGerbeOverSomeSpace_and_not_isGerbe_affineLine`).
@@ -36,23 +37,12 @@ section Classifying
 
 variable (G : Sheaf Scheme.fppfTopology.{u} GrpCat.{u})
 
-/-- The classifying stack `BG` of an fppf sheaf of groups on schemes. -/
-def classifyingStack : StackInGroupoids.{u} where
-  toSchPseudofunctor := Stack.classifying Scheme.fppfTopology G
-  isGroupoid _ := inferInstance
-  isStack := Stack.isStack_stackification _ _ fun _ _ hR ↦
-    Precoverage.exists_ofArrows_le_of_mem_toGrothendieck _ hR
-
-/-- The classifying stack `BG` is a gerbe over the terminal stack `Spec ℤ`. -/
-theorem isGerbeOver_terminal_classifyingStack :
-    Hom.IsGerbeOver (X := classifyingStack G) (Y := terminal)
-      (Stack.terminal.lift.{u + 1, u} (classifyingStack G).toSchPseudofunctor) :=
-  Stack.classifying.isRelativeGerbe_terminal_lift Scheme.fppfTopology G
-
-/-- If `G` has a nontrivial section over some scheme, then no morphism `p : F ⟶ BG` from an fppf
-sheaf is a gerbe. -/
-theorem not_isGerbeOver_classifyingStack {T : Scheme.{u}} [Nontrivial (G.obj.obj (op T))]
-    {F : Sheaf Scheme.fppfTopology.{u} (Type u)} (p : (ofSheaf F).Hom (classifyingStack G)) :
+/-- If `G` has a nontrivial section over some scheme, then no morphism `p : X ⟶ BG` from a stack
+in groupoids `X` with thin fibres, for instance an fppf sheaf, is a gerbe. -/
+theorem not_isGerbeOver_classifying {T : Scheme.{u}} [Nontrivial (G.obj.obj (op T))]
+    {X : StackInGroupoids.{u}}
+    (hX : ∀ S : Scheme.{u}, Quiver.IsThin (X.toSchPseudofunctor.obj (.mk (op S))))
+    (p : X.Hom (classifying G)) :
     ¬ p.IsGerbeOver := by
   intro hp
   -- The sections of `G` over `T` are endomorphisms of an object `x` of the prestack of the action
@@ -60,7 +50,8 @@ theorem not_isGerbeOver_classifyingStack {T : Scheme.{u}} [Nontrivial (G.obj.obj
   let A := (Sheaf.MulActionSheaf.point G).actionGroupoid
   let x : (CategoryTheory.GroupoidObject.toPseudofunctor.{u + 1} A).obj (.mk (op T)) :=
     ⟨PUnit.unit⟩
-  have hBG := hp.subsingleton_hom (((Stack.quotient.unit _ A).app (.mk (op T))).toFunctor.obj x)
+  have hBG := hp.subsingleton_hom hX
+    (((Stack.quotient.unit _ A).app (.mk (op T))).toFunctor.obj x)
     (((Stack.quotient.unit _ A).app (.mk (op T))).toFunctor.obj x)
   have hx : Subsingleton (x ⟶ x) :=
     ⟨fun _ _ ↦ ((Stack.quotient.unit _ A).app (.mk (op T))).toFunctor.map_injective

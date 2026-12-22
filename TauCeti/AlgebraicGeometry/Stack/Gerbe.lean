@@ -103,9 +103,9 @@ def toGerbeBase : X.Hom (ofSheaf (gerbeBase h)) :=
 theorem isAlgebraicSpace_gerbeBase : Spaces.IsAlgebraicSpace (gerbeBase h).obj :=
   h.choose_spec.choose_spec.1
 
-/-- A gerbe is a gerbe over its base: the morphism `X ⟶ X^♭` is a relative gerbe for the fppf
-topology. -/
-instance isRelativeGerbe_toGerbeBase : (toGerbeBase h).IsGerbeOver :=
+/-- A gerbe is a gerbe over its base: the morphism `X ⟶ X^♭` makes `X` a gerbe over `X^♭`, a
+relative gerbe for the fppf topology. -/
+instance isGerbeOver_toGerbeBase : (toGerbeBase h).IsGerbeOver :=
   h.choose_spec.choose_spec.2
 
 /-- **Universal property of the base of a gerbe.** Every morphism `g` from a gerbe `X` to the stack
@@ -117,7 +117,7 @@ theorem existsUnique_nonempty_toGerbeBase_comp_ofSheafMap_iso
       X.toSchPseudofunctor ⟶ (ofSheaf G).toSchPseudofunctor) ≅ g) := by
   refine (Sheaf.homEquiv.existsUnique_congr fun φ ↦ ?_).2
     (StrongTrans.existsUnique_nonempty_comp_ofPresheafMap_iso (toGerbeBase h)
-      (hq := isRelativeGerbe_toGerbeBase h) G.property g)
+      (hq := isGerbeOver_toGerbeBase h) G.property g)
   -- `ofSheafMap φ` is `ofPresheafMap φ.hom`, `Sheaf.homEquiv φ` is `φ.hom`, and `ofSheaf G` is by
   -- definition the discrete pseudofunctor `ofPresheaf G.obj` of the site-level statement.
   rw [ofSheafMap_def]
@@ -133,7 +133,7 @@ theorem existsUnique_iso_nonempty_toGerbeBase_comp_ofSheafMap_iso
       X.toSchPseudofunctor ⟶ (ofSheaf F).toSchPseudofunctor) ≅ p) := by
   refine ((fullyFaithfulSheafToPresheaf _ _).isoEquiv.existsUnique_congr fun e ↦ ?_).2
     (StrongTrans.existsUnique_iso_nonempty_comp_ofPresheafMap_iso (toGerbeBase h) p
-      (hq := isRelativeGerbe_toGerbeBase h) (hq' := hp) (gerbeBase h).property F.property)
+      (hq := isGerbeOver_toGerbeBase h) (hq' := hp) (gerbeBase h).property F.property)
   -- As above, the two sides agree once `ofSheaf F` is unfolded to `ofPresheaf F.obj`, and the
   -- image of `e` under the inclusion of sheaves into presheaves has underlying morphism
   -- `e.hom.hom`.
@@ -147,7 +147,7 @@ def moduliSheafIsoGerbeBase :
     X.toSchPseudofunctor.moduliSheaf Scheme.fppfTopology ≅
       (sheafCompose Scheme.fppfTopology uliftFunctor.{u + 1, u}).obj (gerbeBase h) :=
   StrongTrans.moduliSheafIsoOfIsRelativeGerbe (toGerbeBase h)
-    (hq := isRelativeGerbe_toGerbeBase h)
+    (hq := isGerbeOver_toGerbeBase h)
 
 /-- The isomorphism `StackInGroupoids.moduliSheafIsoGerbeBase` sends the class of an object `x` of
 `X` to the section of `X^♭` underlying the image of `x` under `X ⟶ X^♭`. -/
@@ -156,6 +156,6 @@ lemma toSheafify_moduliSheafIsoGerbeBase_hom_hom :
     toSheafify Scheme.fppfTopology X.toSchPseudofunctor.moduliFunctor ≫
         (moduliSheafIsoGerbeBase h).hom.hom = (toGerbeBase h).moduliToPresheaf :=
   StrongTrans.toSheafify_moduliSheafIsoOfIsRelativeGerbe_hom_hom (toGerbeBase h)
-    (hq := isRelativeGerbe_toGerbeBase h)
+    (hq := isGerbeOver_toGerbeBase h)
 
 end TauCeti.AlgebraicGeometry.StackInGroupoids
