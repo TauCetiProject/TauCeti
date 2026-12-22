@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.TrivSqZeroExt.Dual.Basic
-public import Mathlib.LinearAlgebra.PerfectPairing.Basic
-public import Mathlib.LinearAlgebra.Dual.Lemmas
 
 /-!
 # Perfectness of the trace pairing on a trivial extension
@@ -31,12 +29,6 @@ open Module Function
 namespace TrivSqZeroExt
 
 variable (k A : Type*) [CommSemiring k] [Semiring A] [Algebra k A]
-
-/-- In particular, the trivial extension of any algebra over a field admits a symmetric
-Frobenius functional in the sense of nondegeneracy. -/
-theorem isSymmetricFrobenius_of_projective [Projective k A] :
-    TauCeti.IsSymmetricFrobenius k (TrivSqZeroExt A (Dual k A)) :=
-  isSymmetricFrobenius_of_ker_eval_eq_bot (eval_ker k A)
 
 /-- The associative pairing defined by the canonical trace. -/
 def dualPairing : LinearMap.BilinForm k (TrivSqZeroExt A (Dual k A)) :=
@@ -66,6 +58,16 @@ theorem dualPairing_inr (x : TrivSqZeroExt A (Dual k A)) (f : Dual k A) :
     dualPairing k A x (inr f) = f x.fst := by
   rw [dualPairing_apply, dualTrace_mul_inr]
 
+@[simp]
+theorem dualPairing_inl_left (a : A) (x : TrivSqZeroExt A (Dual k A)) :
+    dualPairing k A (inl a) x = x.snd a := by
+  rw [dualPairing_apply, dualTrace_inl_mul]
+
+@[simp]
+theorem _root_.Module.Dual.dualPairing_inr_left (f : Dual k A) (x : TrivSqZeroExt A (Dual k A)) :
+    dualPairing k A (inr f) x = f x.fst := by
+  rw [dualPairing_apply, f.dualTrace_inr_mul]
+
 /-- Restricting a represented functional to the two summands recovers the dual
 coordinate and the image of the algebra coordinate in the double dual. -/
 theorem dualPairing_eq_iff (x : TrivSqZeroExt A (Dual k A))
@@ -75,42 +77,33 @@ theorem dualPairing_eq_iff (x : TrivSqZeroExt A (Dual k A))
   · rintro rfl
     simp
   · rintro ⟨hl, hr⟩
-    refine LinearMap.ext fun y => ?_
-    have h := congrArg φ (inl_fst_add_inr_snd_eq y)
-    rwa [map_add, ← hl, ← hr, ← dualTrace_mul, ← dualPairing_apply] at h
+    exact TrivSqZeroExt.linearMap_ext (fun a => (dualPairing_inl x a).trans (hl a))
+      (fun f => (dualPairing_inr x f).trans (hr f))
+
+/-- On the underlying product, the adjoint exchanges the summands and applies
+evaluation to the algebra coordinate. -/
+theorem dualPairing_eq_comp :
+    (⇑(dualPairing k A) : A × Dual k A → Dual k (A × Dual k A)) =
+      (dualProdDualEquivDual k A (Dual k A)).toEquiv ∘
+      Prod.map id (Dual.eval k A) ∘ (Equiv.prodComm A (Dual k A)) := by
+  funext x
+  exact LinearMap.ext fun y => dualTrace_mul x y
 
 /-- Injectivity of the adjoint detects injectivity of evaluation. -/
 theorem injective_dualPairing_iff :
     Injective (dualPairing k A) ↔ Injective (Dual.eval k A) := by
-  constructor
-  · intro h a b hab
-    have e : dualPairing k A (inl a) = dualPairing k A (inl b) := by
-      apply (dualPairing_eq_iff ..).mpr
-      simp only [snd_inl, dualPairing_inl, fst_inl, dualPairing_inr, implies_true, true_and]
-      exact fun f => LinearMap.congr_fun hab f
-    simpa using congrArg fst (h e)
-  · intro h x y he
-    obtain ⟨hl, hr⟩ := (dualPairing_eq_iff ..).mp he
-    exact TrivSqZeroExt.ext (h (LinearMap.ext fun f => (hr f).trans (dualPairing_inr y f)))
-      (LinearMap.ext fun a => (hl a).trans (dualPairing_inl y a))
+  -- Expose the underlying product before cancelling the two equivalences.
+  change @Injective (A × Dual k A) (Dual k (A × Dual k A)) (dualPairing k A) ↔ _
+  rw [dualPairing_eq_comp, Equiv.comp_injective, Equiv.injective_comp,
+    Prod.map_injective, and_iff_right injective_id]
 
 /-- The adjoint is onto precisely when every element of the double dual is evaluation. -/
 theorem surjective_dualPairing_iff :
     Surjective (dualPairing k A) ↔ Surjective (Dual.eval k A) := by
-  constructor
-  · intro h ψ
-    obtain ⟨x, hx⟩ := h (ψ.comp ((sndHom A (Dual k A)).restrictScalars k))
-    refine ⟨x.fst, LinearMap.ext fun f => ?_⟩
-    exact ((dualPairing_eq_iff ..).mp hx).2 f
-  · intro h φ
-    obtain ⟨a, ha⟩ := h (φ.comp ((inrHom A (Dual k A)).restrictScalars k))
-    let f := φ.comp (inlAlgHom k A (Dual k A)).toLinearMap
-    refine ⟨inl a + inr f, (dualPairing_eq_iff ..).mpr ⟨?_, ?_⟩⟩
-    · intro b
-      simp [f]
-    · intro g
-      rw [fst_add, fst_inl, fst_inr, add_zero]
-      exact LinearMap.congr_fun ha g
+  -- Expose the underlying product before cancelling the two equivalences.
+  change @Surjective (A × Dual k A) (Dual k (A × Dual k A)) (dualPairing k A) ↔ _
+  rw [dualPairing_eq_comp, Equiv.comp_surjective, Equiv.surjective_comp,
+    Prod.map_surjective, and_iff_right surjective_id]
 
 /-- The canonical trace pairing is perfect precisely over a reflexive algebra. -/
 theorem isPerfPair_dualPairing_iff :
@@ -127,7 +120,13 @@ theorem isPerfPair_dualPairing_iff :
 instance [IsReflexive k A] : (dualPairing k A).IsPerfPair :=
   isPerfPair_dualPairing_iff.mpr inferInstance
 
-variable [IsReflexive k A]
+end TrivSqZeroExt
+
+namespace Module.Dual
+
+open TrivSqZeroExt
+
+variable {k A : Type*} [CommSemiring k] [Semiring A] [Algebra k A] [IsReflexive k A]
 
 /-- Restricting to the algebra summand gives the dual coordinate of the inverse. -/
 @[simp]
@@ -152,4 +151,4 @@ theorem dualPairing_symm_apply (φ : Dual k (TrivSqZeroExt A (Dual k A))) :
   · simp only [snd_add, snd_inl, snd_inr, zero_add]
     exact LinearMap.ext fun a => snd_dualPairing_symm φ a
 
-end TrivSqZeroExt
+end Module.Dual

@@ -6,13 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Torsion.Basic
-public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.RingTheory.IntegralClosure.Algebra.Defs
 public import Mathlib.RingTheory.KrullDimension.Basic
 public import Mathlib.RingTheory.LocalRing.RingHom.Basic
 public import Mathlib.RingTheory.Noetherian.Basic
-import Mathlib.RingTheory.Finiteness.Prod
+public import TauCeti.Algebra.TrivSqZeroExt.Finite
 import TauCeti.RingTheory.KrullDimension.Integral
 
 /-!
@@ -98,10 +97,6 @@ theorem mem_torsionBySet_maximalIdeal_iff_fst_eq_zero [Nontrivial V] {a : TrivSq
     ext <;> simp [smul_eq_mul, fst_mul, snd_mul, hr₀, ha]
 
 end Field
-
-/-- The trivial square-zero extension by a finite module is a finite algebra. -/
-instance [Module.Finite R M] : Module.Finite R (TrivSqZeroExt R M) :=
-  inferInstanceAs (Module.Finite R (R × M))
 
 omit [Module Rᵐᵒᵖ M] [IsCentralScalar R M] in
 /-- The trivial square-zero extension by a free module is a free module. -/

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.TrivSqZeroExt.Basic
-public import TauCeti.LinearAlgebra.Dual.Bimodule
+public import TauCeti.Algebra.TrivSqZeroExt.Finite
+public import TauCeti.LinearAlgebra.Dual.Bimodule.Basic
 public import TauCeti.Algebra.Algebra.Frobenius.Symmetric
 
 /-!
@@ -36,15 +36,21 @@ variable {k A : Type*} [CommSemiring k] [Semiring A] [Algebra k A]
 
 /-- Fix the pointwise base scalar on the dual summand before specializing to `A = k`.
 Otherwise the scoped precomposition action can take precedence over the pointwise action. -/
+scoped instance dualExtSMul : SMul k (TrivSqZeroExt A (Dual k A)) := inferInstance
+
+scoped instance dualExtMulAction : MulAction k (TrivSqZeroExt A (Dual k A)) := inferInstance
+
+scoped instance dualExtDistribMulAction :
+    DistribMulAction k (TrivSqZeroExt A (Dual k A)) := inferInstance
+
 scoped instance dualExtModule : Module k (TrivSqZeroExt A (Dual k A)) := inferInstance
 
 /-- Use the base algebra structure with pointwise scalar action also when `A = k`. -/
 scoped instance dualExtAlgebra : Algebra k (TrivSqZeroExt A (Dual k A)) := inferInstance
 
-/-- The extension is finite over the base when both summands are finite. -/
+/-- Specialize product finiteness before `A = k` can select precomposition on the dual. -/
 scoped instance dualExtFinite [Module.Finite k A] [Module.Finite k (Dual k A)] :
-    Module.Finite k (TrivSqZeroExt A (Dual k A)) :=
-  inferInstanceAs (Module.Finite k (A × Dual k A))
+    Module.Finite k (TrivSqZeroExt A (Dual k A)) := inferInstance
 
 end TauCeti.DualBimodule
 
@@ -73,7 +79,7 @@ theorem dualTrace_inl (k : Type*) [CommSemiring k] [Algebra k A] (a : A) :
   simp [dualTrace_apply]
 
 @[simp]
-theorem dualTrace_inr (f : Dual k A) : dualTrace k A (inr f) = f 1 := by
+theorem _root_.Module.Dual.dualTrace_inr (f : Dual k A) : dualTrace k A (inr f) = f 1 := by
   simp [dualTrace_apply]
 
 /-- The product pairing is the sum of the two cross evaluations. -/
@@ -95,6 +101,16 @@ theorem dualTrace_mul_inl (x : TrivSqZeroExt A (Dual k A)) (a : A) :
 theorem dualTrace_mul_inr (x : TrivSqZeroExt A (Dual k A)) (f : Dual k A) :
     dualTrace k A (x * inr f) = f x.fst := by
   simp [dualTrace_mul]
+
+@[simp]
+theorem dualTrace_inl_mul (a : A) (x : TrivSqZeroExt A (Dual k A)) :
+    dualTrace k A (inl a * x) = x.snd a := by
+  rw [dualTrace_mul_comm, dualTrace_mul_inl]
+
+@[simp]
+theorem _root_.Module.Dual.dualTrace_inr_mul (f : Dual k A) (x : TrivSqZeroExt A (Dual k A)) :
+    dualTrace k A (inr f * x) = f x.fst := by
+  rw [dualTrace_mul_comm, dualTrace_mul_inr]
 
 /-- Description of the radical of the product pairing. -/
 theorem dualTrace_mul_eq_zero_iff (x : TrivSqZeroExt A (Dual k A)) :
@@ -133,5 +149,13 @@ theorem isSymmetricFrobenius_of_ker_eval_eq_bot (h : LinearMap.ker (Dual.eval k 
     TauCeti.IsSymmetricFrobenius k (TrivSqZeroExt A (Dual k A)) :=
   (TauCeti.isSymmetricFrobenius_iff ..).mpr
     ⟨dualTrace k A, isSymmetricFrobeniusFunctional_dualTrace_iff.mpr h⟩
+
+variable (k A)
+
+/-- In particular, the trivial extension of any algebra over a field admits a symmetric
+Frobenius functional in the sense of nondegeneracy. -/
+theorem isSymmetricFrobenius_of_projective [Projective k A] :
+    TauCeti.IsSymmetricFrobenius k (TrivSqZeroExt A (Dual k A)) :=
+  isSymmetricFrobenius_of_ker_eval_eq_bot (eval_ker k A)
 
 end TrivSqZeroExt

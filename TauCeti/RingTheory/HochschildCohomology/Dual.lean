@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Dual.Bimodule
+public import TauCeti.LinearAlgebra.Dual.Bimodule.Basic
 public import TauCeti.LinearAlgebra.Multilinear.Curry
 public import TauCeti.RingTheory.HochschildCohomology.Coboundary
 import TauCeti.Data.Fin.Tuple.Basic
@@ -13,7 +13,7 @@ import TauCeti.Data.Fin.Tuple.Basic
 /-!
 # Hochschild cochains with coefficients in the dual bimodule
 
-Use the scoped actions from `TauCeti.LinearAlgebra.Dual.Bimodule`.
+Use the scoped actions from `TauCeti.LinearAlgebra.Dual.Bimodule.Basic`.
 
 Currying the first argument (`TauCeti.multilinearCurryFirstEquiv`) identifies the `N`-valued
 cochains in `n + 1` arguments, the degree-`n` cochains on which the Hochschild coboundary `b` of
