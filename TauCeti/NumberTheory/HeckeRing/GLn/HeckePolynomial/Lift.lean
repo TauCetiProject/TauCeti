@@ -26,11 +26,13 @@ the evaluated operator kills the entire range of the lift, not just images of ei
 (`LinearMap.range_le_ker_glnHeckePolynomialOperator_of_qPochhammer_dvd`). Over a ring with zero
 divisors the common factor can vanish at other points, which this does not cover. No injectivity
 of the lift is needed. Evaluated Hecke polynomials of two families `T` and `S` commute if every
-`T i` commutes with every `S j` (`TauCeti.commute_glnHeckePolynomialOperator`). Over an infinite
-field with `q ≠ 0` the operators `T i` are recovered from the evaluated Hecke polynomials: a
-subspace containing `H(x) v` for every `x` contains every `T i v`
-(`TauCeti.apply_mem_of_forall_glnHeckePolynomialOperator_apply_mem`), from the values at `n + 1`
-distinct points (`TauCeti.mem_of_forall_sum_range_pow_smul_mem`).
+`T i` commutes with every `S j` (`TauCeti.commute_glnHeckePolynomialOperator`). Over a field,
+with `q ≠ 0`, the operators `T i` are recovered from the evaluated Hecke polynomials: a subspace
+containing `H(x) v` at `n + 1` distinct points `x` contains every `T i v`
+(`TauCeti.apply_mem_of_glnHeckePolynomialOperator_apply_mem`, by
+`TauCeti.mem_of_forall_sum_range_pow_smul_mem`), so over an infinite field it suffices that it
+contains `H(x) v` for every `x`
+(`TauCeti.apply_mem_of_forall_glnHeckePolynomialOperator_apply_mem`).
 
 The extra factor and the application to range annihilation are those of
 `New.DescentPair.hasHeckePolynomial_thetaLift` and
@@ -43,7 +45,7 @@ The recovery of the `T i` is adapted from `New.heckeSplit_mem_of_heckePolyOp` in
 `src/Lib/Weil/Unramified/SplitHecke.lean` of
 leanprover-community/riemann-hypothesis
 (https://github.com/leanprover-community/riemann-hypothesis at commit `bc0e48a9c6`, Apache 2.0,
-descended from grh-lean), from the complex numbers to any infinite field.
+descended from grh-lean), from the complex numbers to any field.
 -/
 
 public section
@@ -108,16 +110,17 @@ theorem glnHeckePolynomialOperator_apply_of_forall_apply_eq_smul {n : ℕ} (q : 
 
 section Field
 
-variable {K : Type*} [Field K] [Infinite K] [Module K V]
+variable {K : Type*} [Field K] [Module K V]
 
-/-- **The Hecke operators from their Hecke polynomials.** Over an infinite field, with `q ≠ 0`, if
-the evaluated Hecke polynomials `H(x) = ∑ i, (-x)^i q^(i.choose 2) T i` send `v` into a subspace
-`p` for every `x`, then so does every `T i`. -/
-theorem apply_mem_of_forall_glnHeckePolynomialOperator_apply_mem {n : ℕ} {q : K} (hq : q ≠ 0)
-    {T : Fin (n + 1) → Module.End K V} {p : Submodule K V} {v : V}
-    (h : ∀ x, glnHeckePolynomialOperator q T x v ∈ p) (i : Fin (n + 1)) : T i v ∈ p := by
-  -- `H(x) v = ∑ k < n + 1, x ^ k • u k` with `u k = (-1)^k q^(k.choose 2) • T k v`, so `u i ∈ p`
-  -- from the values at `n + 1` distinct points
+/-- **The Hecke operators from their Hecke polynomials.** With `q ≠ 0`, if the evaluated Hecke
+polynomials `H(x) = ∑ i, (-x)^i q^(i.choose 2) T i` send `v` into a subspace `p` at `n + 1`
+distinct points `x j`, then so does every `T i`. -/
+theorem apply_mem_of_glnHeckePolynomialOperator_apply_mem {n : ℕ} {q : K} (hq : q ≠ 0)
+    {T : Fin (n + 1) → Module.End K V} {p : Submodule K V} {v : V} {x : Fin (n + 1) → K}
+    (hx : Function.Injective x) (h : ∀ j, glnHeckePolynomialOperator q T (x j) v ∈ p)
+    (i : Fin (n + 1)) : T i v ∈ p := by
+  -- `H(y) v = ∑ k < n + 1, y ^ k • u k` with `u k = (-1)^k q^(k.choose 2) • T k v`, so `u i ∈ p`
+  -- from the values at the `n + 1` distinct points `x j`
   let u (k : ℕ) : V := if hk : k < n + 1 then ((-1) ^ k * q ^ k.choose 2) • T ⟨k, hk⟩ v else 0
   have hsum (y : K) :
       ∑ k ∈ Finset.range (n + 1), y ^ k • u k = glnHeckePolynomialOperator q T y v := by
@@ -125,12 +128,21 @@ theorem apply_mem_of_forall_glnHeckePolynomialOperator_apply_mem {n : ℕ} {q : 
     refine Finset.sum_congr rfl fun k _ ↦ ?_
     simp only [u, k.isLt, dite_true, Fin.eta, smul_smul]
     ring_nf
-  have hu := mem_of_forall_sum_range_pow_smul_mem p
-    ((Infinite.natEmbedding K).injective.comp Fin.val_injective) (fun j ↦ (hsum _).symm ▸ h _)
-    i.isLt
+  have hu := mem_of_forall_sum_range_pow_smul_mem p hx (fun j ↦ (hsum _).symm ▸ h j) i.isLt
   simp only [u, i.isLt, dite_true, Fin.eta] at hu
   exact (p.smul_mem_iff (mul_ne_zero (pow_ne_zero _ (neg_ne_zero.2 one_ne_zero))
     (pow_ne_zero _ hq))).1 hu
+
+variable [Infinite K]
+
+/-- **The Hecke operators from their Hecke polynomials.** Over an infinite field, with `q ≠ 0`, if
+the evaluated Hecke polynomials `H(x)` send `v` into a subspace `p` for every `x`, then so does
+every `T i`. -/
+theorem apply_mem_of_forall_glnHeckePolynomialOperator_apply_mem {n : ℕ} {q : K} (hq : q ≠ 0)
+    {T : Fin (n + 1) → Module.End K V} {p : Submodule K V} {v : V}
+    (h : ∀ x, glnHeckePolynomialOperator q T x v ∈ p) (i : Fin (n + 1)) : T i v ∈ p :=
+  apply_mem_of_glnHeckePolynomialOperator_apply_mem hq
+    ((Infinite.natEmbedding K).injective.comp Fin.val_injective) (fun _ ↦ h _) i
 
 /-- Over an infinite field, with `q ≠ 0`, a subspace stable under every evaluated Hecke polynomial
 `H(x)` is stable under every `T i`. -/
