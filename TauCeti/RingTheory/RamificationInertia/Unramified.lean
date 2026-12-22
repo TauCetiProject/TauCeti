@@ -50,6 +50,8 @@ theorem isUnramifiedAt_iff_ramificationIdx_eq_one_and_isSeparable_residueField
       Algebra.IsSeparable (q.under R).ResidueField q.ResidueField := by
   let p := q.under R
   let := Localization.AtPrime.algebraOfLiesOver p q
+  -- Adapted from the proof of Mathlib's `Algebra.isUnramifiedAt_iff_map_eq`.
+  -- Essential finiteness at `q` suffices for the change of base from `R` to `Rₚ`.
   have : Algebra.EssFiniteType (Localization.AtPrime p) (Localization.AtPrime q) :=
     .of_comp R _ _
   calc Algebra.IsUnramifiedAt R q
