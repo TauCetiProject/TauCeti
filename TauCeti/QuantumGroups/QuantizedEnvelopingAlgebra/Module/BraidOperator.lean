@@ -67,54 +67,6 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
   {M : Type*} [AddCommGroup M] [Module K M] [Module (QuantizedEnvelopingAlgebra D q) M]
   [IsScalarTower K (QuantizedEnvelopingAlgebra D q) M] {i : ι}
 
-/-! ### Reversing strings -/
-
-section StringReversal
-
-variable (hM : IsIntegrableAlong D q M {i})
-  (hgen : IsGenericQuantumParameter (q ^ D.symmetrizer i)) (r s : ℕ → ℕ → K)
-
-/-- The linear map sending `Fᵢ^(n) u` to `r n m • Fᵢ^(m) u` for `u ∈ M_λ` with `Eᵢ u = 0` and
-`n + m = ⟨λ, hᵢ⟩`. -/
-private noncomputable def stringReversal : M →ₗ[K] M :=
-  stringLift (fun lam n => r n (D.pairing lam (D.coroot i) - n).toNat •
-    Algebra.lsmul K K M (quantumDividedPower (q ^ D.symmetrizer i) (f D q i)
-      (D.pairing lam (D.coroot i) - n).toNat)) hM hgen
-
-private theorem stringReversal_smul {lam : X} {u : M} {n m : ℕ} (hu : u ∈ weightSpace D q M lam)
-    (he : e D q i • u = 0) (hnm : D.pairing lam (D.coroot i) = n + m) :
-    stringReversal hM hgen r (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • u) =
-      r n m • quantumDividedPower (q ^ D.symmetrizer i) (f D q i) m • u := by
-  rw [stringReversal, stringLift_quantumDividedPower_f_smul _ hM hgen hu he (by omega),
-    show (D.pairing lam (D.coroot i) - n).toNat = m by omega, LinearMap.smul_apply,
-    Algebra.lsmul_coe]
-
-/-- Reversing strings twice, with inverse coefficients, is the identity. -/
-private theorem stringReversal_comp (hrs : ∀ n m, r n m * s m n = 1) :
-    stringReversal hM hgen s ∘ₗ stringReversal hM hgen r = LinearMap.id :=
-  hM.linearMap_ext hgen fun lam u n m hu he hnm => by
-    rw [LinearMap.comp_apply, stringReversal_smul hM hgen r hu he hnm, map_smul,
-      stringReversal_smul hM hgen s hu he (n := m) (m := n) (by omega), smul_smul, hrs, one_smul,
-      LinearMap.id_apply]
-
-/-- Reversing strings reflects weights, whatever the coefficients. -/
-private theorem stringReversal_mem_weightSpace {lam : X} {u : M}
-    (hu : u ∈ weightSpace D q M lam) :
-    stringReversal hM hgen r u ∈ weightSpace D q M (D.reflection i lam) := by
-  obtain ⟨us, hus, _⟩ := hM.existsUnique_isStringDecomposition_f rfl hgen hu
-  rw [hus.eq_sum, map_finsuppSum]
-  refine sum_mem fun n hn => ?_
-  obtain ⟨m, hm⟩ := Int.le.dest (hus.le_pairing (Finsupp.mem_support_iff.mp hn))
-  dsimp only
-  rw [stringReversal_smul hM hgen r (hus.mem_weightSpace n) (hus.e_smul_eq_zero n) hm.symm]
-  convert Submodule.smul_mem _ _
-    (quantumDividedPower_f_smul_mem_weightSpace (hus.mem_weightSpace n) i m) using 2
-  rw [D.pairing_add_nsmul_root_coroot_self] at hm
-  rw [D.reflection_apply, show D.pairing lam (D.coroot i) = (m : ℤ) - n by omega]
-  module
-
-end StringReversal
-
 /-! ### The operator `Tᵢ` -/
 
 variable (D q M) in
@@ -126,9 +78,9 @@ noncomputable def moduleBraidOperator (i : ι) (hM : IsIntegrableAlong D q M {i}
   .ofLinearMap
     (stringReversal hM hgen fun n m => (-1) ^ m * (q ^ D.symmetrizer i) ^ (m * (n + 1)))
     (stringReversal hM hgen fun m n => ((-1) ^ m * (q ^ D.symmetrizer i) ^ (m * (n + 1)))⁻¹)
-    (stringReversal_comp hM hgen _ _ fun _ _ =>
+    (stringReversal_comp_stringReversal hM hgen _ _ fun _ _ =>
       inv_mul_cancel₀ (mul_ne_zero (by simp) (pow_ne_zero _ hgen.ne_zero)))
-    (stringReversal_comp hM hgen _ _ fun _ _ =>
+    (stringReversal_comp_stringReversal hM hgen _ _ fun _ _ =>
       mul_inv_cancel₀ (mul_ne_zero (by simp) (pow_ne_zero _ hgen.ne_zero)))
 
 section
@@ -145,7 +97,8 @@ theorem moduleBraidOperator_quantumDividedPower_f_smul {lam : X} {u : M} {n m : 
         (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • u) =
       ((-1) ^ m * (q ^ D.symmetrizer i) ^ (m * (n + 1))) •
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) m • u := by
-  rw [moduleBraidOperator, LinearEquiv.coe_ofLinearMap, stringReversal_smul hM hgen _ hu he hnm]
+  rw [moduleBraidOperator, LinearEquiv.coe_ofLinearMap,
+    stringReversal_quantumDividedPower_f_smul hM hgen _ hu he hnm]
 
 /-- **The string formula for `Tᵢ⁻¹`**: `Tᵢ⁻¹ (Fᵢ^(m) u) = ((-1)^m qᵢ^(m(n+1)))⁻¹ Fᵢ^(n) u` for
 `u ∈ M_λ` with `Eᵢ u = 0` and `n + m = ⟨λ, hᵢ⟩`. -/
@@ -157,7 +110,7 @@ theorem moduleBraidOperator_symm_quantumDividedPower_f_smul {lam : X} {u : M} {n
       ((-1) ^ m * (q ^ D.symmetrizer i) ^ (m * (n + 1)))⁻¹ •
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • u := by
   rw [moduleBraidOperator, LinearEquiv.symm_ofLinearMap, LinearEquiv.coe_ofLinearMap,
-    stringReversal_smul hM hgen _ hu he (n := m) (m := n) (by omega)]
+    stringReversal_quantumDividedPower_f_smul hM hgen _ hu he (n := m) (m := n) (by omega)]
 
 /-- `Tᵢ` maps `M_λ` into `M_(sᵢλ)`. -/
 theorem moduleBraidOperator_mem_weightSpace {lam : X} {u : M} (hu : u ∈ weightSpace D q M lam) :
@@ -224,9 +177,8 @@ private theorem braidMonomial_smul {lam : X} {u : M} {a b c d m : ℕ}
       show m + a - d = b by omega]
   have hE' := quantumDividedPower_e_smul_quantumDividedPower_f_add_smul i (a := a) (b := m)
     (k := d + c) (quantumFactorial_ne_zero hgen _) hu he (by rw [hp]; ring)
-  rw [hE, smul_comm _ (quantumBinomial _ (c + m) c), hF,
-    smul_comm _ (quantumBinomial _ (c + m) c), smul_comm _ (quantumBinomial _ (a + m) d), hE',
-    smul_smul, smul_smul]
+  simp only [hE, hF, hE', smul_comm (M := QuantizedEnvelopingAlgebra D q) (N := K),
+    smul_smul (M := K), mul_assoc]
 
 include hgen in
 /-- The term `(a, c)` of `moduleBraidOperator_eq_sum` on a string vector `Fᵢ^(n) u` is a multiple of
@@ -249,8 +201,9 @@ private theorem braidTerm_smul {lam : X} {u : M} {n m : ℕ} (hu : u ∈ weightS
   rcases lt_or_ge n c with hc | hc
   · have h0 : quantumDividedPower (q ^ D.symmetrizer i) (e D q i) c •
         quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • u = 0 := by
-      rw [quantumDividedPower_def, quantumDividedPower_def, smul_assoc, smul_assoc,
-        smul_comm (e D q i ^ c), e_pow_smul_f_pow_smul_eq_zero i he hc, smul_zero, smul_zero]
+      simp only [quantumDividedPower_def, smul_assoc,
+        smul_comm (M := QuantizedEnvelopingAlgebra D q) (N := K),
+        e_pow_smul_f_pow_smul_eq_zero i he hc, smul_zero]
     simp [h0, show ¬c ≤ n by omega]
   obtain ⟨d, rfl⟩ := Nat.exists_eq_add_of_le' hc
   rw [ite_eq_left hc, Nat.add_sub_cancel]

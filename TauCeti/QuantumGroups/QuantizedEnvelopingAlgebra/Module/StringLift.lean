@@ -16,12 +16,15 @@ Let `M` be a module over `U = QuantizedEnvelopingAlgebra D q` which is integrabl
 `i`, with `qᵢ = q^(dᵢ)` generic. By the string decomposition, `M` is spanned by the vectors
 `Fᵢ^(n) u` with `u ∈ M_λ`, `Eᵢ u = 0` and `n ≤ ⟨λ, hᵢ⟩`. A `K`-linear map out of `M` is determined
 by its values on these vectors, and for linear maps `G λ n : M → P` there is one sending each
-`Fᵢ^(n) u` to `G λ n u`.
+`Fᵢ^(n) u` to `G λ n u`. In particular there are linear maps which reverse the strings, sending
+`Fᵢ^(n) u` to a multiple of `Fᵢ^(m) u` with `n + m = ⟨λ, hᵢ⟩`.
 
 ## Main definitions
 
 * `TauCeti.QuantizedEnvelopingAlgebra.stringLift`: the linear map with prescribed values on the
   vectors `Fᵢ^(n) u`.
+* `TauCeti.QuantizedEnvelopingAlgebra.stringReversal`: the linear map sending `Fᵢ^(n) u` to
+  `r n m • Fᵢ^(m) u`.
 
 ## Main results
 
@@ -29,6 +32,10 @@ by its values on these vectors, and for linear maps `G λ n : M → P` there is 
   determined by its values on the vectors `Fᵢ^(n) u`.
 * `TauCeti.QuantizedEnvelopingAlgebra.stringLift_quantumDividedPower_f_smul`: the values of
   `stringLift`.
+* `TauCeti.QuantizedEnvelopingAlgebra.stringReversal_comp_stringReversal`: string reversals with
+  inverse coefficients are inverse to each other.
+* `TauCeti.QuantizedEnvelopingAlgebra.stringReversal_mem_weightSpace`: string reversals reflect
+  weights.
 
 ## References
 
@@ -110,5 +117,56 @@ theorem stringLift_quantumDividedPower_f_smul {lam : X} {u : M} {n : ℕ}
   rw [stringLift, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     hint.ofBijective_coeLinearMap_symm_eq_lof hv, toModule_lof,
     LinearMap.comp_apply, strings_eq hM hgen hdec, Finsupp.lsum_single, hlam]
+
+/-! ### Reversing strings -/
+
+section StringReversal
+
+variable (r s : ℕ → ℕ → K)
+
+/-- The linear map sending `Fᵢ^(n) u` to `r n m • Fᵢ^(m) u` for `u ∈ M_λ` with `Eᵢ u = 0` and
+`n + m = ⟨λ, hᵢ⟩` (`stringReversal_quantumDividedPower_f_smul`). -/
+noncomputable def stringReversal : M →ₗ[K] M :=
+  stringLift (fun lam n => r n (D.pairing lam (D.coroot i) - n).toNat •
+    Algebra.lsmul K K M (quantumDividedPower (q ^ D.symmetrizer i) (f D q i)
+      (D.pairing lam (D.coroot i) - n).toNat)) hM hgen
+
+/-- `stringReversal r` sends `Fᵢ^(n) u` to `r n m • Fᵢ^(m) u` when `u ∈ M_λ`, `Eᵢ u = 0` and
+`n + m = ⟨λ, hᵢ⟩`. -/
+theorem stringReversal_quantumDividedPower_f_smul {lam : X} {u : M} {n m : ℕ}
+    (hu : u ∈ weightSpace D q M lam) (he : e D q i • u = 0)
+    (hnm : D.pairing lam (D.coroot i) = n + m) :
+    stringReversal hM hgen r (quantumDividedPower (q ^ D.symmetrizer i) (f D q i) n • u) =
+      r n m • quantumDividedPower (q ^ D.symmetrizer i) (f D q i) m • u := by
+  rw [stringReversal, stringLift_quantumDividedPower_f_smul _ hM hgen hu he (by omega),
+    show (D.pairing lam (D.coroot i) - n).toNat = m by omega, LinearMap.smul_apply,
+    Algebra.lsmul_coe]
+
+/-- Reversing strings twice, with inverse coefficients, is the identity. -/
+theorem stringReversal_comp_stringReversal (hrs : ∀ n m, r n m * s m n = 1) :
+    stringReversal hM hgen s ∘ₗ stringReversal hM hgen r = LinearMap.id :=
+  hM.linearMap_ext hgen fun lam u n m hu he hnm => by
+    rw [LinearMap.comp_apply, stringReversal_quantumDividedPower_f_smul hM hgen r hu he hnm,
+      map_smul, stringReversal_quantumDividedPower_f_smul hM hgen s hu he (n := m) (m := n)
+        (by omega), smul_smul, hrs, one_smul, LinearMap.id_apply]
+
+/-- Reversing strings reflects weights, whatever the coefficients. -/
+theorem stringReversal_mem_weightSpace {lam : X} {u : M}
+    (hu : u ∈ weightSpace D q M lam) :
+    stringReversal hM hgen r u ∈ weightSpace D q M (D.reflection i lam) := by
+  obtain ⟨us, hus, _⟩ := hM.existsUnique_isStringDecomposition_f rfl hgen hu
+  rw [hus.eq_sum, map_finsuppSum]
+  refine sum_mem fun n hn => ?_
+  obtain ⟨m, hm⟩ := Int.le.dest (hus.le_pairing (Finsupp.mem_support_iff.mp hn))
+  dsimp only
+  rw [stringReversal_quantumDividedPower_f_smul hM hgen r (hus.mem_weightSpace n)
+    (hus.e_smul_eq_zero n) hm.symm]
+  convert Submodule.smul_mem _ _
+    (quantumDividedPower_f_smul_mem_weightSpace (hus.mem_weightSpace n) i m) using 2
+  rw [D.pairing_add_nsmul_root_coroot_self] at hm
+  rw [D.reflection_apply, show D.pairing lam (D.coroot i) = (m : ℤ) - n by omega]
+  module
+
+end StringReversal
 
 end TauCeti.QuantizedEnvelopingAlgebra
