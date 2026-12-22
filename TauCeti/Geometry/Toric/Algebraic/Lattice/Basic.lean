@@ -61,6 +61,7 @@ forcing the integral and real ranks to agree.
   independent over `ℤ` exactly when its image is linearly independent over `ℝ`.
 * `TauCeti.Toric.IsIntegralLattice.linearIndependent_basis`: the images of the vectors of an
   integral basis are linearly independent over the reals.
+* `TauCeti.Toric.IsIntegralLattice.extend_injective`: real extension preserves injectivity.
 * `TauCeti.Toric.IsIntegralLattice.extend` and `TauCeti.Toric.IsIntegralLattice.eq_extend`: a map
   of integral vectors extends to a unique real-linear map, so the real-linear map accompanying a
   map of lattices is determined by it rather than being extra data.
@@ -332,6 +333,24 @@ theorem IsIntegralLattice.extend_comp (h : IsIntegralLattice i) (h' : IsIntegral
     (f : N →+ N') (f' : N' →+ N'') :
     (h'.extend i'' f').comp (h.extend i' f) = h.extend i'' (f'.comp f) :=
   h.eq_extend (i' := i'') (f := f'.comp f) fun n ↦ by simp
+
+/-- An injection of integral lattices stays injective after real extension. -/
+theorem IsIntegralLattice.extend_injective (h : IsIntegralLattice i)
+    (h' : IsIntegralLattice i') {f : N →+ N'} (hf : Function.Injective f) :
+    Function.Injective (h.extend i' f) := by
+  have := h.free
+  let b := Module.Free.chooseBasis ℤ N
+  have hli : LinearIndependent ℝ (i' ∘ (f ∘ b)) :=
+    (linearIndependent_comp_iff_of_liftBaseChange_injective
+      h'.isBaseChange.liftBaseChange_injective).2
+      (b.linearIndependent.map' f.toIntLinearMap (LinearMap.ker_eq_bot.2 hf))
+  have he : h.extend i' f = (h.isBaseChange.basis b).constr ℝ (i' ∘ (f ∘ b)) := by
+    apply (h.isBaseChange.basis b).ext
+    intro k
+    rw [Module.Basis.constr_basis, h.isBaseChange.basis_apply]
+    simp
+  rw [he]
+  exact (h.isBaseChange.basis b).injective_constr_of_linearIndependent hli
 
 /-- The real-linear extension of an integral character. Extension is additive in the character,
 so this is bundled as an additive homomorphism into the real dual space. -/
