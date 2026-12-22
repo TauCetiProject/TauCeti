@@ -61,6 +61,17 @@ noncomputable def toKaroubiCompFunctorExtensionIso [IsIdempotentComplete D] (F :
     isoWhiskerRight ((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).app F) E.inverse ≪≫
     Functor.associator _ _ _ ≪≫ isoWhiskerLeft F E.unitIso.symm ≪≫ F.rightUnitor
 
+/-- The restriction isomorphism is the comparison between the Karoubi envelopes, followed by the
+unit of the equivalence of an idempotent complete category with its Karoubi envelope. -/
+theorem toKaroubiCompFunctorExtensionIso_hom [IsIdempotentComplete D] (F : C ⥤ D) :
+    F.toKaroubiCompFunctorExtensionIso.hom =
+      (Functor.associator _ _ _).inv ≫
+        Functor.whiskerRight ((functorExtension₂CompWhiskeringLeftToKaroubiIso C D).app F).hom
+          (toKaroubiEquivalence D).inverse ≫
+        (Functor.associator _ _ _).hom ≫
+          Functor.whiskerLeft F (toKaroubiEquivalence D).unitIso.inv ≫ F.rightUnitor.hom :=
+  (rfl)
+
 end Functor
 
 namespace Functor.FullyFaithful
