@@ -16,6 +16,7 @@ public import TauCeti.AlgebraicGeometry.Scheme.Basic
 
 import Mathlib.AlgebraicGeometry.Morphisms.QuasiCompact
 public import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
+import TauCeti.AlgebraicGeometry.Modules.Sheaf
 import TauCeti.AlgebraicGeometry.Scheme.Opens
 import TauCeti.RingTheory.Flat.IsBaseChange
 import TauCeti.RingTheory.TensorProduct.IsBaseChange
@@ -39,7 +40,8 @@ Use `pullbackSectionsEquiv` for extension of scalars along the coordinate-ring m
 More generally, for affine opens `U` and `V ≤ g⁻¹ U`, pulling back sections and restricting them
 to `V` is a base change along `Γ(X, U) → Γ(Y, V)`, even when `g⁻¹ U` is not affine
 (`isBaseChange_pullbackSectionsLE`); this is the case of the cartesian-square statement below with
-identity vertical maps.
+identity vertical maps. The same holds after an isomorphism of `g^* M` with another module
+(`isBaseChange_pullbackSectionsLE_of_iso`).
 
 On affine schemes, `AlgebraicGeometry.Scheme.Hom.pullbackSectionsIso` identifies global sections of
 a pulled back quasicoherent module with scalar extension along the map of global section rings.
@@ -1161,6 +1163,31 @@ theorem isBaseChange_pullbackSectionsLE_appLE {U : X.Opens} (hU : IsAffineOpen U
   refine g.isBaseChange_pullbackSectionsLE M hU hV hVU (fun _ ↦ rfl) _ ?_
   intro s
   rw [LinearMap.coe_toLinearMapOfCompHom]
+
+/-- **Base change of sections, through an isomorphism of the pullback.** For affine opens `U` of
+`X` and `V ≤ g⁻¹ U` of `Y`, `M` quasi-coherent and an isomorphism `e : g^* M ≅ N`, pulling back
+sections along `g`, restricting them to `V` and applying `e` exhibits `Γ(N, V)` as the base change
+of `Γ(M, U)` along `g.appLE U V hVU`. The case of the identity of `g^* M` is
+`AlgebraicGeometry.Scheme.Hom.isBaseChange_pullbackSectionsLE`. -/
+theorem isBaseChange_pullbackSectionsLE_of_iso {N : Y.Modules} (e : (pullback g).obj M ≅ N)
+    {U : X.Opens} (hU : IsAffineOpen U) {V : Y.Opens} (hV : IsAffineOpen V) (hVU : V ≤ g ⁻¹ᵁ U)
+    [Algebra Γ(X, U) Γ(Y, V)] (hA : ∀ r, algebraMap Γ(X, U) Γ(Y, V) r = g.appLE U V hVU r)
+    [Module Γ(X, U) Γ(N, V)] [IsScalarTower Γ(X, U) Γ(Y, V) Γ(N, V)]
+    (φ : Γ(M, U) →ₗ[Γ(X, U)] Γ(N, V))
+    (hφ : ∀ s, φ s = e.hom.app V (g.pullbackSectionsLE M U V hVU s)) :
+    IsBaseChange Γ(Y, V) φ := by
+  let := Module.compHom Γ((pullback g).obj M, V) (algebraMap Γ(X, U) Γ(Y, V))
+  have := IsScalarTower.of_compHom Γ(X, U) Γ(Y, V) Γ((pullback g).obj M, V)
+  let φ₀ : Γ(M, U) →ₗ[Γ(X, U)] Γ((pullback g).obj M, V) :=
+    { toFun := g.pullbackSectionsLE M U V hVU
+      map_add' := map_add _
+      map_smul' r s :=
+        ((g.pullbackSectionsLE M U V hVU).map_smulₛₗ r s).trans congr($((hA r).symm) • _) }
+  have h₀ := g.isBaseChange_pullbackSectionsLE M hU hV hVU hA φ₀ fun _ ↦ rfl
+  refine IsBaseChange.of_equiv (h₀.equiv ≪≫ₗ Modules.sectionsLinearEquiv e V) fun s ↦ ?_
+  rw [LinearEquiv.trans_apply, IsBaseChange.equiv_tmul, one_smul,
+    Modules.sectionsLinearEquiv_apply, hφ]
+  rfl
 
 /-- Pullback of sections to affine opens `U` and `V ≤ g⁻¹ U` is injective whenever the scalar-unit
 map `m ↦ 1 ⊗ m` into `Γ(Y, V) ⊗[Γ(X, U)] Γ(M, U)` is injective. -/
