@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Analysis.Convex.Strong.Basic
 public import TauCeti.Analysis.Optimization.StochasticGradientDescent
-import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.Analysis.Calculus.Gradient.LocalExtr
+import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.Convex.Function.Uniform
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.Probability.Martingale.RobbinsSiegmund
@@ -234,7 +234,7 @@ end TauCeti.IsSGD
 
 namespace TauCeti
 
-variable {E Ω : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
+variable {E Ω : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {m₀ : MeasurableSpace Ω} {P : Measure Ω} [IsFiniteMeasure P] {ℱ : Filtration ℕ m₀}
   {f : E → ℝ} {K : ℝ≥0} {η : ℕ → ℝ} {σ : ℝ} {x g : ℕ → Ω → E}
 
@@ -256,43 +256,55 @@ theorem sgd_convex_ae_tendsto [FiniteDimensional ℝ E] (h : IsSGD ℱ P f η σ
     (ae_ball_iff hDc).2 fun c hcD ↦ h.ae_tendsto_norm_sub_of_convexOn hc hf (hDS hcD) hx hη hsq
   filter_upwards [hD, h.ae_tendsto_norm_sub_of_convexOn hc hf hxstar hx hη hsq,
     h.ae_summable_mul_apply_sub_of_convexOn hc hf hxstar hx hη hsq] with ω hDω ⟨R, hR⟩ hsum
-  -- Infinitely often the gap `f (x n) - f xstar` is small, so a subsequence has gaps tending to
-  -- `0`; it is bounded, so a further subsequence converges, and its limit is a minimizer.
-  have hfreq (k : ℕ) : ∃ᶠ n in atTop, f (x n ω) - f xstar < 1 / ((k : ℝ) + 1) := by
+  -- Infinitely often the gap `f (x n) - f xstar` is small, so `f xstar` is a cluster point of
+  -- `f (x n)`. The path stays in a compact ball, so this lifts to a cluster point `z` of the path
+  -- with `f z = f xstar`, which is thus a minimizer.
+  have hgap : MapClusterPt (f xstar) atTop (f ∘ (x · ω)) := by
+    refine Metric.nhds_basis_ball.mapClusterPt_iff_frequently.2 fun ε hε ↦ ?_
     rw [← Nat.cofinite_eq_atTop]
-    exact (frequently_abs_lt_of_summable_mul hdiv hsum Nat.one_div_pos_of_nat).mono
-      fun n hn ↦ (le_abs_self _).trans_lt hn
-  obtain ⟨φ, hφ, hφgap⟩ := extraction_forall_of_frequently hfreq
+    exact (frequently_abs_lt_of_summable_mul hdiv hsum hε).mono fun n hn ↦ by
+      rwa [Metric.mem_ball, Real.dist_eq]
   obtain ⟨B, hB⟩ := hR.bddAbove_range
-  obtain ⟨z, -, ψ, hψ, hz⟩ := tendsto_subseq_of_bounded (Metric.isBounded_closedBall
-    (x := xstar) (r := B)) (x := fun k ↦ x (φ k) ω) fun k ↦ by
-      rw [Metric.mem_closedBall, dist_eq_norm]
-      exact hB ⟨φ k, rfl⟩
-  have hgap : Tendsto (fun k ↦ f (x (φ (ψ k)) ω)) atTop (𝓝 (f xstar)) := by
-    have hup : Tendsto (fun k ↦ f xstar + 1 / ((ψ k : ℝ) + 1)) atTop (𝓝 (f xstar)) := by
-      simpa using (tendsto_one_div_add_atTop_nhds_zero_nat.comp hψ.tendsto_atTop).const_add
-        (f xstar)
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hup
-      (fun k ↦ hxstar _) fun k ↦ ?_
-    linarith [hφgap (ψ k)]
-  have hfz : f z = f xstar :=
-    tendsto_nhds_unique ((hf.differentiable.continuous.tendsto z).comp hz) hgap
+  obtain ⟨z, -, hclu, hfz⟩ := (isCompact_closedBall xstar B).exists_mapClusterPt_of_comp
+    (.of_forall fun n ↦ by rw [Metric.mem_closedBall, dist_eq_norm]; exact hB ⟨n, rfl⟩)
+    hf.differentiable.continuous.continuousOn hgap
   have hzS : ∀ y, f z ≤ f y := fun y ↦ hfz ▸ hxstar y
-  have hclu : MapClusterPt z atTop (x · ω) := .of_comp (hφ.comp hψ).tendsto_atTop hz.mapClusterPt
   exact ⟨z, hzS, hclu.tendsto_of_tendsto_dist (hSD hzS) fun c hc ↦ by
     simpa only [dist_eq_norm] using hDω c hc⟩
 
 /-- **Almost sure convergence of stochastic gradient descent on a strongly convex function.** Let
 `f` be `μ`-strongly convex with `0 < μ` and `K`-smooth on a real Hilbert space, with minimizer
 `xstar`, and let the step sizes satisfy the Robbins–Monro conditions `0 ≤ η n`, `∑ η n = ∞` and
-`∑ η n ^ 2 < ∞`. Then almost every path of stochastic gradient descent started in `L²` converges to
-`xstar`. -/
-theorem sgd_strongConvex_ae_tendsto {μ : ℝ} {xstar : E} (h : IsSGD ℱ P f η σ x g) (hμ : 0 < μ)
-    (hs : StrongConvexOn Set.univ μ f) (hf : LipschitzSmoothWith ℝ K f)
-    (hmin : ∀ y, f xstar ≤ f y) (hx : MemLp (x 0) 2 P) (hη : ∀ n, 0 ≤ η n)
+`∑ η n ^ 2 < ∞`. Then almost every path of stochastic gradient descent converges to `xstar`. No
+integrability of the start is assumed: strong convexity bounds `‖x 0 - xstar‖` by
+`‖∇ f (x 0)‖ / μ`, so `x 0` is in `L²` with the gradient. -/
+theorem sgd_strongConvex_ae_tendsto [CompleteSpace E] {μ : ℝ} {xstar : E}
+    (h : IsSGD ℱ P f η σ x g) (hμ : 0 < μ) (hs : StrongConvexOn Set.univ μ f)
+    (hf : LipschitzSmoothWith ℝ K f) (hmin : ∀ y, f xstar ≤ f y) (hη : ∀ n, 0 ≤ η n)
     (hdiv : ¬ Summable η) (hsq : Summable fun n ↦ η n ^ 2) :
     ∀ᵐ ω ∂P, Tendsto (x · ω) atTop (𝓝 xstar) := by
   have hc : ConvexOn ℝ Set.univ f := strongConvexOn_zero.1 (hs.mono hμ.le)
+  have hz : ∇ f xstar = 0 := ((isMinOn_univ_iff.2 hmin).isLocalMin univ_mem).hasGradientAt_eq_zero
+    hf.differentiable.differentiableAt.hasGradientAt
+  -- Strong monotonicity of the gradient gives `μ * ‖x 0 - xstar‖ ≤ ‖∇ f (x 0)‖`.
+  have hx : MemLp (x 0) 2 P := by
+    have hsub : MemLp (fun ω ↦ x 0 ω - xstar) 2 P := by
+      refine ((h.memLp_gradient 0).const_smul μ⁻¹).of_le
+        (((h.adapted 0).mono (ℱ.le 0)).aestronglyMeasurable.sub aestronglyMeasurable_const)
+        (.of_forall fun ω ↦ ?_)
+      rcases (norm_nonneg (x 0 ω - xstar)).eq_or_lt with h0 | h0
+      · rw [← h0]
+        positivity
+      have hmono := (hs.le_inner_gradient_sub_of_differentiableAt (Set.mem_univ (x 0 ω))
+        (Set.mem_univ xstar) (hf.differentiable _) (hf.differentiable _)).trans
+        (real_inner_le_norm _ _)
+      rw [hz, sub_zero] at hmono
+      rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hμ.le), inv_mul_eq_div,
+        le_div_iff₀ hμ]
+      nlinarith
+    have hadd := hsub.add (memLp_const xstar)
+    rwa [show ((fun ω ↦ x 0 ω - xstar) + fun _ ↦ xstar) = x 0 from
+      funext fun ω ↦ sub_add_cancel _ _] at hadd
   filter_upwards [h.ae_tendsto_norm_sub_of_convexOn hc hf hmin hx hη hsq,
     h.ae_summable_mul_apply_sub_of_convexOn hc hf hmin hx hη hsq] with ω ⟨l, hl⟩ hsum
   -- Quadratic growth makes `∑ η n * ‖x n - xstar‖ ^ 2` finite, so the limit `l` is `0`.

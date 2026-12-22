@@ -9,9 +9,8 @@ public import Mathlib.Topology.ClusterPt
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 public import Mathlib.Topology.Separation.Hausdorff
 public import TauCeti.Topology.Continuum
-import Mathlib.Topology.Algebra.Ring.Real
-import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.MetricSpace.Equicontinuity
 
 /-!
 # Sets of cluster points
@@ -63,16 +62,18 @@ whole sequence. -/
 theorem MapClusterPt.tendsto_of_tendsto_dist {ι X : Type*} [PseudoMetricSpace X] {l : Filter ι}
     {x : ι → X} {D : Set X} {z : X} (hclu : MapClusterPt z l x) (hz : z ∈ closure D)
     (hD : ∀ c ∈ D, ∃ a : ℝ, Tendsto (fun i ↦ dist (x i) c) l (𝓝 a)) : Tendsto x l (𝓝 z) := by
-  refine Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  obtain ⟨c, hcD, hzc⟩ := Metric.mem_closure_iff.1 hz (ε / 4) (by positivity)
-  obtain ⟨a, ha⟩ := hD c hcD
-  -- Infinitely often `x i` is within `ε / 4` of `z`, hence within `ε / 2` of `c`, so `a ≤ ε / 2`.
-  have hfreq : ∃ᶠ i in l, dist (x i) z < ε / 4 :=
-    hclu.frequently (Metric.eventually_nhds_iff_ball.2 ⟨ε / 4, by positivity, fun _ hy ↦ hy⟩)
-  have ha' : a ≤ ε / 2 :=
-    le_of_tendsto_of_frequently ha (hfreq.mono fun i hi ↦ by linarith [dist_triangle (x i) z c])
-  filter_upwards [ha.eventually (gt_mem_nhds (show a < 3 * ε / 4 by linarith))] with i hi
-  linarith [dist_triangle (x i) c z, dist_comm z c]
+  have : l.NeBot := (hclu.neBot.mono inf_le_right).of_map
+  -- The limit of the distance to `c ∈ D` is the distance `dist z c` from the cluster point.
+  have hDz (c : X) (hc : c ∈ D) : Tendsto (fun i ↦ dist (x i) c) l (𝓝 (dist z c)) := by
+    obtain ⟨a, ha⟩ := hD c hc
+    rwa [(ha.mapClusterPt_iff_eq).1
+      (hclu.continuousAt_comp (LipschitzWith.dist_left c).continuous.continuousAt)]
+  -- The distance functions `dist (x i)` are `1`-Lipschitz, so this extends to `closure D`.
+  have hzz := TauCeti.tendsto_of_mem_closure_of_lipschitzWith
+    (.of_forall fun i ↦ LipschitzWith.dist_right (x i))
+    (((LipschitzWith.dist_right z).continuous.tendsto z).mono_left nhdsWithin_le_nhds) hDz hz
+  rw [dist_self] at hzz
+  exact tendsto_iff_dist_tendsto_zero.2 hzz
 
 /-- Every cluster point of `g ∘ u` lifts to a cluster point of `u` in the compact set `K`,
 provided `u` eventually takes values in `K` and `g` is continuous on `K` with Hausdorff codomain. -/
