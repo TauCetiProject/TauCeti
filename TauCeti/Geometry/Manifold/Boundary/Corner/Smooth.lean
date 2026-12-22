@@ -279,7 +279,8 @@ private theorem prodHalfSpaceAmbientInv_eq_writtenInExtChartAt
       writtenInExtChartAt (𝓡∂ (p + q + 1 + 1)) ((𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))) y
         (euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph p q).symm v := by
   rw [range_modelWithCornersEuclideanHalfSpace] at hv
-  -- `writtenInExtChartAt` with trivial charts is `I ∘ f ∘ J.symm` by definition.
+  -- The product of half-spaces carries the product of the self-charts, not `chartedSpaceSelf`, so
+  -- `extChartAt_self_eq` does not rewrite its chart; both charts are the identity by definition.
   change _ = (𝓡∂ (p + 1)).prod (𝓡∂ (q + 1))
     ((euclideanHalfSpaceProdEuclideanHalfSpaceHomeomorph p q).symm ((𝓡∂ (p + q + 1 + 1)).symm v))
   rw [modelWithCornersEuclideanHalfSpace_symm_apply_of_le hv,
