@@ -8,8 +8,11 @@ module
 public import Mathlib.Analysis.Convex.Strong.Basic
 public import TauCeti.Analysis.Optimization.GradientDescent.Basic
 public import TauCeti.Analysis.Optimization.ProximalMap.Basic
+import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import TauCeti.Analysis.Convex.Differentiability
 import TauCeti.Analysis.Convex.Strong
 import TauCeti.Analysis.InnerProductSpace.CompleteSquare
+import TauCeti.Analysis.Optimization.GradientDescent.Convex
 import TauCeti.Analysis.Optimization.GradientDescent.StrongConvex
 
 /-!
@@ -32,16 +35,31 @@ convex `f` combine, for `η * K ≤ 1` and every `u` in the effective domain of 
 `2 * η * (F p - F u) ≤ ‖y - u‖ ^ 2 - ‖p - u‖ ^ 2`
 
 (`ConvexOn.mul_apply_proxGradientStep_sub_le`, stated with real values). It is the descent
-inequality consumed by FISTA (`TauCeti.fista_rate_of_descent`). Its case `u = y`, which needs no
-convexity of `f`, shows that `F` does not increase along the iterates for `η * K ≤ 2`, and
-summing it gives the `O(1 / k)` rate
+inequality consumed by FISTA (`TauCeti.fista_rate_of_descent`).
+
+Separately, for `η * K ≤ 2` and with no convexity of `f`, the proximal inequality at `u = y` and
+the quadratic upper bound of `f` show that `F p ≤ F y`, so `F` does not increase along the
+iterates. For convex `f` and `η * K ≤ 1`, summing the displayed inequality along the iterates and
+using this monotonicity gives the `O(1 / k)` rate
 
 `F x_k ≤ F u + ‖x₀ - u‖ ^ 2 / (2 * η * k)`.
 
-The fixed points of the proximal gradient step are the minimizers of `F`. For `μ`-strongly
-convex `f` the gradient step is a contraction and `prox g η` is nonexpansive, which gives the
-linear rate `‖x_k - x⋆‖ ^ 2 ≤ (1 - 2 * η * μ * K / (μ + K)) ^ k * ‖x₀ - x⋆‖ ^ 2` for every
-`η * (μ + K) ≤ 2`, a range of step sizes wider than `η * K ≤ 1`.
+The fixed points of the proximal gradient step are the points where `-∇ f x` is a subgradient of
+`g`. A minimizer of `F` at which `f` is differentiable is a fixed point, and for convex `f` the
+fixed points are exactly the minimizers of `F`.
+
+For `μ`-strongly convex `f` with `0 ≤ μ` and `η * (μ + K) ≤ 2`, the gradient step is
+`max (1 - η * μ) 0`-Lipschitz and `prox g η` is nonexpansive, so the proximal gradient step is
+`max (1 - η * μ) 0`-Lipschitz. This gives
+`‖x_k - x⋆‖ ^ 2 ≤ (1 - 2 * η * μ * K / (μ + K)) ^ k * ‖x₀ - x⋆‖ ^ 2`. The factor lies in `[0, 1)`
+when `η`, `μ` and `K` are all positive, which is a linear rate; if `μ` or `K` vanishes it equals
+one, and the bound only says that the distance to `x⋆` does not increase. When `μ ≤ K` the condition
+`η * (μ + K) ≤ 2` allows every step size with `η * K ≤ 1`, and strictly more when `μ < K`.
+
+The rate proofs adapt the gradient-descent formalizations `TauCeti.gradientDescent_convex_rate`,
+`StrongConvexOn.norm_gradientDescent_sub_le` and `TauCeti.gradientDescent_strongConvex_rate`,
+sharing their telescoping and squaring steps through `TauCeti.sub_le_div_of_forall_mul_sub_le_sub`
+and `TauCeti.sq_le_pow_mul_sq_of_le_toNNReal_pow_mul`.
 
 ## Main definitions
 
@@ -56,8 +74,15 @@ linear rate `‖x_k - x⋆‖ ^ 2 ≤ (1 - 2 * η * μ * K / (μ + K)) ^ k * ‖
   `TauCeti.LipschitzSmoothWith.antitone_apply_proxGradient`: `F` does not increase.
 * `TauCeti.apply_proxGradient_ne_top`: `F` is finite at every iterate after the first step.
 * `TauCeti.proxGradient_rate`: the `O(1 / k)` rate.
-* `TauCeti.proxGradientStep_eq_self_iff`: the fixed points are the minimizers of `F`.
-* `TauCeti.proxGradient_strongConvex_rate`: the linear rate for strongly convex `f`.
+* `TauCeti.proxGradientStep_eq_self_iff_mem_subdifferential`: the fixed points are the points
+  where `-∇ f x` is a subgradient of `g`.
+* `TauCeti.proxGradientStep_eq_self_of_forall_le`: a minimizer of `F` at which `f` is
+  differentiable is a fixed point.
+* `TauCeti.proxGradientStep_eq_self_iff`: for convex `f`, the fixed points are the minimizers of
+  `F`.
+* `StrongConvexOn.lipschitzWith_proxGradientStep`: for strongly convex `f`, the step is
+  `max (1 - η * μ) 0`-Lipschitz.
+* `TauCeti.proxGradient_strongConvex_rate`: the squared-distance rate for strongly convex `f`.
 
 ## References
 
@@ -220,135 +245,113 @@ theorem proxGradient_rate (hf : LipschitzSmoothWith ℝ K f) {s : Set E} (hc : C
       (f u : EReal) + g u + ((‖x₀ - u‖ ^ 2 / (2 * η * k) : ℝ) : EReal) := by
   by_cases hgu : g u = ⊤
   · simp [hgu]
-  set x := proxGradient f g η x₀
-  set F : E → ℝ := fun z ↦ f z + (g z).toReal
-  have hfin {j : ℕ} (hj : 1 ≤ j) : g (x j) ≠ ⊤ := by
-    obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le' hj
-    simpa only [x, proxGradient_succ] using apply_proxGradientStep_ne_top hg hη _
+  have hfin {j : ℕ} (hj : 1 ≤ j) : g (proxGradient f g η x₀ j) ≠ ⊤ := fun h ↦
+    apply_proxGradient_ne_top (f := f) hg hη x₀ hj (by rw [h, EReal.coe_add_top])
   have hanti := hf.antitone_apply_proxGradient hg hη (hηK.trans one_le_two) x₀
-  have hstep (i : ℕ) (hi : i ∈ range k) :
-      2 * η * (F (x k) - F u) ≤ ‖x i - u‖ ^ 2 - ‖x (i + 1) - u‖ ^ 2 := by
-    have hik := mem_range.mp hi
-    -- The values of `f + g` do not increase from `x (i + 1)` to `x k`, both finite.
-    have hlast : F (x k) ≤ F (x (i + 1)) := by
-      have h : (f (x k) : EReal) + g (x k) ≤ f (x (i + 1)) + g (x (i + 1)) :=
-        hanti (Nat.succ_le_of_lt hik)
-      simp only [F]
-      rwa [← coe_add_toReal hg (hfin hk), ← coe_add_toReal hg (hfin le_add_self),
-        EReal.coe_le_coe_iff] at h
-    grw [hlast]
-    simpa only [x, proxGradient_succ] using
-      hc.mul_apply_proxGradientStep_sub_le hf hg hη hηK (hx i hik) hu hgu
-  have hsum := (range k).card_nsmul_le_sum _ _ hstep
-  simp only [card_range, nsmul_eq_mul, sum_range_sub', x, proxGradient_zero] at hsum
-  have hreal : F (x k) ≤ F u + ‖x₀ - u‖ ^ 2 / (2 * η * k) := by
-    rw [← sub_le_iff_le_add', le_div_iff₀' (by positivity)]
-    linear_combination hsum + sq_nonneg ‖proxGradient f g η x₀ k - u‖
   rw [← coe_add_toReal hg (hfin hk), ← coe_add_toReal hg hgu, ← EReal.coe_add,
-    EReal.coe_le_coe_iff]
-  exact hreal
+    EReal.coe_le_coe_iff, ← sub_le_iff_le_add']
+  have h := sub_le_div_of_forall_mul_sub_le_sub
+    (a := fun i ↦ f (proxGradient f g η x₀ i) + (g (proxGradient f g η x₀ i)).toReal)
+    (c := f u + (g u).toReal) (d := fun i ↦ ‖proxGradient f g η x₀ i - u‖ ^ 2) hη hk
+    (sq_nonneg _) (fun i hi ↦ ?_) fun i hi ↦ ?_
+  · rwa [proxGradient_zero] at h
+  -- The values of `f + g` do not increase from the iterate `i + 1` to the iterate `k`.
+  · have h : (f (proxGradient f g η x₀ k) : EReal) + g (proxGradient f g η x₀ k) ≤
+        f (proxGradient f g η x₀ (i + 1)) + g (proxGradient f g η x₀ (i + 1)) :=
+      hanti (Nat.succ_le_of_lt hi)
+    rwa [← coe_add_toReal hg (hfin hk), ← coe_add_toReal hg (hfin le_add_self),
+      EReal.coe_le_coe_iff] at h
+  · simpa only [proxGradient_succ] using
+      hc.mul_apply_proxGradientStep_sub_le hf hg hη hηK (hx i hi) hu hgu
 
-/-- A minimizer of `f + g` is a fixed point of the proximal gradient step, for `K`-smooth `f`,
-closed proper convex `g` and every `0 < η`. No convexity of `f` is needed. -/
-theorem proxGradientStep_eq_self_of_forall_le (hf : LipschitzSmoothWith ℝ K f)
-    (hg : ClosedProperConvex g) (hη : 0 < η) {x : E}
-    (hmin : ∀ u, (f x : EReal) + g x ≤ f u + g u) :
+/-- The fixed points of the proximal gradient step, for closed proper convex `g` and `0 < η`, are
+the points `x` where `-∇ f x` is a subgradient of `g`. No assumption on `f` is needed. -/
+theorem proxGradientStep_eq_self_iff_mem_subdifferential (hg : ClosedProperConvex g) (hη : 0 < η)
+    {x : E} : proxGradientStep f g η x = x ↔ -∇ f x ∈ subdifferential (innerₗ E) g x := by
+  rw [proxGradientStep_def, eq_comm, eq_prox_iff hg hη, sub_sub_cancel_left, smul_neg,
+    inv_smul_smul₀ hη.ne']
+
+/-- A minimizer `x` of `f + g` is a fixed point of the proximal gradient step, for `f`
+differentiable at `x`, closed proper convex `g` and every `0 < η`. No convexity or smoothness of
+`f` is needed. -/
+theorem proxGradientStep_eq_self_of_forall_le {x : E} (hf : DifferentiableAt ℝ f x)
+    (hg : ClosedProperConvex g) (hη : 0 < η) (hmin : ∀ u, (f x : EReal) + g x ≤ f u + g u) :
     proxGradientStep f g η x = x := by
-  -- At the step `η' = 1 / (K + 1)`, sufficient decrease against minimality forces a fixed point.
-  set η' : ℝ := 1 / (K + 1)
-  have hη' : 0 < η' := by positivity
-  have hη'K : η' * K ≤ 1 := by
-    rw [one_div_mul_eq_div, div_le_one (by positivity)]
-    linarith
   obtain ⟨v, hv⟩ := hg.exists_ne_top
   have hgx : g x ≠ ⊤ := by
     intro h
     have := hmin v
     rw [h, EReal.coe_add_top, top_le_iff, ← coe_add_toReal hg hv] at this
     exact EReal.coe_ne_top _ this
-  set p := proxGradientStep f g η' x
-  have h := mul_apply_proxGradientStep_sub_le_add (f := f) hg hη' x hgx
-  have hup := hf.le_add_inner_gradient_add x p
-  have hge : f x + (g x).toReal ≤ f p + (g p).toReal := by
-    have := hmin p
-    rwa [← coe_add_toReal hg hgx, ← coe_add_toReal hg (apply_proxGradientStep_ne_top hg hη' x),
-      EReal.coe_le_coe_iff] at this
-  simp only [sub_self, inner_zero_right, norm_zero, mul_zero, add_zero] at h
-  have hup' := mul_le_mul_of_nonneg_left hup (by positivity : 0 ≤ 2 * η')
-  have hK : η' * K * ‖p - x‖ ^ 2 ≤ ‖p - x‖ ^ 2 := mul_le_of_le_one_left (sq_nonneg _) hη'K
-  have hpx : p = x := by
-    have hsq : ‖p - x‖ ^ 2 ≤ 0 := by nlinarith
-    exact sub_eq_zero.1 (norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1
-      (le_antisymm hsq (sq_nonneg _))))
-  -- So `-∇ f x` is a subgradient of `g` at `x`, which makes `x` a fixed point at every step.
-  have hsub := (eq_prox_iff hg hη').1 (hpx.symm.trans (proxGradientStep_def f g η' x))
-  rw [sub_sub_cancel_left, smul_neg, inv_smul_smul₀ hη'.ne'] at hsub
-  rw [proxGradientStep_def, eq_comm, eq_prox_iff hg hη, sub_sub_cancel_left, smul_neg,
-    inv_smul_smul₀ hη.ne']
-  exact hsub
-
-/-- **The fixed points of the proximal gradient step are the minimizers.** For convex `K`-smooth
-`f`, closed proper convex `g` and `0 < η`, `proxGradientStep f g η x = x` exactly when `x`
-minimizes `f + g`. -/
-theorem proxGradientStep_eq_self_iff (hf : LipschitzSmoothWith ℝ K f) (hc : ConvexOn ℝ univ f)
-    (hg : ClosedProperConvex g) (hη : 0 < η) {x : E} :
-    proxGradientStep f g η x = x ↔ ∀ u, (f x : EReal) + g x ≤ f u + g u := by
-  refine ⟨fun hx u ↦ ?_, proxGradientStep_eq_self_of_forall_le hf hg hη⟩
-  -- A fixed point makes `-∇ f x` a subgradient of `g` at `x`.
-  rw [proxGradientStep_def, eq_comm, eq_prox_iff hg hη, sub_sub_cancel_left, smul_neg,
-    inv_smul_smul₀ hη.ne'] at hx
-  by_cases hgu : g u = ⊤
-  · simp [hgu]
-  have hsub := add_le_of_mem_subdifferential (innerₗ E) hx u
-  have hgx := ne_top_of_mem_subdifferential _ hx
-  rw [innerₗ_apply_apply, ← EReal.coe_toReal hgx (hg.ne_bot x),
-    ← EReal.coe_toReal hgu (hg.ne_bot u), ← EReal.coe_add, EReal.coe_le_coe_iff,
-    inner_neg_right, real_inner_comm] at hsub
-  have htan := hc.add_le_of_hasFDerivWithinAt (mem_univ x) (mem_univ u)
-    (hf.differentiable x).hasFDerivAt.hasFDerivWithinAt
-  rw [← inner_gradient_left] at htan
-  rw [← coe_add_toReal hg hgx, ← coe_add_toReal hg hgu, EReal.coe_le_coe_iff]
+  rw [proxGradientStep_eq_self_iff_mem_subdifferential hg hη,
+    mem_subdifferential_iff_forall_toReal_add_le _ hg.ne_bot hgx]
+  intro u hgu
+  -- `(x, g x)` minimizes `(z, t) ↦ f z + t` on the convex epigraph of `g`, so the derivative of
+  -- this map there is nonnegative in the direction of `(u, g u)`.
+  have hmem {z : E} (hz : g z ≠ ⊤) : (z, (g z).toReal) ∈ {p : E × ℝ | g p.1 ≤ p.2} := by
+    simp only [mem_ofPred_eq, EReal.coe_toReal hz (hg.ne_bot z), le_refl]
+  have hmin' : IsMinOn (fun p : E × ℝ ↦ f p.1 + p.2) {p : E × ℝ | g p.1 ≤ p.2}
+      (x, (g x).toReal) := fun p hp ↦ by
+    have h := (hmin p.1).trans (add_le_add_right hp _)
+    rwa [← coe_add_toReal hg hgx, ← EReal.coe_add, EReal.coe_le_coe_iff] at h
+  have hderiv : HasFDerivAt (fun p : E × ℝ ↦ f p.1 + p.2)
+      ((fderiv ℝ f x).comp (ContinuousLinearMap.fst ℝ E ℝ) + ContinuousLinearMap.snd ℝ E ℝ)
+      (x, (g x).toReal) :=
+    (hf.hasFDerivAt.comp _ hasFDerivAt_fst).add hasFDerivAt_snd
+  have h := hmin'.isLocalMinOn.hasFDerivWithinAt_nonneg hderiv.hasFDerivWithinAt
+    (sub_mem_posTangentConeAt_of_segment_subset
+      (hg.convex_epigraph.segment_subset (hmem hgx) (hmem hgu)))
+  simp only [Prod.mk_sub_mk, add_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.coe_fst', ← inner_gradient_left, ContinuousLinearMap.coe_snd'] at h
+  rw [innerₗ_apply_apply, inner_neg_right, real_inner_comm]
   linarith
 
-/-- **The linear rate of proximal gradient descent for strongly convex `f`.** Let `f` be
-`μ`-strongly convex with `0 ≤ μ` and `K`-smooth, `g` closed proper convex, and `xstar` a
-minimizer of `f + g`. For `0 < η` with `η * (μ + K) ≤ 2`, the `k`-th iterate satisfies
-`‖x_k - xstar‖ ^ 2 ≤ (1 - 2 * η * μ * K / (μ + K)) ^ k * ‖x₀ - xstar‖ ^ 2`. -/
+/-- **The fixed points of the proximal gradient step are the minimizers.** For `f` convex and
+differentiable at `x`, closed proper convex `g` and `0 < η`, `proxGradientStep f g η x = x`
+exactly when `x` minimizes `f + g`. -/
+theorem proxGradientStep_eq_self_iff {x : E} (hf : DifferentiableAt ℝ f x)
+    (hc : ConvexOn ℝ univ f) (hg : ClosedProperConvex g) (hη : 0 < η) :
+    proxGradientStep f g η x = x ↔ ∀ u, (f x : EReal) + g x ≤ f u + g u := by
+  refine ⟨fun hx u ↦ ?_, proxGradientStep_eq_self_of_forall_le hf hg hη⟩
+  rw [proxGradientStep_eq_self_iff_mem_subdifferential hg hη] at hx
+  by_cases hgu : g u = ⊤
+  · simp [hgu]
+  have hsub := toReal_add_le_toReal_of_mem_subdifferential (innerₗ E) hx hgu
+  rw [innerₗ_apply_apply, inner_neg_right, real_inner_comm] at hsub
+  have htan := hc.inner_gradient_sub_le hf u
+  rw [← coe_add_toReal hg (ne_top_of_mem_subdifferential _ hx), ← coe_add_toReal hg hgu,
+    EReal.coe_le_coe_iff]
+  linarith
+
+/-- **The proximal gradient step is Lipschitz for strongly convex `f`.** For a differentiable,
+`μ`-strongly convex `f` with `K`-Lipschitz gradient, closed proper convex `g`, `0 < η` and
+`η * (μ + K) ≤ 2`, the proximal gradient step is `(1 - η * μ)`-Lipschitz, where
+`(1 - η * μ).toNNReal` is `max (1 - η * μ) 0`. The modulus `μ` may be any real number. -/
+theorem _root_.StrongConvexOn.lipschitzWith_proxGradientStep (hs : StrongConvexOn univ μ f)
+    (hf : Differentiable ℝ f) (hL : LipschitzWith K (∇ f)) (hg : ClosedProperConvex g)
+    (hη : 0 < η) (hηK : η * (μ + K) ≤ 2) :
+    LipschitzWith (1 - η * μ).toNNReal (proxGradientStep f g η) := by
+  -- The step is the nonexpansive `prox g η` after the gradient step.
+  have hcomp : proxGradientStep f g η = prox g η ∘ gradientStep f η := rfl
+  simpa only [hcomp, one_mul] using
+    (lipschitzWith_prox hg hη).comp (hs.lipschitzWith_gradientStep hf hL hη.le hηK)
+
+/-- **The rate of proximal gradient descent for strongly convex `f`.** Let `f` be `μ`-strongly
+convex with `0 ≤ μ` and `K`-smooth, `g` closed proper convex, and `xstar` a minimizer of `f + g`.
+For `0 < η` with `η * (μ + K) ≤ 2`, the `k`-th iterate satisfies
+`‖x_k - xstar‖ ^ 2 ≤ (1 - 2 * η * μ * K / (μ + K)) ^ k * ‖x₀ - xstar‖ ^ 2`. The factor lies in
+`[0, 1)` when `μ` and `K` are positive, a linear rate; if `μ` or `K` vanishes it equals one. -/
 theorem proxGradient_strongConvex_rate (hμ : 0 ≤ μ) (hs : StrongConvexOn univ μ f)
     (hf : LipschitzSmoothWith ℝ K f) (hg : ClosedProperConvex g) {xstar : E}
     (hmin : ∀ u, (f xstar : EReal) + g xstar ≤ f u + g u) (hη : 0 < η)
     (hηK : η * (μ + K) ≤ 2) (x₀ : E) (k : ℕ) :
     ‖proxGradient f g η x₀ k - xstar‖ ^ 2 ≤
       (1 - 2 * η * μ * K / (μ + K)) ^ k * ‖x₀ - xstar‖ ^ 2 := by
-  -- The step is the nonexpansive `prox g η` after the contracting gradient step.
-  have hcomp : proxGradientStep f g η = prox g η ∘ gradientStep f η :=
-    funext fun x ↦ by rw [Function.comp_apply, proxGradientStep_def, gradientStep_def]
-  have hstep : LipschitzWith (1 - η * μ).toNNReal (proxGradientStep f g η) := by
-    simpa only [hcomp, one_mul] using (lipschitzWith_prox hg hη).comp
-      (hs.lipschitzWith_gradientStep hf.differentiable hf.lipschitzWith_gradient hη.le hηK)
-  have hfix := proxGradientStep_eq_self_of_forall_le hf hg hη hmin
-  have hnorm : ‖proxGradient f g η x₀ k - xstar‖ ≤
-      ((1 - η * μ).toNNReal : ℝ) ^ k * ‖x₀ - xstar‖ := by
-    simpa only [proxGradient_def, Function.iterate_fixed hfix, NNReal.coe_pow] using
-      lipschitzWith_iff_norm_sub_le.mp (hstep.iterate k) x₀ xstar
-  -- For `0 < μ` the difference of the factors is `η * μ ^ 2 * (2 - η * (μ + K)) / (μ + K)`.
-  have hfactor : ((1 - η * μ).toNNReal : ℝ) ^ 2 ≤ 1 - 2 * η * μ * K / (μ + K) := by
-    rw [Real.coe_toNNReal']
-    rcases hμ.eq_or_lt with rfl | hμ
-    · simp
-    rcases le_total (1 - η * μ) 0 with h | h
-    · rw [max_eq_right h]
-      have : 2 * η * μ * K / (μ + K) ≤ 1 := by
-        rw [div_le_one (by positivity)]
-        nlinarith
-      nlinarith
-    · rw [max_eq_left h, le_sub_iff_add_le, ← le_sub_iff_add_le', div_le_iff₀ (by positivity)]
-      nlinarith [mul_le_mul_of_nonneg_left hηK (by positivity : 0 ≤ η * μ ^ 2)]
-  calc ‖proxGradient f g η x₀ k - xstar‖ ^ 2
-      ≤ (((1 - η * μ).toNNReal : ℝ) ^ k * ‖x₀ - xstar‖) ^ 2 :=
-        pow_le_pow_left₀ (norm_nonneg _) hnorm 2
-    _ = (((1 - η * μ).toNNReal : ℝ) ^ 2) ^ k * ‖x₀ - xstar‖ ^ 2 := by ring
-    _ ≤ (1 - 2 * η * μ * K / (μ + K)) ^ k * ‖x₀ - xstar‖ ^ 2 :=
-        mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (sq_nonneg _) hfactor k) (sq_nonneg _)
+  have hstep := hs.lipschitzWith_proxGradientStep hf.differentiable hf.lipschitzWith_gradient hg
+    hη hηK
+  have hfix := proxGradientStep_eq_self_of_forall_le (hf.differentiable xstar) hg hη hmin
+  refine sq_le_pow_mul_sq_of_le_toNNReal_pow_mul hμ hη.le hηK (norm_nonneg _) ?_
+  simpa only [proxGradient_def, Function.iterate_fixed hfix, NNReal.coe_pow] using
+    lipschitzWith_iff_norm_sub_le.mp (hstep.iterate k) x₀ xstar
 
 end TauCeti

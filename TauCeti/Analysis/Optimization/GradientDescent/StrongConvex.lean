@@ -25,7 +25,8 @@ constant `max (1 - η * μ) 0` (`StrongConvexOn.lipschitzWith_gradientStep`), an
 For `0 ≤ μ` and `K`-smooth `f`, `TauCeti.gradientDescent_strongConvex_rate` bounds the
 squared distance to a minimizer under the same step restriction. Its factor per step is
 `1 - 2 * η * μ * K / (μ + K)`. It lies in `[0, 1)` when `η`, `μ` and `K` are all positive
-and equals one if any of them vanishes.
+and equals one if any of them vanishes. `TauCeti.sq_le_pow_mul_sq_of_le_toNNReal_pow_mul` derives
+this squared-distance bound from the distance bound.
 
 Two step sizes give the rates in terms of the condition number `κ = K / μ`, which is defined
 for `0 < μ ≤ K`. For `0 ≤ μ ≤ K` with `0 < K`, the step `2 / (μ + K)` gives
@@ -84,6 +85,26 @@ theorem _root_.StrongConvexOn.norm_gradientDescent_sub_le
   simpa only [gradientDescent_def, Function.iterate_fixed hfix, NNReal.coe_pow] using
     lipschitzWith_iff_norm_sub_le.mp (hstep.iterate k) x₀ xstar
 
+/-- **Squaring a contraction bound.** For `0 ≤ μ`, `0 ≤ η` and `η * (μ + K) ≤ 2`, a bound
+`a ≤ (max (1 - η * μ) 0) ^ k * b` with `0 ≤ a` gives the squared bound
+`a ^ 2 ≤ (1 - 2 * η * μ * K / (μ + K)) ^ k * b ^ 2`. This converts the distance rate of a
+`max (1 - η * μ) 0`-Lipschitz step into the squared-distance rate. -/
+theorem sq_le_pow_mul_sq_of_le_toNNReal_pow_mul {a b : ℝ} {k : ℕ} (hμ : 0 ≤ μ) (hη : 0 ≤ η)
+    (hηK : η * (μ + K) ≤ 2) (ha : 0 ≤ a) (h : a ≤ ((1 - η * μ).toNNReal : ℝ) ^ k * b) :
+    a ^ 2 ≤ (1 - 2 * η * μ * K / (μ + K)) ^ k * b ^ 2 := by
+  -- For μ > 0 the difference of the factors is ημ²(2 - η(μ + K)) / (μ + K).
+  have hfactor : (1 - η * μ) ^ 2 ≤ 1 - 2 * η * μ * K / (μ + K) := by
+    rcases hμ.eq_or_lt with rfl | hμ
+    · simp
+    field_simp
+    linear_combination η * μ ^ 2 * hηK
+  refine (pow_le_pow_left₀ ha h 2).trans ?_
+  rw [mul_pow, pow_right_comm]
+  refine mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (sq_nonneg _) ?_ k) (sq_nonneg _)
+  refine le_trans ?_ hfactor
+  rw [sq_le_sq, NNReal.abs_eq]
+  exact Real.coe_toNNReal_le _
+
 /-- For a `μ`-strongly convex, `K`-smooth function with `0 ≤ μ` and minimizer `xstar`,
 gradient descent with `0 ≤ η` and `η * (μ + K) ≤ 2` bounds the squared distance to `xstar`
 by `(1 - 2 * η * μ * K / (μ + K)) ^ k` times the initial squared distance after `k` steps. -/
@@ -94,20 +115,8 @@ theorem gradientDescent_strongConvex_rate
       (1 - 2 * η * μ * K / (μ + K)) ^ k * ‖x₀ - xstar‖ ^ 2 := by
   have hz := ((isMinOn_univ_iff.mpr hmin).isLocalMin Filter.univ_mem).hasGradientAt_eq_zero
     hf.differentiable.differentiableAt.hasGradientAt
-  have hnorm := hs.norm_gradientDescent_sub_le hf.differentiable hf.lipschitzWith_gradient hz hη
-    hηK x₀ k
-  -- For μ > 0 the difference of the factors is ημ²(2 - η(μ + K)) / (μ + K).
-  have hfactor : (1 - η * μ) ^ 2 ≤ 1 - 2 * η * μ * K / (μ + K) := by
-    rcases hμ.eq_or_lt with rfl | hμ
-    · simp
-    field_simp
-    linear_combination η * μ ^ 2 * hηK
-  refine (pow_le_pow_left₀ (norm_nonneg _) hnorm 2).trans ?_
-  rw [mul_pow, pow_right_comm]
-  refine mul_le_mul_of_nonneg_right (pow_le_pow_left₀ (sq_nonneg _) ?_ k) (sq_nonneg _)
-  refine le_trans ?_ hfactor
-  rw [sq_le_sq, NNReal.abs_eq]
-  exact Real.coe_toNNReal_le _
+  exact sq_le_pow_mul_sq_of_le_toNNReal_pow_mul hμ hη hηK (norm_nonneg _)
+    (hs.norm_gradientDescent_sub_le hf.differentiable hf.lipschitzWith_gradient hz hη hηK x₀ k)
 
 /-- **The rate of gradient descent with step `2 / (μ + K)`.** For a `μ`-strongly convex,
 `K`-smooth function with `0 ≤ μ ≤ K`, `0 < K` and minimizer `xstar`, gradient descent with step
