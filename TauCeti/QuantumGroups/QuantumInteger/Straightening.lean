@@ -87,12 +87,11 @@ theorem pow_succ_mul_of_mul_eq_smul_mul_add (hu : u - u⁻¹ ≠ 0) (hba : b * a
     b ^ (r + 1) * a = u ^ (r + 1) • (a * b ^ (r + 1)) +
       quantumInteger u (r + 1) • (t * b ^ r) := by
   induction r with
-  | zero => simp [hba, quantumInteger_def, div_self hu]
+  | zero => simp [hba, quantumInteger_one hu]
   | succ r ih =>
-    have h1 : quantumInteger u 1 = 1 := by simp [quantumInteger_def, div_self hu]
     have h : quantumInteger u ((r + 1 : ℕ) + 1) =
         u ^ (r + 1) + u⁻¹ * quantumInteger u (r + 1) := by
-      rw [quantumInteger_add, h1, mul_one, zpow_natCast, zpow_neg_one]
+      rw [quantumInteger_add, quantumInteger_one hu, mul_one, zpow_natCast, zpow_neg_one]
       push_cast
       ring
     rw [pow_succ' b (r + 1), mul_assoc, ih, mul_add, mul_smul_comm, mul_smul_comm,
@@ -243,12 +242,15 @@ theorem quantumDividedPower_mul_mul_eq_sum_of_ge (hba : b * a = u • (a * b) + 
     add_comm (n - k) l, mul_comm (n - k),
     ← quantumBinomial_symm u (Nat.le_add_right l (n - k)), Nat.add_sub_cancel_left]
 
-/-- **The two monomials that agree.** -/
+/-- **The two monomials that agree.** If `b a = u a b + t`, `t a = u⁻¹ a t` and `b t = u⁻¹ t b`,
+then `a^(l) b^(l + n) a^(n) = b^(n) a^(l + n) b^(l)`. If the quantum factorial of `l + n` is
+zero, both sides are zero. -/
 theorem quantumDividedPower_mul_mul_quantumDividedPower (hba : b * a = u • (a * b) + t)
-    (hta : t * a = u⁻¹ • (a * t)) (hbt : b * t = u⁻¹ • (t * b)) {l n : ℕ}
-    (h : quantumFactorial u (l + n) ≠ 0) :
+    (hta : t * a = u⁻¹ • (a * t)) (hbt : b * t = u⁻¹ • (t * b)) (l n : ℕ) :
     quantumDividedPower u a l * quantumDividedPower u b (l + n) * quantumDividedPower u a n =
       quantumDividedPower u b n * quantumDividedPower u a (l + n) * quantumDividedPower u b l := by
+  by_cases h : quantumFactorial u (l + n) = 0
+  · simp [quantumDividedPower_def _ _ (l + n), h]
   rw [quantumDividedPower_mul_mul_eq_sum_of_le hba hta hbt (by omega) h h,
     quantumDividedPower_mul_mul_eq_sum_of_ge hba hta hbt (by omega) h h]
   refine sum_congr rfl fun k hk => ?_

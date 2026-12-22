@@ -9,6 +9,8 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Serre
 public import TauCeti.QuantumGroups.QuantumInteger.Straightening
 
 import Mathlib.Tactic.Abel
+import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
+import TauCeti.LinearAlgebra.Matrix.Cartan.EqualSymmetrizer
 
 /-!
 # Divided powers in the half quantum algebra for a pair of roots of type `A₂`
@@ -21,12 +23,10 @@ and `θⱼ`, and
 
 `θᵢ^(l) θⱼ^(l + n) θᵢ^(n) = θⱼ^(n) θᵢ^(l + n) θⱼ^(l)`
 
-if `[l + n]_(qᵢ)! ≠ 0`. The other indices of `D` are arbitrary.
+The other indices of `D` are arbitrary.
 
 ## Main results
 
-* `TauCeti.CartanDatum.ne_of_cartan_eq_neg_one`: `i ≠ j`.
-* `TauCeti.CartanDatum.symmetrizer_eq_of_cartan_eq_neg_one`: `dᵢ = dⱼ`.
 * `TauCeti.QuantizedEnvelopingAlgebra.serreSum_eq_zero_iff_of_cartan_eq_neg_one`: the quantum Serre
   relation for `aᵢⱼ = -1`.
 * `TauCeti.halfGenerator_sub_smul_mul`, `TauCeti.halfGenerator_mul_sub_smul`: the relations of `t`.
@@ -46,13 +46,6 @@ open Finset QuantizedEnvelopingAlgebra
 variable {I X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] {D : CartanDatum I X Y}
   {q : K} {i j : I}
 
-/-- If `aᵢⱼ = aⱼᵢ = -1`, then `dᵢ = dⱼ`. -/
-theorem CartanDatum.symmetrizer_eq_of_cartan_eq_neg_one (hij : D.cartan i j = -1)
-    (hji : D.cartan j i = -1) : D.symmetrizer i = D.symmetrizer j := by
-  have h := D.symmetrizer_mul_cartan i j
-  rw [hij, hji] at h
-  omega
-
 /-- If `aᵢⱼ = -1` and `[2]_(qᵢ)! ≠ 0`, then the quantum Serre relation for `xᵢ` and `xⱼ` is
 `xᵢ² xⱼ - (qᵢ + qᵢ⁻¹) xᵢ xⱼ xᵢ + xⱼ xᵢ² = 0`. -/
 theorem QuantizedEnvelopingAlgebra.serreSum_eq_zero_iff_of_cartan_eq_neg_one {A : Type*} [Ring A]
@@ -64,12 +57,7 @@ theorem QuantizedEnvelopingAlgebra.serreSum_eq_zero_iff_of_cartan_eq_neg_one {A 
   have hu := sub_inv_ne_zero_of_quantumFactorial_ne_zero two_ne_zero hfac
   have h2 : quantumFactorial (q ^ D.symmetrizer i) 2 =
       q ^ D.symmetrizer i + (q ^ D.symmetrizer i)⁻¹ := by
-    have h1 : quantumInteger (q ^ D.symmetrizer i) 1 = 1 := by
-      simp [quantumInteger_def, div_self hu]
-    have h := quantumInteger_add (q ^ D.symmetrizer i) 1 1
-    rw [h1, mul_one, mul_one, zpow_one, zpow_neg_one] at h
-    rw [quantumFactorial_succ, quantumFactorial_succ, quantumFactorial_zero, one_mul, ← h]
-    simp [h1]
+    simp [quantumFactorial_succ, one_add_one_eq_two, quantumInteger_one hu, quantumInteger_two hu]
   have h : quantumFactorial (q ^ D.symmetrizer i) 2 • serreSum D q x i j =
       x i ^ 2 * x j - (q ^ D.symmetrizer i + (q ^ D.symmetrizer i)⁻¹) • (x i * x j * x i) +
         x j * x i ^ 2 := by
@@ -81,13 +69,6 @@ theorem QuantizedEnvelopingAlgebra.serreSum_eq_zero_iff_of_cartan_eq_neg_one {A 
       (quantumDividedPower _ _ 2), quantumFactorial_smul_quantumDividedPower hfac, h2, smul_neg]
     abel
   rw [← h, smul_eq_zero_iff_right hfac]
-
-/-- If `aᵢⱼ = -1`, then `i ≠ j`. -/
-theorem CartanDatum.ne_of_cartan_eq_neg_one (D : CartanDatum I X Y)
-    (hij : D.cartan i j = -1) : i ≠ j := by
-  rintro rfl
-  rw [D.cartan_apply_self] at hij
-  omega
 
 section Half
 
@@ -103,27 +84,33 @@ theorem halfGenerator_sub_smul_mul (hij : D.cartan i j = -1)
     (θ j * θ i - u • (θ i * θ j)) * θ i = u⁻¹ • (θ i * (θ j * θ i - u • (θ i * θ j))) := by
   rw [sub_smul_mul_eq_iff hu, hu']
   exact (serreSum_eq_zero_iff_of_cartan_eq_neg_one hij h2).1 (serreSum_halfGenerator_eq_zero
-    D q (D.ne_of_cartan_eq_neg_one hij) (by rwa [D.serreLength_def, hij]))
+    D q (D.toSymmetrizableDatum.ne_of_cartan_eq_neg_one (by simpa using hij))
+    (by rwa [D.serreLength_def, hij]))
 
 /-- Suppose `aᵢⱼ = aⱼᵢ = -1` and `[2]_(qᵢ)! ≠ 0`, and let `u` be `qᵢ` or `qᵢ⁻¹`, or any `u ≠ 0` with
 `u + u⁻¹ = qᵢ + qᵢ⁻¹`. Then `t = θⱼ θᵢ - u θᵢ θⱼ` satisfies `θⱼ t = u⁻¹ t θⱼ`. -/
 theorem halfGenerator_mul_sub_smul (hij : D.cartan i j = -1) (hji : D.cartan j i = -1)
     (h2 : quantumFactorial qᵢ 2 ≠ 0) {u : K} (hu : u ≠ 0) (hu' : u + u⁻¹ = qᵢ + qᵢ⁻¹) :
     θ j * (θ j * θ i - u • (θ i * θ j)) = u⁻¹ • ((θ j * θ i - u • (θ i * θ j)) * θ j) := by
-  have hd := CartanDatum.symmetrizer_eq_of_cartan_eq_neg_one hij hji
+  have hd : D.symmetrizer i = D.symmetrizer j := by
+    simpa using D.toSymmetrizableDatum.symmetrizer_eq_of_cartan_eq (i := i) (j := j)
+      (by simp [hij, hji]) (by simp [hij])
   rw [mul_sub_smul_eq_iff hu, hu', hd]
   rw [hd] at h2
   exact (serreSum_eq_zero_iff_of_cartan_eq_neg_one hji h2).1 (serreSum_halfGenerator_eq_zero
-    D q (D.ne_of_cartan_eq_neg_one hji) (by rwa [D.serreLength_def, hji]))
+    D q (D.toSymmetrizableDatum.ne_of_cartan_eq_neg_one (by simpa using hji))
+    (by rwa [D.serreLength_def, hji]))
 
-/-- **The two families of monomials in type `A₂` agree on their boundary.** If `aᵢⱼ = aⱼᵢ = -1` and
-`[l + n]_(qᵢ)! ≠ 0`, then `θᵢ^(l) θⱼ^(l + n) θᵢ^(n) = θⱼ^(n) θᵢ^(l + n) θⱼ^(l)`. -/
+/-- **The two families of monomials in type `A₂` agree on their boundary.** If `aᵢⱼ = aⱼᵢ = -1`,
+then `θᵢ^(l) θⱼ^(l + n) θᵢ^(n) = θⱼ^(n) θᵢ^(l + n) θⱼ^(l)`. -/
 theorem quantumDividedPower_halfGenerator_mul_mul (hij : D.cartan i j = -1)
-    (hji : D.cartan j i = -1) {l n : ℕ} (h : quantumFactorial qᵢ (l + n) ≠ 0) :
+    (hji : D.cartan j i = -1) (l n : ℕ) :
     quantumDividedPower qᵢ (θ i) l * quantumDividedPower qᵢ (θ j) (l + n) *
         quantumDividedPower qᵢ (θ i) n =
       quantumDividedPower qᵢ (θ j) n * quantumDividedPower qᵢ (θ i) (l + n) *
         quantumDividedPower qᵢ (θ j) l := by
+  by_cases h : quantumFactorial qᵢ (l + n) = 0
+  · simp [quantumDividedPower_def _ _ (l + n), h]
   rcases Nat.eq_zero_or_pos l with rfl | hl
   · simp
   rcases Nat.eq_zero_or_pos n with rfl | hn
@@ -133,7 +120,7 @@ theorem quantumDividedPower_halfGenerator_mul_mul (hij : D.cartan i j = -1)
     (sub_inv_ne_zero_of_quantumFactorial_ne_zero two_ne_zero h2)
   exact quantumDividedPower_mul_mul_quantumDividedPower (t := θ j * θ i - qᵢ • (θ i * θ j))
     (by abel) (halfGenerator_sub_smul_mul hij h2 hu rfl)
-    (halfGenerator_mul_sub_smul hij hji h2 hu rfl) h
+    (halfGenerator_mul_sub_smul hij hji h2 hu rfl) l n
 
 end Half
 
