@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.LinearAlgebra.Basis.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
-public import Mathlib.NumberTheory.ModularForms.QExpansion
+public import Mathlib.NumberTheory.ModularForms.Petersson
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -25,45 +25,27 @@ open scoped Manifold
 
 public noncomputable section
 
-/-- Every unit-modulus scalar has a unique-useful phase representative in the
-half-open interval [0,1). This is the phase range needed by the cusp untwist. -/
+/-- Every unit-modulus scalar is `exp (-2πiβ)` for some phase `β` in the half-open interval
+`[0, 1)`. This is the phase range needed by the cusp untwist; uniqueness is not asserted. -/
 theorem exists_unit_phase {u : Complex} (hu : norm u = 1) :
     exists beta : Real, 0 <= beta ∧ beta < 1 ∧
       Complex.exp (-(2 * Real.pi * beta) * Complex.I) = u := by
-  have hexp : Complex.exp (Complex.arg u * Complex.I) = u := by
-    calc
-      Complex.exp (Complex.arg u * Complex.I) =
-          norm u * Complex.exp (Complex.arg u * Complex.I) := by
-            rw [hu]
-            simp
-      _ = u := Complex.norm_mul_exp_arg_mul_I u
-  by_cases harg : Complex.arg u <= 0
-  · refine ⟨-Complex.arg u / (2 * Real.pi), ?_, ?_, ?_⟩
-    · exact div_nonneg (neg_nonneg.mpr harg)
-        (le_of_lt (mul_pos (by norm_num) Real.pi_pos))
-    · rw [div_lt_one (mul_pos (by norm_num) Real.pi_pos)]
-      linarith [Complex.neg_pi_lt_arg u, Real.pi_pos]
-    · convert hexp using 1
-      congr 1
-      push_cast
-      field_simp [Real.pi_ne_zero]
-  · have hargpos : 0 < Complex.arg u := lt_of_not_ge harg
-    refine ⟨1 - Complex.arg u / (2 * Real.pi), ?_, ?_, ?_⟩
-    · rw [sub_nonneg, div_le_one (mul_pos (by norm_num) Real.pi_pos)]
-      linarith [Complex.arg_le_pi u, Real.pi_pos]
-    · have hdiv : 0 < Complex.arg u / (2 * Real.pi) :=
-        div_pos hargpos (mul_pos (by norm_num) Real.pi_pos)
-      linarith
-    · have heq :
-          -(2 * (Real.pi : Complex) *
-              ((1 - Complex.arg u / (2 * Real.pi) : Real) : Complex)) *
-              Complex.I =
-            Complex.arg u * Complex.I - 2 * Real.pi * Complex.I := by
+  have hper : Periodic (fun t : Real ↦ Complex.exp (-(2 * Real.pi * t) * Complex.I)) 1 :=
+    fun t ↦ by
+      dsimp only
+      rw [show -(2 * (Real.pi : Complex) * ((t + 1 : Real) : Complex)) * Complex.I =
+          -(2 * Real.pi * t) * Complex.I - 2 * Real.pi * Complex.I by push_cast; ring,
+        Complex.exp_sub, Complex.exp_two_pi_mul_I, div_one]
+  obtain ⟨beta, ⟨hbeta0, hbeta1⟩, hbeta⟩ :=
+    hper.exists_mem_Ico₀ one_pos (-Complex.arg u / (2 * Real.pi))
+  refine ⟨beta, hbeta0, hbeta1, hbeta ▸ ?_⟩
+  calc
+    Complex.exp (-(2 * Real.pi * ((-Complex.arg u / (2 * Real.pi) : Real) : Complex)) *
+        Complex.I) = norm u * Complex.exp (Complex.arg u * Complex.I) := by
+          rw [hu]
           push_cast
           field_simp [Real.pi_ne_zero]
-          ring
-      rw [heq, Complex.exp_sub, Complex.exp_two_pi_mul_I, div_one]
-      exact hexp
+    _ = u := Complex.norm_mul_exp_arg_mul_I u
 
 /-- If a periodic scalar twist vanishes at the cusp, undoing a phase of
 exponent beta < 1 still tends to zero. The scalar q-expansion supplies one
@@ -101,9 +83,7 @@ theorem tendsto_zero_of_phase_untwist
   have hc : 0 < 2 * Real.pi * (1 - beta) / h :=
     div_pos (mul_pos (mul_pos (by norm_num) Real.pi_pos)
       (sub_pos.mpr hbeta)) hh
-  exact hf.trans_tendsto <|
-    (Real.tendsto_exp_atBot.comp
-      (tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.mpr hc))).comp tendsto_comap
+  exact UpperHalfPlane.IsZeroAtImInfty.of_exp_decay ⟨_, hc, hf⟩
 
 /-- A bounded holomorphic scalar with a nontrivial unit phase under a positive
 translation tends to zero at the cusp. -/
@@ -133,18 +113,14 @@ theorem tendsto_zero_of_quasiperiodic_phase
   have hgper : Periodic (g ∘ UpperHalfPlane.ofComplex) h :=
     UpperHalfPlane.periodic_comp_ofComplex hgtrans
   have hdtendsto : Tendsto d atImInfty (nhds 0) := by
-    rw [tendsto_zero_iff_norm_tendsto_zero]
     have hc : 0 < 2 * Real.pi * beta / h :=
       div_pos (mul_pos (mul_pos (by norm_num) Real.pi_pos) hbeta0) hh
     have hnorm : (fun z => norm (d z)) = fun z : UpperHalfPlane =>
         Real.exp (-(2 * Real.pi * beta / h) * z.im) := by
       funext z
       simp [d, Complex.norm_exp, mul_re]
-    rw [hnorm]
-    exact
-      (Real.tendsto_exp_atBot.comp
-        (tendsto_id.const_mul_atTop_of_neg (neg_lt_zero.mpr hc))).comp
-          tendsto_comap
+    exact UpperHalfPlane.IsZeroAtImInfty.of_exp_decay
+      ⟨_, hc, Asymptotics.IsBigO.of_norm_le fun z ↦ (congrFun hnorm z).le⟩
   have hgzero : IsZeroAtImInfty g := by
     exact hdtendsto.zero_mul_isBoundedUnder_le hfbdd.isBoundedUnder_le
   refine tendsto_zero_of_phase_untwist hh hbeta1 (g := g) ?_ hgper hghol

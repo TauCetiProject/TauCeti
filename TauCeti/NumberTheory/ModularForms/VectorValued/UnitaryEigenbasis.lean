@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.NormalOperator
+import TauCeti.Analysis.Normed.Operator.LinearIsometry.Eigenspace
 
 /-!
 # Unitary eigenbases
@@ -36,12 +37,9 @@ theorem exists_orthonormal_eigenbasis_of_linearIsometryEquiv
     simp
   obtain ⟨b, μ, hb⟩ := U.toLinearMap.exists_orthonormalBasis_apply_eq_smul_of_isStarNormal
     (ι := Fin (Module.finrank ℂ V)) (Fintype.card_fin _)
-  refine ⟨b, μ, fun i ↦ ?_, hb⟩
-  calc
-    ‖μ i‖ = ‖μ i • b i‖ := by rw [norm_smul, b.orthonormal.1 i, mul_one]
-    _ = ‖U (b i)‖ := congrArg norm (hb i).symm
-    _ = ‖b i‖ := U.norm_map _
-    _ = 1 := b.orthonormal.1 i
+  refine ⟨b, μ, fun i ↦ U.toLinearIsometry.norm_eq_one_of_hasEigenvalue ?_, hb⟩
+  exact Module.End.hasEigenvalue_of_hasEigenvector
+    ⟨Module.End.mem_eigenspace_iff.2 (hb i), b.orthonormal.ne_zero i⟩
 
 end
 

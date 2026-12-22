@@ -54,22 +54,15 @@ theorem periodic_comp_ofComplex_inv_smul (D : Γ.CuspDatum) (f : ℍ → ℂ)
     Periodic ((fun z : ℍ ↦ f (D.scaling⁻¹ • z)) ∘ ofComplex) D.width := by
   apply UpperHalfPlane.periodic_comp_ofComplex
   intro z
-  have htranslate : D.scaling⁻¹ • (D.width +ᵥ z) =
-      (D.generator : PSL(2, ℝ)) • (D.scaling⁻¹ • z) := by
-    have h : D.scaling • ((D.generator : PSL(2, ℝ)) • (D.scaling⁻¹ • z)) =
-        D.width +ᵥ z := by
-      simpa only [zpow_one, Int.cast_one, one_mul, Subgroup.smul_def, smul_inv_smul] using
-        TauCeti.Subgroup.CuspDatum.scaling_smul_generator_zpow D (1 : ℤ)
-          (D.scaling⁻¹ • z)
-    rw [← h, inv_smul_smul]
-  rw [htranslate]
+  rw [inv_smul_width_vadd]
   simpa only [Subgroup.smul_def] using
     hf ⟨D.generator, D.generator_mem_stabilizer⟩ (D.scaling⁻¹ • z)
 
-/-- Pulling a holomorphic function back by the inverse cusp scaling is holomorphic. -/
-theorem mdifferentiable_inv_smul (D : Γ.CuspDatum) (f : ℍ → ℂ)
-    (hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ) f) :
-    MDifferentiable 𝓘(ℂ) 𝓘(ℂ) fun z : ℍ ↦ f (D.scaling⁻¹ • z) :=
+/-- Pulling a holomorphic function, with values in any complex normed space, back by the inverse
+cusp scaling is holomorphic. -/
+theorem mdifferentiable_inv_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    (D : Γ.CuspDatum) (f : ℍ → E) (hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) f) :
+    MDifferentiable 𝓘(ℂ) 𝓘(ℂ, E) fun z : ℍ ↦ f (D.scaling⁻¹ • z) :=
   hhol.comp <|
     (contMDiff_const_smul (I := 𝓘(ℂ, ℂ)) (n := ∞) D.scaling⁻¹).mdifferentiable (by simp)
 

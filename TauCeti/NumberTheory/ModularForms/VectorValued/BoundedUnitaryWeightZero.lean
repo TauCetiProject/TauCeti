@@ -5,16 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-
 public import Mathlib.Geometry.Manifold.Complex
 public import Mathlib.Analysis.InnerProductSpace.OfNorm
-public import TauCeti.Analysis.Complex.Fuchsian.DirichletDomain.Cofinite
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Manifold
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Actual
-public import TauCeti.NumberTheory.ModularForms.QExpansion.CuspExtension
-public import TauCeti.NumberTheory.ModularForms.VectorValued.Cusp.Vector
-public import TauCeti.NumberTheory.ModularForms.VectorValued.UnitaryEigenbasis
-public import TauCeti.NumberTheory.ModularForms.VectorValued.Cusp.Automorphy
 public import TauCeti.NumberTheory.ModularForms.VectorValued.Cusp.Monodromy
 
 /-!
@@ -49,11 +42,9 @@ theorem bounded_unitary_weight_zero_is_invariant_constant
       _ = F ((γ : SL(2, ℤ)) • UpperHalfPlane.I) := (haut γ _).symm
       _ = v := hv _
   let f : UpperHalfPlane → ℝ := fun z => ‖F z‖
-  have hinv : ∀ g : effectiveGroup G, ∀ z, f (g • z) = f z := by
-    intro g z
-    change ‖F ((g : PSL(2, ℝ)) • z)‖ = ‖F z‖
-    rw [← sl2zToPSL2R_effectiveLift g, UpperHalfPlane.sl2zToPSL2R_smul, haut]
-    exact (ρ (effectiveLift g)).norm_map (F z)
+  have hinv : ∀ g : G.map sl2zToPSL2R, ∀ z, f (g • z) = f z := fun g z ↦
+    G.forall_mem_map_sl2zToPSL2R_apply_smul_eq_iff.2 (fun γ hγ τ ↦
+      (congrArg norm (haut ⟨γ, hγ⟩ τ)).trans ((ρ ⟨γ, hγ⟩).norm_map (F τ))) g g.property z
   have hcont : Continuous f := continuous_norm.comp hol.continuous
   have hcusp := fun C =>
     exists_norm_limit_at_effective_cusp ρ F hol haut hbdd C
@@ -74,8 +65,8 @@ theorem bounded_unitary_weight_zero_is_invariant_constant
     exact ⟨F τ₀, hconst⟩
   · obtain ⟨C, hC⟩ := hCusp
     let H : UpperHalfPlane → V := fun z => F ((D C).scaling⁻¹ • z)
-    have hHhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, V) H := hol.comp <|
-      (contMDiff_const_smul (I := 𝓘(ℂ, ℂ)) (n := ∞) (D C).scaling⁻¹).mdifferentiable (by simp)
+    have hHhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, V) H :=
+      TauCeti.Subgroup.CuspDatum.mdifferentiable_inv_smul (D C) F hol
     have hHconst := eq_const_of_cusp_limit_max (ρ (effectiveLift (D C).generator))
       (D C).width_pos.ne' H (cusp_scaled_translation_automorphy ρ F haut (D C)) hHhol (v C) (hv C)
       fun z ↦ (hinterior _).symm.trans_le ((hC _).trans_eq (hcuspval C))

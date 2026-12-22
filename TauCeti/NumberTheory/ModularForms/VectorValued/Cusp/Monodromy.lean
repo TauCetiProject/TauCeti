@@ -9,7 +9,10 @@ public import TauCeti.NumberTheory.ModularForms.VectorValued.UnitaryEigenbasis
 public import TauCeti.NumberTheory.ModularForms.VectorValued.Cusp.Vector
 public import TauCeti.NumberTheory.ModularForms.VectorValued.Cusp.Automorphy
 public import Mathlib.Geometry.Manifold.Complex
-public import TauCeti.NumberTheory.ModularForms.QExpansion.CuspExtension
+public import TauCeti.Analysis.InnerProductSpace.Orthonormal.Coordinates
+public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Extension
+import TauCeti.NumberTheory.ModularForms.QExpansion.BigO
+import TauCeti.Analysis.Complex.UpperHalfPlane.Cusp.Coordinate
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 
 /-!
@@ -24,22 +27,6 @@ open UpperHalfPlane
 open scoped Manifold InnerProductSpace MatrixGroups ContDiff
 
 public noncomputable section
-
-/-- Coordinates in an orthonormal eigenbasis transform by the corresponding
-eigenvalue. -/
-theorem orthonormal_eigenbasis_repr_map
-    {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
-    (U : V ≃ₗᵢ[ℂ] V)
-    (b : OrthonormalBasis (Fin (Module.finrank ℂ V)) ℂ V)
-    (μ : Fin (Module.finrank ℂ V) → ℂ)
-    (heig : ∀ i, U (b i) = μ i • b i)
-    (x : V) (i : Fin (Module.finrank ℂ V)) :
-    b.repr (U x) i = μ i * b.repr x i := by
-  classical
-  rw [← b.sum_repr x]
-  simp only [map_sum, map_smul, heig]
-  simp [Pi.single_apply, mul_comm]
-
 
 /-- Every orthonormal-basis coordinate of a vector-valued holomorphic map is
 holomorphic. -/
@@ -102,10 +89,8 @@ theorem exists_tendsto_of_quasiperiodic_unit
       simpa [hu1] using htrans z
     have hfper : Function.Periodic (f ∘ UpperHalfPlane.ofComplex) h :=
       UpperHalfPlane.periodic_comp_ofComplex hftrans
-    obtain ⟨F, -, -, -, -, -, hlim, -⟩ :=
-      TauCeti.NumberTheory.ModularForms.exists_scalarCuspExtension
-        hh hfper hfhol hfbdd
-    exact ⟨F 0, hlim⟩
+    exact ⟨_, TauCeti.UpperHalfPlane.tendsto_valueAtInfty hh hfper
+      (UpperHalfPlane.analyticAt_cuspFunction_zero hh hfper hfhol hfbdd)⟩
   · refine ⟨0, tendsto_zero_of_quasiperiodic_phase hh hbetapos hbeta1 ?_
       hfhol hfbdd⟩
     intro z
@@ -133,7 +118,8 @@ theorem exists_tendsto_of_unitary_quasiperiodic
     intro i
     apply exists_tendsto_of_quasiperiodic_unit hh.ne' (hμ i)
     · intro z
-      rw [htrans, orthonormal_eigenbasis_repr_map U b μ heig]
+      rw [htrans]
+      exact b.repr_apply_of_eigenbasis U.toLinearMap heig (H z) i
     · exact mdifferentiable_orthonormalBasis_repr b H hHhol i
     · exact isBoundedAtImInfty_orthonormalBasis_repr b H hHbdd i
   choose L hL using hcoord
@@ -153,8 +139,8 @@ theorem exists_integral_scaled_cusp_vector_limit
     (hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, V) F)
     (haut : ∀ γ : G, ∀ τ, F ((γ : SL(2, ℤ)) • τ) = ρ γ (F τ))
     (hbdd : ∀ g : SL(2, ℤ), ∃ C, ∀ᶠ z in atImInfty, ‖F (g • z)‖ ≤ C)
-    (D : (effectiveGroup G).CuspDatum) :
-    ∃ g : SL(2, ℤ), ∃ E : (effectiveGroup G).CuspDatum,
+    (D : (G.map sl2zToPSL2R).CuspDatum) :
+    ∃ g : SL(2, ℤ), ∃ E : (G.map sl2zToPSL2R).CuspDatum,
       E.cusp = D.cusp ∧ E.cuspOrbit = D.cuspOrbit ∧
       E.scaling = sl2zToPSL2R g ∧
       ∃ v : V, Filter.Tendsto (fun z => F (E.scaling⁻¹ • z)) atImInfty (nhds v) := by
@@ -163,9 +149,7 @@ theorem exists_integral_scaled_cusp_vector_limit
   apply exists_tendsto_of_unitary_quasiperiodic
       (ρ (effectiveLift E.generator)) E.width_pos.ne'
   · exact cusp_scaled_translation_automorphy ρ F haut E
-  · exact hhol.comp <|
-      (contMDiff_const_smul (I := 𝓘(ℂ, ℂ)) (n := ∞) E.scaling⁻¹).mdifferentiable
-        (by simp)
+  · exact TauCeti.Subgroup.CuspDatum.mdifferentiable_inv_smul E F hhol
   · exact isBoundedAtImInfty_inv_integral_scaling hbdd E g hEs
 
 /-- The invariant norm has the native scaling-coordinate limit required by the
@@ -178,8 +162,8 @@ theorem exists_norm_limit_at_effective_cusp
     (hhol : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, V) F)
     (haut : ∀ γ : G, ∀ τ, F ((γ : SL(2, ℤ)) • τ) = ρ γ (F τ))
     (hbdd : ∀ g : SL(2, ℤ), ∃ C, ∀ᶠ z in atImInfty, ‖F (g • z)‖ ≤ C)
-    (C : (effectiveGroup G).CuspOrbit) :
-    ∃ D : (effectiveGroup G).CuspDatum, ∃ v : V, D.cuspOrbit = C ∧
+    (C : (G.map sl2zToPSL2R).CuspOrbit) :
+    ∃ D : (G.map sl2zToPSL2R).CuspDatum, ∃ v : V, D.cuspOrbit = C ∧
       Filter.Tendsto (fun z => F (D.scaling⁻¹ • z)) atImInfty (nhds v) ∧
       Filter.Tendsto (fun z => ‖F z‖)
         (Filter.comap (fun z : UpperHalfPlane => (D.scaling • z).im) Filter.atTop)
@@ -217,22 +201,22 @@ theorem eq_of_periodic_norm_le_cusp_limit {h : ℝ} (hh₀ : h ≠ 0) {φ : Uppe
   have hbdd : IsBoundedAtImInfty φ := by
     rw [UpperHalfPlane.isBoundedAtImInfty_iff]
     exact ⟨‖L‖, 0, fun z _ ↦ hmax z⟩
-  obtain ⟨Φ, -, hΦdiff, -, hΦeq, -, hΦlim, -⟩ :=
-    TauCeti.NumberTheory.ModularForms.exists_scalarCuspExtension hh hper hhol hbdd
-  have hΦ0 : Φ 0 = L := tendsto_nhds_unique hΦlim hlim
+  let Φ := UpperHalfPlane.cuspFunction h φ
+  have hΦdiff : DifferentiableOn ℂ Φ (Metric.ball 0 1) :=
+    UpperHalfPlane.differentiableOn_cuspFunction_ball hh hper hhol hbdd
+  have hΦeq (τ : UpperHalfPlane) : Φ (Function.Periodic.qParam h τ) = φ τ :=
+    UpperHalfPlane.eq_cuspFunction τ hh.ne' hper
+  have hanalytic := UpperHalfPlane.analyticAt_cuspFunction_zero hh hper hhol hbdd
+  have hΦ0 : Φ 0 = L := (UpperHalfPlane.cuspFunction_apply_zero hh hanalytic hper).trans
+    (tendsto_nhds_unique (TauCeti.UpperHalfPlane.tendsto_valueAtInfty hh hper hanalytic) hlim)
   have hΦmax : IsMaxOn (fun q : ℂ => ‖Φ q‖) (Metric.ball 0 1) 0 := by
     intro q hq
     change ‖Φ q‖ ≤ ‖Φ 0‖
     by_cases hq0 : q = 0
     · rw [hq0]
-    · have hqnorm : ‖q‖ < 1 := by
-        simpa only [Metric.mem_ball, dist_zero_right] using hq
-      let τ : UpperHalfPlane :=
-        ⟨Function.Periodic.invQParam h q,
-          Function.Periodic.im_invQParam_pos_of_norm_lt_one hh hqnorm hq0⟩
-      have hqτ : Function.Periodic.qParam h (τ : ℂ) = q :=
-        Function.Periodic.qParam_right_inv hh.ne' hq0
-      rw [← hqτ, hΦeq τ, hΦ0]
+    · obtain ⟨τ, rfl⟩ := (TauCeti.UpperHalfPlane.exists_qParam_eq_iff hh).2
+        ⟨hq0, by simpa only [Metric.mem_ball, dist_zero_right] using hq⟩
+      rw [hΦeq τ, hΦ0]
       exact hmax τ
   have hΦconst := Complex.eq_const_of_exists_max hΦdiff (by simp) hΦmax
   intro z

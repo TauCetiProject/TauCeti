@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Actual
+public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 public import Mathlib.NumberTheory.ModularForms.Cusps
+public import TauCeti.Analysis.Complex.Fuchsian.Cusp.Coordinate
 
 /-!
 # Cusp automorphy
@@ -22,15 +23,14 @@ open scoped MatrixGroups
 
 public noncomputable section
 
-/-- A chosen integral lift in the original subgroup of an element of its
-effective projective image. -/
-def effectiveLift {G : Subgroup SL(2, ℤ)} (g : effectiveGroup G) : G :=
-  ⟨Classical.choose g.property, (Classical.choose_spec g.property).1⟩
+/-- A chosen integral lift in the original subgroup of an element of its projective image: the
+right inverse `Function.surjInv` of the surjection `G → G.map sl2zToPSL2R`. -/
+def effectiveLift {G : Subgroup SL(2, ℤ)} (g : G.map sl2zToPSL2R) : G :=
+  Function.surjInv (sl2zToPSL2R.subgroupMap_surjective G) g
 
-theorem sl2zToPSL2R_effectiveLift {G : Subgroup SL(2, ℤ)}
-    (g : effectiveGroup G) :
+theorem sl2zToPSL2R_effectiveLift {G : Subgroup SL(2, ℤ)} (g : G.map sl2zToPSL2R) :
     sl2zToPSL2R (effectiveLift g : SL(2, ℤ)) = (g : PSL(2, ℝ)) :=
-  (Classical.choose_spec g.property).2
+  congrArg Subtype.val (Function.rightInverse_surjInv (sl2zToPSL2R.subgroupMap_surjective G) g)
 
 /-- In a normalized cusp scaling coordinate, automorphy under the chosen
 integral lift of the primitive cusp generator becomes translation by the
@@ -40,63 +40,28 @@ theorem cusp_scaled_translation_automorphy
     {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V]
     (ρ : G →* (V ≃ₗᵢ[ℂ] V)) (F : ℍ → V)
     (haut : ∀ γ : G, ∀ τ : ℍ, F ((γ : SL(2, ℤ)) • τ) = ρ γ (F τ))
-    (D : (effectiveGroup G).CuspDatum) :
+    (D : (G.map sl2zToPSL2R).CuspDatum) :
     let γ := effectiveLift D.generator
     let H : ℍ → V := fun z => F (D.scaling⁻¹ • z)
     ∀ z, H (D.width +ᵥ z) = ρ γ (H z) := by
-  dsimp only
-  intro z
-  have htransition :=
-    TauCeti.Subgroup.CuspDatum.scaling_smul_generator_zpow D (1 : ℤ)
-      (D.scaling⁻¹ • z)
-  have hcoord :
-      D.scaling⁻¹ • (D.width +ᵥ z) =
-        (D.generator : PSL(2, ℝ)) • (D.scaling⁻¹ • z) := by
-    calc
-      D.scaling⁻¹ • (D.width +ᵥ z) =
-          D.scaling⁻¹ •
-            (D.scaling • (D.generator ^ (1 : ℤ) • (D.scaling⁻¹ • z))) := by
-              rw [htransition]
-              simp
-      _ = (D.generator : PSL(2, ℝ)) • (D.scaling⁻¹ • z) := by
-        simp [Subgroup.smul_def]
-  rw [hcoord, ← sl2zToPSL2R_effectiveLift D.generator,
+  intro γ H z
+  simp only [H, γ]
+  rw [TauCeti.Subgroup.CuspDatum.inv_smul_width_vadd, ← sl2zToPSL2R_effectiveLift D.generator,
     UpperHalfPlane.sl2zToPSL2R_smul]
   exact haut (effectiveLift D.generator) (D.scaling⁻¹ • z)
 
-/-- Every effective modular cusp admits a normalized datum whose scaling is the
-projective image of an integral matrix. -/
+/-- Every cusp of the projective image of a subgroup of `SL(2, ℤ)` admits a normalized datum
+whose scaling is the projective image of an integral matrix. -/
 theorem exists_integral_scaling_cuspDatum
-    {G : Subgroup SL(2, ℤ)} (D : (effectiveGroup G).CuspDatum) :
-    ∃ g : SL(2, ℤ), ∃ E : (effectiveGroup G).CuspDatum,
+    {G : Subgroup SL(2, ℤ)} (D : (G.map sl2zToPSL2R).CuspDatum) :
+    ∃ g : SL(2, ℤ), ∃ E : (G.map sl2zToPSL2R).CuspDatum,
       E.cusp = D.cusp ∧ E.cuspOrbit = D.cuspOrbit ∧
         E.scaling = sl2zToPSL2R g := by
-  let a : SL(2, ℤ) := effectiveLift D.generator
-  have hpar : (mapGL ℝ a).IsParabolic := by
-    have hp := D.isParabolic_generator
-    rw [← sl2zToPSL2R_effectiveLift D.generator,
-      sl2zToPSL2R_apply,
-      Matrix.ProjectiveSpecialLinearGroup.isParabolic_mk_iff] at hp
-    exact hp
-  have hfix : mapGL ℝ a • D.cusp = D.cusp := by
-    calc
-      mapGL ℝ a • D.cusp =
-          sl2zToPSL2R a • D.cusp :=
-        (TauCeti.sl2zToPSL2R_smul_eq_mapGL_smul a D.cusp).symm
-      _ = (D.generator : PSL(2, ℝ)) • D.cusp := by
-        rw [sl2zToPSL2R_effectiveLift D.generator]
-      _ = D.cusp := by
-        exact MulAction.mem_stabilizer_iff.mp D.generator_mem_stabilizer
-  have hc : IsCusp D.cusp 𝒮ℒ :=
-    ⟨mapGL ℝ a, ⟨a, rfl⟩, hpar, hfix⟩
+  have hc : IsCusp D.cusp 𝒮ℒ := (TauCeti.ModularGroup.isCuspPoint_iff_isCusp D.cusp).1
+    (D.isCuspPoint.mono G.map_sl2zToPSL2R_le_range_psl2zToPSL2R)
   obtain ⟨g, hg⟩ := isCusp_SL2Z_iff'.mp hc
   have hσ : sl2zToPSL2R (g⁻¹) • D.cusp = ∞ := by
-    calc
-      sl2zToPSL2R (g⁻¹) • D.cusp =
-          mapGL ℝ (g⁻¹) • D.cusp :=
-        TauCeti.sl2zToPSL2R_smul_eq_mapGL_smul g⁻¹ D.cusp
-      _ = mapGL ℝ (g⁻¹) • (mapGL ℝ g • ∞) := by rw [hg]
-      _ = ∞ := by simp
+    rw [TauCeti.sl2zToPSL2R_smul_eq_mapGL_smul, hg, map_inv, inv_smul_smul]
   obtain ⟨E, hEc, hEs⟩ := D.isCuspPoint.exists_cuspDatum hσ
   refine ⟨g⁻¹, E, hEc, ?_, hEs⟩
   apply (E.cuspOrbit_eq_iff D).2
@@ -108,7 +73,7 @@ integral cusp scaling coordinate. -/
 theorem isBoundedAtImInfty_inv_integral_scaling
     {V : Type*} [NormedAddCommGroup V]
     {F : ℍ → V} (hbdd : ∀ g : SL(2, ℤ), ∃ C, ∀ᶠ z in atImInfty, ‖F (g • z)‖ ≤ C)
-    {G : Subgroup SL(2, ℤ)} (E : (effectiveGroup G).CuspDatum)
+    {G : Subgroup SL(2, ℤ)} (E : (G.map sl2zToPSL2R).CuspDatum)
     (g : SL(2, ℤ)) (hEs : E.scaling = sl2zToPSL2R g) :
     IsBoundedAtImInfty (fun z => F (E.scaling⁻¹ • z)) := by
   obtain ⟨C, hC⟩ := hbdd g⁻¹
