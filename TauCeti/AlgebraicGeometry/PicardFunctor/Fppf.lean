@@ -33,6 +33,9 @@ component, require additional geometric input.
   an additive commutative group;
 * `TauCeti.AlgebraicGeometry.relativePicardAddPresheafMk`: the canonical section represented by
   a line-bundle class;
+* `TauCeti.AlgebraicGeometry.relativePicardGrpPresheaf`: the relative Picard presheaf with values
+  in groups, and `TauCeti.AlgebraicGeometry.relativePicardAddPresheafForgetIso`, which identifies
+  its underlying presheaf of sets with that of the additive one;
 * `TauCeti.AlgebraicGeometry.relativePicardFppfSheaf`: its fppf sheafification;
 * `TauCeti.AlgebraicGeometry.relativePicardToFppfSheaf`: the canonical map from
   `T ↦ Pic(X_T) / Pic(T)` to the relative Picard fppf sheaf;
@@ -75,6 +78,19 @@ equivalence between commutative groups and additive commutative groups. -/
 theorem relativePicardAddPresheaf_eq :
     relativePicardAddPresheaf f = relativePicardPresheaf f ⋙ CommGrpCat.toAddCommGrp := by
   rw [relativePicardAddPresheaf]
+
+/-- The relative Picard presheaf with values in groups, forgetting commutativity. -/
+abbrev relativePicardGrpPresheaf : (Over S)ᵒᵖ ⥤ GrpCat.{u + 1} :=
+  relativePicardPresheaf f ⋙ forget₂ CommGrpCat GrpCat
+
+/-- The additive relative Picard presheaf and the group-valued relative Picard presheaf have the
+same underlying presheaf of sets. -/
+def relativePicardAddPresheafForgetIso :
+    relativePicardAddPresheaf f ⋙ forget AddCommGrpCat ≅
+      relativePicardGrpPresheaf f ⋙ forget GrpCat :=
+  Functor.isoWhiskerRight (eqToIso (relativePicardAddPresheaf_eq f)) _ ≪≫
+    NatIso.ofComponents (fun T ↦ Equiv.toIso
+      (Additive.toMul (α := (relativePicardPresheaf f).obj T))) (fun _ ↦ rfl)
 
 /-- The section of the additive relative Picard presheaf represented by a line-bundle class. -/
 def relativePicardAddPresheafMk (T : (Over S)ᵒᵖ)

@@ -39,17 +39,26 @@ relative dimension the genus, and hence so are the Picard scheme and each of its
 (`smoothOfRelativeDimension_picardScheme_of_isSepClosed`,
 `smoothOfRelativeDimension_picardComponent_of_isSepClosed`).
 
+The covering by translates of a chart follows Milne's construction of the Jacobian, and the
+Jacobian Challenge's construction of the Picard scheme from its cohomology chart; the gluing step is
+`Scheme.LocalRepresentability.isRepresentable_of_translates`, adapted from the latter.
+
 ## References
 
 * S. L. Kleiman, *The Picard scheme*, in *FGA Explained*, Theorem 4.8.
 * [The Stacks Project, Tag 0B95](https://stacks.math.columbia.edu/tag/0B95)
-* J. S. Milne, *Jacobian Varieties*, in *Arithmetic Geometry*.
+* J. S. Milne, *Jacobian Varieties*, in *Arithmetic Geometry*, §4.
+* A. Delaval, J. Xu and S. Xu, [Jacobian Challenge: Group Representability][GroupRepresentability]
+  and [Jacobian Challenge: Representing the Picard cohomology chart by a Hilbert
+  open][ChartRepresentability].
+
+[GroupRepresentability]: https://github.com/frenzymath/Jacobian-Challenge/blob/c4254cce15b3e284a0a3ae1d73936f2ee195d272/Jacobian/AlgebraicGeometry/Group/Representability.lean
+[ChartRepresentability]: https://github.com/frenzymath/Jacobian-Challenge/blob/c4254cce15b3e284a0a3ae1d73936f2ee195d272/Jacobian/AlgebraicGeometry/Picard/ChartRepresentability.lean
 -/
 
 public section
 
 open CategoryTheory Limits Opposite AlgebraicGeometry
-open Module (finrank)
 
 namespace TauCeti.AlgebraicGeometry
 
@@ -61,42 +70,11 @@ section Presheaf
 
 variable {X S : Scheme.{u}} (f : X ⟶ S)
 
-/-- The relative Picard presheaf with values in groups. -/
-private abbrev groupPresheaf : (Over S)ᵒᵖ ⥤ GrpCat.{u + 1} :=
-  relativePicardPresheaf f ⋙ forget₂ CommGrpCat GrpCat
-
-/-- Forgetting the additive or the multiplicative group law gives the same presheaf of sets. -/
-private def addPresheafForgetIso : relativePicardAddPresheaf f ⋙ forget AddCommGrpCat ≅
-    groupPresheaf f ⋙ forget GrpCat :=
-  Functor.isoWhiskerRight (eqToIso (relativePicardAddPresheaf_eq f)) _ ≪≫
-    NatIso.ofComponents (fun T ↦ Equiv.toIso
-      (Additive.toMul (α := (relativePicardPresheaf f).obj T))) (fun _ ↦ rfl)
-
-private theorem small_lineBundleClass (Y : Scheme.{u}) : Small.{u} (LineBundleClass Y) :=
-  small_of_injective (LineBundleClass.unitsH1MulEquiv Y).injective
-
-private theorem small_groupPresheaf :
-    FunctorToTypes.Small.{u} (groupPresheaf f ⋙ forget GrpCat) := fun T ↦
-  have := small_lineBundleClass (pullback T.unop.hom f)
+private theorem small_relativePicardGrpPresheaf :
+    FunctorToTypes.Small.{u} (relativePicardGrpPresheaf f ⋙ forget GrpCat) := fun T ↦
   small_of_surjective (β := (relativePicardPresheaf f).obj T) QuotientGroup.mk_surjective
 
 end Presheaf
-
-section Field
-
-variable {K : Type u} [Field K] {Y : Scheme.{u}} [Y.Over (Spec (.of K))]
-
-/-- Over a field, a line bundle with `h⁰ = 1` and `h¹ = 0` is nonspecial at the point of the
-base. -/
-private theorem rankOneNonspecialLocus_eq_univ_of_field [CompactSpace Y] [QuasiSeparatedSpace Y]
-    (N : InvertibleSheaf Y) (h₀ : finrank K (Scheme.Modules.Cohomology N.obj 0) = 1)
-    (h₁ : Subsingleton (Scheme.Modules.Cohomology N.obj 1)) :
-    N.rankOneNonspecialLocus (Y ↘ Spec (.of K)) = Set.univ := by
-  refine Set.eq_univ_of_forall fun s ↦ (N.mem_rankOneNonspecialLocus_iff _ s).2 ⟨?_, ?_⟩
-  · rw [Scheme.Modules.fiberCohomologyFinrank_eq_finrank_cohomology, h₀]
-  · exact (Scheme.Modules.subsingleton_cohomology_fiber_iff_of_field N.obj s 1).2 h₁
-
-end Field
 
 section Curve
 
@@ -152,7 +130,7 @@ private theorem exists_translate_chart [IsSepClosed k] (K : Type u) [Field K]
   have hloc : relativePicardNonspecialLocus f (T := Over.mk (Spec.map φ))
       (QuotientGroup.mk (LineBundleClass.mk N)) = Set.univ :=
     (relativePicardNonspecialLocus_mk f (T := Over.mk (Spec.map φ)) N).trans
-      (rankOneNonspecialLocus_eq_univ_of_field N h₀ h₁)
+      (N.rankOneNonspecialLocus_eq_univ_of_field h₀ h₁)
   obtain ⟨b, hb⟩ := exists_map_nonspecialDivisorClass_eq k X hloc
   refine ⟨g, b, ?_⟩
   rw [hb, hg]
@@ -170,15 +148,15 @@ private theorem isIso_relativePicardToFppfSheaf_of_isSepClosed [IsSepClosed k] :
     (hasTrivialRigidifiedAutomorphisms_of_universallyClosed f x₀ hx₀)
 
 /-- The relative Picard presheaf, as a presheaf of sets, is its fppf sheafification. -/
-private def groupPresheafForgetIso [IsSepClosed k] : groupPresheaf f ⋙ forget GrpCat ≅
+private def groupPresheafForgetIso [IsSepClosed k] : relativePicardGrpPresheaf f ⋙ forget GrpCat ≅
     (relativePicardFppfSheaf f).obj ⋙ forget AddCommGrpCat :=
   have := isIso_relativePicardToFppfSheaf_of_isSepClosed k X
-  (addPresheafForgetIso f).symm ≪≫
+  (relativePicardAddPresheafForgetIso f).symm ≪≫
     Functor.isoWhiskerRight (asIso (relativePicardToFppfSheaf f)) (forget AddCommGrpCat)
 
 private theorem isSheaf_groupPresheaf [IsSepClosed k] :
     Presheaf.IsSheaf (Scheme.zariskiTopology.over (Spec (.of k)))
-      (groupPresheaf f ⋙ forget GrpCat) := by
+      (relativePicardGrpPresheaf f ⋙ forget GrpCat) := by
   have h := (Presheaf.isSheaf_of_iso_iff (groupPresheafForgetIso k X)).2
     ((Presheaf.isSheaf_iff_isSheaf_forget _ _ (forget AddCommGrpCat)).1
       (relativePicardFppfSheaf f).property)
@@ -189,9 +167,9 @@ private theorem isSheaf_groupPresheaf [IsSepClosed k] :
 /-- **A smooth proper geometrically connected curve over a separably closed field has a Picard
 scheme.** The relative Picard fppf sheaf is representable, in every genus. -/
 instance hasPicardScheme_of_isSepClosed [IsSepClosed k] : HasPicardScheme f := by
-  have := small_groupPresheaf f
-  have hrep : (groupPresheaf f ⋙ forget GrpCat).IsRepresentable :=
-    Scheme.LocalRepresentability.isRepresentable_of_translates (groupPresheaf f)
+  have := small_relativePicardGrpPresheaf f
+  have hrep : (relativePicardGrpPresheaf f ⋙ forget GrpCat).IsRepresentable :=
+    Scheme.LocalRepresentability.isRepresentable_of_translates (relativePicardGrpPresheaf f)
       (isSheaf_groupPresheaf k X) (A := nonspecialDivisorScheme k X) (nonspecialDivisorClass k X)
       (fun _ _ h ↦ map_nonspecialDivisorClass_injective k X _ h)
       (fun _ _ x ↦ (exists_opens_chart k X x).imp fun _ h W _ a ↦ h W a)
@@ -205,7 +183,7 @@ theorem exists_isOpenImmersion_nonspecialDivisorScheme [IsSepClosed k]
     (t : (picardScheme f).left) :
     ∃ ψ : nonspecialDivisorScheme k X ⟶ picardScheme f,
       IsOpenImmersion ψ.left ∧ t ∈ Set.range ψ.left :=
-  Scheme.LocalRepresentability.exists_isOpenImmersion_of_translates (groupPresheaf f)
+  Scheme.LocalRepresentability.exists_isOpenImmersion_of_translates (relativePicardGrpPresheaf f)
     (nonspecialDivisorClass k X)
     (fun _ _ h ↦ map_nonspecialDivisorClass_injective k X _ h)
     (fun _ _ x ↦ (exists_opens_chart k X x).imp fun _ h W _ a ↦ h W a)
@@ -221,9 +199,7 @@ theorem hasPicardComponent_of_isSepClosed [IsSepClosed k] (d : ℤ) : HasPicardC
 /-- The Picard scheme of a smooth proper geometrically connected curve over a separably closed
 field is smooth, of relative dimension the genus. -/
 theorem smoothOfRelativeDimension_picardScheme_of_isSepClosed [IsSepClosed k] :
-    SmoothOfRelativeDimension
-      (finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1))
-      (picardScheme f).hom := by
+    SmoothOfRelativeDimension (X.genus k) (picardScheme f).hom := by
   choose ψ hψ ht using exists_isOpenImmersion_nonspecialDivisorScheme k X
   let 𝒰 : (picardScheme f).left.OpenCover := Scheme.Cover.mkOfCovers (picardScheme f).left
     (fun _ ↦ (nonspecialDivisorScheme k X).left) (fun t ↦ (ψ t).left) (fun t ↦ ⟨t, ht t⟩) hψ
@@ -235,9 +211,7 @@ theorem smoothOfRelativeDimension_picardScheme_of_isSepClosed [IsSepClosed k] :
 over a separably closed field, and in particular its Jacobian, is smooth of relative dimension the
 genus. -/
 theorem smoothOfRelativeDimension_picardComponent_of_isSepClosed [IsSepClosed k] (d : ℤ) :
-    SmoothOfRelativeDimension
-      (finrank k (Scheme.Modules.Cohomology (InvertibleSheaf.trivial X).obj 1))
-      (picardComponent f d).hom := by
+    SmoothOfRelativeDimension (X.genus k) (picardComponent f d).hom := by
   have h := smoothOfRelativeDimension_picardScheme_of_isSepClosed k X
   let e := picardSchemeDegreeLocusIso f (isLocallyConstant_picardSchemeDegree f) d
   rw [← Over.w e.inv]

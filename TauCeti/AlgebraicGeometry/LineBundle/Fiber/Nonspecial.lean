@@ -29,11 +29,12 @@ bundles of degree `g`: the ones on which the Abel map is invertible.
 
 The locus commutes with every base change (`InvertibleSheaf.rankOneNonspecialLocus_pullback`) and
 only depends on the class of `L` modulo line bundles from the base
-(`InvertibleSheaf.rankOneNonspecialLocus_congr`). Suppose now that `S = Spec R` with `R`
-Noetherian and that `f` is proper and flat.
+(`InvertibleSheaf.rankOneNonspecialLocus_congr`). Over a field, it is everything as soon as `L`
+has `h⁰ = 1` and `h¹ = 0` (`InvertibleSheaf.rankOneNonspecialLocus_eq_univ_of_field`). Suppose now
+that `S = Spec R` with `R` Noetherian and that `f` is proper and flat.
 
 * Near a point of the locus, the fibre `H⁰` has dimension at most one and the fibre `H¹` vanishes
-  (`InvertibleSheaf.exists_opens_fiberCohomologyFinrank_lt_two_and_subsingleton`).
+  (`exists_opens_fiberCohomologyFinrank_lt_two_and_subsingleton_cohomology_one_fiber`).
 * If the fibre `H¹` vanishes everywhere, then a fibre with a nonzero section has one which extends
   to `X` (`InvertibleSheaf.exists_pullbackSections_fiberι_ne_zero`).
 * If the locus is all of `S`, then a global section `s` of `L` which is nonzero on every fibre
@@ -47,7 +48,7 @@ There is no hypothesis on `A` in the last two statements.
 ## References
 
 * S. L. Kleiman, *The Picard scheme*, in *FGA Explained*, Theorem 4.8.
-* J. S. Milne, *Jacobian Varieties*, in *Arithmetic Geometry*.
+* J. S. Milne, *Jacobian Varieties*, in *Arithmetic Geometry*, §4.
 -/
 
 public section
@@ -97,22 +98,23 @@ theorem rankOneNonspecialLocus_congr {f : X ⟶ S} {L M : InvertibleSheaf X} (N 
   ext s
   have : Subsingleton (LineBundleClass (Spec (S.residueField s))) :=
     LineBundleClass.subsingleton_spec_of_isLocalRing _
+  -- A class from the base becomes trivial on the fibre, which lies over a field.
+  have hN : LineBundleClass.pullback (f.fiberι s)
+      (LineBundleClass.pullback f (LineBundleClass.mk N)) = 1 := by
+    rw [LineBundleClass.pullback_comp, f.fiber_fac s, ← LineBundleClass.pullback_comp]
+    exact (congrArg _ (Subsingleton.elim _ 1)).trans (LineBundleClass.pullback_one _)
   have hs : LineBundleClass.mk ((pullback (f.fiberι s)).obj L) =
       LineBundleClass.mk ((pullback (f.fiberι s)).obj M) := by
     rw [← LineBundleClass.pullback_mk, ← LineBundleClass.pullback_mk, h,
-      LineBundleClass.pullback_mul, LineBundleClass.pullback_comp, f.fiber_fac s,
-      ← LineBundleClass.pullback_comp,
-      Subsingleton.elim (LineBundleClass.pullback (S.fromSpecResidueField s) _) 1,
-      LineBundleClass.pullback_one, mul_one]
+      LineBundleClass.pullback_mul, hN, mul_one]
   obtain ⟨e⟩ := LineBundleClass.mk_eq_mk_iff.mp hs
+  rw [pullback_obj_obj, pullback_obj_obj] at e
   let _ := f.fiberOverSpecResidueField s
-  let e' : (Scheme.Modules.pullback (f.fiberι s)).obj L.obj ≅
-      (Scheme.Modules.pullback (f.fiberι s)).obj M.obj := e
   have h₀ : fiberCohomologyFinrank L.obj f 0 s = fiberCohomologyFinrank M.obj f 0 s := by
     rw [fiberCohomologyFinrank_def, fiberCohomologyFinrank_def]
-    exact finrank_cohomology_congr _ e' 0
+    exact finrank_cohomology_congr _ e 0
   rw [mem_rankOneNonspecialLocus_iff, mem_rankOneNonspecialLocus_iff, h₀,
-    subsingleton_cohomology_congr e' 1]
+    subsingleton_cohomology_congr e 1]
 
 /-- A line bundle on a proper family with a section which is nonzero on a residue fibre has nonzero
 zeroth cohomology on that fibre. -/
@@ -126,53 +128,47 @@ theorem fiberCohomologyFinrank_zero_pos_of_ne_zero {f : X ⟶ S}
   rw [fiberCohomologyFinrank_def]
   exact (Scheme.Modules.finrank_cohomology_zero_pos_iff_of_isProper _ _).mpr ⟨_, hs⟩
 
+/-- Over a field, a line bundle with `h⁰ = 1` and `h¹ = 0` is rank-one nonspecial at the point of
+the base. -/
+theorem rankOneNonspecialLocus_eq_univ_of_field {K : Type u} [Field K] {Y : Scheme.{u}}
+    [Y.Over (Spec (.of K))] [CompactSpace Y] [QuasiSeparatedSpace Y] (N : InvertibleSheaf Y)
+    (h₀ : finrank K (Cohomology N.obj 0) = 1) (h₁ : Subsingleton (Cohomology N.obj 1)) :
+    N.rankOneNonspecialLocus (Y ↘ Spec (.of K)) = Set.univ := by
+  refine Set.eq_univ_of_forall fun s ↦ (N.mem_rankOneNonspecialLocus_iff _ s).2 ⟨?_, ?_⟩
+  · rw [fiberCohomologyFinrank_eq_finrank_cohomology, h₀]
+  · exact (subsingleton_cohomology_fiber_iff_of_field N.obj s 1).2 h₁
+
 end InvertibleSheaf
 
 section Ring
-
-section
-
-variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
-/-- In a Cartesian square over affine bases, pullback of global sections carries the action of the
-base ring `R` to the action of the base ring `A`. The scalar action uses the carrier over `⊤`,
-definitionally the inverse image of `⊤`. -/
-theorem pullbackSections_base_smul_of_isPullback {A : Type u} [CommRing A] [Algebra R A]
-    {Y : Scheme.{u}} [Y.Over (Spec (.of A))] {j : Y ⟶ X}
-    (H : IsPullback j (Y ↘ Spec (.of A)) (X ↘ Spec (.of R)) (Spec.algebraMap R A))
-    (M : X.Modules) (r : R) (s : Γ(M, ⊤)) :
-    j.pullbackSections M ⊤ (r • s) =
-      HSMul.hSMul (β := Γ((Scheme.Modules.pullback j).obj M, ⊤))
-        (algebraMap R A r) (j.pullbackSections M ⊤ s) := by
-  exact ((j.pullbackSections M ⊤).map_smulₛₗ _ s).trans
-    (congrArg (fun c : Γ(Y, ⊤) ↦ HSMul.hSMul (β := Γ((Scheme.Modules.pullback j).obj M, ⊤))
-      c (j.pullbackSections M ⊤ s)) (appTop_baseRingToGlobalSections_of_isPullback H r))
-
-end
 
 variable {R : Type u} [CommRing R] [IsNoetherianRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
   [IsProper (X ↘ Spec (.of R))] [Flat (X ↘ Spec (.of R))] (L : InvertibleSheaf X)
 
 /-- If the first cohomology of a line bundle vanishes on every residue fibre of a proper flat family
 over a Noetherian ring, its global sections commute with every base change. -/
-theorem InvertibleSheaf.bijective_cohomologyBaseChange_zero_of_subsingleton_fiberι
+theorem
+    InvertibleSheaf.bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber
     (hL : ∀ p : Spec (.of R), Subsingleton
       (Cohomology ((Scheme.Modules.pullback ((X ↘ Spec (.of R)).fiberι p)).obj L.obj) 1))
     {A : Type u} [CommRing A] [Algebra R A] {Y : Scheme.{u}} [Y.Over (Spec (.of A))]
     {j : Y ⟶ X} (H : IsPullback j (Y ↘ Spec (.of A)) (X ↘ Spec (.of R)) (Spec.algebraMap R A)) :
-    Function.Bijective (cohomologyBaseChange H L.obj 0) := by
+    Function.Bijective (cohomologyBaseChange H L.obj 0) :=
   have : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace (X ↘ Spec (.of R))
   have : X.IsSeparated := Scheme.IsSeparated.of_isSeparated (X ↘ Spec (.of R))
-  refine bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber
+  -- The general criterion; the qualified name avoids the recursive reference to this theorem.
+  AlgebraicGeometry.bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber
     L.obj (fun x ↦ L.obj.flat_stalk_over_base R x)
-    (fun n ↦ finite_cohomology_of_isProper R L.obj n) (fun I _ ↦ ?_) H
-  let p : PrimeSpectrum R := ⟨I, inferInstance⟩
-  exact (subsingleton_cohomology_fiber_iff_cohomology_pullback L.obj p 1).mp
-    (hL p)
+    (fun n ↦ finite_cohomology_of_isProper R L.obj n)
+    (fun I _ ↦ (subsingleton_cohomology_fiber_iff_cohomology_pullback L.obj ⟨I, inferInstance⟩
+      1).mp (hL _)) H
+
+namespace InvertibleSheaf
 
 variable {L} in
 /-- Over a Noetherian ring, a section of a line bundle which is rank-one nonspecial on every fibre
 spans the global sections as soon as it is nonzero on every fibre. -/
-private theorem InvertibleSheaf.surjective_toSpanSingleton_of_forall_ne_zero
+private theorem surjective_toSpanSingleton_of_forall_ne_zero
     (hL : L.rankOneNonspecialLocus (X ↘ Spec (.of R)) = Set.univ) {s : Γ(L.obj, ⊤)}
     (hs : ∀ p : Spec (.of R),
       ((X ↘ Spec (.of R)).fiberι p).pullbackSections L.obj ⊤ s ≠ 0) :
@@ -189,7 +185,7 @@ private theorem InvertibleSheaf.surjective_toSpanSingleton_of_forall_ne_zero
     (Limits.pullback f (Spec.algebraMap R K) ↘ Spec (.of K)) f (Spec.algebraMap R K) :=
     IsPullback.of_hasPullback _ _
   let E := globalSectionsBaseChangeLinearEquiv Hp L.obj
-    (L.bijective_cohomologyBaseChange_zero_of_subsingleton_fiberι hL1 Hp)
+    (L.bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber hL1 Hp)
   have h1 : finrank K (K ⊗[R] Γ(L.obj, ⊤)) = 1 := by
     rw [E.finrank_eq, ← (cohomologyZeroBaseLinearEquiv K _ _).finrank_eq]
     exact (fiberCohomologyFinrank_eq_finrank_cohomology_pullback L.obj p 0).symm.trans
@@ -212,7 +208,7 @@ variable {L} in
 /-- Let `L` be a line bundle on a proper flat family over a Noetherian ring `R` which is rank-one
 nonspecial on every fibre. A global section `s` of `L` which is nonzero on every fibre spans the
 global sections of the base change of `L` to every `R`-algebra `A`. -/
-theorem InvertibleSheaf.exists_eq_base_smul_pullbackSections
+theorem exists_eq_base_smul_pullbackSections
     (hL : L.rankOneNonspecialLocus (X ↘ Spec (.of R)) = Set.univ) {s : Γ(L.obj, ⊤)}
     (hs : ∀ p : Spec (.of R),
       ((X ↘ Spec (.of R)).fiberι p).pullbackSections L.obj ⊤ s ≠ 0)
@@ -224,7 +220,7 @@ theorem InvertibleSheaf.exists_eq_base_smul_pullbackSections
   have hL1 (p : Spec (.of R)) :=
     ((L.mem_rankOneNonspecialLocus_iff _ _).mp (hL ▸ Set.mem_univ p)).2
   let E := globalSectionsBaseChangeLinearEquiv H L.obj
-    (L.bijective_cohomologyBaseChange_zero_of_subsingleton_fiberι hL1 H)
+    (L.bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber hL1 H)
   obtain ⟨z, rfl⟩ := E.surjective t
   suffices ∃ a : A, z = a ⊗ₜ[R] s by
     obtain ⟨a, rfl⟩ := this
@@ -232,7 +228,7 @@ theorem InvertibleSheaf.exists_eq_base_smul_pullbackSections
   induction z using TensorProduct.inductionOn with
   | tmul a x =>
     obtain ⟨r, rfl⟩ := InvertibleSheaf.surjective_toSpanSingleton_of_forall_ne_zero hL hs x
-    exact ⟨r • a, by rw [TensorProduct.smul_tmul]; rfl⟩
+    exact ⟨r • a, by rw [LinearMap.toSpanSingleton_apply, TensorProduct.smul_tmul]⟩
   | add x y hx hy =>
     obtain ⟨a, rfl⟩ := hx
     obtain ⟨b, rfl⟩ := hy
@@ -243,7 +239,7 @@ variable {L} in
 nonspecial on every fibre, and `s` a global section of `L` which is nonzero on every fibre. Over
 every `R`-algebra `A`, the zero ideal of `s` is the only zero ideal of a section of the base
 change of `L` which is nonzero on every fibre. -/
-theorem InvertibleSheaf.zeroIdealSheaf_eq_zeroIdealSheaf_pullbackSections
+theorem zeroIdealSheaf_eq_zeroIdealSheaf_pullbackSections
     (hL : L.rankOneNonspecialLocus (X ↘ Spec (.of R)) = Set.univ) {s : Γ(L.obj, ⊤)}
     (hs : ∀ p : Spec (.of R),
       ((X ↘ Spec (.of R)).fiberι p).pullbackSections L.obj ⊤ s ≠ 0)
@@ -281,28 +277,18 @@ variable {L} in
 /-- If the first cohomology of a line bundle vanishes on every residue fibre of a proper flat family
 over a Noetherian ring, then a fibre on which the line bundle has a nonzero section has a nonzero
 section which extends to the whole family. -/
-theorem InvertibleSheaf.exists_pullbackSections_fiberι_ne_zero
+theorem exists_pullbackSections_fiberι_ne_zero
     (hL : ∀ p : Spec (.of R), Subsingleton
       (Cohomology ((Scheme.Modules.pullback ((X ↘ Spec (.of R)).fiberι p)).obj L.obj) 1))
     {p : Spec (.of R)} (hp : 0 < fiberCohomologyFinrank L.obj (X ↘ Spec (.of R)) 0 p) :
-    ∃ s : Γ(L.obj, ⊤), ((X ↘ Spec (.of R)).fiberι p).pullbackSections L.obj ⊤ s ≠ 0 := by
-  let π := X ↘ Spec (.of R)
-  let K := (Spec (.of R)).residueField p
-  let _ := π.fiberOverSpecResidueField p
-  let _ : Algebra R K := (Spec.preimage ((Spec (.of R)).fromSpecResidueField p)).hom.toAlgebra
-  have hmap : Spec.algebraMap R K = (Spec (.of R)).fromSpecResidueField p :=
-    Spec.map_preimage _
-  have H : IsPullback (π.fiberι p) (π.fiber p ↘ Spec (.of K)) π (Spec.algebraMap R K) := by
-    rw [hmap]
-    exact IsPullback.of_hasPullback _ _
-  have : Nontrivial (Cohomology ((Scheme.Modules.pullback (π.fiberι p)).obj L.obj) 0) :=
-    Module.nontrivial_of_finrank_pos ((fiberCohomologyFinrank_def L.obj π 0 p) ▸ hp)
-  exact exists_pullbackSections_ne_zero_of_surjective_cohomologyBaseChange_zero H L.obj
-    (L.bijective_cohomologyBaseChange_zero_of_subsingleton_fiberι hL H).surjective
+    ∃ s : Γ(L.obj, ⊤), ((X ↘ Spec (.of R)).fiberι p).pullbackSections L.obj ⊤ s ≠ 0 :=
+  exists_pullbackSections_fiberι_ne_zero_of_surjective_cohomologyBaseChange_zero L.obj p hp
+    fun H ↦ (L.bijective_cohomologyBaseChange_zero_of_forall_subsingleton_cohomology_one_fiber hL
+      H).surjective
 
 /-- Near a point of the rank-one nonspecial locus, the zeroth cohomology of the fibres has
 dimension at most one and their first cohomology vanishes. -/
-theorem InvertibleSheaf.exists_opens_fiberCohomologyFinrank_lt_two_and_subsingleton
+theorem exists_opens_fiberCohomologyFinrank_lt_two_and_subsingleton_cohomology_one_fiber
     {p : Spec (.of R)} (hp : p ∈ L.rankOneNonspecialLocus (X ↘ Spec (.of R))) :
     ∃ U : (Spec (.of R)).Opens, p ∈ U ∧ ∀ q ∈ U,
       fiberCohomologyFinrank L.obj (X ↘ Spec (.of R)) 0 q < 2 ∧ Subsingleton
@@ -329,6 +315,8 @@ theorem InvertibleSheaf.exists_opens_fiberCohomologyFinrank_lt_two_and_subsingle
   obtain ⟨U, hU, hUo, hpU⟩ := eventually_nhds_iff.mp
     ((husc 0 p 2 (by simpa using hp.1.trans_lt one_lt_two)).and (husc 1 p 1 ((hsub p).mpr hp.2)))
   exact ⟨⟨U, hUo⟩, hpU, fun q hq ↦ ⟨(hU q hq).1, (hsub q).mp (hU q hq).2⟩⟩
+
+end InvertibleSheaf
 
 end Ring
 end TauCeti.AlgebraicGeometry
