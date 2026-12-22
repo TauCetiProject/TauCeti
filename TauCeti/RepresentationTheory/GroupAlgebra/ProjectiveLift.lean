@@ -57,6 +57,8 @@ reduction `𝔽₂[C₂]`, the projective cover of the trivial module.
   with kernel `ϖ X` has base change `k ⊗_O X` equivalent to `T` as a representation, and
   `TauCeti.baseChangeEquivOfReduction_tmul`: the equivalence sends `a ⊗ x` to `a • f x`.
   The underlying bijectivity is `TauCeti.liftBaseChange_reductionLinearMap_bijective`.
+* `TauCeti.exists_irreducible_reduction_residue_of_projective`: the same lift, with the kernel of
+  the reduction map written as `ϖ X` for a uniformizer `ϖ`.
 * `TauCeti.exists_representation_projective_nonempty_equiv_baseChange_ofModule'`: every finitely
   generated projective `k[G]`-module is the reduction of a projective representation of `G` on an
   `O`-lattice.
@@ -289,6 +291,30 @@ open scoped _root_.MonoidAlgebra
 variable {O G : Type*} [CommRing O] [IsDomain O] [IsDiscreteValuationRing O]
   [IsAdicComplete (IsLocalRing.maximalIdeal O) O] [Monoid G] [Finite G]
 
+/-- **A projective `k[G]`-module is the reduction of a projective lattice.** For a complete
+discrete valuation ring `O` with residue field `k` and a finite group `G`, every finitely generated
+projective `k[G]`-module `Y` is `X ⧸ ϖ X` for a uniformizer `ϖ` and an `O[G]`-submodule `X` of
+`O[G]ⁿ` that is projective over `O[G]` and finite over `O`: there is a surjective semilinear map
+`f : X → Y` whose kernel is `ϖ X`. This is
+`TauCeti.exists_projective_reduction_residue_of_projective` with the kernel written through a
+uniformizer, the form taken by `TauCeti.baseChangeEquivOfReduction`. -/
+theorem exists_irreducible_reduction_residue_of_projective
+    (Y : Type*) [AddCommGroup Y] [Module (IsLocalRing.ResidueField O)[G] Y]
+    [Module.Finite (IsLocalRing.ResidueField O)[G] Y]
+    [Module.Projective (IsLocalRing.ResidueField O)[G] Y] :
+    ∃ ϖ : O, Irreducible ϖ ∧ ∃ (n : ℕ) (X : Submodule O[G] (Fin n → O[G])),
+      Module.Finite O X ∧ Module.Projective O[G] X ∧
+      ∃ f : X →ₛₗ[MonoidAlgebra.mapRingHom G (IsLocalRing.residue O)] Y,
+        Function.Surjective f ∧ ∀ x, f x = 0 ↔ x ∈ Ideal.span {ϖ} • (⊤ : Submodule O X) := by
+  obtain ⟨n, X, _, hXp, f, hf, hfker⟩ :=
+    exists_projective_reduction_residue_of_projective (O := O) (G := G) (Y := Y)
+  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
+  refine ⟨ϖ, hϖ, n, X, .trans O[G] X, hXp, f, hf, fun x ↦ ?_⟩
+  rw [hfker, MonoidAlgebra.ker_mapRingHom_eq_span_algebraMap
+      (by rw [IsLocalRing.ker_residue, hϖ.maximalIdeal_eq]),
+    Submodule.mem_span_algebraMap_smul_iff, Submodule.mem_span_singleton_smul_top_iff]
+  simp
+
 /-- **Projective `k[G]`-modules lift to `O`-lattices.** For a complete discrete valuation ring `O`
 with residue field `k` and a finite group `G`, every finitely generated projective `k[G]`-module
 `Y` is the reduction `k ⊗_O W` of a representation `ρ` of `G` on a free `O`-module `W` of finite
@@ -304,20 +330,13 @@ theorem exists_representation_projective_nonempty_equiv_baseChange_ofModule'
       Module.Free O W ∧ Module.Finite O W ∧ Module.Projective O[G] ρ.asModule ∧
       Nonempty ((_root_.Representation.baseChange (IsLocalRing.ResidueField O) ρ).Equiv
         (_root_.Representation.ofModule' (k := IsLocalRing.ResidueField O) (G := G) Y)) := by
-  obtain ⟨n, X, _, hXp, f, hf, hfker⟩ :=
-    exists_projective_reduction_residue_of_projective (O := O) (G := G) (Y := Y)
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
-  have hfker' (x : X) : f x = 0 ↔ x ∈ Ideal.span {ϖ} • (⊤ : Submodule O X) := by
-    rw [hfker, MonoidAlgebra.ker_mapRingHom_eq_span_algebraMap
-        (by rw [IsLocalRing.ker_residue, hϖ.maximalIdeal_eq]),
-      Submodule.mem_span_algebraMap_smul_iff, Submodule.mem_span_singleton_smul_top_iff]
-    simp
-  have : Module.Finite O X := .trans O[G] X
+  obtain ⟨ϖ, hϖ, n, X, _, hXp, f, hf, hfker⟩ :=
+    exists_irreducible_reduction_residue_of_projective (O := O) (G := G) Y
   let _ : Module O Y := Module.compHom Y (algebraMap O (IsLocalRing.ResidueField O))
   have : IsScalarTower O (IsLocalRing.ResidueField O) Y := IsScalarTower.of_compHom _ _ _
   exact ⟨n, X, _root_.Representation.ofModule' (k := O) (G := G) X, inferInstance, inferInstance,
     .of_equiv (Representation.ofModule'AsModuleEquiv X).symm,
-    ⟨baseChangeEquivOfReduction hf hfker' ((IsLocalRing.mem_maximalIdeal ϖ).mpr hϖ.not_isUnit)⟩⟩
+    ⟨baseChangeEquivOfReduction hf hfker ((IsLocalRing.mem_maximalIdeal ϖ).mpr hϖ.not_isUnit)⟩⟩
 
 end Lattice
 

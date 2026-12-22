@@ -90,15 +90,8 @@ theorem exists_representation_and_baseChange_isSimpleModule_and_nonempty_linearE
     ⟨fun h ↦ hpH ((CharP.cast_eq_zero_iff _ p _).mp h)⟩
   have : Module.Finite (IsLocalRing.ResidueField O)[H] T := inferInstance
   have := Module.projective_of_isSemisimpleRing (IsLocalRing.ResidueField O)[H] T
-  obtain ⟨n, X, hXf, -, f, hf, hfker⟩ :=
-    TauCeti.exists_projective_reduction_residue_of_projective (O := O) (G := H) (Y := T)
-  obtain ⟨ϖ, hϖ⟩ := IsDiscreteValuationRing.exists_irreducible O
-  have hfker' (x : X) : f x = 0 ↔ x ∈ Ideal.span {ϖ} • (⊤ : Submodule O X) := by
-    rw [hfker, TauCeti.MonoidAlgebra.ker_mapRingHom_eq_span_algebraMap
-        (by rw [IsLocalRing.ker_residue, hϖ.maximalIdeal_eq]),
-      Submodule.mem_span_algebraMap_smul_iff, Submodule.mem_span_singleton_smul_top_iff]
-    simp
-  have : Module.Finite O X := .trans O[H] X
+  obtain ⟨ϖ, hϖ, n, X, _, -, f, hf, hfker'⟩ :=
+    TauCeti.exists_irreducible_reduction_residue_of_projective (O := O) (G := H) T
   have := IsSimpleModule.nontrivial (IsLocalRing.ResidueField O)[H] T
   have : Nontrivial X := hf.nontrivial
   refine ⟨X, inferInstance, inferInstance, Representation.ofModule' (k := O) (G := H) X,

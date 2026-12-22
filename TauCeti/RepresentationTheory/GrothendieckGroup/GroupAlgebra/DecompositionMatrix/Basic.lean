@@ -132,10 +132,18 @@ theorem decompositionMatrix_eq_finrank_of_isPGroup {G : Type u} [Group G] [Finit
     jordanHolderCoordinate_of,
     jordanHolderMultiplicity_eq_one_of_isSimpleModule_of_linearEquiv _ e.symm, reductionK0_def,
     finrankK0_of, Nat.cast_one, smul_eq_mul, mul_one]
-  exact congrArg _ ((congrArg (@Module.finrank _ _ _ _) (Module.ext_of_isScalarTower
-    (S := (IsLocalRing.ResidueField O)[G]) _ _
-    (ModuleCat.isScalarTower_of_algebra_moduleCat _) inferInstance)).trans
-    ((Representation.baseChange _ (ρ c)).asModuleEquiv.finrank_eq.trans Module.finrank_baseChange))
+  -- The left side is the `k`-rank of `k ⊗_O L c` for the `k`-module structure that `ModuleCat`
+  -- derives from the `k[G]`-action (`ModuleCat.moduleOfAlgebraModule`), not the one of the scalar
+  -- extension. Both make `k → k[G] → k ⊗_O L c` a scalar tower, so they are equal.
+  have hinst := Module.ext_of_isScalarTower (S := (IsLocalRing.ResidueField O)[G])
+    (M := (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule)
+    (ModuleCat.moduleOfAlgebraModule (FGModuleCat.of (IsLocalRing.ResidueField O)[G]
+      (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule).obj) inferInstance
+    (ModuleCat.isScalarTower_of_algebra_moduleCat (k := IsLocalRing.ResidueField O)
+      (FGModuleCat.of (IsLocalRing.ResidueField O)[G]
+        (Representation.baseChange (IsLocalRing.ResidueField O) (ρ c)).asModule).obj) inferInstance
+  rw [hinst, (Representation.baseChange _ (ρ c)).asModuleEquiv.finrank_eq,
+    Module.finrank_baseChange]
 
 omit [∀ i, IsSimpleModule (IsLocalRing.ResidueField O)[G] (S i)] in
 /-- For a finite `p`-group in residue characteristic `p`, every entry of `Dᵀ D` is the sum of the
@@ -143,7 +151,7 @@ squares of the ranks of the lattices. When the `K ⊗_O L c` are the irreducible
 over a splitting field `K` this is `|G|`, the Cartan invariant of the local algebra `k[G]`.
 Without the splitting hypothesis it can differ: the three irreducible `ℚ₂[C₄]`-modules have
 dimensions `1, 1, 2`, and `1 + 1 + 4 = 6 ≠ 4`. -/
-theorem transpose_mul_decompositionMatrix_of_isPGroup [Fintype κ] {G : Type u} [Group G]
+theorem transpose_mul_decompositionMatrix_apply_of_isPGroup [Fintype κ] {G : Type u} [Group G]
     [Finite G] (ρ : ∀ c, Representation O G (L c)) [∀ c, Module.Free O (L c)]
     (S : ι → FGModuleCat.{u} (IsLocalRing.ResidueField O)[G])
     [∀ i, IsSimpleModule (IsLocalRing.ResidueField O)[G] (S i)]

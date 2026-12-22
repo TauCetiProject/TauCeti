@@ -110,15 +110,17 @@ theorem finrank_linearMap_eq_sum_jordanHolderMultiplicity_mul (Q M : Type u) [Ad
     ((simpleClassBasis S hSnoniso hSexhaustive).sum_repr (ExactK0.of (FGModuleCat.of A M)))
   simp only [map_sum, map_zsmul, simpleClassBasis_repr_apply, simpleClassBasis_apply,
     projectiveExtEuler_of_of, jordanHolderCoordinate_of, smul_eq_mul] at h
+  -- `h` uses the `k`-module structures that `ModuleCat` derives from the `A`-actions on `M` and
+  -- on the `S i` (`ModuleCat.moduleOfAlgebraModule`), while the statement uses the given ones.
+  -- Both make `k → A → -` a scalar tower, so `Module.ext_of_isScalarTower` identifies them.
+  obtain rfl : ‹Module k M› = ModuleCat.moduleOfAlgebraModule (ModuleCat.of A M) :=
+    Module.ext_of_isScalarTower (S := A) _ _ inferInstance
+      (ModuleCat.isScalarTower_of_algebra_moduleCat (k := k) (ModuleCat.of A M))
+  obtain rfl : ‹∀ i, Module k (S i)› = fun i ↦ ModuleCat.moduleOfAlgebraModule (S i).obj :=
+    funext fun i ↦ Module.ext_of_isScalarTower (S := A) _ _ inferInstance
+      (ModuleCat.isScalarTower_of_algebra_moduleCat (k := k) (S i).obj)
   refine Nat.cast_injective (R := ℤ) ?_
   push_cast
-  refine ((congrArg _ ?_).trans h.symm).trans
-    (Finset.sum_congr rfl fun i _ ↦ congrArg _ (congrArg _ ?_))
-  · congr!
-    exact Module.ext_of_isScalarTower _ _ inferInstance
-      (ModuleCat.isScalarTower_of_algebra_moduleCat (ModuleCat.of A M))
-  · congr!
-    exact Module.ext_of_isScalarTower _ _
-      (ModuleCat.isScalarTower_of_algebra_moduleCat (S i).obj) inferInstance
+  exact h.symm
 
 end TauCeti
