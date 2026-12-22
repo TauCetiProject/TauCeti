@@ -35,8 +35,10 @@ monotone and antitone changes of time (`HasIndepIncrements.comp_monotone`,
 `HasIndepIncrements.comp_antitone`; the latter reverses time, as in the duality of a Lévy process
 with its reversal). Also
 `HasIndepIncrements.identDistrib_shift` gives the path law of a centered deterministic shift
-under fixed-shift stationarity of increment laws. `HasIndepIncrements.identDistrib_nat`
-gives full path-law uniqueness for nondecreasing natural-valued count processes, and
+under fixed-shift stationarity of increment laws, and stationary increment laws alone force a
+process to start at zero almost surely (`eval_zero_ae_eq_zero_of_identDistrib_sub`).
+`HasIndepIncrements.identDistrib_nat` gives full path-law uniqueness for nondecreasing
+natural-valued count processes, and
 `HasIndepIncrements.const_mul` multiplies any natural-valued process by a constant, with no
 monotonicity hypothesis.
 
@@ -509,6 +511,19 @@ theorem HasIndepIncrements.identDistrib_nat {T Ω Ω' : Type*} [LinearOrder T] [
   simpa only [Function.comp_def, Int.toNat_natCast] using
     hdist.comp (Measurable.of_eval fun _ ↦
       (measurable_of_countable Int.toNat).comp (measurable_pi_apply _))
+
+/-- **Stationary increments start at zero.** If every increment `X (s + t) - X s` has the law of
+`X t`, then `X 0 = 0` almost surely: at `s = t = 0` the law of `X 0` is that of `X 0 - X 0 = 0`.
+The values only need `x - x = 0`, which covers groups and truncated subtraction on `ℕ`. -/
+theorem eval_zero_ae_eq_zero_of_identDistrib_sub {T Ω E : Type*} [AddZeroClass T]
+    [MeasurableSpace Ω] [MeasurableSpace E] [Zero E] [Sub E] [MeasurableSingletonClass E]
+    {P : Measure Ω} {X : T → Ω → E} (hsub : ∀ x : E, x - x = 0)
+    (hstat : ∀ s t, IdentDistrib (fun ω ↦ X (s + t) ω - X s ω) (X t) P P) :
+    ∀ᵐ ω ∂P, X 0 ω = 0 := by
+  have h := (hstat 0 0).measure_mem_eq (measurableSet_singleton (0 : E)).compl
+  simp only [add_zero, hsub, Set.preimage, mem_compl_iff, mem_singleton_iff, not_true_eq_false,
+    ofPred_false, measure_empty] at h
+  exact ae_iff.2 h.symm
 
 /-- A measurable process starting at zero with independent increments has its original full
 path law after shifting time by `t` and subtracting its current value, provided its increment
