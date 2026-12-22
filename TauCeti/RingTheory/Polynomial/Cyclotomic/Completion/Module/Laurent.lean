@@ -33,6 +33,7 @@ over the Laurent map `R[q,q⁻¹] → R[q]^S` of the completed ring, and is natu
   `TauCeti.CycloCompletionModule.fromLaurent_smul`: its values on pure tensors, and its
   semilinearity over the Laurent map of `R[q]^S`.
 * `TauCeti.CycloCompletionModule.map_fromLaurent`: naturality in the module.
+* `TauCeti.CycloCompletionModule.restrict_fromLaurent`: compatibility with order restriction.
 
 ## References
 
@@ -48,7 +49,7 @@ namespace TauCeti.CycloCompletionModule
 
 open PolyFamilyLimitModule
 
-variable {R : Type*} [CommRing R] {S : Set ℕ} {M : Type*} [AddCommGroup M] [Module R M]
+variable {R : Type*} [CommRing R] {S U : Set ℕ} {M : Type*} [AddCommGroup M] [Module R M]
 
 /-- Every power of `q` acts invertibly on `M[q]^S`. -/
 theorem isUnit_algebraMap_X_pow (n : ℕ) :
@@ -77,6 +78,7 @@ theorem fromLaurent_toLaurent (v : PolynomialModule R M) :
   IsLocalizedModule.lift_apply _ _ _ _ _
 
 /-- The Laurent map sends `p ⊗ m` to the image of `p` in `R[q]^S` acting on the constant `m`. -/
+@[simp]
 theorem fromLaurent_tmul (p : R[T;T⁻¹]) (m : M) :
     fromLaurent R S M (p ⊗ₜ m) =
       CycloCompletion.fromLaurent R S p • of _ _ (PolynomialModule.single R 0 m) := by
@@ -94,6 +96,7 @@ theorem fromLaurent_tmul (p : R[T;T⁻¹]) (m : M) :
   simp [mul_comm]
 
 /-- The Laurent map is semilinear over the Laurent map `R[q,q⁻¹] → R[q]^S` of the completed ring. -/
+@[simp]
 theorem fromLaurent_smul (p : R[T;T⁻¹]) (x : R[T;T⁻¹] ⊗[R] M) :
     fromLaurent R S M (p • x) = CycloCompletion.fromLaurent R S p • fromLaurent R S M x := by
   induction x with
@@ -110,6 +113,7 @@ theorem eq_fromLaurent {ψ : R[T;T⁻¹] ⊗[R] M →ₗ[R[X]] CycloCompletionMo
 
 /-- The Laurent map is natural: it commutes with the maps induced by an `R`-linear map
 `φ : M → M'`. -/
+@[simp]
 theorem map_fromLaurent {M' : Type*} [AddCommGroup M'] [Module R M'] (φ : M →ₗ[R] M')
     (x : R[T;T⁻¹] ⊗[R] M) :
     map φ (fromLaurent R S M x) =
@@ -118,5 +122,14 @@ theorem map_fromLaurent {M' : Type*} [AddCommGroup M'] [Module R M'] (φ : M →
   | add x y hx hy => rw [map_add, map_add, hx, hy, map_add, map_add]
   | tmul a m => rw [LinearMap.lTensor_tmul, fromLaurent_tmul, fromLaurent_tmul, map_smul,
       map_of, PolynomialModule.map_single]
+
+/-- Order restriction commutes with the Laurent maps. -/
+@[simp]
+theorem restrict_fromLaurent (hUS : U ⊆ S) (x : R[T;T⁻¹] ⊗[R] M) :
+    restrict hUS (fromLaurent R S M x) = fromLaurent R U M x := by
+  induction x with
+  | add x y hx hy => rw [map_add, map_add, hx, hy, map_add]
+  | tmul a m => rw [fromLaurent_tmul, fromLaurent_tmul, map_smulₛₗ, restrict_of,
+      AlgHom.coe_toRingHom, CycloCompletion.restrict_fromLaurent]
 
 end TauCeti.CycloCompletionModule

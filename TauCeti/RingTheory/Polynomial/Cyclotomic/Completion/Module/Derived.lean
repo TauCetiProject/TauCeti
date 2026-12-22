@@ -49,7 +49,8 @@ The comparison is special to polynomial coefficients. On the module `𝔽₂` wi
   `M[q]^{ℕ_{>0}}`.
 * `TauCeti.CycloCompletionModule.laurentIso R M`: the derived Habiro completion of `M[q,q⁻¹]` is
   `M[q]^{ℕ_{>0}}`.
-* `TauCeti.CycloCompletionModule.homologyZeroLaurentIso R M`: the induced isomorphism on cohomology
+* `TauCeti.CycloCompletionModule.homologyZeroPolynomialIso R M`,
+  `TauCeti.CycloCompletionModule.homologyZeroLaurentIso R M`: the induced isomorphisms on cohomology
   in degree zero.
 
 ## Main results
@@ -61,11 +62,15 @@ The comparison is special to polynomial coefficients. On the module `𝔽₂` wi
 * `TauCeti.CycloCompletionModule.map_toLaurent_comp_laurentIso_hom`: the two comparisons agree.
 * `TauCeti.CycloCompletionModule.map_mapLinear_comp_polynomialIso_hom`,
   `TauCeti.CycloCompletionModule.map_lTensor_comp_laurentIso_hom`: naturality in `M`.
+* `TauCeti.CycloCompletionModule.derivedCompletionAtUnit_app_comp_polynomialIso_hom_comp_projHom`,
+  `TauCeti.CycloCompletionModule.derivedCompletionAtUnit_app_comp_laurentIso_hom_comp_projHom`:
+  compatibility with the projections to `M[q]/f M[q]`.
 * `TauCeti.CycloCompletionModule.eq_polynomialIso_hom_comp_projHom`,
-  `TauCeti.CycloCompletionModule.eq_laurentIso_hom_comp_projHom`: compatibility with the projections
-  to `M[q]/f M[q]`.
-* `TauCeti.CycloCompletionModule.isZero_homology_derivedCompletionAt_laurent`: the derived Habiro
-  completion of `M[q,q⁻¹]` has no cohomology outside degree zero.
+  `TauCeti.CycloCompletionModule.eq_laurentIso_hom_comp_projHom`: the comparisons followed by these
+  projections are determined by their composites with the unit.
+* `TauCeti.CycloCompletionModule.isZero_homology_derivedCompletionAt_polynomial`,
+  `TauCeti.CycloCompletionModule.isZero_homology_derivedCompletionAt_laurent`: the derived Habiro
+  completions of `M[q]` and `M[q,q⁻¹]` have no cohomology outside degree zero.
 
 ## References
 
@@ -283,8 +288,26 @@ theorem derivedCompleteAt_singleFunctor_obj_quotient :
   exact isHabiroComplete_quotient f
 
 /-- **Compatibility with the finite projections.** The comparison for `M[q]` followed by the
-projection `M[q]^{ℕ_{>0}} → M[q]/f M[q]` is the only map on the derived Habiro completion that
-extends the quotient map `M[q] → M[q]/f M[q]`. -/
+projection `M[q]^{ℕ_{>0}} → M[q]/f M[q]` extends the quotient map `M[q] → M[q]/f M[q]`. -/
+theorem derivedCompletionAtUnit_app_comp_polynomialIso_hom_comp_projHom :
+    (derivedCompletionAtUnit (xPowSubOneSubmonoid R)).app _ ≫ (polynomialIso R M).hom ≫
+        (singleFunctor (ModuleCat.{u} R[X]) 0).map (projHom R M f) =
+      (singleFunctor (ModuleCat.{u} R[X]) 0).map (ModuleCat.ofHom (Submodule.mkQ _)) := by
+  rw [derivedCompletionAtUnit_app_comp_polynomialIso_hom_assoc, ← Functor.map_comp]
+  exact congrArg _ (ModuleCat.hom_ext (LinearMap.ext fun v ↦ proj_of f v))
+
+/-- **Compatibility with the finite projections.** The comparison for `M[q,q⁻¹]` followed by the
+projection `M[q]^{ℕ_{>0}} → M[q]/f M[q]` extends the map `M[q,q⁻¹] → M[q]/f M[q]` obtained from the
+Laurent map. -/
+theorem derivedCompletionAtUnit_app_comp_laurentIso_hom_comp_projHom :
+    (derivedCompletionAtUnit (xPowSubOneSubmonoid R)).app _ ≫ (laurentIso R M).hom ≫
+        (singleFunctor (ModuleCat.{u} R[X]) 0).map (projHom R M f) =
+      (singleFunctor (ModuleCat.{u} R[X]) 0).map (fromLaurentHom R M ≫ projHom R M f) := by
+  rw [derivedCompletionAtUnit_app_comp_laurentIso_hom_assoc, ← Functor.map_comp]
+
+/-- **Uniqueness of the finite projections.** Any map on the derived Habiro completion of `M[q]`
+that extends the quotient map `M[q] → M[q]/f M[q]` equals the comparison followed by the projection
+`M[q]^{ℕ_{>0}} → M[q]/f M[q]`. -/
 theorem eq_polynomialIso_hom_comp_projHom
     {g : (derivedCompletionAt (xPowSubOneSubmonoid R)).obj
         ((singleFunctor (ModuleCat.{u} R[X]) 0).obj (.of R[X] (PolynomialModule R M))) ⟶
@@ -292,16 +315,14 @@ theorem eq_polynomialIso_hom_comp_projHom
         (Ideal.span {(f : R[X])} • ⊤ : Submodule R[X] (PolynomialModule R M))))}
     (hg : (derivedCompletionAtUnit (xPowSubOneSubmonoid R)).app _ ≫ g =
       (singleFunctor (ModuleCat.{u} R[X]) 0).map (ModuleCat.ofHom (Submodule.mkQ _))) :
-    g = (polynomialIso R M).hom ≫ (singleFunctor (ModuleCat.{u} R[X]) 0).map (projHom R M f) := by
-  refine (derivedCompleteAt.bijective_derivedCompletionAtUnit_app_comp _
-    (derivedCompleteAt_singleFunctor_obj_quotient R M f)).1 (hg.trans ?_)
-  beta_reduce
-  rw [derivedCompletionAtUnit_app_comp_polynomialIso_hom_assoc, ← Functor.map_comp]
-  exact congrArg _ (ModuleCat.hom_ext (LinearMap.ext fun v ↦ (proj_of f v).symm))
+    g = (polynomialIso R M).hom ≫ (singleFunctor (ModuleCat.{u} R[X]) 0).map (projHom R M f) :=
+  (derivedCompleteAt.bijective_derivedCompletionAtUnit_app_comp _
+    (derivedCompleteAt_singleFunctor_obj_quotient R M f)).1
+      (hg.trans (derivedCompletionAtUnit_app_comp_polynomialIso_hom_comp_projHom R M f).symm)
 
-/-- **Compatibility with the finite projections.** The comparison for `M[q,q⁻¹]` followed by the
-projection `M[q]^{ℕ_{>0}} → M[q]/f M[q]` is the only map on the derived Habiro completion that
-extends the map `M[q,q⁻¹] → M[q]/f M[q]` obtained from the Laurent map. -/
+/-- **Uniqueness of the finite projections.** Any map on the derived Habiro completion of
+`M[q,q⁻¹]` that extends the map `M[q,q⁻¹] → M[q]/f M[q]` obtained from the Laurent map equals the
+comparison followed by the projection `M[q]^{ℕ_{>0}} → M[q]/f M[q]`. -/
 theorem eq_laurentIso_hom_comp_projHom
     {g : (derivedCompletionAt (xPowSubOneSubmonoid R)).obj
         ((singleFunctor (ModuleCat.{u} R[X]) 0).obj (.of R[X] (R[T;T⁻¹] ⊗[R] M))) ⟶
@@ -309,25 +330,62 @@ theorem eq_laurentIso_hom_comp_projHom
         (Ideal.span {(f : R[X])} • ⊤ : Submodule R[X] (PolynomialModule R M))))}
     (hg : (derivedCompletionAtUnit (xPowSubOneSubmonoid R)).app _ ≫ g =
       (singleFunctor (ModuleCat.{u} R[X]) 0).map (fromLaurentHom R M ≫ projHom R M f)) :
-    g = (laurentIso R M).hom ≫ (singleFunctor (ModuleCat.{u} R[X]) 0).map (projHom R M f) := by
-  refine (derivedCompleteAt.bijective_derivedCompletionAtUnit_app_comp _
-    (derivedCompleteAt_singleFunctor_obj_quotient R M f)).1 (hg.trans ?_)
-  beta_reduce
-  rw [Functor.map_comp, derivedCompletionAtUnit_app_comp_laurentIso_hom_assoc]
+    g = (laurentIso R M).hom ≫ (singleFunctor (ModuleCat.{u} R[X]) 0).map (projHom R M f) :=
+  (derivedCompleteAt.bijective_derivedCompletionAtUnit_app_comp _
+    (derivedCompleteAt_singleFunctor_obj_quotient R M f)).1
+      (hg.trans (derivedCompletionAtUnit_app_comp_laurentIso_hom_comp_projHom R M f).symm)
 
 end Projection
 
 /-! ### Cohomology -/
 
+/-- A module placed in degree zero has no cohomology outside degree zero. -/
+private theorem isZero_homology_singleFunctor_obj (N : ModuleCat.{u} R[X]) {n : ℤ} (hn : n ≠ 0) :
+    Limits.IsZero ((homologyFunctor (ModuleCat.{u} R[X]) n).obj
+      ((singleFunctor (ModuleCat.{u} R[X]) 0).obj N)) := by
+  obtain hn | hn := lt_or_gt_of_ne hn
+  · exact isZero_of_isGE _ 0 n hn
+  · exact isZero_of_isLE _ 0 n hn
+
+/-- The derived Habiro completion of `M[q]` has no cohomology outside degree zero. -/
+theorem isZero_homology_derivedCompletionAt_polynomial {n : ℤ} (hn : n ≠ 0) :
+    Limits.IsZero ((homologyFunctor (ModuleCat.{u} R[X]) n).obj
+      ((derivedCompletionAt (xPowSubOneSubmonoid R)).obj
+        ((singleFunctor (ModuleCat.{u} R[X]) 0).obj (.of R[X] (PolynomialModule R M))))) :=
+  (isZero_homology_singleFunctor_obj R _ hn).of_iso
+    ((homologyFunctor _ n).mapIso (polynomialIso R M))
+
+/-- The cohomology of the derived Habiro completion of `M[q]` in degree zero is the ordinary
+completion `M[q]^{ℕ_{>0}}`. -/
+def homologyZeroPolynomialIso :
+    (homologyFunctor (ModuleCat.{u} R[X]) 0).obj
+        ((derivedCompletionAt (xPowSubOneSubmonoid R)).obj
+          ((singleFunctor (ModuleCat.{u} R[X]) 0).obj (.of R[X] (PolynomialModule R M)))) ≅
+      .of R[X] (CycloCompletionModule R {n | 0 < n} M) :=
+  (homologyFunctor _ 0).mapIso (polynomialIso R M) ≪≫
+    (singleFunctorCompHomologyFunctorIso (ModuleCat.{u} R[X]) 0).app _
+
+/-- In degree zero, the comparison sends the map on cohomology induced by the unit of the derived
+Habiro completion to the map `M[q] → M[q]^{ℕ_{>0}}`. -/
+@[reassoc]
+theorem homologyFunctor_map_unit_comp_homologyZeroPolynomialIso_hom :
+    (homologyFunctor (ModuleCat.{u} R[X]) 0).map
+        ((derivedCompletionAtUnit (xPowSubOneSubmonoid R)).app _) ≫
+          (homologyZeroPolynomialIso R M).hom =
+      (singleFunctorCompHomologyFunctorIso (ModuleCat.{u} R[X]) 0).hom.app _ ≫
+        ofHom R M := by
+  rw [homologyZeroPolynomialIso, Iso.trans_hom, Functor.mapIso_hom, ← Category.assoc,
+    ← Functor.map_comp, derivedCompletionAtUnit_app_comp_polynomialIso_hom]
+  exact (singleFunctorCompHomologyFunctorIso (ModuleCat.{u} R[X]) 0).hom.naturality
+    (ofHom R M)
+
 /-- The derived Habiro completion of `M[q,q⁻¹]` has no cohomology outside degree zero. -/
 theorem isZero_homology_derivedCompletionAt_laurent {n : ℤ} (hn : n ≠ 0) :
     Limits.IsZero ((homologyFunctor (ModuleCat.{u} R[X]) n).obj
       ((derivedCompletionAt (xPowSubOneSubmonoid R)).obj
-        ((singleFunctor (ModuleCat.{u} R[X]) 0).obj (.of R[X] (R[T;T⁻¹] ⊗[R] M))))) := by
-  refine Limits.IsZero.of_iso ?_ ((homologyFunctor _ n).mapIso (laurentIso R M))
-  obtain hn | hn := lt_or_gt_of_ne hn
-  · exact isZero_of_isGE _ 0 n hn
-  · exact isZero_of_isLE _ 0 n hn
+        ((singleFunctor (ModuleCat.{u} R[X]) 0).obj (.of R[X] (R[T;T⁻¹] ⊗[R] M))))) :=
+  (isZero_homology_singleFunctor_obj R _ hn).of_iso
+    ((homologyFunctor _ n).mapIso (laurentIso R M))
 
 /-- The cohomology of the derived Habiro completion of `M[q,q⁻¹]` in degree zero is the ordinary
 completion `M[q]^{ℕ_{>0}}`. -/

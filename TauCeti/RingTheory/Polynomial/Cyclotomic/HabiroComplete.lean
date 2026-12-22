@@ -153,17 +153,6 @@ theorem IsHabiroComplete.of_isDerivedComplete {I : Ideal R[X]} (hM : IsDerivedCo
   exact (hjm ▸ pow_one_sub_dvd_pow_mul_sub_one X m (k / m + 1)).trans
     (Finset.dvd_prod_of_mem (fun j ↦ (X ^ (j + 1) - 1 : R[X])) hj)
 
-/-- A module killed by `X ^ m - 1` for some `m ≥ 1` is Habiro-complete. For instance
-`R[X]/(X - 1)` is Habiro-complete. -/
-theorem IsHabiroComplete.of_smul_eq_zero {m : ℕ} (hm : 0 < m)
-    (h : ∀ y : M, (X ^ m - 1 : R[X]) • y = 0) : IsHabiroComplete R M := by
-  refine .of_isDerivedComplete (IsDerivedComplete.of_pow_smul_eq_bot (k := 1) ?_) hm
-    (Ideal.mem_span_singleton_self _)
-  rw [pow_one, Submodule.ideal_span_singleton_smul, eq_bot_iff]
-  intro y hy
-  obtain ⟨z, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hy
-  exact (Submodule.mem_bot _).2 (h z)
-
 /-- A module killed by a product of cyclotomic polynomials, that is by an element of
 `TauCeti.cycloIndex R S` for some set of orders `S`, is Habiro-complete. -/
 theorem IsHabiroComplete.of_mem_cycloIndex_of_smul_eq_zero {S : Set ℕ} {f : R[X]}
@@ -178,6 +167,12 @@ theorem IsHabiroComplete.of_mem_cycloIndex_of_smul_eq_zero {S : Set ℕ} {f : R[
   intro y hy
   obtain ⟨z, -, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hy
   rw [Submodule.mem_bot, hc, mul_smul, h]
+
+/-- A module killed by `X ^ m - 1` for some `m ≥ 1` is Habiro-complete. For instance
+`R[X]/(X - 1)` is Habiro-complete. -/
+theorem IsHabiroComplete.of_smul_eq_zero {m : ℕ} (hm : 0 < m)
+    (h : ∀ y : M, (X ^ m - 1 : R[X]) • y = 0) : IsHabiroComplete R M :=
+  .of_mem_cycloIndex_of_smul_eq_zero (X_pow_sub_one_mem_cycloIndex hm subset_rfl) h
 
 /-- **Nakayama's lemma for Habiro-complete modules.** A Habiro-complete module on which every
 cyclotomic polynomial `Φ_d(X)`, `d ≥ 1`, acts surjectively is zero. Without completeness this

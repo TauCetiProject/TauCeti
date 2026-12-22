@@ -54,14 +54,20 @@ noncomputable def toLaurent : PolynomialModule R M →ₗ[R[X]] R[T;T⁻¹] ⊗[
 
 variable {R M}
 
+/-- The equivalence `R[X] ⊗[R] M ≃ M[X]` sends `p ⊗ m` to `p` acting on the constant `m`. -/
+private theorem polynomialTensorProductLEquivPolynomialModule_tmul (p : R[X]) (m : M) :
+    polynomialTensorProductLEquivPolynomialModule R M (p ⊗ₜ m) = p • single R 0 m :=
+  -- The equivalence is by definition the base change of `m ↦ single R 0 m`.
+  LinearMap.liftBaseChange_tmul ..
+
 /-- The map to the Laurent module sends `m Xⁿ` to `Tⁿ ⊗ m`. -/
 @[simp]
 theorem toLaurent_single (n : ℕ) (m : M) :
     toLaurent R M (single R n m) = T n ⊗ₜ m := by
   have : single R n m =
       polynomialTensorProductLEquivPolynomialModule R M ((X ^ n : R[X]) ⊗ₜ m) := by
-    simp [polynomialTensorProductLEquivPolynomialModule, X_pow_eq_monomial]
-    rfl
+    rw [polynomialTensorProductLEquivPolynomialModule_tmul, X_pow_eq_monomial,
+      monomial_smul_single, add_zero, one_smul]
   rw [toLaurent, LinearMap.comp_apply, this, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply]
   simp

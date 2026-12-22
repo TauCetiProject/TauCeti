@@ -108,36 +108,29 @@ theorem unit_app_comp_leftAdjointUniqOfEq_inv_app {Q : ObjectProperty C}
 variable {X Y : C}
 
 /-- **Recognizing a reflection.** A `P`-local morphism `f : X ⟶ Y` to an object `Y` satisfying `P`
-identifies the reflection of `X` with `Y`. -/
+identifies the reflection of `X` with `Y`: the factorization of `f` through the unit is a `P`-local
+morphism between objects satisfying `P`, hence an isomorphism. -/
 noncomputable def isoOfIsLocal (adj : L ⊣ P.ι) (f : X ⟶ Y) (hf : P.isLocal f) (hY : P Y) :
-    P.ι.obj (L.obj X) ≅ Y where
-  hom := (bijective_unit_app_comp adj X hY).2 f |>.choose
-  inv := (hf _ (L.obj X).property).2 (adj.unit.app X) |>.choose
-  hom_inv_id := (bijective_unit_app_comp adj X (L.obj X).property).1 <| by
-    have h₁ := ((bijective_unit_app_comp adj X hY).2 f).choose_spec
-    have h₂ := ((hf _ (L.obj X).property).2 (adj.unit.app X)).choose_spec
-    beta_reduce at h₁ h₂ ⊢
-    rw [← Category.assoc, h₁, h₂]
-    exact (Category.comp_id _).symm
-  inv_hom_id := (hf _ hY).1 <| by
-    have h₁ := ((bijective_unit_app_comp adj X hY).2 f).choose_spec
-    have h₂ := ((hf _ (L.obj X).property).2 (adj.unit.app X)).choose_spec
-    beta_reduce at h₁ h₂ ⊢
-    rw [← Category.assoc, h₂, h₁, Category.comp_id]
+    P.ι.obj (L.obj X) ≅ Y :=
+  have hunit : P.isLocal (adj.unit.app X) := fun _ hZ ↦ bijective_unit_app_comp adj X hZ
+  have : IsIso ((hunit.homEquiv Y hY).symm f) :=
+    (P.isLocal_iff_isIso _ (L.obj X).property hY).1 <| P.isLocal.of_precomp _ _ hunit <| by
+      rwa [← isLocal.homEquiv_apply hunit Y hY, Equiv.apply_symm_apply]
+  asIso ((hunit.homEquiv Y hY).symm f)
 
 /-- The identification of the reflection of `X` with `Y` along `f : X ⟶ Y` sends the unit to
 `f`. -/
 @[reassoc (attr := simp)]
 theorem unit_app_comp_isoOfIsLocal_hom (adj : L ⊣ P.ι) (f : X ⟶ Y) (hf : P.isLocal f) (hY : P Y) :
     adj.unit.app X ≫ (isoOfIsLocal adj f hf hY).hom = f :=
-  ((bijective_unit_app_comp adj X hY).2 f).choose_spec
+  (isLocal.homEquiv (fun _ hZ ↦ bijective_unit_app_comp adj X hZ) Y hY).apply_symm_apply f
 
 /-- The inverse of the identification of the reflection of `X` with `Y` along `f : X ⟶ Y` sends
 `f` to the unit. -/
 @[reassoc (attr := simp)]
 theorem comp_isoOfIsLocal_inv (adj : L ⊣ P.ι) (f : X ⟶ Y) (hf : P.isLocal f) (hY : P Y) :
     f ≫ (isoOfIsLocal adj f hf hY).inv = adj.unit.app X :=
-  ((hf _ (L.obj X).property).2 (adj.unit.app X)).choose_spec
+  (Iso.comp_inv_eq _).2 (unit_app_comp_isoOfIsLocal_hom adj f hf hY).symm
 
 /-- The identification of the reflection along a local morphism is natural: a commutative square
 between local morphisms `f` and `f'` to objects satisfying `P` induces one between the

@@ -408,10 +408,8 @@ theorem isLocal_derivedCompleteAt_singleFunctor_map {Y Z : ModuleCat.{u} A} (f :
       fun _ φ hN ↦ hN.singleFunctor_hom_eq_zero_of_bijective_smul hker 0 φ)
   have hses : (ModuleCat.shortComplexOfCompEqZero (LinearMap.range f.hom).subtype
       (LinearMap.range f.hom).mkQ (by ext; simp)).ShortExact :=
-    { exact := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).2
-        (LinearMap.exact_subtype_mkQ _)
-      mono_f := (ModuleCat.mono_iff_injective _).2 (Submodule.injective_subtype _)
-      epi_g := (ModuleCat.epi_iff_surjective _).2 (Submodule.mkQ_surjective _) }
+    ModuleCat.shortComplex_shortExact _ (LinearMap.exact_subtype_mkQ _)
+      (Submodule.injective_subtype _) (Submodule.mkQ_surjective _)
   have hsubtype : (derivedCompleteAt S).isLocal ((DerivedCategory.singleFunctor
       (ModuleCat.{u} A) 0).map (ModuleCat.ofHom (LinearMap.range f.hom).subtype)) :=
     ObjectProperty.trW_leftOrthogonal_le_isLocal _ _
@@ -431,8 +429,8 @@ theorem isLocal_derivedCompleteAt_singleFunctor_map_of_isLocalizedModule {T : Su
       ((DerivedCategory.singleFunctor (ModuleCat.{u} A) 0).map f) := by
   -- Every element of the kernel and of the cokernel of `f` is killed by an element of `T`.
   refine isLocal_derivedCompleteAt_singleFunctor_map f
-    (fun s hs ↦ IsCoprime.bijective_smul fun ⟨y, hy⟩ ↦ ?_)
-    (fun s hs ↦ IsCoprime.bijective_smul fun z ↦ ?_)
+    (fun s hs ↦ bijective_smul_of_forall_exists_isCoprime_smul_eq_zero fun ⟨y, hy⟩ ↦ ?_)
+    (fun s hs ↦ bijective_smul_of_forall_exists_isCoprime_smul_eq_zero fun z ↦ ?_)
   · obtain ⟨t, ht⟩ := (IsLocalizedModule.eq_zero_iff T f.hom).1 hy
     exact ⟨t, hST s hs t t.property, Subtype.ext ht⟩
   · obtain ⟨z, rfl⟩ := Submodule.Quotient.mk_surjective _ z
