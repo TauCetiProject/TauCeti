@@ -61,7 +61,8 @@ page numbered `1`, and the classical position `(s, t)` is the position `(s, t)`.
 
 * `TauCeti.TopCat.serreFiberEvaluationFirstPageXIso_inv_comp_d`: the first differential on the row
   `t = 0` is the cellular coboundary with values in `H⁰(F)`.
-* `TauCeti.TopCat.homologyπ_comp_serreCohomologySpectralSequenceSecondPageXIsoDirectCellularCohomology_inv`:
+*
+  `TauCeti.TopCat.homologyπ_comp_serreCohomologySpectralSequenceSecondPageXIsoDirectCellularCohomology_inv`:
   the class of a cellular cocycle goes to the class on the second page of its image under the
   fibre-evaluation map.
 

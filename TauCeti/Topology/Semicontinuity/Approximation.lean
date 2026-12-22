@@ -43,6 +43,9 @@ function: the weak topology on measures is defined by pairing with exactly these
   semicontinuous `u` with values in `EReal`, bounded above by a real constant `C`: it is the
   pointwise infimum of a decreasing sequence of continuous real majorants, obtained by applying
   the previous result to `C - u`.
+* `UpperSemicontinuousOn.exists_continuousOn_antitone_tendsto`: the same on a set, for a real
+  function upper semicontinuous and bounded above on it, with majorants continuous on the set and
+  converging to the function there.
 
 ## Implementation notes
 
@@ -245,5 +248,39 @@ theorem _root_.UpperSemicontinuous.exists_continuous_antitone_iInf_eq {u : Ω �
     simp_rw [ContinuousMap.coe_mk, hval]
     rw [← hanti, ← hsup, hv_sup x, hCu, sub_eq_add_neg (C : EReal) (u x),
       EReal.sub_add_cancel_left, neg_neg]
+
+/-- On a pseudometric space, a real function `u` that is upper semicontinuous and bounded above on
+a set `s` is, on `s`, the pointwise limit of a decreasing sequence of functions continuous on `s`
+and lying above `u` there. -/
+theorem _root_.UpperSemicontinuousOn.exists_continuousOn_antitone_tendsto {s : Set Ω} {u : Ω → ℝ}
+    (hu : UpperSemicontinuousOn u s) (hb : BddAbove (u '' s)) :
+    ∃ g : ℕ → Ω → ℝ, (∀ n, ContinuousOn (g n) s) ∧ (∀ n, ∀ x ∈ s, u x ≤ g n x) ∧
+      (∀ x ∈ s, Antitone fun n ↦ g n x) ∧ ∀ x ∈ s, Tendsto (fun n ↦ g n x) atTop (𝓝 (u x)) := by
+  classical
+  obtain ⟨B, hB⟩ := hb
+  -- Approximate the restriction of `u` to `s`, then extend the approximations by `0` off `s`.
+  have hres : UpperSemicontinuous fun x : s ↦ ((u x : ℝ) : EReal) :=
+    continuous_coe_real_ereal.comp_upperSemicontinuous (upperSemicontinuous_restrict_iff.2 hu)
+      fun _ _ h ↦ EReal.coe_le_coe_iff.2 h
+  obtain ⟨g, hanti, hle, hinf⟩ := hres.exists_continuous_antitone_iInf_eq (C := B)
+    fun x ↦ EReal.coe_le_coe_iff.2 (hB ⟨x, x.property, rfl⟩)
+  set G : ℕ → Ω → ℝ := fun n y ↦ if hy : y ∈ s then g n ⟨y, hy⟩ else 0
+  have hg (n : ℕ) {x : Ω} (hx : x ∈ s) : G n x = g n ⟨x, hx⟩ :=
+    dite_eq_left hx
+  refine ⟨G, fun n ↦ ?_, fun n x hx ↦ ?_, fun x hx m n hmn ↦ ?_, fun x hx ↦ ?_⟩
+  · rw [continuousOn_iff_continuous_domRestrict]
+    convert (g n).continuous using 1
+    ext ⟨x, hx⟩
+    exact hg n hx
+  · rw [hg n hx]
+    exact EReal.coe_le_coe_iff.1 (hle n ⟨x, hx⟩)
+  · simp only [hg _ hx]
+    exact hanti hmn ⟨x, hx⟩
+  · -- The decreasing approximations converge to their infimum, which is `u x`.
+    have h := tendsto_atTop_iInf (f := fun n ↦ ((g n ⟨x, hx⟩ : ℝ) : EReal))
+      fun m n hmn ↦ EReal.coe_le_coe_iff.2 (hanti hmn ⟨x, hx⟩)
+    rw [hinf ⟨x, hx⟩] at h
+    simp only [hg _ hx]
+    exact EReal.tendsto_coe.1 h
 
 end TauCeti
