@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTensor.Basic
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTensor
 public import Mathlib.Algebra.Homology.BifunctorShift
 
 /-!

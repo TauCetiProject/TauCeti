@@ -17,13 +17,16 @@ For a bifunctor `F`, Mathlib's `CochainComplex.mapBifunctorShift₁Iso` and
 `F(K, L⟦n⟧)` with the shift by `n` of the total complex of `F(K, L)`. The first is the identity on
 each summand `F(K.X p, L.X q)` (`CochainComplex.ι_mapBifunctorShift₁Iso_hom_f_add`), and the second
 is multiplication by `(-1) ^ (p * n)` there. This file proves, for the tensor product of cochain
-complexes, that they are compatible with the unitors on the side which is not shifted and that the
-first commutes with the comparison `F K ⊗ F L ≅ F (K ⊗ L)` of an additive monoidal functor `F`.
+complexes, that they are the identity for the shift by `0`, that they are compatible with the
+unitors on the side which is not shifted, and that the first commutes with the comparison
+`F K ⊗ F L ≅ F (K ⊗ L)` of an additive monoidal functor `F`.
 
 ## Main declarations
 
 * `CochainComplex.mapBifunctorShift₁Iso_hom_comp_rightUnitor`,
   `CochainComplex.mapBifunctorShift₂Iso_hom_comp_leftUnitor`: compatibility with the unitors.
+* `CochainComplex.mapBifunctorShift₁Iso_curriedTensor_zero_hom`,
+  `CochainComplex.mapBifunctorShift₂Iso_curriedTensor_zero_hom`: the shift by `0`.
 * `CategoryTheory.Functor.mapBifunctorShift₁Iso_hom_comp_mapCochainTensorIso`: compatibility with
   the tensor comparison of an additive monoidal functor.
 -/
@@ -55,8 +58,9 @@ lemma mapBifunctorShift₁Iso_hom_comp_rightUnitor (K : CochainComplex C ℤ) (n
   by_cases hq : q = 0
   · subst hq
     obtain rfl : p = i := (add_zero p).symm.trans h
-    simp only [comp_f, ι_mapBifunctorShift₁Iso_hom_f_add_assoc, ι_rightUnitor_hom_f (K⟦n⟧) p]
-    exact ι_rightUnitor_hom_f K (p + n)
+    simpa only [comp_f, ι_mapBifunctorShift₁Iso_hom_f_add_assoc, ι_rightUnitor_hom_f (K⟦n⟧) p,
+      CochainComplex.shiftFunctor_map_f', CochainComplex.shiftFunctor_obj_X']
+      using ι_rightUnitor_hom_f K (p + n)
   · exact ((MonoidalCategory.tensorLeft (K.X (p + n))).map_isZero
       (isZero_single_obj_X _ _ _ _ hq)).eq_of_src _ _
 
@@ -77,6 +81,36 @@ lemma mapBifunctorShift₂Iso_hom_comp_leftUnitor (L : CochainComplex C ℤ) (n 
       (isZero_single_obj_X _ _ _ _ hp)).eq_of_src _ _
 
 end Unitors
+
+section Zero
+
+variable {C : Type*} [Category* C] [Preadditive C] [MonoidalCategory C] [MonoidalPreadditive C]
+  [HasZeroObject C] [∀ (X₁ X₂ : GradedObject ℤ C), GradedObject.HasTensor X₁ X₂]
+  [∀ (X₁ X₂ X₃ : GradedObject ℤ C), GradedObject.HasGoodTensor₁₂Tensor X₁ X₂ X₃]
+  [∀ (X₁ X₂ X₃ : GradedObject ℤ C), GradedObject.HasGoodTensorTensor₂₃ X₁ X₂ X₃]
+  (K L : CochainComplex C ℤ)
+
+/-- For the shift by `0`, the isomorphism `K⟦0⟧ ⊗ L ≅ (K ⊗ L)⟦0⟧` is the identity of `K ⊗ L`, up to
+the identification of the shift by `0` with the identity functor. -/
+lemma mapBifunctorShift₁Iso_curriedTensor_zero_hom :
+    (mapBifunctorShift₁Iso K L (MonoidalCategory.curriedTensor C) 0).hom =
+      (shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app K ▷ L ≫
+        (shiftFunctorZero (CochainComplex C ℤ) ℤ).inv.app (K ⊗ L) := by
+  rw [mapBifunctorShift₁Iso_zero_hom, ← whiskerRight_eq_mapBifunctorMap]
+  -- `K ⊗ L` is by definition the total complex `mapBifunctor K L (curriedTensor C)`.
+  rfl
+
+/-- For the shift by `0`, the isomorphism `K ⊗ L⟦0⟧ ≅ (K ⊗ L)⟦0⟧` is the identity of `K ⊗ L`, up to
+the identification of the shift by `0` with the identity functor. -/
+lemma mapBifunctorShift₂Iso_curriedTensor_zero_hom :
+    (mapBifunctorShift₂Iso K L (MonoidalCategory.curriedTensor C) 0).hom =
+      K ◁ (shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app L ≫
+        (shiftFunctorZero (CochainComplex C ℤ) ℤ).inv.app (K ⊗ L) := by
+  rw [mapBifunctorShift₂Iso_zero_hom, ← whiskerLeft_eq_mapBifunctorMap]
+  -- `K ⊗ L` is by definition the total complex `mapBifunctor K L (curriedTensor C)`.
+  rfl
+
+end Zero
 
 end CochainComplex
 

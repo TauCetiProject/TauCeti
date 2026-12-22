@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivabilityStructure
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTensor.Basic
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTensor
 public import TauCeti.Algebra.Homology.Monoidal.Braiding
 
 /-!

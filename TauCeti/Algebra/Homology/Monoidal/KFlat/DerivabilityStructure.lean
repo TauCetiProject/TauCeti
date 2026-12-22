@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.Resolution
 public import TauCeti.CategoryTheory.Localization.DerivabilityStructure.OfFunctorialResolutions
 public import Mathlib.CategoryTheory.ObjectProperty.Shift
-public import Mathlib.Algebra.Homology.DerivedCategory.Basic
 
 /-!
 # The K-flat left derivability structure from functorial flat covers
@@ -47,8 +46,7 @@ derivability structure.
   `CochainComplex.KFlat.localizerMorphism C` is a left derivability structure.
 * `CochainComplex.exists_quasiIso_isKFlat_of_hasLeftResolutions`: when the K-flat localizer
   morphism has left resolutions, every cochain complex receives a quasi-isomorphism from a K-flat
-  complex, so that every object of the derived category is the image of a K-flat complex
-  (`DerivedCategory.exists_isKFlat_Q_obj_iso`).
+  complex.
 
 ## References
 
@@ -234,19 +232,3 @@ theorem exists_quasiIso_isKFlat_of_hasLeftResolutions
   exact ⟨X₁.obj, π, (mem_quasiIso_iff π).1 hπ, X₁.property⟩
 
 end CochainComplex
-
-namespace DerivedCategory
-
-variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
-  [∀ K L : CochainComplex C ℤ, HasTensor K L]
-
-/-- If the K-flat localizer morphism has left resolutions, every object of the derived category is
-the image of a K-flat complex. -/
-theorem exists_isKFlat_Q_obj_iso [(CochainComplex.KFlat.localizerMorphism C).HasLeftResolutions]
-    [HasDerivedCategory C] (X : DerivedCategory C) :
-    ∃ (P : CochainComplex C ℤ), P.IsKFlat ∧ Nonempty (Q.obj P ≅ X) := by
-  obtain ⟨P, π, hπ, hP⟩ :=
-    CochainComplex.exists_quasiIso_isKFlat_of_hasLeftResolutions (Q.objPreimage X)
-  exact ⟨P, hP, ⟨asIso (Q.map π) ≪≫ Q.objObjPreimageIso X⟩⟩
-
-end DerivedCategory

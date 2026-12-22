@@ -43,13 +43,15 @@ lemma app_comp_shift_map_app_of_Q {C : Type*} [Category* C] [Abelian C] [HasDeri
       c (K⟦n⟧) ≫ Q.map (s K) ≫ (Q.commShiftIso n).hom.app (g K))
     (hs : ∀ K, s K ≫ (ρ K)⟦n⟧' = ρ (K⟦n⟧)) (X : DerivedCategory C) :
     σ.app X ≫ (u.app X)⟦n⟧' = u.app (X⟦n⟧) := by
-  suffices h : (σ ≫ whiskerRight u (shiftFunctor _ n) :
-      shiftFunctor (DerivedCategory C) n ⋙ G ⟶ shiftFunctor _ n) = whiskerLeft _ u from
-    congr_app h X
+  suffices h : σ ≫ whiskerRight u (shiftFunctor _ n) ≫ (leftUnitor _).hom =
+      whiskerLeft _ u ≫ (rightUnitor _).hom by
+    simpa using congr_app h X
   refine Localization.natTrans_ext Q (quasiIso C (.up ℤ)) fun K ↦ ?_
   have h₁ := u.naturality ((Q.commShiftIso n).inv.app K)
   have h₂ := (Q.commShiftIso n).hom.naturality (ρ K)
-  dsimp at h₁ h₂ ⊢
+  simp only [NatTrans.comp_app, whiskerRight_app, whiskerLeft_app, leftUnitor_hom_app,
+    rightUnitor_hom_app, Functor.comp_obj, Functor.id_obj, Category.comp_id]
+  dsimp at h₁ h₂
   rw [← cancel_mono ((Q.commShiftIso n).inv.app K), ← h₁, hu, hu, ← hs, Functor.map_comp,
     Functor.map_comp]
   simp only [Category.assoc]

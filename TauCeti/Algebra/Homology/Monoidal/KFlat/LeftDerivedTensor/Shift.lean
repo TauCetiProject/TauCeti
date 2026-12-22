@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.Shift
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.Shift
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Basic
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Shift
+public import TauCeti.CategoryTheory.Shift.CommShiftZero
 
 /-!
 # Shifts and derived tensor products
@@ -52,39 +52,6 @@ open CategoryTheory CategoryTheory.Functor CategoryTheory.Limits HomologicalComp
 open scoped MonoidalCategory
 
 universe w
-
-namespace TauCeti
-
-open DerivedCategory
-
-section ShiftZero
-
-variable {C : Type*} [Category* C] [Abelian C] [HasDerivedCategory.{w} C]
-
-/-- The inverse of `Q (K⟦0⟧) ≅ (Q K)⟦0⟧`, followed by `Q (K⟦0⟧) ≅ Q K`, is `(Q K)⟦0⟧ ≅ Q K`. -/
-private lemma Q_commShiftIso_zero_inv_app_comp (K : CochainComplex C ℤ) :
-    (Q.commShiftIso (0 : ℤ)).inv.app K ≫
-        Q.map ((shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app K) =
-      (shiftFunctorZero (DerivedCategory C) ℤ).hom.app (Q.obj K) := by
-  simp [Q.commShiftIso_zero ℤ, ← Functor.map_comp]
-
-/-- The common step for the two shift isomorphisms at `0`. Let `ε : Z ⟶ Q T` and `ε' : Z' ⟶ Q T'` be
-counits which `z : Z' ⟶ Z` and `t : T' ⟶ T` intertwine. If the shift isomorphism of complexes at `0`
-is `t`, up to `T ≅ T⟦0⟧`, then the one of the derived category is `z`, up to `Z ≅ Z⟦0⟧`. -/
-private lemma comp_counit_comp_shiftZero {W Z Z' : DerivedCategory C} {T T' : CochainComplex C ℤ}
-    (w : W ⟶ Z') {ε : Z ⟶ Q.obj T} {ε' : Z' ⟶ Q.obj T'} {z : Z' ⟶ Z} {t : T' ⟶ T}
-    (h : z ≫ ε = ε' ≫ Q.map t) :
-    w ≫ ε' ≫ Q.map (t ≫ (shiftFunctorZero (CochainComplex C ℤ) ℤ).inv.app T) ≫
-        (Q.commShiftIso (0 : ℤ)).hom.app T =
-      ((w ≫ z) ≫ (shiftFunctorZero (DerivedCategory C) ℤ).inv.app Z) ≫ ε⟦(0 : ℤ)⟧' := by
-  have h' := (shiftFunctorZero (DerivedCategory C) ℤ).inv.naturality ε
-  dsimp at h'
-  rw [Category.assoc, Category.assoc, ← h', reassoc_of% h]
-  simp [Q.commShiftIso_zero ℤ, ← Functor.map_comp_assoc]
-
-end ShiftZero
-
-end TauCeti
 
 variable {C : Type*} [Category* C] [Abelian C] [MonoidalCategory C] [MonoidalPreadditive C]
   [∀ (X₁ X₂ : GradedObject ℤ C), GradedObject.HasTensor X₁ X₂]
@@ -240,9 +207,8 @@ private lemma shift_hom_ext {n : ℤ}
     (shiftFunctor (DerivedCategory C) n)) (L₁ := Q) (L₂ := Q) (α := shiftCounit n)
     (W₁ := quasiIso C (.up ℤ)) (W₂ := quasiIso C (.up ℤ)) ?_
   ext K L
-  have := h K L
-  rw [← shiftCounit_app_app] at this
-  exact this
+  simpa only [NatTrans.comp_app, whiskeringLeft₂_obj_obj_map_app_app, shiftCounit_app_app]
+    using h K L
 
 private instance isIso_leftDerived₂Lift_shiftLeftCounit (n : ℤ) :
     IsIso (leftDerived₂Lift _ (shiftCounit (C := C) n)
@@ -311,29 +277,27 @@ theorem derivedTensorShiftLeftIso_zero_hom_app_app (X Y : DerivedCategory C) :
     ((derivedTensorShiftLeftIso C 0).hom.app X).app Y =
       ((derivedTensor C).map ((shiftFunctorZero (DerivedCategory C) ℤ).hom.app X)).app Y ≫
         (shiftFunctorZero (DerivedCategory C) ℤ).inv.app (((derivedTensor C).obj X).obj Y) := by
-  suffices h : (derivedTensorShiftLeftIso C 0).hom =
+  have h : (derivedTensorShiftLeftIso C 0).hom =
       whiskerRight (shiftFunctorZero (DerivedCategory C) ℤ).hom (derivedTensor C) ≫
         whiskerLeft (derivedTensor C)
-          ((whiskeringRight _ _ _).map (shiftFunctorZero (DerivedCategory C) ℤ).inv) from
-    congr_app (congr_app h X) Y
-  refine shift_hom_ext fun K L ↦ ?_
-  have h₁ := derivedTensorCounit_naturality
-    ((shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app K) (𝟙 L)
-  -- `Functor.commShiftIso_zero` for `- ⊗ L`, with the total complex written as `K ⊗ L`.
-  have h₂ : (CochainComplex.mapBifunctorShift₁Iso K L (MonoidalCategory.curriedTensor C) 0).hom =
-      (shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app K ▷ L ≫
-        (shiftFunctorZero (CochainComplex C ℤ) ℤ).inv.app (K ⊗ L) := by
-    have := congr_arg (fun e ↦ e.hom.app K)
-      (((MonoidalCategory.curriedTensor C).map₂CochainComplex.flip.obj L).commShiftIso_zero ℤ)
-    simp only [Functor.CommShift.isoZero_hom_app,
-      Functor.commShiftIso_map₂CochainComplex_flip_hom_app] at this
-    exact this
-  simp only [CategoryTheory.Functor.map_id, Category.id_comp,
-    MonoidalCategory.tensorHom_id, Functor.id_obj] at h₁
-  dsimp
-  rw [derivedTensorShiftLeftIso_hom_app_app_comp_counit, h₂]
-  refine (comp_counit_comp_shiftZero (T := K ⊗ L) _ h₁).trans ?_
-  rw [← NatTrans.comp_app, ← Functor.map_comp, Q_commShiftIso_zero_inv_app_comp]
+          ((whiskeringRight _ _ _).map (shiftFunctorZero (DerivedCategory C) ℤ).inv) := by
+    refine shift_hom_ext fun K L ↦ ?_
+    have h₁ := derivedTensorCounit_naturality
+      ((shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app K) (𝟙 L)
+    simp only [CategoryTheory.Functor.map_id, Category.id_comp,
+      MonoidalCategory.tensorHom_id, Functor.id_obj] at h₁
+    have h₂ := Q.comp_map_shiftFunctorZero_inv_app_comp_commShiftIso_zero_hom_app (A := ℤ)
+      (X := K ⊗ L) (((derivedTensorCounit C).app K).app L)
+    dsimp at h₂
+    simp only [NatTrans.comp_app, whiskerRight_app, whiskerLeft_app, whiskeringRight_map_app_app,
+      Category.assoc]
+    rw [derivedTensorShiftLeftIso_hom_app_app_comp_counit,
+      CochainComplex.mapBifunctorShift₁Iso_curriedTensor_zero_hom, Functor.map_comp_assoc,
+      ← reassoc_of% h₁, h₂,
+      ← NatTrans.comp_app_assoc, ← Functor.map_comp,
+      Q.commShiftIso_zero_inv_app_comp_map_shiftFunctorZero_hom_app]
+  simpa only [NatTrans.comp_app, whiskerRight_app, whiskerLeft_app, whiskeringRight_map_app_app]
+    using congr_app (congr_app h X) Y
 
 /-- For the shift by `0`, the isomorphism `X ⊗ᴸ Y⟦0⟧ ≅ (X ⊗ᴸ Y)⟦0⟧` is the identity of `X ⊗ᴸ Y`, up
 to the identification of the shift by `0` with the identity functor. -/
@@ -341,30 +305,27 @@ theorem derivedTensorShiftRightIso_zero_hom_app_app (X Y : DerivedCategory C) :
     ((derivedTensorShiftRightIso C 0).hom.app X).app Y =
       ((derivedTensor C).obj X).map ((shiftFunctorZero (DerivedCategory C) ℤ).hom.app Y) ≫
         (shiftFunctorZero (DerivedCategory C) ℤ).inv.app (((derivedTensor C).obj X).obj Y) := by
-  suffices h : (derivedTensorShiftRightIso C 0).hom =
+  have h : (derivedTensorShiftRightIso C 0).hom =
       whiskerLeft (derivedTensor C)
           ((whiskeringLeft _ _ _).map (shiftFunctorZero (DerivedCategory C) ℤ).hom) ≫
         whiskerLeft (derivedTensor C)
-          ((whiskeringRight _ _ _).map (shiftFunctorZero (DerivedCategory C) ℤ).inv) from
-    congr_app (congr_app h X) Y
-  refine shift_hom_ext fun K L ↦ ?_
-  have h₁ := derivedTensorCounit_naturality (𝟙 K)
-    ((shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app L)
-  -- `Functor.commShiftIso_zero` for `K ⊗ -`, with the total complex written as `K ⊗ L`.
-  have h₂ : (CochainComplex.mapBifunctorShift₂Iso K L (MonoidalCategory.curriedTensor C) 0).hom =
-      K ◁ (shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app L ≫
-        (shiftFunctorZero (CochainComplex C ℤ) ℤ).inv.app (K ⊗ L) := by
-    have := congr_arg (fun e ↦ e.hom.app L)
-      (((MonoidalCategory.curriedTensor C).map₂CochainComplex.obj K).commShiftIso_zero ℤ)
-    simp only [Functor.CommShift.isoZero_hom_app,
-      Functor.commShiftIso_map₂CochainComplex_hom_app] at this
-    exact this
-  simp only [CategoryTheory.Functor.map_id, NatTrans.id_app, Category.id_comp,
-    MonoidalCategory.id_tensorHom, Functor.id_obj] at h₁
-  dsimp
-  rw [derivedTensorShiftRightIso_hom_app_app_comp_counit, h₂]
-  refine (comp_counit_comp_shiftZero (T := K ⊗ L) _ h₁).trans ?_
-  rw [← Functor.map_comp, Q_commShiftIso_zero_inv_app_comp]
+          ((whiskeringRight _ _ _).map (shiftFunctorZero (DerivedCategory C) ℤ).inv) := by
+    refine shift_hom_ext fun K L ↦ ?_
+    have h₁ := derivedTensorCounit_naturality (𝟙 K)
+      ((shiftFunctorZero (CochainComplex C ℤ) ℤ).hom.app L)
+    simp only [CategoryTheory.Functor.map_id, NatTrans.id_app, Category.id_comp,
+      MonoidalCategory.id_tensorHom, Functor.id_obj] at h₁
+    have h₂ := Q.comp_map_shiftFunctorZero_inv_app_comp_commShiftIso_zero_hom_app (A := ℤ)
+      (X := K ⊗ L) (((derivedTensorCounit C).app K).app L)
+    dsimp at h₂
+    simp only [NatTrans.comp_app, whiskerLeft_app, whiskeringLeft_map_app_app,
+      whiskeringRight_map_app_app, Category.assoc]
+    rw [derivedTensorShiftRightIso_hom_app_app_comp_counit,
+      CochainComplex.mapBifunctorShift₂Iso_curriedTensor_zero_hom, Functor.map_comp_assoc,
+      ← reassoc_of% h₁, h₂,
+      ← Functor.map_comp_assoc, Q.commShiftIso_zero_inv_app_comp_map_shiftFunctorZero_hom_app]
+  simpa only [NatTrans.comp_app, whiskerLeft_app, whiskeringLeft_map_app_app,
+    whiskeringRight_map_app_app] using congr_app (congr_app h X) Y
 
 /-- The isomorphism `X⟦n⟧ ⊗ᴸ 𝟙 ≅ (X ⊗ᴸ 𝟙)⟦n⟧` is compatible with the derived right unitor. -/
 @[reassoc]

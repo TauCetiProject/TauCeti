@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.DerivedCategory.Functoriality
-public import TauCeti.Algebra.Homology.Monoidal.KFlat.DerivedTensor.Shift
+public import TauCeti.Algebra.Homology.Monoidal.KFlat.LeftDerivedTensor.Shift
 public import TauCeti.Algebra.Homology.Monoidal.KFlat.MapDerivedTensor.Monoidal
 public import TauCeti.Algebra.Homology.Monoidal.Tensor.Shift
 
@@ -240,13 +240,19 @@ theorem mapDerivedTensorComparison_shiftLeft (X Y : DerivedCategory C) (n : ℤ)
     whiskerLeft S (γ) ≫
       whiskerRight (TauCeti.derivedTensorShiftLeftIso C n).hom ((whiskeringRight _ _ _).obj F') ≫
       whiskerLeft T ((whiskeringRight _ _ _).map (F'.commShiftIso n).hom)
-  suffices h : τ₁ = τ₂ from congr_app (congr_app h X) Y
+  suffices h : τ₁ = τ₂ by
+    simpa only [τ₁, τ₂, F', S, S', T, T', NatTrans.comp_app, whiskerRight_app, whiskerLeft_app,
+      whiskeringLeft_obj_map, whiskeringRight_obj_map, whiskeringRight_map_app_app,
+      Functor.comp_obj, Functor.comp_map] using congr_app (congr_app h X) Y
   have := isLeftDerivedFunctor₂_comp_of_isLeftDerivedFunctor₂_tensor Q
     (Localization.inverts Q (quasiIso C (.up ℤ))) (TauCeti.derivedTensorCounit C) (F' ⋙ S')
   refine leftDerived₂_ext (LF := T ⋙ (whiskeringRight _ _ _).obj (F' ⋙ S')) (L₁ := Q) (L₂ := Q)
     (α := whiskerRight (TauCeti.derivedTensorCounit C) ((whiskeringRight _ _ _).obj (F' ⋙ S')))
     (W₁ := quasiIso C (.up ℤ)) (W₂ := quasiIso C (.up ℤ)) ?_
   ext K L
-  exact (F.shiftLeft_left_eq_model K L n).trans (F.shiftLeft_right_eq_model K L n).symm
+  simpa only [τ₁, τ₂, F', S, S', T, T', NatTrans.comp_app, whiskeringLeft₂_obj_obj_map_app_app,
+    whiskerRight_app, whiskerLeft_app, whiskeringLeft_obj_map, whiskeringRight_obj_map,
+    whiskeringRight_map_app_app, Functor.comp_obj, Functor.comp_map] using
+    (F.shiftLeft_left_eq_model K L n).trans (F.shiftLeft_right_eq_model K L n).symm
 
 end CategoryTheory.Functor
