@@ -10,6 +10,8 @@ public import TauCeti.NumberTheory.GaloisRepresentation.Unramified.Basic
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Hom
 public import TauCeti.RepresentationTheory.Continuous.ContinuousRep.Operations
 import TauCeti.RepresentationTheory.BaseChange.Invariants
+import TauCeti.RepresentationTheory.Intertwining
+import TauCeti.RepresentationTheory.Invariants.FiniteImage
 
 /-!
 # Inertia invariants of local Galois representations
@@ -23,6 +25,8 @@ representation.
 
 * `TauCeti.ContinuousRep.inertiaInvariants`: the submodule fixed by inertia.
 * `TauCeti.ContinuousRep.inertiaInvariantsRep`: the representation of `G_K` on it.
+* `TauCeti.ContinuousRep.Hom.inertiaInvariantsMap`: the map of inertia invariants induced by a
+  morphism of representations.
 * `TauCeti.ContinuousRep.Iso.inertiaInvariantsEquiv`: an isomorphism of representations identifies
   the inertia invariants.
 * `TauCeti.ContinuousRep.inertiaInvariantsBaseChangeEquiv`: the equivalence
@@ -33,6 +37,9 @@ representation.
 * `TauCeti.ContinuousRep.isUnramified_inertiaInvariantsRep`: the inertia invariants are unramified.
 * `TauCeti.ContinuousRep.inertiaInvariants_eq_top_iff`: a representation is unramified if and only
   if inertia fixes every vector.
+* `TauCeti.ContinuousRep.Hom.inertiaInvariantsMap_surjective_of_isUnit_ncard`: a surjective morphism
+  is surjective on inertia invariants when inertia acts on the source through a finite set of
+  operators of invertible cardinality.
 * `TauCeti.ContinuousRep.inertiaInvariants_twist`: unramified twists keep the inertia invariants.
 * `TauCeti.ContinuousRep.inertiaInvariantsBaseChangeEquiv_inertiaInvariantsRep_baseChange`: the
   equivalence of extended inertia invariants commutes with the action of `G_K`.
@@ -101,31 +108,48 @@ theorem inertiaInvariants_eq_top_iff : ρ.inertiaInvariants = ⊤ ↔ ρ.IsUnram
     LinearMap.ext_iff, one_apply_eq_self]
   exact ⟨fun h τ hτ x ↦ h x τ hτ, fun h x τ hτ ↦ h τ hτ x⟩
 
-/-- A morphism of representations sends inertia invariants to inertia invariants. -/
-theorem Hom.apply_mem_inertiaInvariants (f : Hom ρ σ) {x : M} (hx : x ∈ ρ.inertiaInvariants) :
-    f x ∈ σ.inertiaInvariants := by
-  rw [mem_inertiaInvariants_iff] at hx ⊢
-  intro τ hτ
-  rw [← f.isIntertwining, hx τ hτ]
+/-- The linear map of inertia invariants induced by a morphism of representations. -/
+def Hom.inertiaInvariantsMap (f : Hom ρ σ) : ρ.inertiaInvariants →ₗ[A] σ.inertiaInvariants :=
+  (f.toIntertwiningMap.res (inertiaSubgroup K).subtype).invariantsMap
 
-/-- An isomorphism of representations identifies their inertia invariants. -/
-theorem Iso.apply_mem_inertiaInvariants_iff (e : Iso ρ σ) {x : M} :
-    e x ∈ σ.inertiaInvariants ↔ x ∈ ρ.inertiaInvariants := by
-  simp only [mem_inertiaInvariants_iff, ← e.isIntertwining, EmbeddingLike.apply_eq_iff_eq]
+/-- The map of inertia invariants is the restriction of the morphism. -/
+@[simp]
+theorem Hom.coe_inertiaInvariantsMap_apply (f : Hom ρ σ) (x : ρ.inertiaInvariants) :
+    (f.inertiaInvariantsMap x : N) = f x :=
+  -- The inertia invariants are by definition the invariants of the restriction to inertia.
+  (Representation.IntertwiningMap.coe_invariantsMap_apply
+    (f.toIntertwiningMap.res (inertiaSubgroup K).subtype) x).trans <| by
+      rw [Representation.IntertwiningMap.coe_res, coe_toIntertwiningMap]
+
+/-- An injective morphism is injective on inertia invariants. -/
+theorem Hom.inertiaInvariantsMap_injective (f : Hom ρ σ) (hf : Function.Injective f) :
+    Function.Injective f.inertiaInvariantsMap :=
+  Representation.IntertwiningMap.invariantsMap_injective _ <| by
+    rwa [Representation.IntertwiningMap.coe_res, coe_toIntertwiningMap]
+
+/-- **Inertia invariants lift when inertia acts through finitely many operators.** If inertia acts
+on `M` through a finite set of operators whose cardinality is invertible in `A`, then a surjective
+morphism `M → N` is surjective on inertia invariants. -/
+theorem Hom.inertiaInvariantsMap_surjective_of_isUnit_ncard (f : Hom ρ σ)
+    (hf : Function.Surjective f)
+    (h : IsUnit ((ρ '' (inertiaSubgroup K : Set (Field.absoluteGaloisGroup K))).ncard : A)) :
+    Function.Surjective f.inertiaInvariantsMap := by
+  refine Representation.IntertwiningMap.invariantsMap_surjective_of_isUnit_ncard_range _ ?_ ?_
+  · rwa [Representation.IntertwiningMap.coe_res, coe_toIntertwiningMap]
+  · rwa [MonoidHom.coe_comp, Set.range_comp, Subgroup.coe_subtype, Subtype.range_coe]
 
 /-- The linear equivalence of inertia invariants given by an isomorphism of representations. -/
 def Iso.inertiaInvariantsEquiv (e : Iso ρ σ) : ρ.inertiaInvariants ≃ₗ[A] σ.inertiaInvariants :=
-  e.toContinuousLinearEquiv.toLinearEquiv.ofSubmodules _ _ <| Submodule.ext fun y ↦ by
-    rw [Submodule.mem_map_equiv, ← e.apply_mem_inertiaInvariants_iff,
-      ← e.coe_toContinuousLinearEquiv, ← ContinuousLinearEquiv.coe_toLinearEquiv,
-      LinearEquiv.apply_symm_apply]
+  (e.toRepresentationEquiv.res (inertiaSubgroup K).subtype).invariantsLinearEquiv
 
 /-- The equivalence of inertia invariants is the restriction of the isomorphism. -/
 @[simp]
 theorem Iso.coe_inertiaInvariantsEquiv_apply (e : Iso ρ σ) (x : ρ.inertiaInvariants) :
-    (e.inertiaInvariantsEquiv x : N) = e x := by
-  rw [inertiaInvariantsEquiv, LinearEquiv.ofSubmodules_apply,
-    ContinuousLinearEquiv.coe_toLinearEquiv, e.coe_toContinuousLinearEquiv]
+    (e.inertiaInvariantsEquiv x : N) = e x :=
+  -- The inertia invariants are by definition the invariants of the restriction to inertia.
+  (Representation.Equiv.coe_invariantsLinearEquiv_apply
+    (e.toRepresentationEquiv.res (inertiaSubgroup K).subtype) x).trans <| by
+      rw [Representation.Equiv.res_apply, coe_toRepresentationEquiv]
 
 /-- An unramified twist does not change the inertia invariants. -/
 theorem inertiaInvariants_twist [TopologicalSpace A] [ContinuousSMul A M]

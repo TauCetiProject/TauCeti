@@ -136,30 +136,23 @@ representations such that every inertia invariant of `V''` lifts to one of `V`,
 `L(V, X) = L(V', X) L(V'', X)`. -/
 theorem localEulerFactor_eq_mul_of_exact (f : Hom ρ' ρ) (g : Hom ρ ρ'')
     (hf : Function.Injective f) (hfg : Function.Exact f g)
-    (hg : ∀ y ∈ ρ''.inertiaInvariants, ∃ x ∈ ρ.inertiaInvariants, g x = y) :
+    (hg : Function.Surjective g.inertiaInvariantsMap) :
     ρ.localEulerFactor = ρ'.localEulerFactor * ρ''.localEulerFactor := by
-  let i : ρ'.inertiaInvariants →ₗ[k] ρ.inertiaInvariants :=
-    f.toLinearMap.restrict fun _ ↦ f.apply_mem_inertiaInvariants
-  let π : ρ.inertiaInvariants →ₗ[k] ρ''.inertiaInvariants :=
-    g.toLinearMap.restrict fun _ ↦ g.apply_mem_inertiaInvariants
-  -- `f` and `f.toLinearMap` are the same function by definition, and likewise for `g`.
-  have hi (x) : (i x : V) = f x := rfl
-  have hπ (x) : (π x : V'') = g x := rfl
   simp only [localEulerFactor_def, frobCharpolyGeom_def, ← reverse_mul_of_domain]
   congr 1
-  refine LinearMap.charpoly_eq_mul_of_exact (i := i) (π := π)
-    (fun x y h ↦ Subtype.ext (hf (congrArg Subtype.val h))) (fun y ↦ ?_) (fun x ↦ ?_)
+  refine LinearMap.charpoly_eq_mul_of_exact (f.inertiaInvariantsMap_injective hf) hg (fun x ↦ ?_)
     (LinearMap.ext fun x ↦ Subtype.ext ?_) (LinearMap.ext fun x ↦ Subtype.ext ?_)
-  · obtain ⟨x, hx, hxy⟩ := hg y y.property
-    exact ⟨⟨x, hx⟩, Subtype.ext hxy⟩
-  · refine ⟨fun h ↦ ?_, ?_⟩
-    · obtain ⟨y, hy⟩ := (hfg x).1 (congrArg Subtype.val h)
-      refine ⟨⟨y, mem_inertiaInvariants_iff.2 fun τ hτ ↦ hf ?_⟩, Subtype.ext hy⟩
-      rw [f.isIntertwining, hy, mem_inertiaInvariants_iff.1 x.property τ hτ]
+  · rw [Subtype.ext_iff, g.coe_inertiaInvariantsMap_apply, Submodule.coe_zero, hfg x]
+    refine ⟨fun ⟨y, hy⟩ ↦ ?_, ?_⟩
+    · refine ⟨⟨y, mem_inertiaInvariants_iff.2 fun τ hτ ↦ hf ?_⟩, Subtype.ext ?_⟩
+      · rw [f.isIntertwining, hy, mem_inertiaInvariants_iff.1 x.property τ hτ]
+      · rw [f.coe_inertiaInvariantsMap_apply, hy]
     · rintro ⟨y, rfl⟩
-      exact Subtype.ext ((hfg _).2 ⟨y, rfl⟩)
-  · simp only [LinearMap.comp_apply, coe_inertiaInvariantsRep_apply, hi, f.isIntertwining]
-  · simp only [LinearMap.comp_apply, coe_inertiaInvariantsRep_apply, hπ, g.isIntertwining]
+      exact ⟨y, (f.coe_inertiaInvariantsMap_apply y).symm⟩
+  · simp only [LinearMap.comp_apply, coe_inertiaInvariantsRep_apply,
+      Hom.coe_inertiaInvariantsMap_apply, f.isIntertwining]
+  · simp only [LinearMap.comp_apply, coe_inertiaInvariantsRep_apply,
+      Hom.coe_inertiaInvariantsMap_apply, g.isIntertwining]
 
 /-- **Multiplicativity when inertia has finite image of invertible order.** If inertia acts on `V`
 through a finite set of operators whose cardinality is nonzero in `k`, for instance through a
@@ -169,31 +162,9 @@ The hypothesis `hcard` includes finiteness, as the `Set.ncard` of an infinite se
 theorem localEulerFactor_eq_mul_of_exact_of_finite (f : Hom ρ' ρ) (g : Hom ρ ρ'')
     (hf : Function.Injective f) (hfg : Function.Exact f g) (hg : Function.Surjective g)
     (hcard : ((ρ '' (inertiaSubgroup K : Set (Field.absoluteGaloisGroup K))).ncard : k) ≠ 0) :
-    ρ.localEulerFactor = ρ'.localEulerFactor * ρ''.localEulerFactor := by
-  refine localEulerFactor_eq_mul_of_exact f g hf hfg fun y hy ↦ ?_
-  obtain ⟨x, rfl⟩ := hg y
-  have hfin : (ρ '' (inertiaSubgroup K : Set (Field.absoluteGaloisGroup K))).Finite :=
-    Set.finite_of_ncard_ne_zero fun h ↦ hcard (by rw [h, Nat.cast_zero])
-  let S : Finset (Module.End k V) := hfin.toFinset
-  have hS {T : Module.End k V} : T ∈ S ↔ ∃ τ ∈ inertiaSubgroup K, ρ τ = T := by simp [S]
-  have hcard' : (S.card : k) ≠ 0 := by rwa [← Set.ncard_eq_toFinset_card _ hfin]
-  refine ⟨(S.card : k)⁻¹ • ∑ T ∈ S, T x, mem_inertiaInvariants_iff.2 fun τ hτ ↦ ?_, ?_⟩
-  · -- Left multiplication by `ρ τ` permutes the operators.
-    rw [map_smul, map_sum]
-    congr 1
-    refine Finset.sum_bij' (fun T _ ↦ ρ τ * T) (fun T _ ↦ ρ τ⁻¹ * T) (fun T hT ↦ ?_)
-      (fun T hT ↦ ?_) (fun T _ ↦ ?_) (fun T _ ↦ ?_) fun T _ ↦ rfl
-    · obtain ⟨υ, hυ, rfl⟩ := hS.1 hT
-      exact hS.2 ⟨τ * υ, mul_mem hτ hυ, map_mul ρ τ υ⟩
-    · obtain ⟨υ, hυ, rfl⟩ := hS.1 hT
-      exact hS.2 ⟨τ⁻¹ * υ, mul_mem (inv_mem hτ) hυ, map_mul ρ τ⁻¹ υ⟩
-    · rw [← mul_assoc, ← map_mul, inv_mul_cancel, map_one, one_mul]
-    · rw [← mul_assoc, ← map_mul, mul_inv_cancel, map_one, one_mul]
-  · have h : ∀ T ∈ S, g (T x) = g x := fun T hT ↦ by
-      obtain ⟨υ, hυ, rfl⟩ := hS.1 hT
-      rw [g.isIntertwining, mem_inertiaInvariants_iff.1 hy υ hυ]
-    rw [map_smul, map_sum, Finset.sum_congr rfl h, Finset.sum_const, ← Nat.cast_smul_eq_nsmul k,
-      smul_smul, inv_mul_cancel₀ hcard', one_smul]
+    ρ.localEulerFactor = ρ'.localEulerFactor * ρ''.localEulerFactor :=
+  localEulerFactor_eq_mul_of_exact f g hf hfg <|
+    g.inertiaInvariantsMap_surjective_of_isUnit_ncard hg hcard.isUnit
 
 /-- **Direct sums.** `L(V ⊕ V', X) = L(V, X) L(V', X)`. -/
 @[simp]
@@ -204,12 +175,12 @@ theorem localEulerFactor_prod :
   have hf (x : V) : f x = (x, 0) := Hom.ofContinuousLinearMap_apply _ _ x
   have hg (x : V × V') : g x = x.2 := Hom.ofContinuousLinearMap_apply _ _ x
   refine localEulerFactor_eq_mul_of_exact f g (fun x y h ↦ ?_) (fun x ↦ ?_)
-    fun y hy ↦ ⟨(0, y), ?_, hg _⟩
+    fun y ↦ ⟨⟨(0, y), ?_⟩, Subtype.ext ?_⟩
   · simpa [hf] using h
   · simp only [hf, hg, Set.mem_range, Prod.ext_iff, exists_eq_left, eq_comm]
-  · rw [mem_inertiaInvariants_iff] at hy ⊢
-    intro τ hτ
-    simp [hy τ hτ]
+  · have hy := mem_inertiaInvariants_iff.1 y.property
+    exact mem_inertiaInvariants_iff.2 fun τ hτ ↦ by simp [hy τ hτ]
+  · rw [g.coe_inertiaInvariantsMap_apply, hg]
 
 /-- If only the zero vector is fixed by inertia, then the local Euler factor is `1`. -/
 theorem localEulerFactor_eq_one_of_inertiaInvariants_eq_bot (h : ρ.inertiaInvariants = ⊥) :
