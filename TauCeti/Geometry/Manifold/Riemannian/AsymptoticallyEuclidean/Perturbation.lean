@@ -286,12 +286,6 @@ private theorem pullback_apply_eq {x : EuclideanSpace ℝ (Fin n)}
   simp only [hv, Matrix.mul_apply, Matrix.transpose_apply, Finset.sum_mul, Matrix.of_apply]
   rw [Finset.sum_comm]
 
-/-- The derivative of the displacement `ψ - id` of a map with `ψ - id = O₂(‖x‖ ^ σ)` is
-`O₁(‖x‖ ^ (σ - 1))`. -/
-private theorem isSymbolAtInfinity_dispJac {σ : ℝ} (hψ : IsSymbolAtInfinity 2 σ fun x ↦ ψ x - x) :
-    IsSymbolAtInfinity 1 (σ - 1) (dispJac ψ) :=
-  IsSymbolAlong.derivMatrix (r := 1) hψ
-
 /-- **The remainder of a pulled-back metric.** If `g - δ = O₂(‖x‖ ^ (-t))` and
 `ψ - id = O₂(‖x‖ ^ σ)` with `σ < 1`, then with `J` the matrix of `D(ψ - id)`, the pulled-back
 coefficients `(1 + J)ᵀ g(ψ x) (1 + J)` differ from `g + J + Jᵀ` by `O₁(‖x‖ ^ ν)`, with
@@ -305,7 +299,7 @@ private theorem isSymbolAtInfinity_pullback_remainder {t σ : ℝ}
   set H : EuclideanSpace ℝ (Fin n) → Matrix (Fin n) (Fin n) ℝ := fun x ↦ Matrix.of (g x) - 1
   have hH : IsSymbolAtInfinity 2 (-t) H := isSymbolAlong_matrix_iff.2 fun i j ↦
     (hg i j).congr (.of_forall fun x ↦ by simp [H])
-  have hJ := isSymbolAtInfinity_dispJac hψ
+  have hJ : IsSymbolAtInfinity 1 (σ - 1) (dispJac ψ) := IsSymbolAlong.derivMatrix (r := 1) hψ
   have hJt : IsSymbolAtInfinity 1 (σ - 1) fun x ↦ (dispJac ψ x)ᵀ :=
     isSymbolAlong_matrix_iff.2 fun a b ↦ by simpa using isSymbolAlong_matrix_iff.1 hJ b a
   have hψ1 : IsSymbolAtInfinity 1 σ fun x ↦ ψ x - x := hψ.of_le (by norm_num)
@@ -334,7 +328,7 @@ private theorem isSymbolAtInfinity_fderiv_add_fderiv_transpose {σ : ℝ}
     IsSymbolAtInfinity 1 (σ - 1) fun z ↦
       fderiv ℝ (fun y ↦ ψ y - y) z (EuclideanSpace.single i 1) j +
         fderiv ℝ (fun y ↦ ψ y - y) z (EuclideanSpace.single j 1) i := by
-  have hJ := isSymbolAtInfinity_dispJac hψ
+  have hJ : IsSymbolAtInfinity 1 (σ - 1) (dispJac ψ) := IsSymbolAlong.derivMatrix (r := 1) hψ
   exact IsSymbolAtInfinity.congr ((isSymbolAlong_matrix_iff.1 hJ j i).add
     (isSymbolAlong_matrix_iff.1 hJ i j)) (.of_forall fun y ↦ by simp [dispJac_apply])
 
