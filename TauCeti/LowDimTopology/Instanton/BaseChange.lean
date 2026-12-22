@@ -203,27 +203,21 @@ theorem baseChange_νSq_apply (i : ZMod 8) (s : S) (x : C.X i) :
 private lemma baseChange_νSq_eq_conjAlgEquiv (i : ZMod 8) :
     (D.baseChange S).νSq i = (tensorX C S i).conjAlgEquiv S ((D.νSq i).baseChange S) :=
   ext_tensorX S fun x ↦ by
-    rw [LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearMap.comp_apply,
-      LinearEquiv.coe_toLinearMap, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply,
-      LinearMap.baseChange_tmul, tensorX_apply, tensorX_apply, baseChange_νSq_apply]
+    simp only [LinearEquiv.conjAlgEquiv_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+      LinearEquiv.symm_apply_apply, LinearMap.baseChange_tmul]
+    rw [tensorX_apply, tensorX_apply, baseChange_νSq_apply]
 
 /-- **Integrality of `ν²` passes to the extension of scalars.** If `ν²` on `Cᵢ` is integral over
 `R`, then `ν²` on `S ⊗[R] Cᵢ` is integral over `S`. -/
 theorem isIntegral_baseChange_νSq {i : ZMod 8} (h : IsIntegral R (D.νSq i)) :
     IsIntegral S ((D.baseChange S).νSq i) := by
-  -- `S ⊗ -` is a ring map on endomorphisms, so `S ⊗ ν²` is a root of the image in `S[X]` of a
-  -- monic polynomial killing `ν²`.
-  obtain ⟨p, hp, hpν⟩ := h
-  have hp' := congrArg (Module.End.baseChangeHom R S (C.X i)).toRingHom hpν
-  rw [map_zero, Polynomial.hom_eval₂] at hp'
   rw [baseChange_νSq_eq_conjAlgEquiv]
-  refine IsIntegral.map ((tensorX C S i).conjAlgEquiv S) ⟨p.map (algebraMap R S), hp.map _, ?_⟩
-  rw [Polynomial.eval₂_map]
-  convert hp' using 2
-  · refine RingHom.ext fun r ↦ LinearMap.ext fun x ↦ ?_
-    rw [RingHom.comp_apply, RingHom.comp_apply, Module.algebraMap_end_apply]
-    simp
-  · rfl
+  -- `S ⊗ -` is a ring map on endomorphisms over `algebraMap R S`; Mathlib has no `apply` lemma
+  -- for `Module.End.baseChangeHom`, which is `LinearMap.baseChangeHom` bundled as an algebra map,
+  -- so its value on `ν²` is `(ν²).baseChange S` by definition.
+  exact (h.map_of_comp_eq (algebraMap R S) (Module.End.baseChangeHom R S (C.X i)).toRingHom
+    (RingHom.ext fun r ↦ LinearMap.ext fun x ↦ by simp [Module.algebraMap_end_apply])).map
+      ((tensorX C S i).conjAlgEquiv S)
 
 /-! ### The comparison on homology -/
 
@@ -337,14 +331,15 @@ private lemma map_range_lTensor_reducedCyclesBaseChangeEquiv :
       ((D.baseChange S).reducedBoundaries i).comap ((D.baseChange S).reducedCycles i).subtype := by
   apply Submodule.map_injective_of_injective
     (Submodule.injective_subtype ((D.baseChange S).reducedCycles i))
+  -- Both sides are images under the comparison `S ⊗ Hᵢ(C) → Hᵢ(S ⊗[R] C)`: on the right of
+  -- `S ⊗ B(I)`, by `reducedBoundaries_baseChange`; on the left of `S ⊗ (B(I) ∩ Z(I))`.
   rw [Submodule.map_comap_subtype, inf_eq_right.2
-    ((D.baseChange S).reducedBoundaries_le_reducedCycles i), ← Submodule.map_comp,
-    D.reducedBoundaries_baseChange, ← LinearMap.range_comp,
-    D.subtype_comp_reducedCyclesBaseChangeEquiv S h,
-    TensorProduct.AlgebraTensorModule.lTensor_eq_baseChange, LinearMap.restrictScalars_self,
-    LinearMap.comp_assoc, ← LinearMap.baseChange_comp, LinearMap.range_comp,
-    LinearMap.range_baseChange, LinearMap.range_comp, Submodule.range_subtype,
-    Submodule.map_comap_subtype, inf_eq_right.2 (D.reducedBoundaries_le_reducedCycles i)]
+    ((D.baseChange S).reducedBoundaries_le_reducedCycles i), D.reducedBoundaries_baseChange,
+    ← Submodule.map_comp, ← LinearMap.range_comp, D.subtype_comp_reducedCyclesBaseChangeEquiv S h]
+  -- As `B(I) ≤ Z(I)`, `S ⊗ (B(I) ∩ Z(I))` has image `S ⊗ B(I)` in `S ⊗ Hᵢ(C)`.
+  simp [TensorProduct.AlgebraTensorModule.lTensor_eq_baseChange, LinearMap.comp_assoc,
+    ← LinearMap.baseChange_comp, LinearMap.range_comp, LinearMap.range_baseChange,
+    Submodule.map_comap_subtype, D.reducedBoundaries_le_reducedCycles]
 
 /-- **Flat base change of the reduced homology.** If `S` is flat over `R` and `ν²` on `Cᵢ` is
 integral over `R`, for instance when `Cᵢ` is finitely generated, the reduced homology of the
