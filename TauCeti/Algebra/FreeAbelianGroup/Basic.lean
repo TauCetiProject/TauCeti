@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.FreeAbelianGroup.Finsupp
+public import Mathlib.Algebra.Module.Torsion.Free
 
 /-!
 # Free abelian groups
@@ -25,6 +26,8 @@ directions, by `FreeCommGroup.freeCommGroupEquivMultiplicative` and by the inver
 * `FreeAddCommGroup.instHasUniqueDiv`: a free abelian group has unique division.
 * `FreeAddCommGroup.freeAddCommGroupEquivAdditive_symm_ofMul`: the two identifications of
   `FreeCommGroup α` with `FreeAddCommGroup α` agree.
+* `FreeAddCommGroup.isTorsionFree_quotient_range_map`: for a map `g : α → β`, the quotient of
+  `FreeAddCommGroup β` by the image of `FreeAddCommGroup α` is torsion-free.
 -/
 
 public section
@@ -61,3 +64,39 @@ theorem equivFinsupp_of {ι : Type*} (i : ι) :
   simp [equivFinsupp]
 
 end FreeCommGroup
+
+/-- For a map `g : α → β`, the quotient of `ℤ[β]` by the image of `ℤ[α]` is torsion-free: it
+embeds into `ℤ[β]` by sending the generators of points outside the range of `g` to themselves and
+the others to zero. -/
+theorem FreeAddCommGroup.isTorsionFree_quotient_range_map {α β : Type*} (g : α → β) :
+    Module.IsTorsionFree ℤ (FreeAddCommGroup β ⧸ (FreeAddCommGroup.map g).range) := by
+  classical
+  let R := (FreeAddCommGroup.map g).range
+  let p : FreeAddCommGroup β →+ FreeAddCommGroup β :=
+    FreeAddCommGroup.lift fun b ↦ if b ∈ Set.range g then 0 else FreeAddCommGroup.of b
+  have hR : R ≤ p.ker := by
+    rintro _ ⟨z, rfl⟩
+    induction z using FreeAddCommGroup.induction_on with
+    | zero => simp
+    | of a => simp [p, FreeAddCommGroup.map_of_apply]
+    | neg z hz => simpa using hz
+    | add z z' hz hz' => simpa using add_mem hz hz'
+  have hsub (z : FreeAddCommGroup β) : z - p z ∈ R := by
+    induction z using FreeAddCommGroup.induction_on with
+    | zero => simp
+    | of b =>
+      by_cases hb : b ∈ Set.range g
+      · obtain ⟨a, rfl⟩ := hb
+        exact ⟨FreeAddCommGroup.of a, by simp [p, FreeAddCommGroup.map_of_apply]⟩
+      · have hp : p (FreeAddCommGroup.of b) = FreeAddCommGroup.of b := by
+          simp only [p, FreeAddCommGroup.lift_apply_of, hb, ite_false]
+        simp [hp]
+    | neg z hz => simpa [neg_add_eq_sub] using neg_mem hz
+    | add z z' hz hz' => simpa [add_sub_add_comm] using add_mem hz hz'
+  let s := QuotientAddGroup.lift R p hR
+  have hs : Function.Injective s := by
+    refine (injective_iff_map_eq_zero s).2 fun x hx ↦ ?_
+    obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
+    refine (QuotientAddGroup.eq_zero_iff z).2 ?_
+    simpa [s, show p z = 0 from hx] using hsub z
+  exact hs.moduleIsTorsionFree s (fun r x ↦ map_zsmul s r x)

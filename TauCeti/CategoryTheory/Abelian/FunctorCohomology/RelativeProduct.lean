@@ -8,6 +8,8 @@ module
 public import Mathlib.CategoryTheory.Subfunctor.Image
 public import TauCeti.Algebra.Category.Grp.FunctorTensor.FreeProd
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
+import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.FreeAbelianGroup.Basic
 
 /-!
 # Products of relative free abelian functors into objectwise tensor products
@@ -26,6 +28,9 @@ cohomology classes of the pairs `(V, U)` and `(X, W)`.
   `relFreeProdToTensor_app_of`: the induced map and its projection and generator laws. It is well
   defined since generators of points of `U` vanish in `ℤ[V] / ℤ[U]`
   (`CategoryTheory.Subfunctor.cokernel_π_free_app_freeMk_of_mem`).
+* `CategoryTheory.Functor.hasFlatValues_comp_free`,
+  `CategoryTheory.Subfunctor.hasFlatValues_cokernel_free`: free and relative free abelian functors
+  have flat values, so `CategoryTheory.Abelian.Ext.externalProduct` applies to classes on them.
 
 ## References
 
@@ -47,6 +52,12 @@ namespace CategoryTheory
 variable {C : Type u} [Category.{v} C]
 
 local notation "T" => objectwiseTensor C
+
+/-- The free abelian functor `ℤ[V]` on a functor to types has flat values. -/
+instance Functor.hasFlatValues_comp_free (V : C ⥤ Type w) :
+    (V ⋙ AddCommGrpCat.free).HasFlatValues :=
+  -- The values of `V ⋙ AddCommGrpCat.free` are the free abelian groups on the `V.obj c`.
+  ⟨fun c ↦ inferInstanceAs (Module.Flat ℤ (FreeAddCommGroup (V.obj c)))⟩
 
 namespace Subfunctor
 
@@ -129,6 +140,29 @@ lemma relFreeProdToTensor_app_of {V X : C ⥤ Type w} (U : Subfunctor V) (W : Su
     (FreeAddCommGroup.of p)
   rw [NatTrans.comp_app, AddCommGrpCat.free_comp_apply] at h
   exact h.trans (freeProdToTensor_comp_cokernel_π_app_of U W c p)
+
+/-- Relative free abelian functors `ℤ[V] / ℤ[U]` have flat values: on each object the quotient
+`ℤ[V(c)] / ℤ[U(c)]` embeds into `ℤ[V(c)]` by sending the generators of points outside `U(c)` to
+themselves (`FreeAddCommGroup.isTorsionFree_quotient_range_map`). -/
+instance hasFlatValues_cokernel_free {V : C ⥤ Type w} (U : Subfunctor V) :
+    (cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)).HasFlatValues := by
+  refine ⟨fun c ↦ ?_⟩
+  let φ := Functor.whiskerRight U.ι AddCommGrpCat.free
+  have hφ : (φ.app c).hom = FreeAddCommGroup.map (U.ι.app c) :=
+    FreeAddCommGroup.lift_ext _ _ fun x ↦ AddCommGrpCat.whiskerRight_free_app_of U.ι c x
+  let e := PreservesCokernel.iso ((evaluation C AddCommGrpCat.{w}).obj c) φ ≪≫
+    AddCommGrpCat.cokernelIsoQuotient (φ.app c)
+  have h := FreeAddCommGroup.isTorsionFree_quotient_range_map (U.ι.app c)
+  rw [← hφ] at h
+  -- The carrier of `AddCommGrpCat.of G` is `G`.
+  have : Module.IsTorsionFree ℤ
+      (AddCommGrpCat.of (((V ⋙ AddCommGrpCat.free).obj c) ⧸ (φ.app c).hom.range)) := h
+  have : Module.IsTorsionFree ℤ
+      ((cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free)).obj c) :=
+    -- `e` starts at the value at `c` of `cokernel φ`.
+    Function.Injective.moduleIsTorsionFree e.hom
+      ((AddCommGrpCat.mono_iff_injective e.hom).1 inferInstance) fun r x ↦ map_zsmul e.hom.hom r x
+  infer_instance
 
 end Subfunctor
 
