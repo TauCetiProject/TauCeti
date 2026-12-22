@@ -10,7 +10,7 @@ public import Mathlib.AlgebraicTopology.ModelCategory.Opposite
 public import Mathlib.AlgebraicTopology.ModelCategory.Over
 public import Mathlib.CategoryTheory.Adjunction.Opposites
 public import Mathlib.CategoryTheory.Comma.Over.Pullback
-public import Mathlib.CategoryTheory.LiftingProperties.Adjunction
+public import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 
 /-!
 # Quillen functors and Quillen adjunctions
@@ -42,22 +42,26 @@ universe v v' v'' u u' u''
 
 namespace HomotopicalAlgebra
 
-variable {C : Type u} [Category.{v} C] [ModelCategory C]
-  {D : Type u'} [Category.{v'} D] [ModelCategory D]
+variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
 
-/-- A left Quillen functor preserves cofibrations and trivial cofibrations. -/
-class IsLeftQuillen (F : C ⥤ D) : Prop where
+/-- A left Quillen functor preserves cofibrations and trivial cofibrations. The definition only
+needs classes of cofibrations and weak equivalences on `C` and `D`, not model structures. -/
+class IsLeftQuillen [CategoryWithCofibrations C] [CategoryWithWeakEquivalences C]
+    [CategoryWithCofibrations D] [CategoryWithWeakEquivalences D] (F : C ⥤ D) : Prop where
   cofibrations_le : cofibrations C ≤ (cofibrations D).inverseImage F
   trivialCofibrations_le : trivialCofibrations C ≤ (trivialCofibrations D).inverseImage F
 
-/-- A right Quillen functor preserves fibrations and trivial fibrations. -/
-class IsRightQuillen (G : D ⥤ C) : Prop where
+/-- A right Quillen functor preserves fibrations and trivial fibrations. The definition only
+needs classes of fibrations and weak equivalences on `C` and `D`, not model structures. -/
+class IsRightQuillen [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
+    [CategoryWithFibrations D] [CategoryWithWeakEquivalences D] (G : D ⥤ C) : Prop where
   fibrations_le : fibrations D ≤ (fibrations C).inverseImage G
   trivialFibrations_le : trivialFibrations D ≤ (trivialFibrations C).inverseImage G
 
 namespace IsLeftQuillen
 
-variable (F : C ⥤ D)
+variable [CategoryWithCofibrations C] [CategoryWithWeakEquivalences C]
+  [CategoryWithCofibrations D] [CategoryWithWeakEquivalences D] (F : C ⥤ D)
 
 /-- Construct a left Quillen functor from its two preservation properties on morphisms. -/
 lemma of (h₁ : ∀ ⦃X Y : C⦄ (f : X ⟶ Y), cofibrations C f → cofibrations D (F.map f))
@@ -80,7 +84,7 @@ lemma map_trivialCofibration [IsLeftQuillen F] {X Y : C} (f : X ⟶ Y)
 
 /-- A left Quillen functor `F` sends a cofibration `f` which is a weak equivalence to the weak
 equivalence `F.map f`. -/
-instance map_weakEquivalence [IsLeftQuillen F] {X Y : C} (f : X ⟶ Y)
+instance map_weakEquivalence_of_cofibration [IsLeftQuillen F] {X Y : C} (f : X ⟶ Y)
     [Cofibration f] [WeakEquivalence f] : WeakEquivalence (F.map f) := by
   rw [weakEquivalence_iff]
   exact (IsLeftQuillen.map_trivialCofibration F f (mem_trivialCofibrations f)).2
@@ -89,7 +93,8 @@ end IsLeftQuillen
 
 namespace IsRightQuillen
 
-variable (G : D ⥤ C)
+variable [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
+  [CategoryWithFibrations D] [CategoryWithWeakEquivalences D] (G : D ⥤ C)
 
 /-- Construct a right Quillen functor from its two preservation properties on morphisms. -/
 lemma of (h₁ : ∀ ⦃X Y : D⦄ (f : X ⟶ Y), fibrations D f → fibrations C (G.map f))
@@ -112,7 +117,7 @@ lemma map_trivialFibration [IsRightQuillen G] {X Y : D} (f : X ⟶ Y)
 
 /-- A right Quillen functor `G` sends a fibration `f` which is a weak equivalence to the weak
 equivalence `G.map f`. -/
-instance map_weakEquivalence [IsRightQuillen G] {X Y : D} (f : X ⟶ Y)
+instance map_weakEquivalence_of_fibration [IsRightQuillen G] {X Y : D} (f : X ⟶ Y)
     [Fibration f] [WeakEquivalence f] : WeakEquivalence (G.map f) := by
   rw [weakEquivalence_iff]
   exact (IsRightQuillen.map_trivialFibration G f (mem_trivialFibrations f)).2
@@ -138,18 +143,12 @@ lemma le_inverseImage_iff_of_wfs {L R : MorphismProperty C} {L' R' : MorphismPro
     [IsWeakFactorizationSystem L R] [IsWeakFactorizationSystem L' R'] :
     L ≤ L'.inverseImage F ↔ R' ≤ R.inverseImage G := by
   constructor
-  · intro hF X Y p hp
-    simp only [MorphismProperty.inverseImage_iff]
-    rw [← rlp_eq_of_wfs L R]
-    intro A B i hi
-    exact (adj.hasLiftingProperty_iff i p).1
-      (hasLiftingProperty_of_wfs _ _ (hF _ hi) hp)
-  · intro hG A B i hi
-    simp only [MorphismProperty.inverseImage_iff]
-    rw [← llp_eq_of_wfs L' R']
-    intro X Y p hp
-    exact (adj.hasLiftingProperty_iff i p).2
-      (hasLiftingProperty_of_wfs _ _ hi (hG _ hp))
+  · intro hF
+    rw [← rlp_eq_of_wfs L' R', ← rlp_eq_of_wfs L R, ← adj.rlp_strictMap]
+    exact antitone_rlp ((strictMap_le_iff_le_inverseImage _ _ _).2 hF)
+  · intro hG
+    rw [← llp_eq_of_wfs L R, ← llp_eq_of_wfs L' R', ← strictMap_le_iff_le_inverseImage]
+    exact adj.strictMap_llp_le_llp hG
 
 variable [ModelCategory C] [ModelCategory D]
 
@@ -211,7 +210,7 @@ class IsQuillen (adj : F ⊣ G) : Prop where
   isLeftQuillen : IsLeftQuillen F
 
 /-- An adjunction `adj : F ⊣ G` whose left adjoint `F` is left Quillen is a Quillen adjunction. -/
-instance instIsQuillen (adj : F ⊣ G) [IsLeftQuillen F] : adj.IsQuillen where
+instance isQuillen_of_isLeftQuillen (adj : F ⊣ G) [IsLeftQuillen F] : adj.IsQuillen where
   isLeftQuillen := inferInstance
 
 /-- A Quillen adjunction has a left Quillen left adjoint. -/
@@ -245,19 +244,24 @@ end CategoryTheory.Adjunction
 
 namespace HomotopicalAlgebra
 
-variable {C : Type u} [Category.{v} C] [ModelCategory C]
-  {D : Type u'} [Category.{v'} D] [ModelCategory D]
-  {E : Type u''} [Category.{v''} E] [ModelCategory E]
+variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
+  {E : Type u''} [Category.{v''} E]
 
 namespace IsLeftQuillen
 
-/-- The identity functor on a model category `C` is left Quillen. -/
-instance id (C : Type u) [Category.{v} C] [ModelCategory C] : IsLeftQuillen (𝟭 C) where
+/-- The identity functor on a category `C` with cofibrations and weak equivalences is left
+Quillen. -/
+instance id (C : Type u) [Category.{v} C] [CategoryWithCofibrations C]
+    [CategoryWithWeakEquivalences C] :
+    IsLeftQuillen (𝟭 C) where
   cofibrations_le := by simp
   trivialCofibrations_le := by simp
 
 /-- If `F : C ⥤ D` and `H : D ⥤ E` are left Quillen, then `F ⋙ H` is left Quillen. -/
-instance comp {F : C ⥤ D} {H : D ⥤ E} [IsLeftQuillen F] [IsLeftQuillen H] :
+instance comp [CategoryWithCofibrations C] [CategoryWithWeakEquivalences C]
+    [CategoryWithCofibrations D] [CategoryWithWeakEquivalences D]
+    [CategoryWithCofibrations E] [CategoryWithWeakEquivalences E]
+    {F : C ⥤ D} {H : D ⥤ E} [IsLeftQuillen F] [IsLeftQuillen H] :
     IsLeftQuillen (F ⋙ H) where
   cofibrations_le _ _ _ hf :=
     (inferInstance : IsLeftQuillen H).cofibrations_le _
@@ -267,7 +271,9 @@ instance comp {F : C ⥤ D} {H : D ⥤ E} [IsLeftQuillen F] [IsLeftQuillen H] :
       ((inferInstance : IsLeftQuillen F).trivialCofibrations_le _ hf)
 
 /-- If `G : D ⥤ C` is right Quillen, then `G.op : Dᵒᵖ ⥤ Cᵒᵖ` is left Quillen. -/
-instance op {G : D ⥤ C} [IsRightQuillen G] : IsLeftQuillen G.op where
+instance op [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
+    [CategoryWithFibrations D] [CategoryWithWeakEquivalences D]
+    {G : D ⥤ C} [IsRightQuillen G] : IsLeftQuillen G.op where
   cofibrations_le := by
     intro X Y f hf
     simp only [cofibrations_op, MorphismProperty.op] at hf
@@ -285,13 +291,19 @@ end IsLeftQuillen
 
 namespace IsRightQuillen
 
-/-- The identity functor on a model category `C` is right Quillen. -/
-instance id (C : Type u) [Category.{v} C] [ModelCategory C] : IsRightQuillen (𝟭 C) where
+/-- The identity functor on a category `C` with fibrations and weak equivalences is right
+Quillen. -/
+instance id (C : Type u) [Category.{v} C] [CategoryWithFibrations C]
+    [CategoryWithWeakEquivalences C] :
+    IsRightQuillen (𝟭 C) where
   fibrations_le := by simp
   trivialFibrations_le := by simp
 
 /-- If `F : C ⥤ D` and `G : D ⥤ E` are right Quillen, then `F ⋙ G` is right Quillen. -/
-instance comp {F : C ⥤ D} {G : D ⥤ E} [IsRightQuillen F] [IsRightQuillen G] :
+instance comp [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
+    [CategoryWithFibrations D] [CategoryWithWeakEquivalences D]
+    [CategoryWithFibrations E] [CategoryWithWeakEquivalences E]
+    {F : C ⥤ D} {G : D ⥤ E} [IsRightQuillen F] [IsRightQuillen G] :
     IsRightQuillen (F ⋙ G) where
   fibrations_le _ _ _ hf :=
     (inferInstance : IsRightQuillen G).fibrations_le _
@@ -301,7 +313,9 @@ instance comp {F : C ⥤ D} {G : D ⥤ E} [IsRightQuillen F] [IsRightQuillen G] 
       ((inferInstance : IsRightQuillen F).trivialFibrations_le _ hf)
 
 /-- If `F : C ⥤ D` is left Quillen, then `F.op : Cᵒᵖ ⥤ Dᵒᵖ` is right Quillen. -/
-instance op {F : C ⥤ D} [IsLeftQuillen F] : IsRightQuillen F.op where
+instance op [CategoryWithCofibrations C] [CategoryWithWeakEquivalences C]
+    [CategoryWithCofibrations D] [CategoryWithWeakEquivalences D]
+    {F : C ⥤ D} [IsLeftQuillen F] : IsRightQuillen F.op where
   fibrations_le := by
     intro X Y f hf
     simp only [fibrations_op, MorphismProperty.op] at hf
@@ -328,9 +342,9 @@ variable {C : Type u} [Category.{v} C] [ModelCategory C]
   {E : Type u''} [Category.{v''} E] [ModelCategory E]
 
 /-- The identity adjunction `Adjunction.id` on a model category `C` is a Quillen adjunction. -/
-instance isQuillen_id (C : Type u) [Category.{v} C] [ModelCategory C] :
+instance IsQuillen.id (C : Type u) [Category.{v} C] [ModelCategory C] :
     (CategoryTheory.Adjunction.id : (𝟭 C) ⊣ (𝟭 C)).IsQuillen :=
-  instIsQuillen _
+  isQuillen_of_isLeftQuillen _
 
 /-- If `adj₁ : F ⊣ G` and `adj₂ : H ⊣ I` are Quillen adjunctions, then their composite
 `adj₁.comp adj₂ : F ⋙ H ⊣ I ⋙ G` is a Quillen adjunction. -/
@@ -339,14 +353,14 @@ instance IsQuillen.comp {F : C ⥤ D} {G : D ⥤ C} {H : D ⥤ E} {I : E ⥤ D}
     (adj₁.comp adj₂ : F ⋙ H ⊣ I ⋙ G).IsQuillen := by
   let _ := adj₁.isLeftQuillen
   let _ := adj₂.isLeftQuillen
-  exact instIsQuillen _
+  exact isQuillen_of_isLeftQuillen _
 
 /-- If `adj : F ⊣ G` is a Quillen adjunction, then `adj.op : G.op ⊣ F.op` is a Quillen
 adjunction between the opposite model categories. -/
 instance IsQuillen.op {F : C ⥤ D} {G : D ⥤ C} {adj : F ⊣ G} [adj.IsQuillen] :
     (adj.op : G.op ⊣ F.op).IsQuillen := by
   let _ := adj.isRightQuillen
-  exact instIsQuillen _
+  exact isQuillen_of_isLeftQuillen _
 
 end CategoryTheory.Adjunction
 
@@ -354,12 +368,13 @@ end CategoryTheory.Adjunction
 
 namespace HomotopicalAlgebra
 
-variable {C : Type u} [Category.{v} C] [ModelCategory C]
-  {D : Type u'} [Category.{v'} D] [ModelCategory D]
+variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
 
 /-- If `F : C ⥤ D` is left Quillen and `X : C`, postcomposition with `F` is left Quillen
 from `Over X` to `Over (F.obj X)`. -/
-instance IsLeftQuillen.overPost {F : C ⥤ D} [hF : IsLeftQuillen F] (X : C) :
+instance IsLeftQuillen.overPost [CategoryWithCofibrations C] [CategoryWithWeakEquivalences C]
+    [CategoryWithCofibrations D] [CategoryWithWeakEquivalences D] {F : C ⥤ D}
+    [hF : IsLeftQuillen F] (X : C) :
     IsLeftQuillen (Over.post (X := X) F) := by
   apply IsLeftQuillen.of
   · intro A B f hf
@@ -373,7 +388,9 @@ instance IsLeftQuillen.overPost {F : C ⥤ D} [hF : IsLeftQuillen F] (X : C) :
 
 /-- If `F : C ⥤ D` is left Quillen and `X : C`, postcomposition with `F` is left Quillen
 from `Under X` to `Under (F.obj X)`. -/
-instance IsLeftQuillen.underPost {F : C ⥤ D} [hF : IsLeftQuillen F] (X : C) :
+instance IsLeftQuillen.underPost [CategoryWithCofibrations C] [CategoryWithWeakEquivalences C]
+    [CategoryWithCofibrations D] [CategoryWithWeakEquivalences D] {F : C ⥤ D}
+    [hF : IsLeftQuillen F] (X : C) :
     IsLeftQuillen (Under.post (X := X) F) := by
   apply IsLeftQuillen.of
   · intro A B f hf
@@ -387,7 +404,9 @@ instance IsLeftQuillen.underPost {F : C ⥤ D} [hF : IsLeftQuillen F] (X : C) :
 
 /-- If `G : D ⥤ C` is right Quillen and `Y : D`, postcomposition with `G` is right Quillen
 from `Over Y` to `Over (G.obj Y)`. -/
-instance IsRightQuillen.overPost {G : D ⥤ C} [hG : IsRightQuillen G] (Y : D) :
+instance IsRightQuillen.overPost [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
+    [CategoryWithFibrations D] [CategoryWithWeakEquivalences D] {G : D ⥤ C}
+    [hG : IsRightQuillen G] (Y : D) :
     IsRightQuillen (Over.post (X := Y) G) := by
   apply IsRightQuillen.of
   · intro A B f hf
@@ -401,7 +420,9 @@ instance IsRightQuillen.overPost {G : D ⥤ C} [hG : IsRightQuillen G] (Y : D) :
 
 /-- If `G : D ⥤ C` is right Quillen and `Y : D`, postcomposition with `G` is right Quillen
 from `Under Y` to `Under (G.obj Y)`. -/
-instance IsRightQuillen.underPost {G : D ⥤ C} [hG : IsRightQuillen G] (Y : D) :
+instance IsRightQuillen.underPost [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
+    [CategoryWithFibrations D] [CategoryWithWeakEquivalences D] {G : D ⥤ C}
+    [hG : IsRightQuillen G] (Y : D) :
     IsRightQuillen (Under.post (X := Y) G) := by
   apply IsRightQuillen.of
   · intro A B f hf
@@ -465,11 +486,12 @@ namespace CategoryTheory.Over
 
 open HomotopicalAlgebra
 
-variable {C : Type u} [Category.{v} C] [ModelCategory C]
+variable {C : Type u} [Category.{v} C]
 
-/-- For a morphism `x : X ⟶ X'` in a model category `C`, postcomposition with `x` is left
-Quillen from `Over X` to `Over X'`. -/
-instance isLeftQuillen_map {X X' : C} (x : X ⟶ X') :
+/-- For a morphism `x : X ⟶ X'` in a category `C` with cofibrations and weak equivalences,
+postcomposition with `x` is left Quillen from `Over X` to `Over X'`. -/
+instance isLeftQuillen_map [CategoryWithCofibrations C] [CategoryWithWeakEquivalences C]
+    {X X' : C} (x : X ⟶ X') :
     IsLeftQuillen (Over.map x) := by
   apply IsLeftQuillen.of
   · intro A B f hf
@@ -482,7 +504,7 @@ instance isLeftQuillen_map {X X' : C} (x : X ⟶ X') :
 /-- For a morphism `x : X ⟶ X'` in a model category `C`, postcomposition with `x` and pullback
 along `x` form a Quillen adjunction `Over.mapPullbackAdj x` between `Over X` and `Over X'`.
 The model category structure on `C` supplies the pullbacks used by the right adjoint. -/
-instance isQuillen_mapPullbackAdj {X X' : C} (x : X ⟶ X') :
+instance isQuillen_mapPullbackAdj [ModelCategory C] {X X' : C} (x : X ⟶ X') :
     (Over.mapPullbackAdj x).IsQuillen := by
   rw [Adjunction.isQuillen_iff_isLeftQuillen]
   infer_instance
@@ -493,11 +515,12 @@ namespace CategoryTheory.Under
 
 open HomotopicalAlgebra
 
-variable {C : Type u} [Category.{v} C] [ModelCategory C]
+variable {C : Type u} [Category.{v} C]
 
-/-- For a morphism `x : X ⟶ X'` in a model category `C`, precomposition with `x` is right
-Quillen from `Under X'` to `Under X`. -/
-instance isRightQuillen_map {X X' : C} (x : X ⟶ X') :
+/-- For a morphism `x : X ⟶ X'` in a category `C` with fibrations and weak equivalences,
+precomposition with `x` is right Quillen from `Under X'` to `Under X`. -/
+instance isRightQuillen_map [CategoryWithFibrations C] [CategoryWithWeakEquivalences C]
+    {X X' : C} (x : X ⟶ X') :
     IsRightQuillen (Under.map x) := by
   apply IsRightQuillen.of
   · intro A B f hf
@@ -510,7 +533,7 @@ instance isRightQuillen_map {X X' : C} (x : X ⟶ X') :
 /-- For a morphism `x : X ⟶ X'` in a model category `C`, pushout along `x` and precomposition
 with `x` form a Quillen adjunction `Under.mapPushoutAdj x` between `Under X` and `Under X'`.
 The model category structure on `C` supplies the pushouts used by the left adjoint. -/
-instance isQuillen_mapPushoutAdj {X X' : C} (x : X ⟶ X') :
+instance isQuillen_mapPushoutAdj [ModelCategory C] {X X' : C} (x : X ⟶ X') :
     (Under.mapPushoutAdj x).IsQuillen := by
   rw [Adjunction.isQuillen_iff_isRightQuillen]
   infer_instance
