@@ -193,8 +193,9 @@ variable [SecondCountableTopology X] [BorelSpace X]
 everywhere. -/
 theorem ae_eq [LocallyCompactSpace X] [T2Space X] (hS : IsSchwingerFunction T P S)
     (hS' : IsSchwingerFunction T P S') : S =ᵐ[volume] S' :=
-  ae_eq_of_forall_integral_mul_prod_eq hS.locallyIntegrable hS'.locallyIntegrable fun f ↦
-    (hS.momentFunctional_eq f).symm.trans (hS'.momentFunctional_eq f)
+  hS.locallyIntegrable.ae_eq_of_forall_integral_mul_prod_hasCompactSupport_eq
+    hS'.locallyIntegrable fun f ↦
+      (hS.momentFunctional_eq f).symm.trans (hS'.momentFunctional_eq f)
 
 /-- Permuting the arguments of a Schwinger function gives a Schwinger function. -/
 theorem comp_perm [SigmaFinite (volume : Measure X)]
