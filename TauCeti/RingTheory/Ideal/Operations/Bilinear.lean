@@ -31,12 +31,14 @@ variable {R M N P : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
   [AddCommMonoid N] [Module R N] [AddCommMonoid P] [Module R P]
 
 /-- The image of `I • p` and `q` under a bilinear map is `I` times the image of `p` and `q`. -/
+@[simp]
 theorem map₂_smul_left (f : M →ₗ[R] N →ₗ[R] P) (I : Ideal R) (p : Submodule R M)
     (q : Submodule R N) : map₂ f (I • p) q = I • map₂ f p q := by
   rw [smul_eq_map₂, smul_eq_map₂]
   exact map₂_assoc (fun r m n => by simp) I p q
 
 /-- The image of `p` and `I • q` under a bilinear map is `I` times the image of `p` and `q`. -/
+@[simp]
 theorem map₂_smul_right (f : M →ₗ[R] N →ₗ[R] P) (I : Ideal R) (p : Submodule R M)
     (q : Submodule R N) : map₂ f p (I • q) = I • map₂ f p q := by
   rw [← map₂_flip, map₂_smul_left, map₂_flip]
