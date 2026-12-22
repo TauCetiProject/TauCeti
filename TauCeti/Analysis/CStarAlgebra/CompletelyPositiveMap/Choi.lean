@@ -159,28 +159,6 @@ over `B`, that is `(ofMatrix (Matrix.of matrixUnit)).map φ : CStarMatrix n n B`
 
 variable {B : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing B]
 
-omit [PartialOrder B] [StarOrderedRing B] in
-/-- A linear map of `M_n(ℂ)` is determined by its values on the matrix units:
-`φ a = ∑ aᵢⱼ φ(e_ij)`. -/
-private theorem map_eq_sum_smul_map_matrixUnit (φ : CStarMatrix n n ℂ →ₗ[ℂ] B)
-    (a : CStarMatrix n n ℂ) : φ a = ∑ i, ∑ j, a i j • φ (matrixUnit i j) := by
-  conv_lhs => rw [eq_sum_smul_ofMatrix_single_one a]
-  simp [map_sum, ← ofMatrix_symm_matrixUnit]
-
-omit [DecidableEq n] in
-/-- For a positive scalar matrix `P` and elements `v i` of a C⋆-algebra, `∑ Pᵢⱼ vᵢ⋆ vⱼ` is
-positive. -/
-private theorem sum_smul_star_mul_nonneg {P : CStarMatrix n n ℂ} (hP : 0 ≤ P) (v : n → B) :
-    0 ≤ ∑ i, ∑ j, P i j • (star (v i) * v j) := by
-  have h := nonneg_iff_forall_sum_nonneg.mp
-    (ofMatrix_smul_nonneg hP (zero_le_one' (Unitization ℂ B))) fun i => (v i : Unitization ℂ B)
-  rw [← Unitization.inr_nonneg_iff ℂ]
-  convert h using 1
-  refine (map_sum (Unitization.inrNonUnitalStarAlgHom ℂ B) _ _).trans <|
-    Finset.sum_congr rfl fun i _ => (map_sum (Unitization.inrNonUnitalStarAlgHom ℂ B) _ _).trans <|
-      Finset.sum_congr rfl fun j _ => ?_
-  simp
-
 omit [DecidableEq n] in
 /-- The map `a ↦ ∑ aᵢⱼ yᵢⱼ` of `M_n(ℂ)` defined by a positive matrix `y` over a C⋆-algebra is
 completely positive. -/
@@ -242,8 +220,9 @@ theorem ofChoiMatrix_one (y : CStarMatrix n n B) (hy : 0 ≤ y) :
 /-- A completely positive map of `M_n(ℂ)` is determined by its values on the matrix units:
 `φ a = ∑ aᵢⱼ φ(e_ij)`. -/
 theorem apply_eq_sum_smul_matrixUnit (φ : CStarMatrix n n ℂ →CP B) (a : CStarMatrix n n ℂ) :
-    φ a = ∑ i, ∑ j, a i j • φ (matrixUnit i j) :=
-  TauCeti.map_eq_sum_smul_map_matrixUnit φ.toLinearMap a
+    φ a = ∑ i, ∑ j, a i j • φ (matrixUnit i j) := by
+  conv_lhs => rw [eq_sum_smul_matrixUnit a]
+  simp only [map_sum, map_smul]
 
 end CompletelyPositiveMap
 
@@ -257,8 +236,9 @@ variable {B : Type*} [NonUnitalCStarAlgebra B] [PartialOrder B] [StarOrderedRing
 private theorem toLinearMap_ofChoiMatrix_map {φ : CStarMatrix n n ℂ →ₗ[ℂ] B}
     (h : 0 ≤ (ofMatrix (Matrix.of matrixUnit)).map φ) :
     (CompletelyPositiveMap.ofChoiMatrix _ h).toLinearMap = φ := by
-  ext a
-  simp [CompletelyPositiveMap.ofChoiMatrix_apply, map_eq_sum_smul_map_matrixUnit φ a]
+  refine LinearMap.ext fun a => ?_
+  conv_rhs => rw [eq_sum_smul_matrixUnit a]
+  simp [CompletelyPositiveMap.ofChoiMatrix_apply]
 
 /-- **Choi's criterion for an arbitrary codomain.** A linear map `φ : M_n(ℂ) → B` into a C⋆-algebra
 is `n`-positive, `n` the number of rows, exactly when its Choi matrix `[φ(e_ij)]_ij ∈ M_n(B)` is

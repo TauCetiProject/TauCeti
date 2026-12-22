@@ -31,7 +31,8 @@ This file develops matrix-unit identities for `CStarMatrix`:
   `CStarMatrix.eq_sum_smul_piSingle_ofMatrix_single_one`: matrix-unit multiplication, adjoint, and
   spanning identities for C⋆-matrices and their products.
 * `CStarMatrix.matrixUnit`: the matrix units `e_ij` of `M_n(ℂ)`, with
-  `CStarMatrix.ofMatrix_symm_matrixUnit`, `CStarMatrix.star_matrixUnit`,
+  `CStarMatrix.ofMatrix_symm_matrixUnit`, `CStarMatrix.eq_sum_smul_matrixUnit`,
+  `CStarMatrix.star_matrixUnit`,
   `CStarMatrix.matrixUnit_mul_matrixUnit`, `CStarMatrix.isStarProjection_matrixUnit` (`e_ii` is a
   projection), `CStarMatrix.norm_matrixUnit`: `‖e_ij‖ = 1`, and
   `CStarMatrix.ofMatrix_of_matrixUnit_nonneg`: the block matrix `[e_ij]_ij` is positive.
@@ -221,6 +222,11 @@ theorem star_matrixUnit (i j : n) : star (matrixUnit i j) = matrixUnit j i := by
   simp [matrixUnit_apply, star_apply, and_comm, apply_ite]
 
 variable [Fintype n]
+
+/-- A matrix over `ℂ` expands in the matrix units as `M = ∑ Mᵢⱼ e_ij`. -/
+theorem eq_sum_smul_matrixUnit (M : CStarMatrix n n ℂ) :
+    M = ∑ i, ∑ j, M i j • matrixUnit i j :=
+  eq_sum_smul_ofMatrix_single_one M
 
 /-- `e_ij` is the image of `Matrix.single i j 1` under `CStarMatrix.ofMatrixStarAlgEquiv`. -/
 theorem matrixUnit_eq_ofMatrixStarAlgEquiv (i j : n) :

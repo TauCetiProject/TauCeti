@@ -140,8 +140,8 @@ private theorem exists_nonneg_map_eq_norm_sum_diag_le_one (q : F) (hq : Function
 /-- **Matrix-domain lifting.** Let `q : B → C` be a surjective `⋆`-homomorphism of C⋆-algebras.
 Every completely positive contraction `φ : M_n(ℂ) → C` lifts to a completely positive contraction
 `ψ : M_n(ℂ) → B` with `q ∘ ψ = φ`. -/
-theorem exists_lift_of_cstarMatrix (q : F) (hq : Function.Surjective q)
-    (φ : CStarMatrix n n ℂ →CP C) (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) :
+theorem exists_lift_of_cstarMatrix (φ : CStarMatrix n n ℂ →CP C)
+    (hφ : ∀ x, ‖φ x‖ ≤ ‖x‖) (q : F) (hq : Function.Surjective q) :
     ∃ ψ : CStarMatrix n n ℂ →CP B, (∀ x, ‖ψ x‖ ≤ ‖x‖) ∧ ∀ x, q (ψ x) = φ x := by
   classical
   have h1 : ∑ i, φ (matrixUnit i i) = φ 1 := by
@@ -165,15 +165,14 @@ variable {A B C F : Type*} [CStarAlgebra A] [FiniteDimensional ℂ A] [PartialOr
 /-- **Lifting from finite-dimensional C⋆-algebras.** Completely positive contractions out of a
 finite-dimensional unital C⋆-algebra, such as a finite direct sum of matrix algebras, lift through
 surjective `⋆`-homomorphisms to completely positive contractions. -/
-theorem exists_lift_of_finiteDimensional (q : F) (hq : Function.Surjective q)
-    (φ : A →CP C) (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖) :
+theorem exists_lift_of_finiteDimensional (φ : A →CP C) (hφ : ∀ a, ‖φ a‖ ≤ ‖a‖)
+    (q : F) (hq : Function.Surjective q) :
     ∃ ψ : A →CP B, (∀ a, ‖ψ a‖ ≤ ‖a‖) ∧ ∀ a, q (ψ a) = φ a := by
   -- `A` is a retract of a matrix algebra through a conditional expectation `E`.
   obtain ⟨d, π, hπ⟩ := TauCeti.CStarAlgebra.exists_injective_starAlgHom_cstarMatrix (A := A)
   let E := π.cstarMatrixConditionalExpectation hπ
-  obtain ⟨ψ, hψ, hqψ⟩ := exists_lift_of_cstarMatrix q hq
-    (φ.comp (CompletelyPositiveMap.ofClass E)) fun x => by
-      simpa using (hφ _).trans (E.norm_map_le x)
+  obtain ⟨ψ, hψ, hqψ⟩ := (φ.comp (CompletelyPositiveMap.ofClass E)).exists_lift_of_cstarMatrix
+    (fun x => by simpa using (hφ _).trans (E.norm_map_le x)) q hq
   refine ⟨ψ.comp (CompletelyPositiveMap.ofClass π), fun a => ?_, fun a => ?_⟩
   · simpa using (hψ _).trans (NonUnitalStarAlgHom.norm_apply_le π a)
   · simpa [E.map_inclusion a] using hqψ (π a)
@@ -193,7 +192,7 @@ completely positive contraction from a nonzero unital C⋆-algebra into `B` with
 
 The domain must be nonzero: no map from the zero algebra to a nonzero `B` is unital, even
 when `C = 0`. -/
-theorem exists_unital_lift [Nontrivial A] (q : F) (ψ : A →CP B) (hψ : ∀ a, ‖ψ a‖ ≤ ‖a‖)
+theorem exists_unital_lift [Nontrivial A] (ψ : A →CP B) (hψ : ∀ a, ‖ψ a‖ ≤ ‖a‖) (q : F)
     (hq : q (ψ 1) = 1) : ∃ ψ' : A →CP B, ψ' 1 = 1 ∧ ∀ a, q (ψ' a) = q (ψ a) := by
   have h0 : 0 ≤ ψ 1 := map_nonneg ψ zero_le_one
   have h1 : 0 ≤ 1 - ψ 1 := sub_nonneg.2 <| (CStarAlgebra.norm_le_one_iff_of_nonneg _ h0).1 <|
