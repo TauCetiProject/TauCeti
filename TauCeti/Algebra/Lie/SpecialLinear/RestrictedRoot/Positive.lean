@@ -7,13 +7,14 @@ module
 
 public import TauCeti.Algebra.Lie.CartanInvolution.RestrictedRoot.Positive
 public import TauCeti.Algebra.Lie.SpecialLinear.RestrictedRoot.Basic
+import TauCeti.Algebra.Lie.SpecialLinear.Cartan.Killing
 
 /-!
 # Eigenspaces of a diagonal matrix on `𝔰𝔩_n(ℝ)`
 
-Let `H` be a trace-zero diagonal real matrix. The entry `X i j` of a matrix `X` lies in the
-eigenspace of `ad H` with eigenvalue `H i i - H j j`, so sums of eigenspaces of `ad H` are given by
-the vanishing of entries. This file describes in this way the sum of the eigenspaces with
+Let `H` be a trace-zero diagonal real matrix. For `i ≠ j` the matrix unit `E_ij` is an
+eigenvector of `ad H` with eigenvalue `H i i - H j j`, and the diagonal matrices commute with `H`,
+so sums of eigenspaces of `ad H` are given by the vanishing of entries. This file describes in this way the sum of the eigenspaces with
 nonnegative eigenvalue and the sum of those with positive eigenvalue, which is the positive
 restricted root space of `H`. When the diagonal entries of `H` are strictly decreasing, these are
 the upper triangular and the strictly upper triangular matrices.
