@@ -195,7 +195,7 @@ private theorem waveSinSymbol_mul_eq {j : ℤ} (τ : ℝ) (ξ : E) {a : ℂ}
   have hs := sqrtNegLaplacianSymbol_mul_waveSinSymbol τ ξ
   have hph : phaseSymbol sqrtNegLaplacianSymbol τ ξ - phaseSymbol sqrtNegLaplacianSymbol (-τ) ξ =
       2 * Complex.I * Real.sin (τ * sqrtNegLaplacianSymbol ξ) := by
-    rw [ofReal_sin_mul_sqrtNegLaplacianSymbol_eq_phaseSymbol]
+    rw [ofReal_sin_mul_eq_phaseSymbol]
     linear_combination (phaseSymbol sqrtNegLaplacianSymbol τ ξ -
       phaseSymbol sqrtNegLaplacianSymbol (-τ) ξ) * Complex.I_sq
   have hc : (2 * Complex.I)⁻¹ * (2 * Complex.I) = 1 :=

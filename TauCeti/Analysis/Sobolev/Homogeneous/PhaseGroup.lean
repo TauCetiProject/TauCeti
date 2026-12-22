@@ -79,6 +79,11 @@ multiplies by `exp(i t ω(ξ))`
 def phasePropagator (t : ℝ) : HomogeneousH1 E →L[ℂ] HomogeneousH1 E :=
   (invSqrtNegLaplacian (E := E)).conjStarAlgEquiv (TauCeti.phasePropagator ℂ ω t)
 
+theorem phasePropagator_def (t : ℝ) :
+    phasePropagator (E := E) ω t =
+      (invSqrtNegLaplacian (E := E)).conjStarAlgEquiv (TauCeti.phasePropagator ℂ ω t) :=
+  (rfl)
+
 /-- `D` intertwines the propagators on `\dot H^1` and on `L²`:
 `D (exp(itω(D)) f) = exp(itω(D)) (D f)`. -/
 @[simp]
