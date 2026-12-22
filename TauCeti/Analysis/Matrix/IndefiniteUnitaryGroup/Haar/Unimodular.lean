@@ -109,10 +109,10 @@ theorem modularCharacter_eq_one :
     indefiniteUnitaryGroup.isCompact_center).2 indefiniteUnitaryGroup.modularCharacter_eq_one
 
 /-- **Every Haar measure on `PU(p, q)` is invariant under right translation.** -/
-theorem isMulRightInvariant_of_isHaarMeasure
+instance isMulRightInvariant_of_isHaarMeasure
     [MeasurableSpace (ProjectiveIndefiniteUnitaryGroup p q ℂ)]
     [BorelSpace (ProjectiveIndefiniteUnitaryGroup p q ℂ)]
-    (μ : Measure (ProjectiveIndefiniteUnitaryGroup p q ℂ)) [μ.IsHaarMeasure] :
+    {μ : Measure (ProjectiveIndefiniteUnitaryGroup p q ℂ)} [μ.IsHaarMeasure] :
     μ.IsMulRightInvariant :=
   isMulRightInvariant_of_modularCharacter_eq_one μ fun g ↦ by
     rw [modularCharacter_eq_one, one_apply]
