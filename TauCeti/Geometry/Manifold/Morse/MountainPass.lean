@@ -120,12 +120,12 @@ private theorem exists_pos_forall_isPreconnected_exists_lt (hg : ContMDiff I �
     ⟨x, hxABC, hxc⟩ hz
 
 /-- **The mountain pass lemma.** Let `g` be smooth on a boundaryless finite-dimensional manifold,
-let `x` be a strict local minimum of `g`, and let `y` lie in the connected component of `x` in
-`{g < b}`, with `g y < g x`. If the bands `g⁻¹[c, d]` with `g x < c` and `d < b` are
+let `x` be a strict local minimum of `g`, and let a distinct point `y` lie in the connected
+component of `x` in `{g < b}`, with `g y ≤ g x`. If the bands `g⁻¹[c, d]` with `g x < c` and `d < b` are
 compact, then `g` has a critical point `z` with `g x < g z < b` which is not a local minimum. -/
 theorem exists_mfderiv_eq_zero_not_isLocalMin (hg : ContMDiff I 𝓘(ℝ) ∞ g) {b : ℝ}
     {x y : M} (hcpt : ∀ c d, g x < c → d < b → IsCompact (g ⁻¹' Icc c d))
-    (hx : ∀ᶠ z in 𝓝[≠] x, g x < g z) (hyx : g y < g x)
+    (hx : ∀ᶠ z in 𝓝[≠] x, g x < g z) (hyx : g y ≤ g x) (hyx' : y ≠ x)
     (hy : y ∈ connectedComponentIn {z | g z < b} x) :
     ∃ z, g x < g z ∧ g z < b ∧ mfderiv I 𝓘(ℝ) g z = 0 ∧ ¬ IsLocalMin g z := by
   have := I.locallyPathConnectedSpace_of_chartedSpace M
@@ -148,7 +148,8 @@ theorem exists_mfderiv_eq_zero_not_isLocalMin (hg : ContMDiff I 𝓘(ℝ) ∞ g)
   obtain ⟨m₀, hm₀S, hm₀b⟩ := hSlt (range γ) (isCompact_range γ.continuous)
     (isConnected_range γ.continuous).isPreconnected ⟨0, γ.source⟩ ⟨1, γ.target⟩ b
     (by rintro _ ⟨t, rfl⟩; exact connectedComponentIn_subset _ _ (hγ t))
-  obtain ⟨μ, hxμ, hμ⟩ := exists_gt_forall_isPreconnected_exists_le hgc hx hyx
+  obtain ⟨μ, hxμ, hμ⟩ := exists_gt_forall_isPreconnected_exists_le (s := univ)
+    (by simp) hgc.continuousOn hx hyx'
   have hlow : ∀ m ∈ S, μ ≤ m := by
     rintro m ⟨K, -, hKc, hxK, hyK, hKm⟩
     obtain ⟨z, hzK, hz⟩ := hμ K hKc hxK hyK
@@ -164,7 +165,7 @@ theorem exists_mfderiv_eq_zero_not_isLocalMin (hg : ContMDiff I 𝓘(ℝ) ∞ g)
   have hδ : 0 < δ := lt_min (by linarith) (by linarith)
   obtain ⟨ε, hε, hdef⟩ := exists_pos_forall_isPreconnected_exists_lt hg hδ
     (hcpt (c - δ) (c + δ) (by linarith) (by linarith))
-    (fun z hz₁ hz₂ hz ↦ hmin z (hxc.trans_le hz₁) (by linarith) hz) hxc (hyx.trans hxc)
+    (fun z hz₁ hz₂ hz ↦ hmin z (hxc.trans_le hz₁) (by linarith) hz) hxc (hyx.trans_lt hxc)
   obtain ⟨m, ⟨K, hK, hKc, hxK, hyK, hKm⟩, hmc⟩ :=
     exists_lt_of_csInf_lt ⟨m₀, hm₀S⟩ (show c < c + ε by linarith)
   obtain ⟨K', hK', hKc', hxK', hyK', hK'c⟩ :=
@@ -178,7 +179,7 @@ the open sublevel `{g < b}`. -/
 theorem exists_mfderiv_eq_zero_not_isLocalMin_of_contMDiffOn (hgc : Continuous g) {b : ℝ}
     (hg : ContMDiffOn I 𝓘(ℝ) ∞ g {z | g z < b})
     {x y : M} (hcpt : ∀ c d, g x < c → d < b → IsCompact (g ⁻¹' Icc c d))
-    (hx : ∀ᶠ z in 𝓝[≠] x, g x < g z) (hyx : g y < g x)
+    (hx : ∀ᶠ z in 𝓝[≠] x, g x < g z) (hyx : g y ≤ g x) (hyx' : y ≠ x)
     (hy : y ∈ connectedComponentIn {z | g z < b} x) :
     ∃ z, g x < g z ∧ g z < b ∧ mfderiv I 𝓘(ℝ) g z = 0 ∧ ¬ IsLocalMin g z := by
   have hxb : g x < b := connectedComponentIn_nonempty_iff.1 ⟨y, hy⟩
@@ -206,7 +207,8 @@ theorem exists_mfderiv_eq_zero_not_isLocalMin_of_contMDiffOn (hgc : Continuous g
     have : w = ⟨y, hyW⟩ := Subtype.ext hwy
     exact this ▸ hw
   obtain ⟨z, hz₁, hz₂, hz, hz'⟩ :=
-    exists_mfderiv_eq_zero_not_isLocalMin hg's hcpt' hx' (y := ⟨y, hyW⟩) hyx hy'
+    exists_mfderiv_eq_zero_not_isLocalMin hg's hcpt' hx' (y := ⟨y, hyW⟩) hyx
+      (fun he ↦ hyx' (congrArg Subtype.val he)) hy'
   refine ⟨z, hz₁, hz₂, ?_, fun hmin ↦
     hz' (hmin.comp_continuous continuous_subtypeVal.continuousAt)⟩
   rw [← mem_criticalPoints_iff_mfderiv_eq_zero, ← mem_criticalPoints_comp_subtypeVal (U := W),
