@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Congruence
 public import TauCeti.NumberTheory.NumberField.CMField.AdeleStar.Matrix
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Frames for a matrix over a CM field, up to a scalar in `Ô_ℚ^×`
@@ -131,14 +131,12 @@ theorem IsFrameFor.mul_iff {β : Matrix n n E} {x g : GL n 𝔸ᶠ[E]} {c : E}
       (c • β).map (algebraMap E 𝔸ᶠ[E]) * (x * g : GL n 𝔸ᶠ[E]) =
       (zhatUnitsMap E ε : 𝔸ᶠ[E]) • (star (g : Matrix n n 𝔸ᶠ[E]) *
         (c • (1 : Matrix n n E)).map (algebraMap E 𝔸ᶠ[E]) * g) := by
-    calc _ = star (g : Matrix n n 𝔸ᶠ[E]) * (algebraMap E 𝔸ᶠ[E] c •
-          (star (x : Matrix n n 𝔸ᶠ[E]) * β.map (algebraMap E 𝔸ᶠ[E]) * x)) * g := by
-          simp only [Matrix.map_smul' _ _ _ (map_mul _), Units.val_mul, star_mul,
-            Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_assoc]
-      _ = _ := by
-          rw [hε, Matrix.map_smul' _ _ _ (map_mul _), Matrix.map_one _ (map_zero _) (map_one _)]
-          simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one]
-          exact smul_comm _ _ _
+    rw [Matrix.map_smul' _ _ _ (map_mul _), Matrix.map_smul' _ _ _ (map_mul _),
+      Matrix.map_one _ (map_zero _) (map_one _), Units.val_mul, star_eq_conjTranspose,
+      star_eq_conjTranspose, Matrix.mul_smul, Matrix.smul_mul,
+      conjTranspose_mul_mul_mul_of_star_mul_mul_eq hε]
+    simp only [Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_one]
+    exact smul_comm _ _ _
   rw [isFrameFor_iff, isFrameFor_iff, key]
   constructor
   · rintro ⟨δ, hδ⟩
