@@ -101,12 +101,10 @@ theorem IsTwoRho.eq_of_det_ne_zero [Fintype ι] [DecidableEq ι] (hdet : D.carta
   rw [← Finsupp.range_linearCombination] at hmem
   obtain ⟨c, hc⟩ := hmem
   have h0 : D.cartan.mulVec c = 0 := funext fun i => by
-    have h := pairing_root_linearCombination_simpleTorus D c i
-    rw [hc, map_sub, hy.pairing_root, hy'.pairing_root, sub_self, eq_comm, mul_eq_zero,
-      or_iff_right (by exact_mod_cast (D.symmetrizer_pos i).ne'),
-      Finsupp.linearCombination_apply, Finsupp.sum_fintype _ _ (by simp), map_sum,
-      LinearMap.sum_apply] at h
-    simpa [Matrix.mulVec, dotProduct, mul_comm] using h
+    refine mul_left_cancel₀ (Int.natCast_ne_zero.2 (D.symmetrizer_pos i).ne') ?_
+    rw [← pairing_linearCombination_root_coroot_eq_mulVec,
+      ← pairing_root_linearCombination_simpleTorus, hc]
+    simp [hy, hy']
   have hc0 : c = 0 := DFunLike.coe_injective (Matrix.eq_zero_of_mulVec_eq_zero hdet h0)
   rw [← sub_eq_zero, ← hc, hc0, map_zero]
 

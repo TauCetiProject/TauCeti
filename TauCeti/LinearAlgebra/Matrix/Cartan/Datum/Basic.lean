@@ -51,6 +51,8 @@ uses it, and the lattices of root data are the case of free `ℤ`-modules of fin
 * `TauCeti.CartanDatum.cartan_pair_cases_of_mul_lt_four`: the six pairs `(aᵢⱼ, aⱼᵢ)` with
   `aᵢⱼ aⱼᵢ < 4`.
 * `TauCeti.CartanDatum.pairing_reflection_coreflection`: the two reflections preserve the pairing.
+* `TauCeti.CartanDatum.pairing_linearCombination_root_coroot_eq_mulVec`: `⟨Σⱼ cⱼαⱼ, hᵢ⟩` is the
+  entry at `i` of the Cartan matrix applied to `c`.
 * `TauCeti.CartanDatum.linearIndependent_simpleTorus`: the toral directions `dᵢ hᵢ` are linearly
   independent.
 * `TauCeti.CartanDatum.pairing_root_linearCombination_simpleTorus`: `y = Σ cⱼdⱼhⱼ` satisfies
@@ -309,6 +311,12 @@ theorem pairing_linearCombination_root_coroot (c : ι →₀ ℤ) (i : ι) :
       Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c := by
   rw [← LinearMap.flip_apply, Finsupp.apply_linearCombination]
   simp only [Function.comp_def, LinearMap.flip_apply, pairing_root_coroot]
+
+/-- For a finite index set, the pairing of `Σⱼ cⱼ αⱼ` with the coroot `hᵢ` is the entry at `i` of
+the product of the Cartan matrix with the vector `c`. -/
+theorem pairing_linearCombination_root_coroot_eq_mulVec [Fintype ι] (c : ι →₀ ℤ) (i : ι) :
+    D.pairing (Finsupp.linearCombination ℤ D.root c) (D.coroot i) = D.cartan.mulVec c i := by
+  simp [Finsupp.linearCombination_apply, Finsupp.sum_fintype, Matrix.mulVec, dotProduct, mul_comm]
 
 /-- The simple reflection `sᵢ` of `X` on an integral combination of the simple roots changes the
 coefficient of `αᵢ` by `−Σⱼ cⱼ aᵢⱼ`. -/
