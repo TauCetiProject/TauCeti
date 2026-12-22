@@ -204,24 +204,34 @@ lemma root'_affineCoreflection_self (i : ι) (c : R) (x : N) :
 
 /-- The permutation of the affine roots by the affine reflection `s_{αᵢ,c}`, for an integer `c`. The
 affine root `αⱼ - k` is encoded as the pair `(j, k)`, and `(αⱼ - k) ∘ s_{αᵢ,c}` is the affine root
-`sᵢ αⱼ - (k - ⟨αⱼ, αᵢ^∨⟩ c)`. -/
-noncomputable def affineRootPerm [P.IsCrystallographic] (i : ι) (c : ℤ) (p : ι × ℤ) : ι × ℤ :=
-  (P.reflectionPerm i p.1, p.2 - P.pairingIn ℤ p.1 i * c)
+`sᵢ αⱼ - (k - ⟨αⱼ, αᵢ^∨⟩ c)`. It is an involution. -/
+noncomputable def affineRootPerm [CharZero R] [P.IsCrystallographic] (i : ι) (c : ℤ) :
+    Equiv.Perm (ι × ℤ) :=
+  Function.Involutive.toPerm
+    (fun p ↦ (P.reflectionPerm i p.1, p.2 - P.pairingIn ℤ p.1 i * c)) fun p ↦ by
+      simp only [reflectionPerm_self, ← pairingIn_reflectionPerm,
+        pairingIn_reflectionPerm_self_right, neg_mul, sub_neg_eq_add, sub_add_cancel]
 
-lemma affineRootPerm_apply [P.IsCrystallographic] (i : ι) (c : ℤ) (p : ι × ℤ) :
+@[simp]
+lemma affineRootPerm_apply [CharZero R] [P.IsCrystallographic] (i : ι) (c : ℤ) (p : ι × ℤ) :
     P.affineRootPerm i c p = (P.reflectionPerm i p.1, p.2 - P.pairingIn ℤ p.1 i * c) :=
   (rfl)
 
-lemma affineRootPerm_injective [P.IsCrystallographic] (i : ι) (c : ℤ) :
-    Function.Injective (P.affineRootPerm i c) := by
-  rintro ⟨j, k⟩ ⟨j', k'⟩ h
-  simp only [affineRootPerm_apply, Prod.mk.injEq] at h
-  obtain rfl := (P.reflectionPerm i).injective h.1
-  simpa using h.2
+/-- The permutation of the affine roots by an affine reflection is its own inverse. -/
+@[simp]
+lemma affineRootPerm_symm [CharZero R] [P.IsCrystallographic] (i : ι) (c : ℤ) :
+    (P.affineRootPerm i c).symm = P.affineRootPerm i c :=
+  (rfl)
+
+/-- The permutation of the affine roots by an affine reflection is an involution. -/
+lemma affineRootPerm_affineRootPerm [CharZero R] [P.IsCrystallographic] (i : ι) (c : ℤ)
+    (p : ι × ℤ) : P.affineRootPerm i c (P.affineRootPerm i c p) = p := by
+  simpa only [affineRootPerm_symm] using (P.affineRootPerm i c).symm_apply_apply p
 
 /-- The affine root `P.affineRootPerm i c p` is the composite of the affine root `p` with the
 affine reflection `s_{αᵢ,c}`. -/
-lemma root'_affineRootPerm_sub [P.IsCrystallographic] (i : ι) (c : ℤ) (p : ι × ℤ) (x : N) :
+lemma root'_affineRootPerm_sub [CharZero R] [P.IsCrystallographic] (i : ι) (c : ℤ) (p : ι × ℤ)
+    (x : N) :
     P.root' (P.affineRootPerm i c p).1 x - (P.affineRootPerm i c p).2 =
       P.root' p.1 (P.affineCoreflection i c x) - p.2 := by
   simp only [affineRootPerm_apply, root'_affineCoreflection_intCast]

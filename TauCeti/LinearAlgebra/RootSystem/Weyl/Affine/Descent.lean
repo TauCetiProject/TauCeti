@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.Alcove
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Basic
-import Mathlib.Data.Int.Interval
 
 /-!
 # Descent along affine reflections
@@ -23,9 +22,16 @@ used may depend on the point.
 
 ## Main results
 
-* `RootPairing.finite_separatingAffineRoots`
 * `RootPairing.ncard_separatingAffineRoots_affineCoreflection_lt`
 * `RootPairing.exists_list_prod_affineCoreflection_apply_mem`
+
+## References
+
+The classical case is the descent through the walls of an alcove.
+
+* N. Bourbaki, *Lie Groups and Lie Algebras, Chapters 4–6*, Ch. V, §3.2 and Ch. VI, §2.1.
+* J. E. Humphreys, *Reflection Groups and Coxeter Groups*, Cambridge Studies in Advanced
+  Mathematics 29, §4.3 and §4.5.
 -/
 
 public section
@@ -36,20 +42,6 @@ namespace RootPairing
 
 variable {ι R M N : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
   [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] {P : RootPairing ι R M N}
-
-/-- Finitely many affine roots separate `x` from `y`, for a finite root pairing over a linearly
-ordered commutative ring, when every root is bounded above by an integer at `x` and below by an
-integer at `y`. -/
-theorem finite_separatingAffineRoots [Finite ι] {x y : N} (hx : ∀ j, ∃ n : ℤ, P.root' j x < n)
-    (hy : ∀ j, ∃ n : ℤ, (n : R) < P.root' j y) : (P.separatingAffineRoots x y).Finite := by
-  choose m hm using hx
-  choose n hn using hy
-  refine (Set.finite_iUnion fun j ↦
-    (Set.finite_singleton j).prod (Set.finite_Icc (n j) (m j))).subset ?_
-  rintro ⟨j, k⟩ h
-  obtain ⟨hk, hk'⟩ := P.mem_separatingAffineRoots.mp h
-  exact Set.mem_iUnion.mpr ⟨j, Set.mem_prod.mpr ⟨rfl, (Int.cast_lt.mp ((hn j).trans hk')).le,
-    (Int.cast_lt.mp (hk.trans (hm j))).le⟩⟩
 
 variable [P.IsCrystallographic]
 
@@ -129,7 +121,7 @@ theorem ncard_separatingAffineRoots_affineCoreflection_lt {x y : N} {j : ι} {k 
       · exact hpq
       · exact (affineRootPerm_notMem hq hqy (hpq ▸ hp)).elim
       · exact (affineRootPerm_notMem hp hpy (hpq ▸ hq)).elim
-      · exact P.affineRootPerm_injective j k hpq
+      · exact (P.affineRootPerm j k).injective hpq
   have := ncard_sdiff_singleton_add_one h hfin
   omega
 

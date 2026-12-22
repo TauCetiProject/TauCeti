@@ -84,26 +84,15 @@ theorem existsUnique_dotAction_add_weylVector_mem_fundamentalAlcove_levelPairing
     P.exists_intCast_eq_coroot'_of_forall_mem_support b fun i hi ↦ by
       obtain ⟨n, hn⟩ := hx i hi
       exact ⟨n + 1, by rw [coroot'_add_weylVector P b hi, hn, Int.cast_add, Int.cast_one]⟩
-  have hreg' : ∀ j (k : ℤ), (P.levelPairing hd ℓ).root' j (x + ρ) ≠ k := fun j k h ↦ by
-    rw [root'_levelPairing, inv_mul_eq_iff_eq_mul₀ (rootLevel_cast_ne_zero j), mul_comm] at h
-    exact hreg j k h
-  -- `⟨x + ρ, β^∨⟩ / ℓ_β` is bounded below by the integer `-|⟨x + ρ, β^∨⟩| - 1`, so some `f ∈ W_ℓ`
-  -- moves `x + ρ` into the closed alcove, and then into the open one by regularity.
+  have hreg' : ∀ j (k : ℤ), (P.levelPairing hd ℓ).root' j (x + ρ) ≠ k := fun j k ↦
+    (P.root'_levelPairing_eq_intCast_iff hd ℓ).not.mpr (hreg j k)
+  -- `⟨x + ρ, β^∨⟩ / ℓ_β` is bounded below by an integer, so some `f ∈ W_ℓ` moves `x + ρ` into
+  -- the closed alcove, and then into the open one by regularity.
   obtain ⟨f, hf, hfA⟩ := exists_mem_apply_mem_closedFundamentalAlcove_of_affineCoreflection_mem
     (b.levelPairing hd ℓ) (G := (P.levelPairing hd ℓ).affineWeylGroup)
     (fun i _ ↦ by simpa using (P.levelPairing hd ℓ).affineCoreflection_mem_affineWeylGroup i 0)
     (by simpa using (P.levelPairing hd ℓ).affineCoreflection_mem_affineWeylGroup _ 1) (x := x + ρ)
-    fun j ↦ by
-      obtain ⟨m, hm⟩ := hint j
-      have hL : (1 : K) ≤ rootLevel d ℓ j :=
-        Nat.one_le_cast.mpr (Nat.pos_of_ne_zero (by exact_mod_cast rootLevel_cast_ne_zero j))
-      have h1 : |(rootLevel d ℓ j : K)⁻¹ * m| ≤ |(m : K)| := by
-        rw [abs_mul, abs_inv, Nat.abs_cast]
-        exact mul_le_of_le_one_left (abs_nonneg _) (inv_le_one_of_one_le₀ hL)
-      refine ⟨-|m| - 1, ?_⟩
-      rw [root'_levelPairing, hm]
-      push_cast
-      linarith [neg_abs_le ((rootLevel d ℓ j : K)⁻¹ * m)]
+    fun j ↦ exists_intCast_lt_root'_levelPairing ℓ hd (hint j)
   replace hfA := mem_fundamentalAlcove_iff_mem_closedFundamentalAlcove.mpr
     ⟨hfA, (P.levelPairing hd ℓ).root'_apply_ne_intCast_of_mem_affineWeylGroup hf hreg'⟩
   refine ⟨f (x + ρ) - ρ, ⟨⟨fun i hi ↦ ?_, by rwa [sub_add_cancel]⟩, f, hf,
@@ -114,9 +103,7 @@ theorem existsUnique_dotAction_add_weylVector_mem_fundamentalAlcove_levelPairing
     have hpos := ((P.mem_fundamentalAlcove_levelPairing_iff hd ℓ b).mp hfA i
       (b.isPos_of_mem_support hi)).1
     rw [hn, Int.cast_pos] at hpos
-    refine ⟨(n - 1).toNat, ?_⟩
-    rw [map_sub, hn, coroot'_weylVector P b hi, ← Int.cast_natCast,
-      Int.toNat_of_nonneg (by omega : (0 : ℤ) ≤ n - 1), Int.cast_sub, Int.cast_one]
+    exact exists_natCast_eq_coroot'_sub_weylVector P b hi hn hpos
   · rintro y ⟨⟨-, hyA⟩, g, hg, rfl⟩
     rw [AffineEquiv.dotAction_apply, sub_add_cancel] at hyA
     rw [AffineEquiv.dotAction_apply,

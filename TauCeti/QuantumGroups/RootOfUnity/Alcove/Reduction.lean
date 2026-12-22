@@ -7,7 +7,6 @@ module
 
 public import TauCeti.QuantumGroups.RootOfUnity.AffineWeyl
 public import TauCeti.LinearAlgebra.RootSystem.Weyl.Sign
-import TauCeti.LinearAlgebra.RootSystem.CoweightLattice
 import TauCeti.LinearAlgebra.RootSystem.Weyl.Affine.Descent
 
 /-!
@@ -17,7 +16,7 @@ Let `W_ℓ` be the level-`ℓ` affine Weyl group of a root pairing with Weyl vec
 lattice of integral weights that contains the roots. This file is about a function `χ` on `Λ` and a
 subgroup `I` of its values with these properties:
 
-* `χ(x) + χ(s ⬝ x) = 0` for the simple reflections `s`;
+* `χ(x) + χ(s ⬝ x) ∈ I` for the simple reflections `s`;
 * `χ(x) + χ(s ⬝ x) ∈ I` for the reflection `s` of `W_ℓ` in some hyperplane below `x + ρ`, if `x` is
   dominant, `x + ρ` is on no wall, and `⟨x + ρ, β^∨⟩ > ℓ_β` for some positive root `β`.
 
@@ -27,10 +26,21 @@ part `w` of `f ∈ W_ℓ`.
 
 In the application to quantum groups at a root of unity, `χ(x)` is the Weyl character and `I` the
 span of the characters of the negligible tilting modules, under the assumption `⟨ρ, β^∨⟩ < ℓ_β` for
-all positive `β`. In the second property the hyperplane may depend on `x`. The usual proof of that
-property translates off a wall below `x + ρ` which contains `z + ρ` for a dominant integral `z`. For
-`E₈` at `ℓ = 30` and the highest root `x = θ` there is no such wall, so that argument does not
-apply.
+all positive `β`. The first property holds because Weyl characters change sign under the dot action
+of a simple reflection. For the second, suppose that `z` is a dominant weight such that `z + ρ` is
+in the closure of the alcove of `x + ρ` and on exactly one wall, below `x + ρ`. Then `χ(z) ∈ I`.
+Multiply `χ(z)` by the sum of the exponentials over the Weyl group orbit of `x - z`: the part of the
+product in the linkage class of `x` is `χ(x) + χ(s ⬝ x)`, and it is in `I`, since `I` is an ideal
+and contains the linkage components of its elements. For `E₈` at `ℓ = 30` and the highest root
+`x = θ` there is no such `z`, and the negligibility of the tilting module of highest weight `θ`
+needs a separate argument; so the second property only asks for some hyperplane, which may depend
+on `x`.
+
+The conclusion says that the classes of `χ(y)`, for the weights `y` of the alcove, span the
+characters modulo `I`. The characters of the non-negligible indecomposable tilting modules are a
+basis of this quotient. The tilting modules with highest weight in the alcove are Weyl modules with
+nonzero quantum dimension, so their characters are in this basis, and by the conclusion they are all
+of it: the other indecomposable tilting modules are negligible.
 
 The root pairing need not be irreducible, and its roots need not span.
 
@@ -56,11 +66,6 @@ variable {ι K M N V : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
   [Invertible (2 : K)] {d : ι → ℕ} (hd : P.IsSymmetrizer d) {ℓ : ℕ} [NeZero ℓ]
   {b : P.Base}
 
-omit [Invertible (2 : K)] in
-private theorem root'_levelPairing_eq_div (j : ι) (v : M) :
-    (P.levelPairing hd ℓ).root' j v = P.coroot' j v / rootLevel d ℓ j := by
-  rw [root'_levelPairing, inv_mul_eq_div]
-
 /-- If `y - ρ` lies in a lattice of integral weights, every coroot is an integer at `y`. -/
 private theorem exists_intCast_coroot' {Λ : AddSubgroup M}
     (hΛ : ∀ x ∈ Λ, ∀ i ∈ b.support, ∃ n : ℤ, P.coroot' i x = n) {y : M}
@@ -68,6 +73,18 @@ private theorem exists_intCast_coroot' {Λ : AddSubgroup M}
   obtain ⟨m, hm⟩ := P.exists_intCast_eq_coroot'_of_forall_mem_support b (hΛ _ hy) j
   rw [map_sub, coroot'_weylVector_eq_height_flip, sub_eq_iff_eq_add] at hm
   exact ⟨m + b.flip.height j, by rw [hm, Int.cast_add]⟩
+
+/-- If `y - ρ` lies in a lattice of integral weights and a simple coroot is positive at `y`, then it
+is nonnegative at `y - ρ`. -/
+private theorem coroot'_sub_weylVector_nonneg {Λ : AddSubgroup M}
+    (hΛ : ∀ x ∈ Λ, ∀ i ∈ b.support, ∃ n : ℤ, P.coroot' i x = n) {y : M}
+    (hy : y - weylVector P b ∈ Λ) {i : ι} (hi : i ∈ b.support) (h : 0 < P.coroot' i y) :
+    0 ≤ P.coroot' i (y - weylVector P b) := by
+  obtain ⟨m, hm⟩ := exists_intCast_coroot' hΛ hy i
+  obtain ⟨n, hn⟩ := exists_natCast_eq_coroot'_sub_weylVector P b hi hm (by
+    rw [hm] at h
+    exact_mod_cast h)
+  exact hn ▸ n.cast_nonneg
 
 /-- The affine reflections of `P_ℓ` preserve the translate by `ρ` of a lattice of integral weights
 that contains the roots. -/
@@ -108,17 +125,9 @@ omit [Invertible (2 : K)] in
 /-- Finitely many affine roots of `P_ℓ` separate an integral weight from the alcove. -/
 private theorem finite_separatingAffineRoots_levelPairing {v y : M}
     (hv : ∀ j, (P.levelPairing hd ℓ).root' j v < 1) (hy : ∀ j, ∃ n : ℤ, P.coroot' j y = n) :
-    ((P.levelPairing hd ℓ).separatingAffineRoots v y).Finite := by
-  refine finite_separatingAffineRoots (fun j ↦ ⟨1, by simpa using hv j⟩) fun j ↦ ?_
-  obtain ⟨m, hm⟩ := hy j
-  refine ⟨-(|m| + 1), ?_⟩
-  have hl : (0 : K) < rootLevel d ℓ j := by exact_mod_cast rootLevel_pos j
-  rw [root'_levelPairing_eq_div, hm, lt_div_iff₀ hl]
-  have h1 : (1 : K) ≤ rootLevel d ℓ j := by exact_mod_cast rootLevel_pos j
-  have h2 : (0 : K) ≤ |(m : K)| := abs_nonneg _
-  have h3 := neg_abs_le (m : K)
-  push_cast
-  nlinarith
+    ((P.levelPairing hd ℓ).separatingAffineRoots v y).Finite :=
+  finite_separatingAffineRoots (fun j ↦ ⟨1, by simpa using hv j⟩)
+    fun j ↦ exists_intCast_lt_root'_levelPairing ℓ hd (hy j)
 
 /-- One step of the descent, at a weight `y` on no wall: a hyperplane separating `y` from the
 alcove such that `χ(y - ρ)` changes sign modulo `I` under the reflection in it. -/
@@ -141,21 +150,14 @@ private theorem exists_separatingAffineRoot {χ : M → V} {I : AddSubgroup V} {
   have hl (j : ι) : (0 : K) < rootLevel d ℓ j := by exact_mod_cast rootLevel_pos j
   by_cases hdom : ∀ i ∈ b.support, 0 < P.coroot' i y
   · -- `y - ρ` is dominant, and some positive coroot exceeds its level at `y`
-    have hdom' (i : ι) (hi : i ∈ b.support) : 0 ≤ P.coroot' i (y - weylVector P b) := by
-      obtain ⟨n, hn⟩ := hΛ _ hy i hi
-      have h := hdom i hi
-      rw [map_sub, coroot'_weylVector P b hi, sub_eq_iff_eq_add] at hn
-      rw [hn] at h
-      rw [map_sub, coroot'_weylVector P b hi, hn, add_sub_cancel_right]
-      have h' : 0 < n + 1 := by exact_mod_cast h
-      exact_mod_cast Int.lt_add_one_iff.mp h'
     have hout : ∃ j, b.IsPos j ∧ (rootLevel d ℓ j : K) < P.coroot' j y := by
       push Not at hyA
       obtain ⟨j, hj, h⟩ := hyA
       refine ⟨j, hj, (h (coroot'_pos_of_mem_posRoots P b
         ((mem_openDominantChamber P b y).mpr hdom) ((mem_posRoots P b j).mpr hj))).lt_of_ne ?_⟩
       simpa using (hreg j 1).symm
-    obtain ⟨j, n, -, hn, hlt, hI⟩ := hlower (y - weylVector P b) hy hdom'
+    obtain ⟨j, n, -, hn, hlt, hI⟩ := hlower (y - weylVector P b) hy
+      (fun i hi ↦ coroot'_sub_weylVector_nonneg hΛ hy hi (hdom i hi))
       (by simpa only [sub_add_cancel] using hreg) (by simpa only [sub_add_cancel] using hout)
     rw [sub_add_cancel] at hlt hI
     -- the affine root `-βⱼ + n` is positive at `v` and negative at `y`
@@ -202,10 +204,10 @@ private theorem exists_weylSign_eq_neg_one_pow_length (l : List (ι × ℤ)) :
     rw [List.map_cons, List.prod_cons]
     refine ⟨mul_mem ((P.levelPairing hd ℓ).affineCoreflection_mem_affineWeylGroup _ _) hf,
       weylGroup.ofIdx P p.1 * w, fun z ↦ ?_, ?_⟩
-    · -- the linear part of a product is the composite of the linear parts, by definition
-      change ((P.levelPairing hd ℓ).affineCoreflection p.1 p.2).linear (AffineEquiv.linear _ z) = _
-      rw [hw, linear_affineCoreflection, coreflection_levelPairing, mul_smul,
-        weylGroup.ofIdx_smul, Equiv.reflection_smul]
+    · rw [← AffineEquiv.linearHom_apply, map_mul, mul_apply_eq_comp,
+        AffineEquiv.linearHom_apply, AffineEquiv.linearHom_apply, hw,
+        linear_affineCoreflection, coreflection_levelPairing, mul_smul, weylGroup.ofIdx_smul,
+        Equiv.reflection_smul]
     · rw [map_mul, weylSign_ofIdx, hsign, List.length_cons, pow_succ']
 
 /-- **Reduction to the level-`ℓ` alcove.** Let `P` be a finite, reduced, crystallographic root
@@ -238,9 +240,6 @@ theorem exists_dotAction_sub_weylSign_smul_mem {χ : M → V} {I : AddSubgroup V
       (∀ j, b.IsPos j → P.coroot' j (y + weylVector P b) < rootLevel d ℓ j) ∧
       χ x - (weylSign P b w : ℤ) • χ y ∈ I := by
   obtain ⟨v, hv0, hv⟩ := exists_forall_root'_levelPairing_lt_one hd (ℓ := ℓ) (b := b)
-  have hwall (y : M) (j : ι) (n : ℤ) :
-      (P.levelPairing hd ℓ).root' j y = n ↔ P.coroot' j y = n * rootLevel d ℓ j := by
-    rw [root'_levelPairing_eq_div, div_eq_iff (by exact_mod_cast (rootLevel_pos j).ne')]
   -- apply the descent to the class of `χ(y - ρ)`, on the translate `Λ + ρ` without the walls
   let φ (y : M) : V ⧸ I := (χ (y - weylVector P b) : V ⧸ I)
   obtain ⟨l, ⟨⟨hfX, -⟩, hfA⟩, hfφ⟩ := exists_list_prod_affineCoreflection_apply_mem (φ := φ)
@@ -249,30 +248,23 @@ theorem exists_dotAction_sub_weylSign_smul_mem {χ : M → V} {I : AddSubgroup V
     (fun y hy ↦ finite_separatingAffineRoots_levelPairing hd hv
       (exists_intCast_coroot' hΛ hy.1)) (fun y hy hyA ↦ by
       obtain ⟨j, k, hjk, hI⟩ := exists_separatingAffineRoot hd hΛ hsimple hlower hv0 hv hy.1
-        (fun j n ↦ (hwall y j n).not.mp (hy.2 j n)) hyA
+        (fun j n ↦ (P.root'_levelPairing_eq_intCast_iff hd ℓ).not.mp (hy.2 j n)) hyA
       have hs := (P.levelPairing hd ℓ).affineCoreflection_mem_affineWeylGroup j k
       refine ⟨j, k, hjk, ⟨affineCoreflection_sub_weylVector_mem hd hΛ hroot hy.1 j k,
         (P.levelPairing hd ℓ).root'_apply_ne_intCast_of_mem_affineWeylGroup hs hy.2⟩, ?_⟩
       rw [eq_neg_iff_add_eq_zero, add_comm]
       exact (QuotientAddGroup.eq_zero_iff _).mpr hI)
     (y := x + weylVector P b)
-    ⟨by rwa [add_sub_cancel_right], fun j n ↦ (hwall _ j n).not.mpr (hreg j n)⟩
+    ⟨by rwa [add_sub_cancel_right], fun j n ↦
+      (P.root'_levelPairing_eq_intCast_iff hd ℓ).not.mpr (hreg j n)⟩
   obtain ⟨hf, w, hw, hsign⟩ := exists_weylSign_eq_neg_one_pow_length hd (ℓ := ℓ) (b := b) l
   set f := (l.map fun p ↦ (P.levelPairing hd ℓ).affineCoreflection p.1 p.2).prod
   refine ⟨f, hf, w, f (x + weylVector P b) - weylVector P b, hw,
-    by rw [AffineEquiv.dotAction_apply], hfX, fun i hi ↦ ?_,
+    by rw [AffineEquiv.dotAction_apply], hfX,
+    fun i hi ↦ coroot'_sub_weylVector_nonneg hΛ hfX hi (hfA i (b.isPos_of_mem_support hi)).1,
     fun j hj ↦ by rw [sub_add_cancel]; exact (hfA j hj).2, ?_⟩
-  · -- `⟨f (x + ρ), αᵢ^∨⟩` is a positive integer
-    obtain ⟨n, hn⟩ := hΛ _ hfX i hi
-    have h := (hfA i (b.isPos_of_mem_support hi)).1
-    have hn' := hn
-    rw [map_sub, coroot'_weylVector P b hi, sub_eq_iff_eq_add] at hn'
-    rw [hn'] at h
-    rw [hn]
-    have h' : 0 < n + 1 := by exact_mod_cast h
-    exact_mod_cast Int.lt_add_one_iff.mp h'
-  · rw [hsign, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
-    simp only [φ, add_sub_cancel_right] at hfφ
-    exact QuotientAddGroup.eq_iff_sub_mem.mp hfφ
+  rw [hsign, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
+  simp only [φ, add_sub_cancel_right] at hfφ
+  exact QuotientAddGroup.eq_iff_sub_mem.mp hfφ
 
 end RootPairing.Base

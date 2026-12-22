@@ -318,13 +318,13 @@ private lemma ncard_sepSet_affineCoreflection_add_one [Finite ι] {j₀ : ι} {c
       simp only [affineRootPerm_apply, Int.cast_sub]
       linarith
     · rcases hw with rfl | rfl
-      · exact hp₂ (P.affineRootPerm_injective j₀ c (h.trans (affineRootPerm_wall' P j₀ c).symm))
-      · exact hp₁ (P.affineRootPerm_injective j₀ c (h.trans (affineRootPerm_wall P j₀ c).symm))
+      · exact hp₂ ((P.affineRootPerm j₀ c).injective (h.trans (affineRootPerm_wall' P j₀ c).symm))
+      · exact hp₁ ((P.affineRootPerm j₀ c).injective (h.trans (affineRootPerm_wall P j₀ c).symm))
   have hfin := sepSet_finite b hx
-  have hle := ncard_le_ncard_of_injOn _ hmaps (P.affineRootPerm_injective j₀ c).injOn hfin.sdiff
+  have hle := ncard_le_ncard_of_injOn _ hmaps (P.affineRootPerm j₀ c).injective.injOn hfin.sdiff
   have hge : (sepSet b x \ {w}).ncard ≤ (sepSet b y).ncard :=
     ncard_le_ncard_of_injOn _ (mapsTo_affineRootPerm_sepSet_sdiff b hpres hw hwx)
-    (P.affineRootPerm_injective j₀ c).injOn
+    (P.affineRootPerm j₀ c).injective.injOn
     (sepSet_finite b (P.exists_intCast_lt_root'_apply_of_mem_affineWeylGroup
       (P.affineCoreflection_mem_affineWeylGroup j₀ c) hx))
   rw [← ncard_sdiff_singleton_add_one hwx hfin]
