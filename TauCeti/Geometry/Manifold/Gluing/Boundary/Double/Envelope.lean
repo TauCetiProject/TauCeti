@@ -61,7 +61,7 @@ namespace TauCeti
 
 universe u
 
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
   {N : Type u} [TopologicalSpace N] [ChartedSpace H N] [IsManifold I ∞ N] [T2Space N]
   [SigmaCompactSpace N] {n : ℕ}
@@ -75,6 +75,7 @@ theorem _root_.IsCompact.exists_partialDiffeomorph_compactSpace {K : Set N}
     ∃ (P : Type u) (_ : TopologicalSpace P) (_ : ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) P),
       IsManifold (𝓡 (n + 1)) ∞ P ∧ CompactSpace P ∧ T2Space P ∧
         ∃ Φ : PartialDiffeomorph I (𝓡 (n + 1)) N P ∞, K ⊆ Φ.source := by
+  have : FiniteDimensional ℝ E := Module.finite_of_finrank_pos (by omega)
   -- A point of `N`, if there is one, added to `K` makes the interior of the sublevel nonempty.
   obtain ⟨t, ht, htne⟩ : ∃ t : Set N, IsCompact t ∧ (Nonempty N → t.Nonempty) :=
     (isEmpty_or_nonempty N).elim (fun _ ↦ ⟨∅, isCompact_empty, fun ⟨x⟩ ↦ isEmptyElim x⟩)
