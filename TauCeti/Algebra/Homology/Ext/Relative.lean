@@ -23,12 +23,13 @@ triple
 
 `⋯ ⟶ Extⁿ(coker (Φ j), F) ⟶ Extⁿ(coker (Φ (i ≫ j)), F) ⟶ Extⁿ(coker (Φ i), F) ⟶ ⋯`.
 
-Both are natural in commutative squares and in `F`.
+The sequence of the pair is natural in commutative squares, and both are compatible with composition
+with `Ext` classes of `F`.
 
 The main example is the relative cohomology of a morphism of a site, where `Φ` sends an object to
-the free abelian sheaf it generates. The construction does not depend on the choice of `Φ`, so it
-serves the free sheaves on representable presheaves (`CategoryTheory.Sheaf.relativeH'`) and those on
-universe-lifted representable presheaves (`CategoryTheory.Sheaf.uliftRelativeH'`) at once.
+the free abelian sheaf it generates. Since `Φ` is arbitrary, this covers both the free sheaves on
+representable presheaves (`CategoryTheory.Sheaf.relativeH'`) and those on universe-lifted
+representable presheaves (`CategoryTheory.Sheaf.uliftRelativeH'`).
 
 ## Main declarations
 
@@ -47,7 +48,8 @@ universe-lifted representable presheaves (`CategoryTheory.Sheaf.uliftRelativeH'`
   `RelativeExt.map_δ`;
 * `TauCeti.RelativeExt.tripleδ`: the connecting map of the triple, whose exactness is
   `RelativeExt.exact_map_map`, `RelativeExt.exact_map_tripleδ` and `RelativeExt.exact_tripleδ_map`;
-* `TauCeti.RelativeExt.congr`: isomorphic functors have the same relative `Ext` groups.
+* `TauCeti.RelativeExt.congr`: isomorphic functors have the same relative `Ext` groups, compatibly
+  with the maps `toExt`, `δ`, `map` and `tripleδ`.
 -/
 
 public section
@@ -396,6 +398,60 @@ lemma congr_symm_apply (α : Φ ≅ Ψ) {n : ℕ} (x : RelativeExt Ψ i F n) :
     (congr F i α n).symm x = (Ext.mk₀ (relativeCokernelIso α i).hom).comp x (zero_add n) := by
   rw [AddEquiv.symm_apply_eq, congr_apply]
   simp
+
+/-- The equivalence `congr` commutes with the maps `toExt`. -/
+lemma toExt_congr (α : Φ ≅ Ψ) {n : ℕ} (x : RelativeExt Φ i F n) :
+    toExt Ψ F i n (congr F i α n x) =
+      (Ext.mk₀ (α.inv.app V)).comp (toExt Φ F i n x) (zero_add n) := by
+  rw [toExt_apply, congr_apply, toExt_apply, Ext.mk₀_comp_mk₀_assoc, Ext.mk₀_comp_mk₀_assoc,
+    cokernel_π_relativeCokernelIso_inv]
+
+/-- The equivalence `congr` commutes with the maps induced by a commutative square. -/
+lemma map_congr (α : Φ ≅ Ψ) {U' V' : C} (i' : U' ⟶ V') (a : U' ⟶ U) (b : V' ⟶ V)
+    (w : i' ≫ b = a ≫ i) {n : ℕ} (x : RelativeExt Φ i F n) :
+    map Ψ F i i' a b w n (congr F i α n x) = congr F i' α n (map Φ F i i' a b w n x) := by
+  have h : relativeCokernelMap Ψ i' i a b w ≫ (relativeCokernelIso α i).inv =
+      (relativeCokernelIso α i').inv ≫ relativeCokernelMap Φ i' i a b w :=
+    (cancel_epi (cokernel.π _)).1 (by simp)
+  rw [map_apply, congr_apply, congr_apply, map_apply, Ext.mk₀_comp_mk₀_assoc,
+    Ext.mk₀_comp_mk₀_assoc, h]
+
+/-- The equivalence `congr` commutes with the connecting maps `δ` of the pair. -/
+lemma congr_δ (α : Φ ≅ Ψ) [Mono (Φ.map i)] [Mono (Ψ.map i)] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁)
+    (x : Ext (Φ.obj U) F n₀) :
+    congr F i α n₁ (δ Φ F i h x) =
+      δ Ψ F i h ((Ext.mk₀ (α.inv.app U)).comp x (zero_add n₀)) := by
+  have hS := relativeCokernelSequence_shortExact Φ i
+  have hS' := relativeCokernelSequence_shortExact Ψ i
+  let φ : relativeCokernelSequence Ψ i ⟶ relativeCokernelSequence Φ i :=
+    { τ₁ := α.inv.app U
+      τ₂ := α.inv.app V
+      τ₃ := (relativeCokernelIso α i).inv
+      comm₁₂ := (α.inv.naturality i).symm
+      comm₂₃ := (cokernel_π_relativeCokernelIso_inv α i).symm }
+  rw [congr_apply, δ_apply, δ_apply]
+  -- as in `map_δ`, restate the goal with the components of `φ` so that the `Ext` lemmas apply
+  change Ext (relativeCokernelSequence Φ i).X₁ F n₀ at x
+  change (Ext.mk₀ φ.τ₃).comp (hS.extClass.comp x h) (zero_add n₁) =
+    hS'.extClass.comp ((Ext.mk₀ φ.τ₁).comp x (zero_add n₀)) h
+  rw [← Ext.comp_assoc _ _ _ (zero_add 1) h (by lia), ← hS'.extClass_naturality hS φ,
+    Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n₀) (by lia)]
+
+/-- The equivalence `congr` commutes with the connecting maps `tripleδ` of a triple. -/
+lemma congr_tripleδ (α : Φ ≅ Ψ) {U' : C} (i : U ⟶ U') (j : U' ⟶ V) [Mono (Φ.map j)]
+    [Mono (Ψ.map j)] {n₀ n₁ : ℕ} (h : 1 + n₀ = n₁) (x : RelativeExt Φ i F n₀) :
+    congr F j α n₁ (tripleδ Φ F i j h x) = tripleδ Ψ F i j h (congr F i α n₀ x) := by
+  have hS := relativeCokernelTripleSequence_shortExact Φ i j
+  have hS' := relativeCokernelTripleSequence_shortExact Ψ i j
+  let φ : relativeCokernelTripleSequence Ψ i j ⟶ relativeCokernelTripleSequence Φ i j :=
+    { τ₁ := (relativeCokernelIso α i).inv
+      τ₂ := (relativeCokernelIso α (i ≫ j)).inv
+      τ₃ := (relativeCokernelIso α j).inv
+      comm₁₂ := (cancel_epi (cokernel.π _)).1 (by simp)
+      comm₂₃ := (cancel_epi (cokernel.π _)).1 (by simp) }
+  rw [congr_apply, congr_apply, tripleδ_apply, tripleδ_apply,
+    ← Ext.comp_assoc _ _ _ (zero_add 1) h (by lia), ← hS'.extClass_naturality hS φ,
+    Ext.comp_assoc _ _ _ (add_zero 1) (zero_add n₀) (by lia)]
 
 end Congr
 

@@ -174,9 +174,8 @@ lemma coe_relativeExtZeroEquiv_map {U' V' : C} (i' : U' ⟶ V') (a : U' ⟶ U) (
     (w : i' ≫ b = a ≫ i) (x : RelativeExt.{w'} Φ i F 0) :
     (e.relativeExtZeroEquiv F i' (RelativeExt.map Φ F i i' a b w 0 x) : F.obj.obj (op V')) =
       F.obj.map b.op (e.relativeExtZeroEquiv F i x) := by
-  rw [relativeExtZeroEquiv, AddEquiv.trans_apply, RelativeExt.map_apply, ext_addEquiv₀_mk₀_comp,
-    e.coe_relativeHomEquiv_map_comp i' i a b w]
-  rfl
+  rw [coe_relativeExtZeroEquiv_apply, coe_relativeExtZeroEquiv_apply, RelativeExt.map_apply,
+    ext_addEquiv₀_mk₀_comp, cokernel_π_relativeCokernelMap_assoc, e.equiv_map_comp]
 
 include e in
 /-- If restriction of sections along `i` is surjective, then so is `Ext⁰(Φ V, F) ⟶ Ext⁰(Φ U, F)`. -/

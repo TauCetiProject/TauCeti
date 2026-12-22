@@ -49,7 +49,7 @@ and the two relative cohomology groups agree
 * `CategoryTheory.Sheaf.uliftRelativeH' F i n`: the relative cohomology `Hⁿ(V, U; F)`;
 * `CategoryTheory.Sheaf.uliftRelativeH'.addEquivRelativeH'`: the comparison with `relativeH'`, which
   is the identity on sections in degree zero
-  (`CategoryTheory.Sheaf.uliftRelativeH'.relativeH'_zeroEquiv_addEquivRelativeH'`).
+  (`CategoryTheory.Sheaf.uliftRelativeH'.relativeExtZeroEquiv_addEquivRelativeH'`).
 
 ## References
 
@@ -108,34 +108,39 @@ variable [HasSheafify J AddCommGrpCat.{v}] [HasExt.{w'} (Sheaf J AddCommGrpCat.{
 
 /-- Without a universe lift, relative cohomology computed from free sheaves on universe-lifted
 representables is the relative cohomology `CategoryTheory.Sheaf.relativeH'`: the isomorphism of
-functors `uliftFreeYonedaSheafFunctorIso` induces an isomorphism of relative `Ext` groups. -/
+functors `uliftFreeYonedaSheafFunctorIsoFreeYonedaSheafFunctor` induces an isomorphism of relative
+`Ext` groups. -/
 noncomputable def addEquivRelativeH' (n : ℕ) : uliftRelativeH'.{w', v} F i n ≃+ F.relativeH' i n :=
-  RelativeExt.congr F i (uliftFreeYonedaSheafFunctorIso J) n
+  RelativeExt.congr F i (uliftFreeYonedaSheafFunctorIsoFreeYonedaSheafFunctor J) n
 
 /-- The comparison `addEquivRelativeH'` is precomposition with the isomorphism of relative free
-sheaves. -/
+sheaves. As the case of `TauCeti.RelativeExt.congr` for the isomorphism of free sheaves, it commutes
+with the maps of the long exact sequences (`TauCeti.RelativeExt.toExt_congr`,
+`TauCeti.RelativeExt.congr_δ`, `TauCeti.RelativeExt.map_congr` and
+`TauCeti.RelativeExt.congr_tripleδ`). -/
 lemma addEquivRelativeH'_apply {n : ℕ} (x : uliftRelativeH'.{w', v} F i n) :
     addEquivRelativeH' F i n x =
-      (Ext.mk₀ (relativeCokernelIso (uliftFreeYonedaSheafFunctorIso J) i).inv).comp x
-        (zero_add n) :=
+      (Ext.mk₀ (relativeCokernelIso
+        (uliftFreeYonedaSheafFunctorIsoFreeYonedaSheafFunctor J) i).inv).comp x (zero_add n) :=
   RelativeExt.congr_apply F i _ x
 
 /-- In degree zero, the comparison `addEquivRelativeH'` is the identity on sections over `V`
 restricting to zero along `i`. -/
 @[simp]
-lemma relativeH'_zeroEquiv_addEquivRelativeH' (x : uliftRelativeH'.{w', v} F i 0) :
-    relativeH'.zeroEquiv F i (addEquivRelativeH' F i 0 x) =
+lemma relativeExtZeroEquiv_addEquivRelativeH' (x : uliftRelativeH'.{w', v} F i 0) :
+    (freeYonedaSheafSections J).relativeExtZeroEquiv F i (addEquivRelativeH' F i 0 x) =
       (uliftFreeYonedaSheafSections.{v} J).relativeExtZeroEquiv F i x := by
   apply Subtype.ext
   obtain ⟨y, rfl⟩ := (addEquivRelativeH' F i 0).symm.surjective x
   have h : (addEquivRelativeH' F i 0).symm y =
-      (Ext.mk₀ (relativeCokernelIso (uliftFreeYonedaSheafFunctorIso J) i).hom).comp y
-        (zero_add 0) :=
+      (Ext.mk₀ (relativeCokernelIso
+        (uliftFreeYonedaSheafFunctorIsoFreeYonedaSheafFunctor J) i).hom).comp y (zero_add 0) :=
     RelativeExt.congr_symm_apply F i _ y
-  rw [AddEquiv.apply_symm_apply, relativeH'.coe_zeroEquiv_apply,
-    FreeSheafSections.coe_relativeExtZeroEquiv_apply, uliftFreeYonedaSheafSections_equiv, h,
+  rw [AddEquiv.apply_symm_apply, FreeSheafSections.coe_relativeExtZeroEquiv_apply,
+    FreeSheafSections.coe_relativeExtZeroEquiv_apply, freeYonedaSheafSections_equiv,
+    uliftFreeYonedaSheafSections_equiv, h,
     TauCeti.ext_addEquiv₀_mk₀_comp, cokernel_π_relativeCokernelIso_hom_assoc,
-    uliftFreeYonedaSheafSectionsEquiv_uliftFreeYonedaSheafFunctorIso_hom_app_comp]
+    uliftFreeYonedaSheafSectionsEquiv_isoFreeYonedaSheafFunctor_hom_app_comp]
 
 end uliftRelativeH'
 

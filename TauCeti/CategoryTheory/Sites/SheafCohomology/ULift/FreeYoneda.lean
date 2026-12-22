@@ -141,10 +141,10 @@ lemma uliftFreeYonedaSheafSectionsEquiv_symm_comp_eq_map_comp {U V : C} (i : U �
   simpa only [uliftFreeYonedaSheafSectionsEquiv_naturality_right, AddEquiv.apply_symm_apply]
     using hq
 
-/-- The free abelian sheaf on an object `U` covered by the empty sieve is zero: morphisms out of it
-are the sections over `U` of a sheaf, and these are trivial. -/
+/-- The free abelian sheaf on an object `U` covered by the empty sieve is zero. -/
 lemma isZero_uliftFreeYonedaSheaf_of_bot_mem {U : C} (hU : ⊥ ∈ J U) :
     IsZero ((uliftFreeYonedaSheafFunctor.{w} J).obj U) := by
+  -- morphisms out of it are the sections over `U` of a sheaf, and these are trivial
   refine (IsZero.iff_id_eq_zero _).2 ((uliftFreeYonedaSheafSectionsEquiv J U _).injective ?_)
   have := AddCommGrpCat.subsingleton_of_isZero
     (Sheaf.isTerminalOfBotCover ((uliftFreeYonedaSheafFunctor.{w} J).obj U) U hU).isZero
