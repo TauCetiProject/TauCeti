@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.CStarAlgebra.CompletelyPositiveMap.Order
 import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Order
+import TauCeti.Topology.MetricSpace.Lipschitz.CauchySeq
 
 /-!
 # Pointwise limits of completely positive maps
@@ -51,17 +52,9 @@ converges pointwise to a completely positive contraction. -/
 theorem exists_tendsto_of_cauchySeq_denseRange {κ : Type*} {d : κ → A} (hd : DenseRange d)
     {ψ : ℕ → A →CP B} (hψ : ∀ n a, ‖ψ n a‖ ≤ ‖a‖) (h : ∀ k, CauchySeq fun n => ψ n (d k)) :
     ∃ φ : A →CP B, (∀ a, ‖φ a‖ ≤ ‖a‖) ∧ ∀ a, Tendsto (fun n => ψ n a) atTop (𝓝 (φ a)) := by
-  have hcauchy (a : A) : CauchySeq fun n => ψ n a := by
-    rw [Metric.cauchySeq_iff']
-    intro ε hε
-    obtain ⟨k, hk⟩ := hd.exists_dist_lt a (ε := ε / 3) (by positivity)
-    obtain ⟨N, hN⟩ := Metric.cauchySeq_iff'.mp (h k) (ε / 3) (by positivity)
-    have hc (m : ℕ) : dist (ψ m a) (ψ m (d k)) < ε / 3 := by
-      rw [dist_eq_norm, ← map_sub]
-      exact (hψ m _).trans_lt (by rwa [← dist_eq_norm])
-    refine ⟨N, fun n hn => ?_⟩
-    have := dist_triangle4 (ψ n a) (ψ n (d k)) (ψ N (d k)) (ψ N a)
-    linarith [hc n, hc N, hN n hn, dist_comm (ψ N a) (ψ N (d k))]
+  have hcauchy := cauchySeq_apply_of_dense_of_lipschitzWith (K := 1) (f := fun n => ψ n)
+    (fun n => LipschitzWith.mk_one fun a b => by
+      simpa only [dist_eq_norm, ← map_sub] using hψ n (a - b)) hd (by rintro _ ⟨k, rfl⟩; exact h k)
   choose g hg using fun a => cauchySeq_tendsto_of_complete (hcauchy a)
   obtain ⟨φ, rfl⟩ := exists_coe_eq_of_tendsto hg
   exact ⟨φ, fun a => le_of_tendsto' (hg a).norm fun n => hψ n a, hg⟩

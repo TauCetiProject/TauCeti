@@ -100,6 +100,18 @@ private theorem map_sqrt_starMap (q : F) {a : B⁺¹} (ha : 0 ≤ a) :
   exact StarAlgHomClass.map_cfc Q _ _ (by fun_prop) (map_continuous Q) ha.isSelfAdjoint
     (ha.isSelfAdjoint.map Q)
 
+/-- If `q e = 0`, then `q` extended to the unitizations maps `√e` to `0`. -/
+private theorem map_sqrt_of_map_eq_zero (q : F) {e : B} (he : q e = 0) (h0 : 0 ≤ (e : B⁺¹)) :
+    Unitization.starMap (NonUnitalStarAlgHom.ofClass q : B →⋆ₙₐ[ℂ] C) (CFC.sqrt (e : B⁺¹)) = 0 := by
+  simp [map_sqrt_starMap q h0, he]
+
+/-- If `q e = 0`, then `q` extended to the unitizations maps `√(1 - e)` to `1`. -/
+private theorem map_sqrt_one_sub_of_map_eq_zero (q : F) {e : B} (he : q e = 0)
+    (h1 : 0 ≤ 1 - (e : B⁺¹)) :
+    Unitization.starMap (NonUnitalStarAlgHom.ofClass q : B →⋆ₙₐ[ℂ] C)
+      (CFC.sqrt (1 - (e : B⁺¹))) = 1 := by
+  simp [map_sqrt_starMap q h1, he]
+
 end Sqrt
 
 omit [PartialOrder B] [StarOrderedRing B] in
@@ -205,14 +217,9 @@ theorem exists_map_eq_norm_sub_lt (q : F) {ψ φ : A →CP B} (hψ : ∀ a, ‖�
       simpa using he a ha⟩
   · rw [star_sqrt, star_sqrt, CFC.sqrt_mul_sqrt_self _ h01.1, CFC.sqrt_mul_sqrt_self _ h01.2,
       sub_add_cancel]
-  · rw [add_apply, comp_apply, comp_apply, unitizationConjStar_apply, unitizationConjStar_apply]
-    refine map_conjStar_add_conjStar q ?_ ?_ (ψ a) (φ a)
-    · rw [map_sqrt_starMap q h01.2, map_sub, map_one, Unitization.starMap_inr,
-        NonUnitalStarAlgHom.coe_ofClass, he0, Unitization.inr_zero, sub_zero, cfc_apply_one]
-      simp
-    · rw [map_sqrt_starMap q h01.1, Unitization.starMap_inr, NonUnitalStarAlgHom.coe_ofClass, he0,
-        Unitization.inr_zero, cfc_apply_zero]
-      simp
+  · simp only [add_apply, comp_apply, unitizationConjStar_apply]
+    exact map_conjStar_add_conjStar q (map_sqrt_one_sub_of_map_eq_zero q he0 h01.2)
+      (map_sqrt_of_map_eq_zero q he0 h01.1) (ψ a) (φ a)
 
 /-- One step of the recursion: an approximate lifting on `t ⊇ s` can be chosen close on `s` to a
 given approximate lifting on `s`. -/
