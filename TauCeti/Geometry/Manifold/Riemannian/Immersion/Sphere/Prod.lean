@@ -346,7 +346,10 @@ theorem immersionShapeOperatorAt_sphereProdMap (hab : a ^ 2 + b ^ 2 = 1) (ha : a
       ((tangentSpaceProdEquiv (I := 𝓡 p) (J := 𝓡 q) z).symm.toLinearEquiv.conj
         ((-(b / a) • LinearMap.id).prodMap ((a / b) • LinearMap.id)) v) =
       (-(b / a) • (tangentSpaceProdEquiv z v).1, (a / b) • (tangentSpaceProdEquiv z v).2) := by
-    simp [LinearEquiv.conj_apply_apply, ContinuousLinearEquiv.toLinearEquiv_symm]
+    simp only [LinearEquiv.conj_apply_apply, ← ContinuousLinearEquiv.toLinearEquiv_symm,
+      ContinuousLinearEquiv.symm_symm, ContinuousLinearEquiv.coe_toLinearEquiv,
+      ContinuousLinearEquiv.apply_symm_apply, LinearMap.prodMap_apply, LinearMap.smul_apply,
+      LinearMap.id_apply]
   rw [hS, real_inner_smul_left, real_inner_smul_left]
   field_simp
 

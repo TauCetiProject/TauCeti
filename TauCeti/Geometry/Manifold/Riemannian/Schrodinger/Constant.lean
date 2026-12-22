@@ -33,7 +33,7 @@ namespace TauCeti.Manifold
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M] [MeasurableSpace M] [BorelSpace M] [CompactSpace M]
-  [SecondCountableTopology M] [T2Space M] [Nonempty M]
+  [SecondCountableTopology M] [Nonempty M]
 
 /-- **The least Rayleigh quotient of `-Δ - c` on a closed Riemannian manifold is `-c`**, attained
 by the constant functions. -/
