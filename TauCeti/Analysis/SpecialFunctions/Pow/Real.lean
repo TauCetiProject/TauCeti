@@ -213,6 +213,7 @@ with the corresponding integral of `q`-th powers.
 * `TauCeti.exp_neg_mul_abs_isLittleO_abs_rpow_cocompact`: a positive-rate exponential beats every
   real power at both ends of the real line.
 * `Real.rpow_le_exp_neg_mul`: `A ^ c ≤ e^{-c t}` when `0 ≤ A ≤ e^{-t}` and `0 ≤ c`.
+* `Real.one_add_rpow_le_exp`: `(1 + r) ^ k ≤ e^{max k 0 · r}` for `0 ≤ r`.
 * `Real.rpow_eq_rpow_sub_one_mul`: `t ^ s = t ^ (s - 1) t` for `0 ≤ t` and `s ≠ 0`.
 * `Real.rpow_one_sub_eq_inv_rpow_sub_one`: `t ^ (1 - s) = (t ^ (s - 1))⁻¹` for `0 ≤ t`.
 * `Real.mul_rpow_of_nonneg_left`: `(a t) ^ z = a ^ z t ^ z` for `0 ≤ a` and every real `t`.
@@ -675,6 +676,15 @@ theorem rpow_le_exp_neg_mul {A t c : ℝ} (hA : 0 ≤ A) (hAt : A ≤ exp (-t)) 
   refine (rpow_le_rpow hA hAt hc).trans_eq ?_
   rw [← exp_mul]
   ring_nf
+
+/-- `(1 + r) ^ k ≤ e^{max k 0 · r}` for `0 ≤ r` and every real `k`. -/
+theorem one_add_rpow_le_exp {r : ℝ} (hr : 0 ≤ r) (k : ℝ) :
+    (1 + r) ^ k ≤ exp (max k 0 * r) :=
+  calc (1 + r) ^ k ≤ (1 + r) ^ max k 0 :=
+        rpow_le_rpow_of_exponent_le (by linarith) (le_max_left _ _)
+    _ ≤ exp r ^ max k 0 :=
+        rpow_le_rpow (by linarith) (by linarith [add_one_le_exp r]) (le_max_right _ _)
+    _ = exp (max k 0 * r) := by rw [← exp_mul, mul_comm]
 
 /-- Peeling one factor off a real power: `t ^ s = t ^ (s - 1) * t` for `0 ≤ t` and `s ≠ 0`. Unlike
 `Real.rpow_sub_one`, it needs no `t ≠ 0`: at `t = 0` both sides are `0`. -/

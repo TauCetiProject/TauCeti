@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Airy.RayIntegral
+public import TauCeti.Analysis.SpecialFunctions.Airy.Scorer.Basic
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Integral.Exp.PowerDecay
 
@@ -26,7 +28,9 @@ of `Ai` (`TauCeti.airyAi_eq_ray_integral`):
 is the derivative of the phase, an integration by parts on each ray gives
 `J((t² − ζ) ψ) = −x⁻¹ J(ψ′)`, the boundary terms at the common vertex `0` cancelling between the
 two rays. So if `φ_m = a_m + b_m t + (t² − ζ) ψ_m` (Bleistein's division,
-`TauCeti.exists_bleistein_division`) and `φ_{m+1} = −ψ_m′`, then for every `n`
+`TauCeti.exists_bleistein_division`) and `φ_{m+1} = −ψ_m′` on an open set containing the contour,
+with each `ψ_m` holomorphic there and each `φ_m` polynomially bounded on the two rays, then for
+every `n` (see `TauCeti.airyRayIntegral_eq_bleistein` for the exact hypotheses)
 
 `J(φ₀) = 2πi (x^{−1/3} Ai ∑_{m<n} a_m x^{−m} − x^{−2/3} Ai′ ∑_{m<n} b_m x^{−m}) + x^{−n} J(φ_n)`,
 
@@ -36,6 +40,9 @@ to a bound on the last term.
 ## Main results
 
 * `TauCeti.airyRayIntegral`: the integral `J(φ)`.
+* `TauCeti.airyRayIntegral_const_mul`, `TauCeti.airyRayIntegral_congr`,
+  `TauCeti.airyRayIntegral_add`, `TauCeti.airyRayIntegral_sub`: `J` is linear in the amplitude
+  and depends only on its values on the two rays.
 * `TauCeti.airyRayIntegral_one`, `TauCeti.airyRayIntegral_id`: `J(1)` and `J(t)`.
 * `TauCeti.airyRayIntegral_eq_bleistein`: Bleistein's identity after `n` divisions.
 * `TauCeti.airyRayIntegral_sq`: `J(t²) = ζ J(1)`.
@@ -119,15 +126,6 @@ private theorem norm_rayKernel_le {c : ℂ} (hc : c ^ 3 = -1) {x : ℝ} (hx : 0 
   gcongr
   nlinarith [mul_nonneg hx hr]
 
-/-- `(1 + r)^k ≤ exp(max k 0 · r)` for `r ≥ 0`. -/
-private theorem one_add_rpow_le_exp {r : ℝ} (hr : 0 ≤ r) (k : ℝ) :
-    (1 + r) ^ k ≤ Real.exp (max k 0 * r) :=
-  calc (1 + r) ^ k ≤ (1 + r) ^ max k 0 :=
-        Real.rpow_le_rpow_of_exponent_le (by linarith) (le_max_left _ _)
-    _ ≤ Real.exp r ^ max k 0 :=
-        Real.rpow_le_rpow (by linarith) (by linarith [Real.add_one_le_exp r]) (le_max_right _ _)
-    _ = Real.exp (max k 0 * r) := by rw [← Real.exp_mul, mul_comm]
-
 /-- A polynomially bounded factor times the kernel is bounded by `C exp(α r − x r³/3)`. -/
 private theorem norm_rayKernel_mul_le {c : ℂ} (hc : c ^ 3 = -1) {x : ℝ} (hx : 0 ≤ x) (ζ : ℂ)
     {r : ℝ} (hr : 0 ≤ r) {χ : ℂ} {C k : ℝ} (hχ : ‖χ‖ ≤ C * (1 + r) ^ k) :
@@ -137,7 +135,7 @@ private theorem norm_rayKernel_mul_le {c : ℂ} (hc : c ^ 3 = -1) {x : ℝ} (hx 
   calc ‖rayKernel x ζ c r‖ * ‖χ‖
       ≤ Real.exp (x * ‖ζ‖ * r - x / 3 * r ^ 3) * (C * Real.exp (max k 0 * r)) :=
         mul_le_mul (norm_rayKernel_le hc hx ζ hr)
-          (hχ.trans (mul_le_mul_of_nonneg_left (one_add_rpow_le_exp hr k) hC))
+          (hχ.trans (mul_le_mul_of_nonneg_left (Real.one_add_rpow_le_exp hr k) hC))
           (norm_nonneg _) (by positivity)
     _ = C * Real.exp ((x * ‖ζ‖ + max k 0) * r - x / 3 * r ^ 3) := by
         rw [mul_left_comm, ← Real.exp_add]
@@ -237,6 +235,78 @@ private theorem airyRayIntegral_eq_sub {x : ℝ} {ζ : ℂ} {φ : ℂ → ℂ}
   -- the two `rayIntegrand`s unfold to the two summands of the defining integral
   integral_sub hp hm
 
+/-- The integrand of `TauCeti.airyRayIntegral` of an amplitude continuous on a set containing the
+two rays and polynomially bounded on them is integrable. -/
+private theorem integrableOn_sub_rayIntegrand {x : ℝ} (hx : 0 < x) (ζ : ℂ) {U : Set ℂ}
+    (hrays : ∀ r : ℝ, 0 ≤ r → (r : ℂ) * cexp (π * I / 3) ∈ U ∧ (r : ℂ) * cexp (-(π * I / 3)) ∈ U)
+    {φ : ℂ → ℂ} (hφU : ContinuousOn φ U)
+    (hφ : ∃ C k : ℝ, ∀ r : ℝ, 0 ≤ r → ‖φ (r * cexp (π * I / 3))‖ ≤ C * (1 + r) ^ k ∧
+      ‖φ (r * cexp (-(π * I / 3)))‖ ≤ C * (1 + r) ^ k) :
+    IntegrableOn (fun r => rayIntegrand x ζ (cexp (π * I / 3)) φ r -
+      rayIntegrand x ζ (cexp (-(π * I / 3))) φ r) (Ioi 0) := by
+  obtain ⟨C, k, hφ⟩ := hφ
+  exact (integrableOn_rayIntegrand_of_continuousOn exp_pi_mul_I_div_three_pow_three hx ζ
+    (fun r hr => (hrays r hr).1) hφU fun r hr => (hφ r hr).1).sub
+    (integrableOn_rayIntegrand_of_continuousOn exp_neg_pi_mul_I_div_three_pow_three hx ζ
+      (fun r hr => (hrays r hr).2) hφU fun r hr => (hφ r hr).2)
+
+/-! ### Linearity in the amplitude -/
+
+/-- `J(w φ) = w J(φ)`. -/
+theorem airyRayIntegral_const_mul (x : ℝ) (ζ w : ℂ) (φ : ℂ → ℂ) :
+    airyRayIntegral x ζ (fun t => w * φ t) = w * airyRayIntegral x ζ φ := by
+  rw [airyRayIntegral_def, airyRayIntegral_def, ← integral_const_mul]
+  exact integral_congr_ae (ae_of_all _ fun r => by ring)
+
+/-- `J(φ)` depends only on the values of `φ` on the two open rays `r e^{±πi/3}`, `r > 0`. -/
+theorem airyRayIntegral_congr (x : ℝ) (ζ : ℂ) {φ φ' : ℂ → ℂ}
+    (h : ∀ r : ℝ, 0 < r → φ (r * cexp (π * I / 3)) = φ' (r * cexp (π * I / 3)) ∧
+      φ (r * cexp (-(π * I / 3))) = φ' (r * cexp (-(π * I / 3)))) :
+    airyRayIntegral x ζ φ = airyRayIntegral x ζ φ' := by
+  rw [airyRayIntegral_def, airyRayIntegral_def]
+  exact setIntegral_congr_fun measurableSet_Ioi fun r hr => by rw [(h r hr).1, (h r hr).2]
+
+/-- `J(φ₁ + φ₂) = J(φ₁) + J(φ₂)` for amplitudes continuous on a set containing the two rays and
+polynomially bounded on them. -/
+theorem airyRayIntegral_add {x : ℝ} (hx : 0 < x) (ζ : ℂ) {U : Set ℂ}
+    (hrays : ∀ r : ℝ, 0 ≤ r → (r : ℂ) * cexp (π * I / 3) ∈ U ∧ (r : ℂ) * cexp (-(π * I / 3)) ∈ U)
+    {φ₁ φ₂ : ℂ → ℂ} (hφ₁U : ContinuousOn φ₁ U) (hφ₂U : ContinuousOn φ₂ U)
+    (hφ₁ : ∃ C k : ℝ, ∀ r : ℝ, 0 ≤ r → ‖φ₁ (r * cexp (π * I / 3))‖ ≤ C * (1 + r) ^ k ∧
+      ‖φ₁ (r * cexp (-(π * I / 3)))‖ ≤ C * (1 + r) ^ k)
+    (hφ₂ : ∃ C k : ℝ, ∀ r : ℝ, 0 ≤ r → ‖φ₂ (r * cexp (π * I / 3))‖ ≤ C * (1 + r) ^ k ∧
+      ‖φ₂ (r * cexp (-(π * I / 3)))‖ ≤ C * (1 + r) ^ k) :
+    airyRayIntegral x ζ (φ₁ + φ₂) = airyRayIntegral x ζ φ₁ + airyRayIntegral x ζ φ₂ := by
+  refine Eq.trans ?_ (integral_add (integrableOn_sub_rayIntegrand hx ζ hrays hφ₁U hφ₁)
+    (integrableOn_sub_rayIntegrand hx ζ hrays hφ₂U hφ₂))
+  exact integral_congr_ae (ae_of_all _ fun r => by
+    simp only [Pi.add_apply]
+    ring)
+
+/-- `J(φ₁ − φ₂) = J(φ₁) − J(φ₂)` for amplitudes continuous on a set containing the two rays and
+polynomially bounded on them. -/
+theorem airyRayIntegral_sub {x : ℝ} (hx : 0 < x) (ζ : ℂ) {U : Set ℂ}
+    (hrays : ∀ r : ℝ, 0 ≤ r → (r : ℂ) * cexp (π * I / 3) ∈ U ∧ (r : ℂ) * cexp (-(π * I / 3)) ∈ U)
+    {φ₁ φ₂ : ℂ → ℂ} (hφ₁U : ContinuousOn φ₁ U) (hφ₂U : ContinuousOn φ₂ U)
+    (hφ₁ : ∃ C k : ℝ, ∀ r : ℝ, 0 ≤ r → ‖φ₁ (r * cexp (π * I / 3))‖ ≤ C * (1 + r) ^ k ∧
+      ‖φ₁ (r * cexp (-(π * I / 3)))‖ ≤ C * (1 + r) ^ k)
+    (hφ₂ : ∃ C k : ℝ, ∀ r : ℝ, 0 ≤ r → ‖φ₂ (r * cexp (π * I / 3))‖ ≤ C * (1 + r) ^ k ∧
+      ‖φ₂ (r * cexp (-(π * I / 3)))‖ ≤ C * (1 + r) ^ k) :
+    airyRayIntegral x ζ (φ₁ - φ₂) = airyRayIntegral x ζ φ₁ - airyRayIntegral x ζ φ₂ := by
+  refine Eq.trans ?_ (integral_sub (integrableOn_sub_rayIntegrand hx ζ hrays hφ₁U hφ₁)
+    (integrableOn_sub_rayIntegrand hx ζ hrays hφ₂U hφ₂))
+  exact integral_congr_ae (ae_of_all _ fun r => by
+    simp only [Pi.sub_apply]
+    ring)
+
+/-! ### The values `J(1)` and `J(t)` -/
+
+/-- The moment `J(tⁿ)` as the difference of the two ray integrals. -/
+private theorem airyRayIntegral_pow_eq_sub {x : ℝ} (hx : 0 < x) (ζ : ℂ) (n : ℕ) :
+    airyRayIntegral x ζ (· ^ n) = rayIntegral x ζ (cexp (π * I / 3)) (· ^ n) -
+      rayIntegral x ζ (cexp (-(π * I / 3))) (· ^ n) :=
+  airyRayIntegral_eq_sub (integrableOn_rayIntegrand_pow exp_pi_mul_I_div_three_pow_three hx ζ n)
+    (integrableOn_rayIntegrand_pow exp_neg_pi_mul_I_div_three_pow_three hx ζ n)
+
 /-- Real cube roots: `x = y³` with `y = x^{1/3} > 0`, and the powers of `x` in the Airy
 identities in terms of `y`. -/
 private theorem exists_cube_root {x : ℝ} (hx : 0 < x) :
@@ -250,23 +320,39 @@ private theorem exists_cube_root {x : ℝ} (hx : 0 < x) :
   · rw [Real.rpow_neg hx.le, ← Real.rpow_mul_natCast hx.le]
     norm_num
 
-/-! ### The values `J(1)` and `J(t)` -/
+/-- The moments `J(tⁿ)` through `Hi⁽ⁿ⁾` at the rotations `w e^{∓2πi/3}` of `w = y² ζ`, for
+`x = y³` with `y > 0`: the form in which the rotation formulas for `Ai` and `Ai′` are stated. -/
+private theorem airyRayIntegral_pow_eq_rotations {y : ℝ} (hy : 0 < y) (ζ : ℂ) (n : ℕ) :
+    airyRayIntegral (y ^ 3) ζ (· ^ n) = π / (y : ℂ) ^ (n + 1) *
+      (cexp (π * I / 3) ^ (n + 1) *
+          deriv^[n] scorerHi (((y ^ 2 : ℝ) : ℂ) * ζ * cexp (-(2 * π * I / 3))) -
+        cexp (-(π * I / 3)) ^ (n + 1) *
+          deriv^[n] scorerHi (((y ^ 2 : ℝ) : ℂ) * ζ * cexp (2 * π * I / 3))) := by
+  have e₁ : -cexp (π * I / 3) * ((y : ℂ) ^ 2 * ζ) =
+      ((y ^ 2 : ℝ) : ℂ) * ζ * cexp (-(2 * π * I / 3)) := by
+    rw [← neg_exp_neg_two_pi_mul_I_div_three]
+    push_cast
+    ring
+  have e₂ : -cexp (-(π * I / 3)) * ((y : ℂ) ^ 2 * ζ) =
+      ((y ^ 2 : ℝ) : ℂ) * ζ * cexp (2 * π * I / 3) := by
+    rw [← neg_exp_two_pi_mul_I_div_three]
+    push_cast
+    ring
+  rw [airyRayIntegral_pow_eq_sub (by positivity) ζ n,
+    rayIntegral_pow exp_pi_mul_I_div_three_pow_three hy,
+    rayIntegral_pow exp_neg_pi_mul_I_div_three_pow_three hy, e₁, e₂]
+  ring
 
 /-- `J(1) = 2πi x^{−1/3} Ai(x^{2/3} ζ)`: the ray integral of `Ai` after the scaling
 `t = x^{−1/3} s`. -/
 theorem airyRayIntegral_one {x : ℝ} (hx : 0 < x) (ζ : ℂ) :
     airyRayIntegral x ζ (fun _ => 1) =
       2 * π * I * (((x ^ (-(1 / 3 : ℝ)) : ℝ) : ℂ) * airyAi (((x ^ (2 / 3 : ℝ) : ℝ) : ℂ) * ζ)) := by
-  have h1 : (fun _ : ℂ => (1 : ℂ)) = (· ^ 0) := funext fun _ => (pow_zero _).symm
   obtain ⟨y, hy, rfl, h13, h23, -⟩ := exists_cube_root hx
   have hy' : (y : ℂ) ≠ 0 := ofReal_ne_zero.mpr hy.ne'
-  rw [h1, airyRayIntegral_eq_sub (integrableOn_rayIntegrand_pow exp_pi_mul_I_div_three_pow_three
-      hx ζ 0) (integrableOn_rayIntegrand_pow exp_neg_pi_mul_I_div_three_pow_three hx ζ 0),
-    rayIntegral_pow exp_pi_mul_I_div_three_pow_three hy,
-    rayIntegral_pow exp_neg_pi_mul_I_div_three_pow_three hy, h13, h23,
-    airyAi_eq_scorerHi_rotations, ← neg_neg (cexp (2 * π * I / 3)),
-    neg_exp_two_pi_mul_I_div_three, ← neg_neg (cexp (-(2 * π * I / 3))),
-    neg_exp_neg_two_pi_mul_I_div_three, Function.iterate_zero, id]
+  rw [show (fun _ : ℂ => (1 : ℂ)) = (· ^ 0) from funext fun _ => (pow_zero _).symm,
+    airyRayIntegral_pow_eq_rotations hy, h13, h23, airyAi_eq_scorerHi_rotations,
+    Function.iterate_zero, id]
   push_cast
   field_simp
   grind [I_sq]
@@ -276,19 +362,14 @@ theorem airyRayIntegral_id {x : ℝ} (hx : 0 < x) (ζ : ℂ) :
     airyRayIntegral x ζ (fun t => t) =
       -(2 * π * I * (((x ^ (-(2 / 3 : ℝ)) : ℝ) : ℂ) *
         deriv airyAi (((x ^ (2 / 3 : ℝ) : ℝ) : ℂ) * ζ))) := by
-  have h1 : (fun t : ℂ => t) = (· ^ 1) := funext fun _ => (pow_one _).symm
   obtain ⟨y, hy, rfl, -, h23, h23'⟩ := exists_cube_root hx
   have hy' : (y : ℂ) ≠ 0 := ofReal_ne_zero.mpr hy.ne'
-  rw [h1, airyRayIntegral_eq_sub (integrableOn_rayIntegrand_pow exp_pi_mul_I_div_three_pow_three
-      hx ζ 1) (integrableOn_rayIntegrand_pow exp_neg_pi_mul_I_div_three_pow_three hx ζ 1),
-    rayIntegral_pow exp_pi_mul_I_div_three_pow_three hy,
-    rayIntegral_pow exp_neg_pi_mul_I_div_three_pow_three hy, h23, h23',
-    deriv_airyAi_eq_deriv_scorerHi_rotations, ← neg_neg (cexp (2 * π * I / 3)),
-    neg_exp_two_pi_mul_I_div_three, ← neg_neg (cexp (-(2 * π * I / 3))),
-    neg_exp_neg_two_pi_mul_I_div_three, Function.iterate_one]
+  rw [show (fun t : ℂ => t) = (· ^ 1) from funext fun _ => (pow_one _).symm,
+    airyRayIntegral_pow_eq_rotations hy, h23, h23', deriv_airyAi_eq_deriv_scorerHi_rotations,
+    Function.iterate_one]
   push_cast
   field_simp
-  grind [I_sq]
+  grind [I_sq, neg_exp_two_pi_mul_I_div_three, neg_exp_neg_two_pi_mul_I_div_three]
 
 /-! ### Integration by parts along a ray -/
 
@@ -328,7 +409,10 @@ private theorem rayIntegral_sq_sub_mul {c : ℂ} {x : ℝ} (hx : 0 < x) (ζ : �
     have hcont : ContinuousAt (fun r : ℝ => rayKernel x ζ c r * ψ (r * c)) 0 :=
       (hasDerivAt_rayKernel x ζ c 0).continuousAt.mul
         (hψ0.comp (f := fun r : ℝ => (r : ℂ) * c) (by fun_prop))
-    simpa [rayKernel] using hcont.tendsto.mono_left nhdsWithin_le_nhds
+    have hK0 : rayKernel x ζ c 0 = 1 := by simp [rayKernel]
+    have h := hcont.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi 0))
+    simp only [hK0, ofReal_zero, zero_mul, one_mul] at h
+    exact h
   have hibp := integral_Ioi_mul_deriv_eq_deriv_mul (fun r _ => hasDerivAt_rayKernel x ζ c r) hv
     (h₂.congr_fun (fun r _ => by simp only [rayIntegrand, Pi.mul_apply]; ring) measurableSet_Ioi)
     (IntegrableOn.congr_fun (h₁.const_mul (x : ℂ))
@@ -378,7 +462,8 @@ private theorem tendsto_rayKernel_mul_quotient {c : ℂ} (hc : c ^ 3 = -1) {x : 
     _ = ‖rayKernel x ζ c r * φ (r * c) - a * (rayKernel x ζ c r * 1) -
           b * (rayKernel x ζ c r * (r * c))‖ := by
         rw [← norm_mul, hdiv r hr0]
-        ring_nf
+        congr 1
+        ring
 
 /-- One step of Bleistein's recursion along the ray through `c`: if `φ = a + b t + (t² − ζ) ψ`
 and `φ' = −ψ′` on `U`, then the ray integral of `φ` is
@@ -451,11 +536,9 @@ private theorem airyRayIntegral_step {x : ℝ} (hx : 0 < x) {ζ : ℂ} {U : Set 
   have h1 := airyRayIntegral_one hx ζ
   have ht := airyRayIntegral_id hx ζ
   rw [show (fun _ : ℂ => (1 : ℂ)) = (· ^ 0) from funext fun _ => (pow_zero _).symm,
-    airyRayIntegral_eq_sub (integrableOn_rayIntegrand_pow hp hx ζ 0)
-      (integrableOn_rayIntegrand_pow hm hx ζ 0)] at h1
+    airyRayIntegral_pow_eq_sub hx] at h1
   rw [show (fun t : ℂ => t) = (· ^ 1) from funext fun _ => (pow_one _).symm,
-    airyRayIntegral_eq_sub (integrableOn_rayIntegrand_pow hp hx ζ 1)
-      (integrableOn_rayIntegrand_pow hm hx ζ 1)] at ht
+    airyRayIntegral_pow_eq_sub hx] at ht
   rw [airyRayIntegral_eq_sub
       (integrableOn_rayIntegrand_of_continuousOn hp hx ζ hrp hφU fun r hr => (hφ r hr).1)
       (integrableOn_rayIntegrand_of_continuousOn hm hx ζ hrm hφU fun r hr => (hφ r hr).2),
