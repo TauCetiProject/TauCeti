@@ -8,11 +8,10 @@ module
 public import TauCeti.RingTheory.Ideal.IntegralClosure
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.LinearMap
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
-public import Mathlib.Algebra.Polynomial.OfFn
-public import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 
 import TauCeti.Algebra.Algebra.Operations
 import TauCeti.Algebra.Polynomial.OfFn
+import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 
 /-!
 # Reductions of ideals
@@ -26,13 +25,7 @@ is finitely generated, `J` is a reduction of `I` if and only if `J ≤ I ≤ J�
 closure as the ideal it reduces, and an ideal is a reduction of its integral closure whenever the
 latter is finitely generated, for instance over a Noetherian ring.
 
-Without any finiteness assumption, `r` is integral over `J` exactly when `J` is a reduction of
-`J ⊔ span {r}` (`Ideal.isReductionOf_sup_span_singleton_iff`). Reductions descend along faithfully
-flat algebras, so this criterion shows that integral closure contracts from a faithfully flat
-algebra `S`: `(I S)‾ ∩ R = I‾` (`Ideal.comap_integralClosure_map_of_faithfullyFlat`). This applies
-in particular to the completion of a Noetherian local ring.
-
-The two directions are proved as follows.
+The two directions of `Ideal.isReductionOf_iff_le_integralClosure` are proved as follows.
 
 * If `r` is integral over `J`, then `J` is a reduction of `J ⊔ span {r}`: an equation of degree
   `d` puts `r ^ d` into `J * (J ⊔ span {r}) ^ (d - 1)`. Reductions compose, so a finite set of
@@ -42,6 +35,18 @@ The two directions are proved as follows.
   `LinearMap.exists_monic_and_natDegree_eq_and_coeff_mem_pow_and_aeval_eq_zero` (the determinantal
   trick) gives a monic `p` with coefficients in the powers of `J` such that `p(r)` kills `I ^ n`.
   Since `r ^ n ∈ I ^ n`, `r` is a root of `X ^ n * p`, an equation of integral dependence over `J`.
+
+Without any finiteness assumption, `r` is integral over `J` exactly when `J` is a reduction of
+`J ⊔ span {r}` (`Ideal.isReductionOf_sup_span_singleton_iff`). One direction is the first step
+above. For the converse, which does not go through Cayley–Hamilton, expand `(J ⊔ span {r}) ^ n` by
+the binomial theorem: `r ^ (n + 1) ∈ J * (J ⊔ span {r}) ^ n` then reads
+`r ^ (n + 1) = ∑_{m ≤ n} cₘ rᵐ` with `cₘ ∈ J ^ (n + 1 - m)`, an equation of integral dependence
+over `J`.
+
+Reductions descend along faithfully flat algebras, so this criterion shows that integral closure
+contracts from a faithfully flat algebra `S`: `(I S)‾ ∩ R = I‾`
+(`Ideal.comap_integralClosure_map_of_faithfullyFlat`). This applies in particular to the completion
+of a Noetherian local ring.
 
 ## Main definitions
 
