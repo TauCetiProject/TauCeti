@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Monoidal.Center
-public import TauCeti.Algebra.TemperleyLieb.Category.Algebra
+public import TauCeti.Algebra.TemperleyLieb.Category.Algebra.Basic
 public import TauCeti.Algebra.TemperleyLieb.Category.Rigid
 public import TauCeti.Algebra.TemperleyLieb.JonesDelta
 public import TauCeti.CategoryTheory.Monoidal.Rigid.KauffmanCrossing
