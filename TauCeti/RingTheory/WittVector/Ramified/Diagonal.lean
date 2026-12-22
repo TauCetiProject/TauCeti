@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.WittVector.Ramified.DworkLift
-public import TauCeti.RingTheory.WittVector.Ramified.Frobenius
+public import TauCeti.RingTheory.WittVector.Ramified.Teichmuller
 
 import TauCeti.RingTheory.Flat.NonZeroDivisors
 
@@ -31,6 +31,8 @@ The same specialization proves the identities of the diagonal from their ghost c
 `π`-torsion-free algebras:
 
 * `F ∘ Δ = W(F) ∘ Δ = Δ ∘ F`, since all three have ghost components `F^(n + 1)`;
+* `Δ([a]) = [[a]]` for the Teichmüller representative `[a]`, since both have ghost components
+  `[a ^ (q ^ n)]`;
 * `W(w_0) ∘ Δ = id`, where `w_0 : W_π(A) → A` is the zeroth coordinate;
 * `W(Δ) ∘ Δ = Δ ∘ Δ`.
 
@@ -50,6 +52,7 @@ The last two are the counit and coassociativity laws of the comonad `A ↦ W_π(
   diagonal is the canonical lift of the Witt Frobenius.
 * `TauCeti.RamifiedWittVector.frobenius_diagonal` and
   `TauCeti.RamifiedWittVector.map_frobenius_diagonal`: `F ∘ Δ = Δ ∘ F` and `W(F) ∘ Δ = Δ ∘ F`.
+* `TauCeti.RamifiedWittVector.diagonal_teichmuller`: `Δ([a]) = [[a]]`.
 * `TauCeti.RamifiedWittVector.map_ghostComponent_zero_diagonal` and
   `TauCeti.RamifiedWittVector.map_diagonal_diagonal`: the counit and coassociativity laws.
 
@@ -166,7 +169,7 @@ theorem eq_diagonal_of_ghostComponent (h : algebraMap O A π ∈ nonZeroDivisors
   rw [diagonal_eq_dworkLift h]
   exact dworkLift_unique _ _ _ f hf
 
-/-! ### Frobenius, counit and coassociativity
+/-! ### Frobenius, Teichmüller representatives, counit and coassociativity
 
 Each identity is checked by ghost components over a `π`-torsion-free algebra, and then
 specialized from the universal vector over `O[X_0, X_1, …]` with `eq_of_mk_X`. -/
@@ -215,6 +218,21 @@ theorem map_frobenius_diagonal (x : W A) : map frobenius (diagonal x) = diagonal
     (map_comm fun y ↦ (map_frobenius _ y).symm) (fun z ↦ ?_)
     (map_frobenius_diagonal_of_mem (Module.Flat.algebraMap_mem_nonZeroDivisors Fact.out))
   rw [Function.comp_apply, map_diagonal, map_frobenius]
+
+/-- The diagonal sends the Teichmüller representative `[a]` to the iterated Teichmüller
+representative `[[a]]`. -/
+@[simp]
+theorem diagonal_teichmuller (a : A) :
+    diagonal (teichmuller a : W A) = teichmuller (teichmuller a) := by
+  -- Over `O[X]`, both sides have ghost components `F^n [X] = [X] ^ (q ^ n)`.
+  have hU : diagonal (teichmuller (X () : MvPolynomial Unit O) : W _) =
+      teichmuller (teichmuller (X ())) := by
+    refine ghostMap_injective (algebraMap_mem_nonZeroDivisors
+      (Module.Flat.algebraMap_mem_nonZeroDivisors Fact.out)) (funext fun n ↦ ?_)
+    rw [ghostMap_apply, ghostMap_apply, ghostComponent_diagonal, ghostComponent_teichmuller,
+      frobenius_pow_teichmuller, map_pow]
+  have h := congrArg (map (map (aeval fun _ : Unit ↦ a))) hU
+  rwa [map_diagonal, map_teichmuller, map_teichmuller, map_teichmuller, aeval_X] at h
 
 private theorem map_ghostComponent_zero_diagonal_of_mem
     (h : algebraMap O A π ∈ nonZeroDivisors A) (x : W A) :
