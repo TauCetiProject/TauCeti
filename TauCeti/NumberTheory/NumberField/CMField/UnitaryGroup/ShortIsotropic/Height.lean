@@ -82,6 +82,6 @@ theorem exists_short_isotropic_subspace_of_mul_firstMinimum_lt_one :
       _ = δ ^ (Fintype.card ι * 2) := by rw [pow_mul, hδ_pow]; ring
       _ < δ ^ (n + 3) := pow_lt_pow_right_of_lt_one₀ hδ hδ₁ (by omega)
   obtain ⟨A, r, R, hA⟩ := V.exists_short_isotropic_subspace b hb hmono hδ.le hδ₁.le hsmall
-  exact ⟨δ, A, r, R, hδ, hδ₁.le, hδ_pow, hA⟩
+  exact ⟨δ, A, r, R, hδ, hδ₁.le, hδ_pow, hA.1, hA.2.1, hA.2.2.2⟩
 
 end TauCeti.FramedHermitianSpace
