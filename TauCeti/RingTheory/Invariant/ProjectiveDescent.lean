@@ -19,9 +19,14 @@ import TauCeti.RingTheory.Invariant.Basic
 Let a finite group `G` act on a commutative ring `B` with ring of invariants the image of `A`, and
 semilinearly on a `B`-module `N`. Suppose that some `c : B` has trace `∑ g, g • c = 1`, for example
 because the order of `G` is invertible in `A`, and that the invariants `Nᴳ` generate `N`. The action
-need not be free, and `B` need not be flat over `A`. This file shows that `N` descends: `Nᴳ` is
-finite or projective over `A` if `N` is so over `B`. In the projective case `N` is the base change
-of `Nᴳ`.
+need not be free, and `B` need not be flat over `A`. This file shows that `N` descends:
+
+* If `N` is finite over `B`, then `Nᴳ` is finite over `A`.
+* If `N` is projective over `B`, then `N` is the base change of `Nᴳ`.
+* If `N` is projective over `B` and the map `A → B` is injective, then `Nᴳ` is projective over `A`.
+
+Without injectivity the last statement can fail, for example for the trivial group, `ℤ/4 → ℤ/2` and
+`N = B`.
 
 For the base change, the map `B ⊗[A] Nᴳ → N` is surjective and equivariant. Since `N` is projective,
 it has a linear section, and the average of the section against `c` is an equivariant section `t`.
@@ -32,7 +37,8 @@ Hence `t` is also a left inverse.
 
 * `TauCeti.MulSemiringAction.finite_invariants_of_span_fixedPoints_eq_top`: `Nᴳ` is finite.
 * `TauCeti.MulSemiringAction.baseChangeInvariantsEquivOfProjective`: `B ⊗[A] Nᴳ ≃ₗ[B] N`.
-* `TauCeti.MulSemiringAction.projective_invariants_of_span_fixedPoints_eq_top`: `Nᴳ` is projective.
+* `TauCeti.MulSemiringAction.projective_invariants_of_span_fixedPoints_eq_top`: `Nᴳ` is projective
+  over `A` if `A → B` is injective.
 
 ## References
 
